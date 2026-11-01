@@ -1,0 +1,98 @@
+import * as T from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {createNeighborhood} from './neighborhood';
+import {boundWalk,journeyPose} from './journey.mjs';
+import {createLantern} from './lantern';
+
+export type World=ReturnType<typeof createWorld>;
+export function createWorld(host:HTMLElement,onError:(message:string)=>void) {
+  const scene=new T.Scene();scene.background=new T.Color('#182335');scene.fog=new T.FogExp2('#182335',.019);
+  const camera=new T.PerspectiveCamera(53,1,.045,160);
+  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.domElement.setAttribute('aria-label','A three-dimensional street, home, procession and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
+  const hemi=new T.HemisphereLight('#b0bed5','#6c4439',2.1);scene.add(hemi);
+  const sun=new T.DirectionalLight('#ffd5a0',2.8);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
+  const world=createNeighborhood(scene);
+  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.25,.4,.94);composer.addPass(bloom);composer.addPass(new OutputPass());
+  let progress=0,mode:'guided'|'explore'='guided',motion=true,paused=false,memory=false,disposed=false,visible=true,quality='balanced';
+  let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
+  const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
+  const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);composer.setSize(w,h);};
+  const observer=new ResizeObserver(resize);observer.observe(host);resize();
+  const applyPose=()=>{
+    const pose=journeyPose(progress);camera.position.fromArray(pose.position);
+    if(progress<.1 && camera.aspect<.8)camera.position.z+=(.8-camera.aspect)*5;
+    target.fromArray(pose.target);target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.fov=pose.fov+(camera.aspect<.8?7:0);camera.updateProjectionMatrix();
+  };
+  applyPose();
+  const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,[contenteditable]');};
+  const keydown=(e:KeyboardEvent)=>{if(mode!=='explore'||paused||isTyping())return;if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);}};
+  const keyup=(e:KeyboardEvent)=>keys.delete(e.key);
+  const clearInput=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;};
+  const pointerdown=(e:PointerEvent)=>{if(paused||mode!=='explore'||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);};
+  const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;yaw-=(e.clientX-drag.x)*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.003,-.55,.55);drag.x=e.clientX;drag.y=e.clientY;};
+  const pointerup=()=>{drag=null;};
+  const lost=(e:Event)=>{e.preventDefault();paused=true;onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
+  const visibility=()=>{visible=!document.hidden;if(!visible)clearInput();};
+  window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',visibility);
+  renderer.domElement.addEventListener('pointerdown',pointerdown);renderer.domElement.addEventListener('pointermove',pointermove);renderer.domElement.addEventListener('pointerup',pointerup);renderer.domElement.addEventListener('pointercancel',pointerup);renderer.domElement.addEventListener('webglcontextlost',lost);
+  let onFrame:((camera:T.PerspectiveCamera)=>void)|undefined;
+  let lantern:ReturnType<typeof createLantern>|undefined,lanternProgress=0;
+  let statsTime=0,statsFrames=0;
+  function tick(now:number) {
+    if(disposed)return;request= requestAnimationFrame(tick);
+    const rawDt=(now-last)/1000||0,dt=Math.min(rawDt,.05);last=now;if(!visible||paused)return;
+    statsTime+=rawDt;statsFrames++;if(statsTime>2){host.dataset.fps=String(Math.round(statsFrames/statsTime));host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);statsTime=statsFrames=0;}
+    if(!paused&&motion)elapsed+=dt;
+    if(mode==='guided')applyPose();
+    else if(!paused) {
+      const walk=Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))+touch.forward;
+      const strafe=Number(keys.has('d'))-Number(keys.has('a'));
+      yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))+touch.turn)*dt*1.4;
+      forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
+      direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);if(direction.lengthSq()>1)direction.normalize();direction.multiplyScalar(dt*2.35);
+      const bounded=boundWalk([camera.position.x+direction.x,1.75,camera.position.z+direction.z],camera.position.toArray());camera.position.fromArray(bounded);
+      camera.rotation.set(pitch,yaw,0,'YXZ');
+    }
+    if(lantern && !paused){
+      if(Math.abs(progress-lanternProgress)>.015){lantern.dispose();lantern=undefined;}
+      else {camera.getWorldDirection(direction);target.copy(camera.position).addScaledVector(direction,8);target.lerp(lantern.group.position,lantern.state.attention*.94);camera.lookAt(target);if(lantern.timeline.progress()===1){lantern.dispose();lantern=undefined;}}
+    }
+    world.update(elapsed,progress,motion&&!paused,memory);
+    if(quality==='high' && host.clientWidth>700)composer.render();else renderer.render(scene,camera);
+    onFrame?.(camera);
+  }
+  let request=requestAnimationFrame(tick);
+  return {
+    hotspots:world.hotspots,
+    get camera(){return camera;},
+    get isReleasing(){return !!lantern;},
+    setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
+    setMode(value:'guided'|'explore') {
+      clearInput();lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
+      if(value==='explore'){camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);camera.position.y=1.75;}
+      else lookOffset.x=lookOffset.y=0;
+    },
+    setPaused(value:boolean){paused=value;clearInput();lantern?.timeline.paused(value||!motion);},
+    setMotion(value:boolean){motion=value;lantern?.timeline.paused(!value||paused);},
+    setMemory(value:boolean){memory=value;},
+    releaseLantern(name:string){if(!motion)return;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
+    setQuality(value:string){quality=value;renderer.shadowMap.enabled=value!=='low';renderer.setPixelRatio(value==='low'?1:Math.min(devicePixelRatio,value==='high'?1.75:1.35));resize();},
+    setTouch(forward:number,turn:number){touch.forward=forward;touch.turn=turn;},
+    look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
+    onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
+    project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
+    dispose(){
+      disposed=true;lantern?.dispose();cancelAnimationFrame(request);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
+      renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('webglcontextlost',lost);
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer.dispose();renderer.dispose();renderer.domElement.remove();
+    },
+  };
+}

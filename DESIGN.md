@@ -1,21 +1,90 @@
-# Design
+---
+name: A neighborhood of remembrance
+description: A candlelit, dimensional Día de Muertos journey.
+colors:
+  ink: "#241a25"
+  night: "#100f1b"
+  paper: "#f5e7cc"
+  cream: "#fff1d7"
+  marigold: "#ffc16e"
+  primary: "#80384f"
+  primary-deep: "#69293f"
+  muted: "#dfd1ba"
+typography:
+  display:
+    fontFamily: "Fraunces, Georgia, serif"
+    fontWeight: 500
+    fontSize: "clamp(34px, 4.2vw, 60px)"
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  body:
+    fontFamily: "Source Sans 3, sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: 1.55
+rounded:
+  control: "5px"
+spacing:
+  small: "8px"
+  gutter-desktop: "40px"
+  gutter-mobile: "22px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.cream}"
+    rounded: "{rounded.control}"
+    padding: "14px 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-deep}"
+---
 
-## Approved world
-A candlelit courtyard with a sculptural ofrenda; an editorial cultural exhibition rather than a ticketing storefront. Mode: Experience, supported by Read sections. The approved spec pins the direction and takes precedence over generic design recommendations.
+## Overview
 
-## Tokens
-Ink #21112b; plum #46224c; marigold #ffae32; ivory #fff3dc; hibiscus #de558c; leaf #829a65. Fraunces display, Source Sans 3 body, self-hosted with fallbacks. Body text at least 17px; content measure at most 72ch; fluid gutters 22–80px. Focus outlines marigold. Large display text up to 96px. Small controls use sentence case.
+The approved redesign replaces the isolated exhibition with an inhabited street, open home, procession plaza, and memorial garden. Mode: Experience, with a complete Read alternative. The user's subsequent feedback explicitly keeps this world and adds more human dancers, contextual cultural explanations, a Spanish welcome, and a named lantern release.
 
-## Composition
-First viewport: quiet top navigation, oversized left-aligned title alongside an illuminated interactive altar, with a compact scene toolbar. A marigold horizontal passage leads into a spacious cultural introduction. Follow with an asymmetrical gallery, a landscape map with an adjacent regional story, activity rows, and a candle dedication.
+**The Place Leads Rule.** Architecture and meaningful objects occupy actual 3D space. Interface panels appear when a visitor chooses to learn or act.
 
-## Interaction and craft
-No generic card grid, eyebrow labels, ornamental numbering, or gradient text. SVG icons share a 1.75px stroke. Motion answers interaction; ambient flames can be paused and reduced-motion is respected. Each canvas has matching HTML selection buttons and fallback artwork. Use visible source links and explicit example-event labels.
+## Colors
 
-## Cinematic revision
-The user's motion revision makes an isolated 3D calavera the first viewport. Native scrolling drives a reversible GSAP camera path through its left eye into the page. The skull uses original beveled geometry, enamel-like materials, raised floral decoration, and real eye openings. Minimal scroll and skip controls accompany the sculpture. Reduced motion, direct content links, and unavailable WebGL bypass the entrance.
+Warm cream and marigold sit over the blue night environment. The reading view and drawers use warm paper with ink text and plum actions. The town combines ochre, rose, teal, terracotta, orange flowers, and candlelight. Use plum focus outlines on paper, marigold over the world.
 
-Supporting motion has distinct jobs: an altar reveal, illuminated words in the cultural introduction, a desktop horizontal gallery, a shifting map composition, and candle feedback. Mobile preserves vertical gallery reading order. Ordinary scrolling passes over exhibits; Ctrl/Command-scroll zooms deliberately. GSAP contexts and GPU resources are cleaned up without breaking back-forward caching.
+## Typography
 
-## Review contract
-Verify 390px and 1440px compositions, no horizontal overflow, visible keyboard focus, dialog focus restoration, reduced motion, WebGL fallback, persistence, and production build. Use screenshots to judge the actual scene, type, and spacing before delivery.
+Fraunces supplies the warm, expressive titles and physical sign lettering. Source Sans 3 carries controls and cultural explanation. Both are self-hosted. The approved type pairing is retained despite the detector's generic font-popularity warning.
+
+The chapter title scales down to (34px) on mobile. Cultural notes use (17px) on desktop and (15px) on mobile. Reading text uses (18–22px) with columns no wider than (72ch). Long names wrap in dedication details.
+
+## Layout
+
+The 3D canvas fills the viewport. A sparse header, one chapter caption, chapter navigation, and an explore switch occupy its edges. Exploration hides the caption and chapter navigation. Mobile exposes four walking buttons and limits visible world labels to avoid covering the altar.
+
+**The Two Speeds Rule.** Guided travel follows native scroll along a prepared route. Exploration explicitly takes control; returning restores the rail. Dialogs pause travel. Reading mode preserves the journey position.
+
+The reading view uses two unequal columns on desktop and a single column below (700px). The side drawer is no wider than (510px), becoming full width on mobile.
+
+## Elevation & Depth
+
+Dimensional architecture, warm directional shadows, local altar light, a dedicated memory light, fog, and foreground movement establish depth. Optional high quality adds bloom. Labels use a restrained offset soft shadow; drawers use a broad side shadow. Reading surfaces remain flat.
+
+**The One Camera Rule.** Guided travel, free walking, and the lantern tracking sequence have explicit ownership. They must never compete for camera transforms. Ambient motion can stop independently of navigation.
+
+## Shapes
+
+The environment uses arches, balconies, rounded plaster edges, floral masses, and cut-paper silhouettes. Small primary controls have gentle corners; navigation buttons and object anchors are round. Do not substitute card grids for the world.
+
+## Components
+
+Chapter captions contain a brief title, a substantive cultural explanation, and one contextual action. Object anchors open native accessible dialogs. Offering buttons expose all objects without requiring precise world picking. Sources, classroom activity labels, and regional distinctions stay readable.
+
+Dedication input has a visible label, an optional name, a (120-character) limit, safe text rendering, and explicit saved/unsaved feedback. In animated 3D mode it releases a named lantern, follows its ascent, and returns to the garden. Reduced motion preserves the candle and textual confirmation without the flight.
+
+The Spanish welcome reads “Bienvenidos al Día de Muertos.” Its English meaning appears underneath during the eye passage. It is part of the entrance, not a separate loading gate.
+
+## Do's and Don'ts
+
+- Do preserve the warm, colorful, affectionate environment approved by the user.
+- Do use actual cultural explanations at each stop and show sources on demand.
+- Do distinguish the imagined neighborhood and lantern interaction from documented community practices.
+- Do keep keyboard, touch, reading, and reduced-motion paths complete.
+- Don't fabricate public event bookings or personal family testimony.
+- Don't add continuous camera bob, forced sound, or motion behind open details.

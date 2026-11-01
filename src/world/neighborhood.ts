@@ -1,0 +1,194 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {createPalette,random,paperTexture,labelTexture} from './materials';
+import {arch,ball,bouquet,box,calavera,candle,chair,cylinder,flower,frame,line,mesh,person,sign} from './objects';
+
+export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
+export function createNeighborhood(scene:T.Scene) {
+  const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
+  const hotspots:Hotspot[]=[],flames:T.Object3D[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
+  const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
+  const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
+  // All important places occupy one continuous world, in meters.
+  box(staticRoot,p.stone,0,-.13,-32,55,.25,60);
+  box(staticRoot,p.floor,-8,.005,-21,9,.025,8.5);
+  box(staticRoot,p.floor,9,.005,-54,12,.025,12);
+  for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
+  function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
+    const g=new T.Group();g.position.set(side*distance,0,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;staticRoot.add(g);
+    box(g,color,0,height/2,-1.7,width,height,3.4);
+    box(g,p.terra,0,.42,.035,width,.84,.08);box(g,p.cream,0,3.16,.08,width,.12,.18);
+    box(g,p.cream,0,height-.1,.06,width+.2,.24,.26);box(g,p.terra,0,height+.1,-1.7,width+.3,.18,3.7);
+    box(g,p.dark,0,1.23,.035,1.35,2.46,.065);arch(g,p,0,0,.1,1.45,2.75);
+    for(const x of [-.5,-.25,0,.25,.5])box(g,p.wood,x,1.12,.09,.035,2.2,.07);
+    ball(g,p.gold,.46,1.13,.2,.04);
+    for(const x of [-1.8,1.8]) {
+      box(g,p.cream,x,1.9,.04,.96,1.4,.09);box(g,p.window,x,1.9,.105,.79,1.2,.04);
+      for(const dx of [-.27,0,.27])box(g,p.iron,x+dx,1.9,.18,.028,1.24,.04);
+      box(g,p.iron,x,1.9,.18,.8,.035,.04);box(g,p.cream,x,1.15,.2,1.1,.1,.35);
+    }
+    for(const x of [-1.65,1.65]) {
+      box(g,p.dark,x,4.62,.05,1.05,1.75,.08);box(g,p.window,x,4.62,.11,.8,1.55,.05);
+      for(const dx of [-.48,.48])box(g,p.wood,x+dx,4.6,.15,.18,1.83,.12);
+      box(g,p.cream,x,3.72,.4,1.55,.14,.85);
+      for(let k=0;k<7;k++)cylinder(g,p.iron,x-.65+k*.216,4.06,.8,.018,.62);
+      box(g,p.iron,x,4.38,.8,1.4,.035,.04);
+      bouquet(g,p,x-.5,3.8,.55,.28);
+    }
+    for(let x=-width/2;x<width/2;x+=.24){const tile=cylinder(g,p.terra,x,height+.22,.05,.15,.6);tile.rotation.x=Math.PI/2;}
+    box(g,p.iron,-1.1,2.6,.35,.03,.03,.65);box(g,p.iron,-1.1,2.23,.65,.22,.42,.22);box(g,p.window,-1.1,2.23,.65,.16,.32,.17);
+    bouquet(g,p,-.97,.12,.5,.38);
+    return g;
+  }
+  const colors=[p.ochre,p.teal,p.rose,p.blue,p.terra];
+  for(let i=0;i<5;i++){building(1,-6-i*5.9,colors[i],5.8+(i%3)*.6);if(i!==2&&i!==3)building(-1,-6-i*5.9,colors[(i+2)%5],6.4+(i%2)*.65);}
+  sign(staticRoot,'CALLE DE LAS FLORES',-3.98,3,-6,2.2,.5,Math.PI/2);
+  sign(staticRoot,'Panadería\nLa memoria',4.02,2.95,-12,1.9,.85,-Math.PI/2);
+  addHotspot('about',[2.9,2.7,-14.5],'street','What is Día de Muertos?');
+  // A living street: a bakery table, chairs, planted pots, baskets and folded textiles.
+  box(staticRoot,p.woodLight,2.5,.8,-13,1.2,.12,2.2);
+  for(const z of [-13.8,-12.2])for(const x of [2.1,2.9])box(staticRoot,p.wood,x,.4,z,.06,.8,.06);
+  for(let i=0;i<8;i++){const x=2.2+(i%2)*.4,z=-13.7+Math.floor(i/2)*.45;ball(staticRoot,p.bread,x,.95,z,.17,.1,.16);box(staticRoot,p.icing,x,1.04,z,.25,.025,.035);box(staticRoot,p.icing,x,1.04,z,.035,.025,.25);}
+  chair(staticRoot,p,-2.7,-11,Math.PI/2);chair(staticRoot,p,2.7,-28,-Math.PI/2);
+  for(const z of [-6,-13,-17,-27,-31])for(const side of [-1,1])bouquet(staticRoot,p,side*3.25,.16,z,.44);
+  // The home is open toward the street, with the ofrenda at the back of its courtyard.
+  box(staticRoot,p.rose,-8,2.4,-25.3,9.5,4.8,.3);box(staticRoot,p.ochre,-8,2.4,-16.8,9.5,4.8,.3);
+  box(staticRoot,p.teal,-12.7,2.4,-21,.32,4.8,8.8);
+  for(const z of [-17.65,-24.35])box(staticRoot,p.ochre,-3.85,2.4,z,.35,4.8,1.5);
+  box(staticRoot,p.ochre,-3.85,4.1,-21,.35,1.4,5.4);
+  arch(staticRoot,p,-3.6,0,-21,4.7,3.6,Math.PI/2);
+  for(const z of [-18.75,-23.25]){bouquet(staticRoot,p,-3.6,.1,z,.75);}
+  sign(staticRoot,'MI CASA ES TU CASA',-3.6,3.85,-21,3.1,.48,Math.PI/2);
+  for(const z of [-17.1,-24.9]){box(staticRoot,p.cream,-8,4.65,z,9.7,.22,.35);}
+  chair(staticRoot,p,-6.2,-18.25,Math.PI);chair(staticRoot,p,-7.3,-18.25,Math.PI);
+  box(staticRoot,p.woodLight,-6.7,.78,-17.8,1.6,.1,.65);
+  cylinder(staticRoot,p.terra,-6.7,1,-17.8,.16,.36);bouquet(staticRoot,p,-10.5,.1,-17.8,.6);
+  // Ofrenda: textiles, tiers, offerings and an illustrative framed artwork.
+  const altar=new T.Group();altar.position.set(-11.7,0,-21);altar.rotation.y=Math.PI/2;staticRoot.add(altar);
+  for(let i=0;i<3;i++){
+    box(altar,p.wood,0,.34+i*.52,-i*.3,3.65-i*.6,.66,.95);
+    box(altar,p.cloth,0,.68+i*.52,-i*.3+.02,3.75-i*.6,.04,1.04);
+    box(altar,p.cloth,0,.45+i*.52,.51-i*.3,3.75-i*.6,.47,.025);
+    for(let x=-1.75+i*.3;x<1.8-i*.3;x+=.18)flower(altar,p,x,.64+i*.52,.57-i*.3,.1);
+  }
+  const illustration=new T.TextureLoader().load('/assets/catrina-reference.jpg');illustration.colorSpace=T.SRGBColorSpace;
+  frame(altar,p,illustration,0,2.22,-.62,.83,1.08);
+  frame(altar,p,labelTexture('Siempre\nen casa',{background:'#613740',size:60,height:500,width:400}),-1.1,1.7,-.37,.45,.58);
+  for(const x of [-1.4,1.4])bouquet(altar,p,x,.69,-.05,.35);
+  for(let i=0;i<11;i++)addCandle(altar,-1.5+i*.3,.72+(i%3===0?.52:0),.35-(i%3===0?.3:0),.21+(i%4)*.08);
+  for(let i=0;i<3;i++){ball(altar,p.bread,-.65+i*.32,.82,.44,.2,.115,.18);box(altar,p.icing,-.65+i*.32,.92,.44,.26,.03,.035);box(altar,p.icing,-.65+i*.32,.92,.44,.035,.03,.26);}
+  cylinder(altar,p.gold,.64,.76,.35,.16,.03);cylinder(altar,p.water,.64,.91,.35,.075,.26);
+  const smallSkull=calavera(p);smallSkull.position.set(1,1.4,-.2);smallSkull.scale.setScalar(.18);altar.add(smallSkull);
+  // Interactive anchors correspond to actual objects in the room.
+  addHotspot('portrait',[-11.05,2.25,-21],'home','The portrait');addHotspot('bread',[-11.23,.92,-20.65],'home','Pan de muerto');
+  addHotspot('water',[-11.28,.98,-21.65],'home','Water');addHotspot('flowers',[-11.2,1.3,-22.4],'home','Cempasúchil');addHotspot('candles',[-11.15,1.55,-20],'home','Candlelight');addHotspot('skull',[-11.3,1.6,-22],'home','Calaveritas');
+  const altarLight=new T.PointLight('#ffb75c',27,9,2);altarLight.position.set(-10.3,2.4,-21);scene.add(altarLight);
+  // Plaza: a bandstand, ribbons, a flower arch and community noticeboard.
+  for(const z of [-36,-44]){building(-1,z,colors[z===-36?1:0],5.3,7,9.5);building(1,z,colors[z===-36?2:1],5.8,7,9.5);}
+  for(const [i,x] of [-8,-2,4].entries()){const backdrop=building(1,-53,colors[(i+1)%5],5.8+i*.35,5.9);backdrop.position.set(x,0,-53);backdrop.rotation.y=0;}
+  box(staticRoot,p.terra,0,.14,-47.2,6,.28,2.5);box(staticRoot,p.cream,0,.32,-47.5,5.5,.18,2);
+  arch(staticRoot,p,0,.4,-47.7,4.3,4.1);
+  for(let i=0;i<35;i++){const a=i/34*Math.PI;flower(staticRoot,p,Math.cos(a)*2.2,3.3+Math.sin(a)*1.3,-47.47,.24,i%4===0?p.pink:p.orange);}
+  for(const x of [-2.2,2.2])for(let y=.6;y<3.3;y+=.3)flower(staticRoot,p,x,y,-47.45,.21);
+  sign(staticRoot,'LA VIDA SE RECUERDA',0,3,-47.35,3,.6);
+  const board=new T.Group();board.position.set(-2.7,0,-36.8);board.rotation.y=.25;staticRoot.add(board);
+  for(const x of [-.7,.7])box(board,p.wood,x,1.1,0,.1,2.2,.12);
+  box(board,p.woodLight,0,2.1,0,1.9,1.6,.16);
+  sign(board,'ENCUENTROS\nTalleres · Historias\nMemoria compartida',0,2.1,.1,1.7,1.4);
+  addHotspot('events',[-2.5,2.4,-36.6],'plaza','Open the community board');addHotspot('regions',[3.5,2.15,-43.4],'plaza','Traditions across Mexico');
+  const regionBoard=sign(staticRoot,'MÉXICO\nMuchos lugares\nMuchas memorias',3.5,2.15,-43.5,1.8,1.4,-.2);for(const x of [-.7,.7])box(regionBoard,p.wood,x,-1.1,0,.07,1.4,.1);
+  for(let i=0;i<8;i++){
+    const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);a.group.position.set((i%4-1.5)*.8,0,-42-Math.floor(i/4)*1.8);a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
+    if(i===0||i===3){const trumpet=cylinder(a.group,p.gold,.27,1.17,.37,.065,.4);trumpet.rotation.x=Math.PI/2;ball(a.group,p.gold,.27,1.17,.6,.13,.12,.035);a.arms[1].rotation.x=-.9;}
+    if(i===4){cylinder(a.group,p.terra,0,1,.28,.21,.3);}
+    dynamic.add(a.group);actors.push(a);
+  }
+  const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);actors.push(host);
+  // A quieter walled garden beyond the plaza.
+  box(staticRoot,p.teal,9,1.5,-60,12,3,.3);box(staticRoot,p.ochre,14,1.5,-54,.3,3,12);box(staticRoot,p.rose,4,1.5,-58,.3,3,4);
+  arch(staticRoot,p,7.4,0,-49,3.5,3.6);
+  for(let i=0;i<15;i++)flower(staticRoot,p,5.65+i*.25,3.55+Math.sin(i/14*Math.PI)*.3,-48.94,.19);
+  sign(staticRoot,'JARDÍN DE LA MEMORIA',9.7,2.5,-59.8,3.8,.6);
+  for(const x of [5.2,12.5])for(const z of [-51.5,-58.2]){
+    cylinder(staticRoot,p.terra,x,.24,z,.5,.48);cylinder(staticRoot,p.wood,x,1.6,z,.1,2.7);
+    for(let i=0;i<9;i++){const a=i*2.4;ball(staticRoot,p.green,x+Math.sin(a)*.65,2.5+Math.cos(i)*.4,z+Math.cos(a)*.65,.65,.5,.55);}
+    bouquet(staticRoot,p,x,.48,z,.6);
+  }
+  box(staticRoot,p.cream,9.8,.34,-57.8,4.8,.68,1.15);box(staticRoot,p.terra,9.8,.72,-57.8,4.95,.08,1.25);
+  for(let i=0;i<18;i++){const x=7.7+(i%9)*.52,z=-57.65-Math.floor(i/9)*.4;addCandle(staticRoot,x,.78,z,.2+(i%3)*.12);}
+  const memoryGroup=new T.Group();memoryGroup.position.set(9.8,.78,-57.15);dynamic.add(memoryGroup);
+  const memoryFlame=candle(memoryGroup,p,0,0,0,.5);memoryFlame.visible=false;
+  const memoryLight=new T.PointLight('#ffbc63',0,5,2);memoryLight.position.set(9.8,1.5,-57.1);scene.add(memoryLight);
+  addHotspot('remember',[9.8,1.5,-57.15],'garden','Light a remembrance candle');
+  chair(staticRoot,p,6.5,-55,Math.PI/2);chair(staticRoot,p,12.7,-55,-Math.PI/2);
+  for(const z of [-50.5,-58.5])bouquet(staticRoot,p,9.7,.1,z,.55);
+  // Petal paths follow the street, turn into the home, then return toward the garden.
+  const petalGeo=new T.SphereGeometry(1,5,3),petals=new T.InstancedMesh(petalGeo,p.orange,1500),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
+  for(let i=0;i<1500;i++){
+    let x=(rng()-.5)*1.5,z=-rng()*57;
+    if(i<350){x=-3-rng()*8.3;z=-21+(rng()-.5)*1.4;}
+    if(i>1250){x=9.8+(rng()-.5)*1.5;z=-49-rng()*8;}
+    v.set(x,.035+rng()*.025,z);q.setFromEuler(new T.Euler(rng()*.3,rng()*6.28,rng()*.2));sc.set(.04+rng()*.045,.012,.025+rng()*.025);matrix.compose(v,q,sc);petals.setMatrixAt(i,matrix);
+  }staticRoot.add(petals);
+  // Paper is cut through alpha, then gently catches the same breeze as the petals.
+  const alpha=paperTexture(),paperColors=['#e63980','#edb133','#39afab','#9a59ba','#ee6647'];
+  const paperMaterials=paperColors.map(color=>new T.MeshStandardMaterial({color,alphaMap:alpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));
+  for(const z of [-3,-8,-13,-18,-27,-32,-37,-43,-48]){
+    line(staticRoot,p.wood,[new T.Vector3(-4.2,5.5,z),new T.Vector3(0,4.2,z),new T.Vector3(4.2,5.5,z)],.018);
+    for(let i=0;i<11;i++){const x=-3.8+i*.76,y=4.2+(x*x/16)*1.25;
+      const flag=mesh(dynamic,new T.PlaneGeometry(.62,.8,3,6),paperMaterials[(i+Math.abs(z))%5],x,y-.39,z);flag.userData.phase=i+z;flags.push(flag);
+    }
+  }
+  for(const z of [-18.2,-23.7]){
+    line(staticRoot,p.wood,[new T.Vector3(-12.3,4.4,z),new T.Vector3(-8,3.6,z),new T.Vector3(-3.8,4.4,z)],.016);
+    for(let i=0;i<10;i++){const flag=mesh(dynamic,new T.PlaneGeometry(.56,.65),paperMaterials[i%5],-12+i*.87,3.35+Math.abs(4.5-i)*.12,z);flags.push(flag);}
+  }
+  // Strings of warm bulbs add depth without a point light per lamp.
+  for(const z of [-5.5,-15.5,-29.5,-39.5,-46.5]){
+    line(staticRoot,p.iron,[new T.Vector3(-4,4.8,z),new T.Vector3(0,3.8,z),new T.Vector3(4,4.8,z)],.012);
+    for(let i=0;i<15;i++){const x=-3.8+i*.54;ball(staticRoot,p.flame,x,3.8+x*x*.06,z,.045,.075,.045);}
+  }
+  const skull=calavera(p);dynamic.add(skull);
+  // An opaque threshold around the sockets reveals the actual destination through each eye.
+  const maskShape=new T.Shape();maskShape.moveTo(-50,-30);maskShape.lineTo(50,-30);maskShape.lineTo(50,30);maskShape.lineTo(-50,30);maskShape.closePath();
+  for(const x of [-.58,.58]){const hole=new T.Path();hole.absellipse(x,2.78,.38,.45,0,Math.PI*2,true);maskShape.holes.push(hole);}
+  const maskMat=new T.MeshBasicMaterial({color:'#100f1b',transparent:true});const thresholdMask=mesh(dynamic,new T.ShapeGeometry(maskShape,40),maskMat,0,0,-.65);
+  const key=new T.PointLight('#ffe0ae',24,11,2);key.position.set(-2,4,3);scene.add(key);
+  const rim=new T.PointLight('#d25b88',12,7,2);rim.position.set(2,3,-1);scene.add(rim);
+  // Merge static primitives by shared material: detail without thousands of draw calls.
+  staticRoot.updateMatrixWorld(true);
+  const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
+  staticRoot.traverse(o=>{
+    if(o instanceof T.InstancedMesh){instances.push(o);return;}
+    if(o instanceof T.Mesh && !Array.isArray(o.material)){
+      const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+      if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));
+      const x=o.matrixWorld.elements[12],z=o.matrixWorld.elements[14],zone=x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
+      const key=zone+o.material.uuid;const entry:{material:T.Material;geos:T.BufferGeometry[]}=batches.get(key)??{material:o.material,geos:[]};entry.geos.push(geo);batches.set(key,entry);
+    }
+  });
+  staticRoot.clear();
+  for(const {material:mat,geos} of batches.values()){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);}geos.forEach(g=>g.dispose());}
+  instances.forEach(o=>staticRoot.add(o));
+  // Airborne petals are restrained and distributed through the inhabited route.
+  const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
+  return {p,hotspots,skull,thresholdMask,key,rim,memoryLight,memoryFlame,
+    update(time:number,progress:number,motion:boolean,memory:boolean) {
+      const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.145,.205);thresholdMask.visible=progress<.205;
+      skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
+      memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
+      if(!motion)return;
+      flags.forEach((f,i)=>{f.rotation.x=Math.sin(time*1.35+i*.62)*.11;f.rotation.y=Math.sin(time*.7+i)*.05;});
+      actors.forEach((a,i)=>{
+        const t=time*2.7+i*1.2;a.torso.rotation.z=Math.sin(t)*.055;a.torso.rotation.y=Math.sin(t*.5)*.1;a.head.rotation.y=Math.sin(t*.4)*.13;
+        a.legs[0].rotation.x=Math.sin(t)*.32;a.legs[1].rotation.x=-Math.sin(t)*.32;a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.35;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.35;
+        a.group.position.y=Math.abs(Math.sin(t))*.035;a.skirt.rotation.z=Math.sin(t+.7)*.09;
+        if(i<8){const angle=i/8*Math.PI*2+time*.075;a.group.position.x=Math.sin(angle)*2.65;a.group.position.z=-42+Math.cos(angle)*2.4;a.group.rotation.y=Math.atan2(Math.cos(angle),-Math.sin(angle));
+          a.arms[0].rotation.z=-.65+Math.sin(t*.5)*.28;a.arms[1].rotation.z=.65-Math.sin(t*.5)*.28;a.arms[0].rotation.x=Math.sin(t)*.24;a.elbows[0].rotation.x=-.8+Math.sin(t)*.25;a.elbows[1].rotation.x=-.8-Math.sin(t)*.25;
+        }else {a.arms[0].rotation.x=Math.sin(t*.35)*.12;}
+      });
+      flames.forEach((f,i)=>{f.scale.y=.08*(1+Math.sin(time*7+i)*.11);});
+      driftBase.forEach((b,i)=>{v.set(b.x+Math.sin(time*.3+i)*.55,.2+(b.y+time*.12)%4.5,b.z+Math.sin(time*.23+i)*.5);q.setFromEuler(new T.Euler(time*.6+i,time*.3,Math.sin(time+i)));sc.set(.05,.018,.028);matrix.compose(v,q,sc);drift.setMatrixAt(i,matrix);});drift.instanceMatrix.needsUpdate=true;
+    },
+  };
+}
