@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 13 Node tests, and Vite production build pass.
+- TypeScript check, 15 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -11,6 +11,14 @@
 - Dedicated a test candle on the local-preview origin, observed its named lantern rising above the garden, then checked the persistent record and clearing through the UI. No test dedication is submitted to a server.
 - Browser console showed no errors or warnings in the checked flow after material cleanup.
 - Opened `/?no3d`, confirmed the complete reading view, zero canvas elements, and a disabled 3D-return control.
+- Added scene-derived solid colliders for houses, doorway walls, furniture, pots, altar tiers, bandstand, and memorial table. Free walking slides beside these objects. The renderer samples the entire guided neighborhood route against the actual transformed collider bounds; the check reports zero intersections with an 18 cm camera clearance.
+- Straightened the home's departure through the center of the open doorway, with a regression test for that passage.
+- Added English-to-Spanish word transitions in the welcome and learning checkpoints. Checkpoints pause movement and blur a retained frame of the same world, avoiding a cleared WebGL buffer during compositor changes. Returning immediately restores the live 3D camera.
+- Browser-checked the compact mobile checkpoint, visible blurred street, Spanish title and English explanation, Look around transition into exploration, and return to guided doorway travel.
+
+## Preview content
+
+The user confirmed this is the concept/design preview for next week. Full presentation requirements and content will follow separately. `src/world/checkpoints.ts` centralizes the current sourced preview explanations for replacement when that brief arrives. The 3D neighborhood remains the primary experience; reading is an optional alternative.
 - Impeccable detector reported only generic Fraunces-popularity warnings. The user-approved typography is retained.
 
 ## Performance and boundaries

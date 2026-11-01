@@ -80,6 +80,8 @@ Dedication input has a visible label, an optional name, a (120-character) limit,
 
 The Spanish welcome reads “Bienvenidos al Día de Muertos.” Its English meaning appears underneath during the eye passage. It is part of the entrance, not a separate loading gate.
 
+Welcome and checkpoint phrases transition from English into Spanish using bounded word motion and blur. At a settled chapter stop, a compact centered story pauses movement and softly blurs the existing world. The story closes directly back into the same place. The 3D neighborhood remains the default; the reading page is an optional alternative. Current cultural copy is preview content until the user's presentation brief arrives.
+
 ## Do's and Don'ts
 
 - Do preserve the warm, colorful, affectionate environment approved by the user.
