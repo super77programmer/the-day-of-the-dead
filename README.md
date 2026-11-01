@@ -22,9 +22,17 @@ npm run preview
 
 The deployable static website is in `dist/`. Deploy it at the root of a domain. To deploy under a GitHub Pages repository path, configure Vite's `base` and update root-relative asset URLs first.
 
+## Cinematic motion
+
+The site opens with an original 3D sugar skull. Scroll to align with its left eye, pass through the socket, and reveal the celebration. GSAP ScrollTrigger scrubs the camera sequence in both directions. Skip entrance moves directly into the page and places keyboard focus on its title. Reduced-motion preferences and unavailable WebGL bypass the entrance.
+
+The page continues with a staged altar reveal, word-by-word illumination, a horizontal gallery chapter on desktop, a moving map composition, and candle feedback. Mobile keeps the gallery in vertical reading order. `src/portal-frames.mjs` makes the camera framing deterministic; `src/skull.ts` owns the sculpture; `src/motion.ts` owns GSAP timelines and cleanup.
+
+Motion references and the rationale for using a live Three.js camera rather than a rendered video are documented in `docs/superpowers/specs/2026-11-01-cinematic-motion-design.md`.
+
 ## Explore
 
-- Rotate the procedural 3D altar with a mouse drag; scroll over it to zoom. On touchscreens, use two fingers to rotate or zoom; one-finger swipes scroll the page.
+- Rotate the procedural 3D altar with a mouse drag; hold Ctrl or Command while scrolling over it to zoom. Ordinary scrolling continues through the page. On touchscreens, use two fingers to rotate or zoom; one-finger swipes scroll the page.
 - Select an object or use the six HTML offering buttons to read its meaning. Use Reset view to return to the original composition.
 - Pause motion with the scene toolbar. The site respects `prefers-reduced-motion`. Rendering pauses offscreen and in hidden tabs; the map renders only when needed.
 - Browse three illustrated stories in a keyboard-accessible gallery, with previous/next controls and arrow-key navigation. Escape closes the dialog and restores focus.
