@@ -9,6 +9,10 @@ An atmospheric, candlelit 3D ofrenda anchors a scrollable editorial website. Vis
 The user selected all three proposed directions: the interactive ofrenda, visual storytelling and a gallery, and a 3D festival map. Combine these in a single cohesive website with shared navigation. Load the map scene when needed rather than running two continuous 3D scenes at once.
 
 ## Visual direction
+Apply the installed Impeccable, UI/UX Pro Max, and frontend-design skills as requested. Impeccable guides the visual concept, craft review, and responsive verification; UI/UX Pro Max supplies interaction and accessibility guidance; frontend-design guides subject-specific typography, composition, and restraint. The cultural brief takes precedence over generic database recommendations.
+
+Proposed tokens: ink purple `#21112B`, plum `#46224C`, marigold `#FFAE32`, candle ivory `#FFF3DC`, hibiscus `#DE558C`, and leaf green `#829A65`. Use Fraunces for expressive display text and Source Sans 3 for readable body text, with system fallbacks. Let the illuminated altar be the primary visual anchor. Use an editorial image sequence for stories, a distinct landscape region for the map, and a simple schedule for activities rather than repeating identical cards in every section.
+
 Use warm ivory display typography against an ink-purple background, marigold orange accents, candlelight, and restrained magenta details. Large editorial headlines and generous spacing provide contrast with the detailed scene. Decorative papel picado and flowers support the theme without competing with readable text. Mobile layouts stack content and keep controls large enough to tap.
 
 ## Content and navigation
