@@ -21,7 +21,7 @@ export function flower(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=
   ball(parent,p.yellow,x,y,z+r*.2,r*.27,r*.27,r*.2);
 }
 export function bouquet(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.55) {
-  cylinder(parent,p.terra,x,y+.2,z,r*.45,.4);
+  cylinder(parent,p.terra,x,y+.2,z,r*.45,.4).userData.solid='flower pot';
   for(let i=0;i<9;i++){const a=i*2.4,rr=Math.sqrt(i/9)*r;flower(parent,p,x+Math.cos(a)*rr,y+.65+Math.cos(i)*.12,z+Math.sin(a)*rr,.18+(i%3)*.025);}
   for(let i=0;i<6;i++){const a=i*1.05;const m=ball(parent,p.green,x+Math.cos(a)*r*.75,y+.4,z+Math.sin(a)*r*.6,.16,.35,.06);m.rotation.z=a;}
 }
@@ -39,6 +39,7 @@ export function frame(parent:T.Object3D,p:Palette,texture:T.Texture,x:number,y:n
 }
 export function chair(parent:T.Object3D,p:Palette,x:number,z:number,rotation=0) {
   const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;parent.add(g);
+  g.userData.solid='chair';
   box(g,p.woodLight,0,.48,0,.55,.08,.55);
   for(const a of [-.22,.22])for(const b of [-.22,.22])box(g,p.wood,a,.24,b,.045,.5,.045);
   for(const a of [-.23,.23])box(g,p.wood,a,.94,-.23,.045,.9,.045);

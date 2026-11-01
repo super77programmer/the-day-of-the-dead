@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { journeyPose, chapterAt, boundWalk, stops } from '../src/world/journey.mjs';
+import { journeyPose, chapterAt, boundWalk, resolveWalk, stops } from '../src/world/journey.mjs';
 
 test('the entrance travels through the eye before arriving at walking height', () => {
   const eye = journeyPose(.16);
@@ -35,4 +35,16 @@ test('walking remains inside the connected street and open rooms', () => {
 test('the home can only be entered through its open doorway',()=>{
   assert.deepEqual(boundWalk([-3.4,1.75,-18.4],[-3.1,1.75,-18.4]),[-3.1,1.75,-18.4]);
   assert.deepEqual(boundWalk([-3.4,1.75,-21],[-3.1,1.75,-21]),[-3.4,1.75,-21]);
+});
+test('walking slides beside solid objects and cannot enter their volume',()=>{
+  const wall=[{minX:-2,maxX:2,minZ:-13,maxZ:-12}];
+  const next=resolveWalk([.3,1.75,-11.9],[0,1.75,-11.7],wall);
+  assert.equal(next[0],.3);
+  assert.ok(next[2]>-11.8);
+});
+test('the guided camera leaves the home through the center of the doorway',()=>{
+  for(let i=480;i<=605;i++){
+    const [x,,z]=journeyPose(i/1000).position;
+    if(x>-4.3&&x<-3.4)assert.ok(z>-22.8&&z<-19.2,`doorway crossing at ${x}, ${z}`);
+  }
 });

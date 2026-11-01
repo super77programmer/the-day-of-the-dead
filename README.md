@@ -19,8 +19,9 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 ## Visit
 
 - Scroll, swipe, or use next/previous to travel through the eye and along the neighborhood route. The Spanish welcome is “Bienvenidos al Día de Muertos.”
+- Welcome words transition from English to Spanish. At the street, home, plaza, and garden, a brief learning checkpoint softly blurs the world and explains what visitors are seeing. Close it, look around, or continue. Current preview text is centralized in `src/world/checkpoints.ts` for the coming presentation brief.
 - Journey opens chapter navigation, a cultural introduction, motion/sound controls, 3D quality, and sources.
-- Explore here releases the guided camera. Use WASD to walk, arrows to move/turn, and drag to look. Touch screens have walking buttons. Escape returns to guided travel. Walking is bounded to the street, open doorway, plaza, and garden.
+- Explore here releases the guided camera. Use WASD to walk, arrows to move/turn, and drag to look. Touch screens have walking buttons. Escape returns to guided travel. Walking is bounded to the street, open doorway, plaza, and garden, with collision checks against the actual solid scene geometry.
 - Select the ofrenda's labels or Discover the offerings. Native dialogs pause travel and expose all six objects through keyboard-accessible buttons.
 - The community board contains explicitly illustrative classroom activities. Regional stories distinguish Michoacán, Mexico City, and Oaxaca.
 - Light a garden candle with an optional dedication. The name stays in this browser's local storage and can be cleared. Animated mode releases a named paper lantern, follows it into the sky, and returns to the garden. This is an imagined website interaction, not a claim about a traditional ritual.

@@ -9,6 +9,7 @@ import {ScrollToPlugin} from 'gsap/ScrollToPlugin';
 import {offerings,regions,activities} from './content';
 import {readMemory,saveMemory,clearMemory} from './memories.mjs';
 import {chapterAt,stops} from './world/journey.mjs';
+import {checkpoints} from './world/checkpoints';
 import type {World} from './world/runtime';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin);
 const icon=(name:string)=>{
@@ -23,7 +24,7 @@ app.innerHTML=`
 <div id="experience" data-chapter="threshold">
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Journey</span></button></nav></header>
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button></section>
- <div id="welcome" class="welcome" aria-hidden="true"><p lang="es">Bienvenidos al<br><em>Día de Muertos.</em></p><span>Welcome to a celebration of love and remembrance.</span></div>
+ <div id="welcome" class="welcome" aria-hidden="true"><div class="welcome-titles"><p class="welcome-english" lang="en">Welcome to the<br><em>Day of the Dead.</em></p><p class="welcome-spanish" lang="es">Bienvenidos al<br><em>Día de Muertos.</em></p></div><span>A celebration of love and remembrance.</span></div>
  <div id="hotspots" class="hotspots"></div>
  <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
  <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore here</span></button><span id="movement-hint">Scroll to follow the light</span></div>
@@ -42,9 +43,12 @@ app.innerHTML=`
  <section class="reading-memory"><h2>A small light.<br>An endless love.</h2><p>Leave an optional dedication with a candle in the garden. It stays in this browser, on this device.</p><button id="reading-candle" class="primary-button">Light a remembrance candle ${icon('arrow')}</button></section>
  <footer class="reading-footer"><p>A neighborhood of remembrance. An original imagined environment for The Day of the Dead semester project; it does not reconstruct a particular Mexican town.</p><button class="text-link" id="reading-sources">Sources & artwork ${icon('arrow')}</button></footer>
 </main>
-<dialog id="drawer" aria-labelledby="drawer-title"><button class="drawer-close round-button" aria-label="Close details">${icon('close')}</button><div id="drawer-content"></div></dialog><div id="lantern-message" hidden role="status"></div><p id="announcement" class="sr-only" role="status"></p>`;
+<dialog id="drawer" aria-labelledby="drawer-title"><button class="drawer-close round-button" aria-label="Close details">${icon('close')}</button><div id="drawer-content"></div></dialog>
+<dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
+<div id="lantern-message" hidden role="status"></div><p id="announcement" class="sr-only" role="status"></p>`;
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
+const checkpoint=$<HTMLDialogElement>('#checkpoint'),seenCheckpoints=new Set<string>();let checkpointDelay:gsap.core.Tween|undefined,wordMotion:gsap.core.Timeline|undefined;
 let world:World|undefined,progress=0,readingReturnProgress=0,currentChapter='threshold',exploring=false,readingMode=false,ambient=true,quality='balanced',returnFocus:HTMLElement|null=null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
@@ -57,6 +61,21 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  garden:{title:'For those\nwe carry with us.',description:'Remembrance can be quiet, too. A candle carries a wish of welcome, a story, or the name of someone whose love stays with us.',action:'Light a remembrance candle'},
 };
 function announce(text:string){$('#announcement').textContent=text;}
+function checkpointStory(id:string){
+ const story=checkpoints[id];if(!story||readingMode||exploring||dialog.open||checkpoint.open||world?.isReleasing)return;
+ seenCheckpoints.add(id);gsap.killTweensOf(window);world?.setPaused(true);
+ $('#checkpoint-content').innerHTML=`<h2 id="checkpoint-title" aria-live="polite"></h2><p class="checkpoint-translation">${story.english}</p><p class="checkpoint-story">${story.text}</p><a class="checkpoint-source" href="${story.source}" target="_blank" rel="noreferrer">Explore the cultural source ${icon('arrow')}</a><div class="checkpoint-actions"><button id="checkpoint-look" class="primary-button">Look around here ${icon('compass')}</button><button id="checkpoint-continue" class="text-link">${id==='garden'?'Stay in the garden':'Continue the journey'} ${icon('arrow')}</button></div>`;
+ document.body.classList.add('checkpoint-open');checkpoint.showModal();
+ const title=$('#checkpoint-title');
+ const words=(text:string)=>{title.replaceChildren(...text.split(' ').map(word=>{const span=document.createElement('span');span.className='morph-word';span.textContent=word+' ';return span;}));};
+ words(reduced.matches?story.spanish:story.english);title.lang=reduced.matches?'es':'en';
+ if(!reduced.matches){wordMotion=gsap.timeline().to(title.children,{opacity:0,y:-8,rotationX:35,filter:'blur(5px)',duration:.32,stagger:.045,ease:'power2.in',delay:1.3,onComplete:()=>{words(story.spanish);title.lang='es';gsap.fromTo(title.children,{opacity:0,y:10,rotationX:-30,filter:'blur(5px)'},{opacity:1,y:0,rotationX:0,filter:'blur(0px)',duration:.6,stagger:.045,ease:'power3.out'});}});}
+}
+function scheduleCheckpoint(){
+ checkpointDelay?.kill();const stop=stops.find(s=>s.id===currentChapter);
+ if(!stop||stop.id==='threshold'||seenCheckpoints.has(stop.id)||Math.abs(progress-stop.progress)>.004)return;
+ checkpointDelay=gsap.delayedCall(.9,()=>{if(Math.abs(progress-stop.progress)<.004)checkpointStory(stop.id);});
+}
 function syncChapter(force=false){
  const chapter=chapterAt(progress);if(chapter.id===currentChapter&&!force)return;currentChapter=chapter.id;
  const copy=captions[chapter.id];experience.dataset.chapter=chapter.id;$('#chapter-title').textContent=copy.title;$('#chapter-description').textContent=copy.description;$('#chapter-action').textContent=copy.action??'';$('#chapter-action').hidden=!copy.action;$('#place-name').textContent=chapter.name;
@@ -75,12 +94,12 @@ function jumpTo(id:string,animate=true,onComplete?:()=>void){
  else{window.scrollTo(0,y);progress=stop.progress;world?.setProgress(progress);syncChapter();ScrollTrigger.update();onComplete?.();}
 }
 function toggleRead(value:boolean,focus=true){
- if(dialog.open)dialog.close();if(exploring)setExplore(false);gsap.killTweensOf(window);world?.setPaused(value);$('#world-error').hidden=true;
+ if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);gsap.killTweensOf(window);world?.setPaused(value);$('#world-error').hidden=true;
  if(value){readingReturnProgress=progress;readingMode=true;timeline?.scrollTrigger?.disable(false);reading.hidden=false;experience.hidden=true;rail.hidden=true;document.body.classList.add('reading-mode');history.replaceState(null,'','#read');window.scrollTo(0,0);if(focus)$('#reading-title').focus();}
  else{reading.hidden=true;rail.hidden=false;experience.hidden=false;document.body.classList.remove('reading-mode');history.replaceState(null,'',location.pathname);window.scrollTo(0,readingReturnProgress*(rail.offsetHeight-innerHeight));timeline?.scrollTrigger?.enable(false,false);timeline?.scrollTrigger?.refresh();timeline?.progress(readingReturnProgress,true);progress=narrative.progress=readingReturnProgress;world?.setProgress(progress);readingMode=false;syncChapter(true);if(focus)$('#menu-button').focus();}
 }
 function showDrawer(html:string){
- if(!dialog.open)returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;gsap.killTweensOf(window);content.innerHTML=html;world?.setPaused(true);if(!dialog.open)dialog.showModal();document.body.classList.add('details-open');
+ if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(!dialog.open)returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;gsap.killTweensOf(window);content.innerHTML=html;world?.setPaused(true);if(!dialog.open)dialog.showModal();document.body.classList.add('details-open');
  if(ambient&&!reduced.matches)gsap.fromTo(dialog,{x:32,opacity:.4},{x:0,opacity:1,duration:.3,ease:'power3.out',clearProps:'transform,opacity'});
 }
 const heading=(title:string,body:string)=>`<h2 id="drawer-title">${title}</h2>${body}`;
@@ -114,7 +133,10 @@ $('#previous').onclick=()=>{const i=stops.findIndex(s=>s.id===currentChapter);ju
 $('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'events':'remember');};
 document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.stop!));
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
-dialog.addEventListener('close',()=>{document.body.classList.remove('details-open');world?.setPaused(readingMode);returnFocus?.focus({preventScroll:true});});
+dialog.addEventListener('close',()=>{document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open||dialog.open);if(returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true});else $('#menu-button').focus({preventScroll:true});});
+$('#checkpoint-close').onclick=()=>checkpoint.close();
+checkpoint.addEventListener('close',()=>{wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open);$('#menu-button').focus({preventScroll:true});});
+$('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'&&currentChapter!=='garden'){const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&exploring)setExplore(false);});
 content.addEventListener('click',e=>{
  const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b)return;
@@ -145,8 +167,9 @@ async function start(){
   await document.fonts.ready;const {createWorld}=await import('./world/runtime');world=createWorld($('#world'),worldError);world.setMemory(!!memory);world.setMotion(!reduced.matches);ambient=!reduced.matches;$('#loading').hidden=true;
   const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');button.className='world-hotspot';button.dataset.object=h.id;button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>openDetail(h.id);button.hidden=true;$('#hotspots').append(button);return {h,button};});
   world.onFrame(()=>{experience.classList.toggle('lantern-playing',world!.isReleasing);for(const {h,button} of hotspotButtons){const pt=world!.project(h.position);const shown=!readingMode&&!dialog.open&&!world!.isReleasing&&progress>.23&&pt.visible&&pt.distance<9&&(currentChapter===h.chapter||exploring);button.hidden=!shown;if(shown){button.style.left=`${pt.x}px`;button.style.top=`${pt.y}px`;}}});
-  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:reduced.matches?true:.55,invalidateOnRefresh:true},onUpdate:()=>{if(exploring||readingMode||dialog.open)return;progress=narrative.progress;world?.setProgress(progress);syncChapter();const opacity=Math.min(1,Math.max(0,(progress-.145)/.025),Math.max(0,(.25-progress)/.035));gsap.set('#welcome',{opacity,scale:1+(progress-.17)*1.4});}});
+  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:reduced.matches?true:.55,invalidateOnRefresh:true},onUpdate:()=>{if(exploring||readingMode||dialog.open||checkpoint.open)return;progress=narrative.progress;world?.setProgress(progress);syncChapter();scheduleCheckpoint();const opacity=Math.min(1,Math.max(0,(progress-.145)/.025),Math.max(0,(.25-progress)/.035));gsap.set('#welcome',{opacity,scale:1+(progress-.17)*1.4});}});
   timeline.to(narrative,{progress:1,duration:1,ease:'none'},0);stops.forEach(s=>timeline!.addLabel(s.id,s.progress));
+  timeline.fromTo('.welcome-english',{opacity:1,filter:'blur(0px)',y:0},{opacity:0,filter:'blur(8px)',y:-12,duration:.025,ease:'power2.inOut'},.16).fromTo('.welcome-spanish',{opacity:0,filter:'blur(8px)',y:12},{opacity:1,filter:'blur(0px)',y:0,duration:.028,ease:'power2.out'},.177);
   if(reduced.matches||location.hash==='#read')toggleRead(true,false);else{window.scrollTo(0,0);ScrollTrigger.refresh();}
  }catch(error){console.error('3D initialization failed',error);toggleRead(true,false);worldError('The 3D neighborhood could not open on this device. The complete reading view is ready.');$<HTMLButtonElement>('#return-world').disabled=true;$('#return-world').textContent='3D unavailable on this device';}
 }

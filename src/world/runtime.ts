@@ -4,7 +4,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {createNeighborhood} from './neighborhood';
-import {boundWalk,journeyPose} from './journey.mjs';
+import {resolveWalk,journeyPose,blockedAt} from './journey.mjs';
 import {createLantern} from './lantern';
 
 export type World=ReturnType<typeof createWorld>;
@@ -15,9 +15,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void) {
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional street, home, procession and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
+  const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);
   const hemi=new T.HemisphereLight('#b0bed5','#6c4439',2.1);scene.add(hemi);
   const sun=new T.DirectionalLight('#ffd5a0',2.8);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const world=createNeighborhood(scene);
+  const routeCollisions:{progress:number;name:string}[]=[];
+  for(let i=215;i<=1000;i++){const pose=journeyPose(i/1000).position;for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.18))routeCollisions.push({progress:i/1000,name:c.name});}
+  host.dataset.routeClear=String(routeCollisions.length===0);host.dataset.routeCollisions=JSON.stringify(routeCollisions);
   const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
   const bloom=new UnrealBloomPass(new T.Vector2(1,1),.25,.4,.94);composer.addPass(bloom);composer.addPass(new OutputPass());
   let progress=0,mode:'guided'|'explore'='guided',motion=true,paused=false,memory=false,disposed=false,visible=true,quality='balanced';
@@ -58,7 +62,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void) {
       yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))+touch.turn)*dt*1.4;
       forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
       direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);if(direction.lengthSq()>1)direction.normalize();direction.multiplyScalar(dt*2.35);
-      const bounded=boundWalk([camera.position.x+direction.x,1.75,camera.position.z+direction.z],camera.position.toArray());camera.position.fromArray(bounded);
+      const bounded=resolveWalk([camera.position.x+direction.x,1.75,camera.position.z+direction.z],camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     if(lantern && !paused){
@@ -80,7 +84,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void) {
       if(value==='explore'){camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);camera.position.y=1.75;}
       else lookOffset.x=lookOffset.y=0;
     },
-    setPaused(value:boolean){paused=value;clearInput();lantern?.timeline.paused(value||!motion);},
+    setPaused(value:boolean){
+      paused=value;clearInput();lantern?.timeline.paused(value||!motion);
+      if(mode==='guided')applyPose();world.update(elapsed,progress,false,memory);renderer.render(scene,camera);
+      if(value){freeze.width=renderer.domElement.width;freeze.height=renderer.domElement.height;freeze.getContext('2d')!.drawImage(renderer.domElement,0,0);}
+      freeze.hidden=!value;
+    },
     setMotion(value:boolean){motion=value;lantern?.timeline.paused(!value||paused);},
     setMemory(value:boolean){memory=value;},
     releaseLantern(name:string){if(!motion)return;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
@@ -92,7 +101,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void) {
     dispose(){
       disposed=true;lantern?.dispose();cancelAnimationFrame(request);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('webglcontextlost',lost);
-      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer.dispose();renderer.dispose();renderer.domElement.remove();
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();
     },
   };
 }

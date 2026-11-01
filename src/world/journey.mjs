@@ -13,7 +13,7 @@ const frames = [
   [.29,[0,1.75,-9.5],[0,2.35,-23],56],
   [.38,[.1,1.75,-18],[-5,2,-21],56],
   [.48,[-7.1,1.75,-21],[-11.7,1.8,-21],58],
-  [.55,[-4.4,1.75,-22.5],[.5,2,-29],58],
+  [.55,[-2.7,1.75,-21],[.5,2,-29],58],
   [.605,[0,1.75,-30],[0,2.4,-42],56],
   [.72,[.4,1.75,-38],[0,2.4,-46],57],
   [.82,[4.3,1.75,-45.5],[10,2,-53],56],
@@ -39,4 +39,15 @@ export function boundWalk(proposed,previous) {
   const room=rooms.find(r=>previous[0]>=r[0]-.2&&previous[0]<=r[1]+.2&&previous[2]>=r[2]-.2&&previous[2]<=r[3]+.2)??rooms[0];
   if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,1.75,z];
   return [clamp(x,room[0],room[1]),1.75,clamp(z,room[2],room[3])];
+}
+export function blockedAt(x,z,colliders,radius=.24){return colliders.some(c=>x>c.minX-radius&&x<c.maxX+radius&&z>c.minZ-radius&&z<c.maxZ+radius);}
+export function resolveWalk(proposed,previous,colliders) {
+  const goal=boundWalk(proposed,previous),steps=Math.max(1,Math.ceil(Math.hypot(goal[0]-previous[0],goal[2]-previous[2])/.08));
+  let x=previous[0],z=previous[2];const dx=(goal[0]-x)/steps,dz=(goal[2]-z)/steps;
+  for(let i=0;i<steps;i++){
+    const step=boundWalk([x+dx,1.75,z+dz],[x,1.75,z]);
+    if(!blockedAt(step[0],z,colliders))x=step[0];
+    if(!blockedAt(x,step[2],colliders))z=step[2];
+  }
+  return [x,1.75,z];
 }
