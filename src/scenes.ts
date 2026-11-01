@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 type Kind='altar'|'map';
-type Exhibit={select:(id:string)=>void;reset:()=>void;setMotion:(moving:boolean)=>void;dispose:()=>void};
+type Exhibit={select:(id:string)=>void;reset:()=>void;setMotion:(moving:boolean)=>void;setStoryProgress:(p:number)=>void;dispose:()=>void};
 const colors={gold:0xffae32,orange:0xef771d,pink:0xde558c,ivory:0xfff3dc,purple:0x602759,green:0x57744d};
 
 export function createExhibit(host:HTMLElement,kind:Kind,onSelect:(id:string)=>void):Exhibit{
   let renderer:THREE.WebGLRenderer;
   const fallback=()=>{host.classList.add('fallback');host.dataset.renderer='fallback';host.innerHTML=`<p>${kind==='altar'?'Explore the offerings using the buttons below.':'Choose a region below to explore its traditions.'} The 3D view is unavailable on this device.</p>`;};
-  try{if(new URLSearchParams(location.search).has('no3d'))throw Error('Static view requested');renderer=new THREE.WebGLRenderer({antialias:devicePixelRatio<2,alpha:true,powerPreference:'low-power'});}catch{fallback();return {select(){},reset(){},setMotion(){},dispose(){}};}
+  try{if(new URLSearchParams(location.search).has('no3d'))throw Error('Static view requested');renderer=new THREE.WebGLRenderer({antialias:devicePixelRatio<2,alpha:true,powerPreference:'low-power'});}catch{fallback();return {select(){},reset(){},setMotion(){},setStoryProgress(){},dispose(){}};}
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
   renderer.shadowMap.enabled=kind==='altar';renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   host.replaceChildren(renderer.domElement);host.dataset.renderer='webgl';
@@ -93,14 +93,16 @@ export function createExhibit(host:HTMLElement,kind:Kind,onSelect:(id:string)=>v
   controls.addEventListener('change',render);
   const raycaster=new THREE.Raycaster();
   function pick(e:PointerEvent){if(Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>8)return;const rect=renderer.domElement.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=raycaster.intersectObjects(selectable,true).find(h=>h.object.userData.id);if(hit)onSelect(hit.object.userData.id);}
-  const onDown=(e:PointerEvent)=>{pointerStart={x:e.clientX,y:e.clientY};};renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',pick);
+  const onWheelIntent=(event:WheelEvent)=>{controls.enableZoom=event.ctrlKey||event.metaKey;};
+  renderer.domElement.addEventListener('wheel',onWheelIntent,{capture:true,passive:true});
+  const onDown=(e:PointerEvent)=>{controls.enableZoom=true;pointerStart={x:e.clientX,y:e.clientY};};renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',pick);
   function contextLost(e:Event){e.preventDefault();renderer.setAnimationLoop(null);fallback();}renderer.domElement.addEventListener('webglcontextlost',contextLost);
   updateLoop();
   return {
     select(id){selection=selectable.find(g=>g.userData.id===id);if(kind==='map'){markerGroups.forEach((g,key)=>{g.scale.setScalar(key===id?1.16:1);});}else if(selection){const bounds=new THREE.Box3().setFromObject(selection);const center=bounds.getCenter(new THREE.Vector3());if(id==='flowers'){highlight.position.set(-2.1,1.45,.98);highlight.scale.setScalar(1.15);}else{highlight.position.copy(center);highlight.position.z=bounds.max.z+.09;highlight.scale.setScalar(id==='portrait'?1.8:id==='candles'?.8:1);}highlight.visible=true;}render();},
     reset(){camera.position.copy(initialPosition);controls.target.copy(initialTarget);controls.update();render();},
     setMotion(value){moving=value;updateLoop();},
-    dispose(){if(disposed)return;disposed=true;renderer.setAnimationLoop(null);cancelAnimationFrame(pending);resizeObserver.disconnect();visibilityObserver.disconnect();document.removeEventListener('visibilitychange',updateLoop);renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointerup',pick);renderer.domElement.removeEventListener('webglcontextlost',contextLost);controls.dispose();resources.forEach(r=>r.dispose());renderer.dispose();}
+    setStoryProgress(value){const p=Math.max(0,Math.min(1,value));root.rotation.y=kind==='altar'?(p-.5)*.16:(p-.5)*.2;root.position.y=kind==='altar'?(1-p)*-.15:0;render();},
+    dispose(){if(disposed)return;disposed=true;renderer.setAnimationLoop(null);cancelAnimationFrame(pending);resizeObserver.disconnect();visibilityObserver.disconnect();document.removeEventListener('visibilitychange',updateLoop);renderer.domElement.removeEventListener('wheel',onWheelIntent,true);renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointerup',pick);renderer.domElement.removeEventListener('webglcontextlost',contextLost);controls.dispose();resources.forEach(r=>r.dispose());renderer.dispose();}
   };
 }
-
