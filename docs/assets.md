@@ -2,9 +2,25 @@
 
 - File: `public/assets/traditions-triptych.png`
 - Method: built-in image generation tool, generated November 1, 2026.
-- Usage: three cropped gallery panels and static fallback background.
+- Usage: the reading view's cultural still-life triptych. The world itself is dimensional geometry.
 - Attribution displayed on the site: original AI-created still lifes illustrating traditional objects.
 
 ## Generation prompt
 
 Create a single wide editorial art triptych for an educational Día de Muertos website. Three equally sized vertical panels side by side, exact hard straight vertical divisions at one-third and two-thirds, no borders or text. LEFT panel: close-up orange cempasúchil marigolds and luminous tall beeswax candles on deep plum altar cloth. CENTER panel: beautifully decorated ivory sugar skull with pink and orange floral icing, surrounded by marigolds, respectful traditional Mexican artisan still life. RIGHT panel: traditional round pan de muerto with bone-shaped bread decoration on a ceramic plate, papel picado softly out of focus. Sophisticated warm candlelit photographic still lifes, rich dark aubergine shadows, golden highlights, tactile materials, elevated museum editorial photography. No people, no words, no watermarks. Each subject fits comfortably within its own vertical third with breathing room. Overall wide landscape format.
+
+## Supplied Catrina illustration
+
+- File: `public/assets/catrina-reference.jpg`.
+- Source: `public/images/catrina.jpg` inside the user's `3d-day-of-the-dead.zip`.
+- Used as framed illustrative art in the open home. It is not described as a documentary photograph or a real family member.
+- The supplied archive does not identify the original creator or license. The Site and repository remain private.
+- Its origin is embedded in the JPEG comment. The triptych's exact generation prompt is embedded in the PNG.
+
+## Dimensional world and sound
+
+Architecture, skull, paper patterns, flowers, ofrenda, dancers, garden, and lantern are original parameterized geometry authored in `src/world/`. They are not flat image substitutes for the environment. No external 3D model is shipped. Blender and a connected 3D authoring service were checked and were not available; geometry is authored directly with Three.js and batched by material and neighborhood zone.
+
+Surface textures and sign lettering are generated locally using Canvas. Fonts are self-hosted Fontsource Fraunces and Source Sans 3. Optional ambience is synthesized filtered noise, enabled only on request; it is not presented as traditional Mexican music.
+
+The named sky lantern is an imagined interaction for this website. It is not claimed to be an established Día de Muertos ritual. Dedications stay in local browser storage.

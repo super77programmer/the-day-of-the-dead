@@ -11,10 +11,10 @@ Approved: Vite, TypeScript, Three.js, and semantic HTML/CSS, as specified in the
 Visitors exploring a semester project about Día de Muertos. The project should advertise and explain the celebration, its traditions, and activities.
 
 ## Product Purpose
-Teach through an explorable 3D ofrenda, visual stories, and an interactive map of Mexico. The user explicitly selected all three experiences and approved the written design.
+Teach through an inhabited 3D neighborhood: a skull threshold opens onto decorated streets, an open home and ofrenda, a moving procession, and a memorial garden. Regional stories and the complete reading view explain the celebration. The user approved the neighborhood proposal and then requested human dancers, contextual education, a Spanish welcome, and a named lantern release.
 
 ## Capabilities and Constraints
-Responsive static site; object selection, accessible alternative controls, image gallery, regional map, illustrative activity filters, and a browser-local remembrance candle. Events are examples unless verified. No accounts or backend required. GitHub repository requested as the-day-of-the-dead. Use Impeccable, UI/UX Pro Max, and frontend-design.
+Responsive static site; reversible GSAP-guided travel, explicit walking mode, object selection, native accessible dialogs, regional stories, illustrative activity filters, and a browser-local remembrance candle. A named lantern release is an imagined interaction for this website, not a claim about a traditional ritual. Events are examples unless verified. No accounts or backend required. Preserve the existing private GitHub repository and Site audience. Use Impeccable, UI/UX Pro Max, frontend-design, and the 3D runtime and asset workflows.
 
 ## Brand Commitments
 The Day of the Dead. Approved atmosphere: candlelit, ink purple, marigold, ivory, and magenta. Respect living traditions and variation among communities.

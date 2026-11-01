@@ -1,64 +1,48 @@
 # The Day of the Dead
 
-An interactive cultural exhibition about Día de Muertos, built for a semester project using Vite, TypeScript, and Three.js. Visual design follows the user-approved Impeccable, UI/UX Pro Max, and frontend-design direction.
+An interactive 3D neighborhood of remembrance for a semester project. A decorated calavera opens onto a street, an open home and ofrenda, a dancing procession, and a memorial garden. Built with Vite, TypeScript, Three.js, and GSAP.
 
-## Run locally
+## Run
 
-Requires Node.js 22.12+ or 24 LTS.
+Use Node 22.12+ or 24 LTS. On Windows use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
 ```sh
 npm ci
 npm run dev
-```
-
-Open the URL printed by Vite. To make the preview reachable from another device on your local network, use `npm run dev -- --host 0.0.0.0` and the printed Network URL.
-
-```sh
 npm run check
 npm test
 npm run build
-npm run preview
 ```
 
-The deployable static website is in `dist/`. Deploy it at the root of a domain. To deploy under a GitHub Pages repository path, configure Vite's `base` and update root-relative asset URLs first.
+Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN URL for device previews. Deploy `dist/` at a domain root. Root-relative asset paths need adjustment before hosting under a repository subpath.
 
-## Cinematic motion
+## Visit
 
-The site opens with an original 3D sugar skull. Scroll to align with its left eye, pass through the socket, and reveal the celebration. GSAP ScrollTrigger scrubs the camera sequence in both directions. Skip entrance moves directly into the page and places keyboard focus on its title. Reduced-motion preferences and unavailable WebGL bypass the entrance.
+- Scroll, swipe, or use next/previous to travel through the eye and along the neighborhood route. The Spanish welcome is “Bienvenidos al Día de Muertos.”
+- Journey opens chapter navigation, a cultural introduction, motion/sound controls, 3D quality, and sources.
+- Explore here releases the guided camera. Use WASD to walk, arrows to move/turn, and drag to look. Touch screens have walking buttons. Escape returns to guided travel. Walking is bounded to the street, open doorway, plaza, and garden.
+- Select the ofrenda's labels or Discover the offerings. Native dialogs pause travel and expose all six objects through keyboard-accessible buttons.
+- The community board contains explicitly illustrative classroom activities. Regional stories distinguish Michoacán, Mexico City, and Oaxaca.
+- Light a garden candle with an optional dedication. The name stays in this browser's local storage and can be cleared. Animated mode releases a named paper lantern, follows it into the sky, and returns to the garden. This is an imagined website interaction, not a claim about a traditional ritual.
+- Read opens the complete educational view and preserves the route position on return. `/#read` opens it directly. Reduced-motion preferences begin in reading mode; unavailable WebGL also provides the reading alternative. `/?no3d` explicitly disables the 3D view for the visit.
+- Sound is opt-in, locally synthesized ambience. No analytics, accounts, API keys, or user-data transmission are needed.
 
-The page continues with a staged altar reveal, word-by-word illumination, a horizontal gallery chapter on desktop, a moving map composition, and candle feedback. Mobile keeps the gallery in vertical reading order. `src/portal-frames.mjs` makes the camera framing deterministic; `src/skull.ts` owns the sculpture; `src/motion.ts` owns GSAP timelines and cleanup.
+## Source and verification
 
-Motion references and the rationale for using a live Three.js camera rather than a rendered video are documented in `docs/superpowers/specs/2026-11-01-cinematic-motion-design.md`.
+`src/world/journey.mjs` defines the deterministic camera rail and walking boundaries. `objects.ts` authors props and articulated dancers, `neighborhood.ts` arranges and batches the world, `runtime.ts` owns rendering and camera/input state, and `lantern.ts` owns the GSAP release sequence. `src/main.ts` connects the HTML UI and narrative timeline. `src/memories.mjs` safely handles local storage.
 
-## Explore
+Older `scenes.ts`, `skull.ts`, `motion.ts`, and portal framing tests remain as the previous exhibition implementation; they are not imported by the new neighborhood entry point.
 
-- Rotate the procedural 3D altar with a mouse drag; hold Ctrl or Command while scrolling over it to zoom. Ordinary scrolling continues through the page. On touchscreens, use two fingers to rotate or zoom; one-finger swipes scroll the page.
-- Select an object or use the six HTML offering buttons to read its meaning. Use Reset view to return to the original composition.
-- Pause motion with the scene toolbar. The site respects `prefers-reduced-motion`. Rendering pauses offscreen and in hidden tabs; the map renders only when needed.
-- Browse three illustrated stories in a keyboard-accessible gallery, with previous/next controls and arrow-key navigation. Escape closes the dialog and restores focus.
-- Explore a stylized Mexico map and select Michoacán, Mexico City, or Oaxaca using markers or HTML buttons.
-- Filter the example activity program and open details.
-- Light a candle with an optional dedication, retained only in this browser's local storage. Clear it at any time. If storage is blocked, the current visit still works.
-- Open `/?no3d` to verify the static fallback. All educational information and controls remain available without WebGL.
+See [verification](docs/neighborhood-verification.md), [asset provenance](docs/assets.md), and [design system](DESIGN.md). The current test suite covers route continuity and reversibility, chapter selection, walking boundaries, doorway gating, and dedication persistence/error cases. Browser QA covers desktop and mobile emulation, object details, chapter travel, exploration, reading return, filters, and the lantern ascent.
 
-## Content and cultural sources
+## Cultural sources and artwork
 
-The activity program is explicitly a set of semester-project examples, not a confirmed schedule, booking service, or list of public events. The map markers are approximate educational locations. Customs vary by community; private remembrance is not automatically a tourist attraction.
+- [UNESCO: Indigenous festivity dedicated to the dead](https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054)
+- [INAH: Ofrendas para los muertos](https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos)
+- [INPI: Meanings of ofrenda elements](https://www.gob.mx/inpi/articulos/conoces-el-significado-de-los-elementos-de-una-ofrenda-de-dia-de-muertos)
+- [Secretaría de Cultura](https://www.gob.mx/cultura/prensa/mexico-se-prepara-para-celebrar-a-sus-muertos)
+- [INALI: Community traditions](https://www.inali.gob.mx/detalle/2018-10-31-18-10-36)
 
-- [UNESCO: Indigenous festivity dedicated to the dead](https://ich.unesco.org/en/RL/day-of-the-dead-heritage-00054)
-- [Secretaría de Cultura: celebrations and offerings](https://www.gob.mx/cultura/prensa/mexico-se-prepara-para-celebrar-a-sus-muertos)
-- [INAH: historical context](https://www.inah.gob.mx/especiales-inah/articulos/el-origen-del-dia-de-muertos)
-- [INALI: living community traditions](https://www.inali.gob.mx/detalle/2018-10-31-18-10-36)
-- [Secretaría de Relaciones Exteriores: pan de muerto](https://www.gob.mx/sre/articulos/pan-de-muerto-or-mexican-bread-of-the-dead-a-delicious-tradition)
+The environment and models are original parameterized geometry. Surface textures and cut-paper patterns are generated locally. The framed Catrina is supplied illustrative reference art with creator/license unspecified in the archive. The reading triptych is original AI-created still-life artwork; its exact prompt is embedded and documented. Neither is presented as documentary family photography.
 
-## Assets and credits
-
-`public/assets/traditions-triptych.png` is original AI-created illustrative imagery generated with the built-in image generation tool for this project. It is not documentary photography. Its prompt is recorded in `docs/assets.md`. The Three.js scenes are original procedural geometry. The memorial portrait is abstract and does not represent a real individual.
-
-Fraunces and Source Sans 3 are bundled locally via Fontsource and distributed under their SIL Open Font Licenses. Three.js is MIT licensed. Dependency license notices are provided in their respective packages. No analytics, backend, API keys, external 3D models, or user-data transmission are required.
-
-## Project structure
-
-`src/main.ts` handles the semantic page and interaction state; `src/content.ts` holds educational content; `src/scenes.ts` owns rendering, picking, camera controls, and cleanup; `src/memories.mjs` isolates safe browser storage; `src/style.css` defines the responsive visual system. Product, design, and approval records are in `PRODUCT.md`, `DESIGN.md`, and `docs/superpowers/`.
-
-The optional `.openai/hosting.json` links the owner-private Sites deployment. It contains no credentials.
+Fraunces and Source Sans 3 are self-hosted through Fontsource under their font licenses. Three.js is MIT licensed. See package distributions for dependency notices. The existing Site and GitHub repository remain private.
