@@ -32,6 +32,9 @@ app.innerHTML=`
  <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore here</span></button><span id="movement-hint">Scroll to follow the light</span></div>
  <div id="touch-controls" hidden aria-label="Walking controls"><button data-walk="left" aria-label="Turn left">${icon('back')}</button><div><button data-walk="forward" aria-label="Walk forward">${icon('arrow')}</button><button data-walk="back" aria-label="Walk backward">${icon('back')}</button></div><button data-walk="right" aria-label="Turn right">${icon('arrow')}</button></div>
  <div class="intro-actions"><button id="skip-intro" class="text-link">Enter the neighborhood ${icon('arrow')}</button></div>
+ <button id="finish-journey" class="primary-button" hidden>Release a lantern & finish ${icon('arrow')}</button>
+ <button id="skip-finale" class="quiet-button" hidden>Skip to the farewell ${icon('arrow')}</button>
+ <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Thank you for sharing this journey.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Carry the light of those you love with you.</p><div><button id="farewell-replay" class="primary-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the garden</button></div></section>
 </div>
 <div id="loading" role="status"><span></span>Preparing a place for you…</div>
 <div id="world-error" hidden role="status"><p></p><button id="error-read">Continue in the reading view</button><button id="reload">Reload 3D</button></div>
@@ -52,6 +55,7 @@ const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
 const checkpoint=$<HTMLDialogElement>('#checkpoint'),seenCheckpoints=new Set<string>();let checkpointDelay:gsap.core.Tween|undefined,wordMotion:gsap.core.Timeline|undefined;
 let world:World|undefined,progress=0,readingReturnProgress=0,currentChapter='threshold',exploring=false,readingMode=false,ambient=true,quality='balanced',returnFocus:HTMLElement|null=null;
+let ending=false;
 const route=createRouteMeasure(journeyPose);let travel={distance:0,velocity:0},desiredDistance=0,inputObserver:Observer|undefined,arrival:(()=>void)|undefined;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
@@ -69,9 +73,9 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
 };
 function announce(text:string){$('#announcement').textContent=text;}
 function checkpointStory(id:string){
- const story=checkpoints[id];if(!story||readingMode||exploring||dialog.open||checkpoint.open||world?.isReleasing)return;
+ const story=checkpoints[id];if(!story||ending||readingMode||exploring||dialog.open||checkpoint.open||world?.isReleasing)return;
  seenCheckpoints.add(id);stopTravel();world?.setPaused(true);
- $('#checkpoint-content').innerHTML=`<h2 id="checkpoint-title" aria-live="polite"></h2><p class="checkpoint-translation">${story.english}</p><p class="checkpoint-story">${story.text}</p><a class="checkpoint-source" href="${story.source}" target="_blank" rel="noreferrer">Explore the cultural source ${icon('arrow')}</a><div class="checkpoint-actions"><button id="checkpoint-look" class="primary-button">Look around here ${icon('compass')}</button><button id="checkpoint-continue" class="text-link">${id==='garden'?'Stay in the garden':'Continue the journey'} ${icon('arrow')}</button></div>`;
+ $('#checkpoint-content').innerHTML=`<h2 id="checkpoint-title" aria-live="polite"></h2><p class="checkpoint-translation">${story.english}</p><p class="checkpoint-story">${story.text}</p><a class="checkpoint-source" href="${story.source}" target="_blank" rel="noreferrer">Explore the cultural source ${icon('arrow')}</a><div class="checkpoint-actions"><button id="checkpoint-look" class="primary-button">Look around here ${icon('compass')}</button><button id="checkpoint-continue" class="text-link">${id==='garden'?'Release a lantern & finish':'Continue the journey'} ${icon('arrow')}</button></div>`;
  document.body.classList.add('checkpoint-open');checkpoint.showModal();
  const title=$('#checkpoint-title');
  const words=(text:string)=>{title.replaceChildren(...text.split(' ').map(word=>{const span=document.createElement('span');span.className='morph-word';span.textContent=word+' ';return span;}));};
@@ -88,7 +92,7 @@ function syncChapter(force=false){
  const chapter=chapterAt(progress);if(chapter.id===currentChapter&&!force)return;currentChapter=chapter.id;
  const copy=captions[chapter.id];experience.dataset.chapter=chapter.id;$('#chapter-title').textContent=copy.title;$('#chapter-description').textContent=copy.description;$('#chapter-action').textContent=copy.action??'';$('#chapter-action').hidden=!copy.action;$('#place-name').textContent=chapter.name;
  $('.world-header .wordmark').tabIndex=chapter.id==='threshold'?-1:0;
- $('#previous').toggleAttribute('disabled',chapter.id==='threshold');$('#next').setAttribute('aria-label',chapter.id==='garden'?'Return to the street':'Next place');$('#explore').hidden=chapter.id==='threshold';
+ $('#previous').toggleAttribute('disabled',chapter.id==='threshold');$('#next').setAttribute('aria-label',chapter.id==='garden'?'Release a lantern and finish':'Next place');$('#explore').hidden=chapter.id==='threshold';$('#finish-journey').hidden=chapter.id!=='garden'||ending;
  document.querySelectorAll<HTMLElement>('[data-stop]').forEach(b=>{if(b.dataset.stop===chapter.id)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
  if(ambient&&!reduced.matches)gsap.fromTo('.chapter-caption',{opacity:.25,y:12},{opacity:1,y:0,duration:.55,ease:'power3.out',overwrite:true});
 }
@@ -105,23 +109,26 @@ function placeAt(value:number){
  progress=value;travel={distance:route.distanceAt(value),velocity:0};desiredDistance=narrative.distance=travel.distance;window.scrollTo(0,scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);world?.setProgress(value);syncChapter(true);ScrollTrigger.update();scheduleCheckpoint();
 }
 function advanceJourney(_time:number,deltaMS:number){
- if(!world||readingMode||exploring||dialog.open||checkpoint.open||document.hidden)return;
+ if(!world||ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden)return;
  const previous=travel.distance;travel=advanceTravel(travel,desiredDistance,deltaMS/1000);
  if(Math.abs(travel.distance-previous)>.000001){progress=route.progressAt(travel.distance);world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
  if(arrival&&Math.abs(travel.distance-desiredDistance)<.002&&Math.abs(travel.velocity)<.02){const complete=arrival;arrival=undefined;complete();}
 }
 function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
+ if(ending)exitEnding();
  const stop=stops.find(s=>s.id===id)??stops[1];if(exploring)setExplore(false);stopTravel();
  if(direct&&!reduced.matches){gsap.to('#world',{opacity:0,duration:.35,onComplete:()=>{placeAt(stop.progress);gsap.to('#world',{opacity:1,duration:.7,ease:'power2.out'});onComplete?.();}});return;}
  if(animate&&!reduced.matches){arrival=onComplete;const distance=route.distanceAt(stop.progress);gsap.to(window,{scrollTo:{y:scrollForDistance(distance),autoKill:true},duration:Math.max(3,Math.abs(distance-travel.distance)/1.25),ease:'none'});}
  else{placeAt(stop.progress);onComplete?.();}
 }
 function toggleRead(value:boolean,focus=true){
+ if(ending)exitEnding();
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);gsap.killTweensOf(window);world?.setPaused(value);$('#world-error').hidden=true;
  if(value){stopTravel();readingReturnProgress=progress;readingMode=true;inputObserver?.disable();timeline?.scrollTrigger?.disable(false);reading.hidden=false;experience.hidden=true;rail.hidden=true;document.body.classList.add('reading-mode');history.replaceState(null,'','#read');window.scrollTo(0,0);if(focus)$('#reading-title').focus();}
  else{reading.hidden=true;rail.hidden=false;experience.hidden=false;document.body.classList.remove('reading-mode');history.replaceState(null,'',location.pathname);readingMode=false;timeline?.scrollTrigger?.enable(false,false);timeline?.scrollTrigger?.refresh();placeAt(readingReturnProgress);inputObserver?.enable();if(focus)$('#menu-button').focus();}
 }
 function showDrawer(html:string){
+ if(ending)exitEnding();
  if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(!dialog.open)returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;stopTravel();content.innerHTML=html;world?.setPaused(true);if(!dialog.open)dialog.showModal();document.body.classList.add('details-open');
  if(ambient&&!reduced.matches)gsap.fromTo(dialog,{x:32,opacity:.4},{x:0,opacity:1,duration:.3,ease:'power3.out',clearProps:'transform,opacity'});
 }
@@ -152,7 +159,7 @@ function toggleSound(){
 $('#read-button').onclick=()=>toggleRead(true);$('#return-world').onclick=()=>toggleRead(false);$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
 $('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail('sources');$('#reading-candle').onclick=()=>openDetail('remember');$('#skip-intro').onclick=()=>jumpTo('street');$('#explore').onclick=()=>setExplore(!exploring);
 $('.world-header .wordmark').onclick=e=>{e.preventDefault();jumpTo('threshold',true,undefined,true);};
-$('#next').onclick=()=>jumpTo((stops.find(s=>s.progress>progress+.002)??stops[1]).id);
+$('#next').onclick=()=>{if(currentChapter==='garden')finishJourney();else jumpTo((stops.find(s=>s.progress>progress+.002)??stops[1]).id);};
 $('#previous').onclick=()=>jumpTo(([...stops].reverse().find(s=>s.progress<progress-.002)??stops[0]).id);
 $('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(['family','playroom','overlook','celebration'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'events':'remember');};
 document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.stop!));
@@ -160,7 +167,13 @@ $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=
 dialog.addEventListener('close',()=>{document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open||dialog.open);if(returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true});else $('#menu-button').focus({preventScroll:true});});
 $('#checkpoint-close').onclick=()=>checkpoint.close();
 checkpoint.addEventListener('close',()=>{wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open);$('#menu-button').focus({preventScroll:true});});
-$('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'&&currentChapter!=='garden'){const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}});
+$('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'){if(currentChapter==='garden')finishJourney();else{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}}});
+function exitEnding(){ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;world?.cancelFinale();if(!readingMode&&!exploring)inputObserver?.enable();syncChapter(true);}
+function finishJourney(){
+ if(ending||!world)return;if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);stopTravel();seenCheckpoints.add('garden');placeAt(1);world.setPaused(false);ending=true;inputObserver?.disable();document.body.classList.add('ending-mode');experience.classList.add('ending');$('#finish-journey').hidden=true;$('#skip-finale').hidden=!ambient||reduced.matches;
+ world.startFinale(memory?.dedication??'',()=>{$('#skip-finale').hidden=true;$('#farewell').hidden=false;gsap.fromTo('#farewell',{opacity:0},{opacity:1,duration:reduced.matches?0:1.4,ease:'power2.out'});$('#farewell').focus({preventScroll:true});});
+}
+$('#finish-journey').onclick=finishJourney;$('#skip-finale').onclick=()=>world?.skipFinale();$('#farewell-replay').onclick=()=>jumpTo('threshold',true,undefined,true);$('#farewell-garden').onclick=()=>jumpTo('garden',true,undefined,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&exploring)setExplore(false);});
 content.addEventListener('click',e=>{
  const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b)return;
@@ -192,11 +205,11 @@ async function start(){
   const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');button.className='world-hotspot';button.dataset.object=h.id;button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>openDetail(h.id);button.hidden=true;$('#hotspots').append(button);return {h,button};});
   world.onFrame(()=>{experience.classList.toggle('lantern-playing',world!.isReleasing);for(const {h,button} of hotspotButtons){const pt=world!.project(h.position);const shown=!readingMode&&!dialog.open&&!world!.isReleasing&&progress>.23&&pt.visible&&pt.distance<9&&(currentChapter===h.chapter||exploring);button.hidden=!shown;if(shown){button.style.left=`${pt.x}px`;button.style.top=`${pt.y}px`;}}});
   const sizeRail=()=>{rail.style.height=`${Math.max(32000,route.length*260)+innerHeight}px`;};sizeRail();
-  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true,invalidateOnRefresh:true},onUpdate:()=>{if(exploring||readingMode||dialog.open||checkpoint.open)return;desiredDistance=narrative.distance;}});
+  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(ending||exploring||readingMode||dialog.open||checkpoint.open)return;desiredDistance=narrative.distance;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
   inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,input,textarea,select',onChangeY:self=>{
-    if(readingMode||exploring||dialog.open||checkpoint.open)return;gsap.killTweensOf(window);arrival=undefined;
-    const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,desiredDistance,delta)));window.scrollTo(0,scrollForDistance(desiredDistance));ScrollTrigger.update();
+    if(ending||readingMode||exploring||dialog.open||checkpoint.open)return;const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(progress>.9995&&delta>0){finishJourney();return;}gsap.killTweensOf(window);arrival=undefined;
+    desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,desiredDistance,delta)));window.scrollTo(0,scrollForDistance(desiredDistance));ScrollTrigger.update();
   }});
   gsap.ticker.add(advanceJourney);
   window.addEventListener('resize',()=>{if(readingMode)return;const desired=desiredDistance;sizeRail();ScrollTrigger.refresh();window.scrollTo(0,scrollForDistance(desired));ScrollTrigger.update();});

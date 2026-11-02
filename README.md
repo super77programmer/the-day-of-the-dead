@@ -18,6 +18,10 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 
 ## Visit
 
+- The neighborhood now has a moonlit sky, seeded stars, gentle fireworks and walking neighbors carrying flags and lanterns. A wider procession circles the plaza while the center route stays open.
+- The home has finished tiled stairs, slim iron balustrades, plaster supports, a complete double-height dining room, portraits, ceramics, plants and a relative folding decorations.
+- At the garden, choose **Release a lantern & finish**, use the final arrow, or scroll forward once more. The camera rises with a lantern into dimensional English/Spanish thanks. Return to the garden or begin again. Skip is available; motion-off shows the farewell without the ascent.
+
 - Scroll, swipe, or use next/previous to travel through the eye and along the neighborhood route. The Spanish welcome is “Bienvenidos al Día de Muertos.”
 - Welcome words transition from English to Spanish. At the street, ofrenda home, family table, celebration courtyard, procession, and garden, a brief learning checkpoint softly blurs the world and explains what visitors are seeing. Close it, look around, or continue. Current preview text is centralized in `src/world/checkpoints.ts` for the coming presentation brief.
 - The front doors open as you approach the home. Walk into the ofrenda courtyard and family dining room, then climb 18 steps into an upstairs playroom with two children, held controllers, a PlayStation-style console, and an original animated co-op game. A guarded gallery looks back down toward the dining room. These are imagined domestic scenes.
