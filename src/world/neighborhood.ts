@@ -7,6 +7,7 @@ import {buildCelebration} from './celebration';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
+import {buildLanternQuarter} from './lantern-quarter';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -17,7 +18,7 @@ export function createNeighborhood(scene:T.Scene) {
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   // All important places occupy one continuous world, in meters.
-  box(staticRoot,p.stone,0,-.13,-32,55,.25,60);
+  box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
   box(staticRoot,p.floor,-8,.005,-21,9,.025,8.5);
   box(staticRoot,p.floor,9,.005,-54,12,.025,12);
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
@@ -117,10 +118,14 @@ export function createNeighborhood(scene:T.Scene) {
   }
   const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);actors.push(host);
   // A quieter walled garden beyond the plaza.
-  solid(box(staticRoot,p.teal,9,1.5,-60,12,3,.3),'garden back wall');solid(box(staticRoot,p.ochre,14,1.5,-54,.3,3,12),'garden side wall');solid(box(staticRoot,p.rose,4,1.5,-58,.3,3,4),'garden side wall');
+  solid(box(staticRoot,p.teal,9,1.5,-60,12,3,.3),'garden back wall');
+  for(const [z,depth] of [[-56.75,6.5],[-48.75,1.5]])solid(box(staticRoot,p.ochre,14,1.5,z,.3,3,depth),'garden side wall');
+  arch(staticRoot,p,14,0,-51.5,4,3.7,Math.PI/2);
+  solid(box(staticRoot,p.rose,4,1.5,-58,.3,3,4),'garden side wall');
   arch(staticRoot,p,7.4,0,-49,3.5,3.6);
   for(let i=0;i<15;i++)flower(staticRoot,p,5.65+i*.25,3.55+Math.sin(i/14*Math.PI)*.3,-48.94,.19);
-  for(const x of [5.2,12.5])for(const z of [-51.5,-58.2]){
+  for(const x of [5.2,12.5])for(const originalZ of [-51.5,-58.2]){
+    const z=x===12.5&&originalZ===-51.5?-53.8:originalZ;
     cylinder(staticRoot,p.terra,x,.24,z,.5,.48);cylinder(staticRoot,p.wood,x,1.6,z,.1,2.7);
     for(let i=0;i<9;i++){const a=i*2.4;ball(staticRoot,p.green,x+Math.sin(a)*.65,2.5+Math.cos(i)*.4,z+Math.cos(a)*.65,.65,.5,.55);}
     bouquet(staticRoot,p,x,.48,z,.6);
@@ -175,6 +180,7 @@ export function createNeighborhood(scene:T.Scene) {
   const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
   const procession=buildWelcomeProcession(dynamic,p);
+  const quarter=buildLanternQuarter(staticRoot,dynamic,p);
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
   const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
@@ -193,7 +199,7 @@ export function createNeighborhood(scene:T.Scene) {
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
       const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
       if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));
-      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
+      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
       const key=zone+o.material.uuid;const entry:{material:T.Material;geos:T.BufferGeometry[]}=batches.get(key)??{material:o.material,geos:[]};entry.geos.push(geo);batches.set(key,entry);
     }
   });
@@ -209,6 +215,7 @@ export function createNeighborhood(scene:T.Scene) {
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
       doors.update(camera);upperDynamic.visible=camera.x<-11&&camera.y>2.2;
       procession.update(time,motion,camera);
+      quarter.update(time,motion,camera);
       if(upperDynamic.visible)upperHome.update(time,motion);
       familyDynamic.visible=camera.x<-4.5&&camera.distanceToSquared(familyCenter)<196;
       partyDynamic.visible=camera.distanceToSquared(partyCenter)<324;

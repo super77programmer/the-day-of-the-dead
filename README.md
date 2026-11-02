@@ -18,6 +18,8 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 
 ## Visit
 
+- Cross a marigold-lined bridge into the new lantern market: 21 additional homes and terrace buildings, three stalls, four residents, a canal and an open court. Eleven destinations connect the expanded town. The route remains limited to a calm walking pace.
+- The larger sky contains 1,980 seeded stars, a textured moon and seven staggered 120-particle fireworks. The original geometry takes visual inspiration from Coco's warm light and layered architecture.
 - The neighborhood now has a moonlit sky, seeded stars, gentle fireworks and walking neighbors carrying flags and lanterns. A wider procession circles the plaza while the center route stays open.
 - The home has finished tiled stairs, slim iron balustrades, plaster supports, a complete double-height dining room, portraits, ceramics, plants and a relative folding decorations.
 - At the garden, choose **Release a lantern & finish**, use the final arrow, or scroll forward once more. The camera rises with a lantern into dimensional English/Spanish thanks. Return to the garden or begin again. Skip is available; motion-off shows the farewell without the ascent.

@@ -12,15 +12,26 @@ test('the entrance travels through the eye before arriving at walking height', (
 });
 test('camera travel is deterministic, finite, continuous and reversible', () => {
   let previous=journeyPose(0);
-  for(let i=1;i<=1000;i++) {
-    const pose=journeyPose(i/1000);
+  for(let i=1;i<=10000;i++) {
+    const pose=journeyPose(i/10000);
     assert.ok([...pose.position,...pose.target,pose.fov].every(Number.isFinite));
     assert.ok(Math.hypot(...pose.position.map((x,j)=>x-previous.position[j])) < .7);
-    assert.deepEqual(journeyPose(i/1000),pose);
+    assert.deepEqual(journeyPose(i/10000),pose);
     previous=pose;
   }
   assert.deepEqual(journeyPose(-1),journeyPose(0));
   assert.deepEqual(journeyPose(2),journeyPose(1));
+});
+test('the lantern quarter is a reachable district across a connected ground-level bridge',()=>{
+  const crossing=stops.find(s=>s.id==='crossing'),market=stops.find(s=>s.id==='market');
+  assert.ok(crossing&&market,'both new places exist');
+  assert.ok(journeyPose(market.progress).position[0]>30,'market is beyond the original town');
+  let position=[12,1.75,-51.5];
+  for(let x=12;x<=34;x+=.05)position=resolveWalk([x,1.75,-51.5],position,[]);
+  assert.ok(position[0]>33.9,'exploration can walk all the way across');
+  const edge=resolveWalk([21,1.75,-48],[21,1.75,-51.5],[]);
+  assert.ok(edge[2]<=-50,'the canal is outside the walking deck');
+  for(let i=9350;i<=10000;i++)assert.ok(Math.abs(journeyPose(i/10000).position[1]-1.75)<1e-9);
 });
 test('chapters expose the street, home, procession and memorial garden', () => {
   for(const stop of stops) assert.equal(chapterAt(stop.progress).id,stop.id);

@@ -2,8 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fireworkFrame,processionPose,finaleFrame} from '../src/world/celebration-motion.mjs';
 test('fireworks are finite, deterministic and gently bounded',()=>{
-  for(let t=0;t<80;t+=.07)for(let i=0;i<3;i++){
-    const f=fireworkFrame(t,i);assert.deepEqual(fireworkFrame(t,i),f);assert.ok(Object.values(f).every(Number.isFinite));assert.ok(f.opacity>=0&&f.opacity<=.75);assert.ok(f.radius>=0&&f.radius<=4.2);
+  let largest=0;
+  for(let t=0;t<80;t+=.07)for(let i=0;i<7;i++){
+    const f=fireworkFrame(t,i);assert.deepEqual(fireworkFrame(t,i),f);assert.ok(Object.values(f).every(Number.isFinite));assert.ok(f.opacity>=0&&f.opacity<=.75);assert.ok(f.radius>=0&&f.radius<=6.8);largest=Math.max(largest,f.radius);
+  }
+  assert.ok(largest>6.7,'larger bursts fill the expanded town sky');
+});
+test('firework launch, burst and cycle boundaries fade continuously',()=>{
+  for(let i=0;i<7;i++)for(let time=.01;time<36;time+=.01){
+    assert.ok(Math.abs(fireworkFrame(time,i).opacity-fireworkFrame(time-.01,i).opacity)<.03);
   }
 });
 test('welcoming marchers keep a clear central walking lane',()=>{

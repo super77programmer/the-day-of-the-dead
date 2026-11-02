@@ -43,6 +43,10 @@ components:
 
 ## Overview
 
+The eastern lantern quarter extends the town across a low, flower-lined bridge. An open market court is framed by colorful storefronts, cloth awnings, handmade goods, lantern strings and original residents. Three stepped layers of homes and finished retaining terraces give the horizon depth. Two additional bilingual places bring the route to eleven stops. Warm light, layered architecture and marigolds draw visual inspiration from Pixar's Coco; the town geometry, people and decorative assets remain original.
+
+The expanded night sky uses two seeded star layers (1,980 points total), a 4.1-meter textured moon and seven staggered 120-point fireworks with continuous launch and burst opacity. No extra dynamic lights were added. Static district geometry is batched separately from the bridge and skyline; residents cull at distance and ambient-motion off preserves their poses. Physical pacing remains capped at 1.6 meters per second despite the longer route.
+
 The approved redesign replaces the isolated exhibition with an inhabited street, open home, procession plaza, and memorial garden. Mode: Experience, with a complete Read alternative. The user's subsequent feedback explicitly keeps this world and adds more human dancers, contextual cultural explanations, a Spanish welcome, and a named lantern release.
 
 **The Place Leads Rule.** Architecture and meaningful objects occupy actual 3D space. Interface panels appear when a visitor chooses to learn or act.

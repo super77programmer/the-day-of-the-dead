@@ -15,7 +15,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.domElement.setAttribute('aria-label','A three-dimensional street, home, procession and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
+  renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, marigold bridge, lantern market and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);
   const hemi=new T.HemisphereLight('#b0bed5','#6c4439',2.1);scene.add(hemi);
   const sun=new T.DirectionalLight('#ffd5a0',2.8);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);

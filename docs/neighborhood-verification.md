@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 31 Node tests, and Vite production build pass.
+- TypeScript check, 33 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -47,7 +47,17 @@ The user confirmed this is the concept/design preview for next week. Full presen
 
 The world uses shared materials, batched rigid character parts, per-zone static batches, instanced petals, bounded pixel ratios, an optional bloom tier, and pauses rendering when reading/details are open or the page is hidden. Live diagnostic DOM attributes expose render calls, triangles, and a rolling observed frame rate for QA. During the initial multi-tab checks, the emulated mobile scene ran around 31–32 fps and desktop home/plaza views around 37–40 fps; those are local observations, not physical-device guarantees. The later zone batching reduces unnecessary off-camera geometry.
 
-The default renderer bundle is about 642 kB minified / 179 kB gzip, including dimensional type and the expanded rooms; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+The default renderer bundle is about 655 kB minified / 184 kB gzip, including dimensional type, expanded rooms and the lantern quarter; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+
+## November 3 — Lantern quarter and larger sky
+
+- Added an eastern district with 21 additional homes/backdrop terrace buildings, three stalls, four residents, a below-deck canal, a marigold-lined bridge and finished retaining terraces. The authored addition spans x12.97..66.49 and z-77.84..-33.7. Existing ground was cropped to the canal bank so the water remains visible beneath the bridge.
+- Eleven destinations now connect the town. The physical route measure increases from 220.47 to 283.25 travel units (translation plus time allowed for turning), about 28.5 percent. The 1.6 m/s velocity cap, acceleration and bounded input queue remain unchanged.
+- Independent spec review sampled 7,851 actual-height guided positions against 380 scene colliders, with zero intersections after moving an existing garden planter away from the new entrance. Walking across actual colliders reaches x34; attempting to leave the bridge stops at z-50.32. A later viewpoint adjustment remains inside the open court.
+- Stars increased from 520 to 1,980 across two seeded point clouds. Seven staggered 120-particle fireworks replace three 76-particle bursts; maximum radius increases from 4.2 to 6.8 meters. Tests verify deterministic values, finite bounds and continuous brightness at launch, burst and cycle boundaries. The moon radius increases to 4.1 meters. New sky resources have explicit disposal; no dynamic lights were added.
+- Desktop browser review checked the crossing, market composition, readable Spanish 3D text and retained-world checkpoint blur. It caught flags crossing the original market title; the final viewpoint places the title above the central paper strand. Console checks returned no warnings/errors.
+- At 390x844, the market title and eleven stop controls fit without document overflow. A strong three-page scroll gesture moved a short distance at walking speed (observed 0.68 m/s during acceleration). Next-place travel returned through the bridge to the garden. The complete lantern finale reached its 19-second hold and Return to the garden restored normal controls. The temporary viewport was reset afterward.
+- Local observed frame rates were approximately 101 at the crossing, 86 at the market and 78 in phone emulation. These observations are environment-specific, not guarantees for physical devices. The final TypeScript check, all 33 Node tests and the Vite production build passed.
 
 ## Finished home, moonlit procession and farewell
 
