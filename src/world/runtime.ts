@@ -20,7 +20,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
   const lettering=createLettering(scene);
   const routeCollisions:{progress:number;name:string}[]=[];
-  for(let i=215;i<=1000;i++){const pose=journeyPose(i/1000).position;for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.18))routeCollisions.push({progress:i/1000,name:c.name});}
+  const checkPosition=new T.Vector3();for(let i=430;i<=2000;i++){const pose=journeyPose(i/2000).position;checkPosition.fromArray(pose);world.prepareNavigation(checkPosition);for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.24,pose[1]))routeCollisions.push({progress:i/2000,name:c.name});}
   host.dataset.routeClear=String(routeCollisions.length===0);host.dataset.routeCollisions=JSON.stringify(routeCollisions);
   let composer:EffectComposer|undefined,loadingComposer=false;
   async function ensureComposer(){
@@ -36,12 +36,15 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
   const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
+  const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);composer?.setSize(w,h);};
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const applyPose=()=>{
     const pose=journeyPose(progress);camera.position.fromArray(pose.position);
     if(progress<.1 && camera.aspect<.8)camera.position.z+=(.8-camera.aspect)*5;
-    target.fromArray(pose.target);target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.fov=pose.fov+(camera.aspect<.8?7:0);camera.updateProjectionMatrix();
+    target.fromArray(pose.target);camera.fov=pose.fov+(camera.aspect<.8?7:0);
+    if(camera.aspect<.8){const framing=T.MathUtils.smoothstep(progress,.627,.638)*(1-T.MathUtils.smoothstep(progress,.642,.651));camera.position.z+=Math.min(1.1,Math.max(0,-8.45-camera.position.z))*framing;target.lerp(mobilePlayroomTarget,framing);camera.fov=T.MathUtils.lerp(camera.fov,92,framing);}
+    target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.updateProjectionMatrix();
   };
   applyPose();
   let warmed=false;
@@ -73,7 +76,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))+touch.turn)*dt*1.4;
       forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
       direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);if(direction.lengthSq()>1)direction.normalize();direction.multiplyScalar(dt*2.35);
-      const bounded=resolveWalk([camera.position.x+direction.x,1.75,camera.position.z+direction.z],camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);
+      const bounded=resolveWalk([camera.position.x+direction.x,camera.position.y,camera.position.z+direction.z],camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     if(lantern && !paused){
@@ -94,7 +97,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
     setMode(value:'guided'|'explore') {
       clearInput();lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
-      if(value==='explore'){camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);camera.position.y=1.75;}
+      if(value==='explore'){camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}
       else lookOffset.x=lookOffset.y=0;
     },
     setPaused(value:boolean){

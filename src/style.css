@@ -24,3 +24,5 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(510px,100%);max-width:
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 @media(max-width:700px){.journey-stops button{width:32px;height:44px}.journey-position{min-width:224px}}
+
+@media(max-width:700px){.journey-stops button{width:24px}.journey-position{min-width:216px}}

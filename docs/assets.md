@@ -30,3 +30,5 @@ The named sky lantern is an imagined interaction for this website. It is not cla
 `src/world/remembrance-font.json` contains only the headline glyphs, converted from the project's existing Fontsource Fraunces 500 WOFF using FontTools. The derived typeface is named Remembrance Display. Original copyright: 2020 The Fraunces Project Authors. License: SIL Open Font License 1.1, distributed in `public/fonts/Fraunces-OFL.txt`. The reproducible conversion is `scripts/build-spatial-font.py`.
 
 The headlines are actual extruded Three.js geometry, not screen-space text or raster cutouts. No new raster images or external model downloads were needed for this refinement.
+
+The upstairs room, children, controllers, white/black console, timber doors and staircase are original procedural geometry. The console has a familiar PlayStation-style silhouette requested by the user, without downloaded logos or models. The TV shows an original locally drawn cooperative kite game, rendered at 384×216 and updated at 10 fps while nearby and animated. It contains no captured commercial game footage.

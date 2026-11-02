@@ -44,7 +44,7 @@ test('walking slides beside solid objects and cannot enter their volume',()=>{
 });
 test('the guided camera leaves the home through the center of the doorway',()=>{
   let crossings=0;
-  for(let i=420;i<=660;i++){
+  for(let i=740;i<=815;i++){
     const [x,,z]=journeyPose(i/1000).position;
     if(x>-4.3&&x<-3.4){crossings++;assert.ok(z>-22.8&&z<-19.2,`doorway crossing at ${x}, ${z}`);}
   }
