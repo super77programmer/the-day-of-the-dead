@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 21 Node tests, and Vite production build pass.
+- TypeScript check, 28 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -29,7 +29,7 @@ The user confirmed this is the concept/design preview for next week. Full presen
 - Reduced small floral meshes, instanced paper banners by material, consolidated text geometry groups, precompiled shaders before entering, capped default pixel density, and load optional bloom only on demand.
 - At the same local home stop, observed render geometry fell from about 420,452 triangles before this refinement to 316,022 in the first refined capture. Later text-group consolidation also skips the invisible language. Local mobile emulation showed about 52 fps at the street stop during the checked pass. These are local observations, not physical-device performance guarantees.
 - Checked the optional Candle glow load and return to Balanced without console errors. The focused review scored its retry/fallback fix resolved.
-- The shipped spatial font is a 41-glyph, approximately 31.7 kB subset of the existing licensed face. No new third-party font or model download is required.
+- The shipped spatial font is a 43-glyph, approximately 33.7 kB subset of the existing licensed face. No new third-party font or model download is required.
 - Impeccable detector reported only generic Fraunces-popularity warnings. The user-approved typography is retained.
 
 ## November 2 expansion
@@ -47,7 +47,17 @@ The user confirmed this is the concept/design preview for next week. Full presen
 
 The world uses shared materials, batched rigid character parts, per-zone static batches, instanced petals, bounded pixel ratios, an optional bloom tier, and pauses rendering when reading/details are open or the page is hidden. Live diagnostic DOM attributes expose render calls, triangles, and a rolling observed frame rate for QA. During the initial multi-tab checks, the emulated mobile scene ran around 31–32 fps and desktop home/plaza views around 37–40 fps; those are local observations, not physical-device guarantees. The later zone batching reduces unnecessary off-camera geometry.
 
-The default renderer bundle is about 613 kB minified / 169 kB gzip, including dimensional type and the expanded rooms; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+The default renderer bundle is about 630 kB minified / 175 kB gzip, including dimensional type and the expanded rooms; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+
+## Unhurried open home
+
+- Reproduced a three-page scroll moving 2,160 native pixels through roughly a fifth of the original rail. The final GSAP Observer limits that same large gesture to 264 scroll pixels, approximately one measured travel meter. Pending input is bounded to 1.8 meters, and the renderer advances with acceleration and a 1.6 m/s upper limit. The measured rail is now about 58,000 pixels at the checked viewport; turns receive their own travel time.
+- Added nine stops, opening double doors, 18 visible stairs rising 3.3 meters, a north landing, a guarded gallery overlooking the family table, and a furnished upstairs room with two children and held controllers. The original TV game updates at 384×216 / 10 fps and freezes with ambient motion.
+- Upper-room spec review passed with independent dimensional checks and 541 clear ascent samples. Integration review found and resolved a landing rail graze and a conditional floor-height snap. The final dense route check reports zero actual-height collisions across 10,001 samples, including door bounds. Maximum sampled stair Y step is 1.86 mm per 0.00001 progress.
+- Widened the courtyard forecourt, added a flower gate, and delayed the viewing turn until the street facade is cleared. Independent forward-ray sampling found no surface within 0.6 meters of the camera across the approach; minimum forward clearance is 2.33 meters.
+- Automated tests now cover route-distance inversion, bounded movement after an extreme scroll request, cancellation of queued input on reversal, vertical-aware furniture collisions, continuous walking ascent/descent, and guided landing continuity.
+- Direct Journey selections use a short fade; next/previous traverses the complete physical route. Resize preserves the distance scale. Reading and paused-story paths retain explicit ownership of the camera.
+- Browser verified a cold direct visit before any scroll, the paced family-to-playroom journey, the original animated game and held controllers, and 390×844 room framing with all nine controls inside a 318-pixel footer and no page overflow. Responsive framing broadens only around the playroom stop; its eye remains inside the room. Upper rooms have ceiling caps with more than a meter of camera headroom. Viewport overrides were reset.
 
 Reduced-motion entry and WebGL-error fallback were reviewed in code. The complete reading alternative and its return flow were browser tested. Physical mobile hardware, forced GPU context loss, and OS-level reduced-motion emulation were not available in this verification surface.
 

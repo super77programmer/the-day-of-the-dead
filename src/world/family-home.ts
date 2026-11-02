@@ -10,7 +10,9 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   // Keep the doorway x [-11.7,-9.0] open all the way up to its lintel.
   box(room,p.terra,-10.5,-.05,-12.225,5.4,.1,8.85);
-  wall(-13.08,-12.225,.24,8.85);wall(-7.92,-12.225,.24,8.85);
+  solid(box(room,p.cream,-13.08,1.5,-16.225,.24,3,.85),'family room west wall');
+  solid(box(room,p.cream,-13.08,1.5,-10.7,.24,3,5.8),'family room west wall');
+  box(room,p.woodLight,-13.08,2.91,-14.7,.3,.18,2.2);wall(-7.92,-12.225,.24,8.85);
   wall(-10.5,-7.92,5.4,.24);
   wall(-12.45,-16.53,1.5,.24);wall(-8.4,-16.53,1.2,.24);
   box(room,p.wood,-10.35,3.48,-16.53,2.7,1.04,.24);
@@ -83,10 +85,10 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     cylinder(room,p.terra,-12.64,1.46,z,.11,.24);
     cylinder(room,p.wood,-12.64,1.59,z,.12,.035);
   }
-  box(room,p.wood,-12.925,1.9,-14.8,.06,.07,.8);
-  for(const z of [-15.05,-14.55])ball(room,p.gold,-12.86,1.9,z,.035);
-  box(room,p.paperTeal,-12.855,1.46,-14.6,.035,.68,.39);
-  box(room,p.paperTeal,-12.855,1.88,-14.6,.035,.18,.2);
+  box(room,p.wood,-12.925,1.9,-9.1,.06,.07,.8);
+  for(const z of [-9.35,-8.85])ball(room,p.gold,-12.86,1.9,z,.035);
+  box(room,p.paperTeal,-12.855,1.46,-9.1,.035,.68,.39);
+  box(room,p.paperTeal,-12.855,1.88,-9.1,.035,.18,.2);
   box(room,p.cream,-8.075,1.68,-14.62,.025,.67,.55);
   box(room,p.rose,-8.05,1.59,-14.62,.008,.19,.27);
   const roof=box(room,p.ochre,-8.048,1.76,-14.62,.009,.2,.2);roof.rotation.x=Math.PI/4;

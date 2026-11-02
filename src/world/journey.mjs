@@ -1,11 +1,13 @@
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
   {id:'street',name:'Calle de las flores',progress:.27,start:.215},
-  {id:'home',name:'An open home',progress:.42,start:.36},
+  {id:'home',name:'An open home',progress:.42,start:.34},
   {id:'family',name:'At the family table',progress:.54,start:.48},
-  {id:'celebration',name:'Celebration courtyard',progress:.72,start:.665},
-  {id:'plaza',name:'The procession',progress:.84,start:.78},
-  {id:'garden',name:'A place to remember',progress:1,start:.92},
+  {id:'playroom',name:'Upstairs, together',progress:.64,start:.623},
+  {id:'overlook',name:'A view of home',progress:.674,start:.657},
+  {id:'celebration',name:'Celebration courtyard',progress:.865,start:.855},
+  {id:'plaza',name:'The procession',progress:.935,start:.91},
+  {id:'garden',name:'A place to remember',progress:1,start:.976},
 ];
 const frames = [
   [0,[0,2.65,7.9],[0,2.35,0],43],
@@ -19,20 +21,37 @@ const frames = [
   [.46,[-9.6,1.75,-20],[-10.35,2,-16.8],56],
   [.50,[-10.35,1.75,-16],[-10.5,1.6,-10.5],56],
   [.54,[-10.5,1.75,-13.8],[-10.5,1.35,-10.5],55],
-  [.575,[-10.35,1.75,-16],[-9.5,2,-21],56],
-  [.61,[-7.2,1.75,-21],[0,2,-23],58],
-  [.635,[-2.7,1.75,-21],[0,2,-32],58],
-  [.66,[0,1.75,-32],[-8.3,2,-34],57],
-  [.682,[-8.3,1.75,-34],[-8.4,2,-31],57],
-  [.697,[-8.4,1.75,-31],[-15,2,-28],57],
-  [.72,[-14,1.75,-28.8],[-19,1.7,-28.4],56],
-  [.74,[-11.4,1.75,-30.5],[-8.4,2,-31],57],
-  [.758,[-8.4,1.75,-31],[-8.3,2,-35],57],
-  [.778,[-8.3,1.75,-34],[-2,2,-38],57],
-  [.80,[-3,1.75,-37],[0,2.4,-46],57],
-  [.84,[.4,1.75,-38],[0,2.4,-46],57],
-  [.90,[4.3,1.75,-45.5],[10,2,-53],56],
-  [.95,[9,1.75,-50.5],[9.8,1.5,-56.8],54],
+  [.552,[-11,1.75,-14.8],[-14.7,1.75,-14.7],56],
+  [.565,[-14.1,1.75,-14.7],[-16.2,2.15,-13],56],
+  [.575,[-16.2,1.75,-14.6],[-16.2,3.25,-11.2],56],
+  [.593,[-16.2,3.4,-11.5],[-16.2,5.05,-8.4],56],
+  [.61,[-16.2,5.05,-8.4],[-20,4.5,-10.6],56],
+  [.627,[-18.25,5.05,-8.4],[-22.4,4.65,-12],56],
+  [.64,[-18.25,5.05,-9.65],[-21.3,4.35,-12.35],55],
+  [.651,[-18.25,5.05,-8.4],[-15,4.7,-9],56],
+  [.662,[-14.05,5.05,-8.4],[-10.5,1.5,-10.6],56],
+  [.674,[-13.65,5.05,-12.1],[-10.5,1.5,-10.6],56],
+  [.686,[-14.05,5.05,-8.4],[-16.2,4.4,-10.5],56],
+  [.699,[-16.2,5.05,-8.4],[-16.2,2.3,-14.2],56],
+  [.715,[-16.2,3.4,-11.5],[-16.2,1.75,-14.6],56],
+  [.729,[-16.2,1.75,-14.7],[-13.2,1.8,-14.7],56],
+  [.74,[-14.1,1.75,-14.7],[-10.5,1.75,-14.8],56],
+  [.751,[-10.35,1.75,-14.8],[-10.35,1.75,-18],56],
+  [.763,[-10.35,1.75,-18.4],[-7.5,1.8,-21],56],
+  [.777,[-7.2,1.75,-21],[0,2,-23],58],
+  [.788,[-2.7,1.75,-21],[0,2,-32],58],
+  [.812,[0,1.75,-32],[-8,1.9,-34.5],57],
+  [.828,[-7.6,1.75,-34.5],[-12,1.9,-34.5],57],
+  [.838,[-9.2,1.75,-34.5],[-9.2,1.9,-30],57],
+  [.849,[-9.2,1.75,-31],[-15,1.9,-28],57],
+  [.865,[-14,1.75,-28.8],[-19,1.9,-28.4],56],
+  [.875,[-11.4,1.75,-30.5],[-9.2,1.9,-31],57],
+  [.888,[-9.2,1.75,-31],[-9.2,1.9,-34.5],57],
+  [.9,[-9.2,1.75,-34.5],[-2,2,-38],57],
+  [.914,[-3,1.75,-37],[0,2.4,-46],57],
+  [.935,[.4,1.75,-38],[0,2.4,-46],57],
+  [.96,[4.3,1.75,-45.5],[10,2,-53],56],
+  [.98,[9,1.75,-50.5],[9.8,1.5,-56.8],54],
   [1,[9.8,1.75,-54],[9.8,1.3,-57.8],51],
 ];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -53,9 +72,12 @@ export function journeyPose(progress) {
   const a=frames[i],b=frames[i+1],u=(p-a[0])/(b[0]-a[0]);
   const interpolate=(field)=>a[field].map((_,axis)=>{
     const p0=frames[Math.max(0,i-1)][field][axis],p1=a[field][axis],p2=b[field][axis],p3=frames[Math.min(frames.length-1,i+2)][field][axis];
-    return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
+    const d0=p1-p0,d1=p2-p1,d2=p3-p2;
+    const m1=d0*d1<=0?0:2*d0*d1/(d0+d1),m2=d1*d2<=0?0:2*d1*d2/(d1+d2);
+    return (2*u*u*u-3*u*u+1)*p1+(u*u*u-2*u*u+u)*m1+(-2*u*u*u+3*u*u)*p2+(u*u*u-u*u)*m2;
   });
   const position=interpolate(1);
+  if((p>=.575&&p<=.61)||(p>=.699&&p<=.729))position[1]=1.75+clamp((position[2]+14.2)/5.4,0,1)*3.3;
   const [yaw,pitch]=[0,1].map(axis=>{
     const p0=angles[Math.max(0,i-1)][axis],p1=angles[i][axis],p2=angles[i+1][axis],p3=angles[Math.min(angles.length-1,i+2)][axis];
     return .5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
@@ -63,22 +85,36 @@ export function journeyPose(progress) {
   const target=[position[0]+Math.sin(yaw)*Math.cos(pitch)*8,position[1]+Math.sin(pitch)*8,position[2]-Math.cos(yaw)*Math.cos(pitch)*8];
   return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
 }
-export function chapterAt(progress) {return [...stops].reverse().find(s=>progress>=s.start)??stops[0];}
-const rooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,-4.1,-24.7,-18],[-11.7,-9,-18.3,-15.8],[-12.7,-8.3,-16.4,-8.3],[-10.5,-7.9,-34.5,-30.5],[-21.3,-8.1,-32.1,-24.1],[-8.5,8.5,-50,-34],[3,13,-59,-49]];
+export function chapterAt(progress) {
+  if(progress>=.686&&progress<.751)return stops[3];
+  if(progress>=.751&&progress<.788)return stops[2];
+  if(progress>=.788&&progress<.855)return stops[1];
+  return [...stops].reverse().find(s=>progress>=s.start)??stops[0];
+}
+const groundRooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,-4.1,-24.7,-18],[-11.7,-9,-18.3,-15.8],[-12.7,-8.3,-16.4,-8.3],[-14.2,-12.5,-15.8,-13.6],[-17.55,-13,-16.4,-14.2],[-15.15,-13.3,-14.3,-8.1],[-10.5,-7.2,-35,-30.5],[-21.3,-8.1,-32.1,-24.1],[-8.5,8.5,-50,-34],[3,13,-59,-49]];
+const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-23,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1]];
+export function walkingEyeHeight(x,z,previousEye=1.75){
+  if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;
+  if(previousEye>4.7&&upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
+  return 1.75;
+}
 export function boundWalk(proposed,previous) {
   const x=proposed[0],z=proposed[2];
+  const rooms=[...(previous[1]>4.7?upperRooms:groundRooms),stairs];
   const room=rooms.find(r=>previous[0]>=r[0]-.2&&previous[0]<=r[1]+.2&&previous[2]>=r[2]-.2&&previous[2]<=r[3]+.2)??rooms[0];
-  if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,1.75,z];
-  return [clamp(x,room[0],room[1]),1.75,clamp(z,room[2],room[3])];
+  if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,walkingEyeHeight(x,z,previous[1]),z];
+  const bx=clamp(x,room[0],room[1]),bz=clamp(z,room[2],room[3]);return [bx,walkingEyeHeight(bx,bz,previous[1]),bz];
 }
-export function blockedAt(x,z,colliders,radius=.24){return colliders.some(c=>x>c.minX-radius&&x<c.maxX+radius&&z>c.minZ-radius&&z<c.maxZ+radius);}
+export function blockedAt(x,z,colliders,radius=.24,eye=1.75){return colliders.some(c=>(c.minY??-Infinity)<eye+.15&&(c.maxY??Infinity)>eye-1.55&&x>c.minX-radius&&x<c.maxX+radius&&z>c.minZ-radius&&z<c.maxZ+radius);}
 export function resolveWalk(proposed,previous,colliders) {
   const goal=boundWalk(proposed,previous),steps=Math.max(1,Math.ceil(Math.hypot(goal[0]-previous[0],goal[2]-previous[2])/.08));
-  let x=previous[0],z=previous[2];const dx=(goal[0]-x)/steps,dz=(goal[2]-z)/steps;
+  let x=previous[0],z=previous[2],eye=previous[1];const dx=(goal[0]-x)/steps,dz=(goal[2]-z)/steps;
   for(let i=0;i<steps;i++){
-    const step=boundWalk([x+dx,1.75,z+dz],[x,1.75,z]);
-    if(!blockedAt(step[0],z,colliders))x=step[0];
-    if(!blockedAt(x,step[2],colliders))z=step[2];
+    const step=boundWalk([x+dx,eye,z+dz],[x,eye,z]);
+    if(Math.abs(step[1]-eye)>.28)continue;
+    if(!blockedAt(step[0],z,colliders,.24,step[1]))x=step[0];
+    if(!blockedAt(x,step[2],colliders,.24,step[1]))z=step[2];
+    eye=walkingEyeHeight(x,z,eye);
   }
-  return [x,1.75,z];
+  return [x,eye,z];
 }

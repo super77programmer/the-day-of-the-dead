@@ -11,12 +11,14 @@ const specs:LetterSpec[]=[
   {id:'street',english:'Welcome to the\nDay of the Dead.',spanish:'Bienvenidos al\nDía de Muertos.',position:[0,3.12,-16],rotation:0,width:5.2},
   {id:'home',english:'A place at the table.',spanish:'Un lugar en la mesa.',position:[-12.3,3.45,-21],rotation:Math.PI/2,width:4.5},
   {id:'family',english:'There is room for everyone.',spanish:'Aquí cabemos todos.',position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
+  {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
+  {id:'overlook',english:'A home full of life.',spanish:'Una casa llena de vida.',position:[-10.5,2.7,-11.5],rotation:Math.PI,width:2},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',english:'Those we carry.',spanish:'A quienes llevamos.',position:[9.8,3.08,-59.6],rotation:0,width:4.5},
   {id:'welcome-home',english:'Mi casa es tu casa.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
   {id:'family-door',english:'En familia.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},
-  {id:'party-door',english:'Patio de la fiesta.',spanish:'Patio de la fiesta.',position:[-8.7,3.2,-31.2],rotation:Math.PI/2,width:2.8,marker:true},
+  {id:'party-door',english:'Patio de la fiesta.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
   {id:'parade-way',english:'Al desfile.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
   {id:'garden-way',english:'Jardín de la\nmemoria.',spanish:'Jardín de la\nmemoria.',position:[7.4,4,-48.9],rotation:0,width:3.5,marker:true},
   {id:'gatherings',english:'Encuentros.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
@@ -40,7 +42,7 @@ export function createLettering(scene:T.Scene){
       if(active!==chapter){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
       age=time-(entries.find(e=>e.spec.id===active)?.start??time);
       for(const e of entries){
-        if(e.spec.marker){const distance=camera.distanceTo(e.group.position),opacity=T.MathUtils.smoothstep(distance,2.4,4);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}
+        if(e.spec.marker){const distance=Math.hypot(camera.x-e.group.position.x,camera.z-e.group.position.z),opacity=T.MathUtils.smoothstep(distance,3.5,6);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}
         const frame=letteringFrame(time-e.start,!motion),visible=e.spec.id===chapter;
         e.group.visible=visible;
         // A responsive, fixed world anchor; only its physical size adapts to a narrow view.

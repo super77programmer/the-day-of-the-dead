@@ -4,9 +4,11 @@ import {createPalette,random,paperTexture,labelTexture} from './materials';
 import {arch,ball,bouquet,box,calavera,candle,chair,cylinder,flower,frame,line,mesh,person,sign} from './objects';
 import {buildFamilyHome} from './family-home';
 import {buildCelebration} from './celebration';
+import {buildUpperHome} from './upper-home';
+import {buildHomeDoor} from './home-door';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
-export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;name:string};
+export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 export function createNeighborhood(scene:T.Scene) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const hotspots:Hotspot[]=[],flames:T.Object3D[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
@@ -45,7 +47,7 @@ export function createNeighborhood(scene:T.Scene) {
     return g;
   }
   const colors=[p.ochre,p.teal,p.rose,p.blue,p.terra];
-  for(let i=0;i<5;i++){building(1,-6-i*5.9,colors[i],5.8+(i%3)*.6);if(i!==2&&i!==3)building(-1,-6-i*5.9,colors[(i+2)%5],6.4+(i%2)*.65);}
+  for(let i=0;i<5;i++){building(1,-6-i*5.9,colors[i],5.8+(i%3)*.6);if(i!==2&&i!==3)building(-1,-6-i*5.9,colors[(i+2)%5],6.4+(i%2)*.65,5.8,i===4?3.5:4.25);}
   sign(staticRoot,'CALLE DE LAS FLORES',-3.98,3,-6,2.2,.5,Math.PI/2);
   sign(staticRoot,'Panadería\nLa memoria',4.02,2.95,-12,1.9,.85,-Math.PI/2);
   addHotspot('about',[2.9,2.7,-14.5],'street','What is Día de Muertos?');
@@ -94,7 +96,7 @@ export function createNeighborhood(scene:T.Scene) {
   addHotspot('water',[-11.28,.98,-21.65],'home','Water');addHotspot('flowers',[-11.2,1.3,-22.4],'home','Cempasúchil');addHotspot('candles',[-11.15,1.55,-20],'home','Candlelight');addHotspot('skull',[-11.3,1.6,-22],'home','Calaveritas');
   const altarLight=new T.PointLight('#ffb75c',27,9,2);altarLight.position.set(-10.3,2.4,-21);scene.add(altarLight);
   // Plaza: a bandstand, ribbons, a flower arch and community noticeboard.
-  for(const z of [-36,-44]){building(-1,z,colors[z===-36?1:0],5.3,7,9.5);building(1,z,colors[z===-36?2:1],5.8,7,9.5);}
+  for(const z of [-36,-44]){building(-1,z,colors[z===-36?1:0],5.3,7,z===-36?12.8:9.5);building(1,z,colors[z===-36?2:1],5.8,7,9.5);}
   for(const [i,x] of [-8,-2,4].entries()){const backdrop=building(1,-53,colors[(i+1)%5],5.8+i*.35,5.9);backdrop.position.set(x,0,-53);backdrop.rotation.y=0;}
   solid(box(staticRoot,p.terra,0,.14,-47.2,6,.28,2.5),'bandstand');box(staticRoot,p.cream,0,.32,-47.5,5.5,.18,2);
   arch(staticRoot,p,0,.4,-47.7,4.3,4.1);
@@ -169,24 +171,27 @@ export function createNeighborhood(scene:T.Scene) {
   const maskMat=new T.MeshBasicMaterial({color:'#100f1b',transparent:true,depthWrite:false});const thresholdMask=mesh(dynamic,new T.ShapeGeometry(maskShape,40),maskMat,0,0,-.65);
   const key=new T.PointLight('#ffe0ae',24,11,2);key.position.set(-2,4,3);scene.add(key);
   const rim=new T.PointLight('#d25b88',12,7,2);rim.position.set(2,3,-1);scene.add(rim);
-  const familyDynamic=new T.Group(),partyDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic);
+  const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
+  arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
+  for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
+  const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
   const familyCenter=new T.Vector3(-10.5,1.5,-12),partyCenter=new T.Vector3(-16,1.5,-28);
   // Preserve the precompiled light count while culling the diners at a distance.
-  const familyLights:T.PointLight[]=[];familyDynamic.traverse(o=>{if(o instanceof T.PointLight)familyLights.push(o);});familyLights.forEach(light=>scene.add(light));
+  const familyLights:T.PointLight[]=[];for(const group of [familyDynamic,upperDynamic])group.traverse(o=>{if(o instanceof T.PointLight)familyLights.push(o);});familyLights.forEach(light=>scene.add(light));
   // The fixed architecture owns the cached sun shadows. Moving details stay lit
   // without redrawing every building into a shadow map on every frame.
   dynamic.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   // Merge static primitives by shared material: detail without thousands of draw calls.
   staticRoot.updateMatrixWorld(true);
-  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);if(b.min.y<1.9&&b.max.y>.15)colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,name:o.userData.solid});}});
+  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
       const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
       if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));
-      const x=o.matrixWorld.elements[12],z=o.matrixWorld.elements[14],zone=x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
+      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
       const key=zone+o.material.uuid;const entry:{material:T.Material;geos:T.BufferGeometry[]}=batches.get(key)??{material:o.material,geos:[]};entry.geos.push(geo);batches.set(key,entry);
     }
   });
@@ -195,11 +200,13 @@ export function createNeighborhood(scene:T.Scene) {
   instances.forEach(o=>staticRoot.add(o));
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
-  return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,
+  return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
+      doors.update(camera);upperDynamic.visible=camera.x<-11&&camera.y>2.2;
+      if(upperDynamic.visible)upperHome.update(time,motion);
       familyDynamic.visible=camera.x<-4.5&&camera.distanceToSquared(familyCenter)<196;
       partyDynamic.visible=camera.distanceToSquared(partyCenter)<324;
       if(familyDynamic.visible)family.update(time,motion);if(partyDynamic.visible)party.update(time,motion);
