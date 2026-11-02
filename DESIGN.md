@@ -10,6 +10,9 @@ colors:
   primary: "#80384f"
   primary-deep: "#69293f"
   muted: "#dfd1ba"
+  lettering-face: "#fff0c8"
+  lettering-edge: "#a6602d"
+  lettering-emission: "#b46a30"
 typography:
   display:
     fontFamily: "Fraunces, Georgia, serif"
@@ -82,7 +85,15 @@ The Spanish welcome reads “Bienvenidos al Día de Muertos.” Its English mean
 
 Welcome and checkpoint phrases transition from English into Spanish using bounded word motion and blur. At a settled chapter stop, a compact centered story pauses movement and softly blurs the existing world. The story closes directly back into the same place. The 3D neighborhood remains the default; the reading page is an optional alternative. Current cultural copy is preview content until the user's presentation brief arrives.
 
+Welcome and chapter headlines now occupy scene geometry: beveled ivory faces, warm metallic edges, real perspective and occlusion, and fixed physical anchors. The street welcome sits inside a floral arch; the home's lettering sits above the altar. Screen overlays retain only compact context and controls. English holds for (3.5s), transitions for (1.6s), and Spanish persists for the rest of the visit to that place. The guided entrance lasts (8s) with sine easing.
+
+The valid scene frame is captured only when entering a paused state. Switching details preserves that same frame instead of sampling an already-paused canvas again. Detail and checkpoint views blur the retained environment by (4px); they never substitute a plain-color backdrop for the town. The palette opts out of automatic browser recoloring.
+
 ## Do's and Don'ts
+
+The expanded route has seven stops. A clear doorway connects the ofrenda home to a domestic dining room with four seated family members. A courtyard west of the procession offers dancing, food, and a party speaker. Floating Spanish wayfinding belongs to the same physical scene as the chapter lettering. The family scene and courtyard are imagined, with sourced explanations that respect variation among communities.
+
+Camera turns interpolate continuous viewing angles, keeping the look target eight meters away. The entrance camera stays centered through the whole eye tunnel; the dark surround retires before crossing the face. Static sunlight shadows are cached, distant actors are culled, miniature props use lighter geometry, and Balanced quality uses a pixel-density ceiling of one.
 
 - Do preserve the warm, colorful, affectionate environment approved by the user.
 - Do use actual cultural explanations at each stop and show sources on demand.

@@ -28,7 +28,7 @@ test('chapters expose the street, home, procession and memorial garden', () => {
 test('walking remains inside the connected street and open rooms', () => {
   assert.deepEqual(boundWalk([100,1.75,-10],[0,1.75,-10]),[3.1,1.75,-10]);
   assert.deepEqual(boundWalk([-9,1.75,-21],[-4,1.75,-21]),[-9,1.75,-21]);
-  assert.deepEqual(boundWalk([-9,1.75,-10],[0,1.75,-10]),[-3.1,1.75,-10]);
+  assert.deepEqual(boundWalk([-6,1.75,-10],[0,1.75,-10]),[-3.1,1.75,-10]);
   assert.deepEqual(boundWalk([10,1.75,-54],[3,1.75,-54]),[10,1.75,-54]);
   assert.ok(boundWalk([0,9,-100],[0,1.75,-10])[2] >= -59);
 });
@@ -43,8 +43,28 @@ test('walking slides beside solid objects and cannot enter their volume',()=>{
   assert.ok(next[2]>-11.8);
 });
 test('the guided camera leaves the home through the center of the doorway',()=>{
-  for(let i=480;i<=605;i++){
+  let crossings=0;
+  for(let i=420;i<=660;i++){
     const [x,,z]=journeyPose(i/1000).position;
-    if(x>-4.3&&x<-3.4)assert.ok(z>-22.8&&z<-19.2,`doorway crossing at ${x}, ${z}`);
+    if(x>-4.3&&x<-3.4){crossings++;assert.ok(z>-22.8&&z<-19.2,`doorway crossing at ${x}, ${z}`);}
+  }
+  assert.ok(crossings>0);
+});
+test('the full eye passage stays centered until the camera clears the skull',()=>{
+  for(const progress of [.16,.17,.18,.185]){const [x,y]=journeyPose(progress).position;assert.ok(Math.abs(x-.58)<.03);assert.ok(Math.abs(y-2.78)<.08);}
+});
+test('the expanded journey includes a family meal and celebration courtyard',()=>{
+  assert.ok(stops.some(s=>s.id==='family'));
+  assert.ok(stops.some(s=>s.id==='celebration'));
+  assert.deepEqual(boundWalk([-10.5,1.75,-13.8],[-10.35,1.75,-17.5]),[-10.5,1.75,-13.8]);
+  assert.deepEqual(boundWalk([-14,1.75,-28.8],[-8.4,1.75,-31]),[-14,1.75,-28.8]);
+});
+test('camera turns remain smooth without interpolating targets through the lens',()=>{
+  let previous;
+  for(let i=0;i<=10000;i++){
+    const pose=journeyPose(i/10000),d=pose.target.map((v,j)=>v-pose.position[j]),length=Math.hypot(...d),unit=d.map(v=>v/length);
+    assert.ok(length>7.9);
+    if(previous)assert.ok(Math.acos(Math.min(1,unit.reduce((sum,v,j)=>sum+v*previous[j],0)))<.08,`abrupt turn at ${i/10000}`);
+    previous=unit;
   }
 });

@@ -19,7 +19,10 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 ## Visit
 
 - Scroll, swipe, or use next/previous to travel through the eye and along the neighborhood route. The Spanish welcome is “Bienvenidos al Día de Muertos.”
-- Welcome words transition from English to Spanish. At the street, home, plaza, and garden, a brief learning checkpoint softly blurs the world and explains what visitors are seeing. Close it, look around, or continue. Current preview text is centralized in `src/world/checkpoints.ts` for the coming presentation brief.
+- Welcome words transition from English to Spanish. At the street, ofrenda home, family table, celebration courtyard, procession, and garden, a brief learning checkpoint softly blurs the world and explains what visitors are seeing. Close it, look around, or continue. Current preview text is centralized in `src/world/checkpoints.ts` for the coming presentation brief.
+- Walk through the open doorway into a dining room with four seated family members, food, conversation gestures, and a compact JBL-style boombox. A connected courtyard adds two dancing neighbors, warm string lights, a buffet, and a party speaker. These are original imagined scenes.
+- Floating dimensional Spanish wayfinding marks the home, family room, courtyard, procession, community board, and memorial garden. Seven stops share one connected, collision-checked route.
+- Welcome and chapter headlines are real beveled 3D lettering, positioned in the street, above the altar, on the procession arch, and in the garden. The entrance takes eight seconds. English holds for 3.5 seconds, changes over 1.6 seconds, and Spanish stays until you leave the place; it does not auto-fade away.
 - Journey opens chapter navigation, a cultural introduction, motion/sound controls, 3D quality, and sources.
 - Explore here releases the guided camera. Use WASD to walk, arrows to move/turn, and drag to look. Touch screens have walking buttons. Escape returns to guided travel. Walking is bounded to the street, open doorway, plaza, and garden, with collision checks against the actual solid scene geometry.
 - Select the ofrenda's labels or Discover the offerings. Native dialogs pause travel and expose all six objects through keyboard-accessible buttons.
@@ -31,6 +34,8 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 ## Source and verification
 
 `src/world/journey.mjs` defines the deterministic camera rail and walking boundaries. `objects.ts` authors props and articulated dancers, `neighborhood.ts` arranges and batches the world, `runtime.ts` owns rendering and camera/input state, and `lantern.ts` owns the GSAP release sequence. `src/main.ts` connects the HTML UI and narrative timeline. `src/memories.mjs` safely handles local storage.
+
+`src/world/lettering.ts` builds dimensional type using a small local typeface derived from the existing OFL Fraunces font. `lettering-frame.mjs` defines its tested reading intervals. `scripts/build-spatial-font.py` regenerates only the characters used by those headlines with FontTools; rerun it after changing the headlines. The distributed license is in `public/fonts/Fraunces-OFL.txt`.
 
 Older `scenes.ts`, `skull.ts`, `motion.ts`, and portal framing tests remain as the previous exhibition implementation; they are not imported by the new neighborhood entry point.
 
