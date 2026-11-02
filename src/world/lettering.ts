@@ -10,7 +10,7 @@ type LetterSpec={id:string;english:string;spanish:string;position:number[];rotat
 const specs:LetterSpec[]=[
   {id:'street',english:'Welcome to the\nDay of the Dead.',spanish:'Bienvenidos al\nDía de Muertos.',position:[0,3.12,-16],rotation:0,width:5.2},
   {id:'home',english:'A place at the table.',spanish:'Un lugar en la mesa.',position:[-12.3,3.45,-21],rotation:Math.PI/2,width:4.5},
-  {id:'family',english:'There is room\nfor everyone.',spanish:'Aquí cabemos\ntodos.',position:[-10.5,2.2,-11.2],rotation:Math.PI,width:2.6},
+  {id:'family',english:'There is room for everyone.',spanish:'Aquí cabemos todos.',position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',english:'Those we carry.',spanish:'A quienes llevamos.',position:[9.8,3.08,-59.6],rotation:0,width:4.5},
