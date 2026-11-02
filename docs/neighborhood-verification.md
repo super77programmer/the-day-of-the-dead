@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 15 Node tests, and Vite production build pass.
+- TypeScript check, 21 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -19,14 +19,36 @@
 ## Preview content
 
 The user confirmed this is the concept/design preview for next week. Full presentation requirements and content will follow separately. `src/world/checkpoints.ts` centralizes the current sourced preview explanations for replacement when that brief arrives. The 3D neighborhood remains the primary experience; reading is an optional alternative.
+
+## Spatial-lettering refinement
+
+- Verified the user-reported detail flow in production, then hardened pause capture so repeated offering changes keep the valid scene frame. Rechecked candles → water → candles with the altar visibly retained and blurred.
+- Welcome and chapter headlines now render as beveled, scene-positioned geometry with the existing licensed font's outlines. Mobile framing at 390×844 keeps the street welcome inside its flower arch with no horizontal overflow.
+- Tests cover the English reading interval, slow bilingual transition, persistent Spanish, and reduced-motion state.
+- Moved the plaza noticeboard away from the guided camera corridor to avoid the oversized close-up seen in the user's screenshot.
+- Reduced small floral meshes, instanced paper banners by material, consolidated text geometry groups, precompiled shaders before entering, capped default pixel density, and load optional bloom only on demand.
+- At the same local home stop, observed render geometry fell from about 420,452 triangles before this refinement to 316,022 in the first refined capture. Later text-group consolidation also skips the invisible language. Local mobile emulation showed about 52 fps at the street stop during the checked pass. These are local observations, not physical-device performance guarantees.
+- Checked the optional Candle glow load and return to Balanced without console errors. The focused review scored its retry/fallback fix resolved.
+- The shipped spatial font is a 41-glyph, approximately 31.7 kB subset of the existing licensed face. No new third-party font or model download is required.
 - Impeccable detector reported only generic Fraunces-popularity warnings. The user-approved typography is retained.
+
+## November 2 expansion
+
+- Added a connected dining room with four seated, subtly animated family members, a laid table, domestic props, and a compact JBL-style boombox. Added a west courtyard with two dancing neighbors, a buffet, string lights, and a party speaker. The scene uses original procedural geometry and no external models.
+- Seven guided stops now visit these spaces through real openings. Scene-derived collision sampling reports zero intersections over the full expanded route. Moved an existing flower pot away from the new doorway.
+- Independent family-module spec review passed. The integration review caught look-target cancellation at both turnarounds; continuous unwrapped viewing angles now keep the target eight meters away. Across 10,001 samples the maximum angular step fell from 24.3° to 1.14° per 0.0001 progress. The new regression is included among the 21 passing tests.
+- Kept the camera centered through the full skull socket and faded the dark surround before the face crossing. Browser inspection of the crossing showed the actual street without a dark obstruction.
+- Floating Spanish wayfinding replaces the main walkthrough placards and fades gently when passed at close range. Chapter headlines keep their English-to-Spanish timing.
+- Retained precompiled lighting variants by keeping the dining light outside the culled actor group. Cached static sunlight shadows, culled distant performers, reduced miniature skull detail, and lowered distant flower-petal geometry from 36 to 20 triangles per petal while preserving the entrance skull's floral detail. Balanced pixel density is capped at one.
+- Browser inspected family and courtyard compositions, the connected travel, retained checkpoint blur, and seven-stop controls. The checked console had no warnings or errors. Local foreground observations before the final petal reduction were about 39 fps in the dining room and 43 fps in the courtyard; physical-device performance is not guaranteed.
+- Final 390×844 mobile check showed the full family title, seven navigation stops within the viewport, zero horizontal overflow, and about 50 observed fps / 125,280 submitted triangles at the family stop. The viewport override was reset after testing.
 
 ## Performance and boundaries
 
 The world uses shared materials, batched rigid character parts, per-zone static batches, instanced petals, bounded pixel ratios, an optional bloom tier, and pauses rendering when reading/details are open or the page is hidden. Live diagnostic DOM attributes expose render calls, triangles, and a rolling observed frame rate for QA. During the initial multi-tab checks, the emulated mobile scene ran around 31–32 fps and desktop home/plaza views around 37–40 fps; those are local observations, not physical-device guarantees. The later zone batching reduces unnecessary off-camera geometry.
 
-The default renderer bundle is about 577 kB minified / 152 kB gzip; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. The large illustrative triptych is lazy-loaded in reading mode.
+The default renderer bundle is about 613 kB minified / 169 kB gzip, including dimensional type and the expanded rooms; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
 
 Reduced-motion entry and WebGL-error fallback were reviewed in code. The complete reading alternative and its return flow were browser tested. Physical mobile hardware, forced GPU context loss, and OS-level reduced-motion emulation were not available in this verification surface.
 
-Independent review was requested, but the review agent could not run because of an account usage limit. Review was completed directly through source inspection and the browser checks above; no independent-review claim is made.
+The initial independent review was unavailable because of an account usage limit. A subsequent source review of the spatial-lettering refinement completed successfully; it found one lazy-postprocessing retry issue, which was corrected with caught failures, reset loading state, and a visible balanced-view fallback. Browser verification remains the primary agent's work.

@@ -24,3 +24,9 @@ Architecture, skull, paper patterns, flowers, ofrenda, dancers, garden, and lant
 Surface textures and sign lettering are generated locally using Canvas. Fonts are self-hosted Fontsource Fraunces and Source Sans 3. Optional ambience is synthesized filtered noise, enabled only on request; it is not presented as traditional Mexican music.
 
 The named sky lantern is an imagined interaction for this website. It is not claimed to be an established Día de Muertos ritual. Dedications stay in local browser storage.
+
+## Dimensional typography
+
+`src/world/remembrance-font.json` contains only the headline glyphs, converted from the project's existing Fontsource Fraunces 500 WOFF using FontTools. The derived typeface is named Remembrance Display. Original copyright: 2020 The Fraunces Project Authors. License: SIL Open Font License 1.1, distributed in `public/fonts/Fraunces-OFL.txt`. The reproducible conversion is `scripts/build-spatial-font.py`.
+
+The headlines are actual extruded Three.js geometry, not screen-space text or raster cutouts. No new raster images or external model downloads were needed for this refinement.

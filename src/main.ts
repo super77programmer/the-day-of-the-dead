@@ -8,7 +8,7 @@ import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {ScrollToPlugin} from 'gsap/ScrollToPlugin';
 import {offerings,regions,activities} from './content';
 import {readMemory,saveMemory,clearMemory} from './memories.mjs';
-import {chapterAt,stops} from './world/journey.mjs';
+import {chapterAt,journeyPose,stops} from './world/journey.mjs';
 import {checkpoints} from './world/checkpoints';
 import type {World} from './world/runtime';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin);
@@ -24,7 +24,7 @@ app.innerHTML=`
 <div id="experience" data-chapter="threshold">
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Journey</span></button></nav></header>
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button></section>
- <div id="welcome" class="welcome" aria-hidden="true"><div class="welcome-titles"><p class="welcome-english" lang="en">Welcome to the<br><em>Day of the Dead.</em></p><p class="welcome-spanish" lang="es">Bienvenidos al<br><em>Día de Muertos.</em></p></div><span>A celebration of love and remembrance.</span></div>
+ <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
  <div id="hotspots" class="hotspots"></div>
  <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
  <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore here</span></button><span id="movement-hint">Scroll to follow the light</span></div>
@@ -57,6 +57,8 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  threshold:{title:'Follow the light.',description:''},
  street:{title:'Every memory\nfinds its way home.',description:'In Mexico, Día de Muertos welcomes the memory of loved ones with flowers, food, and candlelight. November 1 and 2 are days to remember, together.',action:'Step into the home'},
  home:{title:'A place at\nthe table, always.',description:'Families arrange ofrendas: offerings for those they remember. A favorite food, a portrait, water, and flowers make that welcome personal.',action:'Discover the offerings'},
+ family:{title:'There is room\nfor everyone.',description:'A meal, a story, a familiar laugh. In this imagined home, remembrance brings the family together around the table.',action:'Look around the family home'},
+ celebration:{title:'Stay a little.\nCelebrate together.',description:'Follow the warm lights into a courtyard filled with food, dancing, and company. A gathering imagined for our neighborhood.',action:'Explore the courtyard'},
  plaza:{title:'Life fills\nthe streets.',description:'Music, dancing, and contemporary parades make room for joy. Intimate family observances are just as important; every community celebrates in its own way.',action:'Open the community board'},
  garden:{title:'For those\nwe carry with us.',description:'Remembrance can be quiet, too. A candle carries a wish of welcome, a story, or the name of someone whose love stays with us.',action:'Light a remembrance candle'},
 };
@@ -69,12 +71,13 @@ function checkpointStory(id:string){
  const title=$('#checkpoint-title');
  const words=(text:string)=>{title.replaceChildren(...text.split(' ').map(word=>{const span=document.createElement('span');span.className='morph-word';span.textContent=word+' ';return span;}));};
  words(reduced.matches?story.spanish:story.english);title.lang=reduced.matches?'es':'en';
- if(!reduced.matches){wordMotion=gsap.timeline().to(title.children,{opacity:0,y:-8,rotationX:35,filter:'blur(5px)',duration:.32,stagger:.045,ease:'power2.in',delay:1.3,onComplete:()=>{words(story.spanish);title.lang='es';gsap.fromTo(title.children,{opacity:0,y:10,rotationX:-30,filter:'blur(5px)'},{opacity:1,y:0,rotationX:0,filter:'blur(0px)',duration:.6,stagger:.045,ease:'power3.out'});}});}
+ if(!reduced.matches){wordMotion=gsap.timeline().to(title.children,{opacity:0,y:-5,rotationX:20,filter:'blur(3px)',duration:.65,stagger:.04,ease:'power2.in',delay:2.8,onComplete:()=>{words(story.spanish);title.lang='es';gsap.fromTo(title.children,{opacity:0,y:6,rotationX:-20,filter:'blur(3px)'},{opacity:1,y:0,rotationX:0,filter:'blur(0px)',duration:.9,stagger:.04,ease:'power3.out'});}});}
 }
 function scheduleCheckpoint(){
  checkpointDelay?.kill();const stop=stops.find(s=>s.id===currentChapter);
  if(!stop||stop.id==='threshold'||seenCheckpoints.has(stop.id)||Math.abs(progress-stop.progress)>.004)return;
- checkpointDelay=gsap.delayedCall(.9,()=>{if(Math.abs(progress-stop.progress)<.004)checkpointStory(stop.id);});
+ const delay=Math.max(.9,(stop.id==='street'?10:7)-(world?.textAge??0));
+ checkpointDelay=gsap.delayedCall(delay,()=>{if(Math.abs(progress-stop.progress)<.004)checkpointStory(stop.id);});
 }
 function syncChapter(force=false){
  const chapter=chapterAt(progress);if(chapter.id===currentChapter&&!force)return;currentChapter=chapter.id;
@@ -90,7 +93,8 @@ function setExplore(value:boolean){
 }
 function jumpTo(id:string,animate=true,onComplete?:()=>void){
  const stop=stops.find(s=>s.id===id)??stops[1];if(exploring)setExplore(false);const y=stop.progress*(rail.offsetHeight-innerHeight);gsap.killTweensOf(window);
- if(animate&&!reduced.matches)gsap.to(window,{scrollTo:{y,autoKill:true},duration:id==='street'&&progress<.1?3.4:1.8,ease:'power2.inOut',onComplete:()=>{if(onComplete)gsap.delayedCall(.65,onComplete);}});
+ let distance=0,previous=journeyPose(progress).position;for(let i=1;i<=80;i++){const position=journeyPose(progress+(stop.progress-progress)*i/80).position;distance+=Math.hypot(...position.map((v:number,j:number)=>v-previous[j]));previous=position;}
+ if(animate&&!reduced.matches)gsap.to(window,{scrollTo:{y,autoKill:true},duration:id==='street'&&progress<.1?8:Math.min(12,Math.max(2.2,distance/4.5)),ease:'sine.inOut',onComplete:()=>{if(onComplete)gsap.delayedCall(.8,onComplete);}});
  else{window.scrollTo(0,y);progress=stop.progress;world?.setProgress(progress);syncChapter();ScrollTrigger.update();onComplete?.();}
 }
 function toggleRead(value:boolean,focus=true){
@@ -119,6 +123,7 @@ function showMemory(){
 function openMenu(){
  showDrawer(heading('Make yourself at home.',`<button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><nav class="chapter-menu" aria-label="Jump to a place">${stops.map(s=>`<button data-jump="${s.id}">${s.name} ${icon('arrow')}</button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Ambient sound</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
  $<HTMLSelectElement>('#quality').value=quality;
+ const qualityStatus=document.createElement('p');qualityStatus.id='quality-status';qualityStatus.className='source-note';qualityStatus.setAttribute('role','status');qualityStatus.hidden=true;$('#quality').closest('label')!.after(qualityStatus);
 }
 function toggleSound(){
  sound=!sound;
@@ -130,7 +135,7 @@ $('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail(
 $('.world-header .wordmark').onclick=e=>{e.preventDefault();jumpTo('threshold');};
 $('#next').onclick=()=>{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i===stops.length-1?1:i+1].id);};
 $('#previous').onclick=()=>{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[Math.max(0,i-1)].id);};
-$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'events':'remember');};
+$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(currentChapter==='family'||currentChapter==='celebration')setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'events':'remember');};
 document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.stop!));
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
 dialog.addEventListener('close',()=>{document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open||dialog.open);if(returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true});else $('#menu-button').focus({preventScroll:true});});
@@ -149,7 +154,7 @@ content.addEventListener('click',e=>{
  else if(b.id==='sound-toggle')toggleSound();
  else if(b.id==='clear-memory'){const cleared=clearMemory(storage);memory=null;world?.setMemory(false);$('#memory-saved').hidden=true;$<HTMLInputElement>('#dedication').value='';$('#memory-status').textContent=cleared?'The dedication has been cleared.':'The light is cleared for this visit. Browser storage could not be changed.';$<HTMLButtonElement>('#memory-form button').firstChild!.textContent='Light the candle ';announce('The candle has been cleared.');}
 });
-content.addEventListener('change',e=>{const el=e.target as HTMLSelectElement;if(el.id==='quality'){quality=el.value;world?.setQuality(quality);}});
+content.addEventListener('change',e=>{const el=e.target as HTMLSelectElement;if(el.id==='quality'){quality=el.value;$('#quality-status').hidden=true;world?.setQuality(quality);}});
 content.addEventListener('submit',e=>{
  if((e.target as HTMLElement).id!=='memory-form')return;e.preventDefault();const result=saveMemory(storage,$<HTMLInputElement>('#dedication').value);memory=result.memory;world?.setMemory(true);$('#memory-saved').hidden=false;$('.saved-dedication').textContent=memory.dedication;$('#memory-status').textContent=result.saved?'Your candle is glowing in the garden.':'Your candle is glowing for this visit. This browser could not save it.';announce('Your remembrance candle is lit.');
  if(!readingMode&&!reduced.matches&&ambient){const name=memory.dedication;dialog.close();jumpTo('garden',currentChapter!=='garden',()=>{world?.releaseLantern(name);$('#lantern-message').textContent=`A light for ${name}. Let love rise.`;$('#lantern-message').hidden=false;gsap.fromTo('#lantern-message',{opacity:0},{opacity:1,duration:.6});gsap.to('#lantern-message',{opacity:0,duration:1,delay:7,onComplete:()=>{$('#lantern-message').hidden=true;}});});}
@@ -164,12 +169,11 @@ const narrative={progress:0};let timeline:gsap.core.Timeline|undefined;
 async function start(){
  try{
   if(new URLSearchParams(location.search).has('no3d')){toggleRead(true,false);$('#loading').hidden=true;$<HTMLButtonElement>('#return-world').disabled=true;$('#return-world').textContent='3D is disabled for this visit';return;}
-  await document.fonts.ready;const {createWorld}=await import('./world/runtime');world=createWorld($('#world'),worldError);world.setMemory(!!memory);world.setMotion(!reduced.matches);ambient=!reduced.matches;$('#loading').hidden=true;
+  await document.fonts.ready;const {createWorld}=await import('./world/runtime');world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);});world.setMemory(!!memory);world.setMotion(!reduced.matches);ambient=!reduced.matches;await world.ready;$('#loading').hidden=true;
   const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');button.className='world-hotspot';button.dataset.object=h.id;button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>openDetail(h.id);button.hidden=true;$('#hotspots').append(button);return {h,button};});
   world.onFrame(()=>{experience.classList.toggle('lantern-playing',world!.isReleasing);for(const {h,button} of hotspotButtons){const pt=world!.project(h.position);const shown=!readingMode&&!dialog.open&&!world!.isReleasing&&progress>.23&&pt.visible&&pt.distance<9&&(currentChapter===h.chapter||exploring);button.hidden=!shown;if(shown){button.style.left=`${pt.x}px`;button.style.top=`${pt.y}px`;}}});
-  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:reduced.matches?true:.55,invalidateOnRefresh:true},onUpdate:()=>{if(exploring||readingMode||dialog.open||checkpoint.open)return;progress=narrative.progress;world?.setProgress(progress);syncChapter();scheduleCheckpoint();const opacity=Math.min(1,Math.max(0,(progress-.145)/.025),Math.max(0,(.25-progress)/.035));gsap.set('#welcome',{opacity,scale:1+(progress-.17)*1.4});}});
+  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:reduced.matches?true:.7,invalidateOnRefresh:true},onUpdate:()=>{if(exploring||readingMode||dialog.open||checkpoint.open)return;progress=narrative.progress;world?.setProgress(progress);syncChapter();scheduleCheckpoint();}});
   timeline.to(narrative,{progress:1,duration:1,ease:'none'},0);stops.forEach(s=>timeline!.addLabel(s.id,s.progress));
-  timeline.fromTo('.welcome-english',{opacity:1,filter:'blur(0px)',y:0},{opacity:0,filter:'blur(8px)',y:-12,duration:.025,ease:'power2.inOut'},.16).fromTo('.welcome-spanish',{opacity:0,filter:'blur(8px)',y:12},{opacity:1,filter:'blur(0px)',y:0,duration:.028,ease:'power2.out'},.177);
   if(reduced.matches||location.hash==='#read')toggleRead(true,false);else{window.scrollTo(0,0);ScrollTrigger.refresh();}
  }catch(error){console.error('3D initialization failed',error);toggleRead(true,false);worldError('The 3D neighborhood could not open on this device. The complete reading view is ready.');$<HTMLButtonElement>('#return-world').disabled=true;$('#return-world').textContent='3D unavailable on this device';}
 }

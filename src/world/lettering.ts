@@ -1,0 +1,55 @@
+import * as T from 'three';
+import {FontLoader} from 'three/addons/loaders/FontLoader.js';
+import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
+import {mergeGroups} from 'three/addons/utils/BufferGeometryUtils.js';
+import typeface from './remembrance-font.json';
+import {letteringFrame} from './lettering-frame.mjs';
+
+const font=new FontLoader().parse(typeface);
+type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
+const specs:LetterSpec[]=[
+  {id:'street',english:'Welcome to the\nDay of the Dead.',spanish:'Bienvenidos al\nDía de Muertos.',position:[0,3.12,-16],rotation:0,width:5.2},
+  {id:'home',english:'A place at the table.',spanish:'Un lugar en la mesa.',position:[-12.3,3.45,-21],rotation:Math.PI/2,width:4.5},
+  {id:'family',english:'There is room\nfor everyone.',spanish:'Aquí cabemos\ntodos.',position:[-10.5,2.2,-11.2],rotation:Math.PI,width:2.6},
+  {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
+  {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
+  {id:'garden',english:'Those we carry.',spanish:'A quienes llevamos.',position:[9.8,3.08,-59.6],rotation:0,width:4.5},
+  {id:'welcome-home',english:'Mi casa es tu casa.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
+  {id:'family-door',english:'En familia.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},
+  {id:'party-door',english:'Patio de la fiesta.',spanish:'Patio de la fiesta.',position:[-8.7,3.2,-31.2],rotation:Math.PI/2,width:2.8,marker:true},
+  {id:'parade-way',english:'Al desfile.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
+  {id:'garden-way',english:'Jardín de la\nmemoria.',spanish:'Jardín de la\nmemoria.',position:[7.4,4,-48.9],rotation:0,width:3.5,marker:true},
+  {id:'gatherings',english:'Encuentros.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
+];
+export function createLettering(scene:T.Scene){
+  const entries=specs.map(spec=>{
+    const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;scene.add(group);
+    const make=(text:string)=>{
+      const geometry=new TextGeometry(text,{font,size:.45,depth:.085,curveSegments:3,bevelEnabled:true,bevelSegments:2,bevelThickness:.009,bevelSize:.007});mergeGroups(geometry);geometry.computeBoundingBox();const size=new T.Vector3();geometry.boundingBox!.getSize(size);geometry.center();
+      const front=new T.MeshStandardMaterial({color:'#fff0c8',emissive:'#b46a30',emissiveIntensity:.22,roughness:.48,transparent:true,opacity:0,depthWrite:false});
+      const edge=new T.MeshStandardMaterial({color:'#a6602d',roughness:.4,metalness:.25,transparent:true,opacity:0,depthWrite:false});
+      const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x};
+    };
+    const english=make(spec.english),spanish=spec.marker?english:make(spec.spanish);const scale=spec.width/Math.max(english.width,spanish.width);group.scale.setScalar(scale);
+    return {spec,group,english,spanish,scale,start:0};
+  });
+  let active='',age=0;
+  return {
+    get age(){return age;},
+    update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3){
+      if(active!==chapter){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
+      age=time-(entries.find(e=>e.spec.id===active)?.start??time);
+      for(const e of entries){
+        if(e.spec.marker){const distance=camera.distanceTo(e.group.position),opacity=T.MathUtils.smoothstep(distance,2.4,4);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}
+        const frame=letteringFrame(time-e.start,!motion),visible=e.spec.id===chapter;
+        e.group.visible=visible;
+        // A responsive, fixed world anchor; only its physical size adapts to a narrow view.
+        e.group.scale.setScalar(e.scale*(aspect<.8?(e.spec.id==='family'?.5:.6):1));
+        e.english.materials.forEach(m=>m.opacity=visible?frame.english:0);e.spanish.materials.forEach(m=>m.opacity=visible?frame.spanish:0);
+        e.english.mesh.visible=visible&&frame.english>.001;e.spanish.mesh.visible=visible&&frame.spanish>.001;
+        e.english.mesh.position.z=frame.offset;e.spanish.mesh.position.z=-frame.offset;
+        e.english.mesh.rotation.y=frame.offset*.7;e.spanish.mesh.rotation.y=-frame.offset*.7;
+      }
+    },
+  };
+}

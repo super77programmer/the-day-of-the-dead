@@ -4,7 +4,7 @@ import {labelTexture} from './materials';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,14,10),cylGeo=new T.CylinderGeometry(1,1,1,12),petalGeo=new T.SphereGeometry(1,7,5);
+const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,14,10),cylGeo=new T.CylinderGeometry(1,1,1,12),petalGeo=new T.SphereGeometry(1,5,3),heroPetalGeo=new T.SphereGeometry(1,6,4),floralGeo=new T.SphereGeometry(1,8,5);
 function batchRigid(group:T.Object3D) {
   [...group.children].filter(c=>c.children.length).forEach(batchRigid);
   const batches=new Map<T.Material,T.Mesh[]>();
@@ -16,14 +16,14 @@ export function box(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,
 export function ball(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,sx:number,sy=sx,sz=sx) {return mesh(parent,sphereGeo,mat,x,y,z,sx,sy,sz);}
 export function cylinder(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,r:number,h:number) {return mesh(parent,cylGeo,mat,x,y,z,r,h,r);}
 export function line(parent:T.Object3D,mat:T.Material,points:T.Vector3[],r=.018) {return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points),Math.max(8,points.length*4),r,5,false),mat,0,0,0);}
-export function flower(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.19,color:T.Material=p.orange) {
-  for(let layer=0;layer<2;layer++)for(let i=0;i<8;i++){const a=i*Math.PI/4+layer*.35;const m=mesh(parent,petalGeo,color,x+Math.cos(a)*r*.48,y+Math.sin(a)*r*.48,z+layer*r*.13,r*.44,r*.27,r*.3);m.rotation.z=a;}
-  ball(parent,p.yellow,x,y,z+r*.2,r*.27,r*.27,r*.2);
+export function flower(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.19,color:T.Material=p.orange,detailed=false) {
+  for(let layer=0;layer<2;layer++)for(let i=0;i<8;i++){const a=i*Math.PI/4+layer*.35;const m=mesh(parent,detailed?heroPetalGeo:petalGeo,color,x+Math.cos(a)*r*.48,y+Math.sin(a)*r*.48,z+layer*r*.13,r*.44,r*.27,r*.3);m.rotation.z=a;}
+  mesh(parent,floralGeo,p.yellow,x,y,z+r*.2,r*.27,r*.27,r*.2);
 }
 export function bouquet(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.55) {
   cylinder(parent,p.terra,x,y+.2,z,r*.45,.4).userData.solid='flower pot';
   for(let i=0;i<9;i++){const a=i*2.4,rr=Math.sqrt(i/9)*r;flower(parent,p,x+Math.cos(a)*rr,y+.65+Math.cos(i)*.12,z+Math.sin(a)*rr,.18+(i%3)*.025);}
-  for(let i=0;i<6;i++){const a=i*1.05;const m=ball(parent,p.green,x+Math.cos(a)*r*.75,y+.4,z+Math.sin(a)*r*.6,.16,.35,.06);m.rotation.z=a;}
+  for(let i=0;i<6;i++){const a=i*1.05;const m=mesh(parent,floralGeo,p.green,x+Math.cos(a)*r*.75,y+.4,z+Math.sin(a)*r*.6,.16,.35,.06);m.rotation.z=a;}
 }
 export function candle(parent:T.Object3D,p:Palette,x:number,y:number,z:number,h=.4) {
   cylinder(parent,p.gold,x,y+.025,z,.12,.05);cylinder(parent,p.wax,x,y+h/2+.04,z,.075,h);
@@ -51,14 +51,14 @@ export function arch(parent:T.Object3D,p:Palette,x:number,y:number,z:number,widt
   const curve=new T.EllipseCurve(0,height*.76,width/2,height*.24,0,Math.PI,false,0);
   line(g,p.cream,curve.getPoints(22).map(v=>new T.Vector3(v.x,v.y,0)),.14);return g;
 }
-export function calavera(p:Palette) {
+export function calavera(p:Palette,miniature=false) {
   const g=new T.Group();g.name='CalaveraThreshold';g.position.set(0,2.3,0);
   const s=new T.Shape();s.moveTo(0,1.55);s.bezierCurveTo(1.45,1.59,1.43,.32,1.08,-.33);s.bezierCurveTo(.96,-.57,.68,-.51,.63,-.85);s.lineTo(.61,-1.19);s.quadraticCurveTo(0,-1.48,-.61,-1.19);s.lineTo(-.63,-.85);s.bezierCurveTo(-.68,-.51,-.96,-.57,-1.08,-.33);s.bezierCurveTo(-1.43,.32,-1.45,1.59,0,1.55);
   for(const x of [-.58,.58]){const hole=new T.Path();hole.absellipse(x,.48,.39,.46,0,Math.PI*2,true,x>0?-.14:.14);s.holes.push(hole);}
   const nose=new T.Path();nose.moveTo(0,-.03);nose.lineTo(.15,-.42);nose.quadraticCurveTo(0,-.32,-.15,-.42);nose.closePath();s.holes.push(nose);
-  let geo:T.BufferGeometry=new T.ExtrudeGeometry(s,{depth:.67,bevelEnabled:true,bevelSegments:6,steps:3,bevelSize:.14,bevelThickness:.19,curveSegments:40});
+  let geo:T.BufferGeometry=new T.ExtrudeGeometry(s,{depth:.67,bevelEnabled:true,bevelSegments:miniature?2:6,steps:miniature?1:3,bevelSize:.14,bevelThickness:.19,curveSegments:miniature?10:40});
   geo.translate(0,0,-.5);
-  geo=new TessellateModifier(.16,5).modify(geo);
+  if(!miniature)geo=new TessellateModifier(.16,5).modify(geo);
   // Round the front surface and temples without closing the actual eye tunnels.
   const pos=geo.attributes.position;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setZ(i,z+.22*Math.max(0,1-x*x/.98-y*y/3));}
@@ -70,15 +70,15 @@ export function calavera(p:Palette) {
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2;ball(g,i%2?p.pink:p.paperTeal,x+Math.cos(a)*.46,.48+Math.sin(a)*.53,.45,.045,.065,.04);}
     line(g,p.pink,[new T.Vector3(x-.32,1.12,.38),new T.Vector3(x,1.3,.38),new T.Vector3(x+.32,1.12,.38)],.038);
   }
-  flower(g,p,0,1.19,.4,.25,p.pink);flower(g,p,0,.78,.45,.12,p.paperTeal);
+  flower(g,p,0,1.19,.4,.25,p.pink,!miniature);flower(g,p,0,.78,.45,.12,p.paperTeal,!miniature);
   for(const side of [-1,1]) {
-    flower(g,p,side*.9,-.25,.4,.2,p.pink);
+    flower(g,p,side*.9,-.25,.4,.2,p.pink,!miniature);
     line(g,p.paperTeal,[new T.Vector3(side*.85,-.5,.4),new T.Vector3(side*.5,-.65,.4),new T.Vector3(side*.3,-.48,.45)],.025);
     for(let i=0;i<5;i++)ball(g,p.gold,side*(.85+i*.035),.95-i*.22,.39,.025);
   }
   for(let i=0;i<9;i++){const x=(i-4)*.126;const tooth=box(g,p.white,x,-.96+Math.abs(i-4)*.014,.48,.11,.28,.13);tooth.rotation.z=(i-4)*.025;}
   line(g,p.wood,[new T.Vector3(-.57,-.88,.5),new T.Vector3(0,-.93,.57),new T.Vector3(.57,-.88,.5)],.014);
-  for(let i=0;i<9;i++){const a=Math.PI*.06+i/8*Math.PI*.88;flower(g,p,Math.cos(a)*1.02,1.27+Math.sin(a)*.48,.2,.27,i%3===0?p.pink:p.orange);}
+  for(let i=0;i<9;i++){const a=Math.PI*.06+i/8*Math.PI*.88;flower(g,p,Math.cos(a)*1.02,1.27+Math.sin(a)*.48,.2,.27,i%3===0?p.pink:p.orange,!miniature);}
   for(const child of g.children.slice(1))child.position.z+=.23;
   const eye=new T.Object3D();eye.name='EyePortalAnchor';eye.position.set(.58,.48,.35);g.add(eye);batchRigid(g);return g;
 }
