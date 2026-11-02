@@ -1,8 +1,9 @@
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=t=>t*t*(3-2*t);
 export function fireworkFrame(time,index=0){
-  const age=((Math.max(0,time)+index*3.7)%12),burst=clamp((age-.9)/2.9,0,1);
-  return {age,radius:4.2*(1-(1-burst)**2),opacity:age<.9?.5:age<3.8?.75*(1-burst)**1.5:0,y:age<.9?7+age/.9*16:23-burst*1.5};
+  const age=((Math.max(0,time)+index*1.71)%12),burst=clamp((age-1.3)/3.8,0,1);
+  const opacity=age<1.3?.45*smooth(clamp(age/.3,0,1)):(.45+.3*smooth(clamp((age-1.3)/.2,0,1)))*(1-burst)**1.3;
+  return {age,radius:6.8*(1-(1-burst)**2),opacity,y:age<1.3?9+age/1.3*22:31-burst*2.2};
 }
 export function processionPose(time,index){
   const a=time*.26+index*Math.PI,side=index<2?-1:1;

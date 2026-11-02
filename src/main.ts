@@ -68,6 +68,8 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  playroom:{title:'Small joys,\nshared.',description:'Upstairs, two children share a game while the family gathers below. This imagined home makes room for everyday life alongside remembrance.',action:'Look around the playroom'},
  overlook:{title:'A home full\nof life.',description:'Look down toward the family table, then follow the stairs back to the celebration. The people and rooms are original scenes created for this experience.',action:'Look around the landing'},
  celebration:{title:'Stay a little.\nCelebrate together.',description:'Follow the warm lights into a courtyard filled with food, dancing, and company. A gathering imagined for our neighborhood.',action:'Explore the courtyard'},
+ crossing:{title:'Follow the marigolds.',description:'Across the water, another part of the neighborhood glows with lanterns. This imagined crossing follows the flower-lined paths of our journey.',action:'Explore the crossing'},
+ market:{title:'An evening of color.',description:'Flowers, bread, handmade objects, and conversation fill this imagined market. Look up: warm windows and roof terraces carry the neighborhood into the night.',action:'Explore the market'},
  plaza:{title:'Life fills\nthe streets.',description:'Music, dancing, and contemporary parades make room for joy. Intimate family observances are just as important; every community celebrates in its own way.',action:'Open the community board'},
  garden:{title:'For those\nwe carry with us.',description:'Remembrance can be quiet, too. A candle carries a wish of welcome, a story, or the name of someone whose love stays with us.',action:'Light a remembrance candle'},
 };
@@ -161,7 +163,7 @@ $('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail(
 $('.world-header .wordmark').onclick=e=>{e.preventDefault();jumpTo('threshold',true,undefined,true);};
 $('#next').onclick=()=>{if(currentChapter==='garden')finishJourney();else jumpTo((stops.find(s=>s.progress>progress+.002)??stops[1]).id);};
 $('#previous').onclick=()=>jumpTo(([...stops].reverse().find(s=>s.progress<progress-.002)??stops[0]).id);
-$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(['family','playroom','overlook','celebration'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'events':'remember');};
+$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(['family','playroom','overlook','celebration','crossing','market'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'events':'remember');};
 document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.stop!));
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
 dialog.addEventListener('close',()=>{document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open||dialog.open);if(returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true});else $('#menu-button').focus({preventScroll:true});});
