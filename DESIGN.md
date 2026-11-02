@@ -91,6 +91,12 @@ The valid scene frame is captured only when entering a paused state. Switching d
 
 ## Do's and Don'ts
 
+The stair hall uses finished tiled treads, pale nosings, continuous plaster supports and single slim iron handrails. The dining room is a complete double-height interior below a ceiling at y6.36. A broader playroom gallery opening preserves the departure view; a low guard protects the void. Portraits, ceramics, textiles, plants and a relative folding paper give the rooms domestic life.
+
+A textured moon, seeded stars and restrained gold, pink and teal fireworks establish a festive night. Street neighbors walk two side lanes with flags and lanterns; the plaza procession follows a broader loop. Motion-off retains their poses. Fireworks are points in the actual world, with no full-screen flashes or forced sound.
+
+The closing gesture follows a lantern upward for 19 seconds under one explicit cinematic camera owner. Dimensional thanks appears in the sky, transitioning into Spanish. A quiet closing surface offers replay and return to the garden. Header navigation, reading, visibility changes and motion settings keep deterministic ownership; a skip control is always available during the ascent. This is an imagined website ending.
+
 The expanded route has nine stops. A pair of timber doors opens on approach to the ofrenda home. The dining room connects to a stair hall, an upstairs playroom with children sharing a console game, and an open gallery looking back down toward the family table. A wider courtyard entrance opens toward dancing, food, and a party speaker. Floating Spanish wayfinding recedes before passing close to the camera. All domestic scenes are imagined, with sourced explanations that respect variation among communities.
 
 Guided travel uses an arc-length measure with time allowed for turns. GSAP Observer bounds wheel/touch intent; the GSAP ticker advances one camera with acceleration and a maximum walking speed of 1.6 m/s. The scroll rail is proportional to route length, independent of viewport height. Next/previous walks; Journey selections fade to the chosen place. Height-aware colliders and a continuous stair floor preserve body clearance on both floors. The door sequence scrubs reversibly from the actual approach position.

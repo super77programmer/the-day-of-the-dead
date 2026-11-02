@@ -32,3 +32,5 @@ The named sky lantern is an imagined interaction for this website. It is not cla
 The headlines are actual extruded Three.js geometry, not screen-space text or raster cutouts. No new raster images or external model downloads were needed for this refinement.
 
 The upstairs room, children, controllers, white/black console, timber doors and staircase are original procedural geometry. The console has a familiar PlayStation-style silhouette requested by the user, without downloaded logos or models. The TV shows an original locally drawn cooperative kite game, rendered at 384×216 and updated at 10 fps while nearby and animated. It contains no captured commercial game footage.
+
+The moon's crater texture, star field, firework particles, procession flags/lanterns, tiled stair finishes and added domestic objects are authored locally. No stock sky image, commercial game footage, model or sound download was added. Fireworks and the lantern farewell are part of this imagined celebration, not a claim about universal cultural practice.

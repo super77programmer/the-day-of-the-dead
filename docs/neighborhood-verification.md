@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 28 Node tests, and Vite production build pass.
+- TypeScript check, 31 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -29,7 +29,7 @@ The user confirmed this is the concept/design preview for next week. Full presen
 - Reduced small floral meshes, instanced paper banners by material, consolidated text geometry groups, precompiled shaders before entering, capped default pixel density, and load optional bloom only on demand.
 - At the same local home stop, observed render geometry fell from about 420,452 triangles before this refinement to 316,022 in the first refined capture. Later text-group consolidation also skips the invisible language. Local mobile emulation showed about 52 fps at the street stop during the checked pass. These are local observations, not physical-device performance guarantees.
 - Checked the optional Candle glow load and return to Balanced without console errors. The focused review scored its retry/fallback fix resolved.
-- The shipped spatial font is a 43-glyph, approximately 33.7 kB subset of the existing licensed face. No new third-party font or model download is required.
+- The shipped spatial font is a 45-glyph, approximately 35.7 kB subset of the existing licensed face. No new third-party font or model download is required.
 - Impeccable detector reported only generic Fraunces-popularity warnings. The user-approved typography is retained.
 
 ## November 2 expansion
@@ -47,7 +47,16 @@ The user confirmed this is the concept/design preview for next week. Full presen
 
 The world uses shared materials, batched rigid character parts, per-zone static batches, instanced petals, bounded pixel ratios, an optional bloom tier, and pauses rendering when reading/details are open or the page is hidden. Live diagnostic DOM attributes expose render calls, triangles, and a rolling observed frame rate for QA. During the initial multi-tab checks, the emulated mobile scene ran around 31–32 fps and desktop home/plaza views around 37–40 fps; those are local observations, not physical-device guarantees. The later zone batching reduces unnecessary off-camera geometry.
 
-The default renderer bundle is about 630 kB minified / 175 kB gzip, including dimensional type and the expanded rooms; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+The default renderer bundle is about 642 kB minified / 179 kB gzip, including dimensional type and the expanded rooms; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+
+## Finished home, moonlit procession and farewell
+
+- Home spec review independently checked 2,631 actual-height positions with zero collisions. A quality pass checked the complete route at 10,001 samples for desktop and mobile: zero collisions and at least one meter of overhead clearance in the home. Broadening the playroom opening improved the closest departure view from 0.46 meters to 1.36 meters desktop / 1.63 meters mobile.
+- Replaced the timber cage effect with slimmer iron guards and finished stair materials/supports. Completed the double-height dining roof and walls, added domestic traces and a paper-folding relative, and retained all existing diners and children. Browser inspected the clearer overlook into the furnished dining room.
+- Added 520 seeded stars, a textured moon, three 76-point fireworks and four welcoming marchers; the plaza group follows a broader walking loop. Motion-off preserves current transforms and particle poses. Rendering still pauses with the page hidden or an explanation open.
+- The 19-second farewell owns the camera explicitly, follows the rising lantern, then holds a bilingual closing view. Skip, replay, garden return, reading, hidden-page and motion-off branches were reviewed. Lantern paper is emissive so release does not change the precompiled scene light count.
+- Added deterministic/bounded firework tests, central-lane procession bounds and monotonic finale ascent tests. TypeScript, 31 tests and the production build pass.
+- Browser ran the complete ascent through the 19-second hold, verified the bilingual closing view over the real sky, then tested Skip, Return to the garden and Begin again. The checked browser console had no errors or warnings. The release adds no light-count shader change.
 
 ## Unhurried open home
 

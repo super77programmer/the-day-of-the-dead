@@ -4,10 +4,13 @@ import {createNeighborhood} from './neighborhood';
 import {resolveWalk,journeyPose,blockedAt,chapterAt} from './journey.mjs';
 import {createLantern} from './lantern';
 import {createLettering} from './lettering';
+import {createNightSky} from './night-sky';
+import {finaleFrame} from './celebration-motion.mjs';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
-  const scene=new T.Scene();scene.background=new T.Color('#182335');scene.fog=new T.FogExp2('#182335',.019);
+  const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#17223a',.019);
+  const sky=createNightSky(scene);
   const camera=new T.PerspectiveCamera(53,1,.045,160);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
@@ -49,7 +52,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   applyPose();
   let warmed=false;
   const ready=renderer.compileAsync(scene,camera).then(()=>{renderer.render(scene,camera);warmed=true;});
-  const updateLettering=()=>{const place=chapterAt(progress).id,chapter=place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=lettering.age>5.1?'es':'transition';};
+  const updateLettering=()=>{const place=chapterAt(progress).id,chapter=lanternFinale&&lantern&&lantern.state.seconds>12?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=lettering.age>5.1?'es':'transition';};
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,[contenteditable]');};
   const keydown=(e:KeyboardEvent)=>{if(mode!=='explore'||paused||isTyping())return;if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);}};
   const keyup=(e:KeyboardEvent)=>keys.delete(e.key);
@@ -58,11 +61,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;yaw-=(e.clientX-drag.x)*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.003,-.55,.55);drag.x=e.clientX;drag.y=e.clientY;};
   const pointerup=()=>{drag=null;};
   const lost=(e:Event)=>{e.preventDefault();paused=true;onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
-  const visibility=()=>{visible=!document.hidden;if(!visible)clearInput();};
+  const visibility=()=>{visible=!document.hidden;if(!visible)clearInput();lantern?.timeline.paused(!visible||paused||!motion);};
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',visibility);
   renderer.domElement.addEventListener('pointerdown',pointerdown);renderer.domElement.addEventListener('pointermove',pointermove);renderer.domElement.addEventListener('pointerup',pointerup);renderer.domElement.addEventListener('pointercancel',pointerup);renderer.domElement.addEventListener('webglcontextlost',lost);
   let onFrame:((camera:T.PerspectiveCamera)=>void)|undefined;
   let lantern:ReturnType<typeof createLantern>|undefined,lanternProgress=0;
+  let lanternFinale=false,finaleNotified=false,onFinaleComplete:(()=>void)|undefined;
+  const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
   let statsTime=0,statsFrames=0;
   function tick(now:number) {
     if(disposed)return;request= requestAnimationFrame(tick);
@@ -81,9 +86,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     }
     if(lantern && !paused){
       if(Math.abs(progress-lanternProgress)>.015){lantern.dispose();lantern=undefined;}
+      else if(lanternFinale){const frame=finaleFrame(lantern.state.seconds);lantern.group.position.set(frame.x,frame.y,frame.z);followPosition.copy(lantern.group.position);followPosition.x+=.7;followPosition.y+=.3;followPosition.z+=5.5;camera.position.lerpVectors(finaleOrigin,followPosition,frame.follow);target.copy(lantern.group.position);target.y+=.8;target.lerpVectors(finaleLook,target,lantern.state.attention);camera.lookAt(target);camera.fov=T.MathUtils.lerp(55,52,frame.follow);camera.updateProjectionMatrix();(scene.fog as T.FogExp2).density=T.MathUtils.lerp(.019,.003,frame.follow);host.dataset.finale=lantern.state.seconds.toFixed(1);if(lantern.timeline.progress()===1&&!finaleNotified){finaleNotified=true;onFinaleComplete?.();}}
       else {camera.getWorldDirection(direction);target.copy(camera.position).addScaledVector(direction,8);target.lerp(lantern.group.position,lantern.state.attention*.94);camera.lookAt(target);if(lantern.timeline.progress()===1){lantern.dispose();lantern=undefined;}}
     }
-    world.update(elapsed,progress,motion&&!paused,memory,camera.position);updateLettering();
+    world.update(elapsed,progress,motion&&!paused,memory,camera.position);sky.update(elapsed,motion);updateLettering();
     if(quality==='high' && composer && host.clientWidth>700)composer.render();else renderer.render(scene,camera);
     onFrame?.(camera);
   }
@@ -109,14 +115,17 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     setMotion(value:boolean){motion=value;lantern?.timeline.paused(!value||paused);},
     setMemory(value:boolean){memory=value;},
-    releaseLantern(name:string){if(!motion)return;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
+    releaseLantern(name:string){if(!motion)return;lanternFinale=false;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
+    startFinale(name:string,complete:()=>void){clearInput();applyPose();lantern?.dispose();lanternFinale=true;finaleNotified=false;onFinaleComplete=complete;finaleOrigin.copy(camera.position);camera.getWorldDirection(direction);finaleLook.copy(camera.position).addScaledVector(direction,8);lantern=createLantern(scene,world.p,name||'Con amor',true);lanternProgress=progress;if(!motion){lantern.timeline.pause();complete();}},
+    skipFinale(){lantern?.timeline.progress(1);if(!finaleNotified){finaleNotified=true;onFinaleComplete?.();}},
+    cancelFinale(){lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.019;delete host.dataset.finale;applyPose();},
     setQuality(value:string){quality=value;renderer.shadowMap.enabled=value!=='low';renderer.setPixelRatio(value==='low'?1:Math.min(devicePixelRatio,value==='high'?1.6:1));resize();if(value==='high')void ensureComposer();},
     setTouch(forward:number,turn:number){touch.forward=forward;touch.turn=turn;},
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
     project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
-      disposed=true;lantern?.dispose();cancelAnimationFrame(request);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;lantern?.dispose();sky.dispose();cancelAnimationFrame(request);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();
     },

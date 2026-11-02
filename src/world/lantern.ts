@@ -5,7 +5,7 @@ import {ball,cylinder,mesh} from './objects';
 import type {Palette} from './materials';
 
 /** An imagined gesture for this experience, not a claim about a traditional ritual. */
-export function createLantern(scene:T.Scene,p:Palette,name:string) {
+export function createLantern(scene:T.Scene,p:Palette,name:string,finale=false) {
   const group=new T.Group();group.position.set(9.8,1.65,-56.7);scene.add(group);
   const paper=new T.MeshStandardMaterial({color:'#ffe0a4',emissive:'#f58135',emissiveIntensity:.5,roughness:.8,side:T.DoubleSide,transparent:true,opacity:.72,depthWrite:false});
   const profile=[new T.Vector2(.21,-.35),new T.Vector2(.3,-.18),new T.Vector2(.36,.13),new T.Vector2(.32,.4),new T.Vector2(.22,.48)];
@@ -13,12 +13,13 @@ export function createLantern(scene:T.Scene,p:Palette,name:string) {
   const top=mesh(group,new T.CircleGeometry(.22,28),paper,0,.48,0);top.rotation.x=-Math.PI/2;
   const ring=mesh(group,new T.TorusGeometry(.215,.009,5,28),p.gold,0,-.35,0);ring.rotation.x=Math.PI/2;
   cylinder(group,p.iron,0,-.36,0,.025,.025);const fireMaterial=new T.MeshBasicMaterial({color:'#ff8e29',toneMapped:false});ball(group,fireMaterial,0,-.18,0,.055,.15,.055);ball(group,p.flame,0,-.23,0,.028,.09,.028);
-  const glow=new T.PointLight('#ffb65a',3,2.5,2);glow.position.y=-.12;group.add(glow);
+  // Emissive paper and flame keep the precompiled scene light count unchanged.
   const texture=labelTexture(name,{background:'#8c452c',color:'#ffe8be',height:180,width:768,size:56});
   const label=mesh(group,new T.PlaneGeometry(.5,.13),new T.MeshBasicMaterial({map:texture,toneMapped:false}),0,-.02,.345);
-  const state={attention:0};
+  const state={attention:0,seconds:0};
   const timeline=gsap.timeline();
-  timeline.to(state,{attention:1,duration:1.2,ease:'power2.inOut'},0)
+  if(finale){paper.opacity=.88;timeline.to(state,{seconds:19,duration:19,ease:'none'},0).to(state,{attention:1,duration:1.2,ease:'power2.inOut'},0);}
+  else timeline.to(state,{attention:1,duration:1.2,ease:'power2.inOut'},0)
     .to(group.position,{y:20,x:11.5,z:-60,duration:19,ease:'power1.in'},.8)
     .to(group.rotation,{z:.12,y:-.35,duration:9,ease:'sine.inOut',yoyo:true,repeat:1},.8)
     .to(state,{attention:0,duration:2,ease:'power2.inOut'},13)

@@ -24,9 +24,13 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   box(hall,p.cream,-15.5,6.36,-12.225,4.6,.16,8.85);
   for(let i=0;i<18;i++){
     const height=(i+1)*rise,z=-14.2+(i+.5)*run;
-    const step=box(hall,p.woodLight,-16.2,height/2,z,1.8,height,run);
+    const step=box(hall,p.wall,-16.2,height/2,z,1.8,height,run);
     step.name=`Stair tread ${i+1}`;step.userData.floorHeight=height;
-    box(hall,p.wood,-16.2,height-.035,z-run/2+.019,1.8,.07,.038);
+    // Inset tile and a pale bullnose finish the riser without raising the walking surface.
+    box(hall,p.terra,-16.2,height-.023,z,1.74,.046,run-.012);
+    box(hall,p.cream,-16.2,height-.026,z-run/2+.012,1.8,.052,.035);
+    for(const x of [-16.78,-16.2,-15.62])box(hall,p.ochre,x,height-.005,z-.003,.012,.008,.25);
+    if(i%3===1){const tile=box(hall,p.teal,-16.2,height-rise/2,z-run/2-.002,.14,.085,.008);tile.name='Glazed stair riser accent';}
   }
   // The west wall ends at the upper floor: the north landing opens into the playroom.
   wall(hall,-17.8,upper/2,-12.225,.2,upper,8.85,'stair hall west ground wall');
@@ -35,40 +39,61 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   wall(playroom,-22.9,4.8,-12.225,.2,3,8.85,'playroom west wall');
   wall(playroom,-20.4,4.8,-16.55,5.2,3,.2,'playroom south wall');
   wall(playroom,-20.4,4.8,-7.9,5.2,3,.2,'playroom north wall');
-  wall(playroom,-17.8,4.8,-12.825,.18,3,7.65,'playroom east wall');
-  // Frames stop at z=-9.0, leaving the full z[-9.0,-7.8] upper doorway open.
-  box(playroom,p.woodLight,-17.8,4.75,-9.045,.24,2.9,.09);
-  box(playroom,p.woodLight,-17.8,6.12,-8.4,.24,.12,1.2);
+  wall(playroom,-17.8,4.8,-13.625,.18,3,5.85,'playroom east wall');
+  // A broad gallery opening keeps the departure view clear; a low guard protects the void.
+  box(playroom,p.woodLight,-17.8,4.75,-10.745,.24,2.9,.09);
+  box(playroom,p.woodLight,-17.8,6.12,-9.3,.24,.12,2.8);
   for(const x of [-22.77,-17.91])box(playroom,p.ochre,x,3.45,-12.8,.045,.3,7.3);
   box(playroom,p.ochre,-20.4,3.45,-16.42,4.9,.3,.045);
   for(const z of [-16.38,-8.12])box(playroom,p.wood,-20.4,6.12,z,4.95,.14,.16);
   for(const x of [-22.77,-17.91])box(playroom,p.wood,x,6.12,-12.2,.12,.14,8.2);
   box(hall,p.ochre,-15.5,.16,-16.42,4.3,.32,.04);
 
-  // Continuous handrails and a lower rail guard each drop; no rails cross the stair ends.
+  // Slender ironwork leaves the dining-room sightline open. A single top rail
+  // follows each pitch; individual spindles land on the actual stepped treads.
   const rail=(x1:number,z1:number,y1:number,x2:number,z2:number,y2:number,name:string)=>{
     const a=new T.Vector3(x1,y1,z1),b=new T.Vector3(x2,y2,z2),length=a.distanceTo(b);
-    const beam=box(hall,p.wood,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,.075,length,.075);
+    const beam=box(hall,p.iron,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,.038,length,.038);
     beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
     return solid(beam,name);
   };
   const guard=(x:number,z1:number,z2:number,base1:number,base2:number,name:string)=>{
     rail(x,z1,base1+1.02,x,z2,base2+1.02,name);
-    rail(x,z1,base1+.34,x,z2,base2+.34,name);
-    const count=Math.ceil(Math.abs(z2-z1)/.57);
+    const count=Math.ceil(Math.abs(z2-z1)/.42);
     for(let i=0;i<=count;i++){
       const t=i/count,z=T.MathUtils.lerp(z1,z2,t),base=T.MathUtils.lerp(base1,base2,t);
-      solid(box(hall,p.woodLight,x,base+.5,z,.055,1,.055),name);
+      const foot=base1===base2?base:Math.ceil((z+14.2)/run)*rise;
+      const h=base+1.02-foot;
+      solid(box(hall,p.iron,x,foot+h/2,z,.022,h,.022),name);
     }
   };
   guard(-17.13,-14.08,-8.89,rise,upper,'stair west balustrade');
   guard(-15.27,-14.08,-8.89,rise,upper,'stair east balustrade');
   guard(-14.82,-16.35,-8.86,upper,upper,'gallery stair void railing');
   guard(-13.28,-16.35,-8.09,upper,upper,'dining overlook railing');
+  guard(-17.8,-10.65,-8.95,upper,upper,'playroom gallery guard');
   // Guard the landing's south edge beside the open top of the staircase.
   rail(-17.69,-8.84,upper+1.02,-17.15,-8.84,upper+1.02,'landing west return railing');
   rail(-15.25,-8.84,upper+1.02,-14.86,-8.84,upper+1.02,'landing east return railing');
-  for(const x of [-17.68,-15.22,-14.88])solid(box(hall,p.woodLight,x,upper+.5,-8.84,.055,1,.055),'landing return post');
+  for(const x of [-17.68,-15.22,-14.88])solid(box(hall,p.iron,x,upper+.51,-8.84,.028,1.02,.028),'landing return post');
+  // Continuous plaster cheeks sit below the nosings, visibly supporting the stair.
+  for(const x of [-17.07,-15.33]){
+    const a=new T.Vector3(x,.045,-14.18),b=new T.Vector3(x,upper-.13,-8.82);
+    const cheek=box(hall,p.cream,x,(a.y+b.y)/2,(a.z+b.z)/2,.1,a.distanceTo(b),.2);
+    cheek.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
+    solid(cheek,'stair plaster stringer');
+  }
+  // Finished coves unify the hall and playroom at their shared ceiling height.
+  for(const z of [-16.38,-8.08])box(hall,p.cream,-15.5,6.18,z,4.4,.16,.16);
+  box(hall,p.cream,-17.63,6.18,-12.225,.16,.16,8.3);
+  for(const z of [-16.37,-8.13])box(playroom,p.cream,-20.4,6.23,z,4.95,.12,.19);
+  for(const x of [-22.72,-17.99])box(playroom,p.cream,x,6.23,-12.225,.19,.12,8.3);
+  // Wall-mounted warm sconces borrow the existing room light; no extra light passes.
+  for(const z of [-15.55,-10.25]){
+    box(hall,p.iron,-17.665,4.93,z,.06,.36,.2);
+    box(hall,p.window,-17.61,4.93,z,.06,.25,.14);
+    box(hall,p.gold,-17.59,5.1,z,.12,.035,.23);
+  }
 
   // Tiles and a high window make the small stair hall feel like part of the same home.
   for(let i=0;i<5;i++)box(hall,i%2?p.teal:p.terra,-14.3,.01,-15.95+i*.3,.22,.02,.22);

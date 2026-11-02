@@ -6,6 +6,7 @@ import {buildFamilyHome} from './family-home';
 import {buildCelebration} from './celebration';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
+import {buildWelcomeProcession} from './procession';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -173,6 +174,7 @@ export function createNeighborhood(scene:T.Scene) {
   const rim=new T.PointLight('#d25b88',12,7,2);rim.position.set(2,3,-1);scene.add(rim);
   const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
+  const procession=buildWelcomeProcession(dynamic,p);
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
   const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
@@ -206,6 +208,7 @@ export function createNeighborhood(scene:T.Scene) {
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
       doors.update(camera);upperDynamic.visible=camera.x<-11&&camera.y>2.2;
+      procession.update(time,motion,camera);
       if(upperDynamic.visible)upperHome.update(time,motion);
       familyDynamic.visible=camera.x<-4.5&&camera.distanceToSquared(familyCenter)<196;
       partyDynamic.visible=camera.distanceToSquared(partyCenter)<324;
@@ -219,7 +222,7 @@ export function createNeighborhood(scene:T.Scene) {
         const t=time*2.7+i*1.2;a.torso.rotation.z=Math.sin(t)*.055;a.torso.rotation.y=Math.sin(t*.5)*.1;a.head.rotation.y=Math.sin(t*.4)*.13;
         a.legs[0].rotation.x=Math.sin(t)*.32;a.legs[1].rotation.x=-Math.sin(t)*.32;a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.35;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.35;
         a.group.position.y=Math.abs(Math.sin(t))*.035;a.skirt.rotation.z=Math.sin(t+.7)*.09;
-        if(i<8){const angle=i/8*Math.PI*2+time*.075;a.group.position.x=Math.sin(angle)*2.65;a.group.position.z=-42+Math.cos(angle)*2.4;a.group.rotation.y=Math.atan2(Math.cos(angle),-Math.sin(angle));
+        if(i<8){const angle=i/8*Math.PI*2+time*.12;a.group.position.x=Math.sin(angle)*4.6;a.group.position.z=-42.5+Math.cos(angle)*3;a.group.rotation.y=Math.atan2(Math.cos(angle)*4.6,-Math.sin(angle)*3);
           a.arms[0].rotation.z=-.65+Math.sin(t*.5)*.28;a.arms[1].rotation.z=.65-Math.sin(t*.5)*.28;a.arms[0].rotation.x=Math.sin(t)*.24;a.elbows[0].rotation.x=-.8+Math.sin(t)*.25;a.elbows[1].rotation.x=-.8-Math.sin(t)*.25;
         }else {a.arms[0].rotation.x=Math.sin(t*.35)*.12;}
       });
