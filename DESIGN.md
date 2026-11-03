@@ -43,6 +43,12 @@ components:
 
 ## Overview
 
+The final remembrance activity now follows the cemetery without a return through the market. A shared memorial anchor places the altar, candle, hotspot, named lantern, closing camera and sky lettering together beside the graves. Saving a dedication in 3D starts the closing lantern journey directly. The old garden remains part of the canal scenery and no longer advertises the remembrance activity.
+
+Three further homes open onto the family avenue: paper flowers, bread preparation, and portrait/garland arrangement. Each has a complete room shell, ceiling, roof, door opening, windows, textiles, furniture and two inhabitants. Six nearby street decorators and two original-street preparers work on garlands, flowers and a bakery counter. Numerical torso bounds prevent walking through these fourteen preparers, while motion-off freezes their work.
+
+The route is enclosed by continuous land, retaining banks, a culvert, 44 lightweight surrounding blocks, courtyards and finished rear elevations. The canal remains below its banks rather than being covered by the new ground. Background depth is intentional; the new homes are enterable, while distant blocks frame the inhabited city. Large ground parcels stay hidden behind the opening skull presentation until the eye passage clears. The final aerial view retains atmospheric depth and ground beyond the camera's view so the set does not appear to float.
+
 The city extends north of the lantern quarter into an everyday family avenue, then a quieter cemetery of light. Children play an original courtyard game while adults talk, walk and prepare flowers. Seventeen fictional graves carry varied stone markers, marigold borders, candles, ceramics, bread and small original portraits; family groups and an open pavilion make remembrance feel inhabited. Warm-window skyline homes on retaining terraces continue beyond the cemetery boundary. Three new bilingual stops bring the journey to fourteen destinations.
 
 Ground exploration envelopes gain 1,280.6 square meters, 92.27% over the previous 1,387.815. These are supported bounds before solid-building and furniture exclusions, calculated as a rectangle union. A narrow market lane connects the addition, with no invisible teleport or wall crossing. Original home and stair camera fractions remain unchanged through .9; later route fractions allocate the expanded visit and return. Next/previous selection tolerates short return segments and always reaches the garden.

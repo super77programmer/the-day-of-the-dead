@@ -9,6 +9,8 @@ import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
+import {buildCityEnvelope} from './city-envelope';
+import {MEMORIAL} from './memorial-location.mjs';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -18,6 +20,7 @@ export function createNeighborhood(scene:T.Scene) {
   const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
+  buildCityEnvelope(staticRoot,p);
   // All important places occupy one continuous world, in meters.
   box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
   box(staticRoot,p.floor,-8,.005,-21,9,.025,8.5);
@@ -47,6 +50,14 @@ export function createNeighborhood(scene:T.Scene) {
     for(let x=-width/2;x<width/2;x+=.24){const tile=cylinder(g,p.terra,x,height+.22,.05,.15,.6);tile.rotation.x=Math.PI/2;}
     box(g,p.iron,-1.1,2.6,.35,.03,.03,.65);box(g,p.iron,-1.1,2.23,.65,.22,.42,.22);box(g,p.window,-1.1,2.23,.65,.16,.32,.17);
     bouquet(g,p,-.97,.12,.5,.38);
+    // Rear elevations are part of the town, visible from the canal and side lanes.
+    for(const y of [1.85,4.55])for(const x of [-1.7,1.7]){
+      box(g,p.cream,x,y,-3.46,.95,1.38,.12);box(g,p.window,x,y,-3.54,.76,1.18,.035);
+      box(g,p.wood,x,y,-3.57,.045,1.2,.035);
+    }
+    for(const side of [-1,1])for(const y of [1.85,4.55]){
+      box(g,p.cream,side*(width/2+.03),y,-1.7,.12,1.38,.95);box(g,p.window,side*(width/2+.11),y,-1.7,.035,1.18,.76);
+    }
     return g;
   }
   const colors=[p.ochre,p.teal,p.rose,p.blue,p.terra];
@@ -109,8 +120,9 @@ export function createNeighborhood(scene:T.Scene) {
   for(const x of [-.7,.7])box(board,p.wood,x,1.1,0,.1,2.2,.12);
   box(board,p.woodLight,0,2.1,0,1.9,1.6,.16);
   sign(board,'Talleres · Historias\nMemoria compartida',0,2.1,.1,1.7,1.4);
-  addHotspot('events',[-5.5,2.4,-44.4],'plaza','Open the community board');addHotspot('regions',[3.5,2.15,-43.4],'plaza','Traditions across Mexico');
-  const regionBoard=sign(staticRoot,'MÉXICO\nMuchos lugares\nMuchas memorias',3.5,2.15,-43.5,1.8,1.4,-.2);for(const x of [-.7,.7])box(regionBoard,p.wood,x,-1.1,0,.07,1.4,.1);
+  board.userData.solid='community noticeboard';
+  addHotspot('events',[-5.5,2.4,-44.4],'plaza','Open the community board');addHotspot('regions',[6,2.15,-43.4],'plaza','Traditions across Mexico');
+  const regionBoard=sign(staticRoot,'MÉXICO\nMuchos lugares\nMuchas memorias',6,2.15,-43.5,1.8,1.4,-.2);for(const x of [-.7,.7])box(regionBoard,p.wood,x,-1.1,0,.07,1.4,.1);regionBoard.userData.solid='regional noticeboard';
   for(let i=0;i<8;i++){
     const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);a.group.position.set((i%4-1.5)*.8,0,-42-Math.floor(i/4)*1.8);a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
     if(i===0||i===3){const trumpet=cylinder(a.group,p.gold,.27,1.17,.37,.065,.4);trumpet.rotation.x=Math.PI/2;ball(a.group,p.gold,.27,1.17,.6,.13,.12,.035);a.arms[1].rotation.x=-.9;}
@@ -133,10 +145,15 @@ export function createNeighborhood(scene:T.Scene) {
   }
   solid(box(staticRoot,p.cream,9.8,.34,-57.8,4.8,.68,1.15),'memorial table');box(staticRoot,p.terra,9.8,.72,-57.8,4.95,.08,1.25);
   for(let i=0;i<18;i++){const x=7.7+(i%9)*.52,z=-57.65-Math.floor(i/9)*.4;addCandle(staticRoot,x,.78,z,.2+(i%3)*.12);}
-  const memoryGroup=new T.Group();memoryGroup.position.set(9.8,.78,-57.15);dynamic.add(memoryGroup);
+  // The interactive light belongs to the end of the cemetery walk, outdoors.
+  solid(box(staticRoot,p.wood,56,.45,-5,3.6,.9,1.3),'final remembrance table');
+  box(staticRoot,p.cloth,56,.94,-5,3.72,.08,1.42);
+  for(let i=0;i<8;i++)addCandle(staticRoot,54.6+i*.4,1,-4.9,.18+(i%3)*.08);
+  for(const x of [54.5,57.5])bouquet(staticRoot,p,x,.04,-5,.35);
+  const memoryGroup=new T.Group();memoryGroup.position.fromArray(MEMORIAL.candle);dynamic.add(memoryGroup);
   const memoryFlame=candle(memoryGroup,p,0,0,0,.5);memoryFlame.visible=false;
-  const memoryLight=new T.PointLight('#ffbc63',0,5,2);memoryLight.position.set(9.8,1.5,-57.1);scene.add(memoryLight);
-  addHotspot('remember',[9.8,1.5,-57.15],'garden','Light a remembrance candle');
+  const memoryLight=new T.PointLight('#ffbc63',0,5,2);memoryLight.position.set(56,1.8,-5);scene.add(memoryLight);
+  addHotspot('remember',[56,1.6,-5],'garden','Light a remembrance candle');
   chair(staticRoot,p,6.5,-55,Math.PI/2);chair(staticRoot,p,12.7,-55,-Math.PI/2);
   for(const z of [-50.5,-58.5])bouquet(staticRoot,p,9.7,.1,z,.55);
   // Petal paths follow the street, turn into the home, then return toward the garden.
@@ -144,7 +161,7 @@ export function createNeighborhood(scene:T.Scene) {
   for(let i=0;i<1500;i++){
     let x=(rng()-.5)*1.5,z=-rng()*57;
     if(i<350){x=-3-rng()*8.3;z=-21+(rng()-.5)*1.4;}
-    if(i>1250){x=9.8+(rng()-.5)*1.5;z=-49-rng()*8;}
+    if(i>1250){x=56+(rng()-.5)*1.5;z=-10+rng()*5;}
     v.set(x,.035+rng()*.025,z);q.setFromEuler(new T.Euler(rng()*.3,rng()*6.28,rng()*.2));sc.set(.04+rng()*.045,.012,.025+rng()*.025);matrix.compose(v,q,sc);petals.setMatrixAt(i,matrix);
   }staticRoot.add(petals);
   // Paper is cut through alpha, then gently catches the same breeze as the petals.
@@ -194,13 +211,13 @@ export function createNeighborhood(scene:T.Scene) {
   dynamic.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   // Merge static primitives by shared material: detail without thousands of draw calls.
   staticRoot.updateMatrixWorld(true);
-  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds);
+  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
-      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
+      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
       const key=zone+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
@@ -215,13 +232,14 @@ export function createNeighborhood(scene:T.Scene) {
       batches.set(key,entry);
     }
   }
-  staticRoot.clear();
-  for(const {material:mat,geos} of batches.values()){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);}geos.forEach(g=>g.dispose());}
+  staticRoot.clear();const introGround:T.Mesh[]=[];
+  for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);if(m.name==='city-ground')introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>staticRoot.add(o));
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
   return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
+      introGround.forEach(m=>m.visible=progress>=.157);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;

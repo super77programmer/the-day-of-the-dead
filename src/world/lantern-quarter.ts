@@ -57,7 +57,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       const shutter=box(parent,p.woodLight,x+side*(w*.62),y,z+.12,.18,h,.07);shutter.rotation.y=side*.3;
       for(const dy of [-.34,0,.34])box(parent,p.wood,x+side*(w*.62),y+dy*h*.6,z+.17,.15,.025,.025);
     }
-    box(parent,p.cream,x,y-h*.5-.12,z+.08,w+.35,.13,.36);
+    box(parent,p.cream,x,y-h*.5-.12,z+.08,w+.35,.13,.36).userData.solid='window sill';
     if(balcony){box(parent,p.cream,x,y-h*.5-.19,z+.34,w+.58,.14,.75);railing(parent,x,y-h*.5-.14,z+.68,w+.58);flowerbox(parent,x,y-h*.5+.13,z+.76,w+.26);}
   }
   function house(x:number,z:number,w:number,h:number,d:number,color:T.Material,rotation=0,variant=0) {
@@ -92,6 +92,12 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       box(home,variant%2?p.rose:p.ochre,xx,h+rh*.5+.15,-d*.64,rw,rh,d*.52);
       box(home,p.terra,xx,h+rh+.22,-d*.64,rw+.23,.14,d*.52+.18);
       window(home,xx,h+rh*.52+.15,-d*.38,.6,.78);
+    }
+    const rear=new T.Group();rear.position.z=-d-.02;rear.rotation.y=Math.PI;home.add(rear);
+    for(let y=1.7;y<h-.8;y+=2.6)for(const x of [-w*.27,w*.27])window(rear,x,y,0,.68,1.05);
+    for(const side of [-1,1]){
+      const flank=new T.Group();flank.position.set(side*(w/2+.02),0,-d*.5);flank.rotation.y=side*Math.PI/2;home.add(flank);
+      for(let y=1.7;y<h-.8;y+=2.6)window(flank,0,y,0,.65,1.05);
     }
     return home;
   }

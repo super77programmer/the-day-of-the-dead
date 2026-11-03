@@ -101,7 +101,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   box(hallWindow,p.wood,0,0,0,1.5,1.45,.07);box(hallWindow,p.window,0,0,.05,1.35,1.29,.025);
   for(const x of [-.66,0,.66])box(hallWindow,p.woodLight,x,0,.08,.045,1.32,.04);
   box(hallWindow,p.woodLight,0,0,.08,1.35,.045,.04);
-  box(hallWindow,p.cream,0,-.76,.12,1.63,.08,.24);
+  box(hallWindow,p.cream,0,-.76,.02,1.63,.08,.24).userData.solid='upper landing window sill';
   // An upper window faces into the room, above the clear landing-to-sofa path.
   box(playroom,p.wood,-20.7,5,-8.03,1.8,1.55,.07);
   box(playroom,p.window,-20.7,5,-8.08,1.65,1.4,.025);
