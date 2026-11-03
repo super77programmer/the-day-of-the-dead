@@ -54,7 +54,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(progress<.1 && camera.aspect<.8)camera.position.z+=(.8-camera.aspect)*5;
     target.fromArray(pose.target);camera.fov=pose.fov+(camera.aspect<.8?7:0);
     if(camera.aspect<.8){const framing=T.MathUtils.smoothstep(progress,.627,.638)*(1-T.MathUtils.smoothstep(progress,.642,.651));camera.position.z+=Math.min(1.1,Math.max(0,-8.45-camera.position.z))*framing;target.lerp(mobilePlayroomTarget,framing);camera.fov=T.MathUtils.lerp(camera.fov,92,framing);}
-    if(camera.aspect<.8){let framing=0;for(const s of mobileHomeStops)framing=Math.max(framing,T.MathUtils.smoothstep(progress,s.progress-.0025,s.progress-.0006)*(1-T.MathUtils.smoothstep(progress,s.progress+.0006,s.progress+.0025)));camera.position.x+=1.1*framing;camera.fov=T.MathUtils.lerp(camera.fov,92,framing);}
+    if(camera.aspect<.8){let framing=0;for(const s of mobileHomeStops)framing=Math.max(framing,T.MathUtils.smoothstep(progress,s.progress-.0025,s.progress-.0006)*(1-T.MathUtils.smoothstep(progress,s.progress+.0006,s.progress+.0025)));camera.position.x+=.6*framing;camera.fov=T.MathUtils.lerp(camera.fov,78,framing);}
     target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.updateProjectionMatrix();
   };
   applyPose();
@@ -62,11 +62,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const ready=renderer.compileAsync(scene,camera).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderer.render(scene,camera);warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);});
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=lanternFinale&&lantern&&lantern.state.seconds>12?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=lettering.age>5.1?'es':'transition';};
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,[contenteditable]');};
-  const keydown=(e:KeyboardEvent)=>{if(mode!=='explore'||paused||isTyping())return;if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);}};
+  let onExploreInput:(()=>void)|undefined;
+  const keydown=(e:KeyboardEvent)=>{if(mode!=='explore'||paused||isTyping())return;if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){onExploreInput?.();e.preventDefault();keys.add(e.key);}};
   const keyup=(e:KeyboardEvent)=>keys.delete(e.key);
   const clearInput=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;};
   const pointerdown=(e:PointerEvent)=>{if(paused||mode!=='explore'||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);};
-  const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;yaw-=(e.clientX-drag.x)*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.003,-.55,.55);drag.x=e.clientX;drag.y=e.clientY;};
+  const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;if(e.clientX!==drag.x||e.clientY!==drag.y)onExploreInput?.();yaw-=(e.clientX-drag.x)*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.003,-.55,.55);drag.x=e.clientX;drag.y=e.clientY;};
   const pointerup=()=>{drag=null;};
   const lost=(e:Event)=>{e.preventDefault();paused=true;onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
   const visibility=()=>{visible=!document.hidden;if(!visible)clearInput();lantern?.timeline.paused(!visible||paused||!motion);};
@@ -123,12 +124,14 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     setMotion(value:boolean){motion=value;lantern?.timeline.paused(!value||paused);},
     setMemory(value:boolean){memory=value;},
+    setHostSpeech(id:string,active:boolean){world.setHostSpeech(id,active);},
     releaseLantern(name:string){if(!motion)return;lanternFinale=false;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
     startFinale(name:string,complete:()=>void){clearInput();applyPose();lantern?.dispose();lanternFinale=true;finaleNotified=false;onFinaleComplete=complete;finaleOrigin.copy(camera.position);camera.getWorldDirection(direction);finaleLook.copy(camera.position).addScaledVector(direction,8);lantern=createLantern(scene,world.p,name||'Con amor',true);lanternProgress=progress;if(!motion){lantern.timeline.pause();complete();}},
     skipFinale(){lantern?.timeline.progress(1);if(!finaleNotified){finaleNotified=true;onFinaleComplete?.();}},
     cancelFinale(){lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.019;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;applyPose();},
     setQuality(value:string){quality=value;renderer.shadowMap.enabled=value!=='low';renderer.setPixelRatio(value==='low'?1:Math.min(devicePixelRatio,value==='high'?1.6:1));resize();if(value==='high')void ensureComposer();},
-    setTouch(forward:number,turn:number){touch.forward=forward;touch.turn=turn;},
+    setTouch(forward:number,turn:number){if(forward||turn)onExploreInput?.();touch.forward=forward;touch.turn=turn;},
+    onExploreInput(callback:()=>void){onExploreInput=callback;},
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
     project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},

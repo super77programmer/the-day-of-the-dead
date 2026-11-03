@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 39 Node tests, and Vite production build pass.
+- TypeScript check, 48 Node tests, and Vite production build pass.
 - Final inhabited-city performance pass skips the original western scenery while the camera is enclosed inside one of the three new homes. The avenue and surrounding city stay visible through the eastern doors. Browser checked the workshop, a 180-degree doorway view, walking outside, and restoration of the original altar home with no console warnings or errors. The checked workshop view dropped from 457 calls / 979,827 triangles to 438 calls / 934,497 triangles; frame-rate observations vary with the device and browser load.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
@@ -18,6 +18,14 @@
 - Browser-checked the compact mobile checkpoint, visible blurred street, Spanish title and English explanation, Look around transition into exploration, and return to guided doorway travel.
 
 ## Preview content
+
+## November 3 — Domestic scale and host storytelling
+
+- Actual generated floors measure 9.9 × 5.2m, exactly 50% above the previous 6.6 × 5.2m. New geometry tests verify floor bounds, fixed east entry, body clearance, reserved host space, 3.08m ceiling underside / 2.92m beam underside, fourteen preparers, room batching and per-palette material reuse. All models and material maps remain original geometry/canvas work; no new light or dependency was added.
+- Independent spec review sampled 12,001 actual-height route points at runtime radius .24, 5,625 new-home lane points at .30, 40,005 route/body-edge floor probes and 47,838 supported-envelope points: zero collisions or unsupported probes. Six hosts and fourteen preparers were checked over multiple animation times against the route, static furniture and nineteen existing neighborhood residents. The final host was moved away from the table to [57,.04,-6.3].
+- Browser inspected all three redesigned rooms, the front sitting zone/door view, walking out through the enlarged workshop, original altar and upstairs playroom, final altar, and real-event community board. English device speech reached its actual speaking state and animated the host; Spanish text/language switching and unavailable-voice fallback worked. Keyboard walking and phone touch movement both hid the transcript and stopped narration. No claim is made about the quality or availability of voices on other devices.
+- At 390×844 the new room framing uses FOV78/+0.6m within the clear lane. The transcript fits and the page has no horizontal overflow. Review/browser caught hidden host labels being forced visible by a mobile CSS rule; adding :not([hidden]) leaves only the relevant host visible. Phone viewport override was reset. Original stairs and candle ending retain the prior physical route.
+- Quality review approved after the mobile fix. TypeScript, all 48 tests and production build pass. Renderer is ~711kB minified / 204kB gzip; UI is ~184kB / 70kB. The existing Vite 500kB warning remains. New materials use four shared 256px maps, and the scene retains instance disposal, cached static shadows, distance culling and paused-page rendering.
 
 The user confirmed this is the concept/design preview for next week. Full presentation requirements and content will follow separately. `src/world/checkpoints.ts` centralizes the current sourced preview explanations for replacement when that brief arrives. The 3D neighborhood remains the primary experience; reading is an optional alternative.
 

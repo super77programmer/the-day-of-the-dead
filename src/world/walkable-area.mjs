@@ -1,8 +1,9 @@
 // Supported ground exploration envelopes; solid furniture and architecture are
 // excluded at runtime by the separate actual-height collision system.
+import {HOME_LAYOUT} from './home-layout.mjs';
 export const baselineGroundRooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,-4.1,-24.7,-18],[-11.7,-9,-18.3,-15.8],[-12.7,-8.3,-16.4,-8.3],[-14.2,-12.5,-15.8,-13.6],[-17.55,-13,-16.4,-14.2],[-15.15,-13.3,-14.3,-8.1],[-10.5,-7.2,-35,-30.5],[-21.3,-8.1,-32.1,-24.1],[-8.5,8.5,-50,-34],[3,13.7,-59,-48],[13,28.5,-52.7,-50.3],[27.5,48,-63,-37]];
 export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3]];
-export const groundRooms=[...cityGroundRooms,...[-28.1,-21.4,-13.9].map(z=>[23.3,30.4,z-2.3,z+2.3])];
+export const groundRooms=[...cityGroundRooms,...HOME_LAYOUT.centers.map(z=>[HOME_LAYOUT.innerWest,HOME_LAYOUT.innerEast,z-HOME_LAYOUT.innerHalfDepth,z+HOME_LAYOUT.innerHalfDepth])];
 /** Exact rectangle union area, counting overlapping doorways only once. */
 export function footprintArea(rectangles){
   const xs=[...new Set(rectangles.flatMap(r=>r.slice(0,2)))].sort((a,b)=>a-b);
