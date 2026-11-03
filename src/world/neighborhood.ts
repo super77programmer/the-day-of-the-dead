@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
 import {arch,ball,bouquet,box,calavera,candle,chair,cylinder,flower,frame,line,mesh,person,sign} from './objects';
 import {buildFamilyHome} from './family-home';
+import {buildEntranceHome} from './entrance-home';
 import {buildCelebration} from './celebration';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
@@ -16,6 +17,7 @@ import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
 import {buildEverydayStreet} from './everyday-street';
 import {createTownMaterials} from './town-materials';
+import {buildStreetNeighbors} from './street-neighbors';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -23,6 +25,7 @@ export function createNeighborhood(scene:T.Scene) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
+  const streetNeighbors=buildStreetNeighbors(dynamic,p);
   const hotspots:Hotspot[]=[],flames:T.Object3D[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
   const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
@@ -30,7 +33,6 @@ export function createNeighborhood(scene:T.Scene) {
   buildCityEnvelope(staticRoot,p);
   // All important places occupy one continuous world, in meters.
   box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
-  box(staticRoot,domestic.terracotta,-8,.005,-21,9,.025,8.5);
   box(staticRoot,p.floor,9,.005,-54,12,.025,12);
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
   function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
@@ -82,24 +84,7 @@ export function createNeighborhood(scene:T.Scene) {
   for(let i=0;i<8;i++){const x=2.2+(i%2)*.4,z=-13.7+Math.floor(i/2)*.45;ball(staticRoot,p.bread,x,.95,z,.17,.1,.16);box(staticRoot,p.icing,x,1.04,z,.25,.025,.035);box(staticRoot,p.icing,x,1.04,z,.035,.025,.25);}
   chair(staticRoot,p,-2.7,-11,Math.PI/2);chair(staticRoot,p,2.7,-28,-Math.PI/2);
   for(const z of [-6,-13,-17,-27,-31])for(const side of [-1,1])bouquet(staticRoot,p,side*3.25,.16,z,.44);
-  // The home is open toward the street, with the ofrenda at the back of its courtyard.
-  solid(box(staticRoot,p.rose,-8,2.4,-25.3,9.5,4.8,.3),'home south wall');
-  solid(box(staticRoot,p.ochre,-12.225,2.4,-16.8,1.05,4.8,.3),'home north wall');
-  solid(box(staticRoot,p.ochre,-6.125,2.4,-16.8,5.75,4.8,.3),'home north wall');
-  box(staticRoot,p.ochre,-10.35,3.95,-16.8,2.7,1.7,.3);arch(staticRoot,p,-10.35,0,-17,2.7,3);
-  solid(box(staticRoot,p.teal,-12.7,2.4,-21,.32,4.8,8.8),'home back wall');
-  // Lime plaster above a colored dado, with real timber rails and terracotta below.
-  box(staticRoot,domestic.plaster,-12.523,3.0,-21,.025,3.6,8.48);
-  box(staticRoot,domestic.timber,-12.501,1.22,-21,.035,.09,8.48);
-  for(const z of [-25.12,-16.98])box(staticRoot,domestic.timber,-8,.18,z,8.8,.22,.065);
-  for(const z of [-17.65,-24.35])solid(box(staticRoot,p.ochre,-3.85,2.4,z,.35,4.8,1.5),'doorway wall');
-  box(staticRoot,p.ochre,-3.85,4.1,-21,.35,1.4,5.4);
-  arch(staticRoot,p,-3.6,0,-21,4.7,3.6,Math.PI/2);
-  for(const z of [-18.75,-23.25]){bouquet(staticRoot,p,-3.6,.1,z,.75);}
-  for(const z of [-17.1,-24.9]){box(staticRoot,p.cream,-8,4.65,z,9.7,.22,.35);}
-  chair(staticRoot,p,-6.2,-18.25,Math.PI);chair(staticRoot,p,-7.3,-18.25,Math.PI);
-  box(staticRoot,p.woodLight,-6.7,.78,-17.8,1.6,.1,.65);
-  cylinder(staticRoot,p.terra,-6.7,1,-17.8,.16,.36);bouquet(staticRoot,p,-11.95,.1,-17.8,.6);
+  buildEntranceHome(staticRoot,p);
   // Ofrenda: textiles, tiers, offerings and an illustrative framed artwork.
   const altar=new T.Group();altar.position.set(-11.7,0,-21);altar.rotation.y=Math.PI/2;staticRoot.add(altar);
   for(let i=0;i<3;i++){
@@ -185,8 +170,8 @@ export function createNeighborhood(scene:T.Scene) {
     }
   }
   for(const z of [-18.2,-23.7]){
-    line(staticRoot,p.wood,[new T.Vector3(-12.3,4.4,z),new T.Vector3(-8,3.6,z),new T.Vector3(-3.8,4.4,z)],.016);
-    for(let i=0;i<10;i++){const flag=mesh(dynamic,new T.PlaneGeometry(.56,.65),paperMaterials[i%5],-12+i*.87,3.35+Math.abs(4.5-i)*.12,z);flags.push(flag);}
+    line(staticRoot,p.wood,[new T.Vector3(-12.3,3.18,z),new T.Vector3(-8,2.94,z),new T.Vector3(-3.8,3.18,z)],.016);
+    for(let i=0;i<10;i++){const flag=mesh(dynamic,new T.PlaneGeometry(.56,.65),paperMaterials[i%5],-12+i*.87,2.58+Math.abs(4.5-i)*.06,z);flags.push(flag);}
   }
   const flagBatches=paperMaterials.map(material=>{
     const source=flags.filter(f=>f.material===material);
@@ -228,11 +213,13 @@ export function createNeighborhood(scene:T.Scene) {
   const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
+  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street']);
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
       const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
-      const key=zone+o.material.uuid,geometryKey=key+o.geometry.uuid;
+      const cell=spatialZones.has(zone)?zone+':'+Math.floor(x/12)+':'+Math.floor(z/12):zone;
+      const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
   });
@@ -247,19 +234,44 @@ export function createNeighborhood(scene:T.Scene) {
     }
   }
   staticRoot.clear();const introGround:T.Mesh[]=[];
-  for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);if(m.name==='city-ground')introGround.push(m);}geos.forEach(g=>g.dispose());}
-  instances.forEach(o=>staticRoot.add(o));
+  for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
+  instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
   // These older streets are west of the three new rooms' opaque back/side walls.
   // Their doorway views face east, so retain the avenue, market and city context.
   const enclosedZones=new Set(['street-north','street-south','home','family','stair-hall','upper-home','celebration','plazuela','plazuela-street','plaza','garden']);
-  const behindRoomWalls=staticRoot.children.filter(o=>enclosedZones.has(o.name));
+  const behindRoomWalls=staticRoot.children.filter(o=>enclosedZones.has(o.name.split(':')[0]));
+  const contextBatches=staticRoot.children.filter(o=>o.name.startsWith('city-'));
+  const hiddenFromOriginal=staticRoot.children.filter(o=>['plazuela','plazuela-street','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','celebration'].includes(o.name.split(':')[0]));
+  // Opaque street houses occlude entire distant cells. Recheck only after the
+  // eye moves, keeping upper corners as conservative visibility probes.
+  const opaqueHouses=colliders.filter(c=>c.name==='house').map(c=>new T.Box3(new T.Vector3(c.minX,c.minY,c.minZ),new T.Vector3(c.maxX,c.maxY,c.maxZ)));
+  const occlusionZones=new Set(['plazuela','plazuela-street','plaza','garden','lantern-quarter','skyline','family-avenue','north-neighborhood','cemetery','city-street-blocks','city-distant-blocks','city-backlots']);
+  const occlusionCells=staticRoot.children.filter(o=>occlusionZones.has(o.name.split(':')[0])).map(object=>({object,box:new T.Box3().setFromObject(object),hidden:false}));
+  const occlusionEye=new T.Vector3(Infinity,0,0),sight=new T.Ray(),direction=new T.Vector3(),probe=new T.Vector3(),hit=new T.Vector3();
+  function updateOcclusion(camera:T.Vector3){
+    if(camera.distanceToSquared(occlusionEye)<.16)return;occlusionEye.copy(camera);sight.origin.copy(camera);
+    for(const cell of occlusionCells){
+      const b=cell.box;cell.hidden=false;if(b.max.y<.4||b.max.x-b.min.x>60||b.max.z-b.min.z>60)continue;
+      const blockers=opaqueHouses.filter(h=>!h.intersectsBox(b));let everyBlocked=true;
+      for(const [u,v] of [[0,0],[0,1],[1,0],[1,1],[.5,.5],[.25,.5],[.75,.5]]){
+        probe.set(T.MathUtils.lerp(b.min.x,b.max.x,u),b.max.y+.03,T.MathUtils.lerp(b.min.z,b.max.z,v));direction.copy(probe).sub(camera);const distance=direction.length();sight.direction.copy(direction).normalize();
+        if(!blockers.some(h=>sight.intersectBox(h,hit)!==null&&hit.distanceTo(camera)<distance-.1)){everyBlocked=false;break;}
+      }
+      cell.hidden=everyBlocked;
+    }
+  }
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
   return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
+      occlusionCells.forEach(c=>c.object.visible=true);
       introGround.forEach(m=>m.visible=progress>=.157);
       const indoors=camera.x>HOME_LAYOUT.innerWest&&camera.x<29.2&&HOME_LAYOUT.centers.some(z=>Math.abs(camera.z-z)<HOME_LAYOUT.innerHalfDepth);
       behindRoomWalls.forEach(o=>o.visible=!indoors);
+      const originalHouse=camera.x<-4.2&&camera.x>-23.2&&camera.z>-25.5&&camera.z<-7.7;
+      hiddenFromOriginal.forEach(o=>o.visible=!originalHouse&&!(indoors&&enclosedZones.has(o.name.split(':')[0])));
+      contextBatches.forEach(o=>o.visible=progress>=.157&&!originalHouse&&!indoors);
+      updateOcclusion(camera);occlusionCells.forEach(c=>{if(c.hidden)c.object.visible=false;});
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
@@ -268,6 +280,7 @@ export function createNeighborhood(scene:T.Scene) {
       quarter.update(time,motion,camera);
       city.update(time,motion,camera);
       plazuela.update(time,motion,camera);
+      streetNeighbors.update(time,motion,camera);
       if(upperDynamic.visible)upperHome.update(time,motion);
       familyDynamic.visible=camera.x<-4.5&&camera.distanceToSquared(familyCenter)<196;
       partyDynamic.visible=camera.distanceToSquared(partyCenter)<324;

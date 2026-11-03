@@ -147,46 +147,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   house(34,-60.9,5.5,5.8,3.1,p.teal,0,7);
   house(40.1,-60.9,5.6,7.5,3.1,p.rose,0,8);
 
-  // A second and third rising layer replaces a flat horizon with an inhabited skyline.
-  const backdrop=[
-    [51.2,-39,5.1,10.1,5.6,0],[56.7,-40.4,4.4,13.5,5.3,1],[62,-42,5.3,17,5.4,2],
-    [51.6,-47,4.8,12.2,5.8,3],[57,-48.9,4.5,16,5.5,4],[63,-51,5,20,5.7,5],
-    [51.2,-56.2,5,10.8,5.8,6],[57.1,-57.8,5,14.6,5.4,7],[63,-60,5.1,18.2,5.2,8],
-    [31.9,-67.4,5.3,9.2,5.2,9],[38,-68.5,5.3,12.2,5.4,10],[44.2,-70.4,5.3,15.8,5.2,11],
-  ];
-  const colors=[p.ochre,p.terra,p.rose,p.teal,p.blue];
-  // Broad, deep masonry terraces connect the distant homes to the island.
-  // Each course has its own footprint, so the skyline rests on a built hillside.
-  for(const [xx,zz,ww,dd,top] of [
-    [56.9,-40.7,17.6,9.8,-.13],[57.25,-50.5,18.3,10.1,-.25],
-    [57.1,-60.4,18,10.3,-.12],[31.9,-69.5,6.4,11.5,-.18],
-    [38.05,-70.1,6.5,12.5,-.3],[44.2,-70.8,6.5,13.9,-.16],
-  ]){
-    solid(box(district,p.stone,xx,top-.82,zz,ww,1.64,dd),'hillside retaining terrace');
-    box(district,p.terra,xx,top-.13,zz,ww+.12,.14,dd+.12);
-    box(district,p.cream,xx,top-.025,zz,ww+.18,.07,dd+.18);
-    // Individual stone courses finish the exposed west and front retaining faces.
-    for(let i=0;i<Math.floor(dd/.95);i++){
-      box(district,p.wall,xx-ww*.5-.018,top-.73,zz-dd*.5+.5+i*.95,.045,.36,.72);
-    }
-    for(let i=0;i<Math.floor(ww/.95);i++){
-      box(district,p.wall,xx-ww*.5+.5+i*.95,top-1.19,zz+dd*.5+.018,.73,.29,.045);
-    }
-  }
-  for(const [xx,zz,ww,hh,dd,i] of backdrop){
-    const home=house(xx,zz,ww,hh,dd,colors[i%colors.length],0,i);
-    solid(box(home,p.stone,0,-.36,-dd*.5,ww+.42,.84,dd+.4),'hillside house foundation');
-    box(home,p.cream,0,.015,-dd*.5,ww+.56,.09,dd+.52);
-    box(home,p.terra,0,-.15,.23,ww+.45,.13,.075);
-    for(let yy=3;yy<hh-3;yy+=2.6)for(const side of [-1,1])window(home,side*ww*.29,yy,.11,.69,1.05);
-    // Side windows are important from the bridge's oblique approach.
-    for(let yy=3;yy<hh-1;yy+=3){
-      box(home,p.cream,-ww*.5-.02,yy,-dd*.48,.09,1.27,1.05);
-      box(home,p.window,-ww*.5-.08,yy,-dd*.48,.035,1.08,.85);
-      box(home,p.wood,-ww*.5-.11,yy,-dd*.48,.03,1.12,.04);
-    }
-  }
-
+  // The market joins the surrounding town, without detached high-rise backdrops.
   function stall(x:number,z:number,w:number,color:T.Material,kind:'bread'|'pots'|'flowers',rotation=0) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;district.add(g);
     solid(box(g,p.wood,0,.62,0,w,1.12,.85),'lantern market counter');

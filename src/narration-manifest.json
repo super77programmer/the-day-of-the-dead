@@ -34,5 +34,23 @@
     "duration": 16.692244897959327,
     "language": "en",
     "text": "Our journey ends with a small light. You can leave a name, or simply pause. Your dedication stays on this device. The lantern rising into the sky is an imagined farewell for this website, a way to carry a memory beyond the visit."
+  },
+  "street": {
+    "src": "/audio/street-en.mp3",
+    "duration": 18.651428571428738,
+    "language": "en",
+    "text": "Welcome to our imagined Mexican neighborhood. Follow the flowers through homes, a shared courtyard, and the cemetery. Along the way, we will explore how people make room for those they remember. You can stop, look around, or continue whenever you like."
+  },
+  "family": {
+    "src": "/audio/family-en.mp3",
+    "duration": 20.297142857143044,
+    "language": "en",
+    "text": "Here, the house opens around a family gathering. Someone serves supper. Another person listens. This scene is imagined, but the connection is the point: remembrance belongs among conversations, recipes, and the ordinary life of a home. Look toward the table before we go upstairs."
+  },
+  "playroom": {
+    "src": "/audio/playroom-en.mp3",
+    "duration": 19.565714285714463,
+    "language": "en",
+    "text": "Upstairs, two children share a game. Their room belongs to the same household as the table and offering below. The celebration does not freeze a family in the past. This imagined home makes space for children, familiar objects, and a present that continues alongside memory."
   }
 }

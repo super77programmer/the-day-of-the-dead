@@ -353,50 +353,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   table.name='Fictional family remembrance table';
   lantern(pavilion,0,2.72,0,.25);
 
-  // A restrained inhabited horizon grows from masonry terraces beyond the walkable garden.
-  const skyline=new T.Group();skyline.name='Distant city terraces';district.add(skyline);
-  for(const [x,z,w,d,top] of [
-    [71.2,-17.2,9,38,1.3],[78,-15,6.8,40,3.7],[84.8,-10.5,7.3,40,7.1],
-    [46.5,1.55,39,8.5,1.1],[49,8.6,41,6.4,3.7],
-  ]){
-    solid(box(skyline,p.stone,x,(top-2.4)*.5,z,w,top+2.4,d),'distant city retaining terrace');
-    box(skyline,p.wall,x,top+.015,z,w+.08,.08,d+.08);
-  }
-  const horizonHomes=[
-    [70.7,-30,4.6,6.8,3.8,1.3],[70.9,-21,5.1,8.7,3.6,1.3],
-    [70.8,-11.5,4.7,7.2,3.8,1.3],[70.9,-2.3,4.5,6.4,3.7,1.3],
-    [77.3,-27.4,4.4,9.4,3.8,3.7],[77.4,-17.4,5.3,11.8,3.8,3.7],
-    [77.3,-7.5,4.7,9.2,3.8,3.7],[77.2,2.1,4.8,10.1,3.8,3.7],
-    [84,-23.4,4.8,12.4,3.8,7.1],[84.1,-12.2,5.3,14.2,3.9,7.1],
-    [84,-.8,5.1,11.1,3.8,7.1],
-    [31.2,1.4,4.6,6.2,3.7,1.1],[37.2,1.7,4.7,8.3,3.5,1.1],
-    [43.4,1.3,4.5,6.6,3.8,1.1],[49.6,1.8,4.8,8.8,3.5,1.1],
-    [56,1.4,5.1,7.4,3.8,1.1],[38.5,7.2,5.2,9.8,4.1,3.7],
-    [50.3,7,5.6,11.4,4.2,3.7],
-  ];
-  const horizonColors=[p.ochre,p.rose,p.teal,p.terra,p.blue];
-  horizonHomes.forEach(([x,z,w,h,d,base],i)=>{
-    const g=new T.Group();g.position.set(x,base+.06,z);g.rotation.y=i<11?-Math.PI/2:Math.PI;skyline.add(g);
-    solid(g,'distant city house');
-    const color=horizonColors[i%horizonColors.length];
-    box(g,color,0,h*.5,-d*.5,w,h,d);
-    box(g,p.terra,0,h+.06,-d*.5,w+.25,.15,d+.23);
-    box(g,p.cream,0,h*.52,.035,w+.08,.1,.1);
-    box(g,color,0,h+.35,-d+.08,w,.45,.16);
-    box(g,color,(i%2?1:-1)*(w*.5-.08),h+.35,-d*.5,.16,.45,d);
-    box(g,p.wood,0,1.05,.06,.8,2.1,.07);
-    for(const yy of [h*.31,h*.76])for(const side of [-1,1]){
-      box(g,p.cream,side*w*.27,yy,.045,.93,1.35,.1);
-      box(g,p.window,side*w*.27,yy,.105,.73,1.13,.025);
-    }
-    if(i%2===0){
-      const roomH=1.3+i%3*.35,roomX=(i%3-1)*w*.15;
-      box(g,color,roomX,h+.15+roomH*.5,-d*.58,w*.5,roomH,d*.6);
-      box(g,p.terra,roomX,h+.2+roomH,-d*.58,w*.5+.18,.12,d*.6+.16);
-      box(g,p.window,roomX,h+.15+roomH*.51,-d*.27,.55,.66,.025);
-    }
-  });
-
+  // The connected ground-level town now continues beyond the cemetery.
   // Articulated residents use a compact original everyday silhouette, not dancer costumes.
   const skins=[0xb77954,0xd3a079,0x955e45,0xc08b63].map(color=>new T.MeshStandardMaterial({color,roughness:.85}));
   const headGeo=new T.SphereGeometry(1,10,8),limbGeo=new T.CylinderGeometry(1,1,1,7);

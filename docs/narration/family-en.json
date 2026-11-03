@@ -1,0 +1,274 @@
+{
+  "id": "family",
+  "text": "Here, the house opens around a family gathering. Someone serves supper. Another person listens. This scene is imagined, but the connection is the point: remembrance belongs among conversations, recipes, and the ordinary life of a home. Look toward the table before we go upstairs.",
+  "submittedText": "<speak>Here, the house opens around a family gathering.<break time=\"0.55s\"/> Someone serves supper.<break time=\"0.55s\"/> Another person listens.<break time=\"0.55s\"/> This scene is imagined, but the connection is the point: remembrance belongs among conversations, recipes, and the ordinary life of a home.<break time=\"0.55s\"/> Look toward the table before we go upstairs.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=f308c3aa-e5d6-4761-9c38-0c35a82eb90c.wav",
+  "duration": 20.297142857142855,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "voiceName": "Jackson - Narration",
+  "engineRequested": "saved default",
+  "engineReturned": "orca",
+  "speed": 0.9,
+  "language": "en",
+  "wordTimestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "Here,",
+      "start": 0.3322222222222222,
+      "end": 0.8300000000000001
+    },
+    {
+      "word": "the",
+      "start": 1.09,
+      "end": 1.2322222222222223
+    },
+    {
+      "word": "house",
+      "start": 1.28,
+      "end": 1.4222222222222223
+    },
+    {
+      "word": "opens",
+      "start": 1.5644444444444445,
+      "end": 1.8963333333333334
+    },
+    {
+      "word": "around",
+      "start": 2.1333333333333333,
+      "end": 2.2755555555555556
+    },
+    {
+      "word": "a",
+      "start": 2.37,
+      "end": 2.4177777777777782
+    },
+    {
+      "word": "family",
+      "start": 2.4655555555555555,
+      "end": 2.7022222222222223
+    },
+    {
+      "word": "gathering.",
+      "start": 2.8922222222222227,
+      "end": 3.3755555555555556
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 3.3755555555555556,
+      "end": 3.887777777777778
+    },
+    {
+      "word": "Someone",
+      "start": 3.887777777777778,
+      "end": 4.266666666666667
+    },
+    {
+      "word": "serves",
+      "start": 4.361111111111111,
+      "end": 4.645555555555556
+    },
+    {
+      "word": "supper.",
+      "start": 4.787777777777778,
+      "end": 5.082222222222223
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 5.082222222222223,
+      "end": 5.594444444444445
+    },
+    {
+      "word": "Another",
+      "start": 5.594444444444445,
+      "end": 5.831111111111111
+    },
+    {
+      "word": "person",
+      "start": 5.973333333333334,
+      "end": 6.163333333333333
+    },
+    {
+      "word": "listens.",
+      "start": 6.4,
+      "end": 6.836666666666667
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 6.836666666666667,
+      "end": 7.77888888888889
+    },
+    {
+      "word": "This",
+      "start": 7.77888888888889,
+      "end": 7.968888888888889
+    },
+    {
+      "word": "scene",
+      "start": 8.063333333333333,
+      "end": 8.253333333333334
+    },
+    {
+      "word": "is",
+      "start": 8.347777777777779,
+      "end": 8.443333333333333
+    },
+    {
+      "word": "imagined,",
+      "start": 8.537777777777778,
+      "end": 9.201111111111112
+    },
+    {
+      "word": "but",
+      "start": 9.391111111111112,
+      "end": 9.533333333333333
+    },
+    {
+      "word": "the",
+      "start": 9.581111111111111,
+      "end": 9.675555555555556
+    },
+    {
+      "word": "connection",
+      "start": 9.723333333333333,
+      "end": 9.96
+    },
+    {
+      "word": "is",
+      "start": 10.244444444444445,
+      "end": 10.386666666666668
+    },
+    {
+      "word": "the",
+      "start": 10.434444444444445,
+      "end": 10.576666666666668
+    },
+    {
+      "word": "point:",
+      "start": 10.623333333333333,
+      "end": 11.121111111111112
+    },
+    {
+      "word": "remembrance",
+      "start": 11.430000000000001,
+      "end": 11.998888888888889
+    },
+    {
+      "word": "belongs",
+      "start": 12.141111111111112,
+      "end": 12.520000000000001
+    },
+    {
+      "word": "among",
+      "start": 12.71,
+      "end": 12.852222222222222
+    },
+    {
+      "word": "conversations,",
+      "start": 12.946666666666667,
+      "end": 13.894444444444446
+    },
+    {
+      "word": "recipes,",
+      "start": 14.274444444444445,
+      "end": 14.961111111111112
+    },
+    {
+      "word": "and",
+      "start": 15.270000000000001,
+      "end": 15.412222222222223
+    },
+    {
+      "word": "the",
+      "start": 15.45888888888889,
+      "end": 15.554444444444446
+    },
+    {
+      "word": "ordinary",
+      "start": 15.601111111111113,
+      "end": 16.02777777777778
+    },
+    {
+      "word": "life",
+      "start": 16.17,
+      "end": 16.407777777777778
+    },
+    {
+      "word": "of",
+      "start": 16.502222222222223,
+      "end": 16.55
+    },
+    {
+      "word": "a",
+      "start": 16.596666666666668,
+      "end": 16.692222222222224
+    },
+    {
+      "word": "home.",
+      "start": 16.73888888888889,
+      "end": 16.990000000000002
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 16.990000000000002,
+      "end": 17.545555555555556
+    },
+    {
+      "word": "Look",
+      "start": 17.545555555555556,
+      "end": 17.734444444444446
+    },
+    {
+      "word": "toward",
+      "start": 17.782222222222224,
+      "end": 17.972222222222225
+    },
+    {
+      "word": "the",
+      "start": 18.01888888888889,
+      "end": 18.16111111111111
+    },
+    {
+      "word": "table",
+      "start": 18.208888888888893,
+      "end": 18.35111111111111
+    },
+    {
+      "word": "before",
+      "start": 18.493333333333332,
+      "end": 18.587777777777777
+    },
+    {
+      "word": "we",
+      "start": 18.77777777777778,
+      "end": 18.872222222222224
+    },
+    {
+      "word": "go",
+      "start": 18.919999999999998,
+      "end": 19.06222222222222
+    },
+    {
+      "word": "upstairs.",
+      "start": 19.110000000000003,
+      "end": 19.942831947593852
+    },
+    {
+      "word": "<end>",
+      "start": 20.297142857142855,
+      "end": 20.297142857142855
+    }
+  ],
+  "requestId": "abe287e32db147a49ee4b621d7190cdd",
+  "file": "public/audio/family-en.mp3",
+  "measuredDuration": 20.297142857143044,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 777
+  }
+}

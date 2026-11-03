@@ -1,17 +1,22 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,mesh,person} from './objects';
+import {ball,box,cylinder,mesh} from './objects';
+import {createDomesticSurfaces} from './domestic-surfaces';
+import {createTownBuilder} from './town-houses';
+import {buildHomeRoof} from './entrance-home';
+import {createEverydayResident} from './everyday-resident';
+import {labelHouseholdContacts,reachHouseholdHand} from './family-home';
 
 /** The stair hall and upstairs family playroom. Navigation supplies the floor heights. */
 export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
-  const hall=new T.Group(),playroom=new T.Group(),living=new T.Group();
-  hall.name='Home stair hall';playroom.name='Upstairs playroom';living.name='Children playing upstairs';
-  staticRoot.add(hall,playroom);dynamic.add(living);
-  const upper=3.3,rise=upper/18,run=.3;
+  const hall=new T.Group(),playroom=new T.Group(),ground=new T.Group(),living=new T.Group();
+  hall.name='Home stair hall';playroom.name='Upstairs playroom';ground.name='Ground-floor kitchen and sitting room';living.name='Children playing upstairs';
+  staticRoot.add(hall,playroom,ground);dynamic.add(living);
+  const domestic=createDomesticSurfaces(p),t=createTownBuilder(hall,p),{m,frontage}=t,upper=3.3,rise=upper/18,run=.3;
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
-  const wall=(parent:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,name:string)=>solid(box(parent,p.cream,x,y,z,w,h,d),name);
+  const wall=(parent:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,name:string)=>solid(box(parent,m.plaster,x,y,z,w,h,d),name);
   const floor=(parent:T.Group,name:string,x:number,y:number,z:number,w:number,d:number)=>{
-    const slab=box(parent,p.woodLight,x,y-.09,z,w,.18,d);slab.name=name;
+    const slab=box(parent,y?domestic.timber:domestic.terracotta,x,y-.09,z,w,.18,d);slab.name=name;
     // Floor slabs and treads deliberately have no horizontal-obstacle marker.
     slab.userData.floorHeight=y;return slab;
   };
@@ -20,11 +25,14 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   floor(hall,'North stair landing',-15.5,upper,-8.3,4.6,1);
   floor(hall,'Dining room overlook gallery',-14,upper,-12.65,1.6,7.7);
   floor(playroom,'Playroom upper floor',-20.4,upper,-12.225,5.2,8.85);
-  box(playroom,p.cream,-20.4,6.36,-12.225,5.2,.16,8.85);
-  box(hall,p.cream,-15.5,6.36,-12.225,4.6,.16,8.85);
+  floor(ground,'Kitchen and sitting room ground floor',-20.4,0,-12.225,5.2,8.85);
+  solid(box(playroom,domestic.plaster,-20.4,6.35,-12.225,5.2,.14,8.85),'playroom domestic ceiling');
+  solid(box(hall,domestic.plaster,-15.5,6.35,-12.225,4.6,.14,8.85),'stair hall upper ceiling');
+  for(let x=-22.65;x<-13.2;x+=.7){const parent=x<-17.8?playroom:hall;box(parent,m.wood,x,6.20,-12.225,.09,.18,8.55);}
+  buildHomeRoof(playroom,p,-18.0,-12.225,10.23,9.10,6.48,.76,'upper-home');
   for(let i=0;i<18;i++){
     const height=(i+1)*rise,z=-14.2+(i+.5)*run;
-    const step=box(hall,p.wall,-16.2,height/2,z,1.8,height,run);
+    const step=box(hall,m.plaster,-16.2,height/2,z,1.8,height,run);
     step.name=`Stair tread ${i+1}`;step.userData.floorHeight=height;
     // Inset tile and a pale bullnose finish the riser without raising the walking surface.
     box(hall,p.terra,-16.2,height-.023,z,1.74,.046,run-.012);
@@ -32,22 +40,41 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     for(const x of [-16.78,-16.2,-15.62])box(hall,p.ochre,x,height-.005,z-.003,.012,.008,.25);
     if(i%3===1){const tile=box(hall,p.teal,-16.2,height-rise/2,z-run/2-.002,.14,.085,.008);tile.name='Glazed stair riser accent';}
   }
-  // The west wall ends at the upper floor: the north landing opens into the playroom.
-  wall(hall,-17.8,upper/2,-12.225,.2,upper,8.85,'stair hall west ground wall');
-  wall(hall,-15.5,3.1,-16.55,4.6,6.2,.2,'stair hall south wall');
-  wall(hall,-15.5,3.1,-7.9,4.6,6.2,.2,'stair hall north wall');
-  wall(playroom,-22.9,4.8,-12.225,.2,3,8.85,'playroom west wall');
-  wall(playroom,-20.4,4.8,-16.55,5.2,3,.2,'playroom south wall');
-  wall(playroom,-20.4,4.8,-7.9,5.2,3,.2,'playroom north wall');
-  wall(playroom,-17.8,4.8,-13.625,.18,3,5.85,'playroom east wall');
+  // This wing reaches the ground on all sides. Its upper floor is also the real
+  // 3.12 m kitchen ceiling, rather than a playroom hovering beside the stairs.
+  frontage(ground,-22.9,-12.225,8.85,upper,-Math.PI/2,[-2.5,2.5].map(x=>({x,bottom:1.10,top:2.48,width:1.12,kind:'window' as const})),'kitchen sitting west exterior wall');
+  for(const [z,angle] of [[-16.55,Math.PI],[-7.9,0]])frontage(ground,-20.4,z,5.2,upper,angle,[-1.45,1.45].map(x=>({x,bottom:1.12,top:2.48,width:.88,kind:'window' as const})),'kitchen sitting end exterior wall');
+  const shared=frontage(hall,-17.8,-12.225,8.85,upper,-Math.PI/2,[
+    {x:-3.04,bottom:0,top:2.56,width:1.10,kind:'open'},
+    {x:.72,bottom:1.25,top:2.47,width:1.34,kind:'window'},
+  ],'stair hall kitchen ground wall');
+  // Closed glazed kitchen door provides a believable private-room connection
+  // while retaining the existing visitor walking envelope exactly.
+  const kitchenDoor=new T.Group();kitchenDoor.name='Glazed private kitchen door';shared.add(kitchenDoor);solid(kitchenDoor,'closed kitchen timber and glass door');
+  for(const x of [-3.50,-2.58])box(kitchenDoor,m.wood,x,1.27,0,.10,2.54,.085);
+  box(kitchenDoor,m.wood,-3.04,2.49,0,1.02,.10,.085);
+  box(kitchenDoor,m.wood,-3.04,1.25,0,1.02,.11,.085);
+  box(kitchenDoor,p.wood,-3.04,.62,0,.92,1.16,.075);
+  box(kitchenDoor,p.water,-3.04,1.86,0,.82,1.11,.025);
+  for(const x of [-3.31,-3.04,-2.77])box(kitchenDoor,m.wood,x,1.86,0,.032,1.12,.055);
+  for(const side of [-1,1])ball(kitchenDoor,m.iron,-2.65,1.04,side*.065,.027);
+  for(const [z,angle] of [[-16.55,Math.PI],[-7.9,0]])frontage(hall,-15.5,z,4.6,6.36,angle,[
+    {x:.25,bottom:1.2,top:2.58,width:1.20,kind:'window'},
+    {x:.25,bottom:4.23,top:5.65,width:1.20,kind:'window'},
+  ],'stair hall end exterior wall');
+  const upperShell=new T.Group();upperShell.position.y=upper;playroom.add(upperShell);
+  frontage(upperShell,-22.9,-12.225,8.85,3.06,-Math.PI/2,[-2.7,2.75].map(x=>({x,bottom:1.00,top:2.40,width:1.10,kind:'window' as const})),'playroom west exterior wall');
+  frontage(upperShell,-20.4,-16.55,5.2,3.06,Math.PI,[{x:-1.62,bottom:1.05,top:2.42,width:.90,kind:'window'}],'playroom south exterior wall');
+  frontage(upperShell,-20.4,-7.9,5.2,3.06,0,[{x:-.3,bottom:.92,top:2.44,width:1.74,kind:'window'}],'playroom north exterior wall');
+  wall(playroom,-17.8,4.83,-13.625,.18,3.06,5.85,'playroom east wall');
   // A broad gallery opening keeps the departure view clear; a low guard protects the void.
-  box(playroom,p.woodLight,-17.8,4.75,-10.745,.24,2.9,.09);
-  box(playroom,p.woodLight,-17.8,6.12,-9.3,.24,.12,2.8);
-  for(const x of [-22.77,-17.91])box(playroom,p.ochre,x,3.45,-12.8,.045,.3,7.3);
-  box(playroom,p.ochre,-20.4,3.45,-16.42,4.9,.3,.045);
-  for(const z of [-16.38,-8.12])box(playroom,p.wood,-20.4,6.12,z,4.95,.14,.16);
-  for(const x of [-22.77,-17.91])box(playroom,p.wood,x,6.12,-12.2,.12,.14,8.2);
-  box(hall,p.ochre,-15.5,.16,-16.42,4.3,.32,.04);
+  solid(box(playroom,m.wood,-17.8,4.75,-10.745,.24,2.9,.09),'playroom gallery timber jamb');
+  box(playroom,m.wood,-17.8,6.12,-9.3,.24,.12,2.8);
+  for(const x of [-22.77,-17.91])box(playroom,m.wood,x,3.41,-12.8,.045,.22,7.3);
+  box(playroom,m.wood,-20.4,3.41,-16.42,4.9,.22,.045);
+  for(const z of [-16.38,-8.12])box(playroom,m.wood,-20.4,6.12,z,4.95,.14,.16);
+  for(const x of [-22.77,-17.91])box(playroom,m.wood,x,6.12,-12.2,.12,.14,8.2);
+  for(const z of [-16.38,-8.12])box(hall,m.wood,-15.5,3.25,z,4.3,.15,.12);
 
   // Slender ironwork leaves the dining-room sightline open. A single top rail
   // follows each pitch; individual spindles land on the actual stepped treads.
@@ -95,23 +122,84 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     box(hall,p.gold,-17.59,5.1,z,.12,.035,.23);
   }
 
-  // Tiles and a high window make the small stair hall feel like part of the same home.
-  for(let i=0;i<5;i++)box(hall,i%2?p.teal:p.terra,-14.3,.01,-15.95+i*.3,.22,.02,.22);
-  const hallWindow=new T.Group();hallWindow.position.set(-15.4,4.8,-7.985);hallWindow.rotation.y=Math.PI;hall.add(hallWindow);
-  box(hallWindow,p.wood,0,0,0,1.5,1.45,.07);box(hallWindow,p.window,0,0,.05,1.35,1.29,.025);
-  for(const x of [-.66,0,.66])box(hallWindow,p.woodLight,x,0,.08,.045,1.32,.04);
-  box(hallWindow,p.woodLight,0,0,.08,1.35,.045,.04);
-  box(hallWindow,p.cream,0,-.76,.02,1.63,.08,.24).userData.solid='upper landing window sill';
-  // An upper window faces into the room, above the clear landing-to-sofa path.
-  box(playroom,p.wood,-20.7,5,-8.03,1.8,1.55,.07);
-  box(playroom,p.window,-20.7,5,-8.08,1.65,1.4,.025);
-  for(const x of [-21.5,-20.7,-19.9])box(playroom,p.woodLight,x,5,-8.11,.05,1.45,.05);
-  box(playroom,p.woodLight,-20.7,5,-8.11,1.65,.05,.05);
-  for(const x of [-21.69,-19.71])box(playroom,p.cloth,x,4.98,-8.17,.25,1.8,.07);
-  box(playroom,p.cream,-20.7,4.19,-8.16,2.07,.08,.3);
+  // The hall has an ordinary entry bench, keys and a folded shopping bag.
+  solid(box(hall,m.wood,-17.12,.45,-16.09,.91,.10,.42),'stair hall boot bench');
+  for(const x of [-17.47,-16.77])solid(box(hall,m.wood,x,.22,-16.09,.07,.44,.34),'stair hall boot bench leg');
+  box(hall,m.wood,-17.58,1.76,-15.98,.06,.11,.67);
+  for(const z of [-16.20,-15.78])ball(hall,m.iron,-17.52,1.76,z,.035);
+  box(hall,p.cream,-17.49,1.39,-16.12,.06,.47,.31);box(hall,m.wood,-17.48,1.64,-16.12,.06,.10,.18);
+  for(let i=0;i<5;i++)box(hall,i%2?p.teal:p.terra,-14.3,.009,-15.95+i*.3,.22,.018,.22);
+  // Curtains sit beside the actual cut-through upper window, leaving its glass clear.
+  for(const x of [-21.70,-19.70])box(playroom,p.cloth,x,4.98,-8.12,.23,1.77,.07);
+  box(playroom,m.wood,-20.7,5.94,-8.12,2.22,.055,.07);
+
+  // An L-shaped working kitchen occupies the lower storey. Its joinery, sink,
+  // cooker and refrigerator all stand at household scale below the upper floor.
+  solid(box(ground,m.wood,-22.43,.43,-14.55,.67,.86,3.23),'lower kitchen west base cabinets');
+  solid(box(ground,m.limestone,-22.43,.91,-14.55,.74,.10,3.32),'lower kitchen west countertop');
+  solid(box(ground,m.wood,-20.65,.43,-16.11,3.0,.86,.65),'lower kitchen south base cabinets');
+  solid(box(ground,m.limestone,-20.65,.91,-16.11,3.1,.10,.74),'lower kitchen south countertop');
+  for(const z of [-15.65,-14.72,-13.60]){
+    box(ground,p.wood,-22.081,.46,z,.025,.68,.83);box(ground,m.iron,-22.05,.72,z,.018,.025,.25);
+  }
+  for(const x of [-21.61,-20.64,-19.67]){
+    box(ground,p.wood,x,.46,-15.771,.85,.68,.025);box(ground,m.iron,x,.72,-15.74,.25,.025,.018);
+  }
+  // Sink rim and recessed basin remain distinct physical surfaces.
+  box(ground,p.iron,-22.43,.972,-14.65,.56,.025,.70);
+  box(ground,p.cream,-22.43,.984,-14.65,.48,.018,.62);
+  box(ground,m.window,-22.43,.996,-14.65,.38,.008,.49);
+  cylinder(ground,m.iron,-22.62,1.10,-14.27,.018,.26);
+  const spout=cylinder(ground,m.iron,-22.52,1.215,-14.27,.018,.22);spout.rotation.z=Math.PI/2;
+  box(ground,p.cream,-22.03,.78,-13.69,.023,.44,.32);
+  for(const z of [-13.8,-13.65])box(ground,p.teal,-22.015,.61,z,.012,.035,.025);
+  // A modest two-burner cooker and a kettle are clearly used, rather than display props.
+  box(ground,p.iron,-20.65,.982,-16.11,1.02,.035,.59);
+  for(const x of [-20.93,-20.40]){
+    cylinder(ground,m.iron,x,1.012,-16.11,.16,.024);cylinder(ground,p.dark,x,1.028,-16.11,.115,.014);
+    for(const side of [-1,1])box(ground,m.iron,x+side*.12,1.05,-16.11,.028,.032,.30);
+  }
+  cylinder(ground,p.terra,-20.92,1.15,-16.11,.13,.21);cylinder(ground,m.iron,-20.92,1.265,-16.11,.14,.025);
+  ball(ground,m.iron,-20.92,1.30,-16.11,.035,.035,.025);
+  for(const x of [-21.0,-20.3])ball(ground,m.iron,x,.80,-15.72,.03,.03,.02);
+  for(const y of [1.69,2.25]){
+    solid(box(ground,m.wood,-20.45,y,-16.28,1.65,.075,.34),'lower kitchen crockery shelf');
+    for(const x of [-21.10,-19.80])box(ground,m.iron,x,y-.12,-16.34,.025,.22,.15);
+  }
+  for(let i=0;i<5;i++)cylinder(ground,p.cream,-20.97,1.75+i*.022,-16.28,.17,.022);
+  for(const x of [-20.55,-20.16,-19.87]){cylinder(ground,p.terra,x,2.40,-16.28,.10,.23);cylinder(ground,m.wood,x,2.525,-16.28,.11,.03);}
+  solid(box(ground,p.cream,-18.30,.92,-13.87,.72,1.84,.74),'lower kitchen refrigerator');
+  box(ground,m.limestone,-18.687,1.47,-13.87,.025,.66,.69);box(ground,m.limestone,-18.687,.58,-13.87,.025,1.03,.69);
+  for(const y of [1.25,.94])box(ground,m.iron,-18.715,y,-13.65,.035,.26,.026);
+  box(ground,p.paperTeal,-18.715,1.55,-14.03,.012,.21,.24);ball(ground,p.rose,-18.725,1.67,-14.03,.011,.023,.023);
+  solid(box(ground,m.wood,-22.43,.72,-11.90,.62,1.44,1.45),'lower household pantry');
+  box(ground,m.wood,-22.43,1.47,-11.90,.68,.07,1.52);
+  for(const z of [-12.22,-11.56]){box(ground,p.wood,-22.10,.75,z,.025,1.18,.59);ball(ground,m.iron,-22.06,.86,z,.022);}
+
+  // The north half is a sitting/housework room, with an open aisle to the kitchen.
+  solid(box(ground,m.wood,-20.45,.23,-8.75,2.47,.27,.86),'lower sitting room sofa base');
+  box(ground,p.paperTeal,-20.45,.43,-8.75,2.47,.27,.86);
+  solid(box(ground,p.teal,-20.45,.76,-8.38,2.47,.78,.18),'lower sitting room sofa back');
+  for(const x of [-21.60,-19.30])solid(box(ground,p.teal,x,.63,-8.75,.19,.55,.92),'lower sitting room sofa arm');
+  for(const x of [-21.17,-20.45,-19.73])box(ground,p.paperTeal,x,.61,-8.79,.67,.13,.69);
+  box(ground,p.cloth,-21.22,.70,-8.76,.46,.025,.72);
+  solid(box(ground,m.wood,-20.80,.53,-10.55,1.15,.08,.72),'lower sitting room coffee table');
+  for(const x of [-21.23,-20.37])for(const z of [-10.79,-10.31])solid(box(ground,m.wood,x,.25,z,.055,.50,.055),'lower sitting room coffee table leg');
+  box(ground,p.cream,-21.04,.585,-10.55,.39,.025,.32);box(ground,p.rose,-21.04,.608,-10.55,.36,.024,.29);
+  cylinder(ground,p.cream,-20.46,.64,-10.55,.07,.14);
+  box(ground,p.cloth,-20.65,.013,-10.31,2.23,.026,2.02);
+  // Laundry and a practical utility shelf complete the back room's everyday use.
+  solid(box(ground,p.cream,-18.31,.43,-9.38,.74,.86,.74),'lower household washing machine');
+  const washer=cylinder(ground,m.iron,-18.70,.43,-9.38,.23,.035);washer.rotation.z=Math.PI/2;
+  const washerGlass=cylinder(ground,m.window,-18.724,.43,-9.38,.17,.025);washerGlass.rotation.z=Math.PI/2;
+  for(const z of [-9.56,-9.22])ball(ground,m.iron,-18.704,.74,z,.028,.025,.025);
+  solid(box(ground,p.ochre,-18.31,1.04,-9.38,.57,.31,.60),'lower household laundry basket');
+  for(const y of [.94,1.02,1.10])box(ground,m.wood,-18.609,y,-9.38,.014,.016,.56);
+  box(ground,p.cream,-18.3,1.23,-9.38,.52,.10,.54);box(ground,p.paperTeal,-18.3,1.30,-9.38,.49,.07,.50);
+  const mop=cylinder(ground,m.wood,-18.12,.90,-10.04,.018,1.80);mop.rotation.z=-.14;box(ground,p.cream,-18.24,.055,-10.04,.29,.09,.13);
 
   // A low sofa faces west; all furniture stays south of the north passage.
-  const sofa=new T.Group();sofa.name='Everyday playroom sofa';playroom.add(sofa);
+  const sofa=new T.Group();sofa.name='Everyday playroom sofa';sofa.position.y=-.10;playroom.add(sofa);
   solid(box(sofa,p.wood,-19.25,3.46,-12.3,1.16,.25,3.05),'playroom sofa base');
   box(sofa,p.teal,-19.25,3.68,-12.3,1.16,.3,3.05);
   solid(box(sofa,p.teal,-18.77,4.04,-12.3,.24,.87,3.05),'playroom sofa back');
@@ -129,6 +217,12 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(let i=0;i<5;i++){
     const diamond=box(playroom,p.ochre,-20.85,upper+.036,-13.5+i*.6,.19,.008,.19);diamond.rotation.y=Math.PI/4;
   }
+  // A low shared footrest supports the children's shorter legs. Its padded top
+  // is .29 m above this floor and sits beyond the real front edge of the sofa.
+  const footrest=new T.Group();footrest.name='Children shared playroom footrest';playroom.add(footrest);
+  solid(box(footrest,m.wood,-20.04,3.475,-12.22,.62,.14,2.04),'playroom footrest frame');
+  solid(box(footrest,p.paperTeal,-20.04,3.555,-12.22,.66,.07,2.08),'playroom footrest cushion');
+  for(const x of [-20.27,-19.81])for(const z of [-13.08,-11.36])solid(box(footrest,m.wood,x,3.370,z,.055,.074,.055),'playroom footrest leg');
 
   const media=new T.Group();media.name='Home game console and television';media.position.set(-22.33,upper,-12.35);media.rotation.y=Math.PI/2;playroom.add(media);
   solid(box(media,p.wood,0,.37,0,2.6,.68,.58),'playroom media cabinet');
@@ -194,7 +288,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   // Books, a partly built toy town, and a basket make this a shared, everyday room.
   const shelf=new T.Group();shelf.name='Playroom books and toys';playroom.add(shelf);
-  solid(box(shelf,p.wood,-20.45,4.02,-16.14,3.1,1.44,.47),'playroom bookshelf');
+  solid(shelf,'playroom bookshelf');
+  box(shelf,p.wood,-20.45,4.02,-16.34,3.1,1.44,.06);
   for(const y of [3.38,3.94,4.6])box(shelf,p.woodLight,-20.45,y,-16.14,3.17,.075,.54);
   for(const x of [-21.95,-20.6,-18.95])box(shelf,p.woodLight,x,4,-16.13,.07,1.37,.5);
   for(let i=0;i<10;i++){
@@ -203,6 +298,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     box(shelf,p.gold,-21.75+i*.105,4.12,-15.955,.05,.022,.008);
   }
   box(shelf,p.cream,-19.85,3.55,-16.09,.64,.24,.35);box(shelf,p.paperTeal,-19.85,3.7,-16.09,.64,.055,.35);
+  for(let i=0;i<3;i++){box(shelf,[p.teal,p.cream,p.rose][i],-19.8,4.04+i*.115,-16.10,.73-i*.07,.10,.32);box(shelf,p.gold,-19.8,4.04+i*.115,-15.93,.35,.018,.008);}
   for(let i=0;i<3;i++)box(shelf,[p.ochre,p.rose,p.teal][i],-20.93,3.51+i*.105,-16.1,.64,.09,.34);
   const toy=ball(shelf,p.terra,-19.65,4.84,-16.08,.17,.2,.12);
   ball(shelf,p.terra,-19.65,5.06,-16.08,.13,.13,.1);
@@ -219,11 +315,11 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     if(i<2){const roof=box(playroom,p.cream,x,upper+.23,z,.2,.15,.2);roof.rotation.z=Math.PI/4;}
   }
   // A child's unframed drawing and paper stars, made from geometry rather than art assets.
-  box(playroom,p.cream,-19.45,5.22,-16.42,.78,.62,.015);
-  box(playroom,p.paperTeal,-19.45,5.13,-16.403,.29,.21,.007);
-  const roof=box(playroom,p.rose,-19.45,5.3,-16.401,.23,.23,.007);roof.rotation.z=Math.PI/4;
-  ball(playroom,p.orange,-19.68,5.4,-16.4,.065,.065,.008);
-  for(const x of [-19.77,-19.13])box(playroom,p.ochre,x,5.51,-16.399,.1,.05,.008);
+  box(playroom,p.cream,-20.0,5.22,-16.42,.78,.62,.015);
+  box(playroom,p.paperTeal,-20.0,5.13,-16.403,.29,.21,.007);
+  const roof=box(playroom,p.rose,-20.0,5.3,-16.401,.23,.23,.007);roof.rotation.z=Math.PI/4;
+  ball(playroom,p.orange,-20.23,5.4,-16.4,.065,.065,.008);
+  for(const x of [-20.32,-19.68])box(playroom,p.ochre,x,5.51,-16.399,.1,.05,.008);
 
   const lamp=new T.Group();lamp.name='Warm playroom reading lamp';lamp.position.set(-18.45,upper,-15.58);playroom.add(lamp);
   solid(cylinder(lamp,p.iron,0,.045,0,.24,.09),'playroom floor lamp');
@@ -234,24 +330,18 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   const shirt1=new T.MeshStandardMaterial({color:'#7d9f97',roughness:1});
   const shirt2=new T.MeshStandardMaterial({color:'#d6b88f',roughness:1});
-  const shorts=new T.MeshStandardMaterial({color:'#5b6473',roughness:1});
-  const decorative=new Set<T.Material>([p.gold,p.pink,p.orange,p.yellow,p.paperTeal]);
   const children=[{z:-11.65,scale:.65,color:shirt1},{z:-12.79,scale:.7,color:shirt2}].map((seat,i)=>{
-    const actor=person(p,seat.color,false,i+1);actor.group.name=`Seated child ${i+1} with controller`;
-    actor.group.position.set(-19.4,upper+.53-.84*seat.scale,seat.z);
+    const actor=createEverydayResident(p,seat.color,i);labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;
+    // The pelvis lightly compresses the cushion, the horizontal thighs clear its
+    // front edge, and both complete shoes meet the .29 m footrest top exactly.
+    actor.group.position.set(-19.72,3.59+.425*seat.scale-.86*seat.scale,seat.z);
     actor.group.scale.setScalar(seat.scale);actor.group.rotation.y=-Math.PI/2;living.add(actor.group);
-    // Reuse the articulated human rig, replacing festival dress with cotton shorts.
-    actor.skirt.clear();
-    for(const part of [actor.torso,actor.head])for(const child of [...part.children]){
-      if(child instanceof T.Mesh&&!Array.isArray(child.material)&&decorative.has(child.material))part.remove(child);
-    }
-    actor.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;box(leg,shorts,0,-.12,0,.152,.27,.16);});
+    actor.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;});
     actor.knees.forEach(knee=>{knee.rotation.x=Math.PI/2;});
-    actor.arms.forEach((arm,index)=>arm.rotation.set(-.7,0,index===0?.32:-.32));
-    actor.elbows.forEach(elbow=>{elbow.rotation.x=-1.05;});
     actor.head.rotation.set(.07,i===0?-.04:.04,0);
-    // Each controller is centered between the actual hand transforms, so it stays held.
-    const controller=new T.Group();controller.name=`Child ${i+1} held game controller`;actor.group.add(controller);
+    // The controller stays at a normal physical size for both children, and the
+    // two arms reach its real grips rather than averaging disconnected hands.
+    const controller=new T.Group();controller.name=`Child ${i+1} held game controller`;controller.scale.setScalar(.43/seat.scale);actor.torso.add(controller);
     box(controller,p.iron,0,0,0,.26,.065,.15);
     for(const side of [-1,1]){
       const grip=ball(controller,p.white,side*.13,-.03,-.009,.075,.065,.12);grip.rotation.y=side*.22;
@@ -262,41 +352,33 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     for(const [j,mat] of [p.rose,p.paperTeal,p.ochre,p.blue].entries()){
       const a=j*Math.PI/2;ball(controller,mat,.133+Math.cos(a)*.022,.04,-.019+Math.sin(a)*.022,.008,.005,.008);
     }
-    const thumbs=actor.elbows.map((elbow,index)=>ball(elbow,shirt1, index===0?.027:-.027,-.246,.052,.019,.025,.027));
-    // Match the added thumbs to each rig's own hand skin material, avoiding extra materials.
-    actor.elbows.forEach((elbow,index)=>{
-      const hand=elbow.children.find(child=>child instanceof T.Mesh&&child!==thumbs[index]) as T.Mesh|undefined;
-      if(hand&&!Array.isArray(hand.material))thumbs[index].material=hand.material;
-    });
-    return {actor,controller,thumbs};
+    const grips=[-1,1].map((side,index)=>{const grip=new T.Object3D();grip.name=(index===0?'Left':'Right')+' controller grip contact';grip.position.set(side*.20,.02,.025);controller.add(grip);return grip;});
+    return {actor,controller,grips};
   });
-  const leftHand=new T.Vector3(),rightHand=new T.Vector3();
-  const placeControllers=()=>{
-    living.updateMatrixWorld(true);
-    children.forEach(({actor,controller})=>{
-      leftHand.set(0,-.27,.02);rightHand.set(0,-.27,.02);
-      actor.elbows[0].localToWorld(leftHand);actor.elbows[1].localToWorld(rightHand);
-      leftHand.add(rightHand).multiplyScalar(.5);actor.group.worldToLocal(leftHand);
-      controller.position.copy(leftHand);controller.position.z+=.018;controller.rotation.x=-.15;
+  const handTarget=new T.Vector3();
+  const poseChildren=(time:number)=>{
+    children.forEach(({actor,controller,grips},i)=>{
+      const phase=time*.82+i*2.1,reaction=Math.sin(phase)*.5+.5;
+      actor.torso.rotation.x=-.018+reaction*.018;
+      actor.head.rotation.x=.06+Math.sin(phase*.9)*.035;actor.head.rotation.y=(i===0?-.04:.04)+Math.sin(phase*.63)*.045;
+      controller.position.set(0,1.00+Math.sin(phase)*.008,.39+Math.sin(phase*.75)*.006);
+      controller.rotation.set(-.15,Math.sin(phase*.65)*.025,Math.sin(phase*.8)*.018);controller.updateMatrix();
+      grips.forEach((grip,index)=>{handTarget.copy(grip.position).applyMatrix4(controller.matrix);reachHouseholdHand(actor,index,handTarget);});
     });
   };
-  placeControllers();
+  poseChildren(0);
+
+  hall.updateMatrixWorld(true);
+  const batchPosition=new T.Vector3();
+  hall.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=object.getWorldPosition(batchPosition).y>3.12?'upper-home':'stair-hall';});
+  playroom.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='upper-home';});
+  ground.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='stair-hall';});
 
   return {
     update(time:number,motion:boolean) {
       if(!motion||!Number.isFinite(time))return;
       const t=Math.max(0,time%36000);
-      children.forEach(({actor,thumbs},i)=>{
-        const phase=t*.82+i*2.1,reaction=Math.sin(phase)*.5+.5;
-        actor.torso.rotation.z=Math.sin(phase*.75)*.018;
-        actor.torso.rotation.x=-.025+reaction*.025;
-        actor.head.rotation.x=.06+Math.sin(phase*.9)*.035;
-        actor.head.rotation.y=(i===0?-.04:.04)+Math.sin(phase*.63)*.045;
-        actor.arms.forEach((arm,index)=>{arm.rotation.x=-.7+Math.sin(phase+index*.6)*.026;});
-        actor.elbows.forEach((elbow,index)=>{elbow.rotation.x=-1.05+Math.sin(phase+index*.6)*.025;});
-        thumbs.forEach((thumb,index)=>{thumb.rotation.x=Math.sin(t*4.5+i+index)*.2;});
-      });
-      placeControllers();
+      poseChildren(t);
       const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
     },
   };
