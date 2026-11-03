@@ -1,4 +1,4 @@
-import {hostStories} from './host-stories';
+import {hostStories} from './guide-stories';
 import {createRecordedNarration} from './recorded-narration.mjs';
 import manifest from './narration-manifest.json';
 import './host-story.css';
@@ -15,12 +15,12 @@ export function createHostStoryUI(options:{mount:HTMLElement;prepare:()=>void;sp
   status.textContent=state==='unavailable'?'The recording could not play. You can read the complete story above.':state==='loading'?'Loading the narration…':state==='speaking'?'Recorded English narration · bilingual transcript':'English narration · English / Español transcript';
   options.speaking(id,state==='speaking');
  }});
- function render(){const story=hostStories[id];if(!story)return;const spanish=language.value==='es';q('#host-story-title').textContent=spanish?story.spanishTitle:story.title;transcript.textContent=spanish?story.es:story.en;transcript.lang=spanish?'es':'en';q<HTMLAnchorElement>('#host-source').href=story.source;}
+ function render(){const story=hostStories[id];if(!story)return;const spanish=language.value==='es';q('#host-story-title').textContent=spanish?story.spanishTitle:story.title;transcript.textContent=spanish?story.es:story.en;transcript.lang=spanish?'es':'en';q<HTMLAnchorElement>('#host-source').href=story.source;play.hidden=!manifest[id as keyof typeof manifest];if(play.hidden)status.textContent='Written guidance · English / Español';}
  function cancel(){speech.stop();panel.hidden=true;}
  function listen(){options.prepare();speech.play(manifest[id as keyof typeof manifest]?.src??'');}
  play.onclick=()=>playing?speech.stop():listen();
  language.onchange=()=>{speech.stop();render();};
  q('#host-close').onclick=()=>{cancel();options.closed();};
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cancel();options.closed();}});
- return {get open(){return !panel.hidden;},cancel,show(chapter:string){if(!hostStories[chapter])return;cancel();id=chapter;render();panel.hidden=false;listen();play.focus({preventScroll:true});}};
+ return {get open(){return !panel.hidden;},cancel,show(chapter:string){if(!hostStories[chapter])return;options.prepare();cancel();id=chapter;render();panel.hidden=false;if(!play.hidden){listen();play.focus({preventScroll:true});}else{q<HTMLButtonElement>('#host-close').focus({preventScroll:true});}}};
 }

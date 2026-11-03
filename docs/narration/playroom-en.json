@@ -1,0 +1,274 @@
+{
+  "id": "playroom",
+  "text": "Upstairs, two children share a game. Their room belongs to the same household as the table and offering below. The celebration does not freeze a family in the past. This imagined home makes space for children, familiar objects, and a present that continues alongside memory.",
+  "submittedText": "<speak>Upstairs, two children share a game.<break time=\"0.55s\"/> Their room belongs to the same household as the table and offering below.<break time=\"0.55s\"/> The celebration does not freeze a family in the past.<break time=\"0.55s\"/> This imagined home makes space for children, familiar objects, and a present that continues alongside memory.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=1a351e5a-5c8a-4b19-a125-685771a4d52a.wav",
+  "duration": 19.565714285714286,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "voiceName": "Jackson - Narration",
+  "engineRequested": "saved default",
+  "engineReturned": "orca",
+  "speed": 0.9,
+  "language": "en",
+  "wordTimestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "Upstairs,",
+      "start": 0.3322222222222222,
+      "end": 1.2322222222222223
+    },
+    {
+      "word": "two",
+      "start": 1.47,
+      "end": 1.658888888888889
+    },
+    {
+      "word": "children",
+      "start": 1.7066666666666668,
+      "end": 1.9911111111111113
+    },
+    {
+      "word": "share",
+      "start": 2.227777777777778,
+      "end": 2.4652222222222226
+    },
+    {
+      "word": "a",
+      "start": 2.5122222222222224,
+      "end": 2.56
+    },
+    {
+      "word": "game.",
+      "start": 2.6077777777777778,
+      "end": 2.9200000000000004
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 2.9200000000000004,
+      "end": 3.6033333333333335
+    },
+    {
+      "word": "Their",
+      "start": 3.6033333333333335,
+      "end": 3.792222222222222
+    },
+    {
+      "word": "room",
+      "start": 3.8400000000000003,
+      "end": 4.076666666666667
+    },
+    {
+      "word": "belongs",
+      "start": 4.1722222222222225,
+      "end": 4.551111111111111
+    },
+    {
+      "word": "to",
+      "start": 4.645555555555556,
+      "end": 4.7411111111111115
+    },
+    {
+      "word": "the",
+      "start": 4.787777777777778,
+      "end": 4.930000000000001
+    },
+    {
+      "word": "same",
+      "start": 4.977777777777779,
+      "end": 5.214444444444444
+    },
+    {
+      "word": "household",
+      "start": 5.3100000000000005,
+      "end": 5.783333333333334
+    },
+    {
+      "word": "as",
+      "start": 5.925555555555556,
+      "end": 5.973333333333334
+    },
+    {
+      "word": "the",
+      "start": 6.021111111111111,
+      "end": 6.115555555555555
+    },
+    {
+      "word": "table",
+      "start": 6.163333333333333,
+      "end": 6.4
+    },
+    {
+      "word": "and",
+      "start": 6.590000000000001,
+      "end": 6.778888888888889
+    },
+    {
+      "word": "offering",
+      "start": 6.826666666666667,
+      "end": 7.205555555555557
+    },
+    {
+      "word": "below.",
+      "start": 7.347777777777779,
+      "end": 7.58
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 7.58,
+      "end": 8.391111111111112
+    },
+    {
+      "word": "The",
+      "start": 8.391111111111112,
+      "end": 8.485555555555555
+    },
+    {
+      "word": "celebration",
+      "start": 8.533333333333333,
+      "end": 9.007777777777777
+    },
+    {
+      "word": "does",
+      "start": 9.244444444444445,
+      "end": 9.338888888888889
+    },
+    {
+      "word": "not",
+      "start": 9.386666666666667,
+      "end": 9.576666666666666
+    },
+    {
+      "word": "freeze",
+      "start": 9.71888888888889,
+      "end": 9.955555555555557
+    },
+    {
+      "word": "a",
+      "start": 10.05,
+      "end": 10.097777777777777
+    },
+    {
+      "word": "family",
+      "start": 10.145555555555557,
+      "end": 10.382222222222222
+    },
+    {
+      "word": "in",
+      "start": 10.572222222222223,
+      "end": 10.61888888888889
+    },
+    {
+      "word": "the",
+      "start": 10.666666666666666,
+      "end": 10.714444444444446
+    },
+    {
+      "word": "past.",
+      "start": 10.761111111111113,
+      "end": 11.107777777777779
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 11.107777777777779,
+      "end": 12.087777777777777
+    },
+    {
+      "word": "This",
+      "start": 12.087777777777777,
+      "end": 12.277777777777779
+    },
+    {
+      "word": "imagined",
+      "start": 12.420000000000002,
+      "end": 12.79888888888889
+    },
+    {
+      "word": "home",
+      "start": 12.893333333333333,
+      "end": 13.131111111111112
+    },
+    {
+      "word": "makes",
+      "start": 13.273333333333333,
+      "end": 13.415555555555557
+    },
+    {
+      "word": "space",
+      "start": 13.604444444444445,
+      "end": 13.746666666666668
+    },
+    {
+      "word": "for",
+      "start": 13.88888888888889,
+      "end": 14.031111111111112
+    },
+    {
+      "word": "children,",
+      "start": 14.078888888888889,
+      "end": 14.600000000000001
+    },
+    {
+      "word": "familiar",
+      "start": 14.884444444444446,
+      "end": 15.216666666666667
+    },
+    {
+      "word": "objects,",
+      "start": 15.406666666666666,
+      "end": 16.046666666666667
+    },
+    {
+      "word": "and",
+      "start": 16.164444444444445,
+      "end": 16.496666666666666
+    },
+    {
+      "word": "a",
+      "start": 16.544444444444444,
+      "end": 16.59111111111111
+    },
+    {
+      "word": "present",
+      "start": 16.63888888888889,
+      "end": 16.875555555555557
+    },
+    {
+      "word": "that",
+      "start": 17.113333333333333,
+      "end": 17.20777777777778
+    },
+    {
+      "word": "continues",
+      "start": 17.255555555555556,
+      "end": 17.824444444444445
+    },
+    {
+      "word": "alongside",
+      "start": 17.918888888888887,
+      "end": 18.48777777777778
+    },
+    {
+      "word": "memory.",
+      "start": 18.582222222222224,
+      "end": 19.194444444444443
+    },
+    {
+      "word": "<end>",
+      "start": 19.565714285714286,
+      "end": 19.565714285714286
+    }
+  ],
+  "requestId": "c19ad79ef94d4ec58fcaae628a9d600a",
+  "file": "public/audio/playroom-en.mp3",
+  "measuredDuration": 19.565714285714463,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 749
+  }
+}

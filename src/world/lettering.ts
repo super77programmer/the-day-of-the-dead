@@ -11,7 +11,7 @@ const font=new FontLoader().parse(typeface);
 type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
 const specs:LetterSpec[]=[
   {id:'street',english:'Welcome to the\nDay of the Dead.',spanish:'Bienvenidos al\nDía de Muertos.',position:[0,3.12,-16],rotation:0,width:5.2},
-  {id:'home',english:'A place at the table.',spanish:'Un lugar en la mesa.',position:[-12.3,3.45,-21],rotation:Math.PI/2,width:4.5},
+  {id:'home',english:'A place at the table.',spanish:'Un lugar en la mesa.',position:[-12.1,2.95,-21],rotation:Math.PI/2,width:4.1},
   {id:'family',english:'There is room for everyone.',spanish:'Aquí cabemos todos.',position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
   {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},

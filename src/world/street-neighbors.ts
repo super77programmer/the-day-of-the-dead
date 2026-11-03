@@ -1,0 +1,97 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import type {Palette} from './materials';
+import {sampleStreetWalker,streetLegPose,streetWalkers} from './street-neighbor-motion.mjs';
+
+/** Small ordinary-clothed neighbors on the surrounding streets, in six draws. */
+export function buildStreetNeighbors(parent:T.Group,p:Palette){
+  const root=new T.Group();root.name='Residents of the surrounding town';parent.add(root);
+  const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.88});
+  const sphere=new T.SphereGeometry(1,10,7),cylinder=new T.CylinderGeometry(1,1,1,8);
+  const merge=(pieces:T.BufferGeometry[])=>{const result=mergeGeometries(pieces,false)!;pieces.forEach(piece=>piece.dispose());return result;};
+  const torso=merge([
+    new T.CylinderGeometry(.175,.164,.42,10).scale(1,1,.8).translate(0,1.105,0),
+    new T.SphereGeometry(1,10,6).scale(.197,.09,.145).translate(0,1.29,0),
+  ]);
+  const shoe=merge([
+    new T.BoxGeometry(.132,.038,.235).translate(0,.019,.0475),
+    new T.SphereGeometry(1,8,5).scale(.068,.045,.118).translate(0,.048,.045),
+  ]);
+  function batch(name:string,geometry:T.BufferGeometry,count:number){
+    const object=new T.InstancedMesh(geometry,material,count*streetWalkers.length);
+    object.name='Street residents '+name;object.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    object.castShadow=false;object.receiveShadow=true;object.frustumCulled=false;
+    object.userData.cityZone='street-neighbors';root.add(object);return object;
+  }
+  const skin=batch('skin',sphere,7),faces=batch('hair and faces',sphere,9),shirts=batch('shirts',torso,1);
+  const arms=batch('arms',cylinder,4),legs=batch('trousers',cylinder,5),shoes=batch('shoes',shoe,2);
+  const batches=[skin,faces,shirts,arms,legs,shoes],indices=new Map<T.InstancedMesh,number>();
+  const skins=[0xa66b49,0xc18a61,0x89583f,0xd3a079].map(color=>new T.Color(color));
+  const hairColors=[p.iron.color,p.wood.color,new T.Color('#484039'),new T.Color('#65554a')];
+  const shirtColors=[p.teal.color,p.rose.color,p.cream.color,p.ochre.color,p.blue.color,p.green.color,p.terra.color,p.cream.color,p.blue.color,p.rose.color];
+  const trouserColors=[p.dark.color,p.blue.color,p.iron.color,new T.Color('#665449')];
+  const shoeColors=[p.wood.color,p.iron.color,new T.Color('#685747')];
+  const eyeWhite=new T.Color('#e2d7c3'),mouth=new T.Color('#804c43');
+  const position=new T.Vector3(),scale=new T.Vector3(),matrix=new T.Matrix4(),up=new T.Vector3(0,1,0);
+  const direction=new T.Vector3(),boneRotation=new T.Quaternion(),rotation=new T.Quaternion(),yawRotation=new T.Quaternion();
+  let actorX=0,actorZ=0,actorScale=1,cos=1,sin=0,colorise=true;
+  function emit(object:T.InstancedMesh,x:number,y:number,z:number,sx:number,sy:number,sz:number,color:T.Color,localRotation?:T.Quaternion){
+    const index=indices.get(object)!;indices.set(object,index+1);
+    position.set(actorX+(x*cos+z*sin)*actorScale,.035+y*actorScale,actorZ+(-x*sin+z*cos)*actorScale);
+    scale.set(sx*actorScale,sy*actorScale,sz*actorScale);rotation.copy(yawRotation);
+    if(localRotation)rotation.multiply(localRotation);
+    matrix.compose(position,rotation,scale);object.setMatrixAt(index,matrix);
+    if(colorise)object.setColorAt(index,color);
+  }
+  function bone(object:T.InstancedMesh,ax:number,ay:number,az:number,bx:number,by:number,bz:number,radius:number,color:T.Color){
+    direction.set(bx-ax,by-ay,bz-az);const length=direction.length();
+    boneRotation.setFromUnitVectors(up,direction.divideScalar(length));
+    emit(object,(ax+bx)/2,(ay+by)/2,(az+bz)/2,radius,length,radius,color,boneRotation);
+  }
+  function pose(time:number){
+    batches.forEach(object=>indices.set(object,0));
+    for(const walker of streetWalkers){
+      const walk=sampleStreetWalker(walker,time),variant=walker.variant,skinColor=skins[variant%skins.length];
+      const hair=hairColors[variant%hairColors.length],shirt=shirtColors[variant],trousers=trouserColors[variant%trouserColors.length];
+      actorX=walk.x;actorZ=walk.z;actorScale=walker.height/1.742;cos=Math.cos(walk.yaw);sin=Math.sin(walk.yaw);
+      yawRotation.setFromAxisAngle(up,walk.yaw);
+      const bob=-Math.abs(Math.sin(walk.gait))*.008*walk.strength,headY=1.59+bob;
+      emit(shirts,0,bob,0,1,1,1,shirt);
+      emit(legs,0,.86+bob,0,.166,.12,.127,trousers);
+      emit(skin,0,1.43+bob,0,.050,.075,.050,skinColor);
+      emit(skin,0,headY,0,.099,.13,.10,skinColor);
+      emit(skin,0,headY-.017,.108,.015,.022,.020,skinColor);
+      emit(faces,0,headY+.077,-.022,.103,.074,.10,hair);
+      emit(faces,0,headY+(variant%3===1?-.012:.005),-.069,.096,variant%3===1?.12:.085,.048,hair);
+      for(const side of [-1,1]){
+        emit(skin,side*.101,headY-.004,0,.014,.027,.018,skinColor);
+        emit(faces,side*.033,headY+.014,.097,.016,.011,.005,eyeWhite);
+        emit(faces,side*.033,headY+.014,.103,.006,.008,.002,p.iron.color);
+        emit(faces,side*.034,headY+.040,.094,.019,.004,.005,hair);
+        const gait=walk.gait+(side===1?Math.PI:0),leg=streetLegPose(gait,walk.strength,bob),hipX=side*.095;
+        bone(legs,hipX,leg.hipY,0,hipX,leg.kneeY,leg.kneeZ,.071,trousers);
+        bone(legs,hipX,leg.kneeY,leg.kneeZ,hipX,leg.ankleY,leg.footZ,.057,trousers);
+        emit(shoes,hipX,leg.lift,leg.footZ,1,1,1,shoeColors[variant%shoeColors.length]);
+        // The arm on a forward leg swings back, with a small natural elbow bend.
+        const armSwing=-Math.sin(gait)*.27*walk.strength,shoulderY=1.285+bob,elbowY=shoulderY-.27*Math.cos(armSwing),elbowZ=.27*Math.sin(armSwing);
+        const forearm=armSwing+.12,wristY=elbowY-.245*Math.cos(forearm),wristZ=elbowZ+.245*Math.sin(forearm);
+        bone(arms,side*.202,shoulderY,0,side*.222,elbowY,elbowZ,.056,shirt);
+        bone(arms,side*.222,elbowY,elbowZ,side*.228,wristY,wristZ,.042,skinColor);
+        emit(skin,side*.228,wristY-.024,wristZ+.006,.040,.056,.030,skinColor);
+      }
+      emit(faces,0,headY-.060,.092,.019,.004,.006,mouth);
+    }
+    for(const object of batches){object.instanceMatrix.needsUpdate=true;if(colorise)object.instanceColor!.needsUpdate=true;}
+    colorise=false;
+  }
+  pose(0);
+  let elapsed=0,lastTime=0;
+  return {update(time:number,motion:boolean,camera:T.Vector3){
+    // Each batch spans the small crowd: one nearby cluster keeps all six draws.
+    root.visible=streetWalkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
+    const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;
+    if(Number.isFinite(time))lastTime=time;
+    if(!motion)return;
+    elapsed+=delta;if(root.visible)pose(elapsed);
+  }};
+}

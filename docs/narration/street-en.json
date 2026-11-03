@@ -1,0 +1,254 @@
+{
+  "id": "street",
+  "text": "Welcome to our imagined Mexican neighborhood. Follow the flowers through homes, a shared courtyard, and the cemetery. Along the way, we will explore how people make room for those they remember. You can stop, look around, or continue whenever you like.",
+  "submittedText": "<speak>Welcome to our imagined Mexican neighborhood.<break time=\"0.55s\"/> Follow the flowers through homes, a shared courtyard, and the cemetery.<break time=\"0.55s\"/> Along the way, we will explore how people make room for those they remember.<break time=\"0.55s\"/> You can stop, look around, or continue whenever you like.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=3a73e84d-067a-42ad-b1bb-11a6a574d012.wav",
+  "duration": 18.65142857142857,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "voiceName": "Jackson - Narration",
+  "engineRequested": "saved default",
+  "engineReturned": "orca",
+  "speed": 0.9,
+  "language": "en",
+  "wordTimestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "Welcome",
+      "start": 0.28444444444444444,
+      "end": 0.8055555555555556
+    },
+    {
+      "word": "to",
+      "start": 0.8533333333333334,
+      "end": 0.9955555555555556
+    },
+    {
+      "word": "our",
+      "start": 1.0433333333333332,
+      "end": 1.1377777777777778
+    },
+    {
+      "word": "imagined",
+      "start": 1.2322222222222223,
+      "end": 1.801111111111111
+    },
+    {
+      "word": "Mexican",
+      "start": 1.9433333333333336,
+      "end": 2.323
+    },
+    {
+      "word": "neighborhood.",
+      "start": 2.56,
+      "end": 3.1333333333333333
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 3.1333333333333333,
+      "end": 3.6033333333333335
+    },
+    {
+      "word": "Follow",
+      "start": 3.6033333333333335,
+      "end": 3.8400000000000003
+    },
+    {
+      "word": "the",
+      "start": 3.9822222222222226,
+      "end": 4.076666666666667
+    },
+    {
+      "word": "flowers",
+      "start": 4.124444444444445,
+      "end": 4.503333333333334
+    },
+    {
+      "word": "through",
+      "start": 4.598888888888889,
+      "end": 4.787777777777778
+    },
+    {
+      "word": "homes,",
+      "start": 4.883333333333333,
+      "end": 5.404444444444445
+    },
+    {
+      "word": "a",
+      "start": 5.594444444444445,
+      "end": 5.688888888888889
+    },
+    {
+      "word": "shared",
+      "start": 5.736666666666667,
+      "end": 5.973333333333334
+    },
+    {
+      "word": "courtyard,",
+      "start": 6.115555555555555,
+      "end": 6.826666666666667
+    },
+    {
+      "word": "and",
+      "start": 7.0166666666666675,
+      "end": 7.111111111111112
+    },
+    {
+      "word": "the",
+      "start": 7.158888888888889,
+      "end": 7.253333333333333
+    },
+    {
+      "word": "cemetery.",
+      "start": 7.301111111111111,
+      "end": 7.941111111111112
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 7.941111111111112,
+      "end": 8.581111111111111
+    },
+    {
+      "word": "Along",
+      "start": 8.581111111111111,
+      "end": 8.912222222222223
+    },
+    {
+      "word": "the",
+      "start": 9.007777777777777,
+      "end": 9.102222222222222
+    },
+    {
+      "word": "way,",
+      "start": 9.15,
+      "end": 9.505555555555556
+    },
+    {
+      "word": "we",
+      "start": 9.71888888888889,
+      "end": 9.907777777777778
+    },
+    {
+      "word": "will",
+      "start": 9.955555555555557,
+      "end": 10.003333333333334
+    },
+    {
+      "word": "explore",
+      "start": 10.097777777777777,
+      "end": 10.572222222222223
+    },
+    {
+      "word": "how",
+      "start": 10.666666666666666,
+      "end": 10.80888888888889
+    },
+    {
+      "word": "people",
+      "start": 10.856666666666667,
+      "end": 11.093333333333334
+    },
+    {
+      "word": "make",
+      "start": 11.283333333333333,
+      "end": 11.425555555555556
+    },
+    {
+      "word": "room",
+      "start": 11.520000000000001,
+      "end": 11.756666666666666
+    },
+    {
+      "word": "for",
+      "start": 11.946666666666667,
+      "end": 12.08888888888889
+    },
+    {
+      "word": "those",
+      "start": 12.136666666666667,
+      "end": 12.325555555555557
+    },
+    {
+      "word": "they",
+      "start": 12.467777777777778,
+      "end": 12.610000000000001
+    },
+    {
+      "word": "remember.",
+      "start": 12.657777777777778,
+      "end": 13.049999999999999
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 13.049999999999999,
+      "end": 14.022222222222222
+    },
+    {
+      "word": "You",
+      "start": 14.022222222222222,
+      "end": 14.164444444444444
+    },
+    {
+      "word": "can",
+      "start": 14.212222222222223,
+      "end": 14.30777777777778
+    },
+    {
+      "word": "stop,",
+      "start": 14.354444444444445,
+      "end": 14.923333333333334
+    },
+    {
+      "word": "look",
+      "start": 15.161111111111111,
+      "end": 15.303333333333333
+    },
+    {
+      "word": "around,",
+      "start": 15.444444444444445,
+      "end": 15.847777777777779
+    },
+    {
+      "word": "or",
+      "start": 16.013333333333335,
+      "end": 16.345555555555556
+    },
+    {
+      "word": "continue",
+      "start": 16.44,
+      "end": 16.82
+    },
+    {
+      "word": "whenever",
+      "start": 17.05666666666667,
+      "end": 17.34111111111111
+    },
+    {
+      "word": "you",
+      "start": 17.531111111111112,
+      "end": 17.625555555555557
+    },
+    {
+      "word": "like.",
+      "start": 17.673333333333336,
+      "end": 18.29111111111111
+    },
+    {
+      "word": "<end>",
+      "start": 18.65142857142857,
+      "end": 18.65142857142857
+    }
+  ],
+  "requestId": "08bdec8300304b3381328ba345ac015a",
+  "file": "public/audio/street-en.mp3",
+  "measuredDuration": 18.651428571428738,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 714
+  }
+}

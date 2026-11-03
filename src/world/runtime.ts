@@ -8,20 +8,21 @@ import {createNightSky} from './night-sky';
 import {finaleFrame} from './celebration-motion.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {waitForTownTextures} from './town-materials';
+import {createTourGuide} from './tour-guide';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
-  const streetFogColor=new T.Color('#17223a'),finalFogColor=new T.Color('#111c32');
-  const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#17223a',.019);
+  const streetFogColor=new T.Color('#696271'),finalFogColor=new T.Color('#111c32');
+  const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#696271',.0105);
   const sky=createNightSky(scene);
-  const camera=new T.PerspectiveCamera(53,1,.045,400);
+  const camera=new T.PerspectiveCamera(53,1,.045,950);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);
-  const hemi=new T.HemisphereLight('#b0bed5','#6c4439',2.1);scene.add(hemi);
+  const hemi=new T.HemisphereLight('#b0bed5','#6c4439',2.6);scene.add(hemi);
   const sun=new T.DirectionalLight('#ffd5a0',2.8);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const world=createNeighborhood(scene);
   host.dataset.geometryMs=(performance.now()-buildStarted).toFixed(0);
@@ -32,6 +33,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const checkPosition=new T.Vector3();for(let i=2150;i<=10000;i++){const pose=journeyPose(i/10000).position;checkPosition.fromArray(pose);world.prepareNavigation(checkPosition);for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.24,pose[1]))routeCollisions.push({progress:i/10000,name:c.name});}
   host.dataset.routeClear=String(routeCollisions.length===0);host.dataset.routeCollisions=JSON.stringify(routeCollisions);
   host.dataset.routeCheckMs=(performance.now()-routeCheckStarted).toFixed(0);
+  const guide=createTourGuide(scene,world.p,world.colliders);
   let composer:EffectComposer|undefined,loadingComposer=false;
   async function ensureComposer(){
     if(composer||loadingComposer)return;loadingComposer=true;
@@ -96,10 +98,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     }
     if(lantern && !paused){
       if(Math.abs(progress-lanternProgress)>.015){lantern.dispose();lantern=undefined;}
-      else if(lanternFinale){const frame=finaleFrame(lantern.state.seconds);lantern.group.position.set(frame.x,frame.y,frame.z);followPosition.copy(lantern.group.position);followPosition.x+=MEMORIAL.followOffset[0];followPosition.y+=MEMORIAL.followOffset[1];followPosition.z+=MEMORIAL.followOffset[2];camera.position.lerpVectors(finaleOrigin,followPosition,frame.follow);target.copy(lantern.group.position);target.y+=.8;target.lerpVectors(finaleLook,target,lantern.state.attention);camera.lookAt(target);camera.fov=T.MathUtils.lerp(55,52,frame.follow);camera.updateProjectionMatrix();(scene.fog as T.FogExp2).density=T.MathUtils.lerp(.019,.008,frame.follow);(scene.fog as T.FogExp2).color.lerpColors(streetFogColor,finalFogColor,frame.follow);host.dataset.finale=lantern.state.seconds.toFixed(1);if(lantern.timeline.progress()===1&&!finaleNotified){finaleNotified=true;onFinaleComplete?.();}}
+      else if(lanternFinale){const frame=finaleFrame(lantern.state.seconds);lantern.group.position.set(frame.x,frame.y,frame.z);followPosition.copy(lantern.group.position);followPosition.x+=MEMORIAL.followOffset[0];followPosition.y+=MEMORIAL.followOffset[1];followPosition.z+=MEMORIAL.followOffset[2];camera.position.lerpVectors(finaleOrigin,followPosition,frame.follow);target.copy(lantern.group.position);target.y+=.8;target.lerpVectors(finaleLook,target,lantern.state.attention);camera.lookAt(target);camera.fov=T.MathUtils.lerp(55,52,frame.follow);camera.updateProjectionMatrix();(scene.fog as T.FogExp2).density=T.MathUtils.lerp(.0105,.008,frame.follow);(scene.fog as T.FogExp2).color.lerpColors(streetFogColor,finalFogColor,frame.follow);host.dataset.finale=lantern.state.seconds.toFixed(1);if(lantern.timeline.progress()===1&&!finaleNotified){finaleNotified=true;onFinaleComplete?.();}}
       else {camera.getWorldDirection(direction);target.copy(camera.position).addScaledVector(direction,8);target.lerp(lantern.group.position,lantern.state.attention*.94);camera.lookAt(target);if(lantern.timeline.progress()===1){lantern.dispose();lantern=undefined;}}
     }
-    world.update(elapsed,progress,motion&&!paused,memory,camera.position);sky.update(elapsed,motion);updateLettering();
+    world.update(elapsed,progress,motion&&!paused,memory,camera.position);guide.update(elapsed,motion,chapterAt(progress).id,camera.position);host.dataset.guideVisible=String(guide.visible);sky.update(elapsed,motion,progress);updateLettering();
     if(quality==='high' && composer && host.clientWidth>700)composer.render();else renderer.render(scene,camera);
     onFrame?.(camera);
   }
@@ -125,11 +127,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     setMotion(value:boolean){motion=value;lantern?.timeline.paused(!value||paused);},
     setMemory(value:boolean){memory=value;},
-    setHostSpeech(id:string,active:boolean){world.setHostSpeech(id,active);},
+    setHostSpeech(id:string,active:boolean){world.setHostSpeech(id,active);guide.setSpeaking(active);},
+    setGuide(value:boolean){guide.setEnabled(value);},
     releaseLantern(name:string){if(!motion)return;lanternFinale=false;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
     startFinale(name:string,complete:()=>void){clearInput();applyPose();lantern?.dispose();lanternFinale=true;finaleNotified=false;onFinaleComplete=complete;finaleOrigin.copy(camera.position);camera.getWorldDirection(direction);finaleLook.copy(camera.position).addScaledVector(direction,8);lantern=createLantern(scene,world.p,name||'Con amor',true);lanternProgress=progress;if(!motion){lantern.timeline.pause();complete();}},
     skipFinale(){lantern?.timeline.progress(1);if(!finaleNotified){finaleNotified=true;onFinaleComplete?.();}},
-    cancelFinale(){lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.019;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;applyPose();},
+    cancelFinale(){lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0105;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;applyPose();},
     setQuality(value:string){quality=value;renderer.shadowMap.enabled=value!=='low';renderer.setPixelRatio(value==='low'?1:Math.min(devicePixelRatio,value==='high'?1.6:1));resize();if(value==='high')void ensureComposer();},
     setTouch(forward:number,turn:number){if(forward||turn)onExploreInput?.();touch.forward=forward;touch.turn=turn;},
     onExploreInput(callback:()=>void){onExploreInput=callback;},
