@@ -1,0 +1,261 @@
+{
+  "id": "preparation",
+  "title": "An offering shared by a community",
+  "text": "In a documented offering from Santa Fe de la Laguna, a flower-covered wooden frame stands above a table with an embroidered cloth, a portrait, food, and candles. Relatives and neighbors contribute. This imagined room takes inspiration from that shared preparation; local customs remain distinct.",
+  "submittedText": "<speak>In a documented offering from Santa Fe de la Laguna, a flower-covered wooden frame stands above a table with an embroidered cloth, a portrait, food, and candles.<break time=\"0.55s\"/> Relatives and neighbors contribute.<break time=\"0.55s\"/> This imagined room takes inspiration from that shared preparation; local customs remain distinct.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=c454681e-24bc-4bb3-8a26-416403ed077e.wav",
+  "duration": 21.394285714285715,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "engine": "orca",
+  "speed": 0.9,
+  "timestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "In",
+      "start": 0.3322222222222222,
+      "end": 0.4266666666666667
+    },
+    {
+      "word": "a",
+      "start": 0.47444444444444445,
+      "end": 0.5688888888888889
+    },
+    {
+      "word": "documented",
+      "start": 0.6166666666666667,
+      "end": 1.043
+    },
+    {
+      "word": "offering",
+      "start": 1.1855555555555555,
+      "end": 1.5644444444444445
+    },
+    {
+      "word": "from",
+      "start": 1.7544444444444445,
+      "end": 1.9433333333333336
+    },
+    {
+      "word": "Santa",
+      "start": 1.9911111111111113,
+      "end": 2.323
+    },
+    {
+      "word": "Fe",
+      "start": 2.37,
+      "end": 2.56
+    },
+    {
+      "word": "de",
+      "start": 2.7022222222222223,
+      "end": 2.796666666666667
+    },
+    {
+      "word": "la",
+      "start": 2.8444444444444446,
+      "end": 2.938888888888889
+    },
+    {
+      "word": "Laguna,",
+      "start": 2.986666666666667,
+      "end": 3.5788888888888892
+    },
+    {
+      "word": "a",
+      "start": 3.7455555555555557,
+      "end": 4.0296666666666665
+    },
+    {
+      "word": "flower-covered",
+      "start": 4.076666666666667,
+      "end": 4.740777777777778
+    },
+    {
+      "word": "wooden",
+      "start": 4.930000000000001,
+      "end": 5.214444444444444
+    },
+    {
+      "word": "frame",
+      "start": 5.3100000000000005,
+      "end": 5.546666666666667
+    },
+    {
+      "word": "stands",
+      "start": 5.783333333333334,
+      "end": 6.115555555555555
+    },
+    {
+      "word": "above",
+      "start": 6.305555555555555,
+      "end": 6.4944444444444445
+    },
+    {
+      "word": "a",
+      "start": 6.542222222222223,
+      "end": 6.589666666666667
+    },
+    {
+      "word": "table",
+      "start": 6.636666666666667,
+      "end": 6.826666666666667
+    },
+    {
+      "word": "with",
+      "start": 7.0166666666666675,
+      "end": 7.158888888888889
+    },
+    {
+      "word": "an",
+      "start": 7.205555555555557,
+      "end": 7.253333333333333
+    },
+    {
+      "word": "embroidered",
+      "start": 7.347777777777779,
+      "end": 7.822222222222223
+    },
+    {
+      "word": "cloth,",
+      "start": 7.916666666666667,
+      "end": 8.438888888888888
+    },
+    {
+      "word": "a",
+      "start": 8.675555555555556,
+      "end": 8.77
+    },
+    {
+      "word": "portrait,",
+      "start": 8.817777777777778,
+      "end": 9.386666666666667
+    },
+    {
+      "word": "food,",
+      "start": 9.481111111111112,
+      "end": 10.074444444444445
+    },
+    {
+      "word": "and",
+      "start": 10.287777777777778,
+      "end": 10.382222222222222
+    },
+    {
+      "word": "candles.",
+      "start": 10.430000000000001,
+      "end": 10.913333333333332
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 10.913333333333332,
+      "end": 11.425555555555556
+    },
+    {
+      "word": "Relatives",
+      "start": 11.425555555555556,
+      "end": 11.756666666666666
+    },
+    {
+      "word": "and",
+      "start": 12.041111111111112,
+      "end": 12.183333333333334
+    },
+    {
+      "word": "neighbors",
+      "start": 12.23111111111111,
+      "end": 12.563333333333334
+    },
+    {
+      "word": "contribute.",
+      "start": 12.705555555555557,
+      "end": 13.32
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 13.32,
+      "end": 14.164444444444444
+    },
+    {
+      "word": "This",
+      "start": 14.164444444444444,
+      "end": 14.354444444444445
+    },
+    {
+      "word": "imagined",
+      "start": 14.496666666666668,
+      "end": 15.017777777777779
+    },
+    {
+      "word": "room",
+      "start": 15.112222222222224,
+      "end": 15.35
+    },
+    {
+      "word": "takes",
+      "start": 15.540000000000001,
+      "end": 15.728888888888891
+    },
+    {
+      "word": "inspiration",
+      "start": 15.871111111111112,
+      "end": 16.44
+    },
+    {
+      "word": "from",
+      "start": 16.67666666666667,
+      "end": 16.81888888888889
+    },
+    {
+      "word": "that",
+      "start": 16.866666666666667,
+      "end": 17.05666666666667
+    },
+    {
+      "word": "shared",
+      "start": 17.103333333333335,
+      "end": 17.435555555555556
+    },
+    {
+      "word": "preparation;",
+      "start": 17.57777777777778,
+      "end": 18.384444444444444
+    },
+    {
+      "word": "local",
+      "start": 18.715555555555557,
+      "end": 19.047777777777778
+    },
+    {
+      "word": "customs",
+      "start": 19.19,
+      "end": 19.664444444444445
+    },
+    {
+      "word": "remain",
+      "start": 19.85333333333333,
+      "end": 19.995555555555555
+    },
+    {
+      "word": "distinct.",
+      "start": 20.232222222222223,
+      "end": 21.026429831191738
+    },
+    {
+      "word": "<end>",
+      "start": 21.394285714285715,
+      "end": 21.394285714285715
+    }
+  ],
+  "file": "public/audio/preparation-en.mp3",
+  "measuredDuration": 21.394285714285914,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 819
+  }
+}

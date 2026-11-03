@@ -14,14 +14,14 @@ Create a single wide editorial art triptych for an educational Día de Muertos w
 - File: `public/assets/catrina-reference.jpg`.
 - Source: `public/images/catrina.jpg` inside the user's `3d-day-of-the-dead.zip`.
 - Used as framed illustrative art in the open home. It is not described as a documentary photograph or a real family member.
-- The supplied archive does not identify the original creator or license. The Site and repository remain private.
+- The supplied archive does not identify the original creator or license. The repository is private; the existing Site audience is public.
 - Its origin is embedded in the JPEG comment. The triptych's exact generation prompt is embedded in the PNG.
 
 ## Dimensional world and sound
 
 Architecture, skull, paper patterns, flowers, ofrenda, dancers, garden, and lantern are original parameterized geometry authored in `src/world/`. They are not flat image substitutes for the environment. No external 3D model is shipped. Blender and a connected 3D authoring service were checked and were not available; geometry is authored directly with Three.js and batched by material and neighborhood zone.
 
-Surface textures and sign lettering are generated locally using Canvas. Fonts are self-hosted Fontsource Fraunces and Source Sans 3. Optional ambience is synthesized filtered noise, enabled only on request; it is not presented as traditional Mexican music.
+Most surface textures and sign lettering are generated locally using Canvas; the town plaster and paving materials added below use CC0 photographic maps. Fonts are self-hosted Fontsource Fraunces and Source Sans 3. Optional ambience is synthesized filtered noise, enabled only on request; it is not presented as traditional Mexican music.
 
 The named sky lantern is an imagined interaction for this website. It is not claimed to be an established Día de Muertos ritual. Dedications stay in local browser storage.
 
@@ -37,11 +37,23 @@ The moon's crater texture, star field, firework particles, procession flags/lant
 
 ## Lantern quarter inspiration
 
+## Image-led neighborhood and recorded narration — November 3, 2026
+
+The Plazuela de las Flores, six stone arcade shop bays, three open planted courtyard homes, five street houses, fountain, benches, flowering vines, cream sedan, blue compact car and parked bicycle are original Three.js geometry. The nine courtyard residents and nine new square residents use an original articulated everyday-clothes rig. The family patio replaces the branded speaker scene with supper, acoustic musicians, dancing and preparation. These are stylized original people, not scanned or photoreal human assets. The user's approved concept board is the visual direction; it is not presented as a screenshot of the build.
+
+Google Maps Street View at Portal de Vasco de Quiroga / Iturbe, Pátzcuaro, was inspected as an architectural reference. The [INAH Pátzcuaro guide](https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf) supports the portales, courtyards, tiled roofs and domestic scale. No Google imagery or film assets are shipped in the environment.
+
+Town plaster maps derive from [ambientCG Plaster001](https://ambientcg.com/view?id=Plaster001); paving maps derive from [PavingStones006](https://ambientcg.com/view?id=PavingStones006). Both are [CC0](https://docs.ambientcg.com/license/). Color, OpenGL normal and roughness maps were reduced from 1K JPEG sources to 512px WebP files in `public/textures/town/` (about 423 kB total). The original downloads were retained locally; no non-CC0 third-party model is included.
+
+Six English narration files in `public/audio/` use HeyGen's verified **Jackson - Narration** stock voice, ID `ccf05082198240f18053e57ac1dc2b5c`, with synthesis speed 0.9 and natural phrase pauses. The live connector omitted an engine parameter; saved-default/returned legacy `orca` metadata is retained as returned. No voice cloning or actor imitation was used. This is an original narrator direction with calm, measured pacing. Exact submitted text, provider references, returned timing and measured file metadata are in `docs/narration/`; the runtime manifest is `src/narration-manifest.json`.
+
+The returned URLs ended in `.wav`, but inspection found MPEG Layer III audio: 44.1 kHz mono. Files were saved as `.mp3` without stretching, pitch changes or other audio processing. Measured durations: home 18.103 s, workshop 17.371 s, kitchen 17.189 s, preparation 21.394 s, cemetery 19.435 s, garden 16.692 s. Audio loads only after a visitor opens a host story. Spanish text is clearly labeled as a transcript; recordings remain English. Browser testing verified actual `playing`, stop, language-change and navigation lifecycle states. Subjective full-take listening and pronunciation review were unavailable in the automation surface and are not claimed to have passed.
+
 ## Domestic architecture and host sources
 
 The enlarged rooms, tile/wood material maps and six educational hosts are original procedural work. The floor plan published by [INAH for Casa de Allende](https://lugares.inah.gob.mx/sites/default/files/museos/museo_historico_casa_allende_gto2.pdf) informed connected domestic functions and courtyards. The official [Museo Frida Kahlo account of La Casa Azul](https://www.museofridakahlo.org.mx/wp/wp-content/uploads/2022/08/LA-CASA-AZUL.pdf), particularly its kitchen account, informed timber shelving, tiles, pottery and household details. Neither museum is reproduced or treated as the universal Mexican home.
 
-The flower-frame preparation and its original bilingual host script reference the [Michoacán culture ministry’s documented ofrenda](https://cultura.michoacan.gob.mx/noticias/secum-acercara-el-simbolismo-de-la-ofrenda-purepecha-al-museo-del-estado/), with tradition-bearer knowledge credited in the source. Real-event examples use that October 28–November 2, 2026 exhibition and the state’s [October 24 program announcement](https://michoacan.gob.mx/noticias/desfiles-ferias-y-altares-preparate-para-vivir-la-noche-de-muertos-en-michoacan/) for Morelia’s November 1 parade and Uruapan’s October 24–November 2 Festival de las Velas. They are completed-program references, not ticket listings. Other host scripts reference existing INAH, INPI and UNESCO sources and clearly identify the fictional cemetery and website lantern gesture. Device speech is opt-in, uses the available system voices and always has a full transcript; no recorded person, cloned voice or purchased audio is used.
+The flower-frame preparation and its original bilingual host script reference the [Michoacán culture ministry’s documented ofrenda](https://cultura.michoacan.gob.mx/noticias/secum-acercara-el-simbolismo-de-la-ofrenda-purepecha-al-museo-del-estado/), with tradition-bearer knowledge credited in the source. Real-event examples use that October 28–November 2, 2026 exhibition and the state’s [October 24 program announcement](https://michoacan.gob.mx/noticias/desfiles-ferias-y-altares-preparate-para-vivir-la-noche-de-muertos-en-michoacan/) for Morelia’s November 1 parade and Uruapan’s October 24–November 2 Festival de las Velas. They are completed-program references, not ticket listings. Other host scripts reference existing INAH, INPI and UNESCO sources and clearly identify the fictional cemetery and website lantern gesture. The six host stories now use the recorded English narration documented below, with complete English and Spanish transcripts. Device speech has been removed.
 
 The three additional open homes, paper flowers, kitchenware, framed fictional portraits, garlands, carts, ladder, fourteen preparers, extended ground, city blocks and completed rear elevations are original geometry in `living-homes.ts` and `city-envelope.ts`. No film, external model or photography was added. The final memorial and lantern share a single authored location in `memorial-location.mjs`; the activity and sky release remain an imagined website gesture.
 

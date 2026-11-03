@@ -1,0 +1,240 @@
+import * as T from 'three';
+import type {Palette} from './materials';
+import {ball,box,cylinder,line,mesh} from './objects';
+import {createEverydayResident,type EverydayResident} from './everyday-resident';
+import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-houses';
+
+type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
+type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener';
+type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group};
+const crownGeometry=new T.IcosahedronGeometry(1,2),ringGeometry=new T.TorusGeometry(1,.075,5,28);
+const treeLeafGeometry=new T.SphereGeometry(1,5,3);
+const lampCapGeometry=new T.ConeGeometry(.25,.15,4);
+const paperCache=new WeakMap<Palette,T.Material[]>();
+const paperShape=new T.Shape();paperShape.moveTo(-.22,0);paperShape.lineTo(.22,0);paperShape.lineTo(.22,-.35);
+for(let i=0;i<8;i++)paperShape.lineTo(.22-i*.0628,-.35-(i%2)*.055);paperShape.lineTo(-.22,0);paperShape.closePath();
+for(const x of [-.12,0,.12])for(const y of [-.09,-.22]){const hole=new T.Path();hole.absellipse(x,y,.029,.038,0,Math.PI*2,true);paperShape.holes.push(hole);}
+const paperGeometry=new T.ShapeGeometry(paperShape);
+const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
+
+/** Image-led neighborhood block: covered shops, planted family courts and an everyday street. */
+export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
+  const root=new T.Group();root.name='Plazuela de las Flores community quarter';staticRoot.add(root);
+  const actors=new T.Group();actors.name='Community quarter neighbors';dynamic.add(actors);
+  const t=createTownBuilder(root,p),{m,solid,wall,frontage,tiledRoof,arcadeBay,bloom,pot,flowerBox,lantern,vine}=t;
+  const colliders:TorsoCollider[]=[],people:Neighbor[]=[];
+  let paperMaterials=paperCache.get(p);if(!paperMaterials){paperMaterials=[p.pink,p.paperTeal,p.orange,p.purple].map(source=>{const material=source.clone();material.side=T.DoubleSide;return material;});paperCache.set(p,paperMaterials);}
+
+  // One real ground parcel under every street and plot; the tour is level through every connection.
+  box(root,m.paving,-37.65,-.08,-33.5,32.7,.20,33);
+  box(root,m.limestone,-37.2,.026,-40.65,26.8,.012,.16);
+  for(const x of [-45.15,-33.0])box(root,m.limestone,x,.027,-41.15,.12,.014,3.7);
+  // Curbs stop with the frontage; there is no step across either tour connector at x=-30.5 or -23.2.
+  solid(box(root,m.limestone,-39.05,.105,-43.16,12.35,.17,.22),'everyday street frontage curb');
+  solid(box(root,m.limestone,-37.125,.105,-49.0,20.95,.17,.20),'everyday street southern curb');
+  for(const [x,z] of [[-44.6,-43.45],[-35.1,-43.45],[-26.4,-48.55]]){
+    box(root,m.iron,x,.026,z,.68,.014,.25);for(let i=0;i<7;i++)box(root,m.limestone,x-.28+i*.09,.036,z,.025,.006,.21);
+  }
+
+  // Six coherent shop bays share the same deep arcade, upper rooms and low tiled ridge.
+  const shopSouth=-39.1,shopNorth=-20.2,bayWidth=3.15,shopCenter=(shopSouth+shopNorth)/2;
+  const bayCenters=Array.from({length:6},(_,i)=>shopSouth+bayWidth*(i+.5));
+  const localBayX=(z:number)=>shopCenter-z;
+  box(root,m.paving,-48.85,.027,shopCenter,4.72,.014,shopNorth-shopSouth);
+  frontage(root,-51.2,shopCenter,shopNorth-shopSouth,6.05,-Math.PI/2,bayCenters.map((z,i)=>({x:-localBayX(z),bottom:i%2?3.8:1.12,top:i%2?5.30:2.55,width:.90,kind:'window' as const})),'covered shops west rear wall');
+  frontage(root,-48.75,shopCenter,shopNorth-shopSouth,3.55,Math.PI/2,bayCenters.map(z=>({x:localBayX(z),bottom:0,top:2.65,width:1.45,kind:'door' as const})),'covered shops timber storefronts');
+  frontage(root,-46.55,shopCenter,shopNorth-shopSouth,6.05,Math.PI/2,[{x:0,bottom:0,top:3.55,width:shopNorth-shopSouth,kind:'open'},...bayCenters.map((z,i)=>({x:localBayX(z),bottom:3.98,top:5.35,width:1.02,kind:'window' as const,balcony:i%2===0}))],'white rooms above the stone arcade');
+  for(let i=0;i<=6;i++){
+    const z=shopSouth+i*bayWidth;
+    if(i>0&&i<6)wall(root,-49.98,1.73,z,2.45,3.46,.18,'shop room dividing wall');
+    solid(box(root,m.limestone,-46.55,.16,z,.49,.27,.49),'covered shop stone pier base');
+    solid(box(root,m.limestone,-46.55,1.22,z,.33,1.96,.33),'covered shop stone pier');
+    box(root,m.limestone,-46.55,2.20,z,.48,.16,.48);
+  }
+  for(const z of bayCenters)arcadeBay(root,-46.55,z,bayWidth);
+  for(const z of [shopSouth,shopNorth]){
+    wall(root,-49.98,1.73,z,2.45,3.46,.26,'covered shop end wall');
+    wall(root,-48.85,4.80,z,4.70,2.50,.26,'covered shop upper end wall');
+  }
+  solid(box(root,m.wood,-48.85,3.47,shopCenter,4.75,.16,shopNorth-shopSouth),'supported arcade upper floor');
+  box(root,m.wood,-46.55,3.43,shopCenter,.18,.20,shopNorth-shopSouth);
+  for(let i=0;i<30;i++)box(root,m.wood,-47.65,3.35,shopSouth+.27+i*.63,2.23,.14,.08);
+  tiledRoof(root,-48.85,shopCenter,shopNorth-shopSouth+.42,5.10,6.10,.82,Math.PI/2);
+  for(const z of [bayCenters[0],bayCenters[2],bayCenters[4]]){
+    const g=new T.Group();g.position.set(-46.40,0,z+1.05);g.rotation.y=Math.PI/2;root.add(g);lantern(g,0,2.57,0);
+  }
+  for(const z of [bayCenters[1]+.95,bayCenters[5]-.95]){
+    pot(root,-47.1,2.60,z,.16,false);
+    for(let i=0;i<3;i++){const a=i*Math.PI*2/3;line(root,m.iron,[v(-47.1,3.35,z),v(-47.1+Math.cos(a)*.13,2.86,z+Math.sin(a)*.13)],.009);}
+    for(let i=0;i<9;i++){const a=i*2.4;line(root,m.leaf,[v(-47.1,2.87,z),v(-47.1+Math.cos(a)*.23,2.76,z+Math.sin(a)*.23),v(-47.1+Math.cos(a)*.27,2.42+(i%3)*.06,z+Math.sin(a)*.27)],.018);}
+  }
+  for(const z of [shopSouth+.8,shopNorth-.8]){pot(root,-46.05,.02,z,.28);vine(root,-46.35,z,Math.PI/2,4.9,true);}
+
+  // Family plots line the north side of the square. Their centers remain visibly open to the sky.
+  for(const [i,x] of [-41.5,-34.6,-27.7].entries())buildCourtyardHouse(t,x,-22.35,6.2,5.08,i);
+  // The low red-base foreground houses reproduce the continuous everyday-street edge in the board.
+  buildStreetHouse(t,-42.05,-43.0,6.0,3.60,0);buildStreetHouse(t,-35.98,-43.0,6.0,3.60,1);
+  // A small eastern end house frames the turn without closing the x=-23.2 return lane.
+  buildStreetHouse(t,-27.25,-40.85,3.10,3.25,2);
+  // Complete houses at the two far street ends leave the two central parked-car volumes open.
+  buildStreetHouse(t,-50.50,-47.10,5.50,2.60,3,0);buildStreetHouse(t,-24.10,-47.0,4.80,2.75,4,0);
+
+  function counter(x:number,z:number,name:string){
+    const g=new T.Group();g.position.set(x,0,z);root.add(g);solid(g,name);
+    box(g,m.wood,0,.43,0,.60,.82,2.12);box(g,m.wood,0,.89,0,.75,.10,2.26);
+    for(const zz of [-.72,0,.72])box(g,p.wood,.312,.45,zz,.025,.61,.54);
+    for(const yy of [.18,.72])box(g,m.limestone,.335,yy,0,.045,.05,2.10);
+    return g;
+  }
+  function bread(parent:T.Object3D,x:number,y:number,z:number,r=.13){ball(parent,p.bread,x,y+r*.44,z,r,r*.52,r*.86);box(parent,p.icing,x,y+r*.82,z,r*1.33,.018,.027);box(parent,p.icing,x,y+r*.82,z,.027,.018,r*1.24);ball(parent,p.bread,x,y+r*.92,z,r*.23,r*.20,r*.23);}
+  const bakeryZ=bayCenters[3],floristZ=bayCenters[4],bakery=counter(-49.58,bakeryZ,'family bakery wood counter'),floristCounter=counter(-49.58,floristZ,'family florist counter');
+  for(let i=0;i<7;i++)bread(bakery,(i%2)*.22-.11,.955,-.80+Math.floor(i/2)*.48,.13);
+  for(let i=0;i<5;i++)pot(floristCounter,0,.95,-.78+i*.38,.105);
+  for(const z of [bakeryZ,floristZ]){
+    for(const yy of [1.15,1.73]){
+      box(root,m.wood,-50.98,yy,z,.29,.08,2.12);
+      for(const zz of [-.78,.78])box(root,m.iron,-51.03,yy-.16,z+zz,.15,.27,.025);
+      for(let i=0;i<5;i++)if(z===bakeryZ)bread(root,-50.98,yy+.06,z-.78+i*.38,.11);else pot(root,-50.97,yy+.05,z-.76+i*.38,.075);
+    }
+  }
+  // Other bays have ordinary domestic goods, not repeated decorative storefront blocks.
+  const produce=counter(-49.62,bayCenters[0],'covered shop produce counter');
+  for(let i=0;i<12;i++)ball(produce,i%3?p.orange:p.green,(i%2)*.23-.11,.99+(Math.floor(i/6))*.09,-.77+(i%6)*.30,.09,.08,.09);
+  const ceramics=counter(-49.62,bayCenters[1],'covered shop pottery counter');for(const z of [-.70,-.20,.34,.78])pot(ceramics,0,.95,z,.12,false);
+  const benchGoods=new T.Group();benchGoods.position.set(-50.1,0,bayCenters[2]);root.add(benchGoods);
+  for(const z of [-.56,.56]){solid(box(benchGoods,m.wood,0,.42,z,.65,.76,.63),'shop woven-goods storage chest');box(benchGoods,p.cream,0,.82,z,.68,.05,.66);}
+
+  // Broad two-bowl stone fountain; the basin is a tangible obstacle, clear of the entire guided lane.
+  const fountain=new T.Group();fountain.name='Community square stone fountain';fountain.position.set(-38,0,-28);root.add(fountain);solid(fountain,'community square fountain basin');
+  cylinder(fountain,m.limestone,0,.14,0,1.56,.24);cylinder(fountain,m.limestone,0,.43,0,1.48,.38);cylinder(fountain,p.water,0,.625,0,1.31,.025);
+  const rim=mesh(fountain,ringGeometry,m.limestone,0,.64,0,1.39,1.39,1.39);rim.rotation.x=Math.PI/2;
+  cylinder(fountain,m.limestone,0,1.04,0,.18,.77);cylinder(fountain,m.limestone,0,1.46,0,.65,.18);cylinder(fountain,p.water,0,1.56,0,.53,.018);
+  const bowlRim=mesh(fountain,ringGeometry,m.limestone,0,1.57,0,.59,.59,.59);bowlRim.rotation.x=Math.PI/2;
+  cylinder(fountain,m.limestone,0,1.76,0,.085,.35);ball(fountain,p.water,0,1.96,0,.055,.075,.055);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;line(fountain,p.water,[v(Math.cos(a)*.53,1.56,Math.sin(a)*.53),v(Math.cos(a)*.64,1.18,Math.sin(a)*.64),v(Math.cos(a)*.67,.65,Math.sin(a)*.67)],.011);}
+  for(let i=0;i<10;i++){const a=i*Math.PI/5;pot(root,-38+Math.cos(a)*2.18,.02,-28+Math.sin(a)*2.18,.18);}
+
+  function shadeTree(x:number,z:number,r:number,height:number){
+    solid(cylinder(root,m.wood,x,height*.27,z,.25,height*.53),'mature square tree trunk');
+    for(let i=0;i<5;i++){
+      const a=i*2.4,xx=x+Math.cos(a)*r*.63,zz=z+Math.sin(a)*r*.63;
+      line(root,m.wood,[v(x,.10,z),v(x+Math.cos(a)*.10,1.55,z+Math.sin(a)*.10),v(xx,height*.63,zz),v(x+Math.cos(a)*r*.86,height*.76,z+Math.sin(a)*r*.86)],.11-i*.01);
+      for(let j=0;j<6;j++){
+        const aa=a+(j-2.5)*.30,rr=r*(.44+(j%3)*.21),tx=x+Math.cos(aa)*rr,tz=z+Math.sin(aa)*rr,ty=height*.80+Math.sin(j*1.8+i)*.39;
+        line(root,m.wood,[v(xx,height*.63,zz),v(tx,ty,tz)],.022);
+        // Individual overlapping leaves leave small windows of sky between
+        // branch tips instead of a few opaque balls over the whole square.
+        for(let k=0;k<14;k++){
+          const theta=k*2.399+i,spread=.19+Math.sqrt(k/14)*.55;
+          const leaf=mesh(root,treeLeafGeometry,k%4===0?p.leaf:m.leaf,tx+Math.cos(theta)*spread,ty+Math.sin(k*1.7)*.25,tz+Math.sin(theta)*spread,.25+(k%3)*.035,.065,.13);
+          leaf.rotation.set(Math.sin(k)*.5,theta,Math.cos(k*2)*.25);
+        }
+      }
+    }
+    cylinder(root,p.dark,x,.025,z,1.0,.015);const kerb=mesh(root,ringGeometry,m.limestone,x,.11,z,1.05,1.05,1.05);kerb.rotation.x=Math.PI/2;
+    for(let i=0;i<10;i++){const a=i*Math.PI/5;mesh(root,crownGeometry,m.leaf,x+Math.cos(a)*.90,.20,z+Math.sin(a)*.90,.21,.14,.20);bloom(root,x+Math.cos(a)*1.02,.24,z+Math.sin(a)*1.02,.13);}
+  }
+  shadeTree(-41.4,-31.7,2.65,6.45);shadeTree(-35.5,-23.8,2.15,6.1);
+  function bench(x:number,z:number,angle=0,w=2.1){
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;root.add(g);
+    for(const xx of [-w*.38,w*.38]){
+      solid(box(g,m.iron,xx,.245,0,.065,.45,.52),'square bench leg');box(g,m.iron,xx,.77,-.23,.045,.88,.045);
+      line(g,m.iron,[v(xx,.50,.20),v(xx,.78,.23),v(xx,.79,-.16)],.025);
+    }
+    solid(box(g,m.wood,0,.425,0,w,.05,.54),'square bench seat');
+    for(const yy of [.70,.90,1.10])solid(box(g,m.wood,0,yy,-.23,w,.13,.05),'square bench backrest');
+    return g;
+  }
+  const familyBench=bench(-40.65,-30.65,.78,2.0);bench(-36.2,-25.65,-2.45,1.9);bench(-43.6,-26.4,Math.PI/2,1.9);
+
+  // Traditional lamp standards, flower edges and practical bins belong to the square's perimeter.
+  function streetLamp(x:number,z:number){
+    solid(cylinder(root,m.iron,x,1.67,z,.045,3.30),'community square lamp post');cylinder(root,m.limestone,x,.15,z,.16,.26);
+    box(root,m.iron,x,3.35,z,.29,.40,.27);box(root,p.flame,x,3.35,z,.20,.29,.18);
+    for(const xx of [-.13,.13])for(const zz of [-.12,.12])box(root,m.iron,x+xx,3.35,z+zz,.023,.39,.023);
+    const cap=mesh(root,lampCapGeometry,m.iron,x,3.65,z);cap.rotation.y=Math.PI/4;
+  }
+  for(const [x,z] of [[-43.9,-23.7],[-43.8,-35.2],[-34.9,-35.5],[-25.0,-25.1]])streetLamp(x,z);
+  for(const [x,z] of [[-44.7,-33.8],[-44.9,-29.0],[-43.7,-37.3],[-34.9,-36.0],[-26.2,-24.0],[-28.5,-34.8]])pot(root,x,.02,z,.26);
+  solid(cylinder(root,m.iron,-43.65,.39,-35.85,.21,.70),'community square litter bin');
+  function paperString(a:T.Vector3,b:T.Vector3,count:number,sag=.28){
+    line(root,m.iron,[a,a.clone().lerp(b,.5).add(v(0,-sag,0)),b],.009);
+    for(let i=0;i<count;i++){
+      const f=(i+.5)/count,position=a.clone().lerp(b,f);position.y-=Math.sin(f*Math.PI)*sag;
+      const paper=mesh(root,paperGeometry,paperMaterials![i%4],position.x,position.y-.04,position.z);paper.rotation.y=Math.atan2(b.z-a.z,b.x-a.x);
+      if(i%3===0)ball(root,p.flame,position.x,position.y+.03,position.z,.025,.042,.025);
+    }
+  }
+  paperString(v(-46.3,3.45,-32.7),v(-34.8,3.80,-32.7),21,.38);
+  paperString(v(-44.2,3.55,-24.1),v(-28.0,3.70,-24.1),27,.35);
+  paperString(v(-44.4,2.87,-39.20),v(-37.1,2.85,-39.20),13,.11);
+
+  // A real ladder leans against the rear wall where a neighbor hangs the paper decorations.
+  const ladder=new T.Group();ladder.name='Garland worker supported ladder';ladder.position.set(-39.7,0,-38.3);root.add(ladder);
+  for(const x of [-.26,.26])solid(line(ladder,m.wood,[v(x,.05,0),v(x,3.05,-.90)],.035),'garland ladder rail');
+  for(let i=0;i<10;i++){const y=.20+i*.285;solid(box(ladder,m.wood,0,y,-(y-.05)/3*.90,.56,.045,.045),'garland ladder rung');}
+
+  function neighbor(x:number,z:number,angle:number,color:T.Material,variant:number,role:Role,y=.015){
+    const rig=createEverydayResident(p,color,variant);rig.group.name='Community '+role;rig.group.position.set(x,y,z);rig.group.rotation.y=angle;actors.add(rig.group);
+    let height=1.81,half=.25;
+    if(role==='grandparent'){rig.group.position.y=-.335;rig.legs.forEach(leg=>leg.rotation.x=-1.43);rig.knees.forEach(knee=>knee.rotation.x=1.43);height=1.45;}
+    if(role==='child'){rig.group.scale.setScalar(.68);rig.group.position.y=-.0038;height=1.22;half=.19;}
+    colliders.push({minX:x-half,maxX:x+half,minZ:z-half,maxZ:z+half,minY:Math.max(.02,y),maxY:(role==='grandparent'?0:y)+height,name:'community '+role});
+    const person:Neighbor={rig,role,phase:variant*1.7,originY:rig.group.position.y};people.push(person);return person;
+  }
+  const baker=neighbor(-50.17,bakeryZ,Math.PI/2,p.cream,61,'baker');
+  const customer=neighbor(-48.85,bakeryZ,-Math.PI/2,p.rose,62,'customer');
+  const florist=neighbor(-50.17,floristZ,Math.PI/2,p.teal,63,'florist');
+  familyBench.updateMatrixWorld(true);const grandPosition=familyBench.localToWorld(v(-.43,0,0)),childPosition=familyBench.localToWorld(v(.65,0,.58));
+  neighbor(grandPosition.x,grandPosition.z,.78,p.ochre,64,'grandparent');neighbor(childPosition.x,childPosition.z,-2.4,p.paperTeal,65,'child');
+  const garland=neighbor(-39.7,-38.72,Math.PI,p.cream,66,'garland',1.590);
+  const helper=neighbor(-39.1,-37.72,-2.45,p.blue,67,'helper');
+  const carrier=neighbor(-42.65,-25.10,.73,p.rose,68,'carrier');
+  const gardener=neighbor(-33.25,-20.10,-1.15,p.terra,69,'gardener');
+  for(const person of [baker,customer]){
+    const prop=new T.Group();person.rig.torso.add(prop);bread(prop,0,.025,0,.105);cylinder(prop,p.cream,0,0,0,.145,.019);person.prop=prop;
+  }
+  for(const person of [florist,carrier]){
+    const prop=new T.Group();person.rig.torso.add(prop);
+    if(person.role==='carrier'){mesh(prop,new T.CylinderGeometry(.19,.15,.22,10),p.woodLight,0,0,0);const handle=mesh(prop,ringGeometry,m.wood,0,.16,0,.20,.21,.20);}
+    for(let i=0;i<5;i++){const a=i*2.4;line(prop,m.leaf,[v(0,0,0),v(Math.cos(a)*.12,.22+(i%2)*.04,Math.sin(a)*.10)],.008);bloom(prop,Math.cos(a)*.12,.23+(i%2)*.04,Math.sin(a)*.10,.08);}
+    person.prop=prop;
+  }
+  const paperBundle=new T.Group();helper.rig.torso.add(paperBundle);box(paperBundle,p.paperTeal,0,0,0,.30,.045,.18);box(paperBundle,p.pink,0,.027,0,.28,.018,.16);helper.prop=paperBundle;
+  const wateringCan=new T.Group();gardener.rig.torso.add(wateringCan);cylinder(wateringCan,m.iron,0,0,0,.10,.18);line(wateringCan,m.iron,[v(0,-.01,.08),v(0,.06,.25)],.028);mesh(wateringCan,ringGeometry,m.iron,-.11,.04,0,.09,.10,.05);gardener.prop=wateringCan;
+
+  const down=v(0,-1,0),direction=new T.Vector3(),pole=new T.Vector3(),bend=new T.Vector3(),elbowPoint=new T.Vector3(),distal=new T.Vector3(),upper=new T.Vector3(),inverse=new T.Quaternion();
+  function reach(rig:EverydayResident,index:number,x:number,y:number,z:number){
+    const arm=rig.arms[index],elbow=rig.elbows[index];direction.set(x,y,z).sub(arm.position);const distance=T.MathUtils.clamp(direction.length(),.04,.52);direction.normalize();
+    const along=(.27*.27-.258*.258+distance*distance)/(2*distance),height=Math.sqrt(Math.max(0,.27*.27-along*along));
+    pole.set(index===0?-.8:.8,-.15,.5);bend.copy(pole).addScaledVector(direction,-pole.dot(direction)).normalize();elbowPoint.copy(direction).multiplyScalar(along).addScaledVector(bend,height);
+    arm.quaternion.setFromUnitVectors(down,upper.copy(elbowPoint).normalize());distal.set(x,y,z).sub(arm.position).sub(elbowPoint).applyQuaternion(inverse.copy(arm.quaternion).invert()).normalize();elbow.quaternion.setFromUnitVectors(down,distal);
+  }
+  function pose(time:number){
+    for(const person of people){
+      const {rig,role,phase,prop}=person,q=Math.sin(time*.60+phase);rig.head.rotation.y=q*.10;
+      if(role==='baker'||role==='customer'){
+        const y=1.00+q*.025;reach(rig,0,-.19,y,.43);reach(rig,1,.19,y,.43);prop!.position.set(0,y-.015,.43);
+      }else if(role==='florist'){
+        reach(rig,0,-.16,1.10,.43);reach(rig,1,.16,1.12+q*.025,.43);prop!.position.set(.16,1.12+q*.025,.43);rig.head.rotation.x=.12;
+      }else if(role==='carrier'){
+        reach(rig,0,-.18,.96,.33);reach(rig,1,.18,.96,.33);prop!.position.set(0,.94,.33);
+      }else if(role==='garland'){
+        reach(rig,0,-.22,1.26,.47);reach(rig,1,.22,1.28+q*.025,.47);rig.head.rotation.x=-.04;
+      }else if(role==='helper'){
+        reach(rig,0,-.18,1.05,.40);reach(rig,1,.18,1.05,.40);prop!.position.set(0,1.06,.40);rig.head.rotation.x=-.10;
+      }else if(role==='grandparent'){
+        reach(rig,0,-.25,1.02,.30);reach(rig,1,.25,1.15+q*.025,.30);rig.head.rotation.y=-.15+q*.04;
+      }else if(role==='child'){
+        reach(rig,0,-.20,1.15,.26);reach(rig,1,.20,1.17,.26);rig.head.rotation.x=-.12;
+      }else{
+        reach(rig,0,-.18,.98,.38);reach(rig,1,.20,.95,.38);prop!.position.set(.20,.95,.38);prop!.rotation.z=-.12+q*.055;rig.head.rotation.x=.12;
+      }
+    }
+  }
+  pose(0);
+  root.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='plazuela';});
+  actors.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});
+  const center=v(-37.3,1.5,-31.5);
+  return {colliders,update(time:number,motion:boolean,camera:T.Vector3){actors.visible=camera.distanceToSquared(center)<3600;if(!actors.visible||!motion)return;pose(time);}};
+}

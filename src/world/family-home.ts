@@ -65,7 +65,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const z of [-12.15,-11.99,-9.11,-8.95])box(room,p.gold,-10.5,.027,z,4.18,.006,.055);
   for(const x of [-12.48,-12.32,-8.68,-8.52])box(room,p.paperTeal,x,.028,-10.55,.045,.006,3.45);
 
-  // A low cabinet holds the radio and stacked everyday crockery.
+  // A low cabinet holds the stacked everyday crockery.
   solid(box(room,p.wood,-10.5,.43,-8.45,3.65,.86,.58),'family sideboard');
   box(room,p.woodLight,-10.5,.9,-8.45,3.8,.08,.67);
   for(const x of [-11.72,-10.5,-9.28]){
@@ -78,24 +78,6 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   flower(room,p,-9.15,1.45,-8.42,.16,p.orange);
   box(room,p.cream,-9.55,.958,-8.5,.45,.035,.32);
   box(room,p.paperTeal,-9.55,.988,-8.5,.43,.025,.28);
-
-  const radio=new T.Group();radio.name='Compact JBL boombox';radio.position.set(-10.5,1.17,-8.45);radio.rotation.y=Math.PI;room.add(radio);
-  box(radio,p.iron,0,0,0,1.03,.41,.3);
-  for(const x of [-.34,.34]){
-    const speaker=cylinder(radio,p.dark,x,0,.159,.15,.025);speaker.rotation.x=Math.PI/2;
-    const cone=cylinder(radio,p.iron,x,0,.176,.105,.012);cone.rotation.x=Math.PI/2;
-    ball(radio,p.dark,x,0,.187,.047,.047,.009);
-    box(radio,p.orange,x*1.43,0,0,.035,.4,.32);
-  }
-  box(radio,p.iron,0,.29,0,.55,.045,.07);
-  for(const x of [-.26,.26])box(radio,p.iron,x,.22,0,.045,.16,.07);
-  box(radio,p.orange,0,-.025,.17,.175,.135,.018);
-  // Tiny geometric JBL lettering avoids adding a canvas texture to the scene.
-  const stroke=(x:number,y:number,w:number,h:number)=>box(radio,p.white,x,y,.183,w,h,.008);
-  stroke(-.047,-.02,.011,.062);stroke(-.06,-.049,.035,.012);
-  stroke(-.015,-.02,.011,.071);stroke(.002,.011,.035,.011);stroke(.002,-.02,.035,.01);stroke(.002,-.05,.035,.011);
-  stroke(.019,-.035,.01,.027);stroke(.019,-.005,.01,.025);
-  stroke(.044,-.02,.011,.071);stroke(.058,-.05,.035,.011);
 
   // A pantry, pegged apron, and a child's paper drawing are small domestic traces.
   solid(box(room,p.woodLight,-12.64,.64,-13.1,.57,1.28,1.1),'family pantry');

@@ -1,0 +1,241 @@
+{
+  "id": "kitchen",
+  "title": "A recipe can hold a memory",
+  "text": "A familiar dish can bring someone to mind. Food on an ofrenda may recall what a loved one enjoyed. Around this kitchen, the bread and shared work suggest that care. Recipes, breads, and ways of remembering vary across Mexico.",
+  "submittedText": "<speak>A familiar dish can bring someone to mind.<break time=\"0.55s\"/> Food on an ofrenda may recall what a loved one enjoyed.<break time=\"0.55s\"/> Around this kitchen, the bread and shared work suggest that care.<break time=\"0.55s\"/> Recipes, breads, and ways of remembering vary across Mexico.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=e57384ef-0c13-445b-b725-05803ea2a4fc.wav",
+  "duration": 17.18857142857143,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "engine": "orca",
+  "speed": 0.9,
+  "timestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "A",
+      "start": 0.3322222222222222,
+      "end": 0.4266666666666667
+    },
+    {
+      "word": "familiar",
+      "start": 0.47444444444444445,
+      "end": 0.7585555555555555
+    },
+    {
+      "word": "dish",
+      "start": 0.9955555555555556,
+      "end": 1.28
+    },
+    {
+      "word": "can",
+      "start": 1.3744444444444446,
+      "end": 1.5166666666666668
+    },
+    {
+      "word": "bring",
+      "start": 1.5644444444444445,
+      "end": 1.7541111111111112
+    },
+    {
+      "word": "someone",
+      "start": 1.8488888888888888,
+      "end": 2.0385555555555555
+    },
+    {
+      "word": "to",
+      "start": 2.227777777777778,
+      "end": 2.37
+    },
+    {
+      "word": "mind.",
+      "start": 2.4177777777777782,
+      "end": 2.7066666666666666
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 2.7066666666666666,
+      "end": 3.1766666666666667
+    },
+    {
+      "word": "Food",
+      "start": 3.1766666666666667,
+      "end": 3.4611111111111117
+    },
+    {
+      "word": "on",
+      "start": 3.555555555555556,
+      "end": 3.6500000000000004
+    },
+    {
+      "word": "an",
+      "start": 3.6977777777777776,
+      "end": 3.7455555555555557
+    },
+    {
+      "word": "ofrenda",
+      "start": 3.792222222222222,
+      "end": 4.266666666666667
+    },
+    {
+      "word": "may",
+      "start": 4.408888888888889,
+      "end": 4.693333333333333
+    },
+    {
+      "word": "recall",
+      "start": 4.7411111111111115,
+      "end": 5.072222222222223
+    },
+    {
+      "word": "what",
+      "start": 5.214444444444444,
+      "end": 5.3100000000000005
+    },
+    {
+      "word": "a",
+      "start": 5.3566666666666665,
+      "end": 5.452222222222223
+    },
+    {
+      "word": "loved",
+      "start": 5.498888888888889,
+      "end": 5.688888888888889
+    },
+    {
+      "word": "one",
+      "start": 5.831111111111111,
+      "end": 6.021111111111111
+    },
+    {
+      "word": "enjoyed.",
+      "start": 6.115555555555555,
+      "end": 6.5
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 6.5,
+      "end": 6.968888888888889
+    },
+    {
+      "word": "Around",
+      "start": 6.968888888888889,
+      "end": 7.253333333333333
+    },
+    {
+      "word": "this",
+      "start": 7.347777777777779,
+      "end": 7.443333333333333
+    },
+    {
+      "word": "kitchen,",
+      "start": 7.5377777777777775,
+      "end": 8.035555555555556
+    },
+    {
+      "word": "the",
+      "start": 8.201111111111112,
+      "end": 8.391111111111112
+    },
+    {
+      "word": "bread",
+      "start": 8.438888888888888,
+      "end": 8.627777777777778
+    },
+    {
+      "word": "and",
+      "start": 8.817777777777778,
+      "end": 8.912222222222223
+    },
+    {
+      "word": "shared",
+      "start": 8.96,
+      "end": 9.244444444444445
+    },
+    {
+      "word": "work",
+      "start": 9.386666666666667,
+      "end": 9.576666666666666
+    },
+    {
+      "word": "suggest",
+      "start": 9.813333333333334,
+      "end": 10.192222222222222
+    },
+    {
+      "word": "that",
+      "start": 10.334444444444445,
+      "end": 10.476666666666667
+    },
+    {
+      "word": "care.",
+      "start": 10.61888888888889,
+      "end": 10.95111111111111
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 10.95111111111111,
+      "end": 11.804444444444446
+    },
+    {
+      "word": "Recipes,",
+      "start": 11.804444444444446,
+      "end": 12.491111111111113
+    },
+    {
+      "word": "breads,",
+      "start": 12.8,
+      "end": 13.511111111111111
+    },
+    {
+      "word": "and",
+      "start": 13.747777777777777,
+      "end": 13.842222222222222
+    },
+    {
+      "word": "ways",
+      "start": 13.937777777777779,
+      "end": 14.126666666666667
+    },
+    {
+      "word": "of",
+      "start": 14.222222222222223,
+      "end": 14.364444444444446
+    },
+    {
+      "word": "remembering",
+      "start": 14.411111111111113,
+      "end": 14.885555555555557
+    },
+    {
+      "word": "vary",
+      "start": 15.075555555555555,
+      "end": 15.406666666666666
+    },
+    {
+      "word": "across",
+      "start": 15.644444444444446,
+      "end": 15.88111111111111
+    },
+    {
+      "word": "Mexico.",
+      "start": 16.023333333333333,
+      "end": 16.833938019652308
+    },
+    {
+      "word": "<end>",
+      "start": 17.18857142857143,
+      "end": 17.18857142857143
+    }
+  ],
+  "file": "public/audio/kitchen-en.mp3",
+  "measuredDuration": 17.188571428571578,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 658
+  }
+}

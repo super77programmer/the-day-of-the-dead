@@ -1,0 +1,240 @@
+{
+  "id": "home",
+  "title": "A welcome, made personal",
+  "text": "Welcome. An ofrenda makes a place for someone who is remembered. A portrait, water, candlelight, and favorite foods can make that welcome personal. Look closely at the objects here. Their meanings and arrangements differ among families and communities.",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=c40dde23-62cf-4c30-befa-cd6f06df01a3.wav",
+  "duration": 18.102857142857143,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "engine": "orca",
+  "speed": 0.9,
+  "timestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "Welcome.",
+      "start": 0.28444444444444444,
+      "end": 0.8488888888888889
+    },
+    {
+      "word": "<break time=\"0.6s\"/>",
+      "start": 0.8488888888888889,
+      "end": 1.448888888888889
+    },
+    {
+      "word": "An",
+      "start": 1.448888888888889,
+      "end": 1.5444444444444445
+    },
+    {
+      "word": "ofrenda",
+      "start": 1.5911111111111111,
+      "end": 2.065555555555555
+    },
+    {
+      "word": "makes",
+      "start": 2.1133333333333333,
+      "end": 2.2555555555555555
+    },
+    {
+      "word": "a",
+      "start": 2.397777777777778,
+      "end": 2.4444444444444446
+    },
+    {
+      "word": "place",
+      "start": 2.492222222222222,
+      "end": 2.728888888888889
+    },
+    {
+      "word": "for",
+      "start": 2.8711111111111105,
+      "end": 2.966666666666667
+    },
+    {
+      "word": "someone",
+      "start": 3.0133333333333336,
+      "end": 3.2511111111111113
+    },
+    {
+      "word": "who",
+      "start": 3.4399999999999995,
+      "end": 3.5822222222222218
+    },
+    {
+      "word": "is",
+      "start": 3.677777777777778,
+      "end": 3.724444444444445
+    },
+    {
+      "word": "remembered.",
+      "start": 3.8200000000000003,
+      "end": 4.397777777777778
+    },
+    {
+      "word": "<break time=\"0.5s\"/>",
+      "start": 4.397777777777778,
+      "end": 4.91
+    },
+    {
+      "word": "A",
+      "start": 4.91,
+      "end": 5.052222222222223
+    },
+    {
+      "word": "portrait,",
+      "start": 5.1,
+      "end": 5.7155555555555555
+    },
+    {
+      "word": "water,",
+      "start": 5.857777777777778,
+      "end": 6.38
+    },
+    {
+      "word": "candlelight,",
+      "start": 6.616666666666667,
+      "end": 7.351111111111112
+    },
+    {
+      "word": "and",
+      "start": 7.47,
+      "end": 7.706666666666667
+    },
+    {
+      "word": "favorite",
+      "start": 7.754444444444444,
+      "end": 8.086666666666668
+    },
+    {
+      "word": "foods",
+      "start": 8.275555555555556,
+      "end": 8.655555555555555
+    },
+    {
+      "word": "can",
+      "start": 8.844444444444445,
+      "end": 8.940000000000001
+    },
+    {
+      "word": "make",
+      "start": 8.986666666666666,
+      "end": 9.176666666666668
+    },
+    {
+      "word": "that",
+      "start": 9.224444444444444,
+      "end": 9.413333333333332
+    },
+    {
+      "word": "welcome",
+      "start": 9.461111111111112,
+      "end": 9.651111111111112
+    },
+    {
+      "word": "personal.",
+      "start": 9.935555555555556,
+      "end": 10.31
+    },
+    {
+      "word": "<break time=\"0.7s\"/>",
+      "start": 10.31,
+      "end": 11.120000000000001
+    },
+    {
+      "word": "Look",
+      "start": 11.120000000000001,
+      "end": 11.31
+    },
+    {
+      "word": "closely",
+      "start": 11.404444444444445,
+      "end": 11.688888888888888
+    },
+    {
+      "word": "at",
+      "start": 11.831111111111111,
+      "end": 11.87888888888889
+    },
+    {
+      "word": "the",
+      "start": 11.926666666666668,
+      "end": 12.068888888888889
+    },
+    {
+      "word": "objects",
+      "start": 12.115555555555556,
+      "end": 12.495555555555557
+    },
+    {
+      "word": "here.",
+      "start": 12.542222222222223,
+      "end": 12.777777777777779
+    },
+    {
+      "word": "<break time=\"0.45s\"/>",
+      "start": 12.777777777777779,
+      "end": 13.620000000000001
+    },
+    {
+      "word": "Their",
+      "start": 13.620000000000001,
+      "end": 13.81
+    },
+    {
+      "word": "meanings",
+      "start": 13.904444444444445,
+      "end": 14.284444444444444
+    },
+    {
+      "word": "and",
+      "start": 14.426666666666668,
+      "end": 14.521111111111113
+    },
+    {
+      "word": "arrangements",
+      "start": 14.56777777777778,
+      "end": 15.136666666666668
+    },
+    {
+      "word": "differ",
+      "start": 15.278888888888888,
+      "end": 15.611111111111112
+    },
+    {
+      "word": "among",
+      "start": 15.801111111111112,
+      "end": 15.943333333333333
+    },
+    {
+      "word": "families",
+      "start": 16.03777777777778,
+      "end": 16.32222222222222
+    },
+    {
+      "word": "and",
+      "start": 16.606666666666666,
+      "end": 16.74888888888889
+    },
+    {
+      "word": "communities.",
+      "start": 16.796666666666667,
+      "end": 17.746666666666666
+    },
+    {
+      "word": "<end>",
+      "start": 18.102857142857143,
+      "end": 18.102857142857143
+    }
+  ],
+  "file": "public/audio/home-en.mp3",
+  "measuredDuration": 18.102857142857303,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 693
+  }
+}
