@@ -1,0 +1,38 @@
+{
+  "home": {
+    "src": "/audio/home-en.mp3",
+    "duration": 18.102857142857303,
+    "language": "en",
+    "text": "Welcome. An ofrenda makes a place for someone who is remembered. A portrait, water, candlelight, and favorite foods can make that welcome personal. Look closely at the objects here. Their meanings and arrangements differ among families and communities."
+  },
+  "workshop": {
+    "src": "/audio/workshop-en.mp3",
+    "duration": 17.371428571428723,
+    "language": "en",
+    "text": "The celebration begins with preparation. Here, neighbors fold paper and arrange flowers together. These rooms are imagined, but the care they suggest belongs to a living tradition, passed between generations. Take time to notice the hands at work."
+  },
+  "kitchen": {
+    "src": "/audio/kitchen-en.mp3",
+    "duration": 17.188571428571578,
+    "language": "en",
+    "text": "A familiar dish can bring someone to mind. Food on an ofrenda may recall what a loved one enjoyed. Around this kitchen, the bread and shared work suggest that care. Recipes, breads, and ways of remembering vary across Mexico."
+  },
+  "preparation": {
+    "src": "/audio/preparation-en.mp3",
+    "duration": 21.394285714285914,
+    "language": "en",
+    "text": "In a documented offering from Santa Fe de la Laguna, a flower-covered wooden frame stands above a table with an embroidered cloth, a portrait, food, and candles. Relatives and neighbors contribute. This imagined room takes inspiration from that shared preparation; local customs remain distinct."
+  },
+  "cemetery": {
+    "src": "/audio/cemetery-en.mp3",
+    "duration": 19.435102040816503,
+    "language": "en",
+    "text": "In some communities, families decorate graves and spend time beside them, sometimes through the night. Flowers and candlelight express care, but this is also someone’s private remembrance. Our cemetery is fictional. Real families and communities decide how visitors are welcomed."
+  },
+  "garden": {
+    "src": "/audio/garden-en.mp3",
+    "duration": 16.692244897959327,
+    "language": "en",
+    "text": "Our journey ends with a small light. You can leave a name, or simply pause. Your dedication stays on this device. The lantern rising into the sky is an imagined farewell for this website, a way to carry a memory beyond the visit."
+  }
+}

@@ -1,0 +1,246 @@
+{
+  "id": "cemetery",
+  "title": "Keeping company",
+  "text": "In some communities, families decorate graves and spend time beside them, sometimes through the night. Flowers and candlelight express care, but this is also someone’s private remembrance. Our cemetery is fictional. Real families and communities decide how visitors are welcomed.",
+  "submittedText": "<speak>In some communities, families decorate graves and spend time beside them, sometimes through the night.<break time=\"0.55s\"/> Flowers and candlelight express care, but this is also someone’s private remembrance.<break time=\"0.55s\"/> Our cemetery is fictional.<break time=\"0.55s\"/> Real families and communities decide how visitors are welcomed.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=96d4a3db-8b1c-46ed-b69e-2d7544e40f19.wav",
+  "duration": 19.435102040816325,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "engine": "orca",
+  "speed": 0.9,
+  "timestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "In",
+      "start": 0.3322222222222222,
+      "end": 0.47411111111111115
+    },
+    {
+      "word": "some",
+      "start": 0.5211111111111111,
+      "end": 0.7585555555555555
+    },
+    {
+      "word": "communities,",
+      "start": 0.8533333333333334,
+      "end": 1.4455555555555555
+    },
+    {
+      "word": "families",
+      "start": 1.7544444444444445,
+      "end": 2.0385555555555555
+    },
+    {
+      "word": "decorate",
+      "start": 2.2755555555555556,
+      "end": 2.796666666666667
+    },
+    {
+      "word": "graves",
+      "start": 2.8922222222222227,
+      "end": 3.1763333333333335
+    },
+    {
+      "word": "and",
+      "start": 3.4133333333333336,
+      "end": 3.555555555555556
+    },
+    {
+      "word": "spend",
+      "start": 3.6033333333333335,
+      "end": 3.8400000000000003
+    },
+    {
+      "word": "time",
+      "start": 3.9344444444444444,
+      "end": 4.17188888888889
+    },
+    {
+      "word": "beside",
+      "start": 4.266666666666667,
+      "end": 4.645555555555556
+    },
+    {
+      "word": "them,",
+      "start": 4.7411111111111115,
+      "end": 5.0488888888888885
+    },
+    {
+      "word": "sometimes",
+      "start": 5.214444444444444,
+      "end": 5.451888888888889
+    },
+    {
+      "word": "through",
+      "start": 5.8788888888888895,
+      "end": 6.020777777777778
+    },
+    {
+      "word": "the",
+      "start": 6.067777777777779,
+      "end": 6.163000000000001
+    },
+    {
+      "word": "night.",
+      "start": 6.210000000000001,
+      "end": 6.423333333333333
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 6.423333333333333,
+      "end": 7.0633333333333335
+    },
+    {
+      "word": "Flowers",
+      "start": 7.0633333333333335,
+      "end": 7.49
+    },
+    {
+      "word": "and",
+      "start": 7.680000000000001,
+      "end": 7.774444444444445
+    },
+    {
+      "word": "candlelight",
+      "start": 7.822222222222223,
+      "end": 8.391111111111112
+    },
+    {
+      "word": "express",
+      "start": 8.485555555555555,
+      "end": 8.865555555555556
+    },
+    {
+      "word": "care,",
+      "start": 9.007777777777777,
+      "end": 9.457777777777778
+    },
+    {
+      "word": "but",
+      "start": 9.71888888888889,
+      "end": 9.86111111111111
+    },
+    {
+      "word": "this",
+      "start": 9.907777777777778,
+      "end": 10.097777777777777
+    },
+    {
+      "word": "is",
+      "start": 10.145555555555557,
+      "end": 10.24
+    },
+    {
+      "word": "also",
+      "start": 10.287777777777778,
+      "end": 10.476666666666667
+    },
+    {
+      "word": "someone’s",
+      "start": 10.666666666666666,
+      "end": 11.093333333333334
+    },
+    {
+      "word": "private",
+      "start": 11.187777777777779,
+      "end": 11.425555555555556
+    },
+    {
+      "word": "remembrance.",
+      "start": 11.614444444444445,
+      "end": 12.23
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 12.23,
+      "end": 13.076666666666668
+    },
+    {
+      "word": "Our",
+      "start": 13.076666666666668,
+      "end": 13.313333333333333
+    },
+    {
+      "word": "cemetery",
+      "start": 13.361111111111112,
+      "end": 13.977777777777778
+    },
+    {
+      "word": "is",
+      "start": 14.120000000000001,
+      "end": 14.262222222222222
+    },
+    {
+      "word": "fictional.",
+      "start": 14.356666666666667,
+      "end": 14.792222222222223
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 14.792222222222223,
+      "end": 15.304444444444444
+    },
+    {
+      "word": "Real",
+      "start": 15.304444444444444,
+      "end": 15.542222222222222
+    },
+    {
+      "word": "families",
+      "start": 15.684444444444445,
+      "end": 15.96888888888889
+    },
+    {
+      "word": "and",
+      "start": 16.205555555555556,
+      "end": 16.34777777777778
+    },
+    {
+      "word": "communities",
+      "start": 16.395555555555557,
+      "end": 16.726666666666667
+    },
+    {
+      "word": "decide",
+      "start": 17.011111111111113,
+      "end": 17.24888888888889
+    },
+    {
+      "word": "how",
+      "start": 17.58,
+      "end": 17.72222222222222
+    },
+    {
+      "word": "visitors",
+      "start": 17.81777777777778,
+      "end": 18.244444444444447
+    },
+    {
+      "word": "are",
+      "start": 18.29111111111111,
+      "end": 18.386666666666667
+    },
+    {
+      "word": "welcomed.",
+      "start": 18.433333333333334,
+      "end": 19.09111111111111
+    },
+    {
+      "word": "<end>",
+      "start": 19.435102040816325,
+      "end": 19.435102040816325
+    }
+  ],
+  "file": "public/audio/cemetery-en.mp3",
+  "measuredDuration": 19.435102040816503,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 744
+  }
+}

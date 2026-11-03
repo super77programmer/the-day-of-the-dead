@@ -10,6 +10,8 @@ export const stops = [
   {id:'playroom',name:'Upstairs, together',progress:.64,start:.623},
   {id:'overlook',name:'A view of home',progress:.674,start:.657},
   {id:'celebration',name:'Celebration courtyard',progress:.865,start:.855},
+  {id:'plazuela',name:'Plazuela de las Flores',progress:.869,start:.8675},
+  {id:'everyday-street',name:'The everyday street',progress:.872,start:.8715},
   {id:'plaza',name:'The procession',progress:quarterProgress(.935),start:quarterProgress(.91)},
   {id:'crossing',name:'The marigold crossing',progress:quarterProgress(.956),start:quarterProgress(.95)},
   {id:'market',name:'The lantern market',progress:.925,start:quarterProgress(.965)},
@@ -57,6 +59,22 @@ const frames = [
   [.838,[-9.2,1.75,-34.5],[-9.2,1.9,-30],57],
   [.849,[-9.2,1.75,-31],[-15,1.9,-28],57],
   [.865,[-14,1.75,-28.8],[-19,1.9,-28.4],56],
+  [.8663,[-19.4,1.75,-29],[-30,1.9,-28],58],
+  [.8671,[-23.2,1.75,-29],[-35,2,-28],58],
+  [.868,[-29,1.75,-29],[-39,2,-28],58],
+  [.869,[-32.8,1.75,-29],[-39,2,-28],59],
+  [.870,[-32.8,1.75,-34.5],[-38,2,-44],58],
+  [.871,[-30.5,1.75,-39.5],[-39,1.8,-46],58],
+  [.8715,[-30.5,1.75,-44.4],[-38,1.9,-43],58],
+  [.8718,[-36.8,1.75,-44.4],[-40,2,-41.4],58],
+  [.872,[-36.8,1.75,-47.3],[-39.5,2.1,-41.4],66],
+  [.8722,[-36.8,1.75,-44.4],[-29,1.8,-44.4],58],
+  [.8724,[-29,1.75,-44.4],[-25,1.8,-41],58],
+  [.8727,[-25,1.75,-43.5],[-23.2,1.8,-38],58],
+  [.8733,[-23.2,1.75,-38],[-23.2,1.8,-29],58],
+  [.8738,[-23.2,1.75,-32],[-22.5,1.8,-29],58],
+  [.8741,[-22.5,1.75,-29],[-19.4,1.8,-29],58],
+  [.8745,[-19.4,1.75,-29],[-11.4,1.8,-30.5],58],
   [.875,[-11.4,1.75,-30.5],[-9.2,1.9,-31],57],
   [.888,[-9.2,1.75,-31],[-9.2,1.9,-34.5],57],
   [.9,[-9.2,1.75,-34.5],[-2,2,-38],57],
@@ -102,6 +120,26 @@ frames.push(
   [1,MEMORIAL.camera,MEMORIAL.candle,53],
 );
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// Distribute the expanded town by real route length rather than squeezing a
+// district into a few thousandths of progress. Preserve the entrance/stairs.
+// The travel controller still caps physical speed independently of this map.
+const townStart=frames.findIndex(f=>f[0]===.865),originalPhases=frames.map(f=>f[0]);
+let townLength=0;const townDistances=[0];
+const viewAt=i=>{const v=frames[i][2].map((x,j)=>x-frames[i][1][j]),n=Math.hypot(...v);return v.map(x=>x/n);};
+for(let i=townStart+1;i<frames.length;i++){
+  const a=viewAt(i-1),b=viewAt(i),turn=Math.acos(Math.max(-1,Math.min(1,a.reduce((sum,v,j)=>sum+v*b[j],0))));
+  townLength+=Math.max(2,Math.hypot(...frames[i][1].map((v,j)=>v-frames[i-1][1][j])))+turn*5;
+  townDistances.push(townLength);
+}
+for(let i=townStart;i<frames.length;i++)frames[i][0]=.865+.135*townDistances[i-townStart]/townLength;
+function townProgress(p){
+  if(p<=.865)return p;
+  const i=originalPhases.findIndex((v,j)=>j<originalPhases.length-1&&p>=v&&p<=originalPhases[j+1]);
+  if(i<0)return 1;
+  const t=(p-originalPhases[i])/(originalPhases[i+1]-originalPhases[i]);
+  return frames[i][0]+t*(frames[i+1][0]-frames[i][0]);
+}
+for(const stop of stops){stop.progress=townProgress(stop.progress);stop.start=townProgress(stop.start);}
 // Interpolate viewing angles rather than world targets: opposite targets must
 // never pass through the camera and produce an abrupt vertical spin.
 const angles=frames.map((frame,i)=>{

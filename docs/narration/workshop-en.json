@@ -1,0 +1,236 @@
+{
+  "id": "workshop",
+  "title": "Many hands, one welcome",
+  "text": "The celebration begins with preparation. Here, neighbors fold paper and arrange flowers together. These rooms are imagined, but the care they suggest belongs to a living tradition, passed between generations. Take time to notice the hands at work.",
+  "submittedText": "<speak>The celebration begins with preparation.<break time=\"0.55s\"/> Here, neighbors fold paper and arrange flowers together.<break time=\"0.55s\"/> These rooms are imagined, but the care they suggest belongs to a living tradition, passed between generations.<break time=\"0.55s\"/> Take time to notice the hands at work.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=512c99d4-2c69-4263-8e74-3f9f1becd730.wav",
+  "duration": 17.37142857142857,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "engine": "orca",
+  "speed": 0.9,
+  "timestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "The",
+      "start": 0.37888888888888894,
+      "end": 0.47411111111111115
+    },
+    {
+      "word": "celebration",
+      "start": 0.5211111111111111,
+      "end": 0.9477777777777778
+    },
+    {
+      "word": "begins",
+      "start": 1.1855555555555555,
+      "end": 1.5644444444444445
+    },
+    {
+      "word": "with",
+      "start": 1.7544444444444445,
+      "end": 1.8963333333333334
+    },
+    {
+      "word": "preparation.",
+      "start": 1.9911111111111113,
+      "end": 2.5411111111111113
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 2.5411111111111113,
+      "end": 3.223333333333333
+    },
+    {
+      "word": "Here,",
+      "start": 3.223333333333333,
+      "end": 3.6744444444444446
+    },
+    {
+      "word": "neighbors",
+      "start": 3.9344444444444444,
+      "end": 4.314444444444445
+    },
+    {
+      "word": "fold",
+      "start": 4.408888888888889,
+      "end": 4.598888888888889
+    },
+    {
+      "word": "paper",
+      "start": 4.7411111111111115,
+      "end": 4.930000000000001
+    },
+    {
+      "word": "and",
+      "start": 5.214444444444444,
+      "end": 5.3566666666666665
+    },
+    {
+      "word": "arrange",
+      "start": 5.404444444444445,
+      "end": 5.641111111111111
+    },
+    {
+      "word": "flowers",
+      "start": 5.831111111111111,
+      "end": 6.210000000000001
+    },
+    {
+      "word": "together.",
+      "start": 6.305555555555555,
+      "end": 6.68
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 6.68,
+      "end": 7.495555555555557
+    },
+    {
+      "word": "These",
+      "start": 7.495555555555557,
+      "end": 7.637777777777778
+    },
+    {
+      "word": "rooms",
+      "start": 7.732222222222222,
+      "end": 7.970000000000001
+    },
+    {
+      "word": "are",
+      "start": 8.064444444444446,
+      "end": 8.158888888888889
+    },
+    {
+      "word": "imagined,",
+      "start": 8.206666666666667,
+      "end": 8.894444444444446
+    },
+    {
+      "word": "but",
+      "start": 9.06,
+      "end": 9.154444444444445
+    },
+    {
+      "word": "the",
+      "start": 9.202222222222222,
+      "end": 9.296666666666669
+    },
+    {
+      "word": "care",
+      "start": 9.344444444444445,
+      "end": 9.534444444444444
+    },
+    {
+      "word": "they",
+      "start": 9.62888888888889,
+      "end": 9.771111111111113
+    },
+    {
+      "word": "suggest",
+      "start": 9.817777777777778,
+      "end": 10.197777777777778
+    },
+    {
+      "word": "belongs",
+      "start": 10.386666666666668,
+      "end": 10.766666666666666
+    },
+    {
+      "word": "to",
+      "start": 10.908888888888889,
+      "end": 11.003333333333334
+    },
+    {
+      "word": "a",
+      "start": 11.051111111111112,
+      "end": 11.145555555555557
+    },
+    {
+      "word": "living",
+      "start": 11.193333333333333,
+      "end": 11.335555555555556
+    },
+    {
+      "word": "tradition,",
+      "start": 11.525555555555556,
+      "end": 12.164444444444445
+    },
+    {
+      "word": "passed",
+      "start": 12.473333333333334,
+      "end": 12.71
+    },
+    {
+      "word": "between",
+      "start": 12.946666666666667,
+      "end": 13.088888888888889
+    },
+    {
+      "word": "generations.",
+      "start": 13.374444444444446,
+      "end": 13.947777777777778
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 13.947777777777778,
+      "end": 14.843333333333334
+    },
+    {
+      "word": "Take",
+      "start": 14.843333333333334,
+      "end": 15.033333333333333
+    },
+    {
+      "word": "time",
+      "start": 15.08,
+      "end": 15.317777777777778
+    },
+    {
+      "word": "to",
+      "start": 15.412222222222223,
+      "end": 15.507777777777779
+    },
+    {
+      "word": "notice",
+      "start": 15.554444444444446,
+      "end": 15.744444444444445
+    },
+    {
+      "word": "the",
+      "start": 15.886666666666667,
+      "end": 15.981111111111112
+    },
+    {
+      "word": "hands",
+      "start": 16.02888888888889,
+      "end": 16.265555555555554
+    },
+    {
+      "word": "at",
+      "start": 16.36111111111111,
+      "end": 16.455555555555556
+    },
+    {
+      "word": "work.",
+      "start": 16.502222222222223,
+      "end": 17.014444444444447
+    },
+    {
+      "word": "<end>",
+      "start": 17.37142857142857,
+      "end": 17.37142857142857
+    }
+  ],
+  "file": "public/audio/workshop-en.mp3",
+  "measuredDuration": 17.371428571428723,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 665
+  }
+}

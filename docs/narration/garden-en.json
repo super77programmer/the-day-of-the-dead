@@ -1,0 +1,261 @@
+{
+  "id": "garden",
+  "title": "Carry a memory with you",
+  "text": "Our journey ends with a small light. You can leave a name, or simply pause. Your dedication stays on this device. The lantern rising into the sky is an imagined farewell for this website, a way to carry a memory beyond the visit.",
+  "submittedText": "<speak>Our journey ends with a small light.<break time=\"0.55s\"/> You can leave a name, or simply pause.<break time=\"0.55s\"/> Your dedication stays on this device.<break time=\"0.55s\"/> The lantern rising into the sky is an imagined farewell for this website, a way to carry a memory beyond the visit.</speak>",
+  "url": "https://resource2.heygen.ai/text_to_speech/0fd4c9e97a8045d1b2e8eb86f1b098ec/ccf05082198240f18053e57ac1dc2b5c/id=ce8140cb-5576-4a66-9f0f-3cfc5fe1d3bc.wav",
+  "duration": 16.692244897959185,
+  "voiceId": "ccf05082198240f18053e57ac1dc2b5c",
+  "engine": "orca",
+  "speed": 0.9,
+  "timestamps": [
+    {
+      "word": "<start>",
+      "start": 0,
+      "end": 0
+    },
+    {
+      "word": "Our",
+      "start": 0.28444444444444444,
+      "end": 0.47411111111111115
+    },
+    {
+      "word": "journey",
+      "start": 0.5211111111111111,
+      "end": 0.8055555555555556
+    },
+    {
+      "word": "ends",
+      "start": 0.9477777777777778,
+      "end": 1.1852222222222222
+    },
+    {
+      "word": "with",
+      "start": 1.3744444444444446,
+      "end": 1.47
+    },
+    {
+      "word": "a",
+      "start": 1.5166666666666668,
+      "end": 1.6118888888888891
+    },
+    {
+      "word": "small",
+      "start": 1.658888888888889,
+      "end": 1.8963333333333334
+    },
+    {
+      "word": "light.",
+      "start": 2.0388888888888888,
+      "end": 2.29
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 2.29,
+      "end": 2.8444444444444446
+    },
+    {
+      "word": "You",
+      "start": 2.8444444444444446,
+      "end": 2.986666666666667
+    },
+    {
+      "word": "can",
+      "start": 3.0344444444444445,
+      "end": 3.128888888888889
+    },
+    {
+      "word": "leave",
+      "start": 3.1766666666666667,
+      "end": 3.318888888888889
+    },
+    {
+      "word": "a",
+      "start": 3.3655555555555554,
+      "end": 3.4133333333333336
+    },
+    {
+      "word": "name,",
+      "start": 3.4611111111111117,
+      "end": 3.8633333333333333
+    },
+    {
+      "word": "or",
+      "start": 4.076666666666667,
+      "end": 4.218888888888889
+    },
+    {
+      "word": "simply",
+      "start": 4.266666666666667,
+      "end": 4.456666666666667
+    },
+    {
+      "word": "pause.",
+      "start": 4.645555555555556,
+      "end": 5.011111111111111
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 5.011111111111111,
+      "end": 5.736666666666667
+    },
+    {
+      "word": "Your",
+      "start": 5.736666666666667,
+      "end": 5.8788888888888895
+    },
+    {
+      "word": "dedication",
+      "start": 5.925555555555556,
+      "end": 6.4
+    },
+    {
+      "word": "stays",
+      "start": 6.684444444444445,
+      "end": 7.0166666666666675
+    },
+    {
+      "word": "on",
+      "start": 7.0633333333333335,
+      "end": 7.205555555555557
+    },
+    {
+      "word": "this",
+      "start": 7.253333333333333,
+      "end": 7.347777777777779
+    },
+    {
+      "word": "device.",
+      "start": 7.443333333333333,
+      "end": 7.841111111111112
+    },
+    {
+      "word": "<break time=\"0.55s\"/>",
+      "start": 7.841111111111112,
+      "end": 8.862222222222222
+    },
+    {
+      "word": "The",
+      "start": 8.862222222222222,
+      "end": 9.004444444444443
+    },
+    {
+      "word": "lantern",
+      "start": 9.052222222222223,
+      "end": 9.432222222222224
+    },
+    {
+      "word": "rising",
+      "start": 9.526666666666667,
+      "end": 9.858888888888888
+    },
+    {
+      "word": "into",
+      "start": 9.953333333333333,
+      "end": 10.047777777777778
+    },
+    {
+      "word": "the",
+      "start": 10.19,
+      "end": 10.285555555555556
+    },
+    {
+      "word": "sky",
+      "start": 10.332222222222223,
+      "end": 10.616666666666667
+    },
+    {
+      "word": "is",
+      "start": 10.853333333333335,
+      "end": 10.948888888888888
+    },
+    {
+      "word": "an",
+      "start": 11.043333333333333,
+      "end": 11.091111111111111
+    },
+    {
+      "word": "imagined",
+      "start": 11.185555555555556,
+      "end": 11.66
+    },
+    {
+      "word": "farewell",
+      "start": 11.754444444444445,
+      "end": 12.276666666666667
+    },
+    {
+      "word": "for",
+      "start": 12.418888888888889,
+      "end": 12.513333333333334
+    },
+    {
+      "word": "this",
+      "start": 12.561111111111112,
+      "end": 12.655555555555557
+    },
+    {
+      "word": "website,",
+      "start": 12.75,
+      "end": 13.318888888888889
+    },
+    {
+      "word": "a",
+      "start": 13.69888888888889,
+      "end": 13.841111111111113
+    },
+    {
+      "word": "way",
+      "start": 13.88777777777778,
+      "end": 13.983333333333334
+    },
+    {
+      "word": "to",
+      "start": 14.030000000000001,
+      "end": 14.125555555555556
+    },
+    {
+      "word": "carry",
+      "start": 14.172222222222224,
+      "end": 14.362222222222224
+    },
+    {
+      "word": "a",
+      "start": 14.504444444444445,
+      "end": 14.598888888888888
+    },
+    {
+      "word": "memory",
+      "start": 14.646666666666668,
+      "end": 14.883333333333333
+    },
+    {
+      "word": "beyond",
+      "start": 15.073333333333334,
+      "end": 15.357777777777777
+    },
+    {
+      "word": "the",
+      "start": 15.594444444444445,
+      "end": 15.688888888888888
+    },
+    {
+      "word": "visit.",
+      "start": 15.736666666666668,
+      "end": 16.343333333333334
+    },
+    {
+      "word": "<end>",
+      "start": 16.692244897959185,
+      "end": 16.692244897959185
+    }
+  ],
+  "file": "public/audio/garden-en.mp3",
+  "measuredDuration": 16.692244897959327,
+  "format": {
+    "encoding": "MPEG Layer III",
+    "channels": 1,
+    "sampleRate": 44100,
+    "frames": 639
+  }
+}

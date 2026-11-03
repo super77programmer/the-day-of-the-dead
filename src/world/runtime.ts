@@ -7,6 +7,7 @@ import {createLettering} from './lettering';
 import {createNightSky} from './night-sky';
 import {finaleFrame} from './celebration-motion.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
+import {waitForTownTextures} from './town-materials';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
@@ -59,7 +60,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   };
   applyPose();
   let warmed=false;
-  const ready=renderer.compileAsync(scene,camera).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderer.render(scene,camera);warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);});
+  const ready=waitForTownTextures().then(()=>renderer.compileAsync(scene,camera)).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderer.render(scene,camera);warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);});
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=lanternFinale&&lantern&&lantern.state.seconds>12?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=lettering.age>5.1?'es':'transition';};
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
