@@ -3,6 +3,7 @@
 ## Executed
 
 - TypeScript check, 39 Node tests, and Vite production build pass.
+- Final inhabited-city performance pass skips the original western scenery while the camera is enclosed inside one of the three new homes. The avenue and surrounding city stay visible through the eastern doors. Browser checked the workshop, a 180-degree doorway view, walking outside, and restoration of the original altar home with no console warnings or errors. The checked workshop view dropped from 457 calls / 979,827 triangles to 438 calls / 934,497 triangles; frame-rate observations vary with the device and browser load.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
