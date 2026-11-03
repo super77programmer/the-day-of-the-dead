@@ -1,3 +1,4 @@
+import {MEMORIAL} from './memorial-location.mjs';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=t=>t*t*(3-2*t);
 export function fireworkFrame(time,index=0){
@@ -11,5 +12,5 @@ export function processionPose(time,index){
 }
 export function finaleFrame(seconds){
   const t=clamp(seconds/19,0,1),rise=smooth(t);
-  return {x:9.8+rise*1.7,y:1.65+rise*32.35,z:-56.7-rise*3.3,follow:smooth(clamp(seconds/5,0,1)),thanks:clamp((seconds-12)/3,0,1)};
+  return {x:MEMORIAL.launch[0]+rise*1.7,y:MEMORIAL.launch[1]+rise*32.35,z:MEMORIAL.launch[2]-rise*3.3,follow:smooth(clamp(seconds/5,0,1)),thanks:clamp((seconds-12)/3,0,1)};
 }

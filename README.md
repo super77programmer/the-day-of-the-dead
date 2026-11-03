@@ -18,6 +18,9 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 
 ## Visit
 
+- The remembrance candle is now the final activity beside the cemetery. Continue forward from the graves, leave a dedication, and that lantern becomes the closing ascent; there is no return across the market to do the activity.
+- Enter three additional finished homes: a paper-flower workshop, family kitchen, and portrait/decorating room. Fourteen new neighbors prepare flowers, bread, garlands and street decorations. Seventeen destinations connect the visit.
+- Continuous surrounding ground, 44 lightweight city blocks, finished rear/side façades, courtyard planting and a canal culvert replace the exposed edges around the route. Nearby interiors remain fully walkable; distant blocks provide city context.
 - The city continues north of the market into a family neighborhood and a decorated cemetery: 17 fictional graves, a memorial pavilion, 19 additional residents including five children, seven street homes and 18 distant skyline homes. Fourteen destinations now connect the journey.
 - Supported ground exploration bounds grow from 1,387.815 to 2,668.415 square meters (+92.27%, measured before building/furniture collision exclusions). Travel is modestly brisker: the camera cap is 2 m/s and guided next/previous travel uses 1.6 m/s, with bounded scroll input and smooth acceleration.
 - Cross a marigold-lined bridge into the lantern market: 21 homes and terrace buildings, three stalls, four residents, a canal and an open court. Continue north to the family neighborhood and cemetery, or return through the remembrance garden.

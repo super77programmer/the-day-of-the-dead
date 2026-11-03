@@ -4,6 +4,7 @@ import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
 import {mergeGroups} from 'three/addons/utils/BufferGeometryUtils.js';
 import typeface from './remembrance-font.json';
 import {letteringFrame} from './lettering-frame.mjs';
+import {MEMORIAL} from './memorial-location.mjs';
 
 const font=new FontLoader().parse(typeface);
 type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
@@ -14,18 +15,21 @@ const specs:LetterSpec[]=[
   {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
-  {id:'garden',english:'Those we carry.',spanish:'A quienes llevamos.',position:[9.8,3.08,-59.6],rotation:0,width:4.5},
+  {id:'garden',english:'One last light.',spanish:'Una última luz.',position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
   {id:'crossing',english:'Follow the flowers.',spanish:'Sigue las flores.',position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},
   {id:'market',english:'An evening of color.',spanish:'Una noche de color.',position:[35,4.8,-39.4],rotation:Math.PI,width:5.3},
   {id:'avenue',english:'A neighborhood, alive.',spanish:'Un barrio lleno de vida.',position:[35.7,3.6,-15.4],rotation:Math.PI,width:4.6},
   {id:'cemetery',english:'Light among the flowers.',spanish:'Luz entre las flores.',position:[55,3.2,-21],rotation:-Math.PI/2,width:4.5},
   {id:'graves',english:'Love stays with us.',spanish:'El amor permanece.',position:[61,2.4,-10],rotation:-Math.PI/2,width:2.4},
-  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:[11.5,38,-71],rotation:0,width:8},
+  {id:'workshop',english:'Made with care.',spanish:'Hecho con cariño.',position:[23.9,2.55,-28.1],rotation:Math.PI/2,width:2.6},
+  {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[23.9,2.55,-21.4],rotation:Math.PI/2,width:2.6},
+  {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[23.9,2.45,-13.9],rotation:Math.PI/2,width:2.6},
+  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:MEMORIAL.farewell,rotation:MEMORIAL.facing,width:8},
   {id:'welcome-home',english:'Mi casa es tu casa.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
   {id:'family-door',english:'En familia.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},
   {id:'party-door',english:'Patio de la fiesta.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
   {id:'parade-way',english:'Al desfile.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
-  {id:'garden-way',english:'Jardín de la\nmemoria.',spanish:'Jardín de la\nmemoria.',position:[7.4,4,-48.9],rotation:0,width:3.5,marker:true},
+  {id:'market-way',english:'Al mercado.',spanish:'Al mercado.',position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
   {id:'gatherings',english:'Encuentros.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
 ];
 export function createLettering(scene:T.Scene){

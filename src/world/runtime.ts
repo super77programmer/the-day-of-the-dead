@@ -1,18 +1,20 @@
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood} from './neighborhood';
-import {resolveWalk,journeyPose,blockedAt,chapterAt} from './journey.mjs';
+import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
 import {createLettering} from './lettering';
 import {createNightSky} from './night-sky';
 import {finaleFrame} from './celebration-motion.mjs';
+import {MEMORIAL} from './memorial-location.mjs';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
+  const streetFogColor=new T.Color('#17223a'),finalFogColor=new T.Color('#111c32');
   const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#17223a',.019);
   const sky=createNightSky(scene);
-  const camera=new T.PerspectiveCamera(53,1,.045,160);
+  const camera=new T.PerspectiveCamera(53,1,.045,400);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -44,6 +46,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
   const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
+  const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);composer?.setSize(w,h);};
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const applyPose=()=>{
@@ -51,6 +54,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(progress<.1 && camera.aspect<.8)camera.position.z+=(.8-camera.aspect)*5;
     target.fromArray(pose.target);camera.fov=pose.fov+(camera.aspect<.8?7:0);
     if(camera.aspect<.8){const framing=T.MathUtils.smoothstep(progress,.627,.638)*(1-T.MathUtils.smoothstep(progress,.642,.651));camera.position.z+=Math.min(1.1,Math.max(0,-8.45-camera.position.z))*framing;target.lerp(mobilePlayroomTarget,framing);camera.fov=T.MathUtils.lerp(camera.fov,92,framing);}
+    if(camera.aspect<.8){let framing=0;for(const s of mobileHomeStops)framing=Math.max(framing,T.MathUtils.smoothstep(progress,s.progress-.0025,s.progress-.0006)*(1-T.MathUtils.smoothstep(progress,s.progress+.0006,s.progress+.0025)));camera.position.x+=1.1*framing;camera.fov=T.MathUtils.lerp(camera.fov,92,framing);}
     target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.updateProjectionMatrix();
   };
   applyPose();
@@ -90,7 +94,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     }
     if(lantern && !paused){
       if(Math.abs(progress-lanternProgress)>.015){lantern.dispose();lantern=undefined;}
-      else if(lanternFinale){const frame=finaleFrame(lantern.state.seconds);lantern.group.position.set(frame.x,frame.y,frame.z);followPosition.copy(lantern.group.position);followPosition.x+=.7;followPosition.y+=.3;followPosition.z+=5.5;camera.position.lerpVectors(finaleOrigin,followPosition,frame.follow);target.copy(lantern.group.position);target.y+=.8;target.lerpVectors(finaleLook,target,lantern.state.attention);camera.lookAt(target);camera.fov=T.MathUtils.lerp(55,52,frame.follow);camera.updateProjectionMatrix();(scene.fog as T.FogExp2).density=T.MathUtils.lerp(.019,.003,frame.follow);host.dataset.finale=lantern.state.seconds.toFixed(1);if(lantern.timeline.progress()===1&&!finaleNotified){finaleNotified=true;onFinaleComplete?.();}}
+      else if(lanternFinale){const frame=finaleFrame(lantern.state.seconds);lantern.group.position.set(frame.x,frame.y,frame.z);followPosition.copy(lantern.group.position);followPosition.x+=MEMORIAL.followOffset[0];followPosition.y+=MEMORIAL.followOffset[1];followPosition.z+=MEMORIAL.followOffset[2];camera.position.lerpVectors(finaleOrigin,followPosition,frame.follow);target.copy(lantern.group.position);target.y+=.8;target.lerpVectors(finaleLook,target,lantern.state.attention);camera.lookAt(target);camera.fov=T.MathUtils.lerp(55,52,frame.follow);camera.updateProjectionMatrix();(scene.fog as T.FogExp2).density=T.MathUtils.lerp(.019,.008,frame.follow);(scene.fog as T.FogExp2).color.lerpColors(streetFogColor,finalFogColor,frame.follow);host.dataset.finale=lantern.state.seconds.toFixed(1);if(lantern.timeline.progress()===1&&!finaleNotified){finaleNotified=true;onFinaleComplete?.();}}
       else {camera.getWorldDirection(direction);target.copy(camera.position).addScaledVector(direction,8);target.lerp(lantern.group.position,lantern.state.attention*.94);camera.lookAt(target);if(lantern.timeline.progress()===1){lantern.dispose();lantern=undefined;}}
     }
     world.update(elapsed,progress,motion&&!paused,memory,camera.position);sky.update(elapsed,motion);updateLettering();
@@ -122,7 +126,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     releaseLantern(name:string){if(!motion)return;lanternFinale=false;lantern?.dispose();lantern=createLantern(scene,world.p,name);lanternProgress=progress;},
     startFinale(name:string,complete:()=>void){clearInput();applyPose();lantern?.dispose();lanternFinale=true;finaleNotified=false;onFinaleComplete=complete;finaleOrigin.copy(camera.position);camera.getWorldDirection(direction);finaleLook.copy(camera.position).addScaledVector(direction,8);lantern=createLantern(scene,world.p,name||'Con amor',true);lanternProgress=progress;if(!motion){lantern.timeline.pause();complete();}},
     skipFinale(){lantern?.timeline.progress(1);if(!finaleNotified){finaleNotified=true;onFinaleComplete?.();}},
-    cancelFinale(){lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.019;delete host.dataset.finale;applyPose();},
+    cancelFinale(){lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.019;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;applyPose();},
     setQuality(value:string){quality=value;renderer.shadowMap.enabled=value!=='low';renderer.setPixelRatio(value==='low'?1:Math.min(devicePixelRatio,value==='high'?1.6:1));resize();if(value==='high')void ensureComposer();},
     setTouch(forward:number,turn:number){touch.forward=forward;touch.turn=turn;},
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},

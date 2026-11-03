@@ -3,10 +3,11 @@ import {gsap} from 'gsap';
 import {labelTexture} from './materials';
 import {ball,cylinder,mesh} from './objects';
 import type {Palette} from './materials';
+import {MEMORIAL} from './memorial-location.mjs';
 
 /** An imagined gesture for this experience, not a claim about a traditional ritual. */
 export function createLantern(scene:T.Scene,p:Palette,name:string,finale=false) {
-  const group=new T.Group();group.position.set(9.8,1.65,-56.7);scene.add(group);
+  const group=new T.Group();group.position.fromArray(MEMORIAL.launch);group.rotation.y=MEMORIAL.facing;scene.add(group);
   const paper=new T.MeshStandardMaterial({color:'#ffe0a4',emissive:'#f58135',emissiveIntensity:.5,roughness:.8,side:T.DoubleSide,transparent:true,opacity:.72,depthWrite:false});
   const profile=[new T.Vector2(.21,-.35),new T.Vector2(.3,-.18),new T.Vector2(.36,.13),new T.Vector2(.32,.4),new T.Vector2(.22,.48)];
   mesh(group,new T.LatheGeometry(profile,28),paper,0,0,0);
@@ -20,8 +21,8 @@ export function createLantern(scene:T.Scene,p:Palette,name:string,finale=false) 
   const timeline=gsap.timeline();
   if(finale){paper.opacity=.88;timeline.to(state,{seconds:19,duration:19,ease:'none'},0).to(state,{attention:1,duration:1.2,ease:'power2.inOut'},0);}
   else timeline.to(state,{attention:1,duration:1.2,ease:'power2.inOut'},0)
-    .to(group.position,{y:20,x:11.5,z:-60,duration:19,ease:'power1.in'},.8)
-    .to(group.rotation,{z:.12,y:-.35,duration:9,ease:'sine.inOut',yoyo:true,repeat:1},.8)
+    .to(group.position,{y:20,x:MEMORIAL.launch[0]+1.7,z:MEMORIAL.launch[2]-3.3,duration:19,ease:'power1.in'},.8)
+    .to(group.rotation,{z:.12,y:MEMORIAL.facing-.35,duration:9,ease:'sine.inOut',yoyo:true,repeat:1},.8)
     .to(state,{attention:0,duration:2,ease:'power2.inOut'},13)
     .to(paper,{opacity:0,duration:3},16);
   const ownedGeometry=new Set<T.BufferGeometry>();group.traverse(o=>{if(o instanceof T.Mesh){o.geometry=o.geometry.clone();ownedGeometry.add(o.geometry);}});

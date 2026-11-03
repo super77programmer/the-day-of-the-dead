@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {groundRooms,baselineGroundRooms,footprintArea} from '../src/world/walkable-area.mjs';
+import {groundRooms,cityGroundRooms,baselineGroundRooms,footprintArea} from '../src/world/walkable-area.mjs';
 import {journeyPose,stops,resolveWalk,adjacentStop} from '../src/world/journey.mjs';
 
 test('supported ground exploration bounds increase by at least 92 percent',()=>{
   const before=footprintArea(baselineGroundRooms),after=footprintArea(groundRooms);
   assert.ok(Math.abs(before-1387.815)<.001);
-  assert.ok(after/before>=1.92&&after/before<1.93);
+  assert.ok(footprintArea(cityGroundRooms)/before>=1.92&&footprintArea(cityGroundRooms)/before<1.93);
+  assert.ok(after>footprintArea(cityGroundRooms),'new interiors add supported ground');
   assert.equal(footprintArea([[0,2,0,2],[1,3,0,2]]),6,'overlap is counted once');
 });
 test('city and cemetery are reachable through the market lane and their real route',()=>{

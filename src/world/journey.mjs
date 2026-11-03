@@ -1,4 +1,5 @@
 import {groundRooms} from './walkable-area.mjs';
+import {MEMORIAL} from './memorial-location.mjs';
 const quarterProgress=p=>p<=.9?p:.9+(p-.9)*(.025/.072);
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
@@ -11,10 +12,13 @@ export const stops = [
   {id:'plaza',name:'The procession',progress:quarterProgress(.935),start:quarterProgress(.91)},
   {id:'crossing',name:'The marigold crossing',progress:quarterProgress(.956),start:quarterProgress(.95)},
   {id:'market',name:'The lantern market',progress:.925,start:quarterProgress(.965)},
-  {id:'avenue',name:'The family neighborhood',progress:.945,start:.932},
-  {id:'cemetery',name:'The cemetery of light',progress:.957,start:.950},
-  {id:'graves',name:'Among the memories',progress:.968,start:.962},
-  {id:'garden',name:'A place to remember',progress:1,start:.9983},
+  {id:'workshop',name:'The paper-flower home',progress:.946,start:.942},
+  {id:'kitchen',name:'The family kitchen',progress:.961,start:.957},
+  {id:'preparation',name:'A home being decorated',progress:.976,start:.972},
+  {id:'avenue',name:'The family neighborhood',progress:.985,start:.982},
+  {id:'cemetery',name:'The cemetery of light',progress:.991,start:.988},
+  {id:'graves',name:'Among the memories',progress:.997,start:.994},
+  {id:'garden',name:'A final light',progress:1,start:.9988},
 ];
 const frames = [
   [0,[0,2.65,7.9],[0,2.35,0],43],
@@ -67,29 +71,34 @@ const frames = [
 ].map(([p,...rest])=>[quarterProgress(p),...rest]);
 frames.push(
   [.929,[32,1.75,-46],[30,2,-40],58],
-  [.932,[30,1.75,-40],[30,2,-32],58],
-  [.936,[30,1.75,-34],[34,2,-30],58],
-  [.940,[34,1.75,-30],[36,2,-24],59],
-  [.945,[36,1.75,-24],[35.7,1.8,-16.4],59],
-  [.949,[39,1.75,-21],[46,2.5,-21],58],
-  [.953,[44,1.75,-21],[54,2.3,-21],58],
-  [.957,[49,1.75,-21],[57,2.2,-21],58],
-  [.961,[54,1.75,-21],[54,2,-15],58],
-  [.964,[54,1.75,-15],[58,2,-11],56],
-  [.968,[58,1.75,-11],[61,1.35,-10],55],
-  [.971,[58,1.75,-11],[54,2,-15],57],
-  [.974,[54,1.75,-15],[54,2,-21],58],
-  [.977,[54,1.75,-21],[45,2,-21],58],
-  [.980,[45,1.75,-21],[39,2,-21],58],
-  [.983,[39,1.75,-21],[36,2,-28],58],
-  [.986,[36,1.75,-28],[30,2,-34],58],
-  [.989,[30,1.75,-34],[30,2,-40],58],
-  [.991,[30,1.75,-40],[32,2,-46],58],
-  [.993,[34,1.75,-48],[29,2.2,-51.5],58],
-  [.9945,[29,1.75,-51.5],[18,2.3,-51.5],58],
-  [.996,[21,1.75,-51.5],[12,2,-51.5],58],
-  [.998,[12,1.75,-51.5],[9.8,1.5,-57.8],55],
-  [1,[9.8,1.75,-54],[9.8,1.3,-57.8],51],
+  [.932,[29.8,1.75,-40],[29.8,2,-32],58],
+  [.936,[29.8,1.75,-34],[31,2,-31.5],58],
+  [.938,[31,1.75,-31.5],[31,2,-28.1],58],
+  [.940,[31,1.75,-28.1],[27,1.7,-28.1],58],
+  [.943,[28.8,1.75,-28.1],[24.2,1.4,-28.1],58],
+  [.946,[27,1.75,-28.1],[24.2,1.4,-28.1],59],
+  [.949,[28.8,1.75,-28.1],[31,1.8,-28.1],58],
+  [.952,[31,1.75,-28.1],[31,2,-21.4],58],
+  [.955,[31,1.75,-21.4],[27,1.7,-21.4],58],
+  [.958,[28.8,1.75,-21.4],[24.2,1.4,-21.4],58],
+  [.961,[27,1.75,-21.4],[24.2,1.4,-21.4],59],
+  [.964,[28.8,1.75,-21.4],[31,1.8,-21.4],58],
+  [.967,[31,1.75,-21.4],[31,2,-13.9],58],
+  [.970,[31,1.75,-13.9],[27,1.7,-13.9],58],
+  [.973,[28.8,1.75,-13.9],[24.2,1.4,-13.9],58],
+  [.976,[27,1.75,-13.9],[24.2,1.4,-13.9],59],
+  [.979,[28.8,1.75,-13.9],[31,1.8,-13.9],58],
+  [.981,[31,1.75,-13.9],[33,2,-20],58],
+  [.983,[33,1.75,-20],[36,2,-24],58],
+  [.985,[36,1.75,-24],[35.7,1.8,-16.4],59],
+  [.987,[39,1.75,-21],[46,2.5,-21],58],
+  [.989,[44,1.75,-21],[54,2.3,-21],58],
+  [.991,[49,1.75,-21],[57,2.2,-21],58],
+  [.993,[54,1.75,-21],[54,2,-15],58],
+  [.995,[54,1.75,-15],[58,2,-11],56],
+  [.997,[58,1.75,-11],[61,1.35,-10],55],
+  [.9985,[56,1.75,-10.5],[56,1.5,-5],55],
+  [1,MEMORIAL.camera,MEMORIAL.candle,53],
 );
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Interpolate viewing angles rather than world targets: opposite targets must
@@ -123,9 +132,6 @@ export function journeyPose(progress) {
   return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
 }
 export function chapterAt(progress) {
-  if(progress>=.983&&progress<.991)return stops[10];
-  if(progress>=.991&&progress<.9945)return stops[9];
-  if(progress>=.9945&&progress<.9983)return stops[8];
   if(progress>=.686&&progress<.751)return stops[3];
   if(progress>=.751&&progress<.788)return stops[2];
   if(progress>=.788&&progress<.855)return stops[1];

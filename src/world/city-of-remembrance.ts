@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {box,candle,cylinder,line,mesh} from './objects';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {buildLivingHomes} from './living-homes';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -147,9 +148,6 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     const tile=box(street,i%2?p.cream:p.terra,36+Math.cos(a)*3.5,.061,-15.3+Math.sin(a)*3.5,.18,.018,.58);tile.rotation.y=-a;
   }
   // Houses fill the perimeter; nothing is placed over the older market's north homes.
-  house(29.35,-28.1,4.9,6.2,2.05,p.rose,Math.PI/2,0);
-  house(29.35,-21.4,5.1,7.7,2.05,p.ochre,Math.PI/2,1);
-  house(29.35,-13.9,5.7,6.5,2.05,p.teal,Math.PI/2,2);
   house(29.35,-6.9,4.5,8.2,2.05,p.blue,Math.PI/2,3);
   house(34.6,-6.1,4.7,5.8,2.9,p.ochre,Math.PI,4);
   house(40.25,-6.1,4.7,7.2,2.9,p.rose,Math.PI,5);
@@ -457,6 +455,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     rigidBatch(group);group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     return {group,torso,head,arms,elbows,legs,knees};
   }
+  const livingHomes=buildLivingHomes(district,dynamic,p,resident);
   const clusterData=[
     {name:'Family square residents',center:vec(35,1,-16),radius:25},
     {name:'Avenue neighbors',center:vec(35,1,-27),radius:25},
@@ -501,7 +500,8 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
   const clustersCenters=clusters.map(c=>c.center);
-  return {update(time:number,motion:boolean,camera:T.Vector3) {
+  return {colliders:livingHomes.colliders,update(time:number,motion:boolean,camera:T.Vector3) {
+    livingHomes.update(time,motion,camera);
     clusters.forEach((cluster,i)=>{cluster.group.visible=camera.distanceToSquared(clustersCenters[i])<cluster.radius*cluster.radius;});
     playDynamic.visible=clusters[0].group.visible;
     if(!motion)return;

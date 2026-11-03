@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 36 Node tests, and Vite production build pass.
+- TypeScript check, 39 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -47,7 +47,16 @@ The user confirmed this is the concept/design preview for next week. Full presen
 
 The world uses shared materials, batched rigid character parts, per-zone static batches, instanced petals, bounded pixel ratios, an optional bloom tier, and pauses rendering when reading/details are open or the page is hidden. Live diagnostic DOM attributes expose render calls, triangles, and a rolling observed frame rate for QA. During the initial multi-tab checks, the emulated mobile scene ran around 31–32 fps and desktop home/plaza views around 37–40 fps; those are local observations, not physical-device guarantees. The later zone batching reduces unnecessary off-camera geometry.
 
-The default renderer bundle is about 679 kB minified / 193 kB gzip, including dimensional type, expanded rooms and the city/cemetery; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+The default renderer bundle is about 702 kB minified / 201 kB gzip, including dimensional type, expanded rooms and the inhabited city; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+
+## November 3 — Inhabited homes and the final light
+
+- Three formerly solid avenue facades now contain complete enterable rooms: paper-flower preparation, bread/family kitchen, and portrait/garland preparation. Their floors, ceilings, roofs, door frames, side windows, furniture, textiles and activities are authored in living-homes.ts. There are now seventeen guided destinations. Fourteen additional preparers include six indoors, six on the new avenue, and two by the original bakery/welcome arch. Their numerical torso bounds stop Explore walking through them; their work freezes with motion off and they cull by distance.
+- The candle/hotspot moved from the old canal garden to an outdoor final memorial at x56,z-5 beside the cemetery. The final leg from the graves is 7.43 travel units including turn allowance, rather than returning through the market. Saving a name starts that closing lantern sequence directly. A shared location sets the candle, both lantern paths, camera follow offset and farewell geometry. The label and camera remain on the same side of the lantern.
+- Continuous ground parcels surround the playable city, leaving the existing canal rectangle uncovered. Forty-four lightweight surrounding blocks, courtyard planting, a culvert/retaining banks, and rear/side windows complete views away from the route. A matched side-looking browser view at the bridge confirmed the original void and its replacement with water, banks and buildings. The large ground parcels are hidden only during the opening skull presentation, then visible before entering the world. Final aerial fog converges to the sky color so far ground does not form a clipping seam.
+- Independent spec audit: 40,001 actual-height route samples at .24 radius, 9,045 new-room corridor samples at .30 radius, 200,005 route footprint probes and 72,835 supported-ground probes passed after fixing a connector sill, landing sill and regional noticeboard. The new baker/decorator and basket separately passed 30,001 route samples at .30 radius. Finale lantern, normal lantern and follow camera each passed 4,001 samples against actual roofs, trees and physical obstructions.
+- Browser inspected all seventeen destinations, including original home/playroom/landing, plaza, bridge/market, all three new rooms, avenue preparation, cemetery, graves and the relocated final light. It caught a two-line room headline clipping at the top, a phone memorial title clipping at the side, an intro floor edge and an aerial fog/sky seam; all were corrected. Phone home framing pulls back within the certified clear corridor and widens the view to include inhabitants. At 390x844 the updated titles and selected navigation stop fit without page overflow.
+- A named local test dedication started the full nineteen-second ascent at the new endpoint and reached the closing screen. Phone renewal, Skip to the farewell and Return to the memorial passed. The test dedication was cleared through the UI and the temporary viewport reset. Final TypeScript, all 39 tests and the production build passed. Dedicated tests guard home stops, the short forward ending and the shared lantern origin. The spatial font now contains 50 glyphs, about 40kB.
 
 ## November 3 — City of remembrance and brisker travel
 
