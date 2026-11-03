@@ -72,10 +72,10 @@ test('the expanded journey includes a family meal and celebration courtyard',()=
 });
 test('camera turns remain smooth without interpolating targets through the lens',()=>{
   let previous;
-  for(let i=0;i<=10000;i++){
-    const pose=journeyPose(i/10000),d=pose.target.map((v,j)=>v-pose.position[j]),length=Math.hypot(...d),unit=d.map(v=>v/length);
+  for(let i=0;i<=30000;i++){
+    const pose=journeyPose(i/30000),d=pose.target.map((v,j)=>v-pose.position[j]),length=Math.hypot(...d),unit=d.map(v=>v/length);
     assert.ok(length>7.9);
-    if(previous)assert.ok(Math.acos(Math.min(1,unit.reduce((sum,v,j)=>sum+v*previous[j],0)))<.08,`abrupt turn at ${i/10000}`);
+    if(previous)assert.ok(Math.acos(Math.min(1,unit.reduce((sum,v,j)=>sum+v*previous[j],0)))<.08,`abrupt turn at ${i/30000}`);
     previous=unit;
   }
 });

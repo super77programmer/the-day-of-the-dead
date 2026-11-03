@@ -8,6 +8,7 @@ import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
+import {buildCityOfRemembrance} from './city-of-remembrance';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -181,6 +182,7 @@ export function createNeighborhood(scene:T.Scene) {
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
   const procession=buildWelcomeProcession(dynamic,p);
   const quarter=buildLanternQuarter(staticRoot,dynamic,p);
+  const city=buildCityOfRemembrance(staticRoot,dynamic,p);
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
   const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
@@ -194,15 +196,25 @@ export function createNeighborhood(scene:T.Scene) {
   staticRoot.updateMatrixWorld(true);
   const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
+  const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
-      const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
-      if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));
-      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
-      const key=zone+o.material.uuid;const entry:{material:T.Material;geos:T.BufferGeometry[]}=batches.get(key)??{material:o.material,geos:[]};entry.geos.push(geo);batches.set(key,entry);
+      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north';
+      const key=zone+o.material.uuid,geometryKey=key+o.geometry.uuid;
+      const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
   });
+  for(const {key,material,geometry,meshes} of repeated.values()){
+    if(meshes.length>=128){
+      const batch=new T.InstancedMesh(geometry,material,meshes.length);
+      meshes.forEach((m,i)=>batch.setMatrixAt(i,m.matrixWorld));batch.computeBoundingSphere();batch.receiveShadow=true;batch.castShadow=material!==p.stone&&material!==p.floor&&material!==p.flame;instances.push(batch);
+    }else{
+      const entry=batches.get(key)??{material,geos:[]};
+      for(const m of meshes){const geo=geometry.clone().applyMatrix4(m.matrixWorld);if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));entry.geos.push(geo);}
+      batches.set(key,entry);
+    }
+  }
   staticRoot.clear();
   for(const {material:mat,geos} of batches.values()){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>staticRoot.add(o));
@@ -216,6 +228,7 @@ export function createNeighborhood(scene:T.Scene) {
       doors.update(camera);upperDynamic.visible=camera.x<-11&&camera.y>2.2;
       procession.update(time,motion,camera);
       quarter.update(time,motion,camera);
+      city.update(time,motion,camera);
       if(upperDynamic.visible)upperHome.update(time,motion);
       familyDynamic.visible=camera.x<-4.5&&camera.distanceToSquared(familyCenter)<196;
       partyDynamic.visible=camera.distanceToSquared(partyCenter)<324;
