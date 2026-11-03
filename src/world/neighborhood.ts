@@ -225,7 +225,7 @@ export function createNeighborhood(scene:T.Scene) {
   for(const {key,material,geometry,meshes} of repeated.values()){
     if(meshes.length>=128){
       const batch=new T.InstancedMesh(geometry,material,meshes.length);
-      meshes.forEach((m,i)=>batch.setMatrixAt(i,m.matrixWorld));batch.computeBoundingSphere();batch.receiveShadow=true;batch.castShadow=material!==p.stone&&material!==p.floor&&material!==p.flame;instances.push(batch);
+      batch.name=key.slice(0,-material.uuid.length);meshes.forEach((m,i)=>batch.setMatrixAt(i,m.matrixWorld));batch.computeBoundingSphere();batch.receiveShadow=true;batch.castShadow=material!==p.stone&&material!==p.floor&&material!==p.flame;instances.push(batch);
     }else{
       const entry=batches.get(key)??{material,geos:[]};
       for(const m of meshes){const geo=geometry.clone().applyMatrix4(m.matrixWorld);if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));entry.geos.push(geo);}
@@ -235,11 +235,17 @@ export function createNeighborhood(scene:T.Scene) {
   staticRoot.clear();const introGround:T.Mesh[]=[];
   for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);if(m.name==='city-ground')introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>staticRoot.add(o));
+  // These older streets are west of the three new rooms' opaque back/side walls.
+  // Their doorway views face east, so retain the avenue, market and city context.
+  const enclosedZones=new Set(['street-north','street-south','home','family','stair-hall','upper-home','celebration','plaza','garden']);
+  const behindRoomWalls=staticRoot.children.filter(o=>enclosedZones.has(o.name));
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
   return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
       introGround.forEach(m=>m.visible=progress>=.157);
+      const indoors=camera.x>23.35&&camera.x<29.2&&[-28.1,-21.4,-13.9].some(z=>Math.abs(camera.z-z)<2.3);
+      behindRoomWalls.forEach(o=>o.visible=!indoors);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
