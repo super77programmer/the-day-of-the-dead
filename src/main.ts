@@ -12,6 +12,9 @@ import {readMemory,saveMemory,clearMemory} from './memories.mjs';
 import {chapterAt,journeyPose,stops,adjacentStop} from './world/journey.mjs';
 import {createRouteMeasure,advanceTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
 import {checkpoints} from './world/checkpoints';
+import {hostStories} from './host-stories';
+import {createHostStoryUI} from './host-story-ui';
+import {documentedEventsHTML} from './documented-events';
 import type {World} from './world/runtime';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin,Observer);
 const icon=(name:string)=>{
@@ -25,7 +28,7 @@ app.innerHTML=`
 <div id="journey-rail" aria-hidden="true"></div>
 <div id="experience" data-chapter="threshold">
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Journey</span></button></nav></header>
- <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button></section>
+ <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button><button id="hear-host" class="text-link" hidden aria-controls="host-story">Hear the host ${icon('book')}</button></section>
  <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
  <div id="hotspots" class="hotspots"></div>
  <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
@@ -44,6 +47,7 @@ app.innerHTML=`
  <figure class="reading-art"><img src="/assets/traditions-triptych.png" alt="Original illustrative still lifes of marigolds and candles, a decorated sugar skull, and pan de muerto" loading="lazy"><figcaption>Flowers to welcome. Color to celebrate. Food to remember. Original illustrative artwork.</figcaption></figure>
  <section class="reading-section"><h2>A home made<br>of memories.</h2><div><p>An ofrenda is an offering, arranged with care for the people being remembered. There is no single universal altar: its objects carry family memories and local traditions.</p><dl class="offering-list">${offerings.map(o=>`<div><dt>${o.name}</dt><dd>${o.text}</dd></div>`).join('')}</dl><p class="source-note">Cultural context: <a href="https://www.inah.gob.mx/especiales-inah/articulos/el-origen-del-dia-de-muertos" target="_blank" rel="noreferrer">INAH</a>. The home's framed Catrina is supplied illustrative art, rather than a documentary family photograph.</p></div></section>
  <section class="reading-section"><h2>Many places.<br>Many ways to remember.</h2><div>${regions.map(r=>`<article class="regional-story"><h3>${r.name}</h3><p class="place">${r.place}</p><p>${r.text}</p><a href="${r.source}" target="_blank" rel="noreferrer">Read the cultural source ${icon('arrow')}</a></article>`).join('')}<p>Public processions and contemporary spectacles are one expression of the season. Family observances and private remembrance remain at its heart. Ask before photographing people, altars, or cemetery observances.</p></div></section>
+ <section class="reading-section"><h2>Beyond this<br>neighborhood.</h2><div>${documentedEventsHTML()}</div></section>
  <section class="reading-section" id="reading-events"><h2>Come together.</h2><div><p>Ideas for the semester project. These are illustrative classroom activities; no public event booking or organizer-confirmed schedule is advertised.</p><div class="event-filters" aria-label="Activity filters">${['All','Create','Discover','Remember'].map((f,i)=>`<button data-filter="${f}" aria-pressed="${i===0}">${f}</button>`).join('')}</div><div id="reading-activities">${activities.map(a=>`<article class="activity" data-category="${a.category}"><div><h3>${a.name}</h3><span>${a.date} · ${a.duration} · Example activity</span></div><p>${a.text}</p></article>`).join('')}</div></div></section>
  <section class="reading-memory"><h2>A small light.<br>An endless love.</h2><p>Leave an optional dedication with a candle at the final memorial. It stays in this browser, on this device.</p><button id="reading-candle" class="primary-button">Light a remembrance candle ${icon('arrow')}</button></section>
  <footer class="reading-footer"><p>A neighborhood of remembrance. An original imagined environment for The Day of the Dead semester project; it does not reconstruct a particular Mexican town.</p><button class="text-link" id="reading-sources">Sources & artwork ${icon('arrow')}</button></footer>
@@ -60,6 +64,9 @@ const route=createRouteMeasure(journeyPose);let travel={distance:0,velocity:0},d
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),audioContext:AudioContext|undefined,audioGain:GainNode|undefined,sound=false;
+const hostUI=createHostStoryUI({mount:experience,prepare:()=>{stopTravel();checkpointDelay?.kill();seenCheckpoints.add(currentChapter);},speaking:(id,active)=>world?.setHostSpeech(id,active),closed:()=>{document.body.classList.remove('host-story-open');($('#hear-host').hidden?$('#menu-button'):$('#hear-host')).focus({preventScroll:true});}});
+function cancelHostStory(){hostUI.cancel();document.body.classList.remove('host-story-open');}
+function showHostStory(id:string){if(checkpoint.open)checkpoint.close();hostUI.show(id);document.body.classList.add('host-story-open');}
 const captions:Record<string,{title:string;description:string;action?:string}>={
  threshold:{title:'Follow the light.',description:''},
  street:{title:'Every memory\nfinds its way home.',description:'In Mexico, Día de Muertos welcomes the memory of loved ones with flowers, food, and candlelight. November 1 and 2 are days to remember, together.',action:'Step into the home'},
@@ -81,6 +88,7 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
 };
 function announce(text:string){$('#announcement').textContent=text;}
 function checkpointStory(id:string){
+ cancelHostStory();
  const story=checkpoints[id];if(!story||ending||readingMode||exploring||dialog.open||checkpoint.open||world?.isReleasing)return;
  seenCheckpoints.add(id);stopTravel();world?.setPaused(true);
  $('#checkpoint-content').innerHTML=`<h2 id="checkpoint-title" aria-live="polite"></h2><p class="checkpoint-translation">${story.english}</p><p class="checkpoint-story">${story.text}</p><a class="checkpoint-source" href="${story.source}" target="_blank" rel="noreferrer">Explore the cultural source ${icon('arrow')}</a><div class="checkpoint-actions">${id==='garden'?`<button id="checkpoint-candle" class="primary-button">Light a remembrance candle ${icon('flower')}</button>`:`<button id="checkpoint-look" class="primary-button">Look around here ${icon('compass')}</button>`}<button id="checkpoint-continue" class="text-link">${id==='garden'?'Release a lantern & finish':'Continue the journey'} ${icon('arrow')}</button></div>`;
@@ -91,13 +99,14 @@ function checkpointStory(id:string){
  if(!reduced.matches){wordMotion=gsap.timeline().to(title.children,{opacity:0,y:-5,rotationX:20,filter:'blur(3px)',duration:.65,stagger:.04,ease:'power2.in',delay:2.8,onComplete:()=>{words(story.spanish);title.lang='es';gsap.fromTo(title.children,{opacity:0,y:6,rotationX:-20,filter:'blur(3px)'},{opacity:1,y:0,rotationX:0,filter:'blur(0px)',duration:.9,stagger:.04,ease:'power3.out'});}});}
 }
 function scheduleCheckpoint(){
- checkpointDelay?.kill();const stop=stops.find(s=>s.id===currentChapter);
+ checkpointDelay?.kill();if(hostUI.open)return;const stop=stops.find(s=>s.id===currentChapter);
  if(!stop||stop.id==='threshold'||seenCheckpoints.has(stop.id)||Math.abs(progress-stop.progress)>.004)return;
  const delay=Math.max(.9,(stop.id==='street'?10:7)-(world?.textAge??0));
  checkpointDelay=gsap.delayedCall(delay,()=>{if(Math.abs(progress-stop.progress)<.004)checkpointStory(stop.id);});
 }
 function syncChapter(force=false){
  const chapter=chapterAt(progress);if(chapter.id===currentChapter&&!force)return;currentChapter=chapter.id;
+ cancelHostStory();$('#hear-host').hidden=!hostStories[chapter.id];
  const copy=captions[chapter.id];experience.dataset.chapter=chapter.id;$('#chapter-title').textContent=copy.title;$('#chapter-description').textContent=copy.description;$('#chapter-action').textContent=copy.action??'';$('#chapter-action').hidden=!copy.action;$('#place-name').textContent=chapter.name;
  $('.world-header .wordmark').tabIndex=chapter.id==='threshold'?-1:0;
  $('#previous').toggleAttribute('disabled',chapter.id==='threshold');$('#next').setAttribute('aria-label',chapter.id==='garden'?'Release a lantern and finish':'Next place');$('#explore').hidden=chapter.id==='threshold';$('#finish-journey').hidden=chapter.id!=='garden'||ending;
@@ -105,6 +114,7 @@ function syncChapter(force=false){
  if(ambient&&!reduced.matches)gsap.fromTo('.chapter-caption',{opacity:.25,y:12},{opacity:1,y:0,duration:.55,ease:'power3.out',overwrite:true});
 }
 function setExplore(value:boolean){
+ cancelHostStory();
  if(value&&progress<.215)jumpTo('street',false);stopTravel();exploring=value;experience.dataset.mode=value?'explore':'guided';world?.setMode(value?'explore':'guided');if(value)inputObserver?.disable();else if(!readingMode)inputObserver?.enable();
  $('#explore').innerHTML=`${icon(value?'arrow':'compass')}<span>${value?'Return to the journey':'Explore here'}</span>`;$('#movement-hint').textContent=value?'WASD to walk · drag to look · Esc to return':'Scroll to keep walking';$('#touch-controls').hidden=!value;document.body.classList.toggle('exploring',value);
 }
@@ -120,10 +130,11 @@ function placeAt(value:number){
 function advanceJourney(_time:number,deltaMS:number){
  if(!world||ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden)return;
  const previous=travel.distance;travel=advanceTravel(travel,desiredDistance,deltaMS/1000);
- if(Math.abs(travel.distance-previous)>.000001){progress=route.progressAt(travel.distance);world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
+ if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
  if(arrival&&Math.abs(travel.distance-desiredDistance)<.002&&Math.abs(travel.velocity)<.02){const complete=arrival;arrival=undefined;complete();}
 }
 function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
+ cancelHostStory();
  if(ending)exitEnding();
  const stop=stops.find(s=>s.id===id)??stops[1];if(exploring)setExplore(false);stopTravel();
  if(direct&&!reduced.matches){gsap.to('#world',{opacity:0,duration:.35,onComplete:()=>{placeAt(stop.progress);gsap.to('#world',{opacity:1,duration:.7,ease:'power2.out'});onComplete?.();}});return;}
@@ -131,23 +142,26 @@ function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
  else{placeAt(stop.progress);onComplete?.();}
 }
 function toggleRead(value:boolean,focus=true){
+ cancelHostStory();
  if(ending)exitEnding();
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);gsap.killTweensOf(window);world?.setPaused(value);$('#world-error').hidden=true;
  if(value){stopTravel();readingReturnProgress=progress;readingMode=true;inputObserver?.disable();timeline?.scrollTrigger?.disable(false);reading.hidden=false;experience.hidden=true;rail.hidden=true;document.body.classList.add('reading-mode');history.replaceState(null,'','#read');window.scrollTo(0,0);if(focus)$('#reading-title').focus();}
  else{reading.hidden=true;rail.hidden=false;experience.hidden=false;document.body.classList.remove('reading-mode');history.replaceState(null,'',location.pathname);readingMode=false;timeline?.scrollTrigger?.enable(false,false);timeline?.scrollTrigger?.refresh();placeAt(readingReturnProgress);inputObserver?.enable();if(focus)$('#menu-button').focus();}
 }
 function showDrawer(html:string){
+ cancelHostStory();
  if(ending)exitEnding();
  if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(!dialog.open)returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;stopTravel();content.innerHTML=html;world?.setPaused(true);if(!dialog.open)dialog.showModal();document.body.classList.add('details-open');
  if(ambient&&!reduced.matches)gsap.fromTo(dialog,{x:32,opacity:.4},{x:0,opacity:1,duration:.3,ease:'power3.out',clearProps:'transform,opacity'});
 }
 const heading=(title:string,body:string)=>`<h2 id="drawer-title">${title}</h2>${body}`;
 function openDetail(id:string){
+ if(id.startsWith('host-')){showHostStory(id.slice(5));return;}
  if(id==='about'){showDrawer(heading('What is Día de Muertos?',`<p class="detail-lead">A welcome for the people we carry with us.</p><p>Día de Muertos, the Day of the Dead, is a living Mexican celebration of remembrance. In many communities, loved ones who have died are welcomed home through offerings, family gatherings, and visits to graves.</p><p>November 1 and 2 are especially important, though local calendars and customs differ. The celebration brings together Indigenous traditions and Catholic feast days; it continues to change through community and family life.</p><h3>Why all the color?</h3><p>Marigolds can mark a fragrant path home. Candlelight offers guidance. Favorite foods and portraits make remembrance personal. Calaveras, or skulls, bring craft, humor, and affection into a subject that also holds real grief.</p><h3>And the parade?</h3><p>Music, dance, and large contemporary parades are public expressions of the season. The heart of the tradition also lives in quiet homes, family stories, and local observances. This imagined neighborhood makes space for both.</p><a href="https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054" target="_blank" rel="noreferrer">Read UNESCO's cultural account ${icon('arrow')}</a>`));return;}
  const offering=offerings.find(o=>o.id===id);
  if(offering){showDrawer(heading(offering.name,`<p class="detail-lead">${offering.subtitle}</p><p>${offering.text}</p><p class="source-note">Objects and their meanings vary among families and communities.</p><div class="offering-switches">${offerings.map(o=>`<button data-offering="${o.id}" aria-pressed="${o.id===id}">${o.name}</button>`).join('')}</div>`));return;}
  if(id==='remember'){showMemory();return;}
- if(id==='events'){showDrawer(heading('Come together.',`<p class="detail-lead">The community board</p><p>Illustrative activities for this semester project. Dates are suggested project days; these are not confirmed public events.</p>${activities.map(a=>`<article class="board-activity"><h3>${a.name}</h3><span>${a.date} · ${a.duration}</span><p>${a.text}</p></article>`).join('')}`));return;}
+ if(id==='events'){showDrawer(heading('Real places. Living traditions.',`${documentedEventsHTML()}<h3>Try it in the semester project</h3><p>These classroom activities are illustrative, with suggested project days.</p>${activities.map(a=>`<article class="board-activity"><h3>${a.name}</h3><span>${a.date} · ${a.duration}</span><p>${a.text}</p></article>`).join('')}`));return;}
  if(id==='regions'){showDrawer(heading('Many ways to remember.',`<p>One celebration, many local expressions. This imagined neighborhood brings you into the subject; it does not stand for every community.</p>${regions.map(r=>`<article class="regional-story"><h3>${r.name}</h3><p class="place">${r.place}</p><p>${r.text}</p><a href="${r.source}" target="_blank" rel="noreferrer">Cultural source ${icon('arrow')}</a></article>`).join('')}`));return;}
  if(id==='sources')showDrawer(heading('Made with remembrance.',`<p>An original, imagined neighborhood for The Day of the Dead semester project. The 3D models and environment are authored for the website.</p><h3>Cultural sources</h3><ul class="source-list"><li><a href="https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054" target="_blank" rel="noreferrer">UNESCO · Indigenous festivity dedicated to the dead</a></li><li><a href="https://www.inah.gob.mx/especiales-inah/articulos/el-origen-del-dia-de-muertos" target="_blank" rel="noreferrer">INAH · The origin of Día de Muertos</a></li><li><a href="https://www.gob.mx/cultura/prensa/mexico-se-prepara-para-celebrar-a-sus-muertos" target="_blank" rel="noreferrer">Secretaría de Cultura</a></li><li><a href="https://www.inali.gob.mx/detalle/2018-10-31-18-10-36" target="_blank" rel="noreferrer">INALI · Community traditions</a></li></ul><h3>Art & sound</h3><p>The framed Catrina illustration comes from the reference archive supplied for this project. Its original creator and license were not provided. It is illustrative artwork, not a documentary family portrait. The reading triptych is original AI-generated project artwork. Paper patterns, surfaces, models, and optional synthesized ambience were created for this site.</p>`));
 }
@@ -166,6 +180,7 @@ function toggleSound(){
  if(sound)void audioContext?.resume();audioGain?.gain.setTargetAtTime(sound?.19:0,audioContext?.currentTime??0,.6);const b=$('#sound-toggle');b.setAttribute('aria-pressed',String(sound));b.lastElementChild!.textContent=sound?'On':'Off';
 }
 $('#read-button').onclick=()=>toggleRead(true);$('#return-world').onclick=()=>toggleRead(false);$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
+$('#hear-host').onclick=()=>showHostStory(currentChapter);
 $('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail('sources');$('#reading-candle').onclick=()=>openDetail('remember');$('#skip-intro').onclick=()=>jumpTo('street');$('#explore').onclick=()=>setExplore(!exploring);
 $('.world-header .wordmark').onclick=e=>{e.preventDefault();jumpTo('threshold',true,undefined,true);};
 $('#next').onclick=()=>{if(currentChapter==='garden')finishJourney();else jumpTo(adjacentStop(progress,1).id);};
@@ -179,6 +194,7 @@ checkpoint.addEventListener('close',()=>{wordMotion?.kill();document.body.classL
 $('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-candle')showMemory();else if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'){if(currentChapter==='garden')finishJourney();else{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}}});
 function exitEnding(){ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;world?.cancelFinale();if(!readingMode&&!exploring)inputObserver?.enable();syncChapter(true);}
 function finishJourney(){
+ cancelHostStory();
  if(ending||!world)return;if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);stopTravel();seenCheckpoints.add('garden');placeAt(1);world.setPaused(false);ending=true;inputObserver?.disable();document.body.classList.add('ending-mode');experience.classList.add('ending');$('#finish-journey').hidden=true;$('#skip-finale').hidden=!ambient||reduced.matches;
  world.startFinale(memory?.dedication??'',()=>{$('#skip-finale').hidden=true;$('#farewell').hidden=false;gsap.fromTo('#farewell',{opacity:0},{opacity:1,duration:reduced.matches?0:1.4,ease:'power2.out'});$('#farewell').focus({preventScroll:true});});
 }
@@ -212,12 +228,13 @@ async function start(){
   if(new URLSearchParams(location.search).has('no3d')){toggleRead(true,false);$('#loading').hidden=true;$<HTMLButtonElement>('#return-world').disabled=true;$('#return-world').textContent='3D is disabled for this visit';return;}
   await document.fonts.ready;const {createWorld}=await import('./world/runtime');world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);});world.setMemory(!!memory);world.setMotion(!reduced.matches);ambient=!reduced.matches;await world.ready;$('#loading').hidden=true;
   const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');button.className='world-hotspot';button.dataset.object=h.id;button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>openDetail(h.id);button.hidden=true;$('#hotspots').append(button);return {h,button};});
+  world.onExploreInput(()=>{if(hostUI.open)cancelHostStory();});
   world.onFrame(()=>{experience.classList.toggle('lantern-playing',world!.isReleasing);for(const {h,button} of hotspotButtons){const pt=world!.project(h.position);const shown=!readingMode&&!dialog.open&&!world!.isReleasing&&progress>.23&&pt.visible&&pt.distance<9&&(currentChapter===h.chapter||exploring);button.hidden=!shown;if(shown){button.style.left=`${pt.x}px`;button.style.top=`${pt.y}px`;}}});
   const sizeRail=()=>{rail.style.height=`${Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(ending||exploring||readingMode||dialog.open||checkpoint.open)return;desiredDistance=narrative.distance;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
-  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,input,textarea,select,.journey-stops',onChangeY:self=>{
-    if(ending||readingMode||exploring||dialog.open||checkpoint.open)return;const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(progress>.9995&&delta>0){finishJourney();return;}gsap.killTweensOf(window);arrival=undefined;
+  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#host-story,input,textarea,select,.journey-stops',onChangeY:self=>{
+    if(ending||readingMode||exploring||dialog.open||checkpoint.open)return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(progress>.9995&&delta>0){finishJourney();return;}gsap.killTweensOf(window);arrival=undefined;
     desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,desiredDistance,delta)));window.scrollTo(0,scrollForDistance(desiredDistance));ScrollTrigger.update();
   }});
   gsap.ticker.add(advanceJourney);
@@ -227,5 +244,5 @@ async function start(){
 }
 void start();
 reduced.addEventListener('change',e=>{ambient=!e.matches;world?.setMotion(ambient);if(e.matches)toggleRead(true);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)audioGain?.gain.setTargetAtTime(0,audioContext?.currentTime??0,.2);else if(sound)audioGain?.gain.setTargetAtTime(.19,audioContext?.currentTime??0,.6);});
-window.addEventListener('pagehide',e=>{if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();void audioContext?.close();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelHostStory();audioGain?.gain.setTargetAtTime(0,audioContext?.currentTime??0,.2);}else if(sound)audioGain?.gain.setTargetAtTime(.19,audioContext?.currentTime??0,.6);});
+window.addEventListener('pagehide',e=>{cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();void audioContext?.close();});

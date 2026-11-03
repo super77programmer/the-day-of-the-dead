@@ -3,6 +3,7 @@ import type {Palette} from './materials';
 import {box,candle,cylinder,line,mesh} from './objects';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
+import {buildRemembranceHosts} from './remembrance-hosts';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -456,6 +457,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     return {group,torso,head,arms,elbows,legs,knees};
   }
   const livingHomes=buildLivingHomes(district,dynamic,p,resident);
+  const storyHosts=buildRemembranceHosts(dynamic,p,resident);
   const clusterData=[
     {name:'Family square residents',center:vec(35,1,-16),radius:25},
     {name:'Avenue neighbors',center:vec(35,1,-27),radius:25},
@@ -500,8 +502,9 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
   const clustersCenters=clusters.map(c=>c.center);
-  return {colliders:livingHomes.colliders,update(time:number,motion:boolean,camera:T.Vector3) {
+  return {colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3) {
     livingHomes.update(time,motion,camera);
+    storyHosts.update(time,motion,camera);
     clusters.forEach((cluster,i)=>{cluster.group.visible=camera.distanceToSquared(clustersCenters[i])<cluster.radius*cluster.radius;});
     playDynamic.visible=clusters[0].group.visible;
     if(!motion)return;

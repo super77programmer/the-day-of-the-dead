@@ -5,6 +5,7 @@ import {mergeGroups} from 'three/addons/utils/BufferGeometryUtils.js';
 import typeface from './remembrance-font.json';
 import {letteringFrame} from './lettering-frame.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
+import {HOME_LAYOUT} from './home-layout.mjs';
 
 const font=new FontLoader().parse(typeface);
 type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
@@ -21,9 +22,9 @@ const specs:LetterSpec[]=[
   {id:'avenue',english:'A neighborhood, alive.',spanish:'Un barrio lleno de vida.',position:[35.7,3.6,-15.4],rotation:Math.PI,width:4.6},
   {id:'cemetery',english:'Light among the flowers.',spanish:'Luz entre las flores.',position:[55,3.2,-21],rotation:-Math.PI/2,width:4.5},
   {id:'graves',english:'Love stays with us.',spanish:'El amor permanece.',position:[61,2.4,-10],rotation:-Math.PI/2,width:2.4},
-  {id:'workshop',english:'Made with care.',spanish:'Hecho con cariño.',position:[23.9,2.55,-28.1],rotation:Math.PI/2,width:2.6},
-  {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[23.9,2.55,-21.4],rotation:Math.PI/2,width:2.6},
-  {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[23.9,2.45,-13.9],rotation:Math.PI/2,width:2.6},
+  {id:'workshop',english:'Made with care.',spanish:'Hecho con cariño.',position:[HOME_LAYOUT.textX,2.6,-28.1],rotation:Math.PI/2,width:3.6},
+  {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
+  {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
   {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:MEMORIAL.farewell,rotation:MEMORIAL.facing,width:8},
   {id:'welcome-home',english:'Mi casa es tu casa.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
   {id:'family-door',english:'En familia.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},

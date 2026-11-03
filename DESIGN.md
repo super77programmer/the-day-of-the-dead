@@ -13,6 +13,11 @@ colors:
   lettering-face: "#fff0c8"
   lettering-edge: "#a6602d"
   lettering-emission: "#b46a30"
+  narration-ink: "#30252a"
+  narration-muted: "#77503d"
+  narration-border: "#98765b"
+  narration-scrollbar: "#89533f"
+  narration-shadow: "rgba(5,9,18,.32)"
 typography:
   display:
     fontFamily: "Fraunces, Georgia, serif"
@@ -42,6 +47,12 @@ components:
 ---
 
 ## Overview
+
+The avenue homes now occupy 9.9 × 5.2m each, a 50% footprint increase. Human-scale 3.15m ceilings, thick lime-plaster walls, colored dado, recessed windows, paneled doors, timber, tiles and domestic furniture give the imagined homes more credible scale. Front sitting zones connect to rear work areas without stretching furniture or people. Shared dimensions drive architecture, walking support, camera stops and room lettering. Original altar/dining floors share the domestic material set.
+
+Six educational hosts stand beside the activities and offerings. Hear the host starts opted-in device speech and opens a non-modal English/Spanish transcript; Play and Stop control repeats. Gestures follow actual speech start/end events. Narration cancels when visitors move or open another experience. Device/language availability never hides the text. Source links connect the stories and completed 2026 program examples to their documented context.
+
+The compact narration surface uses 25px desktop / 23px phone titles, 16px / 15px body text, 14px controls and 12px status text; spatial hotspots use 13px labels. Its palette uses warm paper with the documented narration ink, muted, border and shadow tones. These compact controls complement the full-size checkpoint reading surface.
 
 The final remembrance activity now follows the cemetery without a return through the market. A shared memorial anchor places the altar, candle, hotspot, named lantern, closing camera and sky lettering together beside the graves. Saving a dedication in 3D starts the closing lantern journey directly. The old garden remains part of the canal scenery and no longer advertises the remembrance activity.
 

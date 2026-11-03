@@ -11,11 +11,14 @@ import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
 import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
+import {HOME_LAYOUT} from './home-layout.mjs';
+import {createDomesticSurfaces} from './domestic-surfaces';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 export function createNeighborhood(scene:T.Scene) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
+  const domestic=createDomesticSurfaces(p);
   const hotspots:Hotspot[]=[],flames:T.Object3D[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
   const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
@@ -23,7 +26,7 @@ export function createNeighborhood(scene:T.Scene) {
   buildCityEnvelope(staticRoot,p);
   // All important places occupy one continuous world, in meters.
   box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
-  box(staticRoot,p.floor,-8,.005,-21,9,.025,8.5);
+  box(staticRoot,domestic.terracotta,-8,.005,-21,9,.025,8.5);
   box(staticRoot,p.floor,9,.005,-54,12,.025,12);
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
   function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
@@ -81,6 +84,10 @@ export function createNeighborhood(scene:T.Scene) {
   solid(box(staticRoot,p.ochre,-6.125,2.4,-16.8,5.75,4.8,.3),'home north wall');
   box(staticRoot,p.ochre,-10.35,3.95,-16.8,2.7,1.7,.3);arch(staticRoot,p,-10.35,0,-17,2.7,3);
   solid(box(staticRoot,p.teal,-12.7,2.4,-21,.32,4.8,8.8),'home back wall');
+  // Lime plaster above a colored dado, with real timber rails and terracotta below.
+  box(staticRoot,domestic.plaster,-12.523,3.0,-21,.025,3.6,8.48);
+  box(staticRoot,domestic.timber,-12.501,1.22,-21,.035,.09,8.48);
+  for(const z of [-25.12,-16.98])box(staticRoot,domestic.timber,-8,.18,z,8.8,.22,.065);
   for(const z of [-17.65,-24.35])solid(box(staticRoot,p.ochre,-3.85,2.4,z,.35,4.8,1.5),'doorway wall');
   box(staticRoot,p.ochre,-3.85,4.1,-21,.35,1.4,5.4);
   arch(staticRoot,p,-3.6,0,-21,4.7,3.6,Math.PI/2);
@@ -200,6 +207,7 @@ export function createNeighborhood(scene:T.Scene) {
   const procession=buildWelcomeProcession(dynamic,p);
   const quarter=buildLanternQuarter(staticRoot,dynamic,p);
   const city=buildCityOfRemembrance(staticRoot,dynamic,p);
+  city.hostAnchors.forEach(h=>addHotspot('host-'+h.id,h.position.toArray(),h.id,'Hear the host'));
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
   const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
@@ -241,10 +249,10 @@ export function createNeighborhood(scene:T.Scene) {
   const behindRoomWalls=staticRoot.children.filter(o=>enclosedZones.has(o.name));
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
-  return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,
+  return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
       introGround.forEach(m=>m.visible=progress>=.157);
-      const indoors=camera.x>23.35&&camera.x<29.2&&[-28.1,-21.4,-13.9].some(z=>Math.abs(camera.z-z)<2.3);
+      const indoors=camera.x>HOME_LAYOUT.innerWest&&camera.x<29.2&&HOME_LAYOUT.centers.some(z=>Math.abs(camera.z-z)<HOME_LAYOUT.innerHalfDepth);
       behindRoomWalls.forEach(o=>o.visible=!indoors);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);

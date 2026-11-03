@@ -50,7 +50,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   }
   // Back lots between the original street and the family avenue are enclosed,
   // inhabited blocks rather than bare gaps beside the playable ground.
-  for(const [i,z] of [-5,-16,-28].entries())block(16.4,z,6.8,6.3+i*1.7,7.2,i,'city-backlots');
+  for(const [i,z] of [-5,-16,-28].entries())block(16,z,6.8,6.3+i*1.7,7.2,i,'city-backlots');
   for(const [i,z] of [-8,-22].entries())block(10.7,z,3.2,5.5+i,5.1,i+3,'city-backlots');
   // Distant rows leave real street gaps. Fog softens distance, not missing land.
   let index=5;
@@ -62,7 +62,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   for(const x of [-45,-25,0,25,50,78])block(x,-113,12,12+(index%4)*2.3,11,index++,'city-far-south');
   // Courtyard edges and planting give the surrounding blocks a finished base.
   for(const z of [-34,-1])box(root,p.terra,16.5,-.04,z,20,.16,.28);
-  for(const [x,z] of [[21,-8],[21,-23],[11,-32],[-27,-34],[-27,-5],[78,6],[82,-76]]){
+  for(const [x,z] of [[21,-8],[11,-32],[-27,-34],[-27,-5],[78,6],[82,-76]]){
     const g=new T.Group();root.add(g);g.name='Surrounding courtyard tree';
     cylinder(g,p.terra,x,.12,z,.6,.38);cylinder(g,p.wood,x,1.5,z,.15,2.8);
     for(let i=0;i<5;i++){const a=i*2.4;ball(g,p.green,x+Math.sin(a)*.7,3.1+Math.cos(i)*.35,z+Math.cos(a)*.7,.9,.75,.9);}

@@ -1,16 +1,18 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,box,candle,chair,cylinder,flower,mesh,person} from './objects';
+import {createDomesticSurfaces} from './domestic-surfaces';
 
 /** A connected dining room; its south doorway leads back into the ofrenda home. */
 export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
+  const domestic=createDomesticSurfaces(p);
   const room=new T.Group();room.name='Family dining room';staticRoot.add(room);
   const solid=(object:T.Object3D,name:string)=>{object.userData.solid=name;return object;};
   const ceiling=6.36;
   const wall=(x:number,z:number,w:number,d:number)=>solid(box(room,p.cream,x,ceiling/2,z,w,ceiling,d),'family room wall');
 
   // Keep the doorway x [-11.7,-9.0] open all the way up to its lintel.
-  box(room,p.terra,-10.5,-.05,-12.225,5.4,.1,8.85);
+  box(room,domestic.terracotta,-10.5,-.05,-12.225,5.4,.1,8.85);
   solid(box(room,p.cream,-13.08,1.5,-16.225,.24,3,.85),'family room west wall');
   solid(box(room,p.cream,-13.08,1.5,-10.7,.24,3,5.8),'family room west wall');
   box(room,p.woodLight,-13.08,2.91,-14.7,.3,.18,2.2);wall(-7.92,-12.225,.24,8.85);

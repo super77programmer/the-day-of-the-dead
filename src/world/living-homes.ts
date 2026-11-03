@@ -1,6 +1,8 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {box,cylinder,line,mesh} from './objects';
+import {HOME_LAYOUT} from './home-layout.mjs';
+import {createDomesticSurfaces} from './domestic-surfaces';
 
 /** The everyday rig belongs to the city so these neighbors share its silhouette. */
 export type EverydayResident={group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
@@ -8,9 +10,10 @@ type Activity='paper'|'flowers'|'bread'|'portrait'|'garland'|'carry';
 type Actor={rig:EverydayResident;activity:Activity;phase:number;armX:number[];elbowX:number[];torsoX:number;cluster:number};
 type PreparerCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 
-/** Three genuine rooms open directly onto the avenue, with preparation at its edges. */
+/** Three imagined family rooms open onto the avenue, with everyday preparation. */
 export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,makeResident:(color:T.Material,variant:number,child?:boolean)=>EverydayResident) {
   const architecture=new T.Group();architecture.name='Three open preparation homes';staticRoot.add(architecture);
+  const domestic=createDomesticSurfaces(p);
   const sphere=new T.SphereGeometry(1,8,5),petal=new T.SphereGeometry(1,5,3),ring=new T.TorusGeometry(1,.095,4,12);
   const paperMaterials=[p.pink,p.paperTeal,p.orange,p.purple].map(source=>{const material=source.clone();material.side=T.DoubleSide;return material;});
   const paperShape=new T.Shape();paperShape.moveTo(-.2,0);paperShape.lineTo(.2,0);paperShape.lineTo(.2,-.32);
@@ -22,7 +25,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
   const actors:Actor[]=[];
   const colliders:PreparerCollider[]=[];
-  const centers=[new T.Vector3(26.3,1.5,-28.1),new T.Vector3(26.3,1.5,-21.4),new T.Vector3(26.3,1.5,-13.9),new T.Vector3(38,1.5,-20),new T.Vector3(34.8,1.5,-8.5),new T.Vector3(0,1.5,-14)];
+  const centers=[...HOME_LAYOUT.centers.map(z=>new T.Vector3(24.65,1.5,z)),new T.Vector3(38,1.5,-20),new T.Vector3(34.8,1.5,-8.5),new T.Vector3(0,1.5,-14)];
   const clusters=centers.map((center,i)=>{const group=new T.Group();group.name=i===5?'Old street preparations':i<3?'Home preparations':'Street preparations';dynamic.add(group);return {group,center,radius:i===5?18:i<3?23:26};});
 
   function bloom(parent:T.Object3D,x:number,y:number,z:number,r=.12,material:T.Material=p.orange) {
@@ -67,9 +70,9 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   }
   function table(parent:T.Object3D,x:number,z:number,w:number,d:number,top=.9) {
     const g=new T.Group();g.position.set(x,0,z);parent.add(g);solid(g,'preparation work table');
-    box(g,p.woodLight,0,top-.06,0,w,.12,d);
+    box(g,domestic.timber,0,top-.06,0,w,.12,d);
     for(const xx of [-w*.42,w*.42])for(const zz of [-d*.35,d*.35])box(g,p.wood,xx,top*.45,zz,.075,top*.9,.075);
-    box(g,p.wood,0,.24,0,w*.88,.075,.07);
+    box(g,domestic.timber,0,.24,0,w*.88,.075,.07);
     return g;
   }
   function stool(parent:T.Object3D,x:number,z:number,color:T.Material=p.woodLight) {
@@ -89,64 +92,138 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     solid(box(parent,p.woodLight,x,y,z,.38,.09,d),'home display shelf');
     for(const zz of [-d*.36,d*.36])box(parent,p.wood,x-.045,y-.14,z+zz,.2,.22,.055);
   }
-  function windowAlongSide(parent:T.Object3D,z:number,side:number,color:T.Material,h:number) {
-    // The glass is in a real opening; plaster is split around it, inside and out.
-    const x=25.65,w=1.5,bottom=1.18,top=2.52,left=23.08,right=29.35;
-    solid(box(parent,color,(left+x-w*.5)*.5,h*.5,z,x-w*.5-left,h,.18),'preparation home side wall');
-    solid(box(parent,color,(x+w*.5+right)*.5,h*.5,z,right-x-w*.5,h,.18),'preparation home side wall');
-    solid(box(parent,color,x,bottom*.5,z,w,bottom,.18),'preparation window low wall');
-    solid(box(parent,color,x,(top+h)*.5,z,w,h-top,.18),'preparation window upper wall');
-    solid(box(parent,p.window,x,(bottom+top)*.5,z,w-.14,top-bottom-.12,.035),'preparation window glass');
-    for(const xx of [x-w*.5,x,x+w*.5])solid(box(parent,p.woodLight,xx,(bottom+top)*.5,z,.055,top-bottom+.08,.23),'preparation window frame');
-    for(const yy of [bottom,top])solid(box(parent,p.cream,x,yy,z,w+.2,.1,.3),'preparation window sill');
-    box(parent,p.woodLight,x,1.87,z+side*.1,w,.045,.04);
-    // Short pulled curtains leave the warm window visible from both sides.
-    for(const xx of [x-w*.5+.11,x+w*.5-.11])box(parent,p.cloth,xx,1.99,z-side*.14,.16,1.08,.055);
+  function sideWall(parent:T.Object3D,side:number,color:T.Material) {
+    const z=side*2.48,height=3.15,bottom=1.02,top=2.43;
+    const windows=[{x:22.2,w:1.45},{x:27.05,w:1.45}];
+    // Each .24m wall is split around two genuinely recessed openings.
+    function panel(x:number,y:number,w:number,h:number,name='preparation home side wall') {
+      solid(box(parent,color,x,y,z,w,h,.24),name);
+      box(parent,domestic.plaster,x,y,z-side*.132,w,h,.024);
+    }
+    let left=19.82;
+    for(const {x,w} of windows){
+      panel((left+x-w/2)/2,height/2,x-w/2-left,height);
+      panel(x,bottom/2,w,bottom,'preparation window low wall');
+      panel(x,(top+height)/2,w,height-top,'preparation window upper wall');
+      solid(box(parent,p.window,x,(bottom+top)/2,z+.025*side,w-.13,top-bottom-.13,.025),'preparation window glass');
+      for(const xx of [x-w/2,x,x+w/2])solid(box(parent,domestic.timber,xx,(bottom+top)/2,z,.055,top-bottom+.08,.245),'preparation window frame');
+      for(const yy of [bottom,top])solid(box(parent,domestic.plaster,x,yy,z,w+.18,.085,.34),'preparation window sill');
+      box(parent,domestic.timber,x,1.75,z-side*.08,w,.045,.045);
+      for(const xx of [x-w/2+.115,x+w/2-.115])box(parent,p.cream,xx,1.78,z-side*.18,.17,1.24,.045);
+      solid(box(parent,p.iron,x,2.55,z-side*.19,w+.28,.025,.025),'home curtain rod');
+      left=x+w/2;
+    }
+    panel((left+29.35)/2,height/2,29.35-left,height);
+    box(parent,color,24.65,.43,z-side*.15,9.48,.75,.026);
+    solid(box(parent,domestic.timber,24.65,.14,z-side*.17,9.48,.16,.055),'preparation room skirting');
+    box(parent,domestic.plaster,24.65,.83,z-side*.17,9.48,.045,.055);
   }
-  function shell(z:number,height:number,color:T.Material,name:string) {
+  function switchPlate(parent:T.Object3D,x:number,z:number,side=1) {
+    solid(box(parent,p.cream,x,1.13,z,.12,.19,.025),'home light switch plate');
+    box(parent,p.white,x,1.13,z-side*.018,.045,.085,.012);
+    box(parent,p.cream,x-1.25,.37,z,.14,.09,.025);
+    for(const dx of [-.027,.027])box(parent,p.iron,x-1.25+dx,.37,z-side*.017,.012,.025,.008);
+  }
+  function shell(z:number,color:T.Material,name:string,patterned=false) {
     const g=new T.Group();g.position.z=z;g.name=name;architecture.add(g);
-    // A flush supported threshold: the floor continues beyond the open door leaves.
-    box(g,p.floor,26.3,-.07,0,6.6,.22,5.2);
-    for(const zz of [-2.37,2.37])box(g,p.cream,26.3,.052,zz,6.5,.02,.1);
-    solid(box(g,color,23.08,height*.5,0,.18,height,5.18),'preparation home back wall');
-    windowAlongSide(g,-2.51,-1,color,height);windowAlongSide(g,2.51,1,color,height);
-    // East facade has two wings and a lintel, never a hidden solid across the entrance.
+    const center=(HOME_LAYOUT.west+HOME_LAYOUT.east)/2;
+    box(g,patterned?domestic.hydraulic:domestic.terracotta,center,-.07,0,HOME_LAYOUT.width,.22,HOME_LAYOUT.depth);
+    solid(box(g,color,19.82,1.575,0,.24,3.15,5.2),'preparation home back wall');
+    box(g,domestic.plaster,19.953,1.575,0,.026,3.15,4.73);
+    box(g,color,19.972,.43,0,.025,.75,4.73);
+    solid(box(g,domestic.timber,19.992,.14,0,.055,.16,4.73),'preparation room skirting');
+    sideWall(g,-1,color);sideWall(g,1,color);
+    // The original two street wings and 2m east entrance remain in place.
     for(const side of [-1,1]){
-      solid(box(g,color,29.35,1.67,side*1.79,.19,3.34,1.58),'open preparation home facade wing');
-      solid(box(g,p.terra,29.46,.27,side*1.79,.08,.5,1.58),'preparation home facade base');
-      solid(box(g,p.cream,29.49,1.34,side*1.055,.13,2.6,.11),'preparation doorway jamb');
-      // Open leaves lie along the side wings, well outside the visitor's body lane.
-      const door=solid(box(g,p.wood,28.85,1.27,side*1.13,.83,2.46,.09),'open preparation door leaf');
-      for(const yy of [.65,1.83])box(g,p.woodLight,28.85,yy,side*1.186,.65,.69,.035);
-      box(g,p.gold,28.6,1.22,side*1.2,.05,.065,.035);door.name='Open door, folded into room';
+      solid(box(g,color,29.35,1.575,side*1.79,.22,3.15,1.58),'open preparation home facade wing');
+      box(g,domestic.plaster,29.226,1.575,side*1.79,.025,3.15,1.58);
+      solid(box(g,p.terra,29.49,.29,side*1.79,.09,.5,1.58),'preparation home facade base');
+      solid(box(g,domestic.plaster,29.5,1.42,side*1.055,.15,2.76,.11),'preparation doorway jamb');
+      const door=solid(box(g,domestic.timber,28.85,1.315,side*1.13,.83,2.55,.09),'open preparation door leaf');
+      for(const yy of [.65,1.88]){
+        box(g,p.wood,28.85,yy,side*1.185,.66,.92,.035);
+        box(g,domestic.timber,28.85,yy,side*1.207,.57,.82,.025);
+      }
+      for(const yy of [.35,1.3,2.3])box(g,p.iron,29.21,yy,side*1.19,.045,.08,.025);
+      box(g,p.gold,28.58,1.22,side*1.235,.055,.07,.035);door.name='Open door, folded into room';
     }
-    solid(box(g,color,29.35,3,0,.19,.7,2),'preparation doorway lintel');
-    solid(box(g,p.cream,29.49,2.7,0,.13,.14,2.23),'preparation doorway head trim');
-    solid(box(g,p.cream,26.3,3.4,0,6.6,.16,5.2),'finished preparation room ceiling');
-    for(const xx of [23.5,25.3,27.1,28.9])solid(box(g,p.wood,xx,3.24,0,.11,.16,4.9),'preparation ceiling beam');
-    solid(box(g,color,29.35,(height+3.48)*.5,0,.19,height-3.48,5.2),'preparation home upper facade');
-    for(const zz of [-1.55,1.55]){
-      box(g,p.cream,29.47,height*.74,zz,.12,1.4,1.08);
-      box(g,p.window,29.54,height*.74,zz,.035,1.15,.84);
-      for(const yy of [-.38,0,.38])box(g,p.woodLight,29.58,height*.74+yy,zz,.035,.035,.83);
-      box(g,p.cream,29.55,height*.74-.77,zz,.4,.11,1.2);
-    }
-    for(const yy of [3.48,height-.1])solid(box(g,p.cream,26.3,yy,0,6.78,.13,5.34),'preparation home finished cornice');
-    solid(box(g,p.terra,26.3,height+.06,0,6.86,.19,5.48),'preparation home finished roof');
+    solid(box(g,color,29.35,2.98,0,.22,.34,2),'preparation doorway lintel');
+    solid(box(g,domestic.plaster,29.5,2.79,0,.15,.12,2.23),'preparation doorway head trim');
+    solid(box(g,domestic.plaster,center,3.15,0,9.9,.14,5.2),'finished preparation room ceiling');
+    for(const xx of [20.45,22.05,23.65,25.25,26.85,28.45])solid(box(g,domestic.timber,xx,3.0,0,.13,.16,4.74),'preparation ceiling beam');
+    // Complete low terrace and tiled service wing replace the decorative tall storey.
+    solid(box(g,domestic.plaster,center,3.25,0,10.14,.14,5.42),'preparation home finished cornice');
+    solid(box(g,p.terra,center,3.36,0,10.22,.12,5.48),'preparation home finished roof');
     for(const side of [-1,1]){
-      solid(box(g,color,26.3,height+.36,side*2.54,6.6,.46,.18),'preparation roof parapet');
-      box(g,p.cream,26.3,height+.62,side*2.54,6.78,.09,.27);
-      box(g,color,side<0?23.08:29.35,height+.36,0,.18,.46,5.2);
+      solid(box(g,color,center,3.65,side*2.49,9.9,.47,.22),'preparation roof parapet');
+      box(g,domestic.plaster,center,3.92,side*2.49,10.03,.08,.29);
+      solid(box(g,color,side<0?19.82:29.35,3.65,0,.22,.47,5.2),'preparation roof parapet');
     }
-    // The upper roof remains a complete terrace with a small tiled service room.
-    solid(box(g,color,24.4,height+.86,-.65,1.7,1.4,2.05),'preparation rooftop room');
-    box(g,p.terra,24.4,height+1.6,-.65,1.94,.15,2.29);
-    box(g,p.cream,25.3,height+.91,-.65,.12,.74,.71);
-    box(g,p.window,25.38,height+.91,-.65,.03,.58,.55);
-    for(const zz of [-1.5,1.5])vase(g,28.55,height+.17,zz,.22,p.terra);
-    for(const zz of [-2.37,2.37])solid(box(g,p.cream,26.2,.18,zz,6.25,.24,.075),'preparation room skirting');
-    box(g,p.cream,23.21,3.1,0,.075,.12,4.9);
+    solid(box(g,color,21.25,4.08,-.72,2.1,1.38,1.8),'preparation rooftop service wing');
+    box(g,domestic.plaster,22.32,4.11,-.72,.08,.81,.77);
+    box(g,p.window,22.37,4.11,-.72,.035,.63,.59);
+    for(const side of [-1,1]){
+      const roof=solid(box(g,p.terra,21.25,4.84,-.72+side*.51,2.48,.13,1.15),'tiled service wing roof');roof.rotation.x=side*.22;
+      for(let i=0;i<11;i++){const tile=cylinder(g,p.terra,20.1+i*.23,4.87,-.72+side*.51,.055,1.13);tile.rotation.x=Math.PI/2+side*.22;}
+    }
+    for(const zz of [-1.75,1.75])vase(g,28.3,3.44,zz,.18,p.terra);
+    // The electrical details sit near actual room edges, away from the door lane.
+    switchPlate(g,28.15,-2.31,-1);
     return g;
+  }
+  function cabinet(parent:T.Object3D,x:number,z:number,depth:number,height=1.02) {
+    const g=new T.Group();g.position.set(x,0,z);parent.add(g);solid(g,'domestic timber cupboard');
+    box(g,p.wood,0,height/2+.06,0,.59,height,depth);
+    box(g,domestic.timber,.31,height/2+.06,0,.045,height-.12,depth-.12);
+    box(g,domestic.timber,0,height+.1,0,.67,.08,depth+.08);
+    const doors=Math.ceil(depth/.7);
+    for(let i=0;i<doors;i++){
+      const zz=-depth/2+(i+.5)*depth/doors;
+      box(g,p.wood,.342,height/2+.06,zz,.025,height-.22,depth/doors-.085);
+      box(g,domestic.timber,.36,height/2+.06,zz,.025,height-.29,depth/doors-.15);
+      mesh(g,sphere,p.gold,.386,height*.64,zz+.17,.022,.022,.022);
+    }
+    for(const zz of [-depth*.4,depth*.4])box(g,p.wood,0,.09,zz,.45,.14,.08);
+    return g;
+  }
+  function bench(parent:T.Object3D,x:number,z:number,width:number,color:T.Material) {
+    const g=new T.Group();g.position.set(x,0,z);parent.add(g);solid(g,'family sitting bench');
+    for(const xx of [-width*.42,width*.42])for(const zz of [-.25,.25])box(g,domestic.timber,xx,.25,zz,.075,.46,.075);
+    box(g,domestic.timber,0,.48,0,width,.09,.65);
+    box(g,domestic.timber,0,.89,.29,width,.74,.075);
+    for(const xx of [-width*.45,width*.45])box(g,domestic.timber,xx,.73,0,.075,.12,.65);
+    box(g,color,0,.565,-.015,width-.13,.1,.56);
+    for(const xx of [-width*.25,width*.25])box(g,p.cream,xx,.85,.16,.42,.36,.14);
+    for(let i=0;i<4;i++)box(g,p.gold,(i-1.5)*.13,.86,.08,.025,.25,.012);
+    return g;
+  }
+  function chair(parent:T.Object3D,x:number,z:number,angle=0) {
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;parent.add(g);solid(g,'home timber chair');
+    box(g,domestic.timber,0,.49,0,.56,.08,.56);
+    for(const xx of [-.23,.23])for(const zz of [-.23,.23])box(g,p.wood,xx,.25,zz,.055,.49,.055);
+    for(const xx of [-.24,.24])box(g,domestic.timber,xx,.86,-.24,.055,.72,.055);
+    for(const yy of [.78,1.0,1.18])box(g,domestic.timber,0,yy,-.24,.5,.055,.045);
+    box(g,p.cream,0,.55,0,.49,.055,.48);
+    return g;
+  }
+  function cup(parent:T.Object3D,x:number,y:number,z:number,color:T.Material=p.terra) {
+    solid(cylinder(parent,color,x,y+.065,z,.065,.13),'household ceramic cup');
+    cylinder(parent,p.dark,x,y+.134,z,.052,.009);
+    mesh(parent,ring,color,x+.071,y+.075,z,.047,.052,.047).rotation.y=Math.PI/2;
+  }
+  function frontSitting(parent:T.Object3D,color:T.Material,variant:number) {
+    bench(parent,26.5,1.98,2.2,color);
+    const sideTable=table(parent,28.12,1.82,.63,.7,.66);sideTable.name='Family side table';
+    cup(parent,28.1,.67,1.84,p.teal);
+    box(parent,p.cream,28.1,.681,1.61,.36,.028,.22);
+    box(parent,p.blue,28.1,.7,1.61,.34,.018,.21);
+    chair(parent,27.7,-1.75,Math.PI*.15);
+    table(parent,26.6,-1.85,.82,.67,.64);vase(parent,26.6,.65,-1.85,.105,p.ochre);
+    textile(parent,26.55,0,2.8,.91,variant===1?p.cloth:p.paperTeal);
+    solid(cylinder(parent,domestic.timber,25.35,.23,-1.93,.25,.36),'household woven storage basket');
+    for(const yy of [.09,.18,.27,.36])cylinder(parent,p.wood,25.35,yy,-1.93,.255,.018);
+    box(parent,p.cream,25.36,.42,-1.93,.37,.12,.29);
+    for(let i=0;i<4;i++)box(parent,color,25.21+i*.085,.49,-1.93,.035,.015,.29);
   }
   function actor(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,activity:Activity,y=.04) {
     const rig=makeResident(color,variant);rig.group.position.set(x,y,z);rig.group.rotation.y=angle;clusters[cluster].group.add(rig.group);
@@ -186,95 +263,118 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     actors.push({rig,activity,phase:variant*1.7,armX,elbowX,torsoX:rig.torso.rotation.x,cluster});return rig;
   }
 
-  const paper=shell(-28.1,6.2,p.rose,'Open paper flower workshop');
-  textile(paper,26.1,0,3.9,1.35,p.paperTeal);
-  const paperTable=table(paper,25.05,-1.57,2.8,.8);
-  box(paper,p.cloth,25.05,.913,-1.57,1.6,.025,.84);
+  // Rear work spaces are furnished independently of the front family sitting areas.
+  // Their clear center and the wider eastern approach accommodate an adult visitor.
+  const paper=shell(HOME_LAYOUT.centers[0],p.rose,'Open paper flower workshop');
+  const paperTable=table(paper,22.05,-1.6,2.7,.8);
+  box(paper,p.cloth,22.05,.913,-1.6,1.6,.025,.84);
   for(let i=0;i<7;i++){
-    const sheet=box(paper,[p.pink,p.paperTeal,p.purple,p.orange][i%4],24.1+(i%4)*.48,.94+Math.floor(i/4)*.012,-1.67+Math.floor(i/4)*.3,.35,.014,.23);sheet.rotation.y=i*.19;
-    if(i<4)bloom(paper,24.18+i*.45,.99,-1.47,.13,i%2?p.orange:p.pink);
+    const sheet=box(paper,[p.pink,p.paperTeal,p.purple,p.orange][i%4],21.1+(i%4)*.48,.94+Math.floor(i/4)*.012,-1.7+Math.floor(i/4)*.3,.35,.014,.23);sheet.rotation.y=i*.19;
+    if(i<4)bloom(paper,21.18+i*.45,.99,-1.5,.13,i%2?p.orange:p.pink);
   }
-  box(paper,p.woodLight,25.9,.95,-1.77,.5,.035,.19);
-  for(let i=0;i<5;i++)cylinder(paper,p.cream,25.7+i*.09,.986,-1.77,.024,.045);
-  vase(paper,24.1,.92,-1.81,.13,p.ochre,false);stool(paper,26.15,-2.05);
-  solid(box(paper,p.wood,23.63,.63,0,.65,1.18,3.6),'paper flower supply cabinet');
-  box(paper,p.woodLight,23.99,.65,0,.045,1.02,3.36);
-  for(const zz of [-1.16,0,1.16]){box(paper,p.wood,24.02,.65,zz,.04,.88,.025);mesh(paper,sphere,p.gold,24.055,.7,zz+.23,.025,.025,.025);}
-  shelf(paper,23.45,1.67,0,4);shelf(paper,23.45,2.35,0,4);
+  box(paper,domestic.timber,22.9,.95,-1.8,.5,.035,.19);
+  for(let i=0;i<5;i++)cylinder(paper,p.cream,22.7+i*.09,.986,-1.8,.024,.045);
+  vase(paper,21.1,.92,-1.84,.13,p.ochre,false);stool(paper,23.55,-1.95);
+  cabinet(paper,20.3,0,2.5,1.02);
+  shelf(paper,20.18,1.62,0,2.7);shelf(paper,20.18,2.28,0,2.7);
   for(let i=0;i<7;i++){
-    const zz=-1.65+i*.53;vase(paper,23.48,1.74,zz,.11,i%2?p.teal:p.terra,i%3!==0);
-    box(paper,[p.pink,p.purple,p.paperTeal][i%3],23.45,2.44,zz,.26,.075,.33);
+    const zz=-1.1+i*.36;vase(paper,20.21,1.69,zz,.085,i%2?p.teal:p.terra,i%3!==0);
+    box(paper,[p.pink,p.purple,p.paperTeal][i%3],20.18,2.37,zz,.26,.075,.29);
   }
-  // Completed flowers and cut-through paper show the workshop's purpose from the door.
-  line(paper,p.wood,[v(23.4,2.85,-2),v(23.52,2.65,0),v(23.4,2.85,2)],.012);
-  for(let i=0;i<9;i++)paperFlag(paper,23.56,2.75,-1.75+i*.44,i,.83).rotation.y=Math.PI/2;
-  for(let i=0;i<6;i++)bloom(paper,23.95,1.29,-1.5+i*.6,.17,i%2?p.pink:p.orange);
-  vase(paper,27.7,0,1.88,.26,p.teal);table(paper,25.2,1.73,1.75,.6,.83);
-  for(let i=0;i<7;i++)bloom(paper,24.55+i*.21,.91,1.72,.14,i%3?p.orange:p.pink);
-  actor(0,24.75,-29.12,Math.PI,p.paperTeal,20,'paper');
-  actor(0,25.45,-26.98,0,p.ochre,21,'flowers');
+  line(paper,p.wood,[v(20.25,2.83,-1.95),v(20.4,2.72,0),v(20.25,2.83,1.95)],.012);
+  for(let i=0;i<9;i++)paperFlag(paper,20.44,2.8,-1.7+i*.42,i,.7).rotation.y=Math.PI/2;
+  table(paper,22.0,1.75,2.65,.62,.84);
+  for(let i=0;i<9;i++)bloom(paper,20.95+i*.25,.92,1.74,.13,i%3?p.orange:p.pink);
+  vase(paper,22.92,.85,1.78,.13,p.teal,false);
+  frontSitting(paper,p.paperTeal,0);
+  portrait(paper,29.19,1.83,1.75,2,.42,.57).rotation.y=-Math.PI/2;
+  actor(0,22.1,-28.95,Math.PI,p.paperTeal,20,'paper');
+  actor(0,21.65,-27.1,0,p.ochre,21,'flowers');
   paperTable.name='Paper cutting and folding table';
 
-  const kitchen=shell(-21.4,7.7,p.ochre,'Open bread and family kitchen');
-  textile(kitchen,26.2,0,3.7,1.35,p.cloth);
-  table(kitchen,25.65,1.59,2.4,.8,.92);
-  box(kitchen,p.cream,25.55,.93,1.58,1.7,.025,.75);
-  box(kitchen,p.woodLight,25.15,.961,1.52,.75,.045,.5);
-  for(let i=0;i<3;i++)bread(kitchen,25.85+i*.28,.95,1.57,.115);
-  mesh(kitchen,sphere,p.icing,25.15,1.015,1.52,.15,.055,.12);
-  cylinder(kitchen,p.terra,24.77,1.03,1.72,.12,.16);cylinder(kitchen,p.icing,24.77,1.12,1.72,.1,.02);
-  solid(box(kitchen,p.terra,23.82,.64,1.58,1.12,1.2,1.28),'family kitchen masonry stove');
-  box(kitchen,p.cream,23.82,1.27,1.58,1.2,.09,1.35);
-  for(const zz of [1.25,1.85]){
-    cylinder(kitchen,p.iron,23.86,1.33,zz,.22,.035);
-    const pot=cylinder(kitchen,p.iron,23.85,1.48,zz,.18,.26);solid(pot,'kitchen cooking pot');
-    cylinder(kitchen,p.gold,23.85,1.62,zz,.19,.035);cylinder(kitchen,p.wood,23.85,1.66,zz,.045,.055);
-    for(const side of [-1,1])box(kitchen,p.iron,23.85+side*.23,1.5,zz,.13,.035,.06);
-  }
-  box(kitchen,p.wood,24.39,.67,1.57,.04,.65,.76);box(kitchen,p.gold,24.43,.91,1.57,.035,.035,.5);
-  solid(box(kitchen,p.wood,23.55,.66,-.8,.57,1.24,2.4),'family kitchen hutch');
-  shelf(kitchen,23.45,1.68,-.8,2.6);shelf(kitchen,23.45,2.4,-.8,2.6);
+  const kitchen=shell(HOME_LAYOUT.centers[1],p.ochre,'Open bread and family kitchen');
+  frontSitting(kitchen,p.cloth,1);
+  // Built-in .9m counter with cabinet doors, tile splashback and a recessed sink.
+  const counter=new T.Group();counter.name='Bread preparation counter';kitchen.add(counter);solid(counter,'family kitchen bread counter');
+  box(counter,domestic.plaster,22.15,.46,1.99,3.55,.82,.67);
+  box(counter,p.cream,22.15,.91,1.99,3.65,.09,.76);
   for(let i=0;i<5;i++){
-    const zz=-1.8+i*.49;vase(kitchen,23.48,1.75,zz,.105,i%2?p.teal:p.cream,false);
-    cylinder(kitchen,p.terra,23.48,2.51,zz,.13,.12);cylinder(kitchen,p.cream,23.48,2.59,zz,.12,.025);
+    const x=20.77+i*.69;box(counter,domestic.timber,x,.48,1.64,.61,.67,.045);box(counter,p.wood,x,.48,1.61,.51,.55,.025);
+    box(counter,p.gold,x+.17,.69,1.582,.13,.025,.025);
   }
-  for(let i=0;i<4;i++)bread(kitchen,23.72,1.31,-1.58+i*.43,.15);
-  portrait(kitchen,23.25,2.05,.64,2,.48,.63);
-  line(kitchen,p.iron,[v(23.35,2.13,1.1),v(23.35,2.13,2.15)],.016);
+  for(let i=0;i<13;i++)for(let row=0;row<2;row++)box(kitchen,(i+row)%4?p.cream:p.teal,20.48+i*.28,1.06+row*.24,2.324,.26,.22,.027);
+  box(kitchen,p.cream,22.15,1.46,2.315,3.62,.045,.04);
+  box(kitchen,domestic.timber,22.18,.985,1.96,.8,.045,.5);
+  for(let i=0;i<3;i++)bread(kitchen,22.85+i*.27,.965,1.98,.115);
+  mesh(kitchen,sphere,p.icing,22.17,1.025,1.94,.15,.055,.12);
+  cylinder(kitchen,p.terra,21.5,1.04,2.03,.12,.16);cylinder(kitchen,p.icing,21.5,1.13,2.03,.1,.02);
+  const sink=new T.Group();sink.name='Recessed kitchen sink';kitchen.add(sink);solid(sink,'family kitchen sink cabinet');
+  box(sink,domestic.plaster,20.31,.45,-.63,.64,.8,1.51);
+  box(sink,domestic.timber,20.65,.48,-.63,.045,.65,1.32);
+  for(const zz of [-1.28,.02])box(sink,p.cream,20.31,.9,zz,.73,.09,.19);
+  for(const xx of [20.0,20.62])box(sink,p.cream,xx,.9,-.63,.12,.09,1.13);
+  box(sink,p.iron,20.31,.81,-.63,.49,.035,1.02);
+  for(const xx of [20.055,20.565])box(sink,p.iron,xx,.85,-.63,.025,.09,1.04);
+  box(sink,p.water,20.31,.845,-.63,.47,.012,.99);
+  line(sink,p.iron,[v(20.03,.95,-.63),v(20.03,1.18,-.63),v(20.22,1.21,-.63),v(20.31,1.09,-.63)],.022);
+  cylinder(sink,p.gold,20.04,.97,-1.02,.034,.09);
+  cabinet(kitchen,20.33,-1.84,.66,1.27);vase(kitchen,20.35,1.4,-1.84,.12,p.teal,false);
+  solid(box(kitchen,p.terra,20.5,.47,1.18,.97,.86,1.06),'family kitchen masonry stove');
+  box(kitchen,p.cream,20.5,.94,1.18,1.06,.09,1.14);
+  for(const zz of [1.25,1.85]){
+    const localZ=zz-.38;cylinder(kitchen,p.iron,20.51,1.005,localZ,.2,.035);
+    const pot=cylinder(kitchen,p.iron,20.51,1.15,localZ,.17,.25);solid(pot,'kitchen cooking pot');
+    cylinder(kitchen,p.gold,20.51,1.29,localZ,.18,.035);cylinder(kitchen,p.wood,20.51,1.33,localZ,.04,.05);
+    for(const side of [-1,1])box(kitchen,p.iron,20.51+side*.22,1.16,localZ,.12,.035,.06);
+  }
+  box(kitchen,p.iron,21.002,.49,1.18,.04,.49,.72);box(kitchen,p.gold,21.035,.71,1.18,.035,.035,.46);
+  shelf(kitchen,20.18,1.76,-.68,2.55);shelf(kitchen,20.18,2.42,-.68,2.55);
+  for(let i=0;i<5;i++){
+    const zz=-1.7+i*.49;vase(kitchen,20.21,1.83,zz,.09,i%2?p.teal:p.cream,false);
+    cylinder(kitchen,p.terra,20.21,2.51,zz,.12,.1);cylinder(kitchen,p.cream,20.21,2.58,zz,.11,.025);
+  }
+  portrait(kitchen,20.02,2.03,.99,2,.42,.55);
+  line(kitchen,p.iron,[v(21.35,1.79,2.29),v(22.7,1.79,2.29)],.016);
   for(let i=0;i<3;i++){
-    const zz=1.28+i*.32;line(kitchen,p.wood,[v(23.4,2.1,zz),v(23.4,1.78,zz)],.018);
-    mesh(kitchen,sphere,p.woodLight,23.4,1.71,zz,.025,.1,.055);
+    const x=21.6+i*.37;line(kitchen,p.wood,[v(x,1.77,2.27),v(x,1.51,2.27)],.016);
+    mesh(kitchen,sphere,domestic.timber,x,1.44,2.27,.055,.09,.025);
   }
-  stool(kitchen,27.55,1.85);vase(kitchen,27.75,0,-1.9,.23,p.terra);
-  box(kitchen,p.cloth,26.5,.78,2.12,.57,.6,.025);
-  for(let i=0;i<5;i++)box(kitchen,p.cream,26.28+i*.11,.79,2.145,.025,.55,.012);
-  actor(1,25.55,-20.42,0,p.cream,22,'bread');
-  actor(1,24.65,-22.8,-Math.PI/2,p.rose,23,'carry');
+  box(kitchen,p.cloth,23.5,.64,1.575,.42,.48,.025);
+  for(let i=0;i<4;i++)box(kitchen,p.cream,23.35+i*.1,.64,1.558,.025,.43,.012);
+  cup(kitchen,23.65,.97,2.04,p.cream);
+  actor(1,22.2,-20.4,0,p.cream,22,'bread');
+  actor(1,21.28,-22.05,-Math.PI/2,p.rose,23,'carry');
 
-  const portraits=shell(-13.9,6.5,p.teal,'Open portrait and garland preparation home');
-  textile(portraits,26.1,0,3.85,1.32,p.rose);
-  table(portraits,25.1,-1.58,2.75,.85,.9);
-  box(portraits,p.cloth,25.05,.912,-1.58,1.8,.025,.89);
+  const portraits=shell(HOME_LAYOUT.centers[2],p.teal,'Open portrait and garland preparation home',true);
+  frontSitting(portraits,p.rose,2);
+  table(portraits,22.08,-1.62,2.7,.75,.9);
+  box(portraits,p.cloth,22.05,.912,-1.62,1.8,.025,.79);
   for(let i=0;i<9;i++){
-    bloom(portraits,24.05+i*.26,.97,-1.55,.13,i%3?p.orange:p.yellow);
-    line(portraits,p.woodLight,[v(23.95,.963,-1.56),v(26.28,.963,-1.56)],.008);
+    bloom(portraits,21.05+i*.26,.97,-1.61,.13,i%3?p.orange:p.yellow);
   }
-  portrait(portraits,24.3,1.29,-1.78,1,.36,.46);
-  portrait(portraits,25.13,1.27,-1.85,0,.32,.42);
-  solid(box(portraits,p.wood,23.62,.63,0,.66,1.18,3.1),'portrait home family sideboard');
-  box(portraits,p.cloth,23.65,1.24,0,.72,.04,3.18);
-  for(const [zz,yy,index] of [[0,2.15,0],[-1.17,2.05,1],[1.17,2.05,2]])portrait(portraits,23.28,yy,zz,index,.62,.82);
-  for(const zz of [-1.15,1.15])vase(portraits,23.68,1.27,zz,.14,p.terra);
-  for(let i=0;i<11;i++)bloom(portraits,23.73,1.31,-1.35+i*.27,.11);
-  solid(box(portraits,p.wood,25.2,.43,1.99,2.5,.72,.59),'portrait home family bench');
-  solid(box(portraits,p.wood,25.2,.99,2.23,2.5,.5,.09),'portrait home bench back');
-  box(portraits,p.paperTeal,25.2,.82,1.97,2.4,.13,.54);
-  for(const xx of [24.45,25.85])box(portraits,p.cloth,xx,1.05,2.1,.43,.35,.14);
-  vase(portraits,27.8,0,1.89,.23,p.ochre);stool(portraits,26.65,-2.05);
-  line(portraits,p.wood,[v(23.4,2.9,-2),v(23.48,2.62,0),v(23.4,2.9,2)],.015);
-  for(let i=0;i<15;i++)bloom(portraits,23.48,2.68+Math.abs(i-7)*.03,-1.89+i*.27,.11,i%4?p.orange:p.pink);
-  actor(2,25.6,-14.92,Math.PI,p.ochre,24,'portrait');
-  actor(2,24.85,-12.8,0,p.pink,25,'flowers');
+  line(portraits,p.woodLight,[v(20.95,.963,-1.62),v(23.28,.963,-1.62)],.008);
+  portrait(portraits,21.3,1.27,-1.84,1,.34,.44);portrait(portraits,22.13,1.25,-1.85,0,.31,.4);
+  cabinet(portraits,20.32,0,3.1,.97);
+  box(portraits,p.cream,20.34,1.085,0,.72,.035,3.18);
+  for(let i=0;i<10;i++)for(const side of [-1,1])box(portraits,p.rose,20.34,1.108,side*(1.25+i*.025),.48,.012,.012);
+  for(const [zz,yy,index] of [[0,2.08,0],[-1.17,1.91,1],[1.17,1.91,2]])portrait(portraits,20.025,yy,zz,index,.55,.72);
+  for(const zz of [-1.17,1.17])vase(portraits,20.37,1.11,zz,.13,p.terra);
+  for(let i=0;i<9;i++)bloom(portraits,20.45,1.16,-1.1+i*.27,.1);
+  cylinder(portraits,p.water,20.47,1.18,.42,.066,.12);bread(portraits,20.45,1.12,-.4,.105);
+  for(const zz of [-1.76,1.76])solid(box(portraits,domestic.timber,20.1,1.81,zz,.11,1.92,.09),'family flower frame upright');
+  solid(box(portraits,domestic.timber,20.1,2.76,0,.11,.11,3.6),'family flower frame lintel');
+  line(portraits,p.wood,[v(20.17,2.76,-1.8),v(20.24,2.57,0),v(20.17,2.76,1.8)],.015);
+  for(let i=0;i<15;i++)bloom(portraits,20.24,2.61+Math.abs(i-7)*.024,-1.76+i*.25,.1,i%4?p.orange:p.pink);
+  // A small household bookshelf belongs to the sitting zone, separate from the memorial.
+  const bookcase=solid(box(portraits,domestic.timber,24.25,.67,1.99,.63,1.24,.54),'family bookshelf');
+  for(const yy of [.19,.57,.95]){
+    box(portraits,p.wood,24.25,yy,1.705,.49,.27,.025);
+    for(let i=0;i<4;i++)box(portraits,[p.cream,p.blue,p.rose,p.teal][i],24.07+i*.12,yy+.015,1.68,.075,.24,.045);
+  }
+  bookcase.name='Everyday family books';
+  actor(2,22.08,-14.75,Math.PI,p.ochre,24,'portrait');
+  actor(2,21.28,-12.95,-Math.PI/2,p.pink,25,'flowers');
+  [paper,kitchen,portraits].forEach((room,index)=>room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=['living-home-paper','living-home-kitchen','living-home-portrait'][index];}));
 
   // Street preparations use the avenue's east edge, never the home approach at x31.
   const street=new T.Group();street.name='Neighbors preparing the street';architecture.add(street);

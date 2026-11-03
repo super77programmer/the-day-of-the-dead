@@ -18,6 +18,9 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 
 ## Visit
 
+- The three avenue homes now have 50% larger physical floors: 9.9 × 5.2m instead of 6.6 × 5.2m. Lower timber ceilings, thick plaster walls, recessed windows, tile floors, sitting areas, household storage and detailed kitchen work make them domestic spaces. Their doorways and the final candle route stay connected.
+- Six original educational hosts offer short English/Spanish stories. Press Hear the host or Play to request a device voice; complete transcripts remain available when that language has no voice. Narration stops when navigating, walking, opening details, leaving the page or starting the ending. No audio starts on arrival.
+- The community board and reading view link three completed 2026 official programs, plus INAH and Museo Frida Kahlo architectural references. The website is an imagined setting, not a replica of a real home or family testimony.
 - The remembrance candle is now the final activity beside the cemetery. Continue forward from the graves, leave a dedication, and that lantern becomes the closing ascent; there is no return across the market to do the activity.
 - Enter three additional finished homes: a paper-flower workshop, family kitchen, and portrait/decorating room. Fourteen new neighbors prepare flowers, bread, garlands and street decorations. Seventeen destinations connect the visit.
 - Continuous surrounding ground, 44 lightweight city blocks, finished rear/side façades, courtyard planting and a canal culvert replace the exposed edges around the route. Nearby interiors remain fully walkable; distant blocks provide city context.
