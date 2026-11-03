@@ -9,22 +9,26 @@ import {finaleFrame} from './celebration-motion.mjs';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
+  const buildStarted=performance.now();
   const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#17223a',.019);
   const sky=createNightSky(scene);
   const camera=new T.PerspectiveCamera(53,1,.045,160);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, marigold bridge, lantern market and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
+  renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);
   const hemi=new T.HemisphereLight('#b0bed5','#6c4439',2.1);scene.add(hemi);
   const sun=new T.DirectionalLight('#ffd5a0',2.8);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const world=createNeighborhood(scene);
+  host.dataset.geometryMs=(performance.now()-buildStarted).toFixed(0);
   sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
   const lettering=createLettering(scene);
   const routeCollisions:{progress:number;name:string}[]=[];
-  const checkPosition=new T.Vector3();for(let i=430;i<=2000;i++){const pose=journeyPose(i/2000).position;checkPosition.fromArray(pose);world.prepareNavigation(checkPosition);for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.24,pose[1]))routeCollisions.push({progress:i/2000,name:c.name});}
+  const routeCheckStarted=performance.now();
+  const checkPosition=new T.Vector3();for(let i=2150;i<=10000;i++){const pose=journeyPose(i/10000).position;checkPosition.fromArray(pose);world.prepareNavigation(checkPosition);for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.24,pose[1]))routeCollisions.push({progress:i/10000,name:c.name});}
   host.dataset.routeClear=String(routeCollisions.length===0);host.dataset.routeCollisions=JSON.stringify(routeCollisions);
+  host.dataset.routeCheckMs=(performance.now()-routeCheckStarted).toFixed(0);
   let composer:EffectComposer|undefined,loadingComposer=false;
   async function ensureComposer(){
     if(composer||loadingComposer)return;loadingComposer=true;
@@ -51,7 +55,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   };
   applyPose();
   let warmed=false;
-  const ready=renderer.compileAsync(scene,camera).then(()=>{renderer.render(scene,camera);warmed=true;});
+  const ready=renderer.compileAsync(scene,camera).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderer.render(scene,camera);warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);});
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=lanternFinale&&lantern&&lantern.state.seconds>12?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=lettering.age>5.1?'es':'transition';};
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,[contenteditable]');};
   const keydown=(e:KeyboardEvent)=>{if(mode!=='explore'||paused||isTyping())return;if(['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keys.add(e.key);}};
@@ -127,7 +131,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     dispose(){
       disposed=true;lantern?.dispose();sky.dispose();cancelAnimationFrame(request);observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('webglcontextlost',lost);
-      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();
     },
   };
 }

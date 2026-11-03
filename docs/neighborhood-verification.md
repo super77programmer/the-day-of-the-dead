@@ -2,7 +2,7 @@
 
 ## Executed
 
-- TypeScript check, 33 Node tests, and Vite production build pass.
+- TypeScript check, 36 Node tests, and Vite production build pass.
 - Tested deterministic, finite, reversible camera samples; eye crossing; chapter selection; walking boundaries and doorway gating; browser-local memory behavior including malformed records and unavailable storage.
 - Browser inspected the entrance, street, open home, offering details, moving procession, garden, named lantern release, ascent and camera return.
 - Checked desktop compositions at 1280×720 and 1440×900, plus 390×844 mobile emulation. No document horizontal overflow. Mobile character navigation, controls, and drawer layouts inspected.
@@ -47,7 +47,17 @@ The user confirmed this is the concept/design preview for next week. Full presen
 
 The world uses shared materials, batched rigid character parts, per-zone static batches, instanced petals, bounded pixel ratios, an optional bloom tier, and pauses rendering when reading/details are open or the page is hidden. Live diagnostic DOM attributes expose render calls, triangles, and a rolling observed frame rate for QA. During the initial multi-tab checks, the emulated mobile scene ran around 31–32 fps and desktop home/plaza views around 37–40 fps; those are local observations, not physical-device guarantees. The later zone batching reduces unnecessary off-camera geometry.
 
-The default renderer bundle is about 655 kB minified / 184 kB gzip, including dimensional type, expanded rooms and the lantern quarter; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+The default renderer bundle is about 679 kB minified / 193 kB gzip, including dimensional type, expanded rooms and the city/cemetery; Vite reports its normal 500 kB chunk warning. It is loaded dynamically after the HTML UI. Optional bloom loads in separate chunks only when requested. The large illustrative triptych is lazy-loaded in reading mode.
+
+## November 3 — City of remembrance and brisker travel
+
+- Ground exploration envelopes increase from 1387.815 to 2668.415 square meters, +92.2745%, as an exact rectangle union before collision exclusions. The new supported floor is connected to the market by a real lane. Tests guard the area ratio, overlap counting and connected exploration.
+- Added seven avenue homes, flower stalls, bicycles, porches, an original children's courtyard game, 17 fictional decorated graves, an open memorial pavilion, 19 residents including five children, and 18 distant homes on five retaining terraces. Existing scenery is retained. No film assets or extra PointLights were added.
+- Fourteen stops now cover a 420.36-unit route, versus 283.25 previously (distance plus turn allowance). The travel cap increases from1.6 to2m/s; guided target speed from1.25 to1.6m/s; acceleration2.5m/s² and queued intent<=2.2m preserve controlled input. The longer route still takes more total time; individual travel is modestly faster.
+- Independent review checked 30,001 actual-height positions against873colliders, and another15,001 city positions with .3m body radius: zero intersections after moving a market pot and lantern post out of the new corridor. Actual resolveWalk reaches all24 waypoints market→graves→return→garden; no unsupported ground samples. The original camera pose/target/FOV through .9 is unchanged.
+- Playtest findings fixed: blocked market exit, empty cemetery horizon, backward-facing close-up portrait, a cramped intermediate-width footer, an above-frame grave headline, and Next incorrectly selecting the street near the garden. New adjacentStop regression verifies the return and every ordinary next-stop pair.
+- Static instancing audit preserved891,389 static triangles and873colliders.36newbatches replace26,428 repeated primitives; maximum transform/bounds difference under.000004m. Stored position values fall from3,063,681 to1,052,106. Same-process construction benchmark3344→1342ms. Runtime explicitly disposes instance buffers.
+- Browser observed geometry construction1934–2216ms, route validation118–120ms and first-ready2785–3088ms after optimization. Representative local grave view showed38–39calls/about144,980triangles; observed frame rates are local, not physical-device guarantees. Browser checks covered entrance/street, avenue children, guided cemetery→grave travel, checkpoint blur, Explore with W, Escape and reading return. At390x844 the smaller grave headline fits, the current stop remains visible in the scrolling14-stop strip, and there is no page overflow. A strong3-page gesture advances a short distance, observed accelerating at.5m/s immediately afterward. The final full return/finale and live verification are recorded in the delivery response.
 
 ## November 3 — Lantern quarter and larger sky
 

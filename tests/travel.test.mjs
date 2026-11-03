@@ -10,14 +10,15 @@ test('distance mapping is reversible and spreads scroll across the physical rout
 });
 test('even an end-of-world scroll request advances at a walking pace without overshooting',()=>{
   let state={distance:0,velocity:0};
-  for(let i=0;i<600;i++){const next=advanceTravel(state,100,1/60);assert.ok(next.distance-state.distance<=1.6/60+.00001);assert.ok(Math.abs(next.velocity-state.velocity)<=1.9/60+.00001);state=next;}
-  assert.ok(state.distance<16);
+  for(let i=0;i<600;i++){const next=advanceTravel(state,100,1/60);assert.ok(next.distance-state.distance<=2/60+.00001);assert.ok(Math.abs(next.velocity-state.velocity)<=2.5/60+.00001);state=next;}
+  assert.ok(state.distance>18&&state.distance<20,'travel is brisker than the previous 16m per ten seconds cap');
   for(let i=0;i<10000;i++)state=advanceTravel(state,16,1/60);
   assert.ok(Math.abs(state.distance-16)<.001);assert.ok(Math.abs(state.velocity)<.001);
 });
 test('a huge wheel impulse cannot queue a long uncontrolled flight',()=>{
-  assert.ok(scrollIntent(20,20,100000)<=21.8);
-  assert.ok(scrollIntent(20,20,-100000)>=18.2);
+  assert.ok(scrollIntent(20,20,100000)<=22.2);
+  assert.ok(scrollIntent(20,20,-100000)>=17.8);
+  assert.ok(scrollIntent(20,20,120)>20.6,'ordinary input has a modestly quicker response');
   assert.ok(scrollIntent(20,50,-100)<20);
 });
 test('the stairs rise continuously and the landing stays on the upper floor',()=>{

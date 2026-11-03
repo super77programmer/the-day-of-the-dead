@@ -1,4 +1,5 @@
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+export const TRAVEL={maxSpeed:2,acceleration:2.5,guidedSpeed:1.6,pixelsPerMeter:230,maxPending:2.2};
 
 /** A distance table also gives turns time to breathe, even at a stationary point. */
 export function createRouteMeasure(poseAt,samples=5000){
@@ -21,15 +22,15 @@ export function createRouteMeasure(poseAt,samples=5000){
 export function advanceTravel(state,target,deltaSeconds){
   const dt=clamp(deltaSeconds,0,.05),error=target-state.distance;
   if(Math.abs(error)<.0001&&Math.abs(state.velocity)<.02)return {distance:target,velocity:0};
-  const wanted=Math.sign(error)*Math.min(1.6,Math.sqrt(2*1.9*Math.abs(error)),Math.abs(error)*3);
-  const velocity=state.velocity+clamp(wanted-state.velocity,-1.9*dt,1.9*dt),distance=state.distance+velocity*dt;
+  const wanted=Math.sign(error)*Math.min(TRAVEL.maxSpeed,Math.sqrt(2*TRAVEL.acceleration*Math.abs(error)),Math.abs(error)*3);
+  const velocity=state.velocity+clamp(wanted-state.velocity,-TRAVEL.acceleration*dt,TRAVEL.acceleration*dt),distance=state.distance+velocity*dt;
   if((target-distance)*error<=0)return {distance:target,velocity:0};
   return {distance,velocity};
 }
 
 /** Limit pending wheel/touch travel; changing direction cancels the old queue. */
 export function scrollIntent(current,target,deltaPixels){
-  const delta=clamp(deltaPixels,-240,240)*1.1/260;
+  const delta=clamp(deltaPixels,-240,240)*1.2/TRAVEL.pixelsPerMeter;
   const base=(target-current)*delta<0?current:target;
-  return clamp(base+delta,current-1.8,current+1.8);
+  return clamp(base+delta,current-TRAVEL.maxPending,current+TRAVEL.maxPending);
 }

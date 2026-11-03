@@ -43,6 +43,12 @@ components:
 
 ## Overview
 
+The city extends north of the lantern quarter into an everyday family avenue, then a quieter cemetery of light. Children play an original courtyard game while adults talk, walk and prepare flowers. Seventeen fictional graves carry varied stone markers, marigold borders, candles, ceramics, bread and small original portraits; family groups and an open pavilion make remembrance feel inhabited. Warm-window skyline homes on retaining terraces continue beyond the cemetery boundary. Three new bilingual stops bring the journey to fourteen destinations.
+
+Ground exploration envelopes gain 1,280.6 square meters, 92.27% over the previous 1,387.815. These are supported bounds before solid-building and furniture exclusions, calculated as a rectangle union. A narrow market lane connects the addition, with no invisible teleport or wall crossing. Original home and stair camera fractions remain unchanged through .9; later route fractions allocate the expanded visit and return. Next/previous selection tolerates short return segments and always reaches the garden.
+
+Travel now has a 2 m/s cap, 2.5 m/s² acceleration, 1.6 m/s guided target speed and a maximum 2.2m queued input. Repeated static geometry groups of 128 or more use GPU instancing; smaller details retain material/zone merges. Live diagnostics include scene construction, route checking and first-ready time. Instanced mesh buffers have explicit teardown. These changes retain the original scale and shape while reducing initial construction work.
+
 The eastern lantern quarter extends the town across a low, flower-lined bridge. An open market court is framed by colorful storefronts, cloth awnings, handmade goods, lantern strings and original residents. Three stepped layers of homes and finished retaining terraces give the horizon depth. Two additional bilingual places bring the route to eleven stops. Warm light, layered architecture and marigolds draw visual inspiration from Pixar's Coco; the town geometry, people and decorative assets remain original.
 
 The expanded night sky uses two seeded star layers (1,980 points total), a 4.1-meter textured moon and seven staggered 120-point fireworks with continuous launch and burst opacity. No extra dynamic lights were added. Static district geometry is batched separately from the bridge and skyline; residents cull at distance and ambient-motion off preserves their poses. Physical pacing remains capped at 1.6 meters per second despite the longer route.

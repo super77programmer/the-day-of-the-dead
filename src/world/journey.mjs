@@ -1,3 +1,5 @@
+import {groundRooms} from './walkable-area.mjs';
+const quarterProgress=p=>p<=.9?p:.9+(p-.9)*(.025/.072);
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
   {id:'street',name:'Calle de las flores',progress:.27,start:.215},
@@ -6,10 +8,13 @@ export const stops = [
   {id:'playroom',name:'Upstairs, together',progress:.64,start:.623},
   {id:'overlook',name:'A view of home',progress:.674,start:.657},
   {id:'celebration',name:'Celebration courtyard',progress:.865,start:.855},
-  {id:'plaza',name:'The procession',progress:.935,start:.91},
-  {id:'crossing',name:'The marigold crossing',progress:.956,start:.95},
-  {id:'market',name:'The lantern market',progress:.972,start:.965},
-  {id:'garden',name:'A place to remember',progress:1,start:.994},
+  {id:'plaza',name:'The procession',progress:quarterProgress(.935),start:quarterProgress(.91)},
+  {id:'crossing',name:'The marigold crossing',progress:quarterProgress(.956),start:quarterProgress(.95)},
+  {id:'market',name:'The lantern market',progress:.925,start:quarterProgress(.965)},
+  {id:'avenue',name:'The family neighborhood',progress:.945,start:.932},
+  {id:'cemetery',name:'The cemetery of light',progress:.957,start:.950},
+  {id:'graves',name:'Among the memories',progress:.968,start:.962},
+  {id:'garden',name:'A place to remember',progress:1,start:.9983},
 ];
 const frames = [
   [0,[0,2.65,7.9],[0,2.35,0],43],
@@ -59,12 +64,33 @@ const frames = [
   [.962,[29,1.75,-51.5],[36,2.4,-48],58],
   [.967,[34,1.75,-48],[35,3.4,-40],60],
   [.972,[35,1.75,-47.6],[35,3.4,-40],61],
-  [.977,[34,1.75,-48],[29,2.2,-51.5],58],
-  [.982,[29,1.75,-51.5],[18,2.3,-51.5],58],
-  [.987,[21,1.75,-51.5],[12,2,-51.5],58],
-  [.992,[12,1.75,-51.5],[9.8,1.5,-57.8],55],
+].map(([p,...rest])=>[quarterProgress(p),...rest]);
+frames.push(
+  [.929,[32,1.75,-46],[30,2,-40],58],
+  [.932,[30,1.75,-40],[30,2,-32],58],
+  [.936,[30,1.75,-34],[34,2,-30],58],
+  [.940,[34,1.75,-30],[36,2,-24],59],
+  [.945,[36,1.75,-24],[35.7,1.8,-16.4],59],
+  [.949,[39,1.75,-21],[46,2.5,-21],58],
+  [.953,[44,1.75,-21],[54,2.3,-21],58],
+  [.957,[49,1.75,-21],[57,2.2,-21],58],
+  [.961,[54,1.75,-21],[54,2,-15],58],
+  [.964,[54,1.75,-15],[58,2,-11],56],
+  [.968,[58,1.75,-11],[61,1.35,-10],55],
+  [.971,[58,1.75,-11],[54,2,-15],57],
+  [.974,[54,1.75,-15],[54,2,-21],58],
+  [.977,[54,1.75,-21],[45,2,-21],58],
+  [.980,[45,1.75,-21],[39,2,-21],58],
+  [.983,[39,1.75,-21],[36,2,-28],58],
+  [.986,[36,1.75,-28],[30,2,-34],58],
+  [.989,[30,1.75,-34],[30,2,-40],58],
+  [.991,[30,1.75,-40],[32,2,-46],58],
+  [.993,[34,1.75,-48],[29,2.2,-51.5],58],
+  [.9945,[29,1.75,-51.5],[18,2.3,-51.5],58],
+  [.996,[21,1.75,-51.5],[12,2,-51.5],58],
+  [.998,[12,1.75,-51.5],[9.8,1.5,-57.8],55],
   [1,[9.8,1.75,-54],[9.8,1.3,-57.8],51],
-];
+);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Interpolate viewing angles rather than world targets: opposite targets must
 // never pass through the camera and produce an abrupt vertical spin.
@@ -97,12 +123,17 @@ export function journeyPose(progress) {
   return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
 }
 export function chapterAt(progress) {
+  if(progress>=.983&&progress<.991)return stops[10];
+  if(progress>=.991&&progress<.9945)return stops[9];
+  if(progress>=.9945&&progress<.9983)return stops[8];
   if(progress>=.686&&progress<.751)return stops[3];
   if(progress>=.751&&progress<.788)return stops[2];
   if(progress>=.788&&progress<.855)return stops[1];
   return [...stops].reverse().find(s=>progress>=s.start)??stops[0];
 }
-const groundRooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,-4.1,-24.7,-18],[-11.7,-9,-18.3,-15.8],[-12.7,-8.3,-16.4,-8.3],[-14.2,-12.5,-15.8,-13.6],[-17.55,-13,-16.4,-14.2],[-15.15,-13.3,-14.3,-8.1],[-10.5,-7.2,-35,-30.5],[-21.3,-8.1,-32.1,-24.1],[-8.5,8.5,-50,-34],[3,13.7,-59,-48],[13,28.5,-52.7,-50.3],[27.5,48,-63,-37]];
+export function adjacentStop(progress,direction=1){
+  return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
+}
 const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-23,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1]];
 export function walkingEyeHeight(x,z,previousEye=1.75){
   if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;

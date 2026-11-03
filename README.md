@@ -18,7 +18,9 @@ Open the URL printed by Vite. `npm run dev -- --host 0.0.0.0` also prints a LAN 
 
 ## Visit
 
-- Cross a marigold-lined bridge into the new lantern market: 21 additional homes and terrace buildings, three stalls, four residents, a canal and an open court. Eleven destinations connect the expanded town. The route remains limited to a calm walking pace.
+- The city continues north of the market into a family neighborhood and a decorated cemetery: 17 fictional graves, a memorial pavilion, 19 additional residents including five children, seven street homes and 18 distant skyline homes. Fourteen destinations now connect the journey.
+- Supported ground exploration bounds grow from 1,387.815 to 2,668.415 square meters (+92.27%, measured before building/furniture collision exclusions). Travel is modestly brisker: the camera cap is 2 m/s and guided next/previous travel uses 1.6 m/s, with bounded scroll input and smooth acceleration.
+- Cross a marigold-lined bridge into the lantern market: 21 homes and terrace buildings, three stalls, four residents, a canal and an open court. Continue north to the family neighborhood and cemetery, or return through the remembrance garden.
 - The larger sky contains 1,980 seeded stars, a textured moon and seven staggered 120-particle fireworks. The original geometry takes visual inspiration from Coco's warm light and layered architecture.
 - The neighborhood now has a moonlit sky, seeded stars, gentle fireworks and walking neighbors carrying flags and lanterns. A wider procession circles the plaza while the center route stays open.
 - The home has finished tiled stairs, slim iron balustrades, plaster supports, a complete double-height dining room, portraits, ceramics, plants and a relative folding decorations.
