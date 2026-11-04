@@ -17,10 +17,15 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette){
     new T.BoxGeometry(.132,.038,.235).translate(0,.019,.0475),
     new T.SphereGeometry(1,8,5).scale(.068,.045,.118).translate(0,.048,.045),
   ]);
+  // All gait/errand poses fit these authored sidewalk bounds. Supplying the
+  // complete envelope avoids stale instance bounds without disabling culling.
+  const routeBounds=new T.Box3();
+  for(const {sidewalk:[minX,maxX,minZ,maxZ]} of streetWalkers){routeBounds.expandByPoint(new T.Vector3(minX,0,minZ));routeBounds.expandByPoint(new T.Vector3(maxX,2.2,maxZ));}
+  const routeSphere=routeBounds.getBoundingSphere(new T.Sphere());
   function batch(name:string,geometry:T.BufferGeometry,count:number){
     const object=new T.InstancedMesh(geometry,material,count*streetWalkers.length);
     object.name='Street residents '+name;object.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    object.castShadow=false;object.receiveShadow=true;object.frustumCulled=false;
+    object.castShadow=false;object.receiveShadow=true;object.boundingSphere=routeSphere.clone();
     object.userData.cityZone='street-neighbors';root.add(object);return object;
   }
   const skin=batch('skin',sphere,7),faces=batch('hair and faces',sphere,9),shirts=batch('shirts',torso,1);
@@ -87,11 +92,12 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette){
   pose(0);
   let elapsed=0,lastTime=0;
   return {update(time:number,motion:boolean,camera:T.Vector3){
-    // Each batch spans the small crowd: one nearby cluster keeps all six draws.
-    root.visible=streetWalkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
+    // The six instanced draws stay stable. Distance only throttles CPU posing;
+    // native batch bounds handle cameras looking away from the sidewalks.
+    const nearby=streetWalkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
     const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;
     if(Number.isFinite(time))lastTime=time;
     if(!motion)return;
-    elapsed+=delta;if(root.visible)pose(elapsed);
+    elapsed+=delta;if(nearby)pose(elapsed);
   }};
 }

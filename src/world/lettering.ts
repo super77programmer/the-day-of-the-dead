@@ -16,7 +16,7 @@ const specs:LetterSpec[]=[
   {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plazuela',english:'The life of the square.',spanish:'La vida de la plazuela.',position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
-  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.5,3.0,-43.85],rotation:Math.PI,width:4.2},
+  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-38.9,2.9,-43.7],rotation:Math.PI/2,width:2.9},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',english:'One last light.',spanish:'Una última luz.',position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
   {id:'crossing',english:'Follow the flowers.',spanish:'Sigue las flores.',position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},
@@ -28,12 +28,12 @@ const specs:LetterSpec[]=[
   {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
   {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
   {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:MEMORIAL.farewell,rotation:MEMORIAL.facing,width:8},
-  {id:'welcome-home',english:'Mi casa es tu casa.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
-  {id:'family-door',english:'En familia.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},
-  {id:'party-door',english:'Patio de la fiesta.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
-  {id:'parade-way',english:'Al desfile.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
-  {id:'market-way',english:'Al mercado.',spanish:'Al mercado.',position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
-  {id:'gatherings',english:'Encuentros.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
+  {id:'welcome-home',english:'Make yourself at home.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
+  {id:'family-door',english:'With family.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},
+  {id:'party-door',english:'Celebration courtyard.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
+  {id:'parade-way',english:'To the parade.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
+  {id:'market-way',english:'To the market.',spanish:'Al mercado.',position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
+  {id:'gatherings',english:'Gatherings.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
 ];
 export function createLettering(scene:T.Scene){
   const entries=specs.map(spec=>{
@@ -44,14 +44,15 @@ export function createLettering(scene:T.Scene){
       const edge=new T.MeshStandardMaterial({color:'#a6602d',roughness:.4,metalness:.25,transparent:true,opacity:0,depthWrite:false});
       const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x};
     };
-    const english=make(spec.english),spanish=spec.marker?english:make(spec.spanish);const scale=spec.width/Math.max(english.width,spanish.width);group.scale.setScalar(scale);
+    const english=make(spec.english),spanish=make(spec.spanish);const scale=spec.width/Math.max(english.width,spanish.width);group.scale.setScalar(scale);
     return {spec,group,english,spanish,scale,start:0};
   });
-  let active='',age=0;
+  let active='',age=0,lastCamera=new T.Vector3(Infinity,Infinity,Infinity);
   return {
     get age(){return age;},
     update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3){
-      if(active!==chapter){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
+      if(active!==chapter||camera.distanceToSquared(lastCamera)>.000004){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
+      lastCamera.copy(camera);
       age=time-(entries.find(e=>e.spec.id===active)?.start??time);
       for(const e of entries){
         if(e.spec.marker){const distance=Math.hypot(camera.x-e.group.position.x,camera.z-e.group.position.z),opacity=T.MathUtils.smoothstep(distance,3.5,6);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}

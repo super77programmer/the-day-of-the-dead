@@ -33,11 +33,13 @@ export function createTourGuide(scene:T.Scene,p:Palette,colliders:Collider[]){
  }
  return {get visible(){return rig.group.visible;},setEnabled(value:boolean){enabled=value;active='';if(!value)hide();},setSpeaking(value:boolean){speaking=value;},
   update(time:number,motion:boolean,id:string,camera:T.Vector3){
-   if(!enabled){hide();return;}if(id!==active){active=id;place(id);}
-   const visible=placed&&camera.distanceToSquared(station)<49;rig.group.visible=visible;
+   // The welcoming resident stays at the entrance. Narration accompanies the
+   // visitor; the person never teleports into dining rooms or onto stairs.
+   if(!enabled){hide();return;}if(active!=='street'){active='street';place('street');}
+   const visible=placed;rig.group.visible=visible;
    if(visible){body.minX=position.x-.25;body.maxX=position.x+.25;body.minZ=position.z-.25;body.maxZ=position.z+.25;body.minY=position.y;body.maxY=position.y+1.81;}
    else {body.minX=body.minZ=Infinity;body.maxX=body.maxZ=-Infinity;}
-   if(!motion||!visible)return;rig.head.rotation.y=Math.sin(time*.7)*.08;rig.head.rotation.x=speaking?Math.sin(time*1.9)*.025:0;
+   if(!motion||!visible||camera.distanceToSquared(position)>400)return;rig.head.rotation.y=Math.sin(time*.7)*.08;rig.head.rotation.x=speaking?Math.sin(time*1.9)*.025:0;
    rig.arms[0].rotation.x=speaking?-.55+Math.sin(time*1.4)*.10:-.35;rig.elbows[0].rotation.x=speaking?-.8:-.5;
   }
  };

@@ -27,6 +27,10 @@ export function buildEverydayStreet(parent:T.Group,p:Palette){
   for(const side of [-1,1]){
    for(const points of polygons){const shape=new T.Shape(points.map(([xx,yy])=>new T.Vector2(xx,yy)));mesh(profile,new T.ShapeGeometry(shape),glass,0,0,side*.823);}
    box(profile,p.iron,-.025,1.2,side*.832,.035,.43,.017);
+   // Door shuts, sill trim and a small fuel flap make the body read as a car
+   // assembled from panels, including from the pedestrian side of the street.
+   for(const points of [[[-.94,.91],[-.99,.60],[-.06,.57],[-.06,.96]],[[.01,.96],[.01,.57],[1.05,.60],[1.12,.91]]])line(profile,p.iron,points.map(([x,y])=>new T.Vector3(x,y,side*.832)),.006);
+   mesh(profile,new T.TorusGeometry(.058,.005,4,16),chrome,-1.61,.83,side*.832);
    box(profile,chrome,-.2,.91,side*.837,.2,.026,.022);box(profile,chrome,.77,.91,side*.837,.17,.026,.022);
    for(const zz of [-1.32,1.26]){
     const tire=mesh(g,tireGeo,rubber,side*.805,.34,zz);tire.rotation.y=Math.PI/2;
@@ -46,6 +50,21 @@ export function buildEverydayStreet(parent:T.Group,p:Palette){
   for(const zz of [-2.055,2.055])box(g,chrome,0,.48,zz,1.64,.085,.08);
   box(g,p.dark,0,.63,2.026,.61,.16,.022);for(let i=0;i<7;i++)box(g,chrome,-.27+i*.09,.63,2.044,.02,.12,.014);
   box(g,p.cream,0,.46,-2.104,.42,.11,.015);
+  for(const zz of [-2.116,2.106]){
+   box(g,p.cream,0,.47,zz,.40,.10,.012);
+   for(let i=0;i<5;i++)box(g,p.iron,-.12+i*.06,.47,zz+Math.sign(zz)*.008,.025,.036,.008);
+  }
+  line(g,p.iron,[new T.Vector3(.59,1.45,-.62),new T.Vector3(.59,1.88,-.69)],.005);
+  if(!compact){
+   // A modest roof carrier and tied parcel connect the family car to daily errands.
+   for(const xx of [-.55,.55]){
+    for(const zz of [-.57,.49])box(g,chrome,xx,1.52,zz,.055,.16,.075);
+    box(g,chrome,xx,1.62,-.04,.04,.04,1.30);
+   }
+   for(const zz of [-.57,.49])box(g,chrome,0,1.62,zz,1.14,.035,.035);
+   box(g,town.wood,0,1.76,-.04,.80,.24,.66);box(g,p.cloth,0,1.89,-.04,.81,.025,.67);
+   for(const xx of [-.27,.27])line(g,p.iron,[new T.Vector3(xx,1.62,-.41),new T.Vector3(xx,1.91,-.38),new T.Vector3(xx,1.91,.30),new T.Vector3(xx,1.62,.33)],.009);
+  }
   line(g,p.iron,[new T.Vector3(-.53,1.055,.99),new T.Vector3(-.13,1.16,.81)],.009);
   line(g,p.iron,[new T.Vector3(.06,1.055,.99),new T.Vector3(.44,1.16,.81)],.009);
  }

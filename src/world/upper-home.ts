@@ -7,11 +7,12 @@ import {buildHomeRoof} from './entrance-home';
 import {createEverydayResident} from './everyday-resident';
 import {labelHouseholdContacts,reachHouseholdHand} from './family-home';
 
-/** The stair hall and upstairs family playroom. Navigation supplies the floor heights. */
+/** A supported upper storey: stair passage, children's lounge and family bedroom. */
 export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
-  const hall=new T.Group(),playroom=new T.Group(),ground=new T.Group(),living=new T.Group();
+  const hall=new T.Group(),playroom=new T.Group(),ground=new T.Group(),living=new T.Group(),bedroom=new T.Group(),lounge=new T.Group();
   hall.name='Home stair hall';playroom.name='Upstairs playroom';ground.name='Ground-floor kitchen and sitting room';living.name='Children playing upstairs';
-  staticRoot.add(hall,playroom,ground);dynamic.add(living);
+  bedroom.name='Upstairs family bedroom';lounge.name='Upstairs shared lounge';
+  staticRoot.add(hall,playroom,ground,bedroom,lounge);dynamic.add(living);
   const domestic=createDomesticSurfaces(p),t=createTownBuilder(hall,p),{m,frontage}=t,upper=3.3,rise=upper/18,run=.3;
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
   const wall=(parent:T.Group,x:number,y:number,z:number,w:number,h:number,d:number,name:string)=>solid(box(parent,m.plaster,x,y,z,w,h,d),name);
@@ -23,13 +24,29 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   floor(hall,'Ground stair hall floor',-15.5,0,-12.225,4.6,8.85);
   floor(hall,'North stair landing',-15.5,upper,-8.3,4.6,1);
-  floor(hall,'Dining room overlook gallery',-14,upper,-12.65,1.6,7.7);
+  floor(hall,'Upstairs bedroom and lounge passage',-14,upper,-12.65,1.6,7.7);
   floor(playroom,'Playroom upper floor',-20.4,upper,-12.225,5.2,8.85);
+  floor(bedroom,'Bedroom supported upper floor',-10.5,upper,-14.525,5.4,4.05);
+  floor(lounge,'Lounge supported upper floor',-10.5,upper,-10.2,5.4,4.6);
   floor(ground,'Kitchen and sitting room ground floor',-20.4,0,-12.225,5.2,8.85);
   solid(box(playroom,domestic.plaster,-20.4,6.35,-12.225,5.2,.14,8.85),'playroom domestic ceiling');
   solid(box(hall,domestic.plaster,-15.5,6.35,-12.225,4.6,.14,8.85),'stair hall upper ceiling');
   for(let x=-22.65;x<-13.2;x+=.7){const parent=x<-17.8?playroom:hall;box(parent,m.wood,x,6.20,-12.225,.09,.18,8.55);}
-  buildHomeRoof(playroom,p,-18.0,-12.225,10.23,9.10,6.48,.76,'upper-home');
+  solid(box(bedroom,domestic.plaster,-10.5,6.35,-14.525,5.4,.14,4.05),'bedroom domestic ceiling');
+  solid(box(lounge,domestic.plaster,-10.5,6.35,-10.2,5.4,.14,4.6),'lounge domestic ceiling');
+  buildHomeRoof(playroom,p,-15.4,-12.225,15.43,9.10,6.48,.76,'upper-home');
+  // The former viewing platform is a normal passage to two practical rooms.
+  // Both openings have a continuous floor and a full-height clear doorway.
+  const eastShell=new T.Group();eastShell.position.y=upper;bedroom.add(eastShell);
+  frontage(eastShell,-13.08,-12.225,8.65,3.06,-Math.PI/2,[
+    {x:-2.475,bottom:0,top:2.55,width:1.40,kind:'open'},
+    {x:.525,bottom:0,top:2.55,width:1.40,kind:'open'},
+  ],'upstairs bedroom and lounge corridor wall');
+  wall(bedroom,-10.5,4.83,-12.5,5.4,3.06,.16,'bedroom partition for privacy');
+  for(const z of [-16.38,-12.60])box(bedroom,m.wood,-10.5,3.41,z,5.08,.22,.045);
+  box(bedroom,m.wood,-7.99,3.41,-14.53,.045,.22,3.70);
+  box(lounge,m.wood,-7.99,3.41,-10.22,.045,.22,4.30);
+  box(lounge,m.wood,-10.5,3.41,-8.05,5.08,.22,.045);
   for(let i=0;i<18;i++){
     const height=(i+1)*rise,z=-14.2+(i+.5)*run;
     const step=box(hall,m.plaster,-16.2,height/2,z,1.8,height,run);
@@ -67,8 +84,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   frontage(upperShell,-20.4,-16.55,5.2,3.06,Math.PI,[{x:-1.62,bottom:1.05,top:2.42,width:.90,kind:'window'}],'playroom south exterior wall');
   frontage(upperShell,-20.4,-7.9,5.2,3.06,0,[{x:-.3,bottom:.92,top:2.44,width:1.74,kind:'window'}],'playroom north exterior wall');
   wall(playroom,-17.8,4.83,-13.625,.18,3.06,5.85,'playroom east wall');
-  // A broad gallery opening keeps the departure view clear; a low guard protects the void.
-  solid(box(playroom,m.wood,-17.8,4.75,-10.745,.24,2.9,.09),'playroom gallery timber jamb');
+  // A broad opening connects the children's room to the shared stair landing.
+  solid(box(playroom,m.wood,-17.8,4.75,-10.745,.24,2.9,.09),'playroom landing timber jamb');
   box(playroom,m.wood,-17.8,6.12,-9.3,.24,.12,2.8);
   for(const x of [-22.77,-17.91])box(playroom,m.wood,x,3.41,-12.8,.045,.22,7.3);
   box(playroom,m.wood,-20.4,3.41,-16.42,4.9,.22,.045);
@@ -96,9 +113,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   };
   guard(-17.13,-14.08,-8.89,rise,upper,'stair west balustrade');
   guard(-15.27,-14.08,-8.89,rise,upper,'stair east balustrade');
-  guard(-14.82,-16.35,-8.86,upper,upper,'gallery stair void railing');
-  guard(-13.28,-16.35,-8.09,upper,upper,'dining overlook railing');
-  guard(-17.8,-10.65,-8.95,upper,upper,'playroom gallery guard');
+  guard(-14.82,-16.35,-8.86,upper,upper,'bedroom passage stair void railing');
+  guard(-17.8,-10.65,-8.95,upper,upper,'playroom landing guard');
   // Guard the landing's south edge beside the open top of the staircase.
   rail(-17.69,-8.84,upper+1.02,-17.15,-8.84,upper+1.02,'landing west return railing');
   rail(-15.25,-8.84,upper+1.02,-14.86,-8.84,upper+1.02,'landing east return railing');
@@ -132,6 +148,54 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   // Curtains sit beside the actual cut-through upper window, leaving its glass clear.
   for(const x of [-21.70,-19.70])box(playroom,p.cloth,x,4.98,-8.12,.23,1.77,.07);
   box(playroom,m.wood,-20.7,5.94,-8.12,2.22,.055,.07);
+
+  // A sleeping room with usable bedside aisles, storage and a folded blanket.
+  const bed=new T.Group();bed.name='Family bedroom bed';bed.position.set(-9.6,upper,-14.85);bedroom.add(bed);
+  for(const x of [-.69,.69])for(const z of [-.93,.93])solid(box(bed,m.wood,x,.17,z,.09,.34,.09),'bedroom bed leg');
+  solid(box(bed,m.wood,0,.32,0,1.65,.18,2.12),'bedroom bed frame');
+  solid(box(bed,p.cream,0,.50,0,1.57,.25,2.04),'bedroom mattress');
+  box(bed,p.cloth,0,.638,.20,1.60,.025,1.64);
+  solid(box(bed,m.wood,0,.69,-1.09,1.75,1.02,.10),'bedroom headboard');
+  for(const x of [-.40,.40])box(bed,p.cream,x,.69,-.68,.63,.13,.47);
+  box(bed,p.paperTeal,0,.68,.76,1.61,.055,.43);
+  for(const x of [-.66,-.52,.52,.66])box(bed,p.gold,x,.711,.76,.028,.008,.40);
+  const bedside=new T.Group();bedside.name='Bedroom bedside table';bedside.position.set(-8.34,upper,-15.54);bedroom.add(bedside);
+  solid(box(bedside,m.wood,0,.28,0,.49,.56,.57),'bedroom bedside cabinet');
+  box(bedside,p.woodLight,0,.59,0,.54,.06,.62);box(bedside,p.wood,0,.38,.294,.40,.23,.023);ball(bedside,m.iron,0,.38,.319,.022);
+  cylinder(bedside,m.iron,0,.79,0,.018,.36);mesh(bedside,new T.CylinderGeometry(.11,.19,.25,10),p.ochre,0,1.00,0);
+  box(bedside,p.cream,0,.643,.13,.27,.035,.24);box(bedside,p.rose,0,.666,.13,.25,.012,.23);
+  const wardrobe=new T.Group();wardrobe.name='Bedroom wardrobe';wardrobe.position.set(-11.9,upper,-16.03);bedroom.add(wardrobe);
+  solid(box(wardrobe,m.wood,0,1.04,0,1.64,2.08,.66),'bedroom wardrobe cabinet');
+  box(wardrobe,p.woodLight,0,2.11,0,1.72,.08,.72);
+  for(const x of [-.4,.4]){box(wardrobe,p.wood,x,1.05,.342,.76,1.88,.025);box(wardrobe,m.iron,x>0?.13:-.13,1.08,.371,.022,.18,.022);}
+  // The floor textile stays flat, clear of the bedroom doorway.
+  box(bedroom,p.cloth,-11.4,upper+.012,-13.55,1.15,.024,1.28);
+  for(const z of [-14.11,-12.99])box(bedroom,p.gold,-11.4,upper+.027,z,1.05,.006,.035);
+  for(const x of [-11.58,-9.42])box(bedroom,p.cloth,x,4.98,-16.40,.22,1.68,.07);
+  box(bedroom,m.wood,-10.5,5.91,-16.40,2.45,.055,.08);
+
+  // A compact shared lounge makes the second doorway useful in daily life.
+  const loungeSofa=new T.Group();loungeSofa.name='Upstairs lounge sofa';loungeSofa.position.set(-10.4,upper,-8.60);lounge.add(loungeSofa);
+  for(const x of [-.91,.91])for(const z of [-.23,.23])solid(box(loungeSofa,m.wood,x,.14,z,.08,.28,.08),'upstairs lounge sofa leg');
+  solid(box(loungeSofa,m.wood,0,.30,0,2.25,.20,.79),'upstairs lounge sofa frame');
+  box(loungeSofa,p.paperTeal,0,.47,-.02,2.15,.17,.74);
+  solid(box(loungeSofa,p.teal,0,.79,.32,2.25,.83,.16),'upstairs lounge sofa back');
+  for(const x of [-1.04,1.04])solid(box(loungeSofa,p.teal,x,.64,0,.18,.56,.85),'upstairs lounge sofa arm');
+  for(const x of [-.64,0,.64])box(loungeSofa,p.paperTeal,x,.59,-.04,.60,.08,.63);
+  const desk=new T.Group();desk.name='Upstairs writing desk';desk.position.set(-8.55,upper,-11.0);lounge.add(desk);
+  solid(box(desk,m.wood,0,.77,0,.84,.09,1.76),'upstairs desk top');
+  for(const x of [-.32,.32])for(const z of [-.73,.73])solid(box(desk,m.wood,x,.37,z,.07,.74,.07),'upstairs desk leg');
+  box(desk,p.cream,0,.828,-.21,.47,.018,.64);box(desk,p.paperTeal,0,.842,-.21,.43,.010,.60);
+  const pencil=box(desk,p.ochre,-.07,.854,-.23,.016,.016,.35);pencil.rotation.y=.3;
+  cylinder(desk,p.terra,.07,.94,.57,.09,.24);for(const z of [.53,.58,.61])box(desk,m.wood,.07,1.12,z,.012,.24,.012);
+  // Low stool, its tucked-in position leaves the lounge's west entry unobstructed.
+  solid(box(lounge,m.wood,-9.33,upper+.47,-11.0,.48,.09,.56),'upstairs desk stool seat');
+  for(const x of [-9.50,-9.16])for(const z of [-11.19,-10.81])solid(box(lounge,m.wood,x,upper+.22,z,.055,.44,.055),'upstairs desk stool leg');
+  const bookcase=new T.Group();bookcase.name='Upstairs household books';bookcase.position.set(-12.62,upper,-9.15);lounge.add(bookcase);
+  solid(box(bookcase,m.wood,0,.64,0,.52,1.28,1.20),'upstairs lounge bookcase');
+  for(const y of [.12,.65,1.24])box(bookcase,p.woodLight,.04,y,0,.56,.06,1.26);
+  for(let i=0;i<7;i++)box(bookcase,[p.terra,p.cream,p.teal][i%3],.285,.93,-.46+i*.14,.05,.46+(i%2)*.05,.10);
+  box(lounge,p.cloth,-10.7,upper+.01,-10.0,2.1,.02,1.65);
 
   // An L-shaped working kitchen occupies the lower storey. Its joinery, sink,
   // cooker and refrigerator all stand at household scale below the upper floor.
@@ -373,6 +437,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   hall.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=object.getWorldPosition(batchPosition).y>3.12?'upper-home':'stair-hall';});
   playroom.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='upper-home';});
   ground.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='stair-hall';});
+  for(const room of [bedroom,lounge])room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='upper-home';});
 
   return {
     update(time:number,motion:boolean) {

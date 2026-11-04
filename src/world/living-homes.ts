@@ -416,10 +416,9 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   for(let i=0;i<6;i++)bloom(welcomeBasket,(i%3-1)*.13,.49+Math.floor(i/3)*.055,-.07+Math.floor(i/3)*.14,.105,i%3?p.orange:p.pink);
 
   return {colliders,update(time:number,motion:boolean,camera:T.Vector3) {
-    clusters.forEach(cluster=>{cluster.group.visible=camera.distanceToSquared(cluster.center)<cluster.radius*cluster.radius;});
     if(!motion)return;
     for(const {rig,activity,phase,armX,elbowX,torsoX,cluster} of actors){
-      if(!clusters[cluster].group.visible)continue;
+      if(camera.distanceToSquared(clusters[cluster].center)>72*72)continue;
       const t=time*.72+phase,work=Math.sin(t)*.075;
       rig.head.rotation.y=Math.sin(t*.52)*.13;rig.head.rotation.x=activity==='paper'||activity==='bread'?.15+work*.2:work*.3;
       rig.torso.rotation.x=torsoX+work*.14;rig.torso.rotation.z=Math.sin(t*.55)*.012;

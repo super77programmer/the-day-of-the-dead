@@ -30,7 +30,7 @@ export function labelHouseholdContacts(rig:EverydayResident,p:Palette){
   if(pelvis)pelvis.name='Pelvis in everyday clothes';
 }
 
-/** A connected family dining patio, overlooked by the actual upper gallery. */
+/** A connected family dining room below the bedroom and shared upstairs lounge. */
 export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const domestic=createDomesticSurfaces(p);
   const room=new T.Group();room.name='Family dining room';staticRoot.add(room);
@@ -38,7 +38,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   const floor=box(room,domestic.terracotta,-10.5,-.065,-12.225,5.4,.13,8.85);floor.name='Family dining patio floor';floor.userData.floorHeight=0;
   const threshold=box(room,m.limestone,-10.35,-.025,-16.7,2.7,.05,.62);threshold.userData.floorHeight=0;
-  // The lower wall separates the stair hall; the upper gallery remains open.
+  // A full doorway connects this room to the stair hall.
   for(const [z,length] of [[-16.225,.85],[-10.7,5.8]]){
     solid(box(room,m.plaster,-13.08,1.525,z,.24,3.05,length),'family room west wall');
     box(room,m.dado,-12.952,.39,z,.025,.78,length);box(room,m.wood,-13.08,3.02,z,.29,.10,length);
@@ -60,15 +60,8 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const x of [-11.75,-8.95])solid(box(room,m.wood,x,1.43,-16.53,.10,2.86,.28),'family south doorway jamb');
   box(room,m.wood,-10.35,2.91,-16.53,2.9,.14,.28);
 
-  // Roofed edges and a true open-sky bay give the retained double-height void a
-  // domestic purpose. The upper gallery can still see the whole family table.
-  const canopy=(x:number,z:number,w:number,d:number)=>solid(box(room,m.roof,x,6.34,z,w,.14,d),'family patio roof edge');
-  canopy(-12.62,-12.225,1.16,8.85);canopy(-8.38,-12.225,.92,8.85);
-  canopy(-10.5,-15.77,3.08,1.76);canopy(-10.5,-8.58,3.08,1.32);
-  for(const x of [-12.01,-8.89])box(room,m.wood,x,6.18,-12.225,.13,.22,8.48);
-  for(const z of [-14.90,-9.23])box(room,m.wood,-10.5,6.18,z,4.98,.22,.13);
-  for(let z=-16.2;z<-8.1;z+=.67){box(room,m.wood,-12.62,6.20,z,1.18,.16,.075);box(room,m.wood,-8.38,6.20,z,.93,.16,.075);}
-  box(room,m.wood,-10.5,6.16,-10.6,5.08,.20,.13);
+  // The actual upper floor is the dining ceiling; exposed joists support it.
+  for(let z=-16.2;z<-8.1;z+=.67)box(room,m.wood,-10.5,3.035,z,5.08,.15,.09);
   for(const x of [-12.95,-8.07])box(room,m.wood,x,.125,-12.25,.045,.25,8.45);
   box(room,m.wood,-10.5,.125,-8.06,4.9,.25,.045);
 
@@ -173,8 +166,8 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   ball(room,p.terra,-10.67,1,-11.02,.065,.08,.045);
 
   // A single warm fixture lights the room; add it to dynamic so static batching keeps it.
-  cylinder(room,p.iron,-10.5,4.5675,-10.6,.014,3.425);
-  cylinder(room,p.iron,-10.5,6.245,-10.6,.12,.06);
+  cylinder(room,p.iron,-10.5,2.95,-10.6,.014,.30);
+  cylinder(room,p.iron,-10.5,3.095,-10.6,.12,.04);
   mesh(room,new T.CylinderGeometry(.15,.34,.27,12),p.terra,-10.5,2.72,-10.6);
   cylinder(room,p.flame,-10.5,2.575,-10.6,.27,.025);
   const light=new T.PointLight('#ffc684',19,8,2);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);

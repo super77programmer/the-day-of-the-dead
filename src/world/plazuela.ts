@@ -5,8 +5,8 @@ import {createEverydayResident,type EverydayResident} from './everyday-resident'
 import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-houses';
 
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener';
-type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group};
+type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'violinist'|'guitarist';
+type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group;bow?:T.Group;collider:TorsoCollider;errand?:{x:number;z:number;reach:number;period:number;axis?:'x'|'z'}};
 const crownGeometry=new T.IcosahedronGeometry(1,2),ringGeometry=new T.TorusGeometry(1,.075,5,28);
 const treeLeafGeometry=new T.SphereGeometry(1,5,3);
 const lampCapGeometry=new T.ConeGeometry(.25,.15,4);
@@ -104,6 +104,30 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const benchGoods=new T.Group();benchGoods.position.set(-50.1,0,bayCenters[2]);root.add(benchGoods);
   for(const z of [-.56,.56]){solid(box(benchGoods,m.wood,0,.42,z,.65,.76,.63),'shop woven-goods storage chest');box(benchGoods,p.cream,0,.82,z,.68,.05,.66);}
 
+  // Neighbors use the street frontage as a practical shared work area. The
+  // full-width walking lane remains south of the table, beside the parked cars.
+  const streetWork=new T.Group();streetWork.name='Street neighbors flower preparation table';streetWork.position.set(-39.45,0,-43.7);root.add(streetWork);
+  solid(box(streetWork,m.wood,0,.87,0,1.14,.08,.67),'street flower preparation tabletop');
+  for(const xx of [-.46,.46])for(const zz of [-.24,.24])solid(box(streetWork,m.wood,xx,.425,zz,.065,.81,.065),'street flower preparation table leg');
+  box(streetWork,p.cloth,.12,.919,0,.81,.018,.61);
+  for(let i=0;i<9;i++){const x=-.32+(i%3)*.24,z=-.19+Math.floor(i/3)*.18;line(streetWork,m.leaf,[v(x,.94,z),v(x+.13,.94,z+.06)],.008);bloom(streetWork,x,.98,z,.075,i%3?p.orange:p.pink);}
+  for(const x of [-.40,-.23])cylinder(streetWork,p.paperTeal,x,.95,.21,.055,.065);
+  // Two open scissor loops and crossed blades beside the ribbons.
+  for(const x of [.30,.39]){const loop=mesh(streetWork,ringGeometry,m.iron,x,.943,-.20,.038,.052,.038);loop.rotation.x=Math.PI/2;}
+  for(const x of [.30,.39])line(streetWork,m.iron,[v(x,.943,-.17),v(.345,.943,-.10),v(.69-x,.943,.02)],.006);
+  const crates=new T.Group();crates.name='Street preparation flower crates';crates.position.set(-38.2,.02,-43.48);root.add(crates);
+  for(const z of [-.22,.22]){
+    for(const x of [-.27,.27])solid(box(crates,m.wood,x,.20,z,.045,.38,.40),'flower crate side');
+    for(const zz of [-.17,.17])for(const y of [.07,.19,.31])box(crates,p.woodLight,0,y,z+zz,.57,.07,.035);
+    box(crates,m.wood,0,.025,z,.58,.05,.39);
+    for(let i=0;i<6;i++)bloom(crates,-.19+(i%3)*.18,.31+(i%2)*.05,z-.09+Math.floor(i/3)*.18,.10);
+  }
+  // Domestic traces make each frontage feel occupied without filling the road.
+  for(const [x,z] of [[-44.5,-43.35],[-33.3,-43.35],[-25.8,-41.2]]){
+    box(root,m.wood,x,.15,z,.43,.26,.34);box(root,p.cream,x,.30,z,.40,.035,.31);
+    for(let i=0;i<3;i++)box(root,p.cloth,x-.12+i*.12,.33,z,.10,.045,.27);
+  }
+
   // Broad two-bowl stone fountain; the basin is a tangible obstacle, clear of the entire guided lane.
   const fountain=new T.Group();fountain.name='Community square stone fountain';fountain.position.set(-38,0,-28);root.add(fountain);solid(fountain,'community square fountain basin');
   cylinder(fountain,m.limestone,0,.14,0,1.56,.24);cylinder(fountain,m.limestone,0,.43,0,1.48,.38);cylinder(fountain,p.water,0,.625,0,1.31,.025);
@@ -174,13 +198,13 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   for(const x of [-.26,.26])solid(line(ladder,m.wood,[v(x,.05,0),v(x,3.05,-.90)],.035),'garland ladder rail');
   for(let i=0;i<10;i++){const y=.20+i*.285;solid(box(ladder,m.wood,0,y,-(y-.05)/3*.90,.56,.045,.045),'garland ladder rung');}
 
-  function neighbor(x:number,z:number,angle:number,color:T.Material,variant:number,role:Role,y=.015){
+  function neighbor(x:number,z:number,angle:number,color:T.Material,variant:number,role:Role,y=-.015){
     const rig=createEverydayResident(p,color,variant);rig.group.name='Community '+role;rig.group.position.set(x,y,z);rig.group.rotation.y=angle;actors.add(rig.group);
     let height=1.81,half=.25;
     if(role==='grandparent'){rig.group.position.y=-.335;rig.legs.forEach(leg=>leg.rotation.x=-1.43);rig.knees.forEach(knee=>knee.rotation.x=1.43);height=1.45;}
     if(role==='child'){rig.group.scale.setScalar(.68);rig.group.position.y=-.0038;height=1.22;half=.19;}
-    colliders.push({minX:x-half,maxX:x+half,minZ:z-half,maxZ:z+half,minY:Math.max(.02,y),maxY:(role==='grandparent'?0:y)+height,name:'community '+role});
-    const person:Neighbor={rig,role,phase:variant*1.7,originY:rig.group.position.y};people.push(person);return person;
+    const collider={minX:x-half,maxX:x+half,minZ:z-half,maxZ:z+half,minY:Math.max(.02,y),maxY:(role==='grandparent'?0:y)+height,name:'community '+role};colliders.push(collider);
+    const person:Neighbor={rig,role,phase:variant*1.7,originY:rig.group.position.y,collider};people.push(person);return person;
   }
   const baker=neighbor(-50.17,bakeryZ,Math.PI/2,p.cream,61,'baker');
   const customer=neighbor(-48.85,bakeryZ,-Math.PI/2,p.rose,62,'customer');
@@ -188,13 +212,35 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   familyBench.updateMatrixWorld(true);const grandPosition=familyBench.localToWorld(v(-.43,0,0)),childPosition=familyBench.localToWorld(v(.65,0,.58));
   neighbor(grandPosition.x,grandPosition.z,.78,p.ochre,64,'grandparent');neighbor(childPosition.x,childPosition.z,-2.4,p.paperTeal,65,'child');
   const garland=neighbor(-39.7,-38.72,Math.PI,p.cream,66,'garland',1.590);
+  // The ladder worker folds a real strip held between the hands before hanging it.
+  const heldStrip=new T.Group();heldStrip.name='Paper strip held by ladder decorator';garland.rig.torso.add(heldStrip);heldStrip.position.set(0,1.27,.47);
+  box(heldStrip,p.paperTeal,0,0,0,.46,.035,.20);
+  for(const x of [-.15,0,.15])box(heldStrip,p.pink,x,.022,0,.10,.018,.14);
   const helper=neighbor(-39.1,-37.72,-2.45,p.blue,67,'helper');
   const carrier=neighbor(-42.65,-25.10,.73,p.rose,68,'carrier');
   const gardener=neighbor(-33.25,-20.10,-1.15,p.terra,69,'gardener');
+  neighbor(-40.30,-43.70,Math.PI/2,p.teal,70,'arranger');
+  const ribbon=neighbor(-38.60,-43.70,-Math.PI/2,p.ochre,71,'ribbon');
+  const ribbonSpool=new T.Group();cylinder(ribbonSpool,p.paperTeal,0,0,0,.065,.10);ribbon.rig.torso.add(ribbonSpool);ribbon.prop=ribbonSpool;
+  const delivery=neighbor(-47.65,-33.75,0,p.blue,72,'delivery');delivery.errand={x:-47.65,z:-33.75,reach:2.55,period:30};
+  const breadTray=new T.Group();delivery.rig.torso.add(breadTray);box(breadTray,m.wood,0,0,0,.44,.045,.31);for(const x of [-.12,.10])bread(breadTray,x,.03,0,.09);delivery.prop=breadTray;
+  const streetCarrier=neighbor(-44.0,-44.0,Math.PI/2,p.rose,75,'carrier');streetCarrier.errand={x:-44,z:-44,reach:1.4,period:24,axis:'x'};
+  // An acoustic pair rehearses beside the shaded benches; no stage or added light.
+  const violinist=neighbor(-43.55,-28.55,1.0,p.cream,73,'violinist'),guitarist=neighbor(-43.95,-29.95,1.0,p.terra,74,'guitarist');
+  const violin=new T.Group();violinist.rig.torso.add(violin);violin.position.set(-.12,1.25,.26);violin.rotation.z=.9;violinist.prop=violin;
+  for(const yy of [-.075,.075])ball(violin,p.woodLight,0,yy,0,.105,.12,.045);
+  box(violin,p.wood,0,.25,0,.038,.32,.045);box(violin,p.wood,0,.43,0,.065,.08,.05);
+  for(const x of [-.022,-.007,.007,.022])line(violin,p.cream,[v(x,-.14,.047),v(x,.43,.047)],.0015);
+  const bow=new T.Group();violinist.rig.torso.add(bow);line(bow,m.wood,[v(-.28,0,0),v(.28,0,0)],.006);line(bow,p.cream,[v(-.27,-.018,.012),v(.27,-.018,.012)],.002);violinist.bow=bow;
+  const guitar=new T.Group();guitarist.rig.torso.add(guitar);guitar.position.set(.03,1.06,.23);guitar.rotation.z=.62;guitarist.prop=guitar;
+  ball(guitar,p.woodLight,0,-.12,0,.20,.24,.065);ball(guitar,p.woodLight,0,.11,0,.16,.17,.06);
+  box(guitar,m.wood,0,.42,0,.065,.48,.055);box(guitar,m.wood,0,.70,0,.105,.13,.055);cylinder(guitar,p.dark,0,.04,.067,.065,.008).rotation.x=Math.PI/2;
+  box(guitar,m.wood,0,-.17,.07,.19,.025,.02);
+  for(let i=0;i<6;i++)line(guitar,p.cream,[v(-.023+i*.009,-.17,.084),v(-.023+i*.009,.73,.042)],.0012);
   for(const person of [baker,customer]){
     const prop=new T.Group();person.rig.torso.add(prop);bread(prop,0,.025,0,.105);cylinder(prop,p.cream,0,0,0,.145,.019);person.prop=prop;
   }
-  for(const person of [florist,carrier]){
+  for(const person of [florist,carrier,streetCarrier]){
     const prop=new T.Group();person.rig.torso.add(prop);
     if(person.role==='carrier'){mesh(prop,new T.CylinderGeometry(.19,.15,.22,10),p.woodLight,0,0,0);const handle=mesh(prop,ringGeometry,m.wood,0,.16,0,.20,.21,.20);}
     for(let i=0;i<5;i++){const a=i*2.4;line(prop,m.leaf,[v(0,0,0),v(Math.cos(a)*.12,.22+(i%2)*.04,Math.sin(a)*.10)],.008);bloom(prop,Math.cos(a)*.12,.23+(i%2)*.04,Math.sin(a)*.10,.08);}
@@ -213,12 +259,29 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   function pose(time:number){
     for(const person of people){
       const {rig,role,phase,prop}=person,q=Math.sin(time*.60+phase);rig.head.rotation.y=q*.10;
+      if(person.errand){
+        const route=person.errand,a=time*Math.PI*2/route.period,velocity=Math.cos(a),strength=Math.abs(velocity),stride=time*4.3;
+        rig.group.position.x=route.x+(route.axis==='x'?Math.sin(a)*route.reach:0);rig.group.position.z=route.z+(route.axis==='x'?0:Math.sin(a)*route.reach);
+        rig.group.rotation.y=(route.axis==='x'?Math.PI/2:0)+Math.PI*(.5-.5*Math.tanh(velocity*7)/Math.tanh(7));
+        rig.torso.position.y=-Math.abs(Math.sin(stride))*.008*strength;
+        for(let i=0;i<2;i++){rig.legs[i].rotation.x=Math.sin(stride+i*Math.PI)*.24*strength;rig.knees[i].rotation.x=Math.max(0,-Math.sin(stride+i*Math.PI))*.34*strength;}
+        person.collider.minZ=rig.group.position.z-.25;person.collider.maxZ=rig.group.position.z+.25;
+        person.collider.minX=rig.group.position.x-.25;person.collider.maxX=rig.group.position.x+.25;
+      }
       if(role==='baker'||role==='customer'){
         const y=1.00+q*.025;reach(rig,0,-.19,y,.43);reach(rig,1,.19,y,.43);prop!.position.set(0,y-.015,.43);
       }else if(role==='florist'){
         reach(rig,0,-.16,1.10,.43);reach(rig,1,.16,1.12+q*.025,.43);prop!.position.set(.16,1.12+q*.025,.43);rig.head.rotation.x=.12;
-      }else if(role==='carrier'){
+      }else if(role==='carrier'||role==='delivery'){
         reach(rig,0,-.18,.96,.33);reach(rig,1,.18,.96,.33);prop!.position.set(0,.94,.33);
+      }else if(role==='arranger'||role==='ribbon'){
+        reach(rig,0,-.15,1.01,.44);reach(rig,1,.14,1.02+q*.045,.44);rig.head.rotation.x=.17;
+        if(prop)prop.position.set(.14,1.02+q*.045,.44);
+      }else if(role==='violinist'){
+        reach(rig,0,-.34,1.38,.30);reach(rig,1,.18+q*.065,1.20,.40);rig.head.rotation.z=.11;
+        person.bow!.position.set(.05+q*.065,1.25,.34);person.bow!.rotation.z=-.22;
+      }else if(role==='guitarist'){
+        reach(rig,0,-.24,1.34,.25);reach(rig,1,.16,1.00+Math.sin(time*4)*.035,.33);rig.head.rotation.x=.08;
       }else if(role==='garland'){
         reach(rig,0,-.22,1.26,.47);reach(rig,1,.22,1.28+q*.025,.47);rig.head.rotation.x=-.04;
       }else if(role==='helper'){
@@ -236,5 +299,10 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   root.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='plazuela';});
   actors.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});
   const center=v(-37.3,1.5,-31.5);
-  return {colliders,update(time:number,motion:boolean,camera:T.Vector3){actors.visible=camera.distanceToSquared(center)<3600;if(!actors.visible||!motion)return;pose(time);}};
+  let elapsed=0,lastTime=0;
+  return {colliders,update(time:number,motion:boolean,camera:T.Vector3){
+    actors.visible=true;
+    const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;if(Number.isFinite(time))lastTime=time;
+    if(!motion)return;elapsed+=delta;if(camera.distanceToSquared(center)<6400)pose(elapsed);
+  }};
 }

@@ -63,6 +63,20 @@ test('the original entrance is a complete domestic-scale room',()=>{
   for(const [x,z] of [[-12,-24.6],[-4.3,-24.6],[-12,-17.2],[-4.3,-17.2],[-8,-21]])assert.ok(support(x,z,0,.04),`entrance floor misses ${x},${z}`);
 });
 
+test('upstairs has a supported bedroom and lounge reached through real corridor doorways',()=>{
+  for(const name of ['Upstairs family bedroom','Upstairs shared lounge','Family bedroom bed','Bedroom wardrobe','Upstairs writing desk'])assert.ok(fixed.getObjectByName(name),name);
+  for(const [x,z] of [[-12,-15],[-10,-14],[-10,-10],[-12,-9],[-13.05,-14.7],[-13.05,-11.7]])assert.ok(support(x,z,3.3,.035),`upper room missing support at ${x},${z}`);
+  for(const z of [-14.7,-11.7])for(let x=-13.8;x<=-12.2;x+=.1)assert.deepEqual(solids.filter(c=>blockedAt(x,z,[c],.24,5.05)).map(c=>c.name),[],`corridor doorway blocks ${x},${z}`);
+  assert.ok(solids.some(c=>contains(c,-10.5,4.6,-12.5)&&/bedroom partition/.test(c.name)),'sleeping area has a real privacy partition');
+  const bed=fixed.getObjectByName('Family bedroom bed');
+  const bounds=new T.Box3().setFromObject(bed);
+  assert.ok(Math.abs(bounds.min.y-3.3)<.015,'the bed legs stand on the actual upper floor');
+  assert.ok(!fixed.getObjectByName('Dining room overlook gallery'),'the upstairs passage serves real rooms');
+  const visitor=new T.Vector3(-13.65,5.05,-12.1),roomView=new T.Vector3(-10.2,4.5,-11.4),direction=roomView.clone().sub(visitor);
+  const ray=new T.Raycaster(visitor,direction.clone().normalize(),0,direction.length());
+  assert.deepEqual(ray.intersectObjects(solids.map(c=>c.object),true).map(hit=>hit.object.userData.solid),[],'the upstairs visitor stop sees into the shared lounge through its doorway');
+});
+
 test('actual transformed house solids leave every measured route body clear and supported',()=>{
   const collisions=[],unsupported=[];
   for(let i=0;i<=10000;i++){

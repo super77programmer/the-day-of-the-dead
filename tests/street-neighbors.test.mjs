@@ -75,7 +75,7 @@ test('ten ordinary street residents use six colored instance batches and freeze 
   const parent=new T.Group(),crowd=builder.buildStreetNeighbors(parent,palette),camera=new T.Vector3(-40,2,-30);
   const meshes=[];parent.traverse(object=>{if(object instanceof T.Mesh)meshes.push(object);assert.ok(!(object instanceof T.Light),'the crowd adds no scene lights');});
   assert.equal(meshes.length,6,'all body parts and faces share six draw calls');
-  for(const object of meshes){assert.ok(object instanceof T.InstancedMesh);assert.ok(object.instanceColor,'every body batch supports per-resident colors');assert.equal(object.castShadow,false);}
+  for(const object of meshes){assert.ok(object instanceof T.InstancedMesh);assert.ok(object.instanceColor,'every body batch supports per-resident colors');assert.equal(object.castShadow,false);assert.equal(object.frustumCulled,true);assert.ok(object.boundingSphere?.radius>0,'moving batches provide complete route bounds');object.geometry.computeBoundingBox();}
   const skin=meshes.find(mesh=>mesh.name==='Street residents skin'),headMatrix=new T.Matrix4();
   skin.geometry.computeBoundingBox();
   for(let i=0;i<motion.streetWalkers.length;i++){
@@ -98,10 +98,16 @@ test('ten ordinary street residents use six colored instance batches and freeze 
       assert.ok(soles.every(y=>y>=.035-1e-6),'a swinging shoe never drops through its actual sidewalk');
       assert.ok(soles.some(y=>Math.abs(y-.035)<1e-6),'one sole rests on the actual sidewalk throughout the gait');
     }
-    for(const mesh of meshes)assert.ok(Array.from(mesh.instanceMatrix.array).every(Number.isFinite));
+    for(const mesh of meshes){
+      assert.ok(Array.from(mesh.instanceMatrix.array).every(Number.isFinite));
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,matrix);const bounds=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
+        for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])assert.ok(mesh.boundingSphere.containsPoint(new T.Vector3(x,y,z)),`${mesh.name} instance ${i} escapes its conservative frustum bounds`);
+      }
+    }
   }
   crowd.update(54,false,new T.Vector3(70.2,2,-15));assert.equal(parent.children[0].visible,true,'east residents stay visible even when the western cluster is distant');
-  crowd.update(54,false,new T.Vector3(500,2,500));assert.equal(parent.children[0].visible,false,'a distant crowd stops drawing');
+  crowd.update(54,false,new T.Vector3(500,2,500));assert.equal(parent.children[0].visible,true,'distance never removes residents; native batch bounds handle drawing');
   const triangles=meshes.reduce((sum,mesh)=>sum+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*mesh.count,0);
   context.diagnostic(`${motion.streetWalkers.length} residents, ${meshes.length} instanced draw calls, ${meshes.reduce((sum,mesh)=>sum+mesh.count,0)} body/face instances, ${triangles} triangles.`);
 });
