@@ -10,7 +10,7 @@ import {Observer} from 'gsap/Observer';
 import {offerings,regions,activities} from './content';
 import {readMemory,saveMemory,clearMemory} from './memories.mjs';
 import {chapterAt,journeyPose,stops,adjacentStop} from './world/journey.mjs';
-import {createRouteMeasure,advanceTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
+import {createRouteMeasure,advanceTravel,advanceManualTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
 import {checkpoints} from './world/checkpoints';
 import {hostStories} from './guide-stories';
 import {renderReadingGuide,initializeReadingGuide} from './reading-guide';
@@ -19,6 +19,7 @@ import narrationManifest from './narration-manifest.json';
 import {createCityAudio} from './city-audio';
 import {createHostStoryUI} from './host-story-ui';
 import {documentedEventsHTML} from './documented-events';
+import {createTourPlayback} from './tour-playback.mjs';
 import type {World} from './world/runtime';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin,Observer);
 const icon=(name:string)=>{
@@ -35,14 +36,15 @@ app.innerHTML=`
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button><button id="hear-host" class="text-link" hidden aria-controls="host-story">Hear the host ${icon('book')}</button></section>
  <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
  <div id="hotspots" class="hotspots"></div>
- <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
- <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore here</span></button><button id="music-button" class="quiet-button" aria-pressed="false"><span aria-hidden="true">♪</span><span>Music</span></button><span id="movement-hint">Scroll to follow the light</span></div>
+ <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="tour-controls"><button id="tour-play" aria-pressed="false">▶ Auto tour</button><label>Speed <select id="tour-speed"><option value="1">1×</option><option value="1.8" selected>1.8×</option><option value="2.5">2.5×</option><option value="3">3×</option></select></label></div><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
+ <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore here</span></button><button id="music-button" class="quiet-button" aria-pressed="false"><span aria-hidden="true">♪</span><span>Music</span></button><button id="film-music" class="quiet-button">♫ Godfather</button><span id="movement-hint">Scroll to follow the light</span></div>
  <div id="touch-controls" hidden aria-label="Walking controls"><button data-walk="left" aria-label="Turn left">${icon('back')}</button><div><button data-walk="forward" aria-label="Walk forward">${icon('arrow')}</button><button data-walk="back" aria-label="Walk backward">${icon('back')}</button></div><button data-walk="right" aria-label="Turn right">${icon('arrow')}</button></div>
  <div class="intro-actions"><button id="enter-guided" class="primary-button">Enter with guide & music ${icon('arrow')}</button><button id="skip-intro" class="text-link">Enter the neighborhood ${icon('arrow')}</button></div>
  <button id="finish-journey" class="primary-button" hidden>Release a lantern & finish ${icon('arrow')}</button>
  <button id="skip-finale" class="quiet-button" hidden>Skip to the farewell ${icon('arrow')}</button>
  <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Thank you for sharing this journey.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Carry the light of those you love with you.</p><div><button id="farewell-replay" class="primary-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the memorial</button></div></section>
 </div>
+<aside id="film-player" hidden aria-label="The Godfather soundtrack"><div><span>The Godfather · YouTube</span><button id="film-close" aria-label="Close soundtrack player">×</button></div><div id="film-frame"></div><a href="https://www.youtube.com/watch?v=AJgE_dLWsuQ" target="_blank" rel="noreferrer">Open your recording on YouTube ↗</a></aside>
 <div id="loading" role="status"><span></span>Preparing a place for you…</div>
 <div id="world-error" hidden role="status"><p></p><button id="error-read">Continue in the reading view</button><button id="reload">Reload 3D</button></div>
 <main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML()})}</main>
@@ -54,11 +56,20 @@ const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experi
 initializeReadingGuide(reading,{visit:(id:string)=>{toggleRead(false,false);jumpTo(id,false);}});
 const checkpoint=$<HTMLDialogElement>('#checkpoint'),seenCheckpoints=new Set<string>();let checkpointDelay:gsap.core.Tween|undefined,wordMotion:gsap.core.Timeline|undefined;
 let world:World|undefined,progress=0,readingReturnProgress=0,currentChapter='threshold',exploring=false,readingMode=false,ambient=true,quality='balanced',returnFocus:HTMLElement|null=null;
-let ending=false;
-const route=createRouteMeasure(journeyPose);let travel={distance:0,velocity:0},desiredDistance=0,inputObserver:Observer|undefined,arrival:(()=>void)|undefined;
+let ending=false,tourPlaying=false,tourSpeed=1.8,manualUntil=0,programmaticScrollUntil=0;
+const heldTravel=new Set<string>();
+const route=createRouteMeasure(journeyPose);
+const autoTour=createTourPlayback(stops.map(s=>route.distanceAt(s.progress)));
+function pauseTour(){autoTour.pause();tourPlaying=false;$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent='▶ Auto tour';}
+$('#tour-play').onclick=()=>{if(tourPlaying){pauseTour();stopTravel();}else{heldTravel.clear();manualUntil=0;stopTravel();checkpointDelay?.kill();autoTour.start();tourPlaying=true;$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Ⅱ Pause tour';}};
+$('#tour-speed').onchange=e=>{tourSpeed=Number((e.target as HTMLSelectElement).value);};
+let travel={distance:0,velocity:0},desiredDistance=0,inputObserver:Observer|undefined,arrival:(()=>void)|undefined;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),sound=false,narratorSpeaking=false;
+function stopFilmMusic(){$('#film-frame').replaceChildren();$('#film-player').hidden=true;$('#film-music').setAttribute('aria-pressed','false');}
+$('#film-close').onclick=stopFilmMusic;
+$('#film-music').onclick=()=>{if(!$('#film-player').hidden){stopFilmMusic();return;}if(sound)toggleSound();const frame=document.createElement('iframe');frame.title='The Godfather Music — your selected YouTube recording';frame.src='https://www.youtube.com/embed/AJgE_dLWsuQ?autoplay=1&loop=1&playlist=AJgE_dLWsuQ&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';$('#film-frame').replaceChildren(frame);$('#film-player').hidden=false;$('#film-music').setAttribute('aria-pressed','true');};
 const cityAudio=createCityAudio({onState:(state:string)=>{$('#world').dataset.music=state;if(state==='unavailable'){sound=false;updateSoundButtons();announce('The music could not load. You can continue the full journey.');}}});
 function updateSoundButtons(){for(const id of ['music-button','sound-toggle']){const button=document.querySelector<HTMLButtonElement>('#'+id);if(button){button.setAttribute('aria-pressed',String(sound));if(id==='sound-toggle')button.lastElementChild!.textContent=sound?'On':'Off';}}}
 function refreshCityAudio(){cityAudio.update({position:world?.camera.position.toArray()??journeyPose(progress).position,paused:readingMode||dialog.open||checkpoint.open||document.hidden,ducked:narratorSpeaking,quiet:ending||['cemetery','graves','garden'].includes(currentChapter)});}
@@ -75,10 +86,10 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  home:{title:'A place at\nthe table, always.',description:'Families arrange ofrendas: offerings for those they remember. A favorite food, a portrait, water, and flowers make that welcome personal.',action:'Discover the offerings'},
  family:{title:'There is room\nfor everyone.',description:'A meal, a story, a familiar laugh. In this imagined home, remembrance brings the family together around the table.',action:'Look around the family home'},
  playroom:{title:'Small joys,\nshared.',description:'Upstairs, two children share a game while the family gathers below. This imagined home makes room for everyday life alongside remembrance.',action:'Look around the playroom'},
- overlook:{title:'A home full\nof life.',description:'Look down toward the family table, then follow the stairs back to the celebration. The people and rooms are original scenes created for this experience.',action:'Look around the landing'},
+ overlook:{title:'A home full\nof life.',description:'A private bedroom and a shared study sit beside the children’s playroom. Explore the upstairs rooms, then return along the same staircase.',action:'Explore the bedroom & lounge'},
  celebration:{title:'Stay a little.\nCelebrate together.',description:'Follow the warm lights into a courtyard filled with food, dancing, and company. A gathering imagined for our neighborhood.',action:'Explore the courtyard'},
  plazuela:{title:'The life\nof the square.',description:'Under the covered shops, bread is shared and flowers are gathered. Neighbors meet by the fountain while a family prepares its courtyard for the evening.',action:'Explore the square'},
- 'everyday-street':{title:'A place\ncalled home.',description:'Tiled roofs, warm windows, parked cars, and a bicycle: the celebration belongs to a neighborhood where everyday life continues. Follow the street back toward the gathering.',action:'Walk along the street'},
+ 'everyday-street':{title:'A place\ncalled home.',description:'Neighbors prepare flowers beside a bicycle repair porch. Everyday work and family homes share this street with the celebration. Stop beside the bench and look into the porch.',action:'Walk along the street'},
  crossing:{title:'Follow the marigolds.',description:'Across the water, another part of the neighborhood glows with lanterns. This imagined crossing follows the flower-lined paths of our journey.',action:'Explore the crossing'},
  market:{title:'An evening of color.',description:'Flowers, bread, handmade objects, and conversation fill this imagined market. Look up: warm windows and roof terraces carry the neighborhood into the night.',action:'Explore the market'},
  workshop:{title:'Made with care.',description:'Step inside a home where paper flowers and decorations are taking shape. This imagined workshop shows neighbors preparing the welcome together.',action:'Look around the workshop'},
@@ -99,11 +110,11 @@ function checkpointStory(id:string){
  document.body.classList.add('checkpoint-open');checkpoint.showModal();refreshCityAudio();
  const title=$('#checkpoint-title');
  const words=(text:string)=>{title.replaceChildren(...text.split(' ').map(word=>{const span=document.createElement('span');span.className='morph-word';span.textContent=word+' ';return span;}));};
- words(reduced.matches?story.spanish:story.english);title.lang=reduced.matches?'es':'en';
- if(!reduced.matches){wordMotion=gsap.timeline().to(title.children,{opacity:0,y:-5,rotationX:20,filter:'blur(3px)',duration:.65,stagger:.04,ease:'power2.in',delay:2.8,onComplete:()=>{words(story.spanish);title.lang='es';gsap.fromTo(title.children,{opacity:0,y:6,rotationX:-20,filter:'blur(3px)'},{opacity:1,y:0,rotationX:0,filter:'blur(0px)',duration:.9,stagger:.04,ease:'power3.out'});}});}
+ words(story.english);title.lang='en';
+ if(!reduced.matches){wordMotion=gsap.timeline().to(title.children,{opacity:0,y:-5,rotationX:20,filter:'blur(3px)',duration:.65,stagger:.04,ease:'power2.in',delay:12,onComplete:()=>{words(story.spanish);title.lang='es';gsap.fromTo(title.children,{opacity:0,y:6,rotationX:-20,filter:'blur(3px)'},{opacity:1,y:0,rotationX:0,filter:'blur(0px)',duration:.9,stagger:.04,ease:'power3.out'});}});}
 }
 function scheduleCheckpoint(){
- checkpointDelay?.kill();if(hostUI.open||guideTour.enabled)return;const stop=stops.find(s=>s.id===currentChapter);
+ checkpointDelay?.kill();if(hostUI.open||guideTour.enabled||tourPlaying)return;const stop=stops.find(s=>s.id===currentChapter);
  if(!stop||stop.id==='threshold'||seenCheckpoints.has(stop.id)||Math.abs(progress-stop.progress)>.004)return;
  const delay=Math.max(.9,(stop.id==='street'?10:7)-(world?.textAge??0));
  checkpointDelay=gsap.delayedCall(delay,()=>{if(Math.abs(progress-stop.progress)<.004)checkpointStory(stop.id);});
@@ -118,42 +129,57 @@ function syncChapter(force=false){
  if(ambient&&!reduced.matches)gsap.fromTo('.chapter-caption',{opacity:.25,y:12},{opacity:1,y:0,duration:.55,ease:'power3.out',overwrite:true});
 }
 function setExplore(value:boolean){
+ pauseTour();heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(value&&progress<.215)jumpTo('street',false);stopTravel();exploring=value;experience.dataset.mode=value?'explore':'guided';world?.setMode(value?'explore':'guided');if(value)inputObserver?.disable();else if(!readingMode)inputObserver?.enable();
  $('#explore').innerHTML=`${icon(value?'arrow':'compass')}<span>${value?'Return to the journey':'Explore here'}</span>`;$('#movement-hint').textContent=value?'WASD to walk · drag to look · Esc to return':'Scroll to keep walking';$('#touch-controls').hidden=!value;document.body.classList.toggle('exploring',value);
 }
+function scrollWindowTo(y:number){programmaticScrollUntil=performance.now()+180;window.scrollTo(0,y);}
 function scrollForDistance(distance:number){return distance/route.length*(rail.offsetHeight-innerHeight);}
 function stopTravel(){
  gsap.killTweensOf(window);arrival=undefined;desiredDistance=travel.distance;travel.velocity=0;
- if(!readingMode){window.scrollTo(0,scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;ScrollTrigger.update();}
+ if(!readingMode){scrollWindowTo(scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;ScrollTrigger.update();}
 }
 function placeAt(value:number){
- progress=value;travel={distance:route.distanceAt(value),velocity:0};desiredDistance=narrative.distance=travel.distance;window.scrollTo(0,scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);world?.setProgress(value);syncChapter(true);ScrollTrigger.update();scheduleCheckpoint();
+ progress=value;travel={distance:route.distanceAt(value),velocity:0};desiredDistance=narrative.distance=travel.distance;scrollWindowTo(scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);world?.setProgress(value);syncChapter(true);ScrollTrigger.update();scheduleCheckpoint();
  $('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed='0.00';
 }
 function advanceJourney(_time:number,deltaMS:number){
  if(!world||ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden)return;
- const previous=travel.distance;travel=advanceTravel(travel,desiredDistance,deltaMS/1000);
- if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
+ const now=performance.now();
+ if(tourPlaying){
+   const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open});
+   if(step.closeStory)cancelHostStory();
+   if(step.done){pauseTour();finishJourney();return;}
+   if(step.hold){if(step.snap!==undefined)placeAt(route.progressAt(step.snap));else if(travel.velocity)stopTravel();return;}
+   desiredDistance=step.target!;
+ }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
+ else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
+ const previous=travel.distance;travel=(heldTravel.size||manualUntil?advanceManualTravel(travel,desiredDistance,deltaMS/1000,tourSpeed,true):advanceTravel(travel,desiredDistance,deltaMS/1000,tourSpeed));
+ if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);if(tourPlaying||heldTravel.size){scrollWindowTo(scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;}world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
  if(arrival&&Math.abs(travel.distance-desiredDistance)<.002&&Math.abs(travel.velocity)<.02){const complete=arrival;arrival=undefined;complete();}
 }
 function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
+ pauseTour();heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(ending)exitEnding();
  const stop=stops.find(s=>s.id===id)??stops[1];if(exploring)setExplore(false);stopTravel();
  if(direct&&!reduced.matches){gsap.to('#world',{opacity:0,duration:.35,onComplete:()=>{placeAt(stop.progress);gsap.to('#world',{opacity:1,duration:.7,ease:'power2.out'});onComplete?.();}});return;}
- if(animate&&!reduced.matches){arrival=onComplete;const distance=route.distanceAt(stop.progress);gsap.to(window,{scrollTo:{y:scrollForDistance(distance),autoKill:true},duration:Math.max(2.5,Math.abs(distance-travel.distance)/TRAVEL.guidedSpeed),ease:'none'});}
+ if(animate&&!reduced.matches){arrival=onComplete;desiredDistance=route.distanceAt(stop.progress);narrative.distance=desiredDistance;scrollWindowTo(scrollForDistance(desiredDistance));timeline?.progress(desiredDistance/route.length,true);ScrollTrigger.update();}
  else{placeAt(stop.progress);onComplete?.();}
 }
 function toggleRead(value:boolean,focus=true){
+ stopFilmMusic();
+ pauseTour();heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(ending)exitEnding();
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);gsap.killTweensOf(window);world?.setPaused(value);$('#world-error').hidden=true;
- if(value){stopTravel();readingReturnProgress=progress;readingMode=true;inputObserver?.disable();timeline?.scrollTrigger?.disable(false);reading.hidden=false;experience.hidden=true;rail.hidden=true;document.body.classList.add('reading-mode');history.replaceState(null,'','#read');window.scrollTo(0,0);if(focus)$('#reading-title').focus();}
+ if(value){stopTravel();readingReturnProgress=progress;readingMode=true;inputObserver?.disable();timeline?.scrollTrigger?.disable(false);reading.hidden=false;experience.hidden=true;rail.hidden=true;document.body.classList.add('reading-mode');history.replaceState(null,'','#read');scrollWindowTo(0);if(focus)$('#reading-title').focus();}
  else{reading.hidden=true;rail.hidden=false;experience.hidden=false;document.body.classList.remove('reading-mode');history.replaceState(null,'',location.pathname);readingMode=false;timeline?.scrollTrigger?.enable(false,false);timeline?.scrollTrigger?.refresh();placeAt(readingReturnProgress);inputObserver?.enable();if(focus)$('#menu-button').focus();}
  refreshCityAudio();
 }
 function showDrawer(html:string){
+ heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(ending)exitEnding();
  if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(!dialog.open)returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;stopTravel();content.innerHTML=html;world?.setPaused(true);if(!dialog.open)dialog.showModal();document.body.classList.add('details-open');refreshCityAudio();
@@ -175,11 +201,11 @@ function showMemory(){
  if(memory){$('.saved-dedication').textContent=memory.dedication;$<HTMLInputElement>('#dedication').value=memory.dedication;}
 }
 function openMenu(){
- showDrawer(heading('Make yourself at home.',`<button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><p class="source-note">Choose a place to visit directly. Use the arrows to walk the full route.</p><nav class="chapter-menu" aria-label="Jump to a place">${stops.map(s=>`<button data-jump="${s.id}">${s.name} ${icon('arrow')}</button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original courtyard music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
+ showDrawer(heading('Make yourself at home.',`<button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><p class="source-note">Choose a place to visit directly. Use the arrows to walk the full route.</p><nav class="chapter-menu" aria-label="Jump to a place">${stops.map(s=>`<button data-jump="${s.id}">${s.name} ${icon('arrow')}</button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><p><a href="https://music.apple.com/us/song/1798285227" target="_blank" rel="noreferrer">Listen to Nino Rota · Love Theme from The Godfather ↗</a></p><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original courtyard music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
  $<HTMLSelectElement>('#quality').value=quality;
  const qualityStatus=document.createElement('p');qualityStatus.id='quality-status';qualityStatus.className='source-note';qualityStatus.setAttribute('role','status');qualityStatus.hidden=true;$('#quality').closest('label')!.after(qualityStatus);
 }
-function toggleSound(){sound=!sound;updateSoundButtons();refreshCityAudio();if(sound)void cityAudio.enable();else void cityAudio.setEnabled(false);}
+function toggleSound(){stopFilmMusic();sound=!sound;updateSoundButtons();refreshCityAudio();if(sound)void cityAudio.enable();else void cityAudio.setEnabled(false);}
 $('#music-button').onclick=toggleSound;
 $('#read-button').onclick=()=>toggleRead(true);$('#return-world').onclick=()=>toggleRead(false);$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
 $('#hear-host').onclick=()=>showHostStory(currentChapter);
@@ -224,6 +250,14 @@ document.querySelectorAll<HTMLButtonElement>('[data-walk]').forEach(b=>{const st
 $('#error-read').onclick=()=>toggleRead(true);$('#reload').onclick=()=>location.reload();
 function worldError(message:string){$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
 syncChapter(true);
+document.addEventListener('keydown',e=>{
+ if(readingMode||ending||exploring||dialog.open||checkpoint.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement)return;
+ if(e.key==='Home'||e.key==='End'){e.preventDefault();jumpTo(e.key==='Home'?'threshold':'garden',false,undefined,true);return;}
+ if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)&&!(e.target instanceof HTMLAnchorElement)){e.preventDefault();if(!e.repeat)$('#tour-play').click();return;}
+ if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();pauseTour();cancelHostStory();gsap.killTweensOf(window);arrival=undefined;heldTravel.add(e.key);manualUntil=0;}
+});
+document.addEventListener('keyup',e=>{if(heldTravel.delete(e.key)){e.preventDefault();if(!heldTravel.size)stopTravel();}});
+window.addEventListener('blur',()=>{pauseTour();heldTravel.clear();manualUntil=0;stopTravel();});
 const narrative={distance:0};let timeline:gsap.core.Timeline|undefined;
 async function start(){
  try{
@@ -233,18 +267,18 @@ async function start(){
   world.onExploreInput(()=>{if(hostUI.open)cancelHostStory();});
   world.onFrame(()=>{refreshCityAudio();const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now:performance.now()});experience.classList.toggle('lantern-playing',world!.isReleasing);for(const {h,button} of hotspotButtons){const pt=world!.project(h.position);const shown=!readingMode&&!dialog.open&&!world!.isReleasing&&progress>.23&&pt.visible&&pt.distance<9&&(currentChapter===h.chapter||exploring);button.hidden=!shown;if(shown){button.style.left=`${pt.x}px`;button.style.top=`${pt.y}px`;}}});
   const sizeRail=()=>{rail.style.height=`${Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight}px`;};sizeRail();
-  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(ending||exploring||readingMode||dialog.open||checkpoint.open)return;desiredDistance=narrative.distance;}});
+  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
-  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#host-story,input,textarea,select,.journey-stops',onChangeY:self=>{
-    if(ending||readingMode||exploring||dialog.open||checkpoint.open)return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(progress>.9995&&delta>0){finishJourney();return;}gsap.killTweensOf(window);arrival=undefined;
-    desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,desiredDistance,delta)));window.scrollTo(0,scrollForDistance(desiredDistance));ScrollTrigger.update();
+  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#host-story,input,textarea,select,.journey-stops',onStopDelay:.09,onStop:()=>{if(manualUntil&&!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onRelease:()=>{if(!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onChangeY:self=>{
+    if(ending||readingMode||exploring||dialog.open||checkpoint.open)return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(Math.abs(delta)<2)return;if(progress>.9995&&delta>0){finishJourney();return;}pauseTour();heldTravel.clear();manualUntil=performance.now()+110;gsap.killTweensOf(window);arrival=undefined;
+    desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,travel.distance,delta*tourSpeed)));scrollWindowTo(scrollForDistance(desiredDistance));ScrollTrigger.update();
   }});
   gsap.ticker.add(advanceJourney);
-  window.addEventListener('resize',()=>{if(readingMode)return;const desired=desiredDistance;sizeRail();ScrollTrigger.refresh();window.scrollTo(0,scrollForDistance(desired));ScrollTrigger.update();});
-  if(reduced.matches||location.hash==='#read')toggleRead(true,false);else{window.scrollTo(0,0);ScrollTrigger.refresh();}
+  window.addEventListener('resize',()=>{if(readingMode)return;const desired=desiredDistance;sizeRail();ScrollTrigger.refresh();scrollWindowTo(scrollForDistance(desired));ScrollTrigger.update();});
+  if(reduced.matches||location.hash==='#read')toggleRead(true,false);else{scrollWindowTo(0);ScrollTrigger.refresh();}
  }catch(error){console.error('3D initialization failed',error);toggleRead(true,false);worldError('The 3D neighborhood could not open on this device. The complete reading view is ready.');$<HTMLButtonElement>('#return-world').disabled=true;$('#return-world').textContent='3D unavailable on this device';}
 }
 void start();
 reduced.addEventListener('change',e=>{ambient=!e.matches;world?.setMotion(ambient);if(e.matches)toggleRead(true);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHostStory();refreshCityAudio();});
-window.addEventListener('pagehide',e=>{cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFilmMusic();pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
+window.addEventListener('pagehide',e=>{stopFilmMusic();cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});

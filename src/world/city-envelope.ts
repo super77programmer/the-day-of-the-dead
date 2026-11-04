@@ -98,4 +98,46 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  for(const [x,z] of [[-54,-48],[-54,-22],[-70,-42],[-65,.65],[-20,1.32],[4,6.2],[29,6.2],[52,6.2],[69.7,-30],[69.7,-6],[16,-68],[50,-68]]){
   const g=new T.Group();root.add(g);cylinder(g,m.limestone,x,-.04,z,.13,.25);cylinder(g,m.iron,x,1.65,z,.047,3.4);box(g,m.iron,x,3.3,z,.23,.38,.23);box(g,p.flame,x,3.3,z,.16,.27,.16);box(g,m.iron,x,3.54,z,.31,.08,.31);g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-lamps';});
  }
+ // The low stone-and-iron boundary belongs to the complete town, beyond every
+ // supported visitor parcel. Real approach roads pass through open paired gates.
+ street(-87,3.5,30,4.2);street(92,-16,38,4.2);
+ street(-72,-88,4.2,61,false);street(-72,30,4.2,61,false);
+ const boundary=new T.Group();boundary.name='Town perimeter fence';root.add(boundary);
+ function fenceRun(x:number,z:number,length:number,angle=0){
+  if(length<=.01)return;
+  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;boundary.add(g);
+  solid(box(g,m.limestone,0,.015,0,length,.67,.32),'town perimeter stone plinth');
+  box(g,m.limestone,0,.39,0,length+.025,.10,.39);
+  // The continuous stone plinth already blocks a visitor's body. Ironwork is
+  // visible detail rather than thousands of redundant far-away collision boxes.
+  for(const y of [.55,1.38])box(g,m.iron,0,y,0,length,.04,.04);
+  const bays=Math.max(1,Math.ceil(length/3.1)),spacing=length/bays;
+  for(let i=0;i<=bays;i++){
+   const xx=-length/2+i*spacing;
+   box(g,m.limestone,xx,.60,0,.34,1.84,.38);box(g,m.limestone,xx,1.56,0,.44,.09,.47);
+  }
+  for(let x=-length/2+.16;x<length/2;x+=.22){box(g,m.iron,x,.97,0,.018,.91,.018);ball(g,m.iron,x,1.45,0,.027,.038,.027);}
+ }
+ function side(from:number,to:number,fixed:number,horizontal:boolean,gaps:number[][]){
+  let cursor=from;
+  for(const [lo,hi] of [...gaps,[to,to]]){
+   if(lo>cursor)fenceRun(horizontal?(cursor+lo)/2:fixed,horizontal?fixed:(cursor+lo)/2,lo-cursor,horizontal?0:Math.PI/2);
+   cursor=hi;
+  }
+ }
+ side(-91,108,-112,true,[[-75.5,-68.5]]);
+ side(-91,108,51,true,[[-75.5,-68.5]]);
+ side(-112,51,-91,false,[[0,7]]);side(-112,51,108,false,[[-19.5,-12.5]]);
+ function gate(x:number,z:number,angle=0){
+  const g=new T.Group();g.name='Open town road gate';g.position.set(x,0,z);g.rotation.y=angle;boundary.add(g);
+  for(const side of [-1,1]){
+   solid(box(g,m.limestone,side*3.62,.85,0,.52,2.34,.58),'town boundary road gate pier');box(g,m.limestone,side*3.62,2.08,0,.65,.13,.70);
+   const leaf=new T.Group();leaf.position.x=side*3.35;leaf.rotation.y=side*Math.PI*.47;g.add(leaf);
+   // Leaves fold toward the outside edge, leaving the entire seven metre road open.
+   for(const yy of [.48,1.58])solid(box(leaf,m.iron,-side*1.47,yy,0,2.94,.065,.065),'town boundary open gate rail');
+   for(let i=0;i<=14;i++)solid(box(leaf,m.iron,-side*i*.21,1.03,0,.026,1.10,.026),'town boundary open gate spindle');
+  }
+ }
+ gate(-91,3.5,Math.PI/2);gate(108,-16,Math.PI/2);gate(-72,-112);gate(-72,51);
+ boundary.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-boundary';});
 }

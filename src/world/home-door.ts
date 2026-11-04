@@ -18,7 +18,7 @@ export function buildHomeDoor(parent:T.Group,p:Palette){
   const bounds=hinges.map(()=>({name:'home door',minX:0,maxX:0,minZ:0,maxZ:0,minY:0,maxY:3.06})),box3=new T.Box3();
   return {bounds,update(camera:T.Vector3){
     const distance=Math.hypot(camera.x+3.85,(camera.z+21)*.45),openness=1-T.MathUtils.smoothstep(distance,2,6.7);
-    timeline.progress(openness);group.visible=distance<22;group.updateMatrixWorld(true);
+    timeline.progress(openness);group.updateMatrixWorld(true);
     hinges.forEach((hinge,i)=>{box3.setFromObject(hinge);Object.assign(bounds[i],{minX:box3.min.x,maxX:box3.max.x,minZ:box3.min.z,maxZ:box3.max.z});});
   }};
 }

@@ -8,7 +8,7 @@ export const stops = [
   {id:'home',name:'An open home',progress:.42,start:.34},
   {id:'family',name:'At the family table',progress:.54,start:.48},
   {id:'playroom',name:'Upstairs, together',progress:.64,start:.623},
-  {id:'overlook',name:'A view of home',progress:.674,start:.657},
+  {id:'overlook',name:'Bedroom & shared lounge',progress:.674,start:.657},
   {id:'celebration',name:'Celebration courtyard',progress:.865,start:.855},
   {id:'plazuela',name:'Plazuela de las Flores',progress:.869,start:.8675},
   {id:'everyday-street',name:'The everyday street',progress:.872,start:.8715},
@@ -43,8 +43,8 @@ const frames = [
   [.627,[-18.25,5.05,-8.4],[-22.4,4.65,-12],56],
   [.64,[-18.25,5.05,-9.65],[-21.3,4.35,-12.35],55],
   [.651,[-18.25,5.05,-8.4],[-15,4.7,-9],56],
-  [.662,[-14.05,5.05,-8.4],[-10.5,1.5,-10.6],56],
-  [.674,[-13.65,5.05,-12.1],[-10.5,1.5,-10.6],56],
+  [.662,[-14.05,5.05,-8.4],[-10.2,4.5,-11.4],56],
+  [.674,[-13.65,5.05,-14.7],[-9.6,3.95,-14.85],58],
   [.686,[-14.05,5.05,-8.4],[-16.2,4.4,-10.5],56],
   [.699,[-16.2,5.05,-8.4],[-16.2,2.3,-14.2],56],
   [.715,[-16.2,3.4,-11.5],[-16.2,1.75,-14.6],56],
@@ -67,7 +67,7 @@ const frames = [
   [.871,[-30.5,1.75,-39.5],[-39,1.8,-46],58],
   [.8715,[-30.5,1.75,-44.4],[-38,1.9,-43],58],
   [.8718,[-36.8,1.75,-44.4],[-40,2,-41.4],58],
-  [.872,[-36.8,1.75,-47.3],[-39.5,2.1,-41.4],66],
+  [.872,[-36.8,1.75,-44.4],[-39.45,1.15,-43.7],60],
   [.8722,[-36.8,1.75,-44.4],[-29,1.8,-44.4],58],
   [.8724,[-29,1.75,-44.4],[-25,1.8,-41],58],
   [.8727,[-25,1.75,-43.5],[-23.2,1.8,-38],58],
@@ -179,7 +179,7 @@ export function chapterAt(progress) {
 export function adjacentStop(progress,direction=1){
   return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
 }
-const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-23,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1]];
+const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-23,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
 export function walkingEyeHeight(x,z,previousEye=1.75){
   if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;
   if(previousEye>4.7&&upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;

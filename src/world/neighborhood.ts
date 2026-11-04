@@ -12,7 +12,6 @@ import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
 import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
-import {HOME_LAYOUT} from './home-layout.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
 import {buildEverydayStreet} from './everyday-street';
@@ -32,7 +31,7 @@ export function createNeighborhood(scene:T.Scene) {
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   buildCityEnvelope(staticRoot,p);
   // All important places occupy one continuous world, in meters.
-  box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
+  const streetGround=box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
   box(staticRoot,p.floor,9,.005,-54,12,.025,12);
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
   function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
@@ -203,12 +202,33 @@ export function createNeighborhood(scene:T.Scene) {
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
   const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
   const familyCenter=new T.Vector3(-10.5,1.5,-12),partyCenter=new T.Vector3(-16,1.5,-28);
-  // Preserve the precompiled light count while culling the diners at a distance.
+  // Keep the point-light count stable while distant household animation sleeps.
   const familyLights:T.PointLight[]=[];for(const group of [familyDynamic,upperDynamic])group.traverse(o=>{if(o instanceof T.PointLight)familyLights.push(o);});familyLights.forEach(light=>scene.add(light));
   // The fixed architecture owns the cached sun shadows. Moving details stay lit
   // without redrawing every building into a shadow map on every frame.
   dynamic.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   // Merge static primitives by shared material: detail without thousands of draw calls.
+  staticRoot.updateMatrixWorld(true);
+  // The household floors own their parcels. The former unbroken street slab
+  // passed just 5 mm below them, producing competing depth samples at oblique
+  // angles. Subtract the real authored floor bounds instead of stacking paving.
+  let groundParcels=[{minX:-27.5,maxX:14.5,minZ:-62,maxZ:-2}];
+  staticRoot.traverse(object=>{
+    if(object.userData.floorHeight!==0)return;
+    const floor=new T.Box3().setFromObject(object);
+    groundParcels=groundParcels.flatMap(parcel=>{
+      const left=Math.max(parcel.minX,floor.min.x),right=Math.min(parcel.maxX,floor.max.x),south=Math.max(parcel.minZ,floor.min.z),north=Math.min(parcel.maxZ,floor.max.z);
+      if(left>=right||south>=north)return [parcel];
+      return [
+        {minX:parcel.minX,maxX:left,minZ:parcel.minZ,maxZ:parcel.maxZ},
+        {minX:right,maxX:parcel.maxX,minZ:parcel.minZ,maxZ:parcel.maxZ},
+        {minX:left,maxX:right,minZ:parcel.minZ,maxZ:south},
+        {minX:left,maxX:right,minZ:north,maxZ:parcel.maxZ},
+      ].filter(part=>part.maxX-part.minX>.00001&&part.maxZ-part.minZ>.00001);
+    });
+  });
+  staticRoot.remove(streetGround);
+  for(const parcel of groundParcels)box(staticRoot,p.stone,(parcel.minX+parcel.maxX)/2,-.13,(parcel.minZ+parcel.maxZ)/2,parcel.maxX-parcel.minX,.25,parcel.maxZ-parcel.minZ);
   staticRoot.updateMatrixWorld(true);
   const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
@@ -236,61 +256,32 @@ export function createNeighborhood(scene:T.Scene) {
   staticRoot.clear();const introGround:T.Mesh[]=[];
   for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
-  // These older streets are west of the three new rooms' opaque back/side walls.
-  // Their doorway views face east, so retain the avenue, market and city context.
-  const enclosedZones=new Set(['street-north','street-south','home','family','stair-hall','upper-home','celebration','plazuela','plazuela-street','plaza','garden']);
-  const behindRoomWalls=staticRoot.children.filter(o=>enclosedZones.has(o.name.split(':')[0]));
-  const contextBatches=staticRoot.children.filter(o=>o.name.startsWith('city-'));
-  const hiddenFromOriginal=staticRoot.children.filter(o=>['plazuela','plazuela-street','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','celebration'].includes(o.name.split(':')[0]));
-  // Opaque street houses occlude entire distant cells. Recheck only after the
-  // eye moves, keeping upper corners as conservative visibility probes.
-  const opaqueHouses=colliders.filter(c=>c.name==='house').map(c=>new T.Box3(new T.Vector3(c.minX,c.minY,c.minZ),new T.Vector3(c.maxX,c.maxY,c.maxZ)));
-  const occlusionZones=new Set(['plazuela','plazuela-street','plaza','garden','lantern-quarter','skyline','family-avenue','north-neighborhood','cemetery','city-street-blocks','city-distant-blocks','city-backlots']);
-  const occlusionCells=staticRoot.children.filter(o=>occlusionZones.has(o.name.split(':')[0])).map(object=>({object,box:new T.Box3().setFromObject(object),hidden:false}));
-  const occlusionEye=new T.Vector3(Infinity,0,0),sight=new T.Ray(),direction=new T.Vector3(),probe=new T.Vector3(),hit=new T.Vector3();
-  function updateOcclusion(camera:T.Vector3){
-    if(camera.distanceToSquared(occlusionEye)<.16)return;occlusionEye.copy(camera);sight.origin.copy(camera);
-    for(const cell of occlusionCells){
-      const b=cell.box;cell.hidden=false;if(b.max.y<.4||b.max.x-b.min.x>60||b.max.z-b.min.z>60)continue;
-      const blockers=opaqueHouses.filter(h=>!h.intersectsBox(b));let everyBlocked=true;
-      for(const [u,v] of [[0,0],[0,1],[1,0],[1,1],[.5,.5],[.25,.5],[.75,.5]]){
-        probe.set(T.MathUtils.lerp(b.min.x,b.max.x,u),b.max.y+.03,T.MathUtils.lerp(b.min.z,b.max.z,v));direction.copy(probe).sub(camera);const distance=direction.length();sight.direction.copy(direction).normalize();
-        if(!blockers.some(h=>sight.intersectBox(h,hit)!==null&&hit.distanceTo(camera)<distance-.1)){everyBlocked=false;break;}
-      }
-      cell.hidden=everyBlocked;
-    }
-  }
+  // Spatial material batches retain Three.js' conservative native frustum
+  // bounds. A doorway or sampled roof ray cannot safely hide an entire cell:
+  // the same batch can contain walls, stairs and visible neighboring facades.
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
   return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
-      occlusionCells.forEach(c=>c.object.visible=true);
       introGround.forEach(m=>m.visible=progress>=.157);
-      const indoors=camera.x>HOME_LAYOUT.innerWest&&camera.x<29.2&&HOME_LAYOUT.centers.some(z=>Math.abs(camera.z-z)<HOME_LAYOUT.innerHalfDepth);
-      behindRoomWalls.forEach(o=>o.visible=!indoors);
-      const originalHouse=camera.x<-4.2&&camera.x>-23.2&&camera.z>-25.5&&camera.z<-7.7;
-      hiddenFromOriginal.forEach(o=>o.visible=!originalHouse&&!(indoors&&enclosedZones.has(o.name.split(':')[0])));
-      contextBatches.forEach(o=>o.visible=progress>=.157&&!originalHouse&&!indoors);
-      updateOcclusion(camera);occlusionCells.forEach(c=>{if(c.hidden)c.object.visible=false;});
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
-      doors.update(camera);upperDynamic.visible=camera.x<-11&&camera.y>2.2;
+      doors.update(camera);
       procession.update(time,motion,camera);
       quarter.update(time,motion,camera);
       city.update(time,motion,camera);
       plazuela.update(time,motion,camera);
       streetNeighbors.update(time,motion,camera);
-      if(upperDynamic.visible)upperHome.update(time,motion);
-      familyDynamic.visible=camera.x<-4.5&&camera.distanceToSquared(familyCenter)<196;
-      partyDynamic.visible=camera.distanceToSquared(partyCenter)<324;
-      if(familyDynamic.visible)family.update(time,motion);if(partyDynamic.visible)party.update(time,motion);
-      actors.forEach((a,i)=>{a.group.visible=camera.distanceToSquared(a.group.position)<(i<8?529:144);});
+      // Distance limits CPU posing only; residents stay present through windows,
+      // doorways and between storeys, with individual meshes frustum-culled.
+      if(camera.distanceToSquared(familyCenter)<72*72){upperHome.update(time,motion);family.update(time,motion);}
+      if(camera.distanceToSquared(partyCenter)<72*72)party.update(time,motion);
       if(!motion)return;
       flags.forEach((f,i)=>{f.rotation.x=Math.sin(time*1.35+i*.62)*.11;f.rotation.y=Math.sin(time*.7+i)*.05;});
       flagBatches.forEach(({batch,source})=>{source.forEach((f,i)=>{f.updateMatrix();batch.setMatrixAt(i,f.matrix);});batch.instanceMatrix.needsUpdate=true;});
       actors.forEach((a,i)=>{
-        if(!a.group.visible)return;
+        if(camera.distanceToSquared(a.group.position)>72*72)return;
         const t=time*2.7+i*1.2;a.torso.rotation.z=Math.sin(t)*.055;a.torso.rotation.y=Math.sin(t*.5)*.1;a.head.rotation.y=Math.sin(t*.4)*.13;
         a.legs[0].rotation.x=Math.sin(t)*.32;a.legs[1].rotation.x=-Math.sin(t)*.32;a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.35;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.35;
         a.group.position.y=Math.abs(Math.sin(t))*.035;a.skirt.rotation.z=Math.sin(t+.7)*.09;

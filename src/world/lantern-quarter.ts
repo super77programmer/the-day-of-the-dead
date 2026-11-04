@@ -111,7 +111,8 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   // Reflected window streaks sit on the water rather than adding lights.
   for(let i=0;i<27;i++)box(district,i%3?p.gold:p.paperTeal,16.5+(i%6)*1.72,-.818,-66+(i*2.1)%30,.045+(i%3)*.024,.009,.24+(i%4)*.22);
-  box(district,p.floor,38,-.12,-50,22,.28,28);
+  // Meet the avenue at z=-37.5 without two nearly coincident walking slabs.
+  box(district,p.floor,38,-.12,-50.75,22,.28,26.5);
   box(district,p.stone,20.5,-.115,-51.5,15,.43,3);
   box(district,p.floor,20.5,.108,-51.5,15,.015,2.9);
   for(const zz of [-53.05,-49.95]){
@@ -129,7 +130,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     }
   }
   // Flush paving bands lead visitors into the open court without raised steps.
-  for(const zz of [-63.4,-36.6])box(district,p.terra,38,.026,zz,21,.016,.24);
+  for(const zz of [-63.4,-38.1])box(district,p.terra,38,.026,zz,21,.016,.24);
   for(const xx of [27.5,48.5])box(district,p.terra,xx,.027,-50,.22,.018,27);
   for(let i=0;i<9;i++)box(district,p.cream,28+i*1.25,.031,-51.5,.22,.012,.7);
   const courtRim=mesh(district,new T.RingGeometry(2.5,2.64,40),p.cream,35,.036,-47.3);courtRim.rotation.x=-Math.PI/2;
@@ -231,8 +232,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   });
   const center=new T.Vector3(35,1.6,-49);
   return {update(time:number,motion:boolean,camera:T.Vector3) {
-    living.visible=camera.distanceToSquared(center)<34*34;
-    if(!living.visible||!motion)return;
+    if(!motion||camera.distanceToSquared(center)>72*72)return;
     residents.forEach(({actor},i)=>{
       const phase=time*.85+i*1.7;
       actor.torso.rotation.z=Math.sin(phase)*.025;

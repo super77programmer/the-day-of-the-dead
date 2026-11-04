@@ -22,5 +22,5 @@ export function createHostStoryUI(options:{mount:HTMLElement;prepare:()=>void;sp
  language.onchange=()=>{speech.stop();render();};
  q('#host-close').onclick=()=>{cancel();options.closed();};
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();cancel();options.closed();}});
- return {get open(){return !panel.hidden;},cancel,show(chapter:string){if(!hostStories[chapter])return;options.prepare();cancel();id=chapter;render();panel.hidden=false;if(!play.hidden){listen();play.focus({preventScroll:true});}else{q<HTMLButtonElement>('#host-close').focus({preventScroll:true});}}};
+ return {get open(){return !panel.hidden;},cancel,show(chapter:string){if(!hostStories[chapter])return;options.prepare();cancel();id=chapter;language.value='en';render();panel.hidden=false;if(!play.hidden){listen();play.focus({preventScroll:true});}else{q<HTMLButtonElement>('#host-close').focus({preventScroll:true});}}};
 }

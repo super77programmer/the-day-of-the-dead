@@ -1,0 +1,27 @@
+# Responsive town revision — November 4, 2026
+
+## Changes and causes
+
+- Native keyboard/scrollbar movement could set a distant ScrollTrigger target; the camera then kept pursuing it after input ended. Guided keyboard input now uses explicit held keys, discards intent on keyup/blur/hidden page, and prevents native arrow/page scrolling. Wheel intent expires after 90–110 ms without new input, touch release stops it, and native scrollbar targets are bounded. Manual movement uses a faster acceleration response; adjacent navigation and automatic touring retain smooth measured motion.
+- Auto tour visits the nineteen stops without scrolling, pauses for six seconds at each arrival, allows up to 25 seconds for an open guide story, and reaches the existing lantern finish. Pause, navigation, manual input and reading have explicit ownership. Live speed choices are 1×, 1.8×, 2.5× and 3×, default 1.8×. Space toggles automatic touring outside controls; Home/End visit the entrance/final memorial directly.
+- Whole-room spatial hiding and corner-ray occlusion could remove visible walls. Family/upper-floor/distance gates made residents appear abruptly. These cutoffs were removed; architecture and permanent residents retain native bounded frustum culling, while distance only throttles animation. The extra welcoming guide stays at the entrance rather than teleporting into later rooms or stairways.
+- Nearly coplanar street paving below home floors and overlapping market/avenue decks caused material flashing. Street ground now excludes actual ground-floor slab footprints, and market/avenue decks meet without overlap.
+- The first house now has a full supported upper floor, private bedroom, shared study/lounge, real partition/doorways, wardrobe, bed, bedside furniture, sofa, desk and books. Its dining ceiling and pendant fit that structure. The children’s game and household contacts remain intact; the old overlook stop now looks through the bedroom doorway. Free walking reaches both new rooms.
+- The car street faces a shared flower worktable and active neighbors, with a moving delivery, open domestic frontage and more car detail. An additional violin/guitar duo performs beside the square. The ladder decorator holds an actual paper strip.
+- A stone/iron fence encloses the town, with four open gates and connected roads. Continuous foundations extend below both ground levels. Redundant tiny fence collision boxes were omitted because its solid plinth already blocks bodies. Surrounding hills use finer geometry and two varied ridge ranges; the inhabited basin remains flat.
+- English holds for 12 settled seconds before a two-second Spanish transition. Movement/revisits reset English; reduced motion and newly opened guide transcripts default to English. Proper place names retain their Spanish names.
+- The user-selected recording, https://youtu.be/AJgE_dLWsuQ, is available through an explicit Godfather button and visible YouTube player with direct-link fallback. It streams from YouTube; no soundtrack download is bundled. Opening it stops the original music, and closing it, entering Read or hiding the page disposes the iframe.
+
+## Verification
+
+TypeScript and the Vite production build pass. The suite contains 81 passing tests, including automatic destinations/dwell/story timing, pause/resume ownership, speed changes, prompt manual response and immediate release with an old distant target. Scene regressions cover permanent architecture/residents, the fixed entrance guide, single exposed floor surfaces, new bedroom/doorway/floor/bed contact, moving delivery freeze, fence gates and mountain relief. Six point lights remain; static material/instance batching and native frustum culling remain active.
+
+The scene-derived audit sampled 40,001 guided body positions at radius 0.24 m, 200,005 route support points, 101,047 walkable-room support points and 9,045 home-entry corridor points with zero collisions or unsupported points. The sampled maximum floor difference is 0.1833 m on stair treads. After fence collider consolidation there are about 3,098 collider records rather than the initial 6,510.
+
+## Opera inspection
+
+Used the user’s actual Opera window, not an agent browser. Localhost initially failed across the executor’s network isolation; restarting the preview with approved host access resolved it. A computer-use URL verification stop was resolved after the user reopened the preview and replied ready.
+
+Observed automatic touring at 1.8× progress from the entrance through the house to the children’s room. Down-key input changed the control to Auto tour and stopped automatic movement. Inspected the bedroom through its actual doorway, the children/game, practical upper floor, the reworked flower-preparation/car street, English descriptions, and usable controls at both the docked narrow Opera window and the maximized window. The exact YouTube recording loaded its Godfather player image and Opera’s audible-tab indicator. Full subjective listening is not claimed.
+
+The long-held release regression is covered deterministically by simulated held input followed by release over subsequent frames; the native automation surface did not expose a reliable sustained key-hold command. Frame rate depends on hardware and other open 3D tabs. No physical phone or universal performance guarantee is claimed. Production publication and GitHub synchronization use the same checked source.

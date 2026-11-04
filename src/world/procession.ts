@@ -17,6 +17,6 @@ export function buildWelcomeProcession(parent:T.Group,p:Palette){
     });
   };poseAt(0);
   return {update(time:number,motion:boolean,camera:T.Vector3){
-    group.visible=Math.hypot(camera.x,camera.z+6)<18;if(group.visible&&motion)poseAt(time);
+    if(motion&&Math.hypot(camera.x,camera.z+6)<72)poseAt(time);
   }};
 }

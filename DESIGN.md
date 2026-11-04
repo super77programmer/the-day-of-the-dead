@@ -29,11 +29,11 @@ Surround the route with continuous low-rise blocks, roads, kerbs, drains, plante
 
 GSAP bounds wheel/touch intent and advances one camera using measured distance, acceleration and turns. Walking speed is capped at 2 m/s; guided adjacent-stop motion uses 1.6 m/s. Journey selections use a short fade. Exploration, guided motion and the lantern ending have explicit camera ownership. Avoid automatic camera bob.
 
-English spatial headlines hold for 3.5 seconds, transition over 1.6 seconds, and Spanish persists until departure. Type has actual beveled geometry and perspective. Shared typeface glyphs derive from the project's licensed Fraunces font.
+English spatial headlines hold for 12 settled seconds, then transition over two seconds. Any movement/revisit resets English; reduced motion keeps English. Type has actual beveled geometry and perspective. Shared typeface glyphs derive from the project's licensed Fraunces font.
 
 ## Guidance and sound
 
-Guide is optional and separate from sound. Enter with guide & music explicitly opts into both; ordinary entry remains quiet. The resident guide stands at a safe off-route arrival position and hides where no safe placement exists. A 700 ms settled arrival, within 0.35 m of a stop and below 0.08 m/s, permits one story per place. Moving, exploring or opening another reading surface cancels pending delivery. Begin again resets delivered stories.
+Guide is optional and separate from sound. Enter with guide & music explicitly opts into both; ordinary entry remains quiet. The welcoming resident remains at a safe entrance position and never teleports to later stops. The voice and written guide accompany the visitor. A 700 ms settled arrival, within 0.35 m of a stop and below 0.08 m/s, permits one story per place. Moving, exploring or opening another reading surface cancels pending delivery. Begin again resets delivered stories.
 
 Nine English recordings use one stock narrator with no actor imitation or device speech. All eighteen non-entrance stops have English and Spanish written guidance. Unrecorded stops show written guidance without a misleading Play control. A non-modal paper transcript preserves the visible world, with compact type, language, stop/replay, source and close controls. Speech follows actual playback events.
 
@@ -51,6 +51,7 @@ Reduced motion starts in Read, available WebGL is optional, and /?no3d forces th
 
 ## Efficiency
 
-Reuse materials and geometry. Merge or instance static objects within spatial cells; retain frustum, interior and conservative opaque-house occlusion culling. Guide and walkers must not block the measured rail. Cache static shadows, cull distant actors, freeze ambient animation independently, and pause hidden/reading views. Balanced quality uses a pixel-density ceiling of one. No additional scene light is required.
+Reuse materials and geometry. Merge or instance static objects within spatial cells; retain frustum, native bounded frustum culling. Architecture and permanent residents never hide at room or distance boundaries. Guide and walkers must not block the measured rail. Cache static shadows, cull distant actors, freeze ambient animation independently, and pause hidden/reading views. Balanced quality uses a pixel-density ceiling of one. No additional scene light is required.
 
 Treat measured frame rates as local observations. Validate scene-derived body/floor support, browser behavior, desktop and phone layouts, recording/music lifetime, and the final production build before publishing. The concept board is never a substitute for a screenshot of the actual build.
+The revised upper floor contains a bedroom, shared study/lounge and children’s playroom, connected by an ordinary passage. A full supported floor replaces the dining overlook void. Automatic touring owns measured destinations and six-second pauses, with bounded time for guide stories. Manual keys/wheel/touch take ownership immediately and discard the previous target on release. Travel speed is selectable from 1× to 3×, default 1.8×. The exact user-supplied Godfather video plays through its visible opt-in YouTube player while the journey remains usable.

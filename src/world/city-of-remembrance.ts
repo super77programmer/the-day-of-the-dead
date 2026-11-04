@@ -135,7 +135,8 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
 
   // The continuous supported deck has a separately supported, unobstructed connector.
   box(district,p.floor,46.5,-.11,-20.15,39,.3,34.7);
-  box(district,p.floor,30,-.1,-36.5,1.6,.28,7);
+  // The market deck joins this slab at z=-37.5; a third connector previously
+  // doubled the avenue surface and competed with the market paving below it.
   box(street,p.terra,27.28,.052,-20.15,.16,.025,34.4);
   box(street,p.terra,35.5,.052,-3.12,16.5,.025,.18);
   // Inset bands, irregular cobbles and radial tiles give the open avenues a human scale.
@@ -458,15 +459,12 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,60.05,-7.55,0,p.teal,17,'seated');
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
-  const clustersCenters=clusters.map(c=>c.center);
   return {colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3) {
     livingHomes.update(time,motion,camera);
     storyHosts.update(time,motion,camera);
-    clusters.forEach((cluster,i)=>{cluster.group.visible=camera.distanceToSquared(clustersCenters[i])<cluster.radius*cluster.radius;});
-    playDynamic.visible=clusters[0].group.visible;
     if(!motion)return;
     for(const {actor,x,z,angle,pose,phase,cluster} of people){
-      if(!clusters[cluster].group.visible)continue;
+      if(camera.distanceToSquared(clusters[cluster].center)>72*72)continue;
       const t=time+phase;
       actor.head.rotation.y=Math.sin(t*.5)*.13;
       actor.torso.rotation.z=Math.sin(t*.8)*.017;
@@ -491,6 +489,6 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
         actor.elbows[0].rotation.x=(pose==='seated'?-.8:-.45)+Math.sin(t*.65)*.06;
       }
     }
-    if(playDynamic.visible){playBall.position.x=35.7+Math.sin(time*.7)*.75;playBall.position.z=-16.4+Math.cos(time*.7)*.5;playBall.position.y=.23+Math.abs(Math.sin(time*1.4))*.1;}
+    if(camera.distanceToSquared(clusters[0].center)<72*72){playBall.position.x=35.7+Math.sin(time*.7)*.75;playBall.position.z=-16.4+Math.cos(time*.7)*.5;playBall.position.y=.23+Math.abs(Math.sin(time*1.4))*.1;}
   }};
 }

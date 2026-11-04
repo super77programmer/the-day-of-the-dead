@@ -23,7 +23,7 @@ export function buildRemembranceHosts(parent:T.Group,p:Palette,makeResident:(col
   setSpeech(id:string,active:boolean){speaking=active?id:'';if(!active)hosts.forEach(({mouth,rig})=>{mouth.scale.y=.006;rig.arms[0].rotation.x=-.2;rig.elbows[0].rotation.x=-.45;});},
   update(time:number,motion:boolean,camera:T.Vector3){
    for(const {location,rig,mouth} of hosts){
-    rig.group.visible=camera.distanceToSquared(rig.group.position)<225;if(!rig.group.visible||!motion)continue;
+    if(!motion||camera.distanceToSquared(rig.group.position)>72*72)continue;
     const active=speaking===location.id,t=time+location.position[2];
     rig.head.rotation.y=Math.sin(t*.55)*.07;rig.head.rotation.x=Math.sin(t*.8)*(active?.04:.015);
     rig.torso.rotation.z=Math.sin(t*.6)*.008;

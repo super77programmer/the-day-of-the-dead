@@ -19,13 +19,19 @@ export function createRouteMeasure(poseAt,samples=5000){
 }
 
 /** A large input or a slow frame cannot produce a camera lurch. */
-export function advanceTravel(state,target,deltaSeconds){
-  const dt=clamp(deltaSeconds,0,.05),error=target-state.distance;
+export function advanceTravel(state,target,deltaSeconds,speed=1,response=1){
+  const dt=clamp(deltaSeconds,0,.05)*clamp(speed,1,3),error=target-state.distance;
   if(Math.abs(error)<.0001&&Math.abs(state.velocity)<.02)return {distance:target,velocity:0};
-  const wanted=Math.sign(error)*Math.min(TRAVEL.maxSpeed,Math.sqrt(2*TRAVEL.acceleration*Math.abs(error)),Math.abs(error)*3);
-  const velocity=state.velocity+clamp(wanted-state.velocity,-TRAVEL.acceleration*dt,TRAVEL.acceleration*dt),distance=state.distance+velocity*dt;
+  const acceleration=TRAVEL.acceleration*clamp(response,1,12);
+  const wanted=Math.sign(error)*Math.min(TRAVEL.maxSpeed,Math.sqrt(2*acceleration*Math.abs(error)),Math.abs(error)*3*response);
+  const velocity=state.velocity+clamp(wanted-state.velocity,-acceleration*dt,acceleration*dt),distance=state.distance+velocity*dt;
   if((target-distance)*error<=0)return {distance:target,velocity:0};
   return {distance,velocity};
+}
+
+/** Manual intent has no lifetime after release, regardless of an old target. */
+export function advanceManualTravel(state,target,deltaSeconds,speed=1,active=false){
+ return active?advanceTravel(state,target,deltaSeconds,speed,12):{distance:state.distance,velocity:0};
 }
 
 /** Limit pending wheel/touch travel; changing direction cancels the old queue. */

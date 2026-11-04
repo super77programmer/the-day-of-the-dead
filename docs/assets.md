@@ -70,3 +70,6 @@ Three additional English recordings extend the same Jackson stock narrator to ar
 The rebuilt reading guide has ten offering explanations and source links from UNESCO, INPI, INAH, INAFED, UNAM and INBAL. It separates the imagined world from documented practice and completed public-event references. These are original paraphrases, not reproduced articles.
 
 Music now uses the original score and three CC0 acoustic notes documented in [instrument provenance](instrument-license.md). The complete upstream CC0 license ships with the samples. No Godfather or Coco film melody, recording, character, image or commercial game footage is included.
+## November 4 revision
+
+The bedroom, shared study, full upper floor, town fence/gates, expanded ridge geometry, repair porch, car detailing and additional acoustic duo/delivery work are original procedural geometry. The user supplied https://youtu.be/AJgE_dLWsuQ as the exact desired Godfather recording. The site links and embeds that video through YouTube after an explicit button press; no soundtrack file is downloaded or redistributed. Original courtyard music remains a separate option.
