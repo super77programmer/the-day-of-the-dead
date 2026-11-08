@@ -4,10 +4,10 @@ import {marigoldRoute, marigoldWidth} from './marigold-path.mjs';
 /** A small, self-lit effect: no added lights, textures, or postprocessing passes. */
 export function createMysticalPath(parent:T.Group) {
   const root = new T.Group();
-  root.name = 'River of marigold light through the skull';
+  root.name = 'Ground light path to the skull';
   parent.add(root);
   const curve = new T.CatmullRomCurve3(marigoldRoute.map(p => new T.Vector3(...p as [number,number,number])), false, 'centripetal');
-  const segments = 640, positions:number[] = [], uvs:number[] = [], indices:number[] = [];
+  const segments = 200, positions:number[] = [], uvs:number[] = [], indices:number[] = [];
   const point = new T.Vector3(), tangent = new T.Vector3(), across = new T.Vector3();
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
@@ -41,7 +41,7 @@ export function createMysticalPath(parent:T.Group) {
         vec2 tile=vec2(pathUV.x*34.0,v*790.0+time*1.4);
         float petals=step(.83,hash(floor(tile)))*(1.0-smoothstep(.15,.47,length(fract(tile)-.5)));
         float ends=smoothstep(0.0,.035,v)*(1.0-smoothstep(.975,1.0,v));
-        float alpha=edge*(.10+threads*.32+pulse*.21+petals*.7)*ends*strength;
+        float alpha=edge*(.19+threads*.52+pulse*.35+petals*.85)*ends*strength;
         vec3 gold=mix(vec3(1.0,.27,.025),vec3(1.0,.78,.25),threads*.5+pulse*.4);
         gl_FragColor=vec4(gold,alpha);
         #include <colorspace_fragment>
@@ -50,7 +50,7 @@ export function createMysticalPath(parent:T.Group) {
   const ribbon = new T.Mesh(geometry, ribbonMaterial);
   ribbon.name = 'Soft flowing golden threads'; root.add(ribbon);
 
-  const count = 440, motes:number[] = [], directions:number[] = [], seeds:number[] = [];
+  const count = 300, motes:number[] = [], directions:number[] = [], seeds:number[] = [];
   for (let i = 0; i < count; i++) {
     const t = (i + .5) / count;
     curve.getPointAt(t, point); curve.getTangentAt(t, tangent);
@@ -81,7 +81,7 @@ export function createMysticalPath(parent:T.Group) {
       }`,
   });
   const sparks = new T.Points(moteGeometry, moteMaterial);
-  sparks.name = 'Marigold sparks traveling toward the parade';
+  sparks.name = 'Marigold sparks flowing toward the skull';
   // Shader offsets stay within this expanded native culling envelope.
   moteGeometry.computeBoundingSphere(); moteGeometry.boundingSphere!.radius += 1;
   root.add(sparks);
@@ -89,7 +89,6 @@ export function createMysticalPath(parent:T.Group) {
   return {update(time:number, motion:boolean, camera:T.Vector3) {
     if (motion) elapsed += Math.max(0, time-last);
     last=time; uniforms.time.value=elapsed;
-    // The street keeps its guiding light; the entrance effect is localized.
-    root.visible = camera.x > -12 && camera.x < 12 && camera.z > -57;
+    root.visible = camera.x > -12 && camera.x < 12 && camera.z > -.8;
   }};
 }

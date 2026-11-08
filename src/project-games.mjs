@@ -92,7 +92,8 @@ export function createProjectAdventure(storage){
  try{const raw=JSON.parse(storage?.getItem(KEY)||'null');if(raw?.version===1){value.active=raw.active===true;value.completed=projectGames.filter(g=>Array.isArray(raw.completed)&&raw.completed.includes(g.id)).map(g=>g.id);for(const g of projectGames){const n=raw.rounds?.[g.id];value.rounds[g.id]=Number.isInteger(n)&&n>=0&&n<g.steps.length?n:0;value.ready[g.id]=raw.ready?.[g.id]===true;}value.course=Number.isInteger(raw.course)&&raw.course>=0&&raw.course<=6?raw.course:0;for(const k of Object.keys(value.journal))if(typeof raw.journal?.[k]==='string')value.journal[k]=raw.journal[k].slice(0,4000);}}catch{}
  function persist(){try{if(!storage)throw Error();storage.setItem(KEY,JSON.stringify(value));saved=true;}catch{saved=false;}}
  const next=()=>projectGames.find(g=>!value.completed.includes(g.id));
- function unlocked(id){const g=gameById(id);return !!g&&(value.completed.includes(id)||next()?.id===id||!next());}
+ // Questions belong to places, so discovering one never requires another subject.
+ function unlocked(id){return !!gameById(id);}
  function step(id){const g=gameById(id);return g?.steps[value.rounds[id]||0];}
  return {get active(){return value.active;},get count(){return value.completed.length;},get saved(){return saved;},get completed(){return [...value.completed];},get course(){return value.course;},get journal(){return {...value.journal};},next,unlocked,step,round:id=>value.rounds[id]||0,ready:id=>value.ready[id]===true,
   start(){value.active=true;persist();},pause(){value.active=false;persist();},

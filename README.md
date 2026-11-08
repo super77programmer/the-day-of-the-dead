@@ -70,4 +70,6 @@ Approach a plaque, choose a learning object in Journey, or use the level-arrival
 
 ## Marigold light and parade
 
-A flowing golden path reaches the visitor, rises through the skull eye and continues into the parade. Sixty additional residents bring the street and procession to life. The original fantasy effect freezes with ambient motion off and uses two draws; the added crowd uses six instanced draws. See [update and verification notes](docs/marigold-parade-update.md).
+A broad mystical path flows along the ground toward the skull. Enter the town and explore normally, discovering questions in any order along the journey. Sixty additional residents bring the street and procession to life. The original fantasy effect freezes with ambient motion off and uses two draws; the added crowd uses six instanced draws. See [update and verification notes](docs/marigold-parade-update.md).
+
+See [exploration and character improvements](docs/exploration-and-characters.md) for question discovery, character models, smooth controls and current verification limits.

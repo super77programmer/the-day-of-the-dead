@@ -2,17 +2,15 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from './materials';
 import {sampleStreetWalker,streetLegPose,streetWalkers} from './street-neighbor-motion.mjs';
+import {residentTorsoGeometry,residentLimbGeometry} from './character-geometry.mjs';
 
 /** Small ordinary-clothed neighbors on the surrounding streets, in six draws. */
 export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalkers){
   const root=new T.Group();root.name='Residents of the surrounding town';parent.add(root);
-  const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.88});
-  const sphere=new T.SphereGeometry(1,10,7),cylinder=new T.CylinderGeometry(1,1,1,8);
+  const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.76});
+  const sphere=new T.SphereGeometry(1,12,9),cylinder=residentLimbGeometry();
   const merge=(pieces:T.BufferGeometry[])=>{const result=mergeGeometries(pieces,false)!;pieces.forEach(piece=>piece.dispose());return result;};
-  const torso=merge([
-    new T.CylinderGeometry(.175,.164,.42,10).scale(1,1,.8).translate(0,1.105,0),
-    new T.SphereGeometry(1,10,6).scale(.197,.09,.145).translate(0,1.29,0),
-  ]);
+  const torso=residentTorsoGeometry();
   const shoe=merge([
     new T.BoxGeometry(.132,.038,.235).translate(0,.019,.0475),
     new T.SphereGeometry(1,8,5).scale(.068,.045,.118).translate(0,.048,.045),
@@ -26,9 +24,9 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
     const object=new T.InstancedMesh(geometry,material,count*walkers.length);
     object.name='Street residents '+name;object.instanceMatrix.setUsage(T.DynamicDrawUsage);
     object.castShadow=false;object.receiveShadow=true;object.boundingSphere=routeSphere.clone();
-    object.userData.cityZone='street-neighbors';root.add(object);return object;
+    object.userData.cityZone='street-neighbors';object.userData.instancesPerResident=count;root.add(object);return object;
   }
-  const skin=batch('skin',sphere,7),faces=batch('hair and faces',sphere,9),shirts=batch('shirts',torso,1);
+  const skin=batch('skin',sphere,10),faces=batch('hair and faces',sphere,21),shirts=batch('shirts',torso,1);
   const arms=batch('arms',cylinder,4),legs=batch('trousers',cylinder,5),shoes=batch('shoes',shoe,2);
   const batches=[skin,faces,shirts,arms,legs,shoes],indices=new Map<T.InstancedMesh,number>();
   const skins=[0xa66b49,0xc18a61,0x89583f,0xd3a079].map(color=>new T.Color(color));
@@ -65,13 +63,20 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
       emit(legs,0,.86+bob,0,.166,.12,.127,trousers);
       emit(skin,0,1.43+bob,0,.050,.075,.050,skinColor);
       emit(skin,0,headY,0,.099,.13,.10,skinColor);
+      emit(skin,0,headY-.075,.012,.075,.058,.077,skinColor);
       emit(skin,0,headY-.017,.108,.015,.022,.020,skinColor);
       emit(faces,0,headY+.077,-.022,.103,.074,.10,hair);
       emit(faces,0,headY+(variant%3===1?-.012:.005),-.069,.096,variant%3===1?.12:.085,.048,hair);
+      for(let lock=0;lock<3;lock++)emit(faces,(lock-1)*.048,headY+.087-Math.sin(lock+variant)*.008,.027,.039,.036,.062,hair);
+      for(const side of [-1,1])emit(faces,side*.054,1.312+bob,.112,.047,.014,.025,p.cream.color);
+      for(const yy of [1.04,1.13,1.22])emit(faces,0,yy+bob,.138,.007,.009,.004,p.gold?.color??eyeWhite);
       for(const side of [-1,1]){
         emit(skin,side*.101,headY-.004,0,.014,.027,.018,skinColor);
+        emit(skin,side*.053,headY-.026,.080,.032,.022,.022,skinColor);
         emit(faces,side*.033,headY+.014,.097,.016,.011,.005,eyeWhite);
-        emit(faces,side*.033,headY+.014,.103,.006,.008,.002,p.iron.color);
+        emit(faces,side*.033,headY+.014,.103,.007,.008,.002,hair);
+        emit(faces,side*.033,headY+.014,.105,.0038,.006,.0015,p.iron.color);
+        emit(faces,side*.030,headY+.017,.107,.002,.0025,.001,eyeWhite);
         emit(faces,side*.034,headY+.040,.094,.019,.004,.005,hair);
         const gait=walk.gait+(side===1?Math.PI:0),leg=streetLegPose(gait,walk.strength,bob),hipX=side*.095;
         bone(legs,hipX,leg.hipY,0,hipX,leg.kneeY,leg.kneeZ,.071,trousers);

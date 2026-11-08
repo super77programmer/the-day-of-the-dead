@@ -3,8 +3,11 @@ import type {Palette} from './materials';
 import {labelTexture} from './materials';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {residentTorsoGeometry} from './character-geometry.mjs';
 
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,14,10),cylGeo=new T.CylinderGeometry(1,1,1,12),petalGeo=new T.SphereGeometry(1,5,3),heroPetalGeo=new T.SphereGeometry(1,6,4),floralGeo=new T.SphereGeometry(1,8,5);
+const residentTorso=residentTorsoGeometry();
+const characterMaterials=new WeakMap<Palette,{skin:T.MeshStandardMaterial[];hair:T.MeshStandardMaterial[]}>();
 function batchRigid(group:T.Object3D) {
   [...group.children].filter(c=>c.children.length).forEach(batchRigid);
   const batches=new Map<T.Material,T.Mesh[]>();
@@ -85,21 +88,24 @@ export function calavera(p:Palette,miniature=false) {
 }
 export function person(p:Palette,color:T.Material,hat=false,variant=0) {
   const g=new T.Group(),torso=new T.Group();g.add(torso);
-  const skin=new T.MeshStandardMaterial({color:['#b77954','#d3a079','#955e45','#c08b63'][variant%4],roughness:.8});
-  const hair=new T.MeshStandardMaterial({color:variant%3?'#271a1a':'#473127',roughness:.95});
-  const blouse=mesh(torso,new T.CylinderGeometry(.18,.145,.49,16),color,0,1.12,0);blouse.scale.z=.7;
-  ball(torso,color,0,1.31,0,.22,.11,.13);cylinder(torso,skin,0,1.41,0,.065,.14);
+  let materials=characterMaterials.get(p);if(!materials){materials={skin:['#b77954','#d3a079','#955e45','#c08b63'].map(color=>new T.MeshStandardMaterial({color,roughness:.72})),hair:['#271a1a','#473127','#332a26'].map(color=>new T.MeshStandardMaterial({color,roughness:.8}))};characterMaterials.set(p,materials);}
+  const skin=materials.skin[variant%4],hair=materials.hair[variant%3];
+  mesh(torso,residentTorso,color,0,0,0);cylinder(torso,skin,0,1.41,0,.065,.14);
   const head=new T.Group();head.position.y=1.63;torso.add(head);
   ball(head,skin,0,0,0,.135,.19,.135);ball(head,hair,0,.055,-.027,.142,.16,.13);
+  ball(head,skin,0,-.117,.02,.092,.065,.090);
   // The dancers are people wearing calavera face paint: noses, eyes, lips and ears remain human.
   ball(head,p.icing,0,-.015,.093,.115,.15,.057);
   for(const side of [-1,1]){
     ball(head,skin,side*.139,-.01,0,.025,.049,.027);
     ball(head,p.dark,side*.047,.015,.139,.036,.031,.012);ball(head,p.white,side*.047,.018,.15,.018,.012,.008);ball(head,p.wood,side*.047,.017,.157,.008,.009,.004);
+    ball(head,p.white,side*.044,.022,.161,.0035,.0035,.002);
+    ball(head,skin,side*.077,-.037,.093,.036,.028,.027);
     line(head,hair,[new T.Vector3(side*.024,.071,.14),new T.Vector3(side*.053,.078,.137),new T.Vector3(side*.08,.063,.125)],.009);
     flower(head,p,side*.079,-.06,.14,.026,variant%2?p.pink:p.paperTeal);
   }
   ball(head,skin,0,-.02,.16,.026,.04,.035);ball(head,p.rose,0,-.098,.14,.034,.009,.01);
+  for(let i=0;i<4;i++){const lock=ball(head,hair,(i-1.5)*.054,.126-Math.sin(i+variant)*.014,.019,.048,.041,.07);lock.rotation.z=(i-1.5)*-.19;}
   for(let i=0;i<7;i++)box(head,p.dark,(i-3)*.017,-.099,.15,.005,.018,.006);
   cylinder(torso,p.gold,0,.91,0,.17,.075);
   const skirt=new T.Group();skirt.position.y=.84;torso.add(skirt);

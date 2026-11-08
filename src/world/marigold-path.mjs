@@ -1,18 +1,12 @@
-/** Original fantasy entrance: ground, eye tunnel, then the inhabited street. */
+/** A ground path flowing from the visitor toward the skull entrance. */
 export const marigoldRoute = [
-  [0, .065, 15], [-.28, .065, 9], [.12, .075, 5],
-  [.42, .42, 2.6], [.58, 1.65, 1.25], [.58, 2.78, .35],
-  [.58, 2.78, -.85], [.35, 1.25, -2.6], [0, .075, -5.5],
-  [-.25, .065, -11], [.2, .065, -18], [-.2, .065, -27],
-  [0, .075, -35], [.3, .075, -43],
+  [0, .065, 16], [-.30, .065, 11], [.18, .065, 7],
+  [-.12, .065, 4], [.12, .065, 2], [0, .065, .55],
 ];
 
-/** Keep the luminous ribbon inside the actual open eye, including its bevel. */
+/** A broad carpet of light; it stays on the ground all the way to the skull. */
 export function marigoldWidth(z) {
-  if (z >= -1.35 && z <= 1.1) return .13;
-  if (z > 1.1 && z < 3.8) return .13 + (z - 1.1) / 2.7 * 1.1;
-  if (z < -1.35 && z > -5.5) return .13 + (-z - 1.35) / 4.15 * .65;
-  return z > 3.8 ? 1.23 + Math.min(1, (z - 3.8) / 10) * .9 : .78;
+  return 1.1 + Math.min(1, Math.max(0, z / 16)) * 1.1;
 }
 
 /** Sixty additional residents, separated into paved lanes beside the camera rail. */

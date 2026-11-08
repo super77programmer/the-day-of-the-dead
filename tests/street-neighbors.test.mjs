@@ -79,7 +79,7 @@ test('ten ordinary street residents use six colored instance batches and freeze 
   const skin=meshes.find(mesh=>mesh.name==='Street residents skin'),headMatrix=new T.Matrix4();
   skin.geometry.computeBoundingBox();
   for(let i=0;i<motion.streetWalkers.length;i++){
-    skin.getMatrixAt(i*7+1,headMatrix);
+    skin.getMatrixAt(i*skin.userData.instancesPerResident+1,headMatrix);
     const head=skin.geometry.boundingBox.clone().applyMatrix4(headMatrix);
     assert.ok((head.max.y-head.min.y)/motion.streetWalkers[i].height<=.17,'adult heads retain human proportions rather than oversized doll proportions');
   }

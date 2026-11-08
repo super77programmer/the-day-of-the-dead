@@ -53,20 +53,20 @@ test('the enlarged parade stays on paving, outside furniture and the guided came
   assert.deepEqual(nearRoute,[]);
 });
 
-test('the light passes through the open eye and freezes without motion',()=>{
-  const root=scene.getObjectByName('River of marigold light through the skull');assert.ok(root);
+test('the mystical path stays on the ground, leads to the skull and freezes without motion',()=>{
+  const root=scene.getObjectByName('Ground light path to the skull');assert.ok(root);
   assert.equal(root.children.length,2,'one ribbon and one bounded particle draw');
   assert.ok(marigoldRoute[0][2]>7.9,'light reaches beneath the arriving visitor');
-  for(const point of marigoldRoute.filter(p=>p[2]>=-.85&&p[2]<=.35)){
-    assert.equal(point[0],.58);assert.equal(point[1],2.78);assert.ok(marigoldWidth(point[2])<.2);
-  }
+  assert.ok(marigoldRoute.every(p=>p[1]===.065&&p[2]>.4));
+  assert.equal(marigoldRoute.at(-1)[0],0);assert.ok(marigoldRoute.at(-1)[2]<.7);
+  assert.ok(marigoldWidth(1)>1,'light forms a ground path rather than an eye ribbon');
   const ribbon=root.children[0],time=ribbon.material.uniforms.time;
   world.update(12,.1,true,false,new T.Vector3(0,2.65,7.9));
   const frozen=time.value;
   world.update(22,.1,false,false,new T.Vector3(0,2.65,7.9));assert.equal(time.value,frozen);
   root.traverse(object=>assert.ok(!(object instanceof T.Light),'the effect adds no real lights'));
   const position=ribbon.geometry.getAttribute('position');
-  for(let i=0;i<position.count;i++)for(let k=0;k<3;k++)assert.ok(Number.isFinite(position.array[i*3+k]));
+  for(let i=0;i<position.count;i++){for(let k=0;k<3;k++)assert.ok(Number.isFinite(position.array[i*3+k]));assert.ok(position.getY(i)<.08,'light never rises into the skull eye');}
 });
 
 test('evening interiors have clear spawns and physically connected open doorways',()=>{

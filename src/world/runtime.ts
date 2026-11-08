@@ -12,6 +12,7 @@ import {MEMORIAL} from './memorial-location.mjs';
 import {waitForTownTextures} from './town-materials';
 import {createTourGuide} from './tour-guide';
 import {walkingKey} from '../explore-input.mjs';
+import {smoothLook} from './character-geometry.mjs';
 import {renderProfile,createFrameBudget} from '../render-policy.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
@@ -63,7 +64,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     }finally{loadingComposer=false;}
   }
   let progress=0,mode:'guided'|'explore'='guided',motion=true,paused=false,memory=false,disposed=false,visible=!document.hidden,quality='auto';
-  let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
+  let interactionBlocked=false;
+  let yaw=0,pitch=0,viewYaw=0,viewPitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
   const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
   let dirty=true,lastRendered=0,renderFrames=0,lastFov=NaN,lastAspect=NaN;
@@ -92,12 +94,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let warmed=false;
   const ready=waitForTownTextures().then(()=>renderer.compileAsync(scene,camera)).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderer.render(scene,camera);warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);});
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=lanternFinale&&lantern&&lantern.state.seconds>12?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';};
-  const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
+  const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,#field-question,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
-  const keydown=(e:KeyboardEvent)=>{if(studies.active||mode!=='explore'||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;const key=walkingKey(e.key);if(key){onExploreInput?.();e.preventDefault();keys.add(key);}};
+  const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||mode!=='explore'||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;const key=walkingKey(e.key);if(key){onExploreInput?.();e.preventDefault();keys.add(key);}};
   const keyup=(e:KeyboardEvent)=>{const key=walkingKey(e.key);if(key)keys.delete(key);};
   const clearInput=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;};
-  const pointerdown=(e:PointerEvent)=>{if(studies.active||paused||mode!=='explore'||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);};
+  const pointerdown=(e:PointerEvent)=>{if(interactionBlocked||studies.active||paused||mode!=='explore'||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);};
   const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;if(e.clientX!==drag.x||e.clientY!==drag.y)onExploreInput?.();yaw-=(e.clientX-drag.x)*.004;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.003,-.55,.55);drag.x=e.clientX;drag.y=e.clientY;};
   const pointerup=()=>{drag=null;};
   const lost=(e:Event)=>{e.preventDefault();paused=true;onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
@@ -115,14 +117,14 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(!paused&&motion)elapsed+=dt;
     if(studies.active)studies.applyCamera(camera);
     else if(mode==='guided')applyPose();
-    else if(!paused) {
+    else if(!paused&&!interactionBlocked) {
       const walk=Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))+touch.forward;
       const strafe=Number(keys.has('d'))-Number(keys.has('a'));
       yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))+touch.turn)*dt*1.4;
       forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
       direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);if(direction.lengthSq()>1)direction.normalize();direction.multiplyScalar(dt*2.35);
       const bounded=resolveWalk([camera.position.x+direction.x,camera.position.y,camera.position.z+direction.z],camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);
-      camera.rotation.set(pitch,yaw,0,'YXZ');
+      viewYaw=smoothLook(viewYaw,yaw,dt);viewPitch=smoothLook(viewPitch,pitch,dt);camera.rotation.set(viewPitch,viewYaw,0,'YXZ');
     }
     if(lantern && !paused){
       if(Math.abs(progress-lanternProgress)>.015){lantern.dispose();lantern=undefined;}
@@ -158,14 +160,15 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     studyNearby(){return studies.nearby(camera);},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
     clearInput,
+    setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();if(value){yaw=viewYaw;pitch=viewPitch;}},
     get camera(){return camera;},
     get isReleasing(){return !!lantern;},
     get textAge(){return lettering.age;},
     setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
-    visitPlace(id:string){const place=nightPlaces.find(p=>p.id===id);if(!place)return false;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;return true;},
+    visitPlace(id:string){const place=nightPlaces.find(p=>p.id===id);if(!place)return false;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);viewYaw=yaw;viewPitch=pitch;mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;return true;},
     setMode(value:'guided'|'explore') {
       dirty=true;clearInput();lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
-      if(value==='explore'){camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}
+      if(value==='explore'){camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);viewYaw=yaw;viewPitch=pitch;}
       else lookOffset.x=lookOffset.y=0;
     },
     setPaused(value:boolean){
