@@ -19,7 +19,8 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const startTour=document.createElement('button');startTour.id='start-selected-tour';startTour.className='primary-button';startTour.textContent='Start selected tour';
  const tourSummary=document.createElement('p');tourSummary.id='tour-summary';tourSummary.textContent='Full town: a continuous walk through all 31 destinations.';tourSummary.setAttribute('role','status');
  const sensitivity=document.createElement('label');sensitivity.className='visit-look-sensitivity';sensitivity.innerHTML='Look sensitivity <input id="look-sensitivity" type="range" min="0.5" max="1.5" step="0.1" value="1" aria-label="Look sensitivity">';
- panel.append(heading,description,actions,tourChoice,tourSummary,startTour,navigation,sensitivity,sound);
+ const tasks=document.createElement('button');tasks.id='project-requirements';tasks.className='text-link';tasks.textContent='Project tasks & files →';
+ panel.append(heading,description,tasks,actions,tourChoice,tourSummary,startTour,navigation,sensitivity,sound);
  const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Your previous recording</summary>';recording.append(get('film-music'));panel.append(recording);
  mount.append(panel,dock);
  let open=false;

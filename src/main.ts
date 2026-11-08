@@ -29,6 +29,7 @@ import {createVisitControls} from './visit-controls';
 import {exhibits,exhibitById} from './world-learning-data.mjs';
 import {createWorldStudyUI,learningCollectionHTML} from './world-study-ui';
 import {createProjectController} from './project-adventure';
+import {createCourseRecorder} from './project-recording';
 import {createFieldQuestions} from './field-questions';
 import {eastDestinations} from './world/east-district.mjs';
 import {createReadingMotion} from './reading-motion';
@@ -108,16 +109,18 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),sound=false,narratorSpeaking=false,readingMusicConsent=false;
 function arrivedTrailStop(){const stop=stops.find(s=>s.id===currentChapter);return !readingMode&&stop&&Math.abs(route.distanceAt(stop.progress)-travel.distance)<1.5&&Math.abs(travel.velocity)<.3?stop.id:null;}
-const studyUI=createWorldStudyUI({mount:experience,world:()=>world,open:openStudy,close:closeStudy,show:showDrawer,announce,legacyQuiz:()=>learningTrail.active,returnQuestion:()=>{const id=clueQuestion;closeStudy();if(id)fieldQuestions.open(id);}});
+const studyUI=createWorldStudyUI({mount:experience,world:()=>world,open:openStudy,close:closeStudy,show:showDrawer,announce,legacyQuiz:()=>learningTrail.active,returnQuestion:()=>{const id=clueQuestion;closeStudy();if(id)fieldQuestions.open(id);},record:()=>courseRecorder.toggle(),languages:()=>project.languages('fr')});
 const project=createProjectController({storage,world:()=>world,visit:visitStudy,show:showDrawer,announce,finish:()=>{dialog.close();closeStudy();finishJourney();}});
 const learningTrail=createLearningTrailUI({study:level=>{const ex=exhibits.find(e=>e.level===level);if(ex)openStudy(ex.id);},mount:experience,content,storage,show:html=>{pauseTour();showDrawer(html);},visit:id=>{dialog.close();if(readingMode)toggleRead(false,false);jumpTo(id,false,undefined,true);},arrival:arrivedTrailStop,isOpen:()=>dialog.open,reading:()=>readingMode,entries:[$<HTMLButtonElement>('#start-trail'),$<HTMLButtonElement>('#reading-trail')],levels:(active,states)=>{world?.setLevelProgress(active,states);hotspotLayoutAt=0;},finish:()=>{dialog.close();finishJourney();},leave:()=>dialog.close(),announce});
-const fieldQuestions=createFieldQuestions({mount:experience,storage,model:project.model,world:()=>world,prepare:()=>{visitControls.close();pauseTour();stopTravel();cancelHostStory();clearTouch();world?.clearInput();},inspect:id=>{openStudy(id);clueQuestion=id;experience.dataset.clue='true';studyUI.showQuestionReturn(true);},show:showDrawer,announce});
+const fieldQuestions=createFieldQuestions({mount:experience,storage,model:project.model,world:()=>world,prepare:()=>{visitControls.close();pauseTour();stopTravel();cancelHostStory();clearTouch();world?.clearInput();},inspect:id=>{openStudy(id);clueQuestion=id;experience.dataset.clue='true';studyUI.showQuestionReturn(true);},show:showDrawer,announce,requirements:()=>project.coverage()});
+const courseRecorder=createCourseRecorder(()=>world,announce);
+$('#project-requirements').onclick=()=>project.coverage();
 $('#discoveries-button').hidden=true;
 $('#discoveries-button').onclick=()=>fieldQuestions.notebook();
 function beginVisit(withQuestions:boolean){questionMode=withQuestions;experience.dataset.questions=String(withQuestions);$('#discoveries-button').hidden=!withQuestions;world?.setQuestionsEnabled(withQuestions);learningTrail.pause();jumpTo('street',true,()=>setExplore(true));}
 const explorationStops=stops.filter(s=>s.id!=='threshold').map(stop=>({stop,position:journeyPose(stop.progress).position}));
 function updateExplorationPlace(){if(!exploring||!world||world.studying||fieldQuestions.active)return;const camera=world.camera.position;let nearest:typeof explorationStops[number]|undefined,distance=5.5;for(const station of explorationStops){const d=Math.hypot(camera.x-station.position[0],camera.y-station.position[1],camera.z-station.position[2]);if(d<distance){distance=d;nearest=station;}}if(nearest&&nearest.stop.id!==currentChapter){progress=nearest.stop.progress;travel={distance:route.distanceAt(progress),velocity:0};desiredDistance=travel.distance;world.setProgress(progress);syncChapter(true);}}
-function closeStudy(){if(!world?.studying)return;world.closeStudy();clueQuestion='';delete experience.dataset.clue;studyUI.showQuestionReturn(false);experience.dataset.study='none';studyUI.sync();$('#menu-button').focus({preventScroll:true});if(!readingMode&&!dialog.open&&!exploring)inputObserver?.enable();}
+function closeStudy(){courseRecorder.stop();if(!world?.studying)return;world.closeStudy();clueQuestion='';delete experience.dataset.clue;studyUI.showQuestionReturn(false);experience.dataset.study='none';studyUI.sync();$('#menu-button').focus({preventScroll:true});if(!readingMode&&!dialog.open&&!exploring)inputObserver?.enable();}
 function openStudy(id:string){if(!world||readingMode)return;clueQuestion='';delete experience.dataset.clue;studyUI.showQuestionReturn(false);fieldQuestions.close(false);if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();visitControls.close();cancelHostStory();pauseTour();stopTravel();clearTouch();heldTravel.clear();inputObserver?.disable();world.setPaused(false);if(world.openStudy(id)){experience.dataset.study=id;studyUI.sync();project.enter(id);studyUI.sync();$(world.studyState()?.challenge?'#study-game':'#study-next').focus({preventScroll:true});announce(`Inspecting ${exhibitById(id)?.name}. Use the page arrows, tap the model, or choose Aa for text and sources.`);}}
 async function visitStudy(id:string){const ex=exhibitById(id);if(!ex)return;if(!worldAvailable||readingMode)await enterWorld();if(!world||readingMode)return;jumpTo(ex.stop,false,()=>openStudy(id),true);}
 reading.addEventListener('click',event=>{const b=event.target instanceof Element?event.target.closest<HTMLElement>('[data-study-visit]'):null;if(b?.dataset.studyVisit)void visitStudy(b.dataset.studyVisit);});
@@ -264,6 +267,7 @@ function toggleRead(value:boolean,focus=true){
  refreshCityAudio();
 }
 function showDrawer(html:string){
+ courseRecorder.stop();
  fieldQuestions.close(false);
  world?.studyPause();
  visitControls.close();

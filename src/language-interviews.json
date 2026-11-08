@@ -1,0 +1,166 @@
+{
+  "fr": {
+    "title": "Reportage : le Jour des morts",
+    "language": "Français",
+    "locale": "fr-FR",
+    "reporter": "Journaliste",
+    "tourist": "Touriste",
+    "voices": {
+      "reporter": "b11a7dbb250f483eadad9fb253e7d313",
+      "tourist": "341b4807e5e6455fa88f34bda5d6eeea"
+    },
+    "turns": [
+      {
+        "role": "reporter",
+        "text": "Vous venez au Mexique pour le Jour des morts. Qu’espérez-vous découvrir ?",
+        "translation": "You are visiting Mexico for the Day of the Dead. What do you hope to discover?"
+      },
+      {
+        "role": "tourist",
+        "text": "Je voudrais comprendre comment les familles honorent leurs proches et découvrir les traditions avec respect.",
+        "translation": "I would like to understand how families honour their loved ones and discover the traditions respectfully."
+      },
+      {
+        "role": "reporter",
+        "text": "Que voyez-vous sur les offrandes ?",
+        "translation": "What do you see on the ofrendas?"
+      },
+      {
+        "role": "tourist",
+        "text": "Je vois des portraits, des bougies, des soucis et parfois les plats préférés des défunts. Les coutumes varient selon les familles.",
+        "translation": "I see portraits, candles, marigolds and sometimes the favourite foods of those who have died. Customs vary among families."
+      },
+      {
+        "role": "reporter",
+        "text": "Que signifient ces moments pour vous ?",
+        "translation": "What do these moments mean to you?"
+      },
+      {
+        "role": "tourist",
+        "text": "Je découvre une fête de mémoire et de partage. Je demande la permission avant de photographier une personne ou une tombe.",
+        "translation": "I am discovering a celebration of memory and sharing. I ask permission before photographing a person or a grave."
+      },
+      {
+        "role": "reporter",
+        "text": "Quel conseil donneriez-vous aux visiteurs ?",
+        "translation": "What advice would you give visitors?"
+      },
+      {
+        "role": "tourist",
+        "text": "Écoutez les habitants, respectez les offrandes et ne confondez pas cette tradition avec Halloween.",
+        "translation": "Listen to local people, respect the offerings and do not confuse this tradition with Halloween."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Que signifie « des soucis » dans ce reportage ?",
+        "choices": [
+          "Marigolds",
+          "Worries only",
+          "Microphones"
+        ],
+        "correct": 0
+      },
+      {
+        "question": "Que faut-il faire avant de photographier une personne ?",
+        "choices": [
+          "Prendre la photo sans demander",
+          "Demander la permission",
+          "Déplacer les offrandes"
+        ],
+        "correct": 1
+      },
+      {
+        "question": "Le touriste parle de quelle idée principale ?",
+        "choices": [
+          "Une course à gagner",
+          "La mémoire et le respect",
+          "Une fête identique partout"
+        ],
+        "correct": 1
+      }
+    ]
+  },
+  "de": {
+    "title": "Reportage: Der Tag der Toten",
+    "language": "Deutsch",
+    "locale": "de-DE",
+    "reporter": "Journalistin",
+    "tourist": "Tourist",
+    "voices": {
+      "reporter": "d206d788a1024dc0a12df68c481717b6",
+      "tourist": "20cd33ab51e546009b390d207842580f"
+    },
+    "turns": [
+      {
+        "role": "reporter",
+        "text": "Sie reisen zum ersten Mal nach Mexiko, um den Tag der Toten zu erleben. Was möchten Sie entdecken?",
+        "translation": "You are travelling to Mexico for the first time to experience the Day of the Dead. What would you like to discover?"
+      },
+      {
+        "role": "tourist",
+        "text": "Ich möchte verstehen, wie Familien an verstorbene Angehörige erinnern. Ich bin als Besucher hier und möchte respektvoll lernen.",
+        "translation": "I would like to understand how families remember relatives who have died. I am here as a visitor and want to learn respectfully."
+      },
+      {
+        "role": "reporter",
+        "text": "Was sehen Sie auf den Altären?",
+        "translation": "What do you see on the altars?"
+      },
+      {
+        "role": "tourist",
+        "text": "Ich sehe Fotos, Kerzen, Ringelblumen und manchmal Lieblingsspeisen der Verstorbenen. Die Bräuche unterscheiden sich je nach Familie und Region.",
+        "translation": "I see photos, candles, marigolds and sometimes the favourite foods of those who have died. Customs differ by family and region."
+      },
+      {
+        "role": "reporter",
+        "text": "Was bedeutet dieses Fest für Sie?",
+        "translation": "What does this celebration mean to you?"
+      },
+      {
+        "role": "tourist",
+        "text": "Für mich geht es um Erinnerung, Familie und gemeinsames Erzählen. Vor Fotos von Menschen oder Gräbern frage ich um Erlaubnis.",
+        "translation": "For me, it is about remembrance, family and sharing stories. Before taking photos of people or graves, I ask permission."
+      },
+      {
+        "role": "reporter",
+        "text": "Welchen Rat geben Sie anderen Touristen?",
+        "translation": "What advice would you give other tourists?"
+      },
+      {
+        "role": "tourist",
+        "text": "Hören Sie den Menschen zu, berühren Sie die Opfergaben nicht und verwechseln Sie diesen Brauch nicht mit Halloween.",
+        "translation": "Listen to local people, do not touch the offerings and do not confuse this custom with Halloween."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Was bedeutet « Ringelblumen »?",
+        "choices": [
+          "Marigolds",
+          "Gravestones",
+          "Photographs"
+        ],
+        "correct": 0
+      },
+      {
+        "question": "Was macht der Tourist vor einem Foto von Menschen?",
+        "choices": [
+          "Er fragt um Erlaubnis",
+          "Er berührt die Opfergaben",
+          "Er fotografiert immer sofort"
+        ],
+        "correct": 0
+      },
+      {
+        "question": "Welche Aussage passt zum Interview?",
+        "choices": [
+          "Alle Familien feiern genau gleich",
+          "Es geht um Erinnerung und Familie",
+          "Der Brauch ist Halloween"
+        ],
+        "correct": 1
+      }
+    ]
+  }
+}
