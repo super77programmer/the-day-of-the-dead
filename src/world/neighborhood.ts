@@ -17,6 +17,9 @@ import {buildPlazuela} from './plazuela';
 import {buildEverydayStreet} from './everyday-street';
 import {createTownMaterials} from './town-materials';
 import {buildStreetNeighbors} from './street-neighbors';
+import {buildEveningResidents} from './evening-world';
+import {eveningWalkers} from './evening-walkers.mjs';
+import {createNightAtmosphere} from './night-atmosphere';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -25,11 +28,19 @@ export function createNeighborhood(scene:T.Scene) {
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
   const streetNeighbors=buildStreetNeighbors(dynamic,p);
+  const eveningNeighbors=buildStreetNeighbors(dynamic,p,eveningWalkers);
+  const nightAtmosphere=createNightAtmosphere(dynamic);
   const hotspots:Hotspot[]=[],flames:T.Object3D[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
   const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   buildCityEnvelope(staticRoot,p);
+  // Two shared practical lights support all of the cathedral's candles.
+  const chancelLight=new T.PointLight('#ffb96b',44,18,2);chancelLight.position.set(-46,3.2,29);scene.add(chancelLight);
+  const courtLight=new T.PointLight('#ffd39b',30,17,2);courtLight.position.set(-46,4.5,19.6);scene.add(courtLight);
+  // Reuse the same two practical lights in the nearest evening interior.
+  const chancelPosition=new T.Vector3(-46,3.2,29),courtPosition=new T.Vector3(-46,4.5,19.6);
+  const candleHomePosition=new T.Vector3(-57,2.5,11),musicHomePosition=new T.Vector3(-35,2.5,11);
   // All important places occupy one continuous world, in meters.
   const streetGround=box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
   box(staticRoot,p.floor,9,.005,-54,12,.025,12);
@@ -197,6 +208,9 @@ export function createNeighborhood(scene:T.Scene) {
   const procession=buildWelcomeProcession(dynamic,p);
   const quarter=buildLanternQuarter(staticRoot,dynamic,p);
   const city=buildCityOfRemembrance(staticRoot,dynamic,p);
+  buildEveningResidents(staticRoot,p,city.resident);
+  addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
+  addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
   city.hostAnchors.forEach(h=>addHotspot('host-'+h.id,h.position.toArray(),h.id,'Hear the host'));
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
@@ -233,7 +247,7 @@ export function createNeighborhood(scene:T.Scene) {
   const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
-  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street']);
+  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents']);
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
@@ -273,6 +287,11 @@ export function createNeighborhood(scene:T.Scene) {
       city.update(time,motion,camera);
       plazuela.update(time,motion,camera);
       streetNeighbors.update(time,motion,camera);
+      eveningNeighbors.update(time,motion,camera);
+      nightAtmosphere.update(time,motion);
+      const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
+      chancelLight.position.copy(inHome?(camera.x<-52?candleHomePosition:musicHomePosition):chancelPosition);
+      courtLight.position.copy(courtPosition);chancelLight.intensity=inHome?28:44;courtLight.intensity=inHome?0:30;
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.
       if(camera.distanceToSquared(familyCenter)<72*72){upperHome.update(time,motion);family.update(time,motion);}

@@ -4,6 +4,7 @@ import {arch,ball,box,cylinder,line,mesh} from './objects';
 import {createTownMaterials} from './town-materials';
 import {createTownBuilder} from './town-houses';
 import {buildLandscape} from './landscape';
+import {buildEveningArchitecture} from './evening-world';
 
 /** Continuous street blocks and a landform horizon around the detailed visitor route. */
 export function buildCityEnvelope(parent:T.Group,p:Palette){
@@ -23,7 +24,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  function house(x:number,z:number,width=6,depth=5.8,angle=0,upper=true,zone='city-street-blocks'){
   const halfX=Math.abs(Math.cos(angle))*width/2+Math.abs(Math.sin(angle))*depth/2,halfZ=Math.abs(Math.sin(angle))*width/2+Math.abs(Math.cos(angle))*depth/2;
   const cx=x-Math.sin(angle)*depth/2,cz=z-Math.cos(angle)*depth/2;
-  if(cx+halfX>-52&&cx-halfX<-40&&cz+halfZ>6&&cz-halfZ<32)return;
+  if([[-52,-40,6,32],[-61.4,-52.6,6.6,15.4],[-39.4,-30.6,6.6,15.4]].some(([a,b,c,d])=>cx+halfX>a&&cx-halfX<b&&cz+halfZ>c&&cz-halfZ<d))return;
   const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;g.name='Connected town house '+(++houseNumber);root.add(g);
   const h=upper?6.12:3.25;
   solid(box(g,m.limestone,0,-.105,-depth/2,width+.04,.25,depth+.04),'town house grounded foundation');
@@ -80,15 +81,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  street(-16,-82,69,3.6);for(const z of [-86,-99])for(let i=0;i<10;i++)house(-43+i*6.3,z,6.2,5.8,0,i%3!==0,'city-distant-blocks');
  for(const z of [23,36])for(let i=0;i<13;i++)house(-40+i*6.3,z,6.2,6,Math.PI,i%3!==1,'city-distant-blocks');
  for(let i=0;i<7;i++)house(93,-48+i*7.2,7.1,6,-Math.PI/2,i%3!==2,'city-distant-blocks');
- box(root,m.paving,-46,-.045,12,12,.16,14).userData.cityZone='city-church';
- const church=new T.Group();church.name='Town church beyond the public square';church.position.set(-46,0,20);church.rotation.y=Math.PI;root.add(church);
- solid(box(church,m.limestone,0,-.105,-5,10.1,.25,12.1),'town church foundation');
- solid(box(church,m.plaster,0,3,-5,10,6,12),'town church');t.tiledRoof(church,0,-5,10.6,12.5,6,2.4,0,true);
- box(church,m.limestone,0,2.15,1.1,2.5,4.3,.26);box(church,m.wood,0,1.95,1.25,1.95,3.8,.08);arch(church,p,0,0,1.34,2.2,4.1);
- box(church,m.limestone,-4,4.6,0,2.8,9.2,3.0);box(church,m.plaster,-4,5.7,0,2.42,6.6,2.65);
- for(const side of [-1,1])box(church,p.dark,-4+side*.83,7.4,0,.16,1.5,1.35);
- box(church,m.wood,-4,9.9,0,.12,1.8,.12);box(church,m.wood,-4,10.25,0,.85,.10,.12);cylinder(church,p.gold,-4,7.6,0,.28,.45);
- church.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-church';});
+ buildEveningArchitecture(root,p);
  const leafGeometry=new T.IcosahedronGeometry(1,1);
  for(const [x,z] of [[-53.9,-12],[-69,-7],[-52,0],[-38,0],[-26,-.5],[8,.8],[28,.8],[49,.8],[66,-2],[68,-14],[68,-30],[16,-66],[5,-63],[-18,-62],[-83,-34]]){
   const g=new T.Group();root.add(g);g.name='Town edge planted court';cylinder(g,p.terra,x,.10,z,.55,.48);cylinder(g,m.wood,x,1.7,z,.15,3.4);

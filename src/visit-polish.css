@@ -1,0 +1,65 @@
+.world{transition:filter .4s ease,opacity .2s ease}
+/* Keep touch targets and controls clear of each other and device safe areas. */
+.world-header{top:max(22px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right))}
+.world-header .quiet-button{min-height:44px}
+.tour-controls button,.tour-controls select{min-height:44px}
+.tour-controls{position:absolute;z-index:4;pointer-events:auto}
+.tour-controls button[aria-pressed=true]{border-color:var(--gold);background:#583344}
+.journey-position>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.journey-stops button{min-width:32px;width:32px}
+.journey-stops button[aria-current=step] span{box-shadow:0 0 10px #ffc16e66}
+.intro-actions{gap:14px}
+.intro-actions .text-link{min-height:38px}
+#experience[aria-busy=true] .intro-actions{opacity:.5}
+#experience[aria-busy=true] .intro-actions button{cursor:progress}
+#experience[data-chapter=threshold] .tour-controls{left:40px;bottom:120px}
+.trail-hud:focus-visible,.trail-intro:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+@media(max-width:700px){
+ .world-header{top:max(12px,env(safe-area-inset-top));left:18px;right:18px}
+ .journey-footer{bottom:calc(12px + env(safe-area-inset-bottom));left:14px;right:14px;gap:8px}
+ .journey-position{max-width:none}
+ .journey-position>span{font-size:13px}
+ .movement-tools{bottom:calc(99px + env(safe-area-inset-bottom));right:18px;left:18px;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+ .movement-tools .quiet-button{min-height:44px}
+ .tour-controls{left:18px;bottom:calc(151px + env(safe-area-inset-bottom));font-size:13px;gap:10px}
+ .chapter-caption{bottom:calc(215px + env(safe-area-inset-bottom));max-width:calc(100vw - 44px)}
+ .intro-actions{left:22px;right:22px;bottom:calc(24px + env(safe-area-inset-bottom));max-width:none}
+ #experience[data-chapter=threshold] .tour-controls{left:22px;bottom:calc(225px + env(safe-area-inset-bottom))}
+ #experience[data-chapter=threshold] .movement-tools{left:22px;right:22px;bottom:calc(285px + env(safe-area-inset-bottom));justify-content:flex-start}
+ #finish-journey{left:auto;right:18px;bottom:calc(215px + env(safe-area-inset-bottom));max-width:calc(100vw - 36px)}
+ #experience[data-chapter=garden] .chapter-caption{bottom:calc(280px + env(safe-area-inset-bottom))}
+ #experience[data-mode=explore] .movement-tools{bottom:calc(24px + env(safe-area-inset-bottom));left:18px;right:auto;justify-content:flex-start;max-width:150px}
+ #touch-controls{bottom:calc(20px + env(safe-area-inset-bottom));right:18px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .chapter-caption{left:18px;bottom:160px;max-width:310px}
+ .chapter-caption>p{display:none}
+ .journey-footer{bottom:10px;left:18px;max-width:calc(100vw - 36px)}
+ .tour-controls{left:18px;bottom:100px}
+ .movement-tools{right:18px;bottom:100px;left:auto;gap:12px}
+ .intro-actions{left:auto;right:24px;bottom:20px;gap:6px;max-width:50vw}
+ #experience[data-chapter=threshold] .tour-controls{left:18px;bottom:30px}
+ #experience[data-chapter=threshold] .movement-tools{left:18px;right:auto;bottom:90px}
+ #experience[data-chapter=garden] .chapter-caption{bottom:160px}
+ #finish-journey{right:18px;left:auto;bottom:160px}
+}
+@supports(height:100dvh){.world,#experience,.world-shade{height:100dvh;bottom:auto}}
+@media(min-width:701px) and (max-width:1100px){
+ .journey-footer{left:24px;right:24px;bottom:calc(18px + env(safe-area-inset-bottom));gap:12px}
+ .journey-position{flex:1;max-width:none;overflow:hidden}
+ .movement-tools{right:24px;bottom:calc(105px + env(safe-area-inset-bottom))}
+ .tour-controls{left:24px;bottom:calc(105px + env(safe-area-inset-bottom))}
+ .chapter-caption{left:24px;bottom:calc(175px + env(safe-area-inset-bottom));max-width:380px}
+ .trail-hud{right:24px;top:88px}.level-arrival{right:24px;top:155px}
+}
+@media(any-pointer:coarse){#experience[data-mode=explore] #touch-controls:not([hidden]){display:flex!important}}
+@media(max-width:360px){#experience[data-mode=explore] .movement-tools{max-width:110px}#experience[data-mode=explore] #explore{max-width:110px;font-size:12px}}
+@media(max-height:500px) and (orientation:landscape){.chapter-caption{bottom:160px}.tour-controls,.movement-tools{bottom:100px}.journey-footer{bottom:10px}.level-arrival{top:128px;right:18px}}
+
+@media(max-width:700px) and (max-height:650px){#experience:has(.level-arrival:not([hidden])) .chapter-caption>p{display:none}}
+@media(max-height:500px) and (orientation:landscape){.trail-hud{top:72px;right:18px}}
+.chapter-caption{padding:12px 14px;background:linear-gradient(115deg,#191320e8,#191320bb);border:1px solid #fff1d726;border-radius:8px;text-shadow:none}
+@media(max-width:360px){.world-header .wordmark{font-size:13px;gap:5px}.world-header .wordmark>svg{width:24px;height:24px}.world-header nav{gap:8px}.world-header .quiet-button{font-size:13px;gap:3px;padding-inline:1px;min-width:44px}.world-header .quiet-button svg{width:17px;height:17px}}
+@media(max-width:700px) and (max-height:650px){.chapter-caption>p{display:none}#experience:has(.level-arrival:not([hidden])) .trail-hud{display:none}.level-arrival{top:78px}.level-arrival>span{display:block;font-size:11px}}
+
+@media(max-width:700px) and (max-height:650px){#experience[data-chapter=threshold] .movement-tools,#experience[data-chapter=threshold] #enter-guided{display:none}#experience[data-chapter=threshold]:not([data-touring=true]) .tour-controls{display:none}#experience[data-chapter=threshold] .tour-controls{bottom:156px}#experience[data-chapter=threshold] .tour-controls label{display:none}}
