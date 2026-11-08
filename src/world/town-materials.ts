@@ -3,10 +3,17 @@ import type {Palette} from './materials';
 import {createDomesticSurfaces} from './domestic-surfaces';
 
 const cache=new WeakMap<Palette,ReturnType<typeof build>>(),pending:Promise<void>[]=[];
+let textureRevision=0;
+export const townTextureRevision=()=>textureRevision;
 function surface(path:string,color:boolean,rx:number,ry:number){
  let finish:()=>void=()=>{};pending.push(new Promise<void>(resolve=>finish=resolve));
- const map=new T.TextureLoader().load('/textures/town/'+path,()=>finish(),undefined,()=>finish());
- map.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(rx,ry);map.anisotropy=4;return map;
+ // Valid neutral pixels keep materials usable while their detail arrives.
+ const normal=path.includes('normal');
+ const pixel=document.createElement('canvas');pixel.width=pixel.height=1;const ctx=pixel.getContext('2d')!;ctx.fillStyle=normal?'rgb(128,128,255)':'white';ctx.fillRect(0,0,1,1);
+ const map=new T.Texture(pixel);
+ map.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(rx,ry);map.anisotropy=4;map.needsUpdate=true;
+ new T.TextureLoader().load('/textures/town/'+path,loaded=>{map.image=loaded.image;map.needsUpdate=true;textureRevision++;loaded.dispose();finish();},undefined,()=>{textureRevision++;finish();});
+ return map;
 }
 function build(p:Palette){
  const domestic=createDomesticSurfaces(p),plaster=domestic.plaster.clone(),dado=p.terra.clone(),limestone=p.wall.clone(),roof=p.terra.clone(),wood=domestic.timber,iron=p.iron.clone(),leaf=p.leaf.clone();

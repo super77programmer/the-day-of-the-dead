@@ -36,35 +36,39 @@ const specs:LetterSpec[]=[
   {id:'gatherings',english:'Gatherings.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
 ];
 export function createLettering(scene:T.Scene){
+  type Letters={mesh:T.Mesh;materials:T.MeshStandardMaterial[]};
+  // Glyph advances give a stable bilingual scale without tessellating both titles.
+  const width=(text:string)=>Math.max(...text.split('\n').map(line=>[...line].reduce((sum,char)=>sum+((typeface.glyphs as Record<string,{ha:number}>)[char]?.ha??typeface.glyphs['?'].ha),0)))*.45/typeface.resolution;
   const entries=specs.map(spec=>{
-    const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;scene.add(group);
-    const make=(text:string)=>{
-      const geometry=new TextGeometry(text,{font,size:.45,depth:.085,curveSegments:3,bevelEnabled:true,bevelSegments:2,bevelThickness:.009,bevelSize:.007});mergeGroups(geometry);geometry.computeBoundingBox();const size=new T.Vector3();geometry.boundingBox!.getSize(size);geometry.center();
-      const front=new T.MeshStandardMaterial({color:'#fff0c8',emissive:'#b46a30',emissiveIntensity:.22,roughness:.48,transparent:true,opacity:0,depthWrite:false});
-      const edge=new T.MeshStandardMaterial({color:'#a6602d',roughness:.4,metalness:.25,transparent:true,opacity:0,depthWrite:false});
-      const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x};
-    };
-    const english=make(spec.english),spanish=make(spec.spanish);const scale=spec.width/Math.max(english.width,spanish.width);group.scale.setScalar(scale);
-    return {spec,group,english,spanish,scale,start:0};
+    const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;group.visible=false;scene.add(group);
+    return {spec,group,scale:spec.width/Math.max(width(spec.english),width(spec.spanish)),start:0,english:undefined as Letters|undefined,spanish:undefined as Letters|undefined};
   });
+  function make(group:T.Group,text:string){
+    const geometry=new TextGeometry(text,{font,size:.45,depth:.065,curveSegments:2,bevelEnabled:true,bevelSegments:1,bevelThickness:.008,bevelSize:.006});mergeGroups(geometry);geometry.center();
+    const materials=[new T.MeshStandardMaterial({color:'#fff0c8',emissive:'#b46a30',emissiveIntensity:.22,roughness:.48,transparent:true,opacity:0,depthWrite:false}),new T.MeshStandardMaterial({color:'#a6602d',roughness:.4,metalness:.25,transparent:true,opacity:0,depthWrite:false})];
+    const mesh=new T.Mesh(geometry,materials);group.add(mesh);return {mesh,materials};
+  }
+  function release(letters:Letters|undefined){if(!letters)return;letters.mesh.removeFromParent();letters.mesh.geometry.dispose();letters.materials.forEach(m=>m.dispose());}
   let active='',age=0,lastCamera=new T.Vector3(Infinity,Infinity,Infinity);
   return {
     get age(){return age;},
     update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3){
       if(active!==chapter||camera.distanceToSquared(lastCamera)>.000004){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
-      lastCamera.copy(camera);
-      age=time-(entries.find(e=>e.spec.id===active)?.start??time);
+      lastCamera.copy(camera);age=time-(entries.find(e=>e.spec.id===active)?.start??time);
       for(const e of entries){
-        if(e.spec.marker){const distance=Math.hypot(camera.x-e.group.position.x,camera.z-e.group.position.z),opacity=T.MathUtils.smoothstep(distance,3.5,6);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}
-        const frame=letteringFrame(time-e.start,!motion),visible=e.spec.id===chapter;
-        e.group.visible=visible;
-        // A responsive, fixed world anchor; only its physical size adapts to a narrow view.
-        e.group.scale.setScalar(e.scale*(aspect<.8?(e.spec.id==='family'?.5:.6):1));
-        e.english.materials.forEach(m=>m.opacity=visible?frame.english:0);e.spanish.materials.forEach(m=>m.opacity=visible?frame.spanish:0);
-        e.english.mesh.visible=visible&&frame.english>.001;e.spanish.mesh.visible=visible&&frame.spanish>.001;
-        e.english.mesh.position.z=frame.offset;e.spanish.mesh.position.z=-frame.offset;
-        e.english.mesh.rotation.y=frame.offset*.7;e.spanish.mesh.rotation.y=-frame.offset*.7;
+        const distance=Math.hypot(camera.x-e.group.position.x,camera.z-e.group.position.z);
+        const frame=e.spec.marker?{english:T.MathUtils.smoothstep(distance,3.5,6),spanish:0,offset:0}:letteringFrame(time-e.start,!motion);
+        const visible=e.spec.marker?distance<18&&frame.english>.001:e.spec.id===chapter;
+        e.group.visible=visible;e.group.scale.setScalar(e.scale*(aspect<.8&&!e.spec.marker?(e.spec.id==='family'?.5:.6):1));
+        for(const language of ['english','spanish'] as const){
+          const opacity=visible?frame[language]:0;
+          if(opacity>.001){
+            e[language]??=make(e.group,e.spec[language]);const letters=e[language]!;
+            letters.materials.forEach(m=>m.opacity=opacity);letters.mesh.position.z=language==='english'?frame.offset:-frame.offset;letters.mesh.rotation.y=letters.mesh.position.z*.7;
+          }else if(e[language]){release(e[language]);e[language]=undefined;}
+        }
       }
     },
+    dispose(){for(const e of entries){release(e.english);release(e.spanish);e.group.removeFromParent();}},
   };
 }

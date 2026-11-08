@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTourPlayback} from '../src/tour-playback.mjs';
+import {createTourPlayback,highlightStops} from '../src/tour-playback.mjs';
 import {advanceTravel,advanceManualTravel} from '../src/world/travel.mjs';
 test('autotour starts on demand, settles at each destination and reaches the finish',()=>{
  const tour=createTourPlayback([0,10,20]);assert.equal(tour.update({distance:0,now:0}).hold,true);tour.start();assert.equal(tour.update({distance:0,now:1}).target,10);
@@ -24,4 +24,15 @@ test('held input responds promptly and releasing it discards even a distant queu
  for(let i=0;i<600;i++)state=advanceManualTravel(state,1000,1/60,1.8,true);
  const released=advanceManualTravel(state,1000,1/60,1.8,false);assert.equal(released.velocity,0);assert.equal(released.distance,state.distance);
  for(let i=0;i<180;i++)assert.deepEqual(advanceManualTravel(released,1000,1/60,1.8,false),released);
+});
+
+test('highlights can dwell at the entrance and complete all selected landmarks',()=>{
+ const tour=createTourPlayback([0,20,50],{dwellMs:100});tour.start({includeFirst:true});
+ assert.equal(tour.update({distance:0,now:0}).snap,0);
+ assert.equal(tour.update({distance:0,now:99}).hold,true);
+ assert.equal(tour.update({distance:0,now:101}).target,20);
+ assert.equal(tour.update({distance:20,now:102}).snap,20);
+ assert.equal(tour.update({distance:20,now:203}).target,50);
+ tour.update({distance:50,now:204});assert.equal(tour.update({distance:50,now:305}).done,true);
+ assert.equal(highlightStops.length,8);assert.equal(new Set(highlightStops).size,8);
 });

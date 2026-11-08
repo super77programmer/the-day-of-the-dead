@@ -9,11 +9,11 @@ const escape=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 /** Questions are found by walking to objects. Opening one never moves the camera. */
 export function createFieldQuestions(options:Options){
   const prompt=document.createElement('button');prompt.id='field-discovery';prompt.hidden=true;options.mount.append(prompt);
-  const card=document.createElement('section');card.id='field-question';card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-labelledby','field-question-title');options.mount.append(card);
+  const card=document.createElement('section');card.id='field-question';card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','field-question-title');options.mount.append(card);
   let nearby='',active='',answered=false;
-  let found=new Set<string>();
+  let found=new Set<string>(),foundSaved=!!options.storage;
   try{const saved=JSON.parse(options.storage?.getItem('dia-found-questions-v1')||'[]');if(Array.isArray(saved))found=new Set(saved.filter(id=>!!gameById(id)));}catch{}
-  function remember(id:string){if(found.has(id))return;found.add(id);try{options.storage?.setItem('dia-found-questions-v1',JSON.stringify([...found]));}catch{}}
+  function remember(id:string){if(found.has(id))return;found.add(id);try{options.storage?.setItem('dia-found-questions-v1',JSON.stringify([...found]));}catch{foundSaved=false;}}
   const kept=()=>projectGames.reduce((sum,g)=>sum+(options.model.completed.includes(g.id)?g.steps.length:options.model.round(g.id)+(options.model.ready(g.id)?1:0)),0);
   function close(focus=true){if(card.hidden)return;card.hidden=true;active='';options.world()?.setInteractionBlocked(false);if(focus&&nearby){prompt.hidden=false;prompt.focus({preventScroll:true});}}
   function open(id:string){
@@ -46,10 +46,14 @@ export function createFieldQuestions(options:Options){
   card.addEventListener('submit',event=>{if(!(event.target instanceof HTMLFormElement))return;event.preventDefault();const data=new FormData(event.target);options.model.saveJournal({contribution:String(data.get('contribution')||''),learning:String(data.get('learning')||''),improvement:String(data.get('improvement')||'')});answer(0);});
   prompt.onclick=()=>open(nearby);
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&!card.hidden){event.preventDefault();event.stopImmediatePropagation();close();}
-    else if(event.key.toLowerCase()==='e'&&!event.repeat&&card.hidden&&!prompt.hidden&&!(event.target instanceof HTMLElement&&event.target.closest('input,textarea,select,dialog'))){event.preventDefault();open(nearby);}
+    if(event.key==='Tab'&&!card.hidden){const items=[...card.querySelectorAll<HTMLElement>('button:not([disabled]),input,select,textarea,a[href]')];const first=items[0],last=items.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===card.querySelector('h2'))){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
+    else if(event.key==='Escape'&&!card.hidden){event.preventDefault();event.stopImmediatePropagation();close();}
+    else if(event.key.toLowerCase()==='e'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.repeat&&card.hidden&&!prompt.hidden&&!(event.target instanceof HTMLElement&&event.target.closest('input,textarea,select,dialog,[contenteditable]'))){event.preventDefault();open(nearby);}
   },true);
-  function notebook(){close(false);options.show(`<h2 id="drawer-title">Your discoveries</h2><p>${found.size} places found · ${kept()} answers kept. Explore the streets and homes to find more questions. Every place is available in any order.</p><div class="field-notebook">${projectGames.map(g=>`<article><strong>${found.has(g.id)?escape(exhibitById(g.id)?.name||g.name):'An undiscovered place'}</strong><p>${found.has(g.id)?`${options.model.completed.includes(g.id)?g.steps.length:options.model.round(g.id)} of ${g.steps.length} answers kept`:'Look for a glowing question marker on your journey.'}</p></article>`).join('')}</div><p class="source-note">Your progress stays in this browser. You can leave any question and return later.</p>`);}
+  function notebook(){close(false);options.show(`<h2 id="drawer-title">Your discoveries</h2><p>${found.size} places found · ${kept()} answers kept. Explore the streets and homes to find more questions. Every place is available in any order.</p><div class="field-notebook">${projectGames.map(g=>`<article><strong>${found.has(g.id)?escape(exhibitById(g.id)?.name||g.name):'An undiscovered place'}</strong><p>${found.has(g.id)?`${options.model.completed.includes(g.id)?g.steps.length:options.model.round(g.id)} of ${g.steps.length} answers kept`:'Look for a glowing question marker on your journey.'}</p></article>`).join('')}</div><p class="source-note">${options.model.saved&&foundSaved?'Your progress is saved in this browser. You can leave any question and return later.':'Saving is unavailable. Progress is kept for this visit only; export it before leaving.'}</p><button data-field-export class="primary-button">Export my discoveries</button><p class="source-note">Exports include answers and journal notes.</p>`);}
+  document.addEventListener('click',event=>{if(!(event.target instanceof Element)||!event.target.closest('[data-field-export]'))return;
+    const blob=new Blob([JSON.stringify({progress:JSON.parse(options.model.export()),found:[...found]},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='dia-de-muertos-discoveries.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   return {open,close,notebook,get active(){return !card.hidden;},update(cue:{id:string;name:string}|null,blocked:boolean){
     if(!card.hidden){prompt.hidden=true;return;}
     if(blocked||!cue){prompt.hidden=true;nearby='';return;}

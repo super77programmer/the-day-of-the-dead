@@ -1,3 +1,4 @@
+import {fenceCap} from './objects';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {arch,ball,box,cylinder,line,mesh} from './objects';
@@ -110,7 +111,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
    const xx=-length/2+i*spacing;
    box(g,m.limestone,xx,.60,0,.34,1.84,.38);box(g,m.limestone,xx,1.56,0,.44,.09,.47);
   }
-  for(let x=-length/2+.16;x<length/2;x+=.22){box(g,m.iron,x,.97,0,.018,.91,.018);ball(g,m.iron,x,1.45,0,.027,.038,.027);}
+  for(let x=-length/2+.16;x<length/2;x+=.22){box(g,m.iron,x,.97,0,.018,.91,.018);fenceCap(g,m.iron,x,1.45,0);}
  }
  function side(from:number,to:number,fixed:number,horizontal:boolean,gaps:number[][]){
   let cursor=from;

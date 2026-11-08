@@ -11,13 +11,19 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
 }
 /** Only sustained slow automatic-mode samples reduce quality; manual choices stay manual. */
 export function createFrameBudget(){
- let tier=0,elapsed=0,frames=0,warmup=0;
- return {get tier(){return tier;},reset(){tier=elapsed=frames=warmup=0;},sample(dt,{quality='auto',active=true}={}){
+ let tier=0,elapsed=0,frames=0,warmup=0,healthy=0;
+ return {get tier(){return tier;},reset(){tier=elapsed=frames=warmup=healthy=0;},sample(dt,{quality='auto',active=true}={}){
   if(quality!=='auto'||!active||!Number.isFinite(dt)||dt<=0)return false;
   warmup+=dt;if(warmup<5)return false;
   elapsed+=Math.min(dt,.5);frames++;
   if(elapsed<3||frames<12)return false;
-  const slow=elapsed/frames>1/24;elapsed=frames=0;
-  if(slow&&tier<2){tier++;return true;}return false;
+  const average=elapsed/frames,windowSeconds=elapsed;elapsed=frames=0;
+  if(average>1/24){healthy=0;if(tier<2){tier++;return true;}}
+  else if(tier>0&&average<1/28){
+   healthy+=windowSeconds;
+   // A 30 FPS capped tier can recover too. Long healthy windows prevent flapping.
+   if(healthy>=24){tier--;healthy=0;return true;}
+  }else healthy=0;
+  return false;
  }};
 }

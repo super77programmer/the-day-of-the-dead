@@ -4,11 +4,28 @@ import type {Palette} from './materials';
 import {sampleStreetWalker,streetLegPose,streetWalkers} from './street-neighbor-motion.mjs';
 import {residentTorsoGeometry,residentLimbGeometry} from './character-geometry.mjs';
 
-/** Small ordinary-clothed neighbors on the surrounding streets, in six draws. */
+const contactPixels=new Uint8Array(32*32*4);
+for(let y=0;y<32;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4,r=Math.hypot((x-15.5)/15.5,(y-15.5)/15.5);contactPixels[i]=contactPixels[i+1]=contactPixels[i+2]=19;contactPixels[i+3]=Math.round(Math.max(0,1-r)**2*100);}
+const contactMap=new T.DataTexture(contactPixels,32,32);contactMap.needsUpdate=true;
+const contactGeometry=new T.PlaneGeometry(1,1);
+const contactMaterial=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+const groundRotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
+
+/** Local sidewalk batches preserve the crowd while allowing native culling. */
 export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalkers){
-  const root=new T.Group();root.name='Residents of the surrounding town';parent.add(root);
+  const root=new T.Group();root.name='Residents of the surrounding town';root.userData.residentCount=walkers.length;parent.add(root);
+  const groups=new Map<string,typeof walkers>();
+  for(const walker of walkers){
+    const key=Math.floor(walker.x/40)+':'+Math.floor(walker.z/40);
+    const neighbors=groups.get(key)??[];neighbors.push(walker);groups.set(key,neighbors);
+  }
+  const cells=[...groups.values()].flatMap(group=>Array.from({length:Math.ceil(group.length/12)},(_,i)=>buildResidentCell(root,p,group.slice(i*12,i*12+12))));
+  return {update(time:number,motion:boolean,camera:T.Vector3){cells.forEach(cell=>cell.update(time,motion,camera));}};
+}
+function buildResidentCell(parent:T.Group,p:Palette,walkers=streetWalkers){
+  const root=new T.Group();root.name='Local resident cell';parent.add(root);
   const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.76});
-  const sphere=new T.SphereGeometry(1,12,9),cylinder=residentLimbGeometry();
+  const sphere=new T.SphereGeometry(1,12,9),lowSphere=new T.SphereGeometry(1,6,4),cylinder=residentLimbGeometry();
   const merge=(pieces:T.BufferGeometry[])=>{const result=mergeGeometries(pieces,false)!;pieces.forEach(piece=>piece.dispose());return result;};
   const torso=residentTorsoGeometry();
   const shoe=merge([
@@ -20,15 +37,16 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
   const routeBounds=new T.Box3();
   for(const {sidewalk:[minX,maxX,minZ,maxZ]} of walkers){routeBounds.expandByPoint(new T.Vector3(minX,0,minZ));routeBounds.expandByPoint(new T.Vector3(maxX,2.2,maxZ));}
   const routeSphere=routeBounds.getBoundingSphere(new T.Sphere());
-  function batch(name:string,geometry:T.BufferGeometry,count:number){
-    const object=new T.InstancedMesh(geometry,material,count*walkers.length);
+  function batch(name:string,geometry:T.BufferGeometry,count:number,batchMaterial:T.Material=material){
+    const object=new T.InstancedMesh(geometry,batchMaterial,count*walkers.length);
     object.name='Street residents '+name;object.instanceMatrix.setUsage(T.DynamicDrawUsage);
     object.castShadow=false;object.receiveShadow=true;object.boundingSphere=routeSphere.clone();
-    object.userData.cityZone='street-neighbors';object.userData.instancesPerResident=count;root.add(object);return object;
+    object.userData.cityZone='street-neighbors';object.userData.instancesPerResident=count;object.userData.residentIds=walkers.map(w=>w.id);root.add(object);return object;
   }
   const skin=batch('skin',sphere,10),faces=batch('hair and faces',sphere,21),shirts=batch('shirts',torso,1);
   const arms=batch('arms',cylinder,4),legs=batch('trousers',cylinder,5),shoes=batch('shoes',shoe,2);
-  const batches=[skin,faces,shirts,arms,legs,shoes],indices=new Map<T.InstancedMesh,number>();
+  const contacts=batch('contact shadows',contactGeometry,1,contactMaterial);contacts.receiveShadow=false;
+  const batches=[skin,faces,shirts,arms,legs,shoes,contacts],indices=new Map<T.InstancedMesh,number>();
   const skins=[0xa66b49,0xc18a61,0x89583f,0xd3a079].map(color=>new T.Color(color));
   const hairColors=[p.iron.color,p.wood.color,new T.Color('#484039'),new T.Color('#65554a')];
   const shirtColors=[p.teal.color,p.rose.color,p.cream.color,p.ochre.color,p.blue.color,p.green.color,p.terra.color,p.cream.color,p.blue.color,p.rose.color];
@@ -59,6 +77,7 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
       actorX=walk.x;actorZ=walk.z;actorScale=walker.height/1.742;cos=Math.cos(walk.yaw);sin=Math.sin(walk.yaw);
       yawRotation.setFromAxisAngle(up,walk.yaw);
       const bob=-Math.abs(Math.sin(walk.gait))*.008*walk.strength,headY=1.59+bob;
+      emit(contacts,0,.003,0,.65,.48,1,eyeWhite,groundRotation);
       emit(shirts,0,bob,0,1,1,1,shirt);
       emit(legs,0,.86+bob,0,.166,.12,.127,trousers);
       emit(skin,0,1.43+bob,0,.050,.075,.050,skinColor);
@@ -95,14 +114,16 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
     colorise=false;
   }
   pose(0);
-  let elapsed=0,lastTime=0;
+  let elapsed=0,lastTime=0,lastPose=0,distant=false;
   return {update(time:number,motion:boolean,camera:T.Vector3){
-    // The six instanced draws stay stable. Distance only throttles CPU posing;
-    // native batch bounds handle cameras looking away from the sidewalks.
-    const nearby=walkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
+    const distance=routeBounds.distanceToPoint(camera);
+    // Hysteresis makes detail changes infrequent and well beyond close viewing.
+    const nextDistant=distant?distance>24:distance>30;
+    if(nextDistant!==distant){distant=nextDistant;skin.geometry=faces.geometry=distant?lowSphere:sphere;}
+    const nearby=distance<72;
     const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;
     if(Number.isFinite(time))lastTime=time;
     if(!motion)return;
-    elapsed+=delta;if(nearby)pose(elapsed);
+    elapsed+=delta;if(nearby&&(!distant||elapsed-lastPose>=.1)){pose(elapsed);lastPose=elapsed;}
   }};
 }

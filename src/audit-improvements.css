@@ -1,0 +1,23 @@
+/* Quiet navigation, with question cues separate from the decorative golden path. */
+#field-discovery{border-color:#a7dfd2;background:#173b39f5;color:#effff7;box-shadow:0 4px 22px #0004}
+#experience[data-questions=false] .question-walk-help,#experience[data-questions=true] .world-walk-help{display:none}
+#experience[data-clue=true] #study-game,#experience[data-clue=true] #study-quiz{display:none}
+#study-return-question{color:#b9f1df;font-weight:600}
+.visit-tour-choice{display:grid;gap:8px;margin-top:14px;font-size:14px}
+.visit-tour-choice select{min-height:44px;width:100%;padding:8px 10px;border:1px solid #ffffff40;border-radius:6px;background:#36283c;color:#fff0d6;font:inherit}
+#tour-summary{font-size:13px;line-height:1.45;color:#dbcbb8;margin:8px 0}
+.town-map{display:block;width:100%;margin-top:18px;border:1px solid #bfa580;border-radius:12px}
+.map-paper{fill:#eddbb9}.map-ground{fill:#cabb94;stroke:#b3a17a;stroke-width:.15}.map-route{fill:none;stroke:#a16b43;stroke-width:.65;stroke-dasharray:1 1;opacity:.75}
+.map-landmark{fill:#a65438;stroke:#fff4d9;stroke-width:.6}.map-you{fill:#1d5550;stroke:#fff7dc;stroke-width:1}
+.town-map text{font:3.2px 'Source Sans 3',sans-serif;fill:#3c3029;paint-order:stroke;stroke:#eddbb9;stroke-width:1;stroke-linejoin:round}.town-map .map-north{font-size:5px}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px!important;color:#655040}
+.map-destinations{display:grid;gap:6px;margin:16px 0}.map-destinations button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:14px;min-height:46px;padding:10px 14px;border:1px solid #b9a38066;border-radius:7px;background:#fff6e4;color:#453440;font:600 15px 'Source Sans 3',sans-serif}
+.map-destinations button:hover,.map-destinations button[aria-current]{background:#e3eedf;border-color:#587d6c}.map-more summary{min-height:44px;padding-block:12px;cursor:pointer;font-weight:600}
+#experience #visit-dock #town-map{padding-inline:14px}
+@media(max-width:700px){#experience[data-mode=explore] #visit-dock #town-map{padding-inline:10px}.walk-help{max-width:185px}}
+@media(max-height:500px){.town-map{max-height:45vh}.map-legend{font-size:12px!important}}
+
+.visit-look-sensitivity{display:grid;gap:8px;font-size:14px;margin-bottom:18px}.visit-look-sensitivity input{width:100%;min-height:44px;accent-color:#efb65e}
+#experience .intro-actions button strong,#experience .intro-actions button small{display:block}#experience .intro-actions button strong{font-weight:600}#experience .intro-actions button small{font:400 12px/1.5 'Source Sans 3',sans-serif;opacity:.88}#experience .intro-actions #enter-questions{display:flex;align-items:center;gap:9px}#experience .intro-actions button>span{text-align:left}
+
+.town-map .map-label-number{font:600 7px 'Source Sans 3',sans-serif;fill:#fff4dc;stroke:none}.map-number{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;margin-right:6px;border-radius:50%;background:#a65438;color:#fff4dc;font-size:13px}.map-you-key{color:#1d5550}.map-landmark-key{color:#a65438}

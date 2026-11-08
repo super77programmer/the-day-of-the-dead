@@ -70,36 +70,36 @@ test('walking knees remain flexed with fixed limb lengths and a grounded stance 
   }
 });
 
-test('ten ordinary street residents use six colored instance batches and freeze exactly when motion is off',context=>{
+test('resident cells preserve every person, conservative bounds and frozen animation',context=>{
   assert.equal(typeof builder?.buildStreetNeighbors,'function','the town needs a shared-instancing street crowd');
   const parent=new T.Group(),crowd=builder.buildStreetNeighbors(parent,palette),camera=new T.Vector3(-40,2,-30);
   const meshes=[];parent.traverse(object=>{if(object instanceof T.Mesh)meshes.push(object);assert.ok(!(object instanceof T.Light),'the crowd adds no scene lights');});
-  assert.equal(meshes.length,6,'all body parts and faces share six draw calls');
+  assert.ok(meshes.length>=14&&meshes.length<=70,'small local cells trade a bounded number of calls for culling');assert.equal(meshes.length%7,0);
+  const skins=meshes.filter(m=>m.name==='Street residents skin');assert.equal(skins.reduce((sum,m)=>sum+m.count/m.userData.instancesPerResident,0),motion.streetWalkers.length);
+  assert.ok(skins.every(m=>m.userData.residentIds.length<=12),'no route-wide crowd batch remains');
   for(const object of meshes){assert.ok(object instanceof T.InstancedMesh);assert.ok(object.instanceColor,'every body batch supports per-resident colors');assert.equal(object.castShadow,false);assert.equal(object.frustumCulled,true);assert.ok(object.boundingSphere?.radius>0,'moving batches provide complete route bounds');object.geometry.computeBoundingBox();}
-  const skin=meshes.find(mesh=>mesh.name==='Street residents skin'),headMatrix=new T.Matrix4();
-  skin.geometry.computeBoundingBox();
-  for(let i=0;i<motion.streetWalkers.length;i++){
+  const headMatrix=new T.Matrix4();
+  for(const skin of skins){skin.geometry.computeBoundingBox();for(let i=0;i<skin.userData.residentIds.length;i++){
     skin.getMatrixAt(i*skin.userData.instancesPerResident+1,headMatrix);
     const head=skin.geometry.boundingBox.clone().applyMatrix4(headMatrix);
-    assert.ok((head.max.y-head.min.y)/motion.streetWalkers[i].height<=.17,'adult heads retain human proportions rather than oversized doll proportions');
-  }
+    assert.ok((head.max.y-head.min.y)/motion.streetWalkers.find(w=>w.id===skin.userData.residentIds[i]).height<=.17,'adult heads retain human proportions rather than oversized doll proportions');
+  }}
   const snapshot=()=>meshes.map(mesh=>Array.from(mesh.instanceMatrix.array));
   crowd.update(1,true,camera);const moving=snapshot();
   crowd.update(15,false,camera);crowd.update(48,false,camera);
   assert.deepEqual(snapshot(),moving,'a disabled animation never changes an instance matrix');
   crowd.update(48.05,true,camera);
   assert.notDeepEqual(snapshot(),moving,'resuming continues the walk');
-  const shoes=meshes.find(mesh=>mesh.name==='Street residents shoes'),matrix=new T.Matrix4();
-  shoes.geometry.computeBoundingBox();
+  const shoeBatches=meshes.filter(mesh=>mesh.name==='Street residents shoes'),matrix=new T.Matrix4();
   for(let time=48.1;time<54;time+=.1){
     crowd.update(time,true,camera);
-    for(let i=0;i<shoes.count;i+=2){
+    for(const shoes of shoeBatches){shoes.geometry.computeBoundingBox();for(let i=0;i<shoes.count;i+=2){
       const soles=[i,i+1].map(index=>{shoes.getMatrixAt(index,matrix);return shoes.geometry.boundingBox.clone().applyMatrix4(matrix).min.y;});
       assert.ok(soles.every(y=>y>=.035-1e-6),'a swinging shoe never drops through its actual sidewalk');
       assert.ok(soles.some(y=>Math.abs(y-.035)<1e-6),'one sole rests on the actual sidewalk throughout the gait');
-    }
+    }}
     for(const mesh of meshes){
-      assert.ok(Array.from(mesh.instanceMatrix.array).every(Number.isFinite));
+      mesh.geometry.computeBoundingBox();assert.ok(Array.from(mesh.instanceMatrix.array).every(Number.isFinite));
       for(let i=0;i<mesh.count;i++){
         mesh.getMatrixAt(i,matrix);const bounds=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
         for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])assert.ok(mesh.boundingSphere.containsPoint(new T.Vector3(x,y,z)),`${mesh.name} instance ${i} escapes its conservative frustum bounds`);
@@ -108,6 +108,11 @@ test('ten ordinary street residents use six colored instance batches and freeze 
   }
   crowd.update(54,false,new T.Vector3(70.2,2,-15));assert.equal(parent.children[0].visible,true,'east residents stay visible even when the western cluster is distant');
   crowd.update(54,false,new T.Vector3(500,2,500));assert.equal(parent.children[0].visible,true,'distance never removes residents; native batch bounds handle drawing');
+  const faces=meshes.filter(mesh=>mesh.name==='Street residents hair and faces');
+  crowd.update(55,false,camera);
+  const nearTriangles=faces.reduce((sum,m)=>sum+(m.geometry.index?.count??m.geometry.attributes.position.count),0);
+  crowd.update(55,false,new T.Vector3(500,2,500));const farTriangles=faces.reduce((sum,m)=>sum+(m.geometry.index?.count??m.geometry.attributes.position.count),0);assert.ok(farTriangles<nearTriangles,'distant detail is cheaper without removing people');
+  crowd.update(55,false,camera);assert.ok(faces.some(m=>(m.geometry.index?.count??0)>100),'nearby detail recovers');
   const triangles=meshes.reduce((sum,mesh)=>sum+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*mesh.count,0);
   context.diagnostic(`${motion.streetWalkers.length} residents, ${meshes.length} instanced draw calls, ${meshes.reduce((sum,mesh)=>sum+mesh.count,0)} body/face instances, ${triangles} triangles.`);
 });

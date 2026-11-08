@@ -1,9 +1,10 @@
+export const highlightStops=['threshold','street','home','plaza','crossing','garden-boulevard','graves','garden'];
 /** Automatic touring owns destinations, never an unbounded scroll-input queue. */
 export function createTourPlayback(stations,{dwellMs=6000,storyMs=25000}={}){
  let enabled=false,target=null,waitUntil=0,storyUntil=0;
  const ordered=[...stations].sort((a,b)=>a-b);
  return {get enabled(){return enabled;},
-  start(){enabled=true;target=null;waitUntil=storyUntil=0;},
+  start({includeFirst=false}={}){enabled=true;target=includeFirst?(ordered[0]??null):null;waitUntil=storyUntil=0;},
   pause(){enabled=false;target=null;waitUntil=storyUntil=0;},
   update({distance,now,storyOpen=false}){
    if(!enabled)return {hold:true};

@@ -6,6 +6,8 @@ import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUt
 import {residentTorsoGeometry} from './character-geometry.mjs';
 
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,14,10),cylGeo=new T.CylinderGeometry(1,1,1,12),petalGeo=new T.SphereGeometry(1,5,3),heroPetalGeo=new T.SphereGeometry(1,6,4),floralGeo=new T.SphereGeometry(1,8,5);
+const fenceCapGeo=new T.IcosahedronGeometry(1,0);
+export function fenceCap(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number){return mesh(parent,fenceCapGeo,mat,x,y,z,.027,.038,.027);}
 const residentTorso=residentTorsoGeometry();
 const characterMaterials=new WeakMap<Palette,{skin:T.MeshStandardMaterial[];hair:T.MeshStandardMaterial[]}>();
 function batchRigid(group:T.Object3D) {

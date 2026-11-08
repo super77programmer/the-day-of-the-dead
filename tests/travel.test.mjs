@@ -44,3 +44,14 @@ test('guided ascent and descent stay continuous when meeting either landing',()=
   let previous=journeyPose(.56);
   for(let i=5601;i<=7500;i++){const pose=journeyPose(i/10000);assert.ok(Math.abs(pose.position[1]-previous.position[1])<.05,`vertical discontinuity at ${i/10000}`);previous=pose;}
 });
+
+test('returning to the path selects a nearby sample and respects the current floor',()=>{
+ const route=createRouteMeasure(journeyPose);
+ for(const progress of [.42,.64,.674,.9,.994]){
+  const position=journeyPose(progress).position.map((v,i)=>v+(i===0?.3:0));
+  const result=route.nearestProgress(position,progress),pose=journeyPose(result).position;
+  assert.ok(Math.hypot(...pose.map((v,i)=>v-position[i]))<.5);
+  assert.ok(Math.abs(pose[1]-position[1])<.1,'return must not choose a floor below the visitor');
+ }
+ assert.ok(route.nearestProgress([0,1.75,-2])>=.215,'free walking never returns to the entrance fly-through');
+});

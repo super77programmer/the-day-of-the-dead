@@ -5,7 +5,8 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const get=(id:string)=>document.getElementById(id)!;
  const dock=document.createElement('nav');dock.id='visit-dock';dock.setAttribute('aria-label','Explore the town');
  const more=document.createElement('button');more.id='dock-more';more.textContent='•••';more.setAttribute('aria-label','More visit controls');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
- dock.append(get('tour-play'),get('explore'),more);
+ const map=document.createElement('button');map.id='town-map';map.textContent='Map';map.setAttribute('aria-label','Open the town map');
+ dock.append(get('tour-play'),get('explore'),map,more);
  const panel=document.createElement('section');panel.id='visit-tools';panel.hidden=true;panel.setAttribute('aria-label','Visit controls');
  const heading=document.createElement('div');heading.className='visit-tools-heading';heading.append(get('place-name'));
  const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Close visit controls');heading.append(close);
@@ -14,7 +15,11 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const navigation=document.createElement('div');navigation.className='visit-navigation';navigation.append(get('previous'),get('tour-speed').parentElement!,get('next'));
  const sound=document.createElement('div');sound.className='visit-sound';sound.append(get('music-button'));
  const library=document.createElement('button');library.id='sound-library';library.textContent='Choose music';sound.append(library);
- panel.append(heading,description,actions,navigation,sound);
+ const tourChoice=document.createElement('label');tourChoice.className='visit-tour-choice';tourChoice.innerHTML='Tour route <select id="tour-route"><option value="full">Full town · 31 stops</option><option value="highlights">Highlights · 8 landmarks</option></select>';
+ const startTour=document.createElement('button');startTour.id='start-selected-tour';startTour.className='primary-button';startTour.textContent='Start selected tour';
+ const tourSummary=document.createElement('p');tourSummary.id='tour-summary';tourSummary.textContent='Full town: a continuous walk through all 31 destinations.';tourSummary.setAttribute('role','status');
+ const sensitivity=document.createElement('label');sensitivity.className='visit-look-sensitivity';sensitivity.innerHTML='Look sensitivity <input id="look-sensitivity" type="range" min="0.5" max="1.5" step="0.1" value="1" aria-label="Look sensitivity">';
+ panel.append(heading,description,actions,tourChoice,tourSummary,startTour,navigation,sensitivity,sound);
  const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Your previous recording</summary>';recording.append(get('film-music'));panel.append(recording);
  mount.append(panel,dock);
  let open=false;
