@@ -31,6 +31,11 @@ test('recording constructor failure releases tracks',()=>{
  const h=setup();globalThis.MediaRecorder=class extends Recorder{constructor(){throw Error('Unavailable codec');}};
  assert.throws(()=>beginRecording(h.stream,'test',()=>{}),/Unavailable codec/);assert.equal(h.track.stopped,true);h.dom.window.close();
 });
+test('recordings can be reviewed before a visitor explicitly downloads them',()=>{
+ const h=setup();let result,stopped=false;
+ const recorder=beginRecording(h.stream,'my-review',()=>stopped=true,(blob,name)=>result={blob,name});recorder.stop();
+ assert.equal(h.downloads.length,0);assert.equal(result.name,'my-review.webm');assert.ok(result.blob.size>0);assert.equal(stopped,true);assert.equal(h.track.stopped,true);h.dom.window.close();
+});
 test('closing the interview before microphone permission resolves releases the microphone',async()=>{
  const h=setup(),descriptor=Object.getOwnPropertyDescriptor(globalThis,'navigator');let stopped=false;
  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped=true;}}]})}}});

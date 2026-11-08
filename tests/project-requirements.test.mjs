@@ -46,3 +46,15 @@ test('the in-game task hub opens films, saves language practice and validates st
  content.querySelector('[data-requirements-open]').click();assert.equal(content.querySelectorAll('.requirement-step').length,8);
  ui.stop();dom.window.close();
 });
+test('interview listening discovers the right device voices and stops when the language changes',()=>{
+ const dom=new JSDOM('<dialog id="drawer"><div id="content"></div></dialog>',{url:'https://example.test'});
+ for(const key of ['window','document','HTMLElement','HTMLFormElement','HTMLInputElement','Element','Node','FormData'])globalThis[key]=dom.window[key];
+ dom.window.HTMLMediaElement.prototype.pause=function(){};
+ const listeners=new Set(),lines=[];let cancelled=0;
+ dom.window.speechSynthesis={getVoices:()=>[{name:'French device voice',lang:'fr-FR',voiceURI:'fr'},{name:'German device voice',lang:'de-DE',voiceURI:'de'}],addEventListener:(_event,listener)=>listeners.add(listener),removeEventListener:(_event,listener)=>listeners.delete(listener),speak:line=>lines.push(line),cancel:()=>cancelled++,pause(){},resume(){}};
+ globalThis.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+ const content=document.getElementById('content'),ui=createRequirementsUI({storage:memory(),show:html=>content.innerHTML=html,visit:async()=>{},announce(){}});
+ ui.play('fr');assert.equal(content.querySelector('[data-interview-listen]').disabled,false);content.querySelector('[data-interview-listen]').click();assert.equal(lines[0].voice.lang,'fr-FR');assert.equal(content.querySelector('.language-transcript').open,true);
+ const old=lines[0];content.querySelector('[data-language="de"]').click();assert.equal(cancelled,1);assert.equal(listeners.size,1);old.onend();assert.equal(lines.length,1);
+ content.querySelector('[data-interview-listen]').click();assert.equal(lines[1].voice.lang,'de-DE');ui.stop();assert.equal(cancelled,2);assert.equal(listeners.size,0);dom.window.close();
+});

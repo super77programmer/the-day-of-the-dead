@@ -54,7 +54,7 @@ export function createFieldQuestions(options:Options){
   document.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('[data-field-requirements]')){options.requirements?.();return;}if(!(event.target instanceof Element)||!event.target.closest('[data-field-export]'))return;
     const blob=new Blob([JSON.stringify({progress:JSON.parse(options.model.export()),found:[...found]},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='dia-de-muertos-discoveries.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
-  return {open,close,notebook,get active(){return !card.hidden;},update(cue:{id:string;name:string}|null,blocked:boolean){
+  return {open,close,notebook,get found(){return [...found];},get active(){return !card.hidden;},update(cue:{id:string;name:string}|null,blocked:boolean){
     if(!card.hidden){prompt.hidden=true;return;}
     if(blocked||!cue){prompt.hidden=true;nearby='';return;}
     if(nearby!==cue.id||prompt.hidden){nearby=cue.id;prompt.textContent=`? ${options.model.completed.includes(cue.id)?'Revisit':'A question here'} · ${cue.name}`;prompt.setAttribute('aria-label',`Discover a question at ${cue.name}. Press E or select this button.`);prompt.hidden=false;}
