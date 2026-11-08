@@ -1,6 +1,6 @@
 # Explore first, discover questions along the way
 
-The primary entrance now leads through the skull into ordinary first-person exploration. Walk with WASD/arrows or the touch controls; drag to look. Follow path and Tour remain optional. Automatic checkpoint dialogs are disabled. Answering every question is no longer required to reach the final candle.
+Two entrance choices lead through the skull into ordinary first-person exploration: world-only, or the same world with optional questions. Walk with WASD/arrows or the touch controls; drag to look. Follow path and Tour remain optional. Automatic checkpoint dialogs are disabled. Answering every question is no longer required to reach the final candle.
 
 Nine physical question markers belong to the existing homes, workshop, market, procession, cemetery and other stations. Approaching a marker reveals an optional question button; E also opens it. Questions use a compact panel over the actual town, with full answer labels. The camera remains where the player stopped. Closing the panel restores walking and keyboard focus. Correct answers are kept immediately. Another question at that place is optional; there is no forced move to another subject. Any subject may be discovered first.
 

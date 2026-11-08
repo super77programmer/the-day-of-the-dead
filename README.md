@@ -73,3 +73,8 @@ Approach a plaque, choose a learning object in Journey, or use the level-arrival
 A broad mystical path flows along the ground toward the skull. Enter the town and explore normally, discovering questions in any order along the journey. Sixty additional residents bring the street and procession to life. The original fantasy effect freezes with ambient motion off and uses two draws; the added crowd uses six instanced draws. See [update and verification notes](docs/marigold-parade-update.md).
 
 See [exploration and character improvements](docs/exploration-and-characters.md) for question discovery, character models, smooth controls and current verification limits.
+
+
+## Two entrance modes and the expanded city
+
+Choose Explore the world only or Explore with questions. The eastern garden district expands supported ground by 69.9%, the measured tour by 62.8%, and destinations from 19 to 31. See [expansion and verification](docs/two-entrances-and-city-expansion.md) and [altar, grave and Coco references](docs/altar-grave-and-coco-references.md).

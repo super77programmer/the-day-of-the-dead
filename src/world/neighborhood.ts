@@ -22,6 +22,8 @@ import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createMysticalPath} from './mystical-path';
 import {paradeWalkers} from './marigold-path.mjs';
+import {buildEastNeighborhood} from './east-neighborhood';
+import {addResearchedOfrenda} from './ofrenda-details';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -39,6 +41,9 @@ export function createNeighborhood(scene:T.Scene) {
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   buildCityEnvelope(staticRoot,p);
+  const east=buildEastNeighborhood(staticRoot,p);
+  const eastNeighbors=buildStreetNeighbors(dynamic,p,east.walkers);
+  scene.userData.eastDistrict={houses:east.houses,residents:east.walkers.length};
   // Two shared practical lights support all of the cathedral's candles.
   const chancelLight=new T.PointLight('#ffb96b',44,18,2);chancelLight.position.set(-46,3.2,29);scene.add(chancelLight);
   const courtLight=new T.PointLight('#ffd39b',30,17,2);courtLight.position.set(-46,4.5,19.6);scene.add(courtLight);
@@ -108,7 +113,8 @@ export function createNeighborhood(scene:T.Scene) {
     for(let x=-1.75+i*.3;x<1.8-i*.3;x+=.18)flower(altar,p,x,.64+i*.52,.57-i*.3,.1);
   }
   const illustration=new T.TextureLoader().load('/assets/catrina-reference.jpg');illustration.colorSpace=T.SRGBColorSpace;
-  frame(altar,p,illustration,0,2.22,-.62,.83,1.08);
+  frame(altar,p,illustration,-1.36,1.18,-.10,.30,.40);
+  addResearchedOfrenda(altar,p);
   frame(altar,p,labelTexture('Siempre\nen casa',{background:'#613740',size:60,height:500,width:400}),-1.1,1.7,-.37,.45,.58);
   for(const x of [-1.4,1.4])bouquet(altar,p,x,.69,-.05,.35);
   for(let i=0;i<11;i++)addCandle(altar,-1.5+i*.3,.72+(i%3===0?.52:0),.35-(i%3===0?.3:0),.21+(i%4)*.08);
@@ -293,6 +299,7 @@ export function createNeighborhood(scene:T.Scene) {
       streetNeighbors.update(time,motion,camera);
       eveningNeighbors.update(time,motion,camera);
       paradeCrowd.update(time,motion,camera);
+      eastNeighbors.update(time,motion,camera);
       mysticalPath.update(time,motion,camera);
       nightAtmosphere.update(time,motion);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);

@@ -158,6 +158,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     closeStudy(){studies.close();clearStudyBackdrop();if(mode==='explore'&&studyReturnPose){camera.position.copy(studyReturnPose.position);camera.quaternion.copy(studyReturnPose.rotation);camera.fov=studyReturnPose.fov;camera.updateProjectionMatrix();}else applyPose();host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;},
     studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,
     studyNearby(){return studies.nearby(camera);},
+    setQuestionsEnabled(value:boolean){studies.setQuestionsEnabled(value);dirty=true;},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
     clearInput,
     setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();if(value){yaw=viewYaw;pitch=viewPitch;}},

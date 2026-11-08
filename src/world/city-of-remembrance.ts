@@ -237,7 +237,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
   fence(44,-29.25,11.5,Math.PI/2);fence(44,-11,14.8,Math.PI/2);
-  fence(54.8,-34.85,21.4,0);fence(65.5,-19.2,31.3,Math.PI/2);fence(54.75,-3.55,21.5,0);
+  fence(54.8,-34.85,21.4,0);fence(65.5,-28.8,12.1,Math.PI/2);fence(65.5,-11.4,15.7,Math.PI/2);fence(54.75,-3.55,21.5,0);
   for(const zz of [-23.65,-18.35]){
     solid(box(cemetery,p.terra,44,1.68,zz,.52,3.28,.52),'cemetery entrance pier');
     box(cemetery,p.cream,44,3.38,zz,.72,.18,.72);
@@ -280,7 +280,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     if(variant===16)g.rotation.y=-Math.PI/2;
     const w=1.15+(variant%3)*.15,d=2.04+(variant%2)*.3;
     solid(box(g,variant%3===0?p.terra:p.stone,0,.16,0,w,.24,d),'decorated grave stone');
-    box(g,p.cream,0,.29,0,w+.1,.065,d+.1);
+    box(g,variant%5===0?p.terra:p.cream,0,.29,0,w+.1,.065,d+.1);
     box(g,variant%2?p.terra:p.wall,0,.33,0,w-.17,.025,d-.16);
     const headZ=-d*.5+.12;
     if(variant%4===0){
@@ -302,6 +302,19 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     for(const xx of [-w*.44,w*.44])for(let i=0;i<8;i++)blossom(g,xx,.37,-d*.43+i*d*.12,.11);
     flowers(g,0,.38,d*.42,w*.82);
     portrait(g,0,.65,headZ+.25,variant);
+    // Dense petal carpets and varied candle clusters follow cemetery references.
+    for(let row=0;row<7;row++)for(let col=0;col<5;col++){
+      const xx=(col-2)*w*.14+Math.sin(row*3+col)*.018,zz=-d*.30+row*d*.10;
+      mesh(g,flowerGeo,(row+col+variant)%4?p.orange:p.yellow,xx,.365+(col%2)*.008,zz,.075,.018,.055);
+    }
+    if(variant%3===0)for(let i=0;i<15;i++){
+      const a=i/14*Math.PI;blossom(g,Math.cos(a)*w*.43,1.0+Math.sin(a)*.72,headZ-.03,.105,i%4?p.orange:p.yellow);
+    }
+    for(let i=0;i<5;i++){
+      const xx=(i%2?-.38:.38)*w,zz=-d*.23+Math.floor(i/2)*d*.20;
+      candle(g,p,xx,.37,zz,.11+(i%3)*.055);
+    }
+
     for(const xx of [-w*.3,w*.3])candle(g,p,xx,.37,d*.28,.2+variant%3*.045);
     cylinder(g,p.terra,w*.29,.47,-d*.15,.12,.23);
     blossom(g,w*.29,.63,-d*.15,.17);

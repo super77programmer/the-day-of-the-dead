@@ -85,6 +85,16 @@ export function createMysticalPath(parent:T.Group) {
   // Shader offsets stay within this expanded native culling envelope.
   moteGeometry.computeBoundingSphere(); moteGeometry.boundingSphere!.radius += 1;
   root.add(sparks);
+  const petalGeometry=new T.SphereGeometry(1,5,3),petalMaterial=new T.MeshBasicMaterial({color:0xffffff});
+  const petals=new T.InstancedMesh(petalGeometry,petalMaterial,1800),dummy=new T.Object3D();
+  const colors=['#ffa22f','#ffbf43','#f78c19','#ffd16b'].map(color=>new T.Color(color));
+  for(let i=0;i<petals.count;i++){
+    const t=(i+.5)/petals.count;curve.getPointAt(t,point);curve.getTangentAt(t,tangent);across.set(-tangent.z,0,tangent.x).normalize();
+    const spread=Math.sin(i*47.13)*marigoldWidth(point.z)*(.2+(i%13)/16);
+    dummy.position.set(point.x+across.x*spread,.081+(i%4)*.004,point.z+across.z*spread);
+    dummy.rotation.set(0,i*2.399,.08*Math.sin(i));dummy.scale.set(.045+(i%5)*.010,.009,.025+(i%4)*.007);dummy.updateMatrix();petals.setMatrixAt(i,dummy.matrix);petals.setColorAt(i,colors[i%4]);
+  }
+  petals.name='Luminous marigold petal carpet toward the skull';petals.computeBoundingSphere();root.add(petals);
   let elapsed = 0, last = 0;
   return {update(time:number, motion:boolean, camera:T.Vector3) {
     if (motion) elapsed += Math.max(0, time-last);

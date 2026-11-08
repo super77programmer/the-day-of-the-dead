@@ -1,6 +1,7 @@
 import {groundRooms} from './walkable-area.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {HOME_LAYOUT} from './home-layout.mjs';
+import {eastDestinations,eastTourPoints} from './east-district.mjs';
 const quarterProgress=p=>p<=.9?p:.9+(p-.9)*(.025/.072);
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
@@ -119,11 +120,16 @@ frames.push(
   [.9985,[56,1.75,-10.5],[56,1.5,-5],55],
   [1,MEMORIAL.camera,MEMORIAL.candle,53],
 );
+// Insert a connected garden-district loop before the final graves and candle.
+const eastFrames=eastTourPoints.map((point,i)=>[.99101+i*.00198/(eastTourPoints.length-1),point.position,point.look,59]);
+frames.splice(frames.findIndex(frame=>frame[0]===.993),0,...eastFrames);
+for(const place of eastDestinations){const frame=eastFrames[eastTourPoints.indexOf(place)];stops.push({id:place.id,name:place.name,progress:frame[0],start:frame[0]-.000001});}
+stops.sort((a,b)=>a.progress-b.progress);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Distribute the expanded town by real route length rather than squeezing a
 // district into a few thousandths of progress. Preserve the entrance/stairs.
 // The travel controller still caps physical speed independently of this map.
-const townStart=frames.findIndex(f=>f[0]===.865),originalPhases=frames.map(f=>f[0]);
+const townStart=frames.findIndex(f=>f[0]===.812),originalPhases=frames.map(f=>f[0]);
 let townLength=0;const townDistances=[0];
 const viewAt=i=>{const v=frames[i][2].map((x,j)=>x-frames[i][1][j]),n=Math.hypot(...v);return v.map(x=>x/n);};
 for(let i=townStart+1;i<frames.length;i++){
@@ -131,9 +137,9 @@ for(let i=townStart+1;i<frames.length;i++){
   townLength+=Math.max(2,Math.hypot(...frames[i][1].map((v,j)=>v-frames[i-1][1][j])))+turn*5;
   townDistances.push(townLength);
 }
-for(let i=townStart;i<frames.length;i++)frames[i][0]=.865+.135*townDistances[i-townStart]/townLength;
+for(let i=townStart;i<frames.length;i++)frames[i][0]=.812+.188*townDistances[i-townStart]/townLength;
 function townProgress(p){
-  if(p<=.865)return p;
+  if(p<=.812)return p;
   const i=originalPhases.findIndex((v,j)=>j<originalPhases.length-1&&p>=v&&p<=originalPhases[j+1]);
   if(i<0)return 1;
   const t=(p-originalPhases[i])/(originalPhases[i+1]-originalPhases[i]);
@@ -173,7 +179,7 @@ export function journeyPose(progress) {
 export function chapterAt(progress) {
   if(progress>=.686&&progress<.751)return stops[3];
   if(progress>=.751&&progress<.788)return stops[2];
-  if(progress>=.788&&progress<.855)return stops[1];
+  if(progress>=.788&&progress<townProgress(.855))return stops[1];
   return [...stops].reverse().find(s=>progress>=s.start)??stops[0];
 }
 export function adjacentStop(progress,direction=1){

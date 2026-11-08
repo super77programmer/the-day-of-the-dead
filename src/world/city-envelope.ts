@@ -24,6 +24,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  function house(x:number,z:number,width=6,depth=5.8,angle=0,upper=true,zone='city-street-blocks'){
   const halfX=Math.abs(Math.cos(angle))*width/2+Math.abs(Math.sin(angle))*depth/2,halfZ=Math.abs(Math.sin(angle))*width/2+Math.abs(Math.cos(angle))*depth/2;
   const cx=x-Math.sin(angle)*depth/2,cz=z-Math.cos(angle)*depth/2;
+  if(cx+halfX>61&&cx-halfX<104&&cz+halfZ>-110&&cz-halfZ<-36)return; // New explorable garden district owns this parcel.
   if([[-52,-40,6,32],[-61.4,-52.6,6.6,15.4],[-39.4,-30.6,6.6,15.4]].some(([a,b,c,d])=>cx+halfX>a&&cx-halfX<b&&cz+halfZ>c&&cz-halfZ<d))return;
   const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;g.name='Connected town house '+(++houseNumber);root.add(g);
   const h=upper?6.12:3.25;

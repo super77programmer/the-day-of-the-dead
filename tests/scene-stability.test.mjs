@@ -10,6 +10,7 @@ import {blockedAt,resolveWalk} from '../src/world/journey.mjs';
 import {journeyPose} from '../src/world/journey.mjs';
 import {paradeWalkers,marigoldRoute,marigoldWidth} from '../src/world/marigold-path.mjs';
 import {sampleStreetWalker} from '../src/world/street-neighbor-motion.mjs';
+import {stops} from '../src/world/journey.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
@@ -31,6 +32,31 @@ const scene=new T.Scene(),world=createNeighborhood(scene),architecture=scene.chi
 const {createTourGuide}=await import(await sourceURL(path.join(root,'src/world/tour-guide.ts')));
 const {createPalette}=await import(await sourceURL(path.join(root,'src/world/materials.ts')));
 const locations=[[0,1.75,-21],[-4.3,1.75,-21],[-9,1.75,-21],[-14.4,1.75,-15],[-14.4,3.5,-11],[-20,5.05,-12],[28,1.75,-8],[100,10,100]];
+
+test('world-only mode hides questions and disables both proximity and invisible plaque clicks',async()=>{
+ const {createLearningObjects}=await import(await sourceURL(path.join(root,'src/world/learning-objects.ts')));
+ globalThis.window={addEventListener(){},removeEventListener(){}};
+ const handlers=new Map(),canvas={addEventListener:(name,fn)=>handlers.set(name,fn),removeEventListener(){},getBoundingClientRect:()=>({left:0,top:0,width:1280,height:720})};
+ const local=new T.Scene(),host={dataset:{},clientWidth:1280,clientHeight:720};let requests=0;
+ const learning=createLearningObjects(local,host,canvas,{activityAnswer(){},request(){requests++;},change(){},piece(){},answer(){return 'inactive';}});
+ const at=journeyPose(stops.find(s=>s.id==='home').progress),camera=new T.PerspectiveCamera(58,1280/720,.045,950);camera.position.fromArray(at.position);
+ const collection=local.getObjectByName('Town learning collection');assert.equal(collection.visible,false);assert.equal(learning.nearby(camera),null);
+ learning.setQuestionsEnabled(true);learning.update(camera,0);local.updateMatrixWorld(true);
+ const board=collection.children.find(object=>object.name==='The story room');const face=board.children[0];camera.lookAt(face.getWorldPosition(new T.Vector3()));camera.updateMatrixWorld(true);
+ const click=()=>{handlers.get('pointerdown')({clientX:640,clientY:360});handlers.get('pointerup')({clientX:640,clientY:360});};
+ assert.equal(learning.nearby(camera).id,'story');click();assert.equal(requests,1);
+ learning.setQuestionsEnabled(false);assert.equal(collection.visible,false);assert.equal(learning.nearby(camera),null);click();assert.equal(requests,1,'invisible plaques never open questions in world-only mode');
+ learning.dispose();
+});
+
+test('the new garden-district tour clears real houses, fences, trees and furnishings',()=>{
+ const collisions=[];
+ for(let i=8120;i<=10000;i++){
+  const position=journeyPose(i/10000).position;
+  for(const c of world.colliders)if(blockedAt(position[0],position[2],[c],.24,position[1])&&!collisions.some(hit=>hit.name===c.name)&&collisions.length<8)collisions.push({progress:i/10000,name:c.name,position});
+ }
+ assert.deepEqual(collisions,[]);
+});
 
 test('the enlarged parade stays on paving, outside furniture and the guided camera route',()=>{
   assert.equal(paradeWalkers.length,60);
@@ -55,7 +81,7 @@ test('the enlarged parade stays on paving, outside furniture and the guided came
 
 test('the mystical path stays on the ground, leads to the skull and freezes without motion',()=>{
   const root=scene.getObjectByName('Ground light path to the skull');assert.ok(root);
-  assert.equal(root.children.length,2,'one ribbon and one bounded particle draw');
+  assert.equal(root.children.length,3,'one ribbon, one bounded particle draw and one instanced petal carpet');
   assert.ok(marigoldRoute[0][2]>7.9,'light reaches beneath the arriving visitor');
   assert.ok(marigoldRoute.every(p=>p[1]===.065&&p[2]>.4));
   assert.equal(marigoldRoute.at(-1)[0],0);assert.ok(marigoldRoute.at(-1)[2]<.7);
