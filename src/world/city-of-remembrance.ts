@@ -459,7 +459,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,60.05,-7.55,0,p.teal,17,'seated');
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
-  return {colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3) {
+  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3) {
     livingHomes.update(time,motion,camera);
     storyHosts.update(time,motion,camera);
     if(!motion)return;

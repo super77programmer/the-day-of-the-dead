@@ -1,0 +1,15 @@
+import{chromium,expect}from '@playwright/test';
+import fs from 'node:fs';
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const out=new URL('../artifacts/site-polish/',import.meta.url).pathname;fs.mkdirSync(out,{recursive:true});
+const p=await b.newPage({viewport:{width:960,height:700},deviceScaleFactor:.4});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+try{
+ await p.goto(new URL('?auditRoute',process.env.APP_URL??'http://127.0.0.1:5173/').href);await expect(p.locator('#loading')).toBeHidden({timeout:90000});await expect(p.locator('#world')).toHaveAttribute('data-route-clear','true');console.log('Collision audit passed');
+ await p.locator('#menu-button').click();await p.locator('[data-jump="home"]').click();await expect(p.locator('#experience')).toHaveAttribute('data-chapter','home',{timeout:15000});
+ await p.evaluate(()=>{document.querySelector('[data-stop="kitchen"]').click();document.querySelector('[data-stop="plaza"]').click();});await expect(p.locator('#experience')).toHaveAttribute('data-chapter','plaza',{timeout:15000});await expect(p.locator('#world')).toHaveCSS('opacity','1',{timeout:15000});console.log('Rapid destination switching passed');
+ await p.locator('#menu-button').click();await p.locator('#menu-trail').click();await p.locator('[data-trail-visit="home"]').click();await expect(p.locator('#level-arrival')).toBeVisible({timeout:15000});await p.locator('#menu-button').click();await p.locator('#menu-trail').click();await p.locator('[data-trail-open="home"]').click();await p.locator('input[name="trail-choice"]').first().check();await p.locator('#trail-question-form button[type=submit]').click();await p.locator('[data-trail-next]').click();await p.locator('[data-trail-visit="plaza"]').click();await expect(p.locator('#level-arrival')).toBeVisible({timeout:15000});await p.locator('#menu-button').click();await p.locator('#menu-trail').click();await p.locator('[data-trail-open="plaza"]').click();
+ await p.locator('[data-trail-trace]').click();await expect(p.locator('[data-trail-trace]')).toHaveText('Trace piece 2 of 6',{timeout:15000});
+ await p.locator('[data-trail-trace]').click();await p.locator('.drawer-close').click();await p.locator('#menu-button').click();await p.locator('#menu-trail').click();await p.locator('[data-trail-open="plaza"]').click();await expect(p.locator('[data-trail-trace]')).toHaveText('Trace piece 2 of 6');
+ await p.locator('#drawer').evaluate(e=>e.scrollTop=0);await p.screenshot({path:out+'animated-route-puzzle.png'});
+ if(errors.length)throw Error(JSON.stringify(errors));fs.writeFileSync(out+'animated-results.json',JSON.stringify({status:'PASS',checks:['Opt-in exhaustive route collision audit','Latest of rapid direct-navigation requests wins','Animated route trace','Interrupted trace does not grant completion'],pageErrors:errors},null,2));console.log('PASS');
+}finally{await b.close();}

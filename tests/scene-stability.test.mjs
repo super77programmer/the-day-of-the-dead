@@ -5,6 +5,11 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import ts from 'typescript';
 import * as T from 'three';
+import {nightPlaces} from '../src/world/night-locations.mjs';
+import {blockedAt,resolveWalk} from '../src/world/journey.mjs';
+import {journeyPose} from '../src/world/journey.mjs';
+import {paradeWalkers,marigoldRoute,marigoldWidth} from '../src/world/marigold-path.mjs';
+import {sampleStreetWalker} from '../src/world/street-neighbor-motion.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
@@ -18,7 +23,7 @@ async function sourceURL(file){
   }
   const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');urls.set(file,url);return url;
 }
-const context=new Proxy({measureText:value=>({width:String(value).length*12})},{get:(object,key)=>object[key]??(()=>{}),set:(object,key,value)=>(object[key]=value,true)});
+const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:value=>({width:String(value).length*12})},{get:(object,key)=>object[key]??(()=>{}),set:(object,key,value)=>(object[key]=value,true)});
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>context}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(value){}})};
 T.TextureLoader.prototype.load=function(){return new T.Texture();};
 const {createNeighborhood}=await import(await sourceURL(path.join(root,'src/world/neighborhood.ts')));
@@ -26,6 +31,51 @@ const scene=new T.Scene(),world=createNeighborhood(scene),architecture=scene.chi
 const {createTourGuide}=await import(await sourceURL(path.join(root,'src/world/tour-guide.ts')));
 const {createPalette}=await import(await sourceURL(path.join(root,'src/world/materials.ts')));
 const locations=[[0,1.75,-21],[-4.3,1.75,-21],[-9,1.75,-21],[-14.4,1.75,-15],[-14.4,3.5,-11],[-20,5.05,-12],[28,1.75,-8],[100,10,100]];
+
+test('the enlarged parade stays on paving, outside furniture and the guided camera route',()=>{
+  assert.equal(paradeWalkers.length,60);
+  const intrusions=[];
+  for(const walker of paradeWalkers)for(let time=0;time<walker.period;time+=.25){
+    const at=sampleStreetWalker(walker,time);
+    for(const collider of world.colliders)if(blockedAt(at.x,at.z,[collider],.30,1.2)&&!intrusions.some(hit=>hit.id===walker.id&&hit.name===collider.name))intrusions.push({id:walker.id,name:collider.name,x:at.x,z:at.z});
+  }
+  assert.deepEqual(intrusions,[]);
+  const nearRoute=[];
+  for(let i=215;i<=1000;i++){
+    const camera=journeyPose(i/1000).position;
+    if(camera[1]>2.1)continue;
+    for(const walker of paradeWalkers){
+      const dx=Math.max(0,Math.abs(camera[0]-walker.x)-(walker.axis==='x'?walker.reach:0));
+      const dz=Math.max(0,Math.abs(camera[2]-walker.z)-(walker.axis==='z'?walker.reach:0));
+      if(Math.hypot(dx,dz)<.55&&nearRoute.length<10)nearRoute.push({id:walker.id,progress:i/1000});
+    }
+  }
+  assert.deepEqual(nearRoute,[]);
+});
+
+test('the light passes through the open eye and freezes without motion',()=>{
+  const root=scene.getObjectByName('River of marigold light through the skull');assert.ok(root);
+  assert.equal(root.children.length,2,'one ribbon and one bounded particle draw');
+  assert.ok(marigoldRoute[0][2]>7.9,'light reaches beneath the arriving visitor');
+  for(const point of marigoldRoute.filter(p=>p[2]>=-.85&&p[2]<=.35)){
+    assert.equal(point[0],.58);assert.equal(point[1],2.78);assert.ok(marigoldWidth(point[2])<.2);
+  }
+  const ribbon=root.children[0],time=ribbon.material.uniforms.time;
+  world.update(12,.1,true,false,new T.Vector3(0,2.65,7.9));
+  const frozen=time.value;
+  world.update(22,.1,false,false,new T.Vector3(0,2.65,7.9));assert.equal(time.value,frozen);
+  root.traverse(object=>assert.ok(!(object instanceof T.Light),'the effect adds no real lights'));
+  const position=ribbon.geometry.getAttribute('position');
+  for(let i=0;i<position.count;i++)for(let k=0;k<3;k++)assert.ok(Number.isFinite(position.array[i*3+k]));
+});
+
+test('evening interiors have clear spawns and physically connected open doorways',()=>{
+ for(const place of nightPlaces)assert.ok(!blockedAt(place.position[0],place.position[2],world.colliders,.24,place.position[1]),place.id+' spawn intersects furniture');
+ for(const [a,b] of [[[-46,1.75,-18],[-46,1.75,28]],[[-46,1.75,11],[-58,1.75,11]],[[-46,1.75,11],[-34,1.75,11]]]){
+  let at=a;for(let i=1;i<=600;i++){const target=a.map((v,j)=>v+(b[j]-v)*i/600);at=resolveWalk(target,at,world.colliders);}
+  assert.ok(Math.hypot(at[0]-b[0],at[2]-b[2])<.15,'Blocked doorway: '+JSON.stringify({a,b,at}));
+ }
+});
 
 test('entrances and stairs never hide whole architecture batches',context=>{
   for(const location of locations){

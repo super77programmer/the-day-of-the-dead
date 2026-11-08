@@ -91,12 +91,6 @@ const objects = [
   },
 ] as const;
 
-function papelPicado() {
-  const rosette = '<path d="M0-39C12-57 34-40 24-24 45-29 56-3 37 5 57 17 40 42 23 31 29 52 0 60-7 39-18 57-43 38-30 22-52 28-59 1-38-7-56-20-37-44-21-31-27-51-1-58 0-39Z"/><circle r="12"/>';
-  const flag = (x: number, y: number, turn: number, color: string, small = false) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-93-111H93V91l-15 15-15-15-15 15-15-15-15 15-18-15-18 15-15-15-15 15-15-15-15 15-15-15V-111Z" fill="${color}"/><g fill="var(--cg-night)"><g transform="translate(0 -5) scale(${small ? '.85' : '1'})">${rosette}</g><path d="M-70-88h140v9H-70zM-70 65h140v8H-70z"/><path d="m-67-51 9 10-9 10-9-10Zm134 0 9 10-9 10-9-10ZM-67 17l9 10-9 10-9-10Zm134 0 9 10-9 10-9-10Z"/></g></g>`;
-  return `<svg class="cg-paper-art" viewBox="0 0 540 400" fill="none" aria-hidden="true"><path d="M-20 35c190 75 350 31 590 74" stroke="#dbc6ac" stroke-width="2"/>${flag(107, 170, 12, '#a34468', true)}${flag(301, 209, -8, '#f6ac35')}${flag(469, 191, 10, '#79305e', true)}</svg>`;
-}
-
 export function renderReadingGuide(options: ReadingGuideOptions = {}): string {
   return `
   <header class="cg-header cg-shell">
@@ -105,12 +99,14 @@ export function renderReadingGuide(options: ReadingGuideOptions = {}): string {
   </header>
   <section class="cg-hero cg-shell" aria-labelledby="reading-title">
     <div class="cg-hero-copy">
-      <h1 id="reading-title" tabindex="-1" lang="es">Día de<br>Muertos.</h1>
+      <p class="cg-eyebrow">Mexico · A living tradition</p>
+      <h1 id="reading-title" tabindex="-1" lang="es">Día de<br><em>Muertos.</em></h1>
       <p class="cg-hero-lead">A living Mexican tradition of remembering the dead and welcoming them home.</p>
-      <p>Families prepare food, flowers and offerings for loved ones who have died. In many Indigenous traditions, this is a time when their souls return for a visit. The gathering renews a relationship between generations, the living and the dead.</p>
-      <a class="cg-start" href="#cg-meaning" data-culture-anchor>Read the guide ${arrow}</a>
+      <p class="cg-introduction">Families prepare food, flowers and offerings for loved ones who have died. In many Indigenous traditions, this is a time when their souls return for a visit. The gathering renews a relationship between generations, the living and the dead.</p>
+      <div class="cg-hero-actions"><a class="cg-start" href="#cg-meaning" data-culture-anchor>Read the story ${arrow}</a><button id="reading-trail" class="cg-start">Play six levels ${arrow}</button><button id="reading-music" class="cg-start">Listen ♫</button></div>
+      <p class="cg-trail-note">Discover the imagined town in six levels. Play here or carry your progress into 3D.</p>
     </div>
-    <div class="cg-hero-aside">${papelPicado()}<p>There is no single way to remember.<br>Community, family and place shape the celebration.</p></div>
+    <figure class="cg-hero-aside"><img class="cg-cover-image" src="/assets/traditions-triptych.webp" alt="Decorated skull surrounded by marigolds and candles, an original project illustration" width="1817" height="866" fetchpriority="high"><div class="cg-cover-stamp" aria-label="November 1 and 2">01—02<small>Noviembre</small></div><figcaption class="cg-cover-caption">An imagined welcome, illustrated for this project.<br>Family, community and place shape each celebration.</figcaption></figure>
     <p class="cg-hero-source">Cultural context: ${sourceLink(sources.unesco, 'UNESCO · Indigenous festivity dedicated to the dead')}</p>
   </section>
 
@@ -151,7 +147,7 @@ export function renderReadingGuide(options: ReadingGuideOptions = {}): string {
 
       <section class="cg-offering-section" id="cg-ofrenda" aria-labelledby="cg-ofrenda-title">
         <div class="cg-offering-heading"><h2 id="cg-ofrenda-title" tabindex="-1">Inside an ofrenda.</h2><p>An <span lang="es">ofrenda</span> is an offering: a welcome prepared for the dead. Its arrangement may be simple or elaborate. Objects carry symbolic meanings and personal memories; there is no universal checklist or number of altar levels.</p></div>
-        <figure class="cg-offering-image"><img src="/assets/traditions-triptych.png" width="1817" height="866" loading="lazy" alt="Illustrative still lifes of marigolds and candles, a decorated sugar skull, and pan de muerto"><figcaption>Flowers, craft and food. Original project illustration; not a documentary altar.</figcaption></figure>
+        <figure class="cg-offering-image"><img src="/assets/traditions-triptych.webp" width="1817" height="866" loading="lazy" alt="Illustrative still lifes of marigolds and candles, a decorated sugar skull, and pan de muerto"><figcaption>Flowers, craft and food. Original project illustration; not a documentary altar.</figcaption></figure>
         <div class="cg-explorer">
           <p id="cg-explorer-instructions">Choose an object to discover its meaning.</p>
           <div class="cg-object-tabs" role="tablist" aria-label="Objects on an ofrenda" aria-describedby="cg-explorer-instructions">${objects.map((object, index) => `<button id="cg-tab-${object.id}" role="tab" aria-selected="${index === 0}" aria-controls="cg-object-${object.id}" tabindex="${index === 0 ? '0' : '-1'}" data-culture-object="${object.id}">${object.name}</button>`).join('')}</div>

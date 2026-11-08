@@ -53,6 +53,7 @@ export function arch(parent:T.Object3D,p:Palette,x:number,y:number,z:number,widt
 }
 export function calavera(p:Palette,miniature=false) {
   const g=new T.Group();g.name='CalaveraThreshold';g.position.set(0,2.3,0);
+  const portalGold=miniature?p.gold:new T.MeshStandardMaterial({color:'#ffc66c',emissive:'#ff941f',emissiveIntensity:.48,roughness:.45});
   const s=new T.Shape();s.moveTo(0,1.55);s.bezierCurveTo(1.45,1.59,1.43,.32,1.08,-.33);s.bezierCurveTo(.96,-.57,.68,-.51,.63,-.85);s.lineTo(.61,-1.19);s.quadraticCurveTo(0,-1.48,-.61,-1.19);s.lineTo(-.63,-.85);s.bezierCurveTo(-.68,-.51,-.96,-.57,-1.08,-.33);s.bezierCurveTo(-1.43,.32,-1.45,1.59,0,1.55);
   for(const x of [-.58,.58]){const hole=new T.Path();hole.absellipse(x,.48,.39,.46,0,Math.PI*2,true,x>0?-.14:.14);s.holes.push(hole);}
   const nose=new T.Path();nose.moveTo(0,-.03);nose.lineTo(.15,-.42);nose.quadraticCurveTo(0,-.32,-.15,-.42);nose.closePath();s.holes.push(nose);
@@ -66,7 +67,7 @@ export function calavera(p:Palette,miniature=false) {
   // Raised piped icing, scalloped sockets, jewel-like floral decorations.
   for(const x of [-.58,.58]) {
     const pts=Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;return new T.Vector3(x+Math.cos(a)*.48,.48+Math.sin(a)*.55,.42);});
-    line(g,p.gold,pts,.025);
+    line(g,portalGold,pts,.025);
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2;ball(g,i%2?p.pink:p.paperTeal,x+Math.cos(a)*.46,.48+Math.sin(a)*.53,.45,.045,.065,.04);}
     line(g,p.pink,[new T.Vector3(x-.32,1.12,.38),new T.Vector3(x,1.3,.38),new T.Vector3(x+.32,1.12,.38)],.038);
   }

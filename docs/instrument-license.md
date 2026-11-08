@@ -1,6 +1,6 @@
-# Original courtyard score and acoustic violin samples
+# Original soundtrack and acoustic violin samples
 
-The music is an original sixteen-bar A-minor waltz at 92 beats per minute, authored as note and chord events in `src/city-audio.ts`. A sampled solo violin plays over locally synthesized plucked guitar and a quiet orchestral accompaniment. Its mood is warm, reflective and cinematic. No film tune, soundtrack recording or performance was copied. It is not labeled as traditional Mexican repertoire.
+The six original sixteen-bar compositions are authored as note and chord events in `src/music-scores.mjs`. Courtyard Waltz is in A minor at 92 BPM; the library also includes Marigold Path, After the Candlelight, Moonlit Bell Tower, Whispers in the Marigolds and Lanterns over the City. New synthesized voices provide bells, choral pads and soft brass. A sampled solo violin plays over locally synthesized plucked guitar and a quiet orchestral accompaniment. Its mood is warm, reflective and cinematic. No film tune, soundtrack recording or performance was copied. It is not labeled as traditional Mexican repertoire.
 
 ## Sample source
 
@@ -18,6 +18,17 @@ Source downloads use those exact raw GitHub paths on `master`. Preparation downm
 
 ## Runtime
 
-Explicit Music or guided-entry consent creates/resumes the AudioContext. Sample buffers are lazy-loaded, decoded once and shared. The finite score uses bounded look-ahead scheduling and reusable guitar buffers. Proximity and panning relate the sound to the courtyard; narration reduces its gain, and cemetery/ending scenes use a quieter bed. Reading, modal details and hidden pages pause scheduling and suspend the context. Disable, failed loads and disposal prevent late asynchronous playback.
+Explicit Music or guided-entry consent creates/resumes the AudioContext. Sample buffers are lazy-loaded, decoded once and shared. The finite score uses bounded look-ahead scheduling and reusable guitar buffers. Proximity and panning relate the sound to the courtyard; narration reduces its gain, and cemetery/ending scenes use a quieter bed. Reading and modal details pause scheduling and suspend the context, except when a visitor explicitly chooses a piece from the listening room. Hidden pages always pause scheduling. Disable, failed loads and disposal prevent late asynchronous playback.
 
 Playback state and cancellation are verified by unit tests and browser checks. Full subjective listening review was unavailable in the automation surface and is not claimed.
+
+
+## Expanded original listening room
+
+The original waltz is now **Courtyard Waltz**. Two further original sixteen-bar compositions are **Marigold Path** (108 BPM, C-major harmony) and **After the Candlelight** (68 BPM, D-minor harmony). They use the same cached CC0 violin samples, synthesized guitar and soft strings. Track changes cancel the previous look-ahead queue before scheduling the new score. The pieces are project compositions, not transcriptions or claims of traditional repertoire.
+
+The listening room links to searches for *La Llorona*, *La Bruja* and *La Sandunga*, clearly described as wider Mexican musical traditions. No particular external recording was selected or downloaded. Visitors can optionally supply a public HTTPS YouTube playlist URL; the external iframe is created only on Play and removed on drawer closure, reading navigation, page hiding and page exit. The previously selected Godfather recording remains a secondary option in More.
+
+## Background recording control
+
+The previously selected Godfather recording now uses the same opt-in embedded source as background playback, with no floating video panel or YouTube launch link. More provides a Play/Stop toggle; selecting original music, selecting a library playlist, reading navigation, page hiding and page exit release the recording iframe. The external stream is not downloaded or bundled. `scripts/verify-background-recording.mjs` checks the UI and lifecycle with a mocked provider response; actual third-party availability is not established by that test.

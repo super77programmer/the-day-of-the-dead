@@ -4,7 +4,7 @@ import type {Palette} from './materials';
 import {sampleStreetWalker,streetLegPose,streetWalkers} from './street-neighbor-motion.mjs';
 
 /** Small ordinary-clothed neighbors on the surrounding streets, in six draws. */
-export function buildStreetNeighbors(parent:T.Group,p:Palette){
+export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalkers){
   const root=new T.Group();root.name='Residents of the surrounding town';parent.add(root);
   const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.88});
   const sphere=new T.SphereGeometry(1,10,7),cylinder=new T.CylinderGeometry(1,1,1,8);
@@ -20,10 +20,10 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette){
   // All gait/errand poses fit these authored sidewalk bounds. Supplying the
   // complete envelope avoids stale instance bounds without disabling culling.
   const routeBounds=new T.Box3();
-  for(const {sidewalk:[minX,maxX,minZ,maxZ]} of streetWalkers){routeBounds.expandByPoint(new T.Vector3(minX,0,minZ));routeBounds.expandByPoint(new T.Vector3(maxX,2.2,maxZ));}
+  for(const {sidewalk:[minX,maxX,minZ,maxZ]} of walkers){routeBounds.expandByPoint(new T.Vector3(minX,0,minZ));routeBounds.expandByPoint(new T.Vector3(maxX,2.2,maxZ));}
   const routeSphere=routeBounds.getBoundingSphere(new T.Sphere());
   function batch(name:string,geometry:T.BufferGeometry,count:number){
-    const object=new T.InstancedMesh(geometry,material,count*streetWalkers.length);
+    const object=new T.InstancedMesh(geometry,material,count*walkers.length);
     object.name='Street residents '+name;object.instanceMatrix.setUsage(T.DynamicDrawUsage);
     object.castShadow=false;object.receiveShadow=true;object.boundingSphere=routeSphere.clone();
     object.userData.cityZone='street-neighbors';root.add(object);return object;
@@ -55,7 +55,7 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette){
   }
   function pose(time:number){
     batches.forEach(object=>indices.set(object,0));
-    for(const walker of streetWalkers){
+    for(const walker of walkers){
       const walk=sampleStreetWalker(walker,time),variant=walker.variant,skinColor=skins[variant%skins.length];
       const hair=hairColors[variant%hairColors.length],shirt=shirtColors[variant],trousers=trouserColors[variant%trouserColors.length];
       actorX=walk.x;actorZ=walk.z;actorScale=walker.height/1.742;cos=Math.cos(walk.yaw);sin=Math.sin(walk.yaw);
@@ -94,7 +94,7 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette){
   return {update(time:number,motion:boolean,camera:T.Vector3){
     // The six instanced draws stay stable. Distance only throttles CPU posing;
     // native batch bounds handle cameras looking away from the sidewalks.
-    const nearby=streetWalkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
+    const nearby=walkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
     const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;
     if(Number.isFinite(time))lastTime=time;
     if(!motion)return;
