@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,box,cylinder,line,mesh} from './objects';
 import {createTownMaterials} from './town-materials';
+import {createEverydayResident} from './everyday-resident';
 
 /** Original compact cars and street infrastructure, in real metre-based proportions. */
 export function buildEverydayStreet(parent:T.Group,p:Palette){
@@ -11,16 +12,36 @@ export function buildEverydayStreet(parent:T.Group,p:Palette){
  const red=new T.MeshStandardMaterial({color:'#873b31',roughness:.3}),light=new T.MeshStandardMaterial({color:'#dcd5ae',roughness:.24});
  const tireGeo=new T.TorusGeometry(.245,.078,8,28),rimGeo=new T.CylinderGeometry(.17,.17,.035,16);
  const solid=<O extends T.Object3D>(o:O,name:string):O=>{o.userData.solid=name;return o;};
- function car(x:number,z:number,color:string,compact=false){
+ function car(x:number,z:number,color:string,compact=false,hoodOpen=false){
   const g=new T.Group();g.name=compact?'Parked blue compact car':'Parked cream family sedan';g.position.set(x,.02,z);g.rotation.y=Math.PI/2;root.add(g);
   const paint=new T.MeshStandardMaterial({color,metalness:.2,roughness:.38});
   const body=new T.Shape();body.moveTo(-2.02,.42);body.lineTo(-1.97,.82);body.quadraticCurveTo(-1.67,.94,-.95,.95);
   body.lineTo(-.59,compact?1.49:1.42);body.quadraticCurveTo(.05,compact?1.61:1.49,.69,compact?1.49:1.42);
-  body.lineTo(1.18,.92);body.quadraticCurveTo(1.8,.9,2.02,.8);body.lineTo(2.02,.42);body.lineTo(1.7,.38);
+  body.lineTo(1.18,.92);
+  if(hoodOpen){
+   // Recessed open engine bay cavity along the front (x>1.18 in profile space -> z>1.18 in car space)
+   body.lineTo(1.22,.56);body.lineTo(1.94,.56);body.lineTo(2.02,.80);
+  }else{
+   body.quadraticCurveTo(1.8,.9,2.02,.8);
+  }
+  body.lineTo(2.02,.42);body.lineTo(1.7,.38);
   for(let i=1;i<=12;i++){const a=i*Math.PI/12;body.lineTo(1.32+Math.cos(a)*.38,.38+Math.sin(a)*.38);}
   body.lineTo(-.88,.38);for(let i=1;i<=12;i++){const a=i*Math.PI/12;body.lineTo(-1.26+Math.cos(a)*.38,.38+Math.sin(a)*.38);}body.closePath();
   const skin=new T.ExtrudeGeometry(body,{depth:1.53,bevelEnabled:true,bevelThickness:.045,bevelSize:.045,bevelSegments:2,steps:1,curveSegments:10});skin.translate(0,0,-.765);
   const profile=new T.Group();profile.rotation.y=Math.PI/2;g.add(profile);solid(mesh(profile,skin,paint,0,0,0),'parked car body');
+  if(hoodOpen){
+   // Engine bay internals & raised propped hood panel
+   const bay=new T.Group();bay.name='Open car engine bay';g.add(bay);
+   box(bay,p.dark,0,.58,1.56,1.32,.14,.84);
+   box(bay,chrome,0,.74,1.52,.44,.22,.46); // cast engine block & intake
+   for(let i=0;i<4;i++)cylinder(bay,p.iron,0,.86,1.34+i*.11,.055,.04); // cylinders / manifold
+   box(bay,p.dark,-.42,.72,1.62,.24,.16,.20); // battery housing
+   box(bay,red,-.34,.81,1.62,.06,.02,.06); // positive terminal
+   cylinder(bay,chrome,.34,.72,1.66,.09,.16).rotation.x=Math.PI/2; // alternator
+   box(bay,p.iron,0,.72,1.92,.96,.24,.06); // radiator & fan shroud
+   line(bay,p.iron,[new T.Vector3(.42,.74,1.88),new T.Vector3(.42,1.22,1.52)],.014); // hood prop rod
+   const hood=box(bay,paint,0,1.24,1.44,1.48,.04,.82);hood.rotation.x=-.62; // raised open hood
+  }
   box(g,rubber,0,.31,0,1.25,.16,2.85);
   for(const zz of [-1.32,1.26])box(g,rubber,0,.31,zz,1.61,.10,.11);
   const polygons=[[[ -.84,1.005],[-.54,1.365],[-.06,1.39],[-.06,1.01]],[[.015,1.01],[.015,1.39],[.62,1.37],[1.02,1.01]]];
@@ -68,7 +89,20 @@ export function buildEverydayStreet(parent:T.Group,p:Palette){
   line(g,p.iron,[new T.Vector3(-.53,1.055,.99),new T.Vector3(-.13,1.16,.81)],.009);
   line(g,p.iron,[new T.Vector3(.06,1.055,.99),new T.Vector3(.44,1.16,.81)],.009);
  }
- car(-41,-46.8,'#d8cbb0');car(-32,-46.8,'#35566a',true);
+ car(-41,-46.8,'#d8cbb0',false,true);car(-32,-46.8,'#35566a',true);
+ // Neighborhood mechanic leaning beside the propped-open engine bay with a chrome wrench & toolbox
+ const mechMat=new T.MeshStandardMaterial({color:'#35526f',roughness:.88});
+ const mechanic=createEverydayResident(p,mechMat,2);
+ mechanic.group.name='Neighborhood car mechanic';
+ mechanic.group.position.set(-39.28,.02,-45.58);
+ mechanic.group.rotation.y=Math.PI*.84;
+ mechanic.group.scale.setScalar(.96);
+ root.add(mechanic.group);
+ mechanic.torso.rotation.x=.22;mechanic.head.rotation.x=.24;
+ mechanic.arms[0].rotation.set(-1.12,0,.18);mechanic.elbows[0].rotation.x=-.35;
+ mechanic.arms[1].rotation.set(-1.05,0,-.12);mechanic.elbows[1].rotation.x=-.42;
+ const wrench=box(mechanic.elbows[1],chrome,.01,-.26,.07,.018,.022,.22);wrench.rotation.x=.2;
+ box(root,red,-38.55,.16,-45.42,.42,.26,.24);box(root,chrome,-38.55,.30,-45.42,.20,.03,.03);
  // Explicit supported kerbs and open road crossings, never a wall across the tour.
  for(const [x,w] of [[-44,12],[-27,6]]){
   box(root,town.limestone,x,.11,-47.95,w,.18,.24);box(root,town.limestone,x,.11,-43.1,w,.18,.24);

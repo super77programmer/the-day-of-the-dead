@@ -1,31 +1,59 @@
 import {gsap} from 'gsap';
 
-/** One small dock; secondary controls only appear when requested. */
+/** Slim edge-tucked tour bar on bottom-left plus a compact bottom-right ⋮ popover for music, tracks, chapters, notes & quality. */
 export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const get=(id:string)=>document.getElementById(id)!;
  const dock=document.createElement('nav');dock.id='visit-dock';dock.setAttribute('aria-label','Explore the town');
- const more=document.createElement('button');more.id='dock-more';more.textContent='•••';more.setAttribute('aria-label','More visit controls');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
- dock.append(get('tour-play'),get('explore'),get('concert-music'),get('other-world-button'),more);
+ const more=document.createElement('button');more.id='dock-more';more.type='button';more.textContent='⋮';more.setAttribute('aria-label','More controls: music, tracks, chapters & quality');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
+
+ const checkpointHud=get('checkpoint-hud');
+ dock.append(checkpointHud,get('tour-play'),get('explore'),get('other-world-button'));
+
  const panel=document.createElement('section');panel.id='visit-tools';panel.hidden=true;panel.setAttribute('aria-label','Visit controls');
  const heading=document.createElement('div');heading.className='visit-tools-heading';heading.append(get('place-name'));
- const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Close visit controls');heading.append(close);
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close visit controls');heading.append(close);
+
  const description=document.createElement('p');description.id='dock-description';
  const actions=document.createElement('div');actions.className='visit-context';actions.append(get('chapter-action'),get('hear-host'));
+
  const navigation=document.createElement('div');navigation.className='visit-navigation';navigation.append(get('previous'),get('tour-speed').parentElement!,get('next'));
- const sound=document.createElement('div');sound.className='visit-sound';sound.append(get('music-button'));
- const library=document.createElement('button');library.id='sound-library';library.textContent='Choose music';sound.append(library);
- panel.append(heading,description,actions,navigation,sound);
- const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Optional film soundtrack</summary>';recording.append(get('film-music'));panel.append(recording);
- mount.append(panel,dock);
+
+ const sound=document.createElement('div');sound.className='visit-sound';
+ const trackWrap=document.createElement('label');trackWrap.className='dock-select-row';trackWrap.innerHTML='<span>Track</span>';
+ trackWrap.append(get('dock-track'));
+ sound.append(get('music-button'),trackWrap,get('sound-library')||Object.assign(document.createElement('button'),{id:'sound-library',type:'button',textContent:'Listening room'}));
+
+ const tools=document.createElement('div');tools.className='visit-meta-grid';
+ const chaptersBtn=document.createElement('button');chaptersBtn.id='dock-chapters';chaptersBtn.type='button';chaptersBtn.textContent='Chapters & Places';
+ const qualityWrap=document.createElement('label');qualityWrap.className='dock-select-row';qualityWrap.innerHTML='<span>Quality</span>';
+ qualityWrap.append(get('dock-quality'));
+ tools.append(chaptersBtn,get('present-button'),get('dock-motion'),qualityWrap);
+
+ const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>YouTube Concert &amp; Film</summary>';
+ const recRow=document.createElement('div');recRow.className='visit-rec-actions';
+ recRow.append(get('concert-music'),get('film-music'));
+ recording.append(recRow);
+
+ panel.append(heading,description,actions,navigation,sound,tools,recording);
+ mount.append(panel,dock,more);
+
  let open=false;
- function setOpen(value:boolean,focus=false){open=value;gsap.killTweensOf(panel);more.setAttribute('aria-expanded',String(value));panel.hidden=!value;
-  if(value){opened();description.textContent=get('chapter-description').textContent;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)gsap.fromTo(panel,{opacity:0,y:8},{opacity:1,y:0,duration:.2,clearProps:'opacity,transform'});close.focus({preventScroll:true});}
-  else {panel.style.removeProperty('opacity');panel.style.removeProperty('transform');if(focus)more.focus({preventScroll:true});}
+ function setOpen(value:boolean,focus=false){
+  open=value;gsap.killTweensOf(panel);more.setAttribute('aria-expanded',String(value));panel.hidden=!value;
+  if(value){
+   opened();
+   description.textContent=get('chapter-description').textContent;
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)gsap.fromTo(panel,{opacity:0,y:8},{opacity:1,y:0,duration:.18,clearProps:'opacity,transform'});
+   close.focus({preventScroll:true});
+  }else{
+   panel.style.removeProperty('opacity');panel.style.removeProperty('transform');
+   if(focus)more.focus({preventScroll:true});
+  }
  }
- dock.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('button')!==more)setOpen(false);});
- panel.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('#chapter-action,#hear-host,#previous,#next'))setOpen(false);});
+ dock.addEventListener('click',()=>{setOpen(false);});
+ panel.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('#chapter-action,#hear-host,#previous,#next,#dock-chapters,#present-button'))setOpen(false);});
  more.onclick=()=>setOpen(!open);close.onclick=()=>setOpen(false,true);
- document.addEventListener('pointerdown',event=>{if(open&&event.target instanceof Node&&!panel.contains(event.target)&&!dock.contains(event.target))setOpen(false);});
+ document.addEventListener('pointerdown',event=>{if(open&&event.target instanceof Node&&!panel.contains(event.target)&&!dock.contains(event.target)&&!more.contains(event.target))setOpen(false);});
  document.addEventListener('keydown',event=>{if(open&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();setOpen(false,true);}},true);
  const observer=new MutationObserver(()=>{description.textContent=get('chapter-description').textContent;});observer.observe(get('chapter-description'),{childList:true});
  return {close:()=>setOpen(false)};

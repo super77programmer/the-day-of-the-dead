@@ -22,7 +22,7 @@ test('spatial audio anchors to all town and afterlife concert stages without swe
  const plazaStage=cityMusicMix({position:[0,1.75,-46.8]});
  const marketStage=cityMusicMix({position:[35,1.75,-55.8]});
  const plazuelaStage=cityMusicMix({position:[-43.8,1.75,-29.2]});
- const afterlifeStage=cityMusicMix({position:[58,79.75,-172]});
+ const afterlifeStage=cityMusicMix({position:[58,149.75,-172]});
  assert.ok(entrance.gain<.04,'entrance stays quiet rather than pulling toward a distant courtyard');
  assert.equal(plazaStage.stage,'plaza');assert.ok(plazaStage.gain>.15);
  assert.equal(marketStage.stage,'market');assert.ok(marketStage.gain>.15);

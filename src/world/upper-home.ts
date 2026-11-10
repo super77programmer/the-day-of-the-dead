@@ -364,28 +364,53 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const drawGame=(tick:number)=>{
     if(!context)return;
     const c=context,t=tick/10;
-    c.fillStyle='#253a5b';c.fillRect(0,0,384,216);
-    c.fillStyle='#3e6578';c.beginPath();c.moveTo(0,161);c.lineTo(52,108);c.lineTo(111,163);c.lineTo(184,101);c.lineTo(274,162);c.lineTo(338,115);c.lineTo(384,153);c.lineTo(384,216);c.lineTo(0,216);c.fill();
-    c.fillStyle='#466c60';c.beginPath();c.moveTo(0,188);c.quadraticCurveTo(83,147,165,181);c.quadraticCurveTo(278,142,384,180);c.lineTo(384,216);c.lineTo(0,216);c.fill();
-    c.fillStyle='#f7daa3';c.beginPath();c.arc(331,45,16,0,Math.PI*2);c.fill();
-    for(let i=0;i<11;i++){
-      const x=27+i*31,y=48+(i*47)%91;
-      c.fillStyle=i%2?'#ffe3a2':'#8acbc3';c.fillRect(x,y,3,3);
+    // GTA VI — Vice / Leonida neon sunset skyline & boulevard
+    const sky=c.createLinearGradient?.(0,0,0,152);
+    if(sky&&typeof sky.addColorStop==='function'){
+      sky.addColorStop(0,'#22113a');sky.addColorStop(.52,'#a4376c');sky.addColorStop(1,'#f9994a');
+      c.fillStyle=sky;
+    }else{c.fillStyle='#a4376c';}
+    c.fillRect(0,0,384,216);
+    // Warm sunset sun disc with retro synth stripes
+    c.fillStyle='#ffe277';c.beginPath();c.arc(276,84,32,0,Math.PI*2);c.fill();
+    for(const sy of [90,98,105]){c.fillStyle='#d14b6a';c.fillRect(240,sy,72,3);}
+    // Distant Vice skyline towers
+    c.fillStyle='#1f1435';
+    for(const [bx,bw,bh] of [[18,22,42],[44,28,62],[78,18,38],[102,24,52],[132,32,70],[170,22,48],[198,26,56],[316,28,58],[348,24,44]]){
+      c.fillRect(bx,138-bh,bw,bh);
+      c.fillStyle='#ff9be2';c.fillRect(bx+4,142-bh,bw-8,3);c.fillStyle='#1f1435';
     }
-    for(let i=0;i<4;i++){
-      const x=88+i*69,y=117+Math.sin(t*.9+i)*12;
-      c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle='#f4bb5c';c.fillRect(-4,-4,8,8);c.restore();
+    // Ocean Beach highway asphalt & animated neon perspective lines
+    c.fillStyle='#151624';c.fillRect(0,138,384,78);
+    c.fillStyle='#ff5eb3';c.fillRect(0,138,384,3);
+    c.strokeStyle='#ffd66b';c.lineWidth=3;c.beginPath();
+    const dash=(t*42)%32;
+    for(let i=-1;i<4;i++){const y1=144+i*18+dash*.4,y2=y1+10;c.moveTo(192,Math.max(140,y1));c.lineTo(192,Math.min(216,y2));}
+    c.stroke();
+    // Swaying coastal palm silhouettes along left & right boulevard
+    for(const [px,dir] of [[30,1],[348,-1]] as const){
+      const sway=Math.sin(t*1.2+px)*4;
+      c.strokeStyle='#140d23';c.lineWidth=6;c.beginPath();c.moveTo(px,162);c.quadraticCurveTo(px+dir*10,115,px+dir*18+sway,68);c.stroke();
+      c.fillStyle='#140d23';
+      for(let a=0;a<6;a++){const ang=-2.5+a*.8;c.beginPath();c.ellipse(px+dir*18+sway+Math.cos(ang)*16,68+Math.sin(ang)*9,18,5,ang,0,Math.PI*2);c.fill();}
     }
-    for(let i=0;i<2;i++){
-      const x=118+i*137+Math.sin(t*.85+i*2)*17,y=91+Math.sin(t*1.1+i*1.8)*18;
-      c.strokeStyle=i?'#e5a77e':'#95d0c0';c.lineWidth=2;c.beginPath();c.moveTo(x,y+12);c.quadraticCurveTo(x-13,y+33,x+4,y+52);c.stroke();
-      c.fillStyle=i?'#ef9e70':'#91c6b3';c.beginPath();c.moveTo(x,y-18);c.lineTo(x+13,y);c.lineTo(x,y+19);c.lineTo(x-13,y);c.closePath();c.fill();
-      c.strokeStyle='#fff1c8';c.lineWidth=1;c.beginPath();c.moveTo(x,y-16);c.lineTo(x,y+17);c.moveTo(x-11,y);c.lineTo(x+11,y);c.stroke();
-      c.fillStyle='#243c54';c.fillRect(x-5,y-3,2,3);c.fillRect(x+3,y-3,2,3);
-    }
-    c.fillStyle='#1c2c49';c.fillRect(0,0,384,27);c.fillStyle='#fae6bd';c.font='bold 12px sans-serif';c.fillText('PAPALOTE',13,18);
-    c.font='10px sans-serif';c.fillStyle='#a8d8c7';c.fillText('1 + 2  /  JUNTOS',258,17);
-    c.fillStyle='#f9dda1';c.font='10px sans-serif';c.fillText('VUELEN EN EQUIPO',139,204);
+    // Hero sports car cruising forward along Ocean Beach with glowing crimson taillights
+    const carX=192+Math.sin(t*.7)*22;
+    c.fillStyle='#2a1d3e';c.beginPath();c.moveTo(carX-34,186);c.lineTo(carX-26,164);c.lineTo(carX+26,164);c.lineTo(carX+34,186);c.closePath();c.fill();
+    c.fillStyle='#4be8ff';c.fillRect(carX-18,167,36,8);
+    c.fillStyle='#ff2a68';c.fillRect(carX-30,178,13,5);c.fillRect(carX+17,178,13,5);
+    c.fillStyle='#ffd5e5';c.fillRect(carX-12,181,24,4);
+    // Bold GTA VI neon logo & HUD minimap
+    c.fillStyle='rgba(20,10,34,0.68)';c.fillRect(10,8,150,36);
+    c.strokeStyle='#ff63c3';c.lineWidth=2;c.strokeRect(10,8,150,36);
+    c.fillStyle='#ffffff';c.font='bold 20px sans-serif';c.fillText('GTA',19,33);
+    c.fillStyle='#ff59ba';c.font='bold 22px sans-serif';c.fillText('VI',66,33);
+    c.fillStyle='#56f0ff';c.font='bold 10px sans-serif';c.fillText('LEONIDA',102,29);
+    // Corner radar minimap
+    c.fillStyle='rgba(15,24,38,0.84)';c.fillRect(14,162,48,42);
+    c.strokeStyle='#52f0d6';c.lineWidth=2;c.strokeRect(14,162,48,42);
+    c.fillStyle='#ff6ac6';c.beginPath();c.arc(38,183,4,0,Math.PI*2);c.fill();
+    c.fillStyle='#fae6bd';c.font='bold 10px sans-serif';c.fillText('VICE BEACH · 2P',278,24);
     gameTexture.needsUpdate=true;
   };
   drawGame(0);
@@ -447,20 +472,25 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     actor.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;});
     actor.knees.forEach(knee=>{knee.rotation.x=Math.PI/2;});
     actor.head.rotation.set(.07,i===0?-.04:.04,0);
-    // The controller stays at a normal physical size for both children, and the
-    // two arms reach its real grips rather than averaging disconnected hands.
-    const controller=new T.Group();controller.name=`Child ${i+1} held game controller`;controller.scale.setScalar(.43/seat.scale);actor.torso.add(controller);
-    box(controller,p.iron,0,0,0,.26,.065,.15);
+    // Crisp, unmistakable PS5 DualSense PlayStation controllers held clearly out in front toward the TV,
+    // keeping both actual hands snapped cleanly to the sculpted side grips.
+    const psLight=new T.MeshBasicMaterial({color:'#38b6ff',toneMapped:false});
+    const controller=new T.Group();controller.name=`Child ${i+1} held game controller`;controller.scale.setScalar(.60/seat.scale);actor.torso.add(controller);
+    box(controller,p.white,0,0,0,.28,.062,.145);
+    box(controller,p.iron,0,.008,-.008,.16,.065,.132);
     for(const side of [-1,1]){
-      const grip=ball(controller,p.white,side*.13,-.03,-.009,.075,.065,.12);grip.rotation.y=side*.22;
-      cylinder(controller,p.dark,side*.071,.044,.025,.023,.017);
+      const grip=ball(controller,p.white,side*.148,-.034,-.014,.082,.068,.13);grip.rotation.y=side*.24;grip.rotation.x=-.22;
+      cylinder(controller,p.dark,side*.075,.046,.024,.025,.018);
+      box(controller,psLight,side*.066,.042,-.017,.010,.012,.068);
     }
-    box(controller,p.dark,0,.039,-.017,.084,.009,.071);
-    box(controller,p.iron,-.137,.037,-.022,.062,.012,.016);box(controller,p.iron,-.137,.038,-.022,.016,.012,.062);
+    box(controller,p.dark,0,.043,-.017,.105,.011,.072);
+    box(controller,psLight,0,.048,-.050,.085,.008,.010);
+    ball(controller,p.white,0,.048,.025,.014,.008,.014);
+    box(controller,p.iron,-.148,.040,-.022,.064,.012,.017);box(controller,p.iron,-.148,.041,-.022,.017,.012,.064);
     for(const [j,mat] of [p.rose,p.paperTeal,p.ochre,p.blue].entries()){
-      const a=j*Math.PI/2;ball(controller,mat,.133+Math.cos(a)*.022,.04,-.019+Math.sin(a)*.022,.008,.005,.008);
+      const a=j*Math.PI/2;ball(controller,mat,.145+Math.cos(a)*.024,.044,-.020+Math.sin(a)*.024,.009,.006,.009);
     }
-    const grips=[-1,1].map((side,index)=>{const grip=new T.Object3D();grip.name=(index===0?'Left':'Right')+' controller grip contact';grip.position.set(side*.20,.02,.025);controller.add(grip);return grip;});
+    const grips=[-1,1].map((side,index)=>{const grip=new T.Object3D();grip.name=(index===0?'Left':'Right')+' controller grip contact';grip.position.set(side*.205,.015,.022);controller.add(grip);return grip;});
     return {actor,controller,grips};
   });
   const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
@@ -486,10 +516,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const poseChildren=(time:number)=>{
     children.forEach(({actor,controller,grips},i)=>{
       const phase=time*.82+i*2.1,reaction=Math.sin(phase)*.5+.5;
-      actor.torso.rotation.x=-.018+reaction*.018;
+      actor.torso.rotation.x=-.015+reaction*.018;
       actor.head.rotation.x=.06+Math.sin(phase*.9)*.035;actor.head.rotation.y=(i===0?-.04:.04)+Math.sin(phase*.63)*.045;
-      controller.position.set(0,1.00+Math.sin(phase)*.008,.39+Math.sin(phase*.75)*.006);
-      controller.rotation.set(-.15,Math.sin(phase*.65)*.025,Math.sin(phase*.8)*.018);controller.updateMatrix();
+      controller.position.set(0,1.075+Math.sin(phase)*.008,.44+Math.sin(phase*.75)*.006);
+      controller.rotation.set(-.18,Math.sin(phase*.65)*.028,Math.sin(phase*.8)*.022);controller.updateMatrix();
       grips.forEach((grip,index)=>{handTarget.copy(grip.position).applyMatrix4(controller.matrix);reachHouseholdHand(actor,index,handTarget);});
     });
     const sob=Math.sin(time*2.5),dab=Math.sin(time*2.5+.5)*.5+.5;

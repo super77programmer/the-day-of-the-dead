@@ -3,6 +3,7 @@ import type {Palette} from './materials';
 import {ball,box,cylinder,line,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
+import {createPortraitTexture} from './portraits';
 
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 const tileGeometry=new T.CylinderGeometry(1,1,1,8),potGeometry=new T.CylinderGeometry(.78,1,1,12);
@@ -15,10 +16,10 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 
-  box(architecture,domestic.terracotta,-15,.025,-28,13.6,.05,8.5);
+  box(architecture,domestic.terracotta,-14.725,.02,-28,13.05,.04,8.5);
   // Flush drainage channels and the pale perimeter tile course leave the walking surface continuous.
-  for(const z of [-32.12,-23.94])box(architecture,p.wall,-15,.056,z,13.2,.012,.11);
-  for(const x of [-21.46,-8.54])box(architecture,p.wall,x,.056,-28,.11,.012,8.05);
+  for(const z of [-32.12,-23.94])box(architecture,p.wall,-14.725,.048,z,12.8,.012,.11);
+  for(const x of [-21.18,-8.54])box(architecture,p.wall,x,.048,-28,.11,.012,8.05);
   for(let i=0;i<7;i++)box(architecture,p.iron,-20.86+i*.1,.058,-31.91,.055,.012,.17);
 
   function wallPiece(x:number,y:number,z:number,w:number,h:number,d:number,name:string){
@@ -171,8 +172,7 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   ball(elder.head,p.cream,0,.07,-.02,.145,.135,.135); // Silver hair crown
   const keepsakePhoto=new T.Group();keepsakePhoto.name='Elder keepsake family portrait';keepsakePhoto.position.set(0,.98,.36);elder.torso.add(keepsakePhoto);
   box(keepsakePhoto,p.gold,0,0,0,.24,.28,.022);
-  box(keepsakePhoto,p.cream,0,0,.014,.19,.23,.008);
-  ball(keepsakePhoto,p.wood,-.04,.02,.02,.028,.032,.01);ball(keepsakePhoto,p.wood,.04,.01,.02,.025,.030,.01);
+  mesh(keepsakePhoto,new T.PlaneGeometry(.19,.24),new T.MeshBasicMaterial({map:createPortraitTexture(4)}),0,0,.014);
 
   const instrument=new T.Group();instrument.name='Held wooden acoustic guitar';guitar.torso.add(instrument);
   ball(instrument,domestic.timber,.035,1.055,.33,.245,.23,.085);ball(instrument,domestic.timber,-.10,1.23,.33,.18,.17,.075);

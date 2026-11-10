@@ -10,6 +10,7 @@ import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
+import {buildArtisanQuarter} from './artisan-quarter';
 import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
@@ -47,8 +48,8 @@ export function createNeighborhood(scene:T.Scene) {
   const marketStagePosition=new T.Vector3(35,3.8,-47.3),canalBridgePosition=new T.Vector3(21,3.2,-51.5);
   const avenuePorchPosition=new T.Vector3(29.8,3.2,-21.4),avenueSquarePosition=new T.Vector3(36.2,3.2,-17.5);
   // All important places occupy one continuous world, in meters.
-  const streetGround=box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
-  box(staticRoot,p.floor,9,.005,-54,12,.025,12);
+  const streetGround=box(staticRoot,p.stone,-3.35,-.13,-32,35.7,.25,60);
+  const gardenFloor=box(staticRoot,p.floor,9,.012,-54,12,.025,12);gardenFloor.userData.floorHeight=0;
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
   function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
     const g=new T.Group();g.position.set(side*distance,0,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;staticRoot.add(g);
@@ -85,7 +86,7 @@ export function createNeighborhood(scene:T.Scene) {
     return g;
   }
   const colors=[p.ochre,p.teal,p.rose,p.blue,p.terra];
-  for(let i=0;i<5;i++){building(1,-6-i*5.9,colors[i],5.8+(i%3)*.6);if(i!==2&&i!==3)building(-1,-6-i*5.9,colors[(i+2)%5],6.4+(i%2)*.65,5.8,i===4?3.5:4.25);}
+  for(let i=0;i<5;i++){building(1,-6-i*5.9,colors[i],5.8+(i%3)*.6);if(i!==1&&i!==2&&i!==3)building(-1,-6-i*5.9,colors[(i+2)%5],6.4+(i%2)*.65,5.8,i===4?3.5:4.25);}
   sign(staticRoot,'CALLE DE LAS FLORES',-3.98,3,-6,2.2,.5,Math.PI/2);
   sign(staticRoot,'Panadería\nLa memoria',4.02,2.95,-12,1.9,.85,-Math.PI/2);
   addHotspot('about',[2.9,2.7,-14.5],'street','What is Día de Muertos?');
@@ -171,14 +172,16 @@ export function createNeighborhood(scene:T.Scene) {
   addHotspot('concert',[0,2.05,-46.45],'plaza','Plaza Concert · Live Singer');
   addHotspot('concert-market',[35,2.05,-55.2],'market','Lantern Market Serenata Concert');
   addHotspot('concert-plazuela',[-41.5,1.85,-29.2],'plazuela','Plazuela Courtyard Serenata');
-  addHotspot('concert-afterlife',[58,79.8,-170.5],'any','Grand Afterlife Concert Stage');
-  addHotspot('ofrenda-customs',[58,81.3,-153.2],'underworld','Ofrenda Customs Gateway');
-  addHotspot('marigold-waterfalls',[49.2,81.4,-175.5],'underworld','Cascadas de Cempasúchil');
-  addHotspot('afterlife-alebrije',[58,82.0,-182.2],'underworld','Gran Alebrije Guardián');
-  addHotspot('underworld-overlook',[51.8,79.9,-131.6],'underworld','Look Down · Living World Below');
-  addHotspot('underworld-concert',[58,80.4,-177.2],'underworld','Grand Concert & Guitarist');
-  addHotspot('underworld-portraits',[34.0,79.9,-172.0],'underworld','Salón de los Retratos');
-  addHotspot('underworld-alebrijes',[82.0,79.9,-172.0],'underworld','Jardín de Alebrijes');
+  addHotspot('concert-afterlife',[58,149.8,-170.5],'any','Grand Afterlife Concert Stage');
+  addHotspot('ofrenda-customs',[58,151.3,-153.2],'underworld','Ofrenda Customs Gateway');
+  addHotspot('marigold-waterfalls',[49.2,151.4,-175.5],'underworld','Cascadas de Cempasúchil');
+  addHotspot('afterlife-alebrije',[58,152.0,-182.2],'underworld','Gran Alebrije Guardián');
+  addHotspot('underworld-overlook',[51.8,149.9,-131.6],'underworld','Look Down · Living World Below');
+  addHotspot('underworld-concert',[58,150.4,-177.2],'underworld','Grand Concert & Guitarist');
+  addHotspot('underworld-portraits',[34.0,149.9,-172.0],'underworld','Salón de los Retratos');
+  addHotspot('underworld-alebrijes',[82.0,149.9,-172.0],'underworld','Jardín de Alebrijes');
+  addHotspot('music-salon',[-6.0,1.5,-12.6],'music-salon','Villa music & reading salon');
+  addHotspot('hearth-parlor',[-18.8,1.5,-20.5],'hearth-parlor','West hearth parlor');
   addHotspot('elder-memory',[-12.1,1.45,-26.2],'celebration','Abuela’s keepsake portrait');
   addHotspot('burial-vigil',[50.2,1.5,-11.5],'graves','Traditional graveside burial vigil');
   addHotspot('mother-portrait',[-11.15,4.15,-12.92],'family','Portrait of her mother');
@@ -204,7 +207,7 @@ export function createNeighborhood(scene:T.Scene) {
     if(i%2===1){const skirtFlare=cylinder(a.torso,p.pink,0,.44,0,.22,.46);skirtFlare.scale.set(1.25,1,1.25);}
     dynamic.add(a.group);actors.push(a);
   }
-  for(const [dx,dz,rot,col] of [[-2.1,-44.2,.5,p.pink],[2.1,-44.2,-.5,p.paperTeal]] as const){
+  for(const [dx,dz,rot,col] of [[-1.35,-43.35,.5,p.pink],[1.35,-43.35,-.5,p.paperTeal]] as const){
     const d=person(p,col,false,9);d.group.name='Plaza folklorico dancer';d.group.position.set(dx,0,dz);d.group.rotation.y=rot;
     cylinder(d.torso,p.gold,0,.44,0,.25,.46);for(let f=0;f<3;f++)flower(d.head,p,-.09+f*.09,.19,.04,.065);
     dynamic.add(d.group);actors.push(d);
@@ -325,7 +328,7 @@ export function createNeighborhood(scene:T.Scene) {
     line(staticRoot,p.iron,[new T.Vector3(-4,4.8,z),new T.Vector3(0,3.8,z),new T.Vector3(4,4.8,z)],.012);
     for(let i=0;i<15;i++){const x=-3.8+i*.54;ball(staticRoot,p.flame,x,3.8+x*x*.06,z,.045,.075,.045);}
   }
-  const skull=calavera(p);dynamic.add(skull);
+  const skull=calavera(p);skull.position.set(0,2.3,0);dynamic.add(skull);
   // An opaque threshold around the sockets reveals the actual destination through each eye.
   const maskShape=new T.Shape();maskShape.moveTo(-50,-30);maskShape.lineTo(50,-30);maskShape.lineTo(50,30);maskShape.lineTo(-50,30);maskShape.closePath();
   for(const x of [-.58,.58]){const hole=new T.Path();hole.absellipse(x,2.78,.54,.62,0,Math.PI*2,true);maskShape.holes.push(hole);}
@@ -339,7 +342,12 @@ export function createNeighborhood(scene:T.Scene) {
   const procession=buildWelcomeProcession(dynamic,p);
   const quarter=buildLanternQuarter(staticRoot,dynamic,p);
   const city=buildCityOfRemembrance(staticRoot,dynamic,p);
+  const artisans=buildArtisanQuarter(staticRoot,dynamic,p,city.resident);
   const eveningResidents=buildEveningResidents(dynamic,p,city.resident);
+  addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
+  addHotspot('pottery-studio',[60.4,1.6,-41.3],'pottery-studio','Taller de Alfarería y Velas');
+  addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'alebrije-workshop','Casa de Alebrijes y Papel');
+  addHotspot('luthier-home',[55.1,1.6,-60.3],'luthier-home','Casa del Laudero y Música');
   addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
   addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
   addHotspot('night-tomb',[57.4,2.2,-21],'any','Enter the guitarist’s tomb');
@@ -363,7 +371,7 @@ export function createNeighborhood(scene:T.Scene) {
   // The household floors own their parcels. The former unbroken street slab
   // passed just 5 mm below them, producing competing depth samples at oblique
   // angles. Subtract the real authored floor bounds instead of stacking paving.
-  let groundParcels=[{minX:-27.5,maxX:14.5,minZ:-62,maxZ:-2}];
+  let groundParcels=[{minX:-21.2,maxX:14.5,minZ:-62,maxZ:-2}];
   staticRoot.traverse(object=>{
     if(object.userData.floorHeight!==0)return;
     const floor=new T.Box3().setFromObject(object);
@@ -438,11 +446,11 @@ export function createNeighborhood(scene:T.Scene) {
   poseFlames(0);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
-  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
+  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','artisan-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
-      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
+      const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>48.5&&z<=-37.5?'artisan-quarter':x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
       const cell=spatialZones.has(zone)?zone+':'+Math.floor(x/12)+':'+Math.floor(z/12):zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
@@ -490,6 +498,7 @@ export function createNeighborhood(scene:T.Scene) {
       doors.update(camera);
       procession.update(time,motion,camera);
       quarter.update(time,motion,camera);
+      artisans.update(time,motion,camera);
       city.update(time,motion,camera);
       eveningResidents.update(time,motion,camera);
       plazuela.update(time,motion,camera);
@@ -573,14 +582,14 @@ export function createNeighborhood(scene:T.Scene) {
         a.group.position.y=Math.abs(Math.sin(t))*.052;a.skirt.rotation.z=Math.sin(t+.7)*.16+faldeo*.06;
         if(i<8){
           const angle=i/8*Math.PI*2+time*.16;
-          a.group.position.x=Math.sin(angle)*3.0;a.group.position.z=-42.3+Math.cos(angle)*2.0;
-          a.group.rotation.y=Math.atan2(Math.cos(angle)*3.0,-Math.sin(angle)*2.0)+twirl;
+          a.group.position.x=Math.sin(angle)*2.45;a.group.position.z=-42.2+Math.cos(angle)*1.55;
+          a.group.rotation.y=Math.atan2(Math.cos(angle)*2.45,-Math.sin(angle)*1.55)+twirl;
           a.arms[0].rotation.z=-.85+faldeo*.45;a.arms[1].rotation.z=.85+faldeo*.45;
           a.arms[0].rotation.x=-.28+Math.sin(t)*.32;a.arms[1].rotation.x=-.28-Math.sin(t)*.32;
           a.elbows[0].rotation.x=-.72+Math.cos(t)*.28;a.elbows[1].rotation.x=-.72-Math.cos(t)*.28;
         }else{
           const side=i===8?-1:1;
-          a.group.position.x=side*2.1+Math.sin(time*.8+i)*.42;a.group.position.z=-44.2+Math.cos(time*.8+i)*.32;
+          a.group.position.x=side*1.35+Math.sin(time*.8+i)*.22;a.group.position.z=-43.35+Math.cos(time*.8+i)*.18;
           a.group.rotation.y=side*.5+Math.sin(t*.4)*.55+twirl;
           a.arms[0].rotation.z=-.95+faldeo*.52;a.arms[1].rotation.z=.95+faldeo*.52;
           a.arms[0].rotation.x=-.36+Math.sin(t)*.35;a.arms[1].rotation.x=-.36-Math.sin(t)*.35;

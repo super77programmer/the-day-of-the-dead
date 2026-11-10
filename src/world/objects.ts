@@ -52,7 +52,7 @@ export function arch(parent:T.Object3D,p:Palette,x:number,y:number,z:number,widt
   line(g,p.cream,curve.getPoints(22).map(v=>new T.Vector3(v.x,v.y,0)),.14);return g;
 }
 export function calavera(p:Palette,miniature=false) {
-  const g=new T.Group();g.name='CalaveraThreshold';g.position.set(0,2.3,0);
+  const g=new T.Group();g.name='CalaveraThreshold';
   const s=new T.Shape();s.moveTo(0,1.55);s.bezierCurveTo(1.45,1.59,1.43,.32,1.08,-.33);s.bezierCurveTo(.96,-.57,.68,-.51,.63,-.85);s.lineTo(.61,-1.19);s.quadraticCurveTo(0,-1.48,-.61,-1.19);s.lineTo(-.63,-.85);s.bezierCurveTo(-.68,-.51,-.96,-.57,-1.08,-.33);s.bezierCurveTo(-1.43,.32,-1.45,1.59,0,1.55);
   for(const x of [-.58,.58]){const hole=new T.Path();hole.absellipse(x,.48,.39,.46,0,Math.PI*2,true,x>0?-.14:.14);s.holes.push(hole);}
   const nose=new T.Path();nose.moveTo(0,-.03);nose.lineTo(.15,-.42);nose.quadraticCurveTo(0,-.32,-.15,-.42);nose.closePath();s.holes.push(nose);

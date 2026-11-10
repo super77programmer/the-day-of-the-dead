@@ -1,12 +1,13 @@
 import * as T from 'three';
 import {random} from './materials';
 import type {Palette} from './materials';
-import {arch,ball,box,calavera,candle,cylinder,flower,line,mesh,sign} from './objects';
-import {fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
+import {arch,ball,box,calavera,candle,cylinder,flower,mesh,sign} from './objects';
+import {createPortraitTexture} from './portraits';
+import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
 
 /**
- * Portal gateway, 3D-neighborhood-inspired marigold sky-path, arrival terrace
- * where the waiting loved one receives your named lantern, and the vast World of the Dead metropolis.
+ * Portal gateway, steep ascending marigold sky-path, arrival terrace at y=148m
+ * overlooking the living world below, and the multi-district World of the Dead metropolis.
  */
 export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const root=new T.Group();root.name='World of the Dead';root.visible=false;scene.add(root);
@@ -16,14 +17,17 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const disposables:{dispose():void}[]=[boxGeo,sphereGeo,cylGeo,planeGeo];
   const own=<D extends {dispose():void}>(d:D):D=>{disposables.push(d);return d;};
 
-  // Terrace point light stays dormant until the finale reveals the World of the Dead.
-  const terraceLight=new T.PointLight('#ffbe66',0,85,1.3);terraceLight.position.set(58,82.4,-146);root.add(terraceLight);
+  // Single terrace PointLight stays dormant until the finale reveals the elevated World of the Dead.
+  const terraceLight=new T.PointLight('#ffbe66',0,95,1.3);terraceLight.position.set(58,UNDERWORLD_Y+4.4,-146);root.add(terraceLight);
   const cityGlowMat=own(new T.MeshBasicMaterial({color:'#ffbe55',toneMapped:false}));
   const petalGlowMat=own(new T.MeshBasicMaterial({color:'#ff962a',toneMapped:false}));
   const pinkGlowMat=own(new T.MeshBasicMaterial({color:'#ff58a6',toneMapped:false}));
   const tealGlowMat=own(new T.MeshBasicMaterial({color:'#48e5d5',toneMapped:false}));
+  const purpleGlowMat=own(new T.MeshBasicMaterial({color:'#b56dff',toneMapped:false}));
   const portalShimmerMat=own(new T.MeshBasicMaterial({color:'#ffd37a',transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const portalAuraMat=own(new T.MeshBasicMaterial({color:'#ff6eb8',transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const skullMat=own(new T.MeshStandardMaterial({color:'#f8edd4',roughness:.58}));
+  const skullDarkMat=own(new T.MeshStandardMaterial({color:'#1f1426',roughness:.72}));
 
   // 0. Glowing Takeoff Petal Trail climbing from the cemetery candle table (56, 1.65, -5) directly into the Entry Portal mouth (56.8, 17.5, -18).
   const ascentCount=180,ascentPos=new Float32Array(ascentCount*3);
@@ -40,7 +44,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const ascentMat=own(new T.PointsMaterial({color:'#ffba47',size:.44,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const ascentPts=new T.Points(ascentGeo,ascentMat);ascentPts.frustumCulled=false;root.add(ascentPts);
 
-  // 1. GRAND CALAVERA & MARIGOLD THRESHOLD PORTAL at [56.8, 17.5, -18] (inspired by the opening Calavera eye-portal & Calle de las Flores arch).
+  // 1. GRAND CALAVERA & MARIGOLD THRESHOLD PORTAL at [56.8, 17.5, -18].
   const portalGate=new T.Group();portalGate.name='Día de Muertos Sky Portal';portalGate.position.set(56.8,17.5,-18);root.add(portalGate);
   arch(portalGate,p,0,-2.55,0,6.4,7.6);
   for(let y=-2.2;y<3.2;y+=.48){
@@ -51,7 +55,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const a=i/18*Math.PI;
     flower(portalGate,p,Math.cos(a)*3.2,3.22+Math.sin(a)*1.82,.22,.24,i%3===0?p.pink:p.orange);
   }
-  const portalCrest=calavera(p,true);portalCrest.position.set(0,6.4,.28);portalCrest.scale.setScalar(.85);portalGate.add(portalCrest);
+  const portalCrest=calavera(p,true);portalCrest.position.set(0,6.4,.28);portalCrest.scale.setScalar(.82);portalGate.add(portalCrest);
   sign(portalGate,'Camino de las Flores\nPortal al Mictlán',0,5.25,.26,3.4,.55);
   const outerPortalRing=mesh(portalGate,own(new T.TorusGeometry(2.65,.085,12,48)),cityGlowMat,0,.2,0);
   const innerPortalRing=mesh(portalGate,own(new T.TorusGeometry(2.38,.055,10,48)),pinkGlowMat,0,.2,.08);
@@ -76,8 +80,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     candle(portalGate,p,sx,-2.44,.15,.58);
   }
 
-  // 2. Luminous Marigold Sky-Bridge & Sequential Arches along exact underworldBridgePoint(u).
-  const bridgeCount=160;
+  // 2. Luminous Marigold Sky-Bridge & Sequential Arches soaring from (56.8,17.5,-18) up to (58,149.4,-134).
+  const bridgeCount=210;
   const bridgeMat=own(new T.MeshStandardMaterial({color:'#ffa726',emissive:'#ff6f00',emissiveIntensity:.92,roughness:.42}));
   const bridgePlanks=own(new T.InstancedMesh(boxGeo,bridgeMat,bridgeCount));
   const bridgePosts=own(new T.InstancedMesh(cylGeo,p.gold,bridgeCount*2));
@@ -89,7 +93,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const deckY=pt.y-1.38;
     const dz=Math.max(.001,pt.z-next.z),dy=next.y-pt.y,dx=next.x-pt.x;
     const pitch=Math.atan2(dy,dz),yaw=Math.atan2(dx,dz);
-    pos.set(pt.x,deckY,pt.z);eul.set(pitch,yaw,0,'YXZ');quat.setFromEuler(eul);scl.set(4.8,.22,.92);mat.compose(pos,quat,scl);
+    pos.set(pt.x,deckY,pt.z);eul.set(pitch,yaw,0,'YXZ');quat.setFromEuler(eul);scl.set(4.8,.22,.96);mat.compose(pos,quat,scl);
     bridgePlanks.setMatrixAt(i,mat);
     for(let side=0;side<2;side++){
       const sx=pt.x+(side===0?-2.25:2.25);
@@ -97,7 +101,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       bridgePosts.setMatrixAt(i*2+side,mat);
       pos.set(sx,deckY+1.22,pt.z);scl.set(.20,.25,.20);mat.compose(pos,quat,scl);
       bridgeOrbs.setMatrixAt(i*2+side,mat);
-      // Shimmering marigold blossom garlands draping along both bridge curbs & deck edges.
       pos.set(pt.x+(side===0?-1.92:1.92),deckY+.20,pt.z);scl.set(.34,.18,.38);mat.compose(pos,quat,scl);
       bridgePetals.setMatrixAt(i*4+side,mat);
       pos.set(sx,deckY+.74,pt.z+.18);scl.set(.22,.22,.22);mat.compose(pos,quat,scl);
@@ -106,16 +109,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   }
   root.add(bridgePlanks,bridgePosts,bridgeOrbs,bridgePetals);
 
-  // Six portal-corridor arches along the bridge inspired by the living 3D neighborhood's street arches & papel picado.
   const paperMats=[pinkGlowMat,petalGlowMat,tealGlowMat,cityGlowMat];
   const pathRings:T.Mesh[]=[];
-  for(const u of [.17,.34,.51,.68,.84,.98]){
+  for(const u of [.14,.28,.42,.56,.70,.84,.98]){
     const pt=underworldBridgePoint(u);
     const gate=new T.Group();gate.position.set(pt.x,pt.y-1.35,pt.z);root.add(gate);
     arch(gate,p,0,-.35,0,5.8,6.2);
     const ring=mesh(gate,own(new T.TorusGeometry(2.15,.055,8,40)),u<.5?petalGlowMat:tealGlowMat,0,1.85,0);
     pathRings.push(ring);
-    // Hanging inspired papel picado pennants across the upper archway span.
     for(let k=-3;k<=3;k++){
       const bx=k*.62,by=4.25-(1-Math.abs(k)/4)*.45;
       mesh(gate,planeGeo,paperMats[(Math.abs(k)+Math.round(u*10))%paperMats.length],bx,by,0);
@@ -126,9 +127,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     }
   }
 
-  // Flowing golden marigold petal stream framing the ascending sky-path.
-  const streamCount=420,streamPos=new Float32Array(streamCount*3);
-  const streamOffsets=Array.from({length:streamCount},()=>({dx:(rng()-.5)*7.5,dy:(rng()-.5)*3.4,dz:(rng()-.5)*2.5,phase:rng()}));
+  const streamCount=480,streamPos=new Float32Array(streamCount*3);
+  const streamOffsets=Array.from({length:streamCount},()=>({dx:(rng()-.5)*7.8,dy:(rng()-.5)*3.4,dz:(rng()-.5)*2.5,phase:rng()}));
   const fillStream=(shift:number)=>{
     for(let i=0;i<streamCount;i++){
       const o=streamOffsets[i],u=(i/streamCount+shift)%1,pt=underworldBridgePoint(u);
@@ -142,8 +142,67 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const streamMat=own(new T.PointsMaterial({color:'#ffb647',size:.65,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const streamPts=new T.Points(streamGeo,streamMat);streamPts.frustumCulled=false;root.add(streamPts);
 
-  // 3. Grand Circular Arrival Terrace (center: [58, 78, -142], radius: 11.5m).
-  const terrace=new T.Group();terrace.position.set(58,78,-142);root.add(terrace);
+  // True-proportioned painted calavera head builder (human-scale ~0.26m tall, never oversized bobblehead).
+  function createPaintedSkullHead(accentMat:T.Material,headScale=1){
+    const h=new T.Group();h.scale.setScalar(headScale);
+    mesh(h,sphereGeo,skullMat,0,.02,0,.122,.132,.128); // Cranium
+    box(h,skullMat,0,-.065,.032,.13,.095,.105); // Maxilla & jaw
+    mesh(h,sphereGeo,skullDarkMat,0,.048,.105,.044,.018,.012); // Brow shading
+    for(const side of [-1,1]){
+      // Deep sculpted eye sockets + scalloped marigold petals & glowing pupils
+      mesh(h,sphereGeo,skullDarkMat,side*.045,.02,.108,.033,.031,.018);
+      mesh(h,sphereGeo,accentMat,side*.045,.02,.119,.014,.014,.008);
+      mesh(h,sphereGeo,pinkGlowMat,side*.078,-.022,.088,.020,.020,.010); // Cheekbones swirl
+    }
+    mesh(h,sphereGeo,skullDarkMat,0,-.016,.122,.015,.024,.012); // Nasal hollow
+    for(let i=-2;i<=2;i++)box(h,p.white,i*.020,-.075,.092,.015,.034,.016); // Painted teeth row
+    flower(h,p,0,.135,.04,.048,p.orange);
+    for(const side of [-1,1])flower(h,p,side*.075,.11,.02,.038,p.pink);
+    return h;
+  }
+
+  // Sculpted Alebrije spirit-guide builder (arched neck, curved horns, multi-feather fanned wings, striped tail).
+  function createSculptedAlebrije(bodyMat:T.Material,wingMat:T.Material,crestMat:T.Material,scale=1){
+    const al=new T.Group();al.scale.setScalar(scale);
+    mesh(al,sphereGeo,bodyMat,0,0,0,.38,.28,.64); // Muscular jaguar/dragon body
+    mesh(al,sphereGeo,wingMat,0,.22,.48,.22,.26,.22); // Arched neck
+    mesh(al,sphereGeo,bodyMat,0,.44,.70,.24,.22,.30); // Sculpted head
+    mesh(al,sphereGeo,crestMat,0,.40,.95,.13,.11,.15); // Snout
+    for(const side of [-1,1]){
+      // Swept curved antlers/horns
+      const horn=mesh(al,cylGeo,cityGlowMat,side*.12,.68,.64,.035,.32,.035);horn.rotation.set(-.45,0,side*.45);
+      // Bright luminous eyes
+      mesh(al,sphereGeo,cityGlowMat,side*.14,.49,.86,.042,.042,.028);
+      // Dorsal spots along shoulders/flanks
+      for(let s=0;s<3;s++)mesh(al,sphereGeo,crestMat,side*.28,.08+s*.02,.25-s*.26,.07,.07,.07);
+    }
+    // Dorsal crest spines
+    for(let sp=0;sp<5;sp++){
+      const spine=mesh(al,cylGeo,sp%2?wingMat:crestMat,0,.30-sp*.02,.38-sp*.20,.035,.22,.06);
+      spine.rotation.x=-.45;
+    }
+    // Layered multi-feather wings (left & right groups can flap!)
+    const wings:T.Group[]=[];
+    for(const side of [-1,1]){
+      const wg=new T.Group();wg.position.set(side*.28,.18,.18);al.add(wg);
+      for(let f=0;f<4;f++){
+        const len=.95-f*.14,ang=(f-1.5)*.22;
+        const feather=box(wg,f%2?wingMat:crestMat,side*(len*.5),0,-f*.13,len,.05,.22);
+        feather.rotation.y=side*ang;
+      }
+      box(wg,cityGlowMat,side*.32,.03,.08,.56,.05,.09);
+      wings.push(wg);
+    }
+    // Curled feathered tail
+    const tail=new T.Group();tail.position.set(0,.06,-.60);al.add(tail);
+    mesh(tail,cylGeo,crestMat,0,.18,-.26,.07,.55,.07).rotation.x=-.75;
+    mesh(tail,sphereGeo,wingMat,0,.38,-.52,.18,.10,.26);
+    mesh(tail,sphereGeo,cityGlowMat,0,.42,-.72,.11,.08,.18);
+    return {group:al,wings,tail};
+  }
+
+  // 3. Grand Circular Arrival Terrace (center: [58, UNDERWORLD_Y=148, -142], radius: 11.5m).
+  const terrace=new T.Group();terrace.position.set(58,UNDERWORLD_Y,-142);root.add(terrace);
   const obsidianMat=own(new T.MeshStandardMaterial({color:'#291c3a',roughness:.75}));
   const terraceBase=cylinder(terrace,obsidianMat,0,-.45,0,11.8,.9);terraceBase.receiveShadow=false;
   cylinder(terrace,p.terra,0,.02,0,11.2,.08);
@@ -158,15 +217,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       ball(terrace,petalGlowMat,px,1.72,pz,.26,.34,.26);
     }
   }
-  // Glowing marigold petal runner connecting Arrival Terrace, Ofrenda Customs promenade, and Grand Plaza.
   for(let i=0;i<26;i++){
     const wz=8.2-i*.7;
     flower(terrace,p,(i%2-.5)*.9,.09,wz,.14,i%3?p.orange:p.pink);
   }
   for(let i=0;i<18;i++){
-    flower(terrace,p,(i%2-.5)*.85,.09,-8.5-i*.72,.14,i%3?p.orange:p.yellow);
+    const wz=-8.5-i*.72;
+    flower(terrace,p,(i%2-.5)*.85,.09,wz,.14,i%3?p.orange:p.yellow);
   }
-  // Welcoming arrival gate and far overlook arch framing the vast metropolis behind.
   arch(terrace,p,0,.04,8.6,5.6,5.8);
   arch(terrace,p,0,.04,-9.5,7.4,7.2);
   for(let i=0;i<19;i++){
@@ -176,22 +234,17 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   sign(terrace,'Te recordamos\nWelcome home',0,5.25,-9.35,4.2,.85);
   box(terrace,p.wood,4.6,.48,-3.6,2.2,.96,.9);box(terrace,p.cloth,4.6,.98,-3.6,2.35,.04,1.0);
   for(let i=0;i<5;i++)candle(terrace,p,3.8+i*.4,1.0,-3.55,.22+(i%2)*.07);
-  const skull=calavera(p,true);skull.position.set(4.5,1.06,-3.55);terrace.add(skull);
+  const skull=calavera(p,true);skull.scale.setScalar(.16);skull.position.set(4.5,1.22,-3.55);terrace.add(skull);
 
-  // 3b. EL MIRADOR DEL RECUERDO: Twin South Overlook Balconies flanking the bridge mouth so visitors
-  // can look straight down from the Afterworld onto the Living World cemetery & people honoring them below.
+  // 3b. EL MIRADOR DEL RECUERDO: Twin South Overlook Balconies overlooking the Living World 148m below!
   const overlook=new T.Group();overlook.name='South Overlook Balconies';terrace.add(overlook);
   for(const side of [-1,1]){
     const bx=side*6.35;
     box(overlook,obsidianMat,bx,-.42,8.0,6.1,.84,5.4);
     box(overlook,p.terra,bx,.02,8.0,5.7,.08,5.1);
     box(overlook,p.gold,bx,.10,10.52,5.8,.16,.18);
-    // Waist-high open golden balustrade allowing an unobstructed downward sightline.
     box(overlook,p.gold,bx,.88,10.52,5.8,.08,.10);
-    for(let k=0;k<7;k++){
-      const px=bx-2.5+k*.83;
-      cylinder(overlook,p.cream,px,.48,10.52,.06,.76);
-    }
+    for(let k=0;k<7;k++)cylinder(overlook,p.cream,bx-2.5+k*.83,.48,10.52,.06,.76);
     cylinder(overlook,p.cream,bx-2.8,1.02,10.52,.18,1.88);
     ball(overlook,petalGlowMat,bx-2.8,2.14,10.52,.22,.28,.22);
     cylinder(overlook,p.cream,bx+2.8,1.02,10.52,.18,1.88);
@@ -200,7 +253,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   }
   sign(overlook,'EL MIRADOR DEL RECUERDO\nLook Down · Living World Cemetery',-6.2,1.52,10.35,2.7,.56,Math.PI);
 
-  // 4. The Waiting Remembered Loved One receiving the visitor's lantern at world (58, 78, -141.2).
+  // 4. The Waiting Remembered Loved One receiving the visitor's lantern at world (58, 148, -141.2).
   const recipient=new T.Group();recipient.position.set(0,.06,.8);terrace.add(recipient);recipient.name='Remembered loved one receiving the lantern';
   const skinMat=own(new T.MeshStandardMaterial({color:'#f8e4bd',roughness:.6}));
   const robeMat=own(new T.MeshStandardMaterial({color:'#962658',roughness:.78}));
@@ -211,13 +264,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   mesh(torso,sphereGeo,shawlMat,0,1.25,0,.25,.12,.17);
   cylinder(torso,skinMat,0,1.38,0,.065,.12);
   const head=new T.Group();head.position.set(0,1.57,0);torso.add(head);
-  mesh(head,sphereGeo,skinMat,0,0,0,.145,.19,.14);
-  mesh(head,sphereGeo,p.dark,0,.06,-.035,.15,.14,.13);
-  for(const side of [-1,1]){
-    mesh(head,sphereGeo,p.dark,side*.05,.02,.125,.036,.032,.015);
-    mesh(head,sphereGeo,pinkGlowMat,side*.05,.02,.136,.016,.016,.008);
-    ball(head,petalGlowMat,side*.095,.14,.04,.07);
-  }
+  head.add(createPaintedSkullHead(pinkGlowMat,1.02));
+  mesh(head,sphereGeo,p.dark,0,.065,-.038,.145,.135,.13);
+  for(const side of [-1,1])ball(head,petalGlowMat,side*.095,.14,.04,.07);
   ball(head,petalGlowMat,0,.17,.06,.085);
   for(const side of [-1,1])mesh(recipient,cylGeo,robeMat,side*.11,.34,0,.085,.66,.085);
   const rArms:T.Group[]=[],rElbows:T.Group[]=[];
@@ -230,7 +279,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     arm.rotation.z=side*.12;elbow.rotation.x=-.2;
     rArms.push(arm);rElbows.push(elbow);
   }
-  // Named glowing memory lantern carried by the Remembered Loved One once escorted into the city & concert.
   const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.15,.52);carriedLantern.visible=false;torso.add(carriedLantern);
   mesh(carriedLantern,cylGeo,petalGlowMat,0,0,0,.22,.36,.22);
   mesh(carriedLantern,cylGeo,cityGlowMat,0,0,0,.18,.32,.18);
@@ -249,17 +297,16 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     plaqueTex.needsUpdate=true;
   };
   drawCarriedName('Nuestra Familia');
-  const plaqueMesh=mesh(carriedLantern,own(new T.PlaneGeometry(.46,.22)),plaqueMat,0,0,.23);plaqueMesh.rotation.y=0;
-  const plaqueBack=mesh(carriedLantern,own(new T.PlaneGeometry(.46,.22)),plaqueMat,0,0,-.23);plaqueBack.rotation.y=Math.PI;
+  mesh(carriedLantern,own(new T.PlaneGeometry(.46,.22)),plaqueMat,0,0,.23);
+  mesh(carriedLantern,own(new T.PlaneGeometry(.46,.22)),plaqueMat,0,0,-.23).rotation.y=Math.PI;
   const burstHalo=mesh(terrace,own(new T.TorusGeometry(.9,.035,6,32)),cityGlowMat,0,1.35,1.55);burstHalo.rotation.x=Math.PI/2;burstHalo.scale.setScalar(.01);burstHalo.visible=false;
   const sparkCount=48,sparkSeeds=Array.from({length:sparkCount},(_,i)=>({a:i*2.399,y:(rng()-.3)*1.8,r:.4+rng()*1.4}));
   const sparkData=new Float32Array(sparkCount*3),sparkGeo=own(new T.BufferGeometry());sparkGeo.setAttribute('position',new T.BufferAttribute(sparkData,3).setUsage(T.DynamicDrawUsage));
   const sparkMat=own(new T.PointsMaterial({color:'#ffd36e',size:.34,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const sparks=new T.Points(sparkGeo,sparkMat);sparks.position.set(0,1.35,1.55);sparks.frustumCulled=false;terrace.add(sparks);
 
-  // 4b. GRAND AFTERLIFE PROMENADE, OFRENDA CUSTOMS BOOTHS, AND GRAND GALA PLAZA ([58, 78, -172]).
-  const grandPlaza=new T.Group();grandPlaza.name='Grand Afterlife Plaza';grandPlaza.position.set(58,78,-172);metropolis.add(grandPlaza);
-  // Marigold sky-promenade linking Arrival Terrace (z=-142) to Grand Plaza (z=-172).
+  // 4b. GRAND AFTERLIFE PROMENADE, OFRENDA CUSTOMS BOOTHS, AND GRAND GALA PLAZA ([58, UNDERWORLD_Y=148, -172]).
+  const grandPlaza=new T.Group();grandPlaza.name='Grand Afterlife Plaza';grandPlaza.position.set(58,UNDERWORLD_Y,-172);metropolis.add(grandPlaza);
   box(grandPlaza,obsidianMat,0,-.42,15.5,5.8,.84,12.5);
   box(grandPlaza,p.terra,0,.02,15.5,5.4,.08,12.5);
   for(const sx of [-2.45,2.45]){
@@ -269,7 +316,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       ball(grandPlaza,petalGlowMat,sx,1.62,pz,.20,.26,.20);
     }
   }
-  // Twin "Ofrenda Customs / Departamento de Llegadas" welcome pavilion spanning the promenade (Coco Grand Central feel).
   const pavilionRoof=new T.Group();pavilionRoof.name='Ofrenda Customs Arrival Pavilion';pavilionRoof.position.set(0,0,18.2);grandPlaza.add(pavilionRoof);
   for(const pz of [-1.45,1.45]){
     arch(pavilionRoof,p,0,0,pz,7.4,6.4);
@@ -278,7 +324,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       ball(pavilionRoof,k%2?tealGlowMat:cityGlowMat,Math.cos(ang)*3.7,4.9+Math.sin(ang)*1.5,pz,.16,.16,.16);
     }
   }
-  // Overhead stained-glass Art-Nouveau lantern skylight & illuminated departures header (high above walker eye level).
   box(pavilionRoof,obsidianMat,0,6.25,0,6.8,.22,3.4);
   box(pavilionRoof,tealGlowMat,-1.6,6.18,0,2.2,.08,2.6);
   box(pavilionRoof,pinkGlowMat,1.6,6.18,0,2.2,.08,2.6);
@@ -292,20 +337,20 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     box(booth,p.purple,0,2.65,0,2.5,.32,1.35);
     box(booth,cityGlowMat,0,2.84,0,2.3,.06,1.38);
     sign(booth,'OFRENDA\nCUSTOMS',0,3.10,.02,1.9,.40);
-    const clerk=calavera(p,false);clerk.position.set(0,1.62,-.1);clerk.scale.setScalar(.82);booth.add(clerk);
+    const clerkHead=createPaintedSkullHead(tealGlowMat,1.05);clerkHead.position.set(0,1.62,-.1);booth.add(clerkHead);
+    cylinder(booth,p.cream,0,1.76,-.1,.28,.03);cylinder(booth,p.gold,0,1.82,-.1,.14,.12);
     box(booth,p.teal,0,1.28,-.1,.38,.36,.22);
     ball(booth,tealGlowMat,0,1.35,.42,.09,.12,.09);
-    // Decorative stacked gilded travel trunks tucked cleanly beside each booth (|x| >= 3.2, outside walkway).
     box(booth,p.terra,1.48,.24,.15,.65,.48,.48);box(booth,p.gold,1.48,.24,.40,.66,.06,.04);
     box(booth,p.rose,1.48,.62,.15,.48,.28,.38);
   }
 
-  // Grand Afterlife Plaza circular floor (radius 12.6m) & glowing geometric Aztec Piedra del Sol mosaic.
+  // Grand Afterlife Plaza circular floor & Piedra del Sol inlay
   const plazaBase=cylinder(grandPlaza,obsidianMat,0,-.45,0,12.6,.9);plazaBase.receiveShadow=false;
   cylinder(grandPlaza,p.terra,0,.02,0,12.0,.08);
-  const plazaInnerRing=mesh(grandPlaza,own(new T.RingGeometry(4.8,5.25,48)),pinkGlowMat,0,.077,0);plazaInnerRing.rotation.x=-Math.PI/2;
-  const plazaMidRing=mesh(grandPlaza,own(new T.RingGeometry(2.1,2.45,48)),cityGlowMat,0,.079,0);plazaMidRing.rotation.x=-Math.PI/2;
-  const plazaOuterRing=mesh(grandPlaza,own(new T.RingGeometry(10.8,11.3,56)),tealGlowMat,0,.081,0);plazaOuterRing.rotation.x=-Math.PI/2;
+  mesh(grandPlaza,own(new T.RingGeometry(4.8,5.25,48)),pinkGlowMat,0,.077,0).rotation.x=-Math.PI/2;
+  mesh(grandPlaza,own(new T.RingGeometry(2.1,2.45,48)),cityGlowMat,0,.079,0).rotation.x=-Math.PI/2;
+  mesh(grandPlaza,own(new T.RingGeometry(10.8,11.3,56)),tealGlowMat,0,.081,0).rotation.x=-Math.PI/2;
   for(let i=0;i<16;i++){
     const a=i*Math.PI/8;
     const ray=box(grandPlaza,i%2?p.gold:cityGlowMat,Math.cos(a)*7.8,.066,Math.sin(a)*7.8,5.8,.012,.18);ray.rotation.y=-a;
@@ -316,7 +361,19 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     }
   }
 
-  // Overhead glowing papel picado banner strands + drifting golden marigold petals over Grand Afterlife Plaza!
+  // Flanking tiered multi-district stepped temple colonnades north of the Grand Plaza framing the skyline
+  for(const side of [-1,1]){
+    const terraceDeck=new T.Group();terraceDeck.position.set(side*16.5,-.6,-14.5);terraceDeck.rotation.y=side*-.28;grandPlaza.add(terraceDeck);
+    box(terraceDeck,obsidianMat,0,0,0,9.5,1.2,7.2);
+    box(terraceDeck,p.gold,0,.64,0,9.1,.08,6.8);
+    for(let cx=-3.2;cx<=3.2;cx+=1.6){
+      cylinder(terraceDeck,p.cream,cx,2.1,-2.2,.16,2.9);
+      ball(terraceDeck,petalGlowMat,cx,3.72,-2.2,.22,.28,.22);
+    }
+    box(terraceDeck,p.purple,0,3.85,-2.2,8.4,.42,1.6);
+    box(terraceDeck,cityGlowMat,0,4.10,-2.2,8.0,.08,1.64);
+  }
+
   const afterFlags:{mesh:T.Mesh;phase:number}[]=[];
   const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
   for(const [row,z1,z2] of [[0,-5.5,7.0],[1,-2.5,5.0],[2,3.5,-6.5],[3,-7.2,6.2]] as const){
@@ -343,7 +400,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const plazaPetalMat=own(new T.PointsMaterial({color:'#ffbe4f',size:.34,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const plazaPetals=new T.Points(plazaPetalGeo,plazaPetalMat);plazaPetals.name='Afterlife plaza petals';plazaPetals.frustumCulled=false;grandPlaza.add(plazaPetals);
 
-  // Grand Afterlife Concert Stage at local (0, 0, -7.8 -> world [58, 78, -179.8]).
+  // Grand Afterlife Concert Stage at local (0, 0, -7.8 -> world [58, 148, -179.8]).
   const stageGroup=new T.Group();stageGroup.position.set(0,0,-7.8);grandPlaza.add(stageGroup);
   box(stageGroup,obsidianMat,0,.22,0,7.2,.44,3.4);
   box(stageGroup,p.gold,0,.46,0,6.9,.08,3.1);
@@ -357,13 +414,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const afterSpotBeam=new T.Mesh(own(new T.ConeGeometry(1.85,4.4,24,1,true)),own(new T.MeshBasicMaterial({color:'#ff7dc4',transparent:true,opacity:.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,2.6,.4);stageGroup.add(afterSpotBeam);
 
-  // Calavera figure helper for skeleton crooner, mariachis & dancing calaveras.
+  // True-proportioned painted calavera actor helper
   function calaveraActor(suitMat:T.Material,accentMat:T.Material,hat=false){
     const g=new T.Group(),torso=new T.Group(),head=new T.Group();g.add(torso);head.position.y=1.55;torso.add(head);
     box(torso,suitMat,0,1.10,0,.38,.52,.22);box(torso,accentMat,0,1.12,.12,.20,.42,.02);
     for(let r=0;r<3;r++)box(torso,p.cream,0,.98+r*.11,.135,.22,.03,.02);
-    const skullHead=calavera(p,true);skullHead.scale.setScalar(.82);head.add(skullHead);
-    if(hat){cylinder(head,p.cream,0,.20,0,.34,.04);cylinder(head,p.gold,0,.25,0,.17,.14);}
+    head.add(createPaintedSkullHead(accentMat===p.gold?pinkGlowMat:accentMat,1));
+    if(hat){cylinder(head,p.cream,0,.17,0,.32,.035);cylinder(head,p.gold,0,.22,0,.16,.13);}
     const arms:T.Group[]=[];
     for(const side of [-1,1]){
       const arm=new T.Group();arm.position.set(side*.25,1.30,0);torso.add(arm);
@@ -375,7 +432,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   }
   const afterlifeCrooner=calaveraActor(p.rose,p.gold,true);afterlifeCrooner.g.name='Afterlife plaza singer';afterlifeCrooner.g.position.set(0,.50,.4);stageGroup.add(afterlifeCrooner.g);
   cylinder(afterlifeCrooner.torso,p.rose,0,.52,0,.32,.62);cylinder(afterlifeCrooner.torso,p.gold,0,.30,0,.35,.08);
-  for(let f=0;f<5;f++)flower(afterlifeCrooner.head,p,-.18+f*.09,.24,.14,.065,f%2?p.orange:p.pink);
+  for(let f=0;f<5;f++)flower(afterlifeCrooner.head,p,-.18+f*.09,.22,.14,.065,f%2?p.orange:p.pink);
   cylinder(stageGroup,p.iron,0,.88,.85,.025,.76);ball(stageGroup,p.gold,0,1.28,.85,.05,.06,.05);
   const afterlifeBand=[
     {x:-1.45,z:.28,rot:.22,col:p.cream,inst:'heroGuitar'},
@@ -402,7 +459,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return actor;
   });
 
-  // 4c. WEST WING: Salón de los Retratos & El Olvido ([34, 78, -172]), connected via stone bridge from Grand Plaza west edge.
+  // 4c. WEST WING: Salón de los Retratos & El Olvido ([34, UNDERWORLD_Y=148, -172]) with painted portrait canvases!
   const westWing=new T.Group();westWing.name='Salón de los Retratos West Wing';westWing.position.set(-24,0,0);grandPlaza.add(westWing);
   box(grandPlaza,obsidianMat,-14.5,-.42,0,7.2,.84,4.2);box(grandPlaza,p.terra,-14.5,.02,0,7.2,.08,3.8);
   for(const bz of [-1.82,1.82]){
@@ -412,24 +469,25 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   cylinder(westWing,obsidianMat,0,-.45,0,7.4,.9);cylinder(westWing,p.terra,0,.02,0,7.0,.08);
   mesh(westWing,own(new T.RingGeometry(5.6,6.1,40)),cityGlowMat,0,.078,0).rotation.x=-Math.PI/2;
   arch(westWing,p,5.6,0,0,4.2,4.4).rotation.y=Math.PI/2;
+  const portraitNames=['Abuela Elena','Maestro Tomás','Tía Sofía','Abuelo Mateo','Prima Valeria','Don Héctor'];
   for(let k=0;k<6;k++){
     const ang=Math.PI*.55+(k/5)*Math.PI*0.92,fx=Math.cos(ang)*5.5,fz=Math.sin(ang)*5.5;
     const frame=new T.Group();frame.position.set(fx,0,fz);frame.rotation.y=-ang-Math.PI/2;westWing.add(frame);
     cylinder(frame,p.wood,0,1.0,0,.09,2.0);
     box(frame,p.gold,0,2.25,0,1.35,1.65,.12);
-    box(frame,p.cream,0,2.25,.05,1.08,1.38,.04);
-    ball(frame,p.wood,0,2.42,.08,.22,.24,.04);
-    box(frame,p.terra,0,1.98,.08,.55,.52,.04);
+    const tex=own(createPortraitTexture(k));
+    const canvasMat=own(new T.MeshStandardMaterial({map:tex,roughness:.55}));
+    mesh(frame,own(new T.PlaneGeometry(1.06,1.34)),canvasMat,0,2.25,.07);
+    sign(frame,portraitNames[k],0,1.32,.14,1.2,.24);
     candle(frame,p,-.42,1.12,.38,.18);candle(frame,p,.42,1.12,.38,.18);
   }
-  // Guitar shrine & elder calavera storyteller bench in the center of the Portrait Gallery.
   box(westWing,p.wood,0,.44,-1.8,2.4,.88,1.0);box(westWing,p.cloth,0,.90,-1.8,2.52,.05,1.1);
   for(let i=0;i<5;i++)flower(westWing,p,-.9+i*.45,.96,-1.42,.12,i%2?p.orange:p.yellow);
   ball(westWing,p.cream,0,1.24,-1.8,.24,.28,.08);box(westWing,p.gold,0,1.68,-1.8,.08,.48,.05);
   sign(westWing,'SALÓN DE LOS RETRATOS\nRemembered Through Stories',0,3.6,-5.1,3.4,.62);
   const portraitElder=calaveraActor(p.ochre,p.gold,true);portraitElder.g.name='Portrait gallery calavera keeper';portraitElder.g.position.set(-1.9,.08,1.2);portraitElder.g.rotation.y=1.1;westWing.add(portraitElder.g);
 
-  // 4d. EAST WING: Paseo de las Cascadas & Jardín de Alebrijes ([82, 78, -172]), connected via stone bridge from Grand Plaza east edge.
+  // 4d. EAST WING: Paseo de las Cascadas & Jardín de Alebrijes ([82, UNDERWORLD_Y=148, -172]) with sculpted Alebrijes!
   const eastWing=new T.Group();eastWing.name='Jardín de Alebrijes East Wing';eastWing.position.set(24,0,0);grandPlaza.add(eastWing);
   box(grandPlaza,obsidianMat,14.5,-.42,0,7.2,.84,4.2);box(grandPlaza,p.terra,14.5,.02,0,7.2,.08,3.8);
   for(const bz of [-1.82,1.82]){
@@ -439,17 +497,22 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   cylinder(eastWing,obsidianMat,0,-.45,0,7.4,.9);cylinder(eastWing,p.terra,0,.02,0,7.0,.08);
   mesh(eastWing,own(new T.RingGeometry(5.6,6.1,40)),tealGlowMat,0,.078,0).rotation.x=-Math.PI/2;
   arch(eastWing,p,-5.6,0,0,4.2,4.4).rotation.y=Math.PI/2;
-  // Glowing marigold lotus pool & three vibrant Alebrije statues on obsidian pedestals!
   cylinder(eastWing,obsidianMat,0,.38,0,1.9,.76);cylinder(eastWing,tealGlowMat,0,.78,0,1.6,.04);
   for(let i=0;i<8;i++){const a=i*Math.PI/4;flower(eastWing,p,Math.cos(a)*1.3,.82,Math.sin(a)*1.3,.14,i%2?p.orange:p.pink);}
-  for(const [ax,az,colA,colB] of [[3.2,-3.2,pinkGlowMat,tealGlowMat],[4.5,0,petalGlowMat,pinkGlowMat],[3.2,3.2,tealGlowMat,cityGlowMat]] as const){
+  const gardenAlebrijes:{wings:T.Group[];phase:number}[]=[];
+  for(const [idx,[ax,az,rot,colA,colB,colC]] of ([
+    [3.2,-3.2,-2.2,pinkGlowMat,tealGlowMat,petalGlowMat],
+    [4.5,0,-1.57,tealGlowMat,pinkGlowMat,purpleGlowMat],
+    [3.2,3.2,-.9,petalGlowMat,purpleGlowMat,tealGlowMat],
+  ] as const).entries()){
     const plinth=new T.Group();plinth.position.set(ax,0,az);eastWing.add(plinth);
-    box(plinth,obsidianMat,0,.58,0,1.2,1.16,1.2);box(plinth,p.gold,0,1.18,0,1.32,.08,1.32);
-    mesh(plinth,sphereGeo,colA,0,1.62,0,.34,.28,.55);mesh(plinth,sphereGeo,colB,0,1.95,.46,.24,.24,.28);
-    box(plinth,colB,-.52,1.82,0,.75,.07,.38).rotation.z=-.35;
-    box(plinth,colB,.52,1.82,0,.75,.07,.38).rotation.z=.35;
+    box(plinth,obsidianMat,0,.58,0,1.25,1.16,1.25);box(plinth,p.gold,0,1.18,0,1.36,.08,1.36);
+    const sc=createSculptedAlebrije(colA,colB,colC,.88);
+    sc.group.position.set(0,1.56,0);sc.group.rotation.y=rot;plinth.add(sc.group);
+    gardenAlebrijes.push({wings:sc.wings,phase:idx*2.1});
   }
   sign(eastWing,'JARDÍN DE ALEBRIJES\nSpirit Guides & Marigold Falls',0,3.6,-5.1,3.4,.62,0);
+
   // 4 Dancing Calaveras waltzing across the Grand Afterlife Plaza!
   const plazaCalaveras=[
     {x:-3.2,z:-1.6,col:p.pink,hat:false},{x:3.2,z:-1.6,col:p.teal,hat:true},
@@ -461,7 +524,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {c,baseX:d.x,baseZ:d.z,phase:i*1.57};
   });
 
-  // 6 Interactive Afterlife Calavera Citizens conversing and greeting visitors across Arrival Terrace & Grand Plaza.
+  // 6 Interactive Afterlife Calavera Citizens
   const afterlifeCitizens=[
     {host:terrace,wx:58-4.2,wz:-142+3.5,lx:-4.2,lz:3.5,rot:1.1,col:p.teal,hat:true},
     {host:terrace,wx:58-3.0,wz:-142+3.9,lx:-3.0,lz:3.9,rot:-1.9,col:p.pink,hat:false},
@@ -475,19 +538,19 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {c,wx:d.wx,wz:d.wz,baseRot:d.rot,phase:i*1.3,greet:0};
   });
 
-  // Grand Afterlife Calavera Parade circling the outer Grand Plaza promenade (x=±7.2, z=-4.0..+6.8).
+  // Grand Afterlife Calavera Parade circling outer Grand Plaza
   const afterlifeParade:{g:T.Group;offset:number;kind:'float'|'mojiganga'|'marcher';actor?:ReturnType<typeof calaveraActor>;limbs?:T.Group[]}[]=[];
   const aFloat=new T.Group();aFloat.name='Afterlife marigold parade float';grandPlaza.add(aFloat);
   box(aFloat,obsidianMat,0,.42,0,1.45,.24,2.2);box(aFloat,petalGlowMat,0,.58,0,1.52,.10,2.28);
   for(const wx of [-.78,.78])for(const wz of [-.75,.75])cylinder(aFloat,cityGlowMat,wx,.22,wz,.22,.09).rotation.z=Math.PI/2;
   arch(aFloat,p,0,.58,0,1.25,2.1);
   for(let i=0;i<=8;i++){const a=i/8*Math.PI;ball(aFloat,i%2?petalGlowMat:pinkGlowMat,Math.cos(a)*.62,1.9+Math.sin(a)*.62,0,.14,.14,.14);}
-  const aFloatCrest=calavera(p,true);aFloatCrest.position.set(0,1.18,.2);aFloatCrest.scale.setScalar(.72);aFloat.add(aFloatCrest);
+  const aFloatCrest=calavera(p,true);aFloatCrest.scale.setScalar(.36);aFloatCrest.position.set(0,1.18,.2);aFloat.add(aFloatCrest);
   afterlifeParade.push({g:aFloat,offset:0,kind:'float'});
   for(const [idx,label,col] of [[0,'Afterlife mojiganga Catrina',p.pink],[1,'Afterlife mojiganga Catrín',p.teal]] as const){
     const puppet=new T.Group();puppet.name=label;grandPlaza.add(puppet);
     cylinder(puppet,p.gold,0,1.0,0,.045,2.0);cylinder(puppet,col,0,1.65,0,.46,1.25);
-    const sk=calavera(p,true);sk.position.set(0,2.78,.02);sk.scale.setScalar(.70);puppet.add(sk);
+    const sk=calavera(p,true);sk.scale.setScalar(.32);sk.position.set(0,2.62,.02);puppet.add(sk);
     cylinder(puppet,p.cream,0,3.12,0,.48,.05);cylinder(puppet,col,0,3.24,0,.20,.20);
     const armL=new T.Group(),armR=new T.Group();armL.position.set(-.38,2.26,0);armR.position.set(.38,2.26,0);
     cylinder(armL,col,0,-.34,0,.06,.68);cylinder(armR,col,0,-.34,0,.06,.68);
@@ -530,11 +593,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     {x:62.0,zMin:-145,zMax:-138,speed:.35,phase:4.0,col:p.purple,hat:false},
   ].map(d=>{
     const actor=calaveraActor(d.col,p.gold,d.hat);actor.g.name='Afterlife strolling citizen';
-    actor.g.position.set(d.x,78.08,(d.zMin+d.zMax)/2);root.add(actor.g);
+    actor.g.position.set(d.x,UNDERWORLD_Y+.08,(d.zMin+d.zMax)/2);root.add(actor.g);
     return {...d,actor};
   });
 
-  // 5. THE HUGE COCO-INSPIRED WORLD OF THE DEAD METROPOLIS (stepped Pre-Columbian cliffs, stacked vibrant colonial barrios, cathedrals, cable-cars & marigold waterfalls!).
+  // 5. ELEVATED WORLD OF THE DEAD METROPOLIS (centered around y=148m)
   const towerMats=[
     own(new T.MeshBasicMaterial({color:'#23173c'})),
     own(new T.MeshBasicMaterial({color:'#69214f'})),
@@ -553,29 +616,24 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const radius=band===0?46+rng()*38:band===1?88+rng()*58:band===2?148+rng()*75:band===3?225+rng()*105:320+rng()*115;
     const cx=58+Math.sin(angle)*radius*1.26;
     const cz=-165-Math.cos(angle)*radius;
-    const baseY=12+band*13+rng()*12;
+    const baseY=82+band*13+rng()*12;
     const w=6.8+rng()*10.5,d=6.8+rng()*10.5,h=20+band*15+rng()*42;
     const pBucket=i%towerMats.length;
 
-    // Stepped obsidian/basalt pyramid cliff pedestal supporting the colorful barrio houses above.
     if(i%2===0){
       cliffBuckets[0].push({pos:[cx,baseY-6,cz],scl:[w*1.32,14,d*1.32]});
       cliffBuckets[pBucket].push({pos:[cx,baseY+1.5,cz],scl:[w*1.12,4.5,d*1.12]});
     }
     cliffBuckets[pBucket].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d]});
 
-    // Dense lit colonial windows, glowing balconies, and marigold cornice lines.
     const rows=3+Math.floor(rng()*5);
     for(let r=0;r<rows;r++){
       const wy=baseY+h*(.16+r*.17),wb=(i+r)%4;
       windowBuckets[wb].push({pos:[cx,wy,cz+d*.515],scl:[w*.78,Math.max(.55,h*.032),.26]});
-      for(let c=-1;c<=1;c++){
-        windowBuckets[(wb+1)%4].push({pos:[cx+c*w*.26,wy+h*.06,cz+d*.52],scl:[w*.16,h*.08,.24]});
-      }
+      for(let c=-1;c<=1;c++)windowBuckets[(wb+1)%4].push({pos:[cx+c*w*.26,wy+h*.06,cz+d*.52],scl:[w*.16,h*.08,.24]});
       if(r%2===0)windowBuckets[1].push({pos:[cx,wy-h*.04,cz+d*.54],scl:[w*.86,.35,.48]});
     }
 
-    // Layered Mesoamerican stepped temple tiers OR glowing colonial bell-domes crowning rooftops!
     if(i%3===0){
       cliffBuckets[(pBucket+2)%towerMats.length].push({pos:[cx,baseY+h+2.8,cz],scl:[w*.74,5.4,d*.74]});
       windowBuckets[0].push({pos:[cx,baseY+h+5.8,cz],scl:[w*.76,.45,d*.76]});
@@ -603,29 +661,40 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     im.frustumCulled=false;metropolis.add(im);
   });
 
-  // Glowing golden Marigold Waterfalls ("Cascadas de Cempasúchil") cascading down metropolis cliff temples into glowing basins!
-  const waterfallCount=340,waterfallPos=new Float32Array(waterfallCount*3);
-  const wfAnchors=[[10,-198,108,44],[106,-198,108,44],[-18,-235,124,50],[134,-235,124,50],[32,-250,118,46],[84,-250,118,46]];
-  for(const [wx,wz,wTop,wHeight] of wfAnchors){
+  // Animated Marigold Waterfalls ("Cascadas de Cempasúchil"): shimmering ribbon streams, pulsing plunge ripples & golden spray!
+  const waterfallCount=380,waterfallPos=new Float32Array(waterfallCount*3);
+  const wfAnchors=[[10,-198,178,44],[106,-198,178,44],[-18,-235,194,50],[134,-235,194,50],[32,-250,188,46],[84,-250,188,46]];
+  const wfRipples:{mesh:T.Mesh;baseScl:number;phase:number}[]=[];
+  const wfRibbons:{mesh:T.Mesh;topY:number;height:number;z:number;phase:number}[]=[];
+  const wfFlowMat=own(new T.MeshBasicMaterial({color:'#ffaa30',transparent:true,opacity:.68,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+  for(const [idx,[wx,wz,wTop,wHeight]] of wfAnchors.entries()){
     box(metropolis,obsidianMat,wx,wTop-wHeight-2,wz+5,14,3.2,10);
     mesh(metropolis,cylGeo,petalGlowMat,wx,wTop-wHeight-.2,wz+5,5.8,.4,4.2);
     mesh(metropolis,cylGeo,tealGlowMat,wx,wTop-wHeight+.1,wz+5,4.2,.25,3.0);
+    const ripple=mesh(metropolis,own(new T.TorusGeometry(4.4,.18,6,28)),cityGlowMat,wx,wTop-wHeight+.35,wz+5);
+    ripple.rotation.x=Math.PI/2;
+    wfRipples.push({mesh:ripple,baseScl:1,phase:idx*1.1});
+    for(let k=0;k<4;k++){
+      const r=mesh(metropolis,boxGeo,wfFlowMat,wx+(k-1.5)*1.4,wTop-wHeight*.5,wz+2.2,.95,wHeight*.45,.5);
+      r.rotation.x=-.12;
+      wfRibbons.push({mesh:r,topY:wTop,height:wHeight,z:wz,phase:idx*.7+k*.25});
+    }
   }
   const fillWaterfalls=(t:number)=>{
     for(let i=0;i<waterfallCount;i++){
-      const wf=wfAnchors[i%wfAnchors.length],phase=((i/waterfallCount)*3+t*.28)%1;
-      waterfallPos[i*3]=wf[0]+Math.sin(i*1.9+t*3)*1.6;
+      const wf=wfAnchors[i%wfAnchors.length],phase=((i/waterfallCount)*3+t*.32)%1;
+      waterfallPos[i*3]=wf[0]+Math.sin(i*1.9+t*3)*1.8;
       waterfallPos[i*3+1]=wf[2]-phase*wf[3];
       waterfallPos[i*3+2]=wf[1]+phase*6.5;
     }
   };
   fillWaterfalls(0);
   const wfGeo=own(new T.BufferGeometry());wfGeo.setAttribute('position',new T.BufferAttribute(waterfallPos,3).setUsage(T.DynamicDrawUsage));
-  const wfMat=own(new T.PointsMaterial({color:'#ffad3b',size:1.55,transparent:true,opacity:.86,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const wfMat=own(new T.PointsMaterial({color:'#ffad3b',size:1.65,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const waterfalls=new T.Points(wfGeo,wfMat);waterfalls.frustumCulled=false;metropolis.add(waterfalls);
 
-  // Sweeping upper Marigold Sky-Viaducts & diagonal Funicular cable lines linking left & right city cliffs.
-  for(const [vy,vz,span] of [[88,-218,175],[118,-285,260],[74,-184,120],[104,-245,220],[142,-340,320]]){
+  // Sweeping upper Marigold Sky-Viaducts
+  for(const [vy,vz,span] of [[158,-218,175],[188,-285,260],[144,-184,120],[174,-245,220],[212,-340,320]]){
     const count=44,arc=own(new T.InstancedMesh(boxGeo,petalGlowMat,count));
     for(let i=0;i<count;i++){
       const t=i/(count-1)-.5;
@@ -636,40 +705,21 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     arc.frustumCulled=false;metropolis.add(arc);
   }
 
-  // Glowing sky cable-car gondolas & articulated Pepita-style Alebrije Guardián!
+  // Sky cable-car gondolas & giant soaring sculpted Alebrije Guardián!
   const gondolas=Array.from({length:16},(_,i)=>{
     const g=new T.Group();
     box(g,cityGlowMat,0,0,0,3.2,1.4,1.6);box(g,i%2?pinkGlowMat:tealGlowMat,0,.9,0,3.6,.35,1.8);
     box(g,tealGlowMat,0,.25,.85,2.4,.5,.1);
     cylinder(g,p.gold,0,1.45,0,.08,1.1);
-    metropolis.add(g);return {g,baseY:64+(i%5)*14,baseZ:-174-(i%4)*42,speed:.14+(i%3)*.06,phase:i*1.7,slope:(i%2?1:-1)*6};
+    metropolis.add(g);return {g,baseY:134+(i%5)*14,baseZ:-174-(i%4)*42,speed:.14+(i%3)*.06,phase:i*1.7,slope:(i%2?1:-1)*6};
   });
-  const giantAlebrije=new T.Group();giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58,95,-165);metropolis.add(giantAlebrije);
-  mesh(giantAlebrije,sphereGeo,tealGlowMat,0,0,0,2.0,1.45,4.6);
-  mesh(giantAlebrije,sphereGeo,pinkGlowMat,0,1.2,3.8,1.45,1.35,1.9);
-  for(let sp=0;sp<5;sp++)mesh(giantAlebrije,sphereGeo,sp%2?petalGlowMat:pinkGlowMat,0,1.45-sp*.1,2.2-sp*1.1,.45,.65,.55);
-  for(const side of [-1,1]){
-    mesh(giantAlebrije,cylGeo,cityGlowMat,side*.72,2.55,3.2,.18,2.0,.18).rotation.z=side*.42;
-    mesh(giantAlebrije,sphereGeo,petalGlowMat,side*.55,1.35,5.2,.28,.28,.28);
-    for(const sz of [-1.2,.6,2.1])mesh(giantAlebrije,sphereGeo,pinkGlowMat,side*1.75,.2,sz,.28,.36,.42);
-  }
-  const giantWings:T.Mesh[]=[];
-  for(const side of [-1,1]){
-    const w=box(giantAlebrije,side<0?pinkGlowMat:petalGlowMat,side*4.6,.6,.2,8.2,.24,3.4);
-    box(w,tealGlowMat,side*1.6,.18,-.4,4.8,.12,1.8);
-    giantWings.push(w);
-  }
-  const giantTail=box(giantAlebrije,tealGlowMat,0,.8,-5.0,.8,.8,4.2);
-  box(giantTail,pinkGlowMat,0,.3,-2.2,2.1,.25,1.4);
+  const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.8);
+  const giantAlebrije=giantSculpt.group;giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58,168,-165);metropolis.add(giantAlebrije);
   const skyAlebrijes=Array.from({length:6},(_,i)=>{
-    const g=new T.Group();
-    mesh(g,sphereGeo,i%2?tealGlowMat:pinkGlowMat,0,0,0,1.2,.8,2.2);
-    const wings:T.Mesh[]=[];
-    for(const side of [-1,1])wings.push(box(g,side<0?petalGlowMat:cityGlowMat,side*2.1,.2,0,3.6,.18,1.6));
-    metropolis.add(g);return {g,wings,cx:58+(i-2.5)*24,cy:90+(i%3)*12,cz:-175-i*18,r:16+i*4,phase:i*1.4};
+    const sc=createSculptedAlebrije(i%2?tealGlowMat:pinkGlowMat,i%2?petalGlowMat:cityGlowMat,purpleGlowMat,2.8);
+    metropolis.add(sc.group);return {g:sc.group,wings:sc.wings,cx:58+(i-2.5)*24,cy:160+(i%3)*12,cz:-175-i*18,r:16+i*4,phase:i*1.4};
   });
 
-  // Collect all p.flame candle flames inside World of the Dead so every candle flickers cleanly when motion is true!
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{
     if(o instanceof T.Mesh&&o.material===p.flame){
@@ -678,7 +728,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   });
 
   // High afterlife skyline fireworks blossoming behind the vast city towers.
-  const afterlifeFireworks=[[-25,138,-240],[15,155,-265],[58,162,-250],[105,150,-260],[152,138,-235],[-65,130,-220],[190,132,-215],[58,145,-310]].map((anchor,idx)=>{
+  const afterlifeFireworks=[[-25,208,-240],[15,225,-265],[58,232,-250],[105,220,-260],[152,208,-235],[-65,200,-220],[190,202,-215],[58,215,-310]].map((anchor,idx)=>{
     const dirs=Array.from({length:90},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
     const data=new Float32Array(dirs.length*3),geo=own(new T.BufferGeometry());
     geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
@@ -688,28 +738,28 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   });
 
   const expandedPlaces=[
-    {id:'overlook',name:'Mirador · Look Down at Living World',position:[51.8,79.75,-131.6] as [number,number,number],look:[56.0,1.2,-5.0] as [number,number,number]},
-    {id:'terrace',name:'Arrival Terrace · Welcome Home',position:[58,79.75,-135.2] as [number,number,number],look:[58,79.6,-142.0] as [number,number,number]},
-    {id:'customs',name:'Ofrenda Customs Gateway',position:[58,79.75,-149.8] as [number,number,number],look:[58,79.8,-156.5] as [number,number,number]},
-    {id:'concert',name:'Plaza de los Ancestros · Guitarist & Gala',position:[58,79.75,-162.8] as [number,number,number],look:[58,80.5,-179.8] as [number,number,number]},
-    {id:'portraits',name:'Salón de los Retratos · West Wing',position:[40.5,79.75,-172.0] as [number,number,number],look:[33.5,80.1,-172.0] as [number,number,number]},
-    {id:'falls-terrace',name:'Jardín de Alebrijes · East Wing',position:[75.5,79.75,-172.0] as [number,number,number],look:[85.0,81.4,-178.0] as [number,number,number]},
-    {id:'waterfalls',name:'Marigold Falls & Skyline Overlook',position:[51.2,79.75,-171.2] as [number,number,number],look:[38,87,-212] as [number,number,number]},
+    {id:'overlook',name:'Mirador · Look Down at Living World',position:[51.8,UNDERWORLD_EYE_Y,-131.6] as [number,number,number],look:[56.0,1.2,-5.0] as [number,number,number]},
+    {id:'terrace',name:'Arrival Terrace · Welcome Home',position:[58,UNDERWORLD_EYE_Y,-135.2] as [number,number,number],look:[58,UNDERWORLD_Y+1.6,-142.0] as [number,number,number]},
+    {id:'customs',name:'Ofrenda Customs Gateway',position:[58,UNDERWORLD_EYE_Y,-149.8] as [number,number,number],look:[58,UNDERWORLD_Y+1.8,-156.5] as [number,number,number]},
+    {id:'concert',name:'Plaza de los Ancestros · Guitarist & Gala',position:[58,UNDERWORLD_EYE_Y,-162.8] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-179.8] as [number,number,number]},
+    {id:'portraits',name:'Salón de los Retratos · West Wing',position:[40.5,UNDERWORLD_EYE_Y,-172.0] as [number,number,number],look:[33.5,UNDERWORLD_Y+2.1,-172.0] as [number,number,number]},
+    {id:'falls-terrace',name:'Jardín de Alebrijes · East Wing',position:[75.5,UNDERWORLD_EYE_Y,-172.0] as [number,number,number],look:[85.0,UNDERWORLD_Y+3.4,-178.0] as [number,number,number]},
+    {id:'waterfalls',name:'Marigold Falls & Skyline Overlook',position:[51.2,UNDERWORLD_EYE_Y,-171.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-212] as [number,number,number]},
   ];
 
   let activeEscortProgress=0;
 
   return {
     root,
-    terraceBounds:{x:58,z:-142,radius:9.8,floorY:79.75},
-    plazaBounds:{x:58,z:-172,radius:11.2,floorY:79.75},
-    concertSpawn:{position:[58,79.75,-162.8] as [number,number,number],look:[58,80.5,-179.8] as [number,number,number]},
+    terraceBounds:{x:58,z:-142,radius:9.8,floorY:UNDERWORLD_EYE_Y},
+    plazaBounds:{x:58,z:-172,radius:11.2,floorY:UNDERWORLD_EYE_Y},
+    concertSpawn:{position:[58,UNDERWORLD_EYE_Y,-162.8] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-179.8] as [number,number,number]},
     places:expandedPlaces.filter(p=>p.id==='terrace'||p.id==='customs'||p.id==='concert'||p.id==='waterfalls'),
     expandedPlaces,
     setLanternName(name:string){drawCarriedName(name);},
     setEscortProgress(value:number){activeEscortProgress=value;},
     recipientWorldPosition():[number,number,number]{
-      return [58+recipient.position.x,78+recipient.position.y,recipient.position.z-142];
+      return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-142];
     },
     setVisible(visible:boolean){root.visible=visible;},
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress){
@@ -722,7 +772,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
         const walk=underworldRecipientWalk(escortProgress);
-        recipient.position.set(walk.x-58,(walk.y-78)+(motion&&!walk.arrived?Math.abs(Math.sin(time*5.2))*.035:0),walk.z+142);
+        recipient.position.set(walk.x-58,(walk.y-UNDERWORLD_Y)+(motion&&!walk.arrived?Math.abs(Math.sin(time*5.2))*.035:0),walk.z+142);
         recipient.rotation.y=walk.yaw;
         carriedLantern.visible=true;
         carriedLantern.position.set(0,1.18+(motion?Math.sin(time*3.2)*.03:0),.50);
@@ -737,7 +787,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         recipient.position.set(0,.06,.8);
         recipient.rotation.y=0;
         carriedLantern.visible=false;
-        // Recipient reaches both hands forward to catch the incoming lantern, then cradles it warmly.
         const reach=Math.sin(Math.min(1,receive/.65)*Math.PI/2);
         const hug=Math.max(0,(receive-.65)/.35);
         for(let side=0;side<2;side++){
@@ -782,7 +831,19 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       }
       if(!metropolis.visible)return;
       fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
-      // Afterlife crooner, mariachi band, and dancing calaveras in the Grand Afterlife Plaza!
+      wfRibbons.forEach(r=>{
+        const ph=(time*.42+r.phase)%1;
+        r.mesh.position.y=r.topY-ph*r.height*.82-4;
+        r.mesh.position.z=r.z+2.2+ph*5.2;
+      });
+      wfRipples.forEach(rp=>{
+        const ph=(time*.55+rp.phase)%1;
+        rp.mesh.scale.setScalar(.75+ph*.85);
+      });
+      gardenAlebrijes.forEach(a=>{
+        a.wings[0].rotation.z=-.12+Math.sin(time*3.2+a.phase)*.22;
+        a.wings[1].rotation.z=.12-Math.sin(time*3.2+a.phase)*.22;
+      });
       const pPulse=time*2.5;
       afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
       afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
@@ -793,7 +854,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         if(bi===0){b.arms[1].rotation.x=-.92+Math.sin(time*8.5)*.26;b.arms[0].rotation.x=-.95+Math.sin(time*3.2)*.07;}
       });
       portraitElder.head.rotation.y=Math.sin(time*.7)*.16;portraitElder.torso.rotation.z=Math.sin(time*.6)*.03;
-      plazaCalaveras.forEach(({c,baseX,baseZ,phase},ci)=>{
+      plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
         const dt=time*2.3+phase;
         c.g.position.set(baseX+Math.sin(dt*.55)*.65,.08+Math.abs(Math.sin(dt))*.06,baseZ+Math.cos(dt*.55)*.65);
         c.g.rotation.y=dt*.55;
@@ -817,7 +878,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         const span=pr.zMax-pr.zMin,half=span/2,mid=(pr.zMin+pr.zMax)/2;
         const u=time*pr.speed+pr.phase,wave=Math.sin(u),vel=Math.cos(u);
         const pz=mid+wave*half;
-        pr.actor.g.position.set(pr.x,78.08+Math.abs(Math.sin(time*4+pi))*.025,pz);
+        pr.actor.g.position.set(pr.x,UNDERWORLD_Y+.08+Math.abs(Math.sin(time*4+pi))*.025,pz);
         pr.actor.g.rotation.y=vel>=0?0:Math.PI;
         pr.actor.torso.rotation.z=Math.sin(time*4+pi)*.04;
         pr.actor.arms[0].rotation.x=Math.sin(time*4+pi)*.24;
@@ -825,12 +886,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       });
       afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});
       fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;
-      // Giant soaring Pepita-style Alebrije Guardián in figure-eight flight over the plaza!
       const ga=time*.28;
-      giantAlebrije.position.set(58+Math.sin(ga)*36,102+Math.sin(ga*2)*5.5,-175+Math.sin(ga*2)*14);
+      giantAlebrije.position.set(58+Math.sin(ga)*36,UNDERWORLD_Y+24+Math.sin(ga*2)*5.5,-175+Math.sin(ga*2)*14);
       giantAlebrije.rotation.y=Math.atan2(Math.cos(ga)*36,Math.cos(ga*2)*28);
-      giantWings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantWings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
-      giantTail.rotation.y=Math.sin(time*2.6)*.22;
+      giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
+      giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
       gondolas.forEach((g,i)=>{
         const wave=Math.sin(time*g.speed+g.phase);
         const x=58+wave*95;

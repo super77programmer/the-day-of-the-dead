@@ -136,7 +136,7 @@ test('Mexican villa craft, flickering town candles, animated evening vigil resid
   const uScene=new T.Scene(),underworld=createWorldOfTheDead(uScene,world.p);
   assert.ok(underworld.root.getObjectByName('Ofrenda Customs Arrival Pavilion'),'Ofrenda Customs Arrival Pavilion built');
   underworld.setVisible(true);
-  underworld.update(1,true,1,1,0,1,new T.Vector3(58,79.75,-155));
+  underworld.update(1,true,1,1,0,1,new T.Vector3(58,149.75,-155));
   underworld.dispose();
 });
 

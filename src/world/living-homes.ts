@@ -3,6 +3,7 @@ import type {Palette} from './materials';
 import {box,cylinder,line,mesh} from './objects';
 import {HOME_LAYOUT} from './home-layout.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
+import {createPortraitTexture} from './portraits';
 
 /** The everyday rig belongs to the city so these neighbors share its silhouette. */
 export type EverydayResident={group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
@@ -57,12 +58,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     const g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.PI/2;parent.add(g);
     solid(box(g,p.wood,0,0,0,w+.12,h+.12,.08),'family portrait frame');
     box(g,p.gold,0,0,.05,w+.045,h+.045,.028);
-    box(g,variant%2?p.teal:p.blue,0,0,.071,w,h,.018);
-    mesh(g,sphere,p.woodLight,0,h*.09,.09,w*.17,h*.18,.018);
-    mesh(g,sphere,p.wood,0,h*.17,.085,w*.2,h*.16,.02);
-    mesh(g,sphere,variant%2?p.rose:p.cream,0,-h*.28,.091,w*.33,h*.19,.014);
-    mesh(g,sphere,p.woodLight,0,h*.055,.105,w*.16,h*.16,.015);
-    for(const side of [-1,1])mesh(g,sphere,p.dark,side*w*.065,h*.075,.121,.008,.01,.005);
+    const canvasMat=new T.MeshStandardMaterial({map:createPortraitTexture(variant),roughness:.76});
+    box(g,canvasMat,0,0,.072,w,h,.016);
     return g;
   }
   function paperFlag(parent:T.Object3D,x:number,y:number,z:number,index:number,scale=1) {
@@ -248,7 +245,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
       const rollingPin=cylinder(rig.elbows[0],p.woodLight,0,-.275,.035,.025,.34);rollingPin.rotation.z=Math.PI/2;
     }else if(activity==='portrait'){
       solid(box(rig.elbows[0],p.wood,0,-.25,.05,.28,.35,.035),'portrait being prepared');
-      box(rig.elbows[0],p.cream,0,-.25,.075,.22,.29,.015);
+      box(rig.elbows[0],new T.MeshStandardMaterial({map:createPortraitTexture(3),roughness:.76}),0,-.25,.075,.22,.29,.015);
     }else if(activity==='garland'){
       bloom(rig.elbows[0],0,-.27,.025,.095);
       line(rig.elbows[1],p.woodLight,[v(0,-.26,.02),v(.08,-.3,.13)],.008);
@@ -378,12 +375,13 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
 
   // Street preparations use the avenue's east edge, never the home approach at x31.
   const street=new T.Group();street.name='Neighbors preparing the street';architecture.add(street);
-  const ladder=new T.Group();ladder.position.set(40,-.01,-23.65);street.add(ladder);ladder.rotation.z=.16;
+  const ladder=new T.Group();ladder.position.set(39.45,0,-23.65);street.add(ladder);ladder.rotation.z=-.16;
   for(const zz of [-.32,.32])solid(box(ladder,p.woodLight,0,1.49,zz,.085,2.98,.085),'garland preparation ladder rail');
   for(let i=0;i<9;i++)solid(box(ladder,p.wood,0,.22+i*.31,0,.09,.055,.68),'garland preparation ladder rung');
+  solid(box(ladder,p.wood,0,.84,0,.17,.055,.68),'garland preparation ladder standing step');
   line(street,p.wood,[v(40.5,3.05,-24.7),v(39.7,2.85,-23.6),v(38.7,2.65,-23.35)],.014);
   for(let i=0;i<10;i++)bloom(street,40.45-i*.19,3.02-i*.039,-24.64+i*.14,.12,i%3?p.orange:p.pink);
-  actor(3,39.32,-23.56,Math.PI/2,p.paperTeal,26,'garland',.91);
+  actor(3,39.58,-23.65,Math.PI/2,p.paperTeal,26,'garland',.85);
   actor(3,38.9,-23.45,Math.PI/2,p.rose,27,'carry');
   const cart=new T.Group();cart.position.set(39.40,0,-18.35);street.add(cart);solid(cart,'street flower preparation cart');
   box(cart,p.wood,0,.63,0,1.24,.58,.75);box(cart,p.woodLight,0,.94,0,1.34,.085,.87);

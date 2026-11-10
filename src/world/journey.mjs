@@ -6,7 +6,9 @@ export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
   {id:'street',name:'Calle de las flores',progress:.27,start:.215},
   {id:'home',name:'An open home',progress:.42,start:.34},
-  {id:'family',name:'At the family table',progress:.54,start:.48},
+  {id:'music-salon',name:'Villa music salon',progress:.442,start:.428},
+  {id:'hearth-parlor',name:'West hearth parlor',progress:.474,start:.462},
+  {id:'family',name:'At the family table',progress:.54,start:.505},
   {id:'playroom',name:'Upstairs, together',progress:.64,start:.623},
   {id:'overlook',name:'Bedroom & shared lounge',progress:.674,start:.657},
   {id:'celebration',name:'Celebration courtyard',progress:.865,start:.855},
@@ -15,6 +17,10 @@ export const stops = [
   {id:'plaza',name:'The procession',progress:quarterProgress(.935),start:quarterProgress(.91)},
   {id:'crossing',name:'The marigold crossing',progress:quarterProgress(.956),start:quarterProgress(.95)},
   {id:'market',name:'The lantern market',progress:.925,start:.921},
+  {id:'artisan-courtyard',name:'Barrio de los Artesanos',progress:.9263,start:.9258},
+  {id:'pottery-studio',name:'Taller de Alfarería',progress:.9269,start:.9266},
+  {id:'alebrije-workshop',name:'Casa de Alebrijes',progress:.9278,start:.9274},
+  {id:'luthier-home',name:'Casa del Laudero',progress:.9287,start:.9283},
   {id:'workshop',name:'The paper-flower home',progress:.946,start:.942},
   {id:'kitchen',name:'The family kitchen',progress:.961,start:.957},
   {id:'preparation',name:'A home being decorated',progress:.976,start:.972},
@@ -35,7 +41,12 @@ const frames = [
   [.335,[.1,1.75,-18],[-5,2,-21],56],
   [.378,[-3.6,1.75,-21],[-9.2,1.85,-21],57],
   [.42,[-7.1,1.75,-21],[-11.7,1.8,-21],58],
-  [.46,[-9.6,1.75,-20],[-10.35,2,-16.8],56],
+  [.43,[-5.85,1.75,-18.6],[-5.85,1.55,-12.5],58],
+  [.442,[-5.85,1.75,-13.2],[-7.2,1.5,-12.2],58],
+  [.454,[-5.85,1.75,-18.3],[-10.5,1.75,-18.3],57],
+  [.464,[-10.6,1.75,-18.3],[-16,1.65,-19.8],57],
+  [.474,[-14.2,1.75,-18.3],[-20,1.45,-20.4],58],
+  [.486,[-10.6,1.75,-18.3],[-10.35,1.8,-16.8],57],
   [.50,[-10.35,1.75,-16],[-10.5,1.6,-10.5],56],
   [.54,[-10.5,1.75,-13.8],[-10.5,1.35,-10.5],55],
   [.552,[-11,1.75,-14.8],[-14.7,1.75,-14.7],56],
@@ -92,6 +103,24 @@ const frames = [
   [.972,[35,1.75,-47.6],[35,3.4,-40],61],
 ].map(([p,...rest])=>[quarterProgress(p),...rest]);
 frames.push(
+  [.9253,[37.8,1.75,-43.2],[37.8,2.0,-38.0],59],
+  [.9256,[38.2,1.75,-39.7],[49.5,2.2,-39.7],59],
+  [.9259,[49.5,1.75,-39.7],[55.5,1.6,-44.5],59],
+  [.9263,[53.0,1.75,-44.5],[55.5,1.4,-50.6],59],
+  [.9266,[60.4,1.75,-45.8],[60.4,1.5,-39.0],58],
+  [.9269,[60.4,1.75,-42.5],[58.5,1.2,-39.0],58],
+  [.92715,[60.4,1.75,-45.8],[62.8,1.6,-51.1],58],
+  [.92745,[61.2,1.75,-51.1],[68.6,1.3,-51.1],58],
+  [.9278,[64.8,1.75,-51.1],[68.6,1.25,-51.1],58],
+  [.92805,[60.4,1.75,-51.1],[59.8,1.6,-56.0],58],
+  [.9283,[59.8,1.75,-55.4],[55.1,1.6,-57.2],58],
+  [.9285,[55.1,1.75,-55.8],[55.1,1.5,-62.5],58],
+  [.9287,[55.1,1.75,-59.5],[52.4,1.35,-62.5],58],
+  [.92876,[55.1,1.75,-55.4],[58.8,1.8,-52.5],58],
+  [.92882,[58.8,1.75,-52.5],[55.8,1.8,-44.0],58],
+  [.92887,[55.8,1.75,-46.8],[49.5,1.8,-39.7],58],
+  [.9289,[49.5,1.75,-39.7],[38.0,1.8,-39.7],58],
+  [.92897,[38.0,1.75,-39.7],[32.0,1.8,-46.0],58],
   [.929,[32,1.75,-46],[30,2,-40],58],
   [.932,[29.8,1.75,-40],[29.8,2,-32],58],
   [.936,[29.8,1.75,-34],[31,2,-31.5],58],
@@ -131,9 +160,9 @@ frames.push(
   [.9944,[54.2,1.75,-21.2],[54.2,1.9,-30.5],58],
   [.9948,[54.2,1.75,-28.6],[59.5,1.65,-31.0],58],
   [.9952,[61.25,1.75,-28.6],[61.25,1.25,-31.5],59],
-  [.9958,[56.5,1.75,-28.8],[54.2,1.8,-31.5],58],
-  [.9964,[54.2,1.75,-28.8],[54.0,1.8,-18.0],58],
-  [.9969,[54.0,1.75,-21.0],[54.0,1.8,-14.0],58],
+  [.9958,[54.2,1.75,-28.6],[54.2,1.8,-21.2],58],
+  [.9964,[54.2,1.75,-21.2],[54.0,1.8,-14.0],58],
+  [.9969,[54.0,1.75,-20.0],[54.0,1.8,-12.0],58],
   [.9974,[54.0,1.75,-15.5],[51.5,1.4,-12.5],57],
   [.9982,[55.4,1.75,-11.4],[50.2,1.15,-12.35],57],
   [.9991,[55.8,1.75,-10.2],[55.8,1.45,-5],55],
@@ -143,17 +172,17 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Distribute the expanded town by real route length rather than squeezing a
 // district into a few thousandths of progress. Preserve the entrance/stairs.
 // The travel controller still caps physical speed independently of this map.
-const townStart=frames.findIndex(f=>f[0]===.865),originalPhases=frames.map(f=>f[0]);
+const townStart=frames.findIndex(f=>f[0]===.828),originalPhases=frames.map(f=>f[0]);
 let townLength=0;const townDistances=[0];
 const viewAt=i=>{const v=frames[i][2].map((x,j)=>x-frames[i][1][j]),n=Math.hypot(...v);return v.map(x=>x/n);};
 for(let i=townStart+1;i<frames.length;i++){
   const a=viewAt(i-1),b=viewAt(i),turn=Math.acos(Math.max(-1,Math.min(1,a.reduce((sum,v,j)=>sum+v*b[j],0))));
-  townLength+=Math.max(2,Math.hypot(...frames[i][1].map((v,j)=>v-frames[i-1][1][j])))+turn*5;
+  townLength+=Math.max(2.2,Math.hypot(...frames[i][1].map((v,j)=>v-frames[i-1][1][j])))+turn*3.6;
   townDistances.push(townLength);
 }
-for(let i=townStart;i<frames.length;i++)frames[i][0]=.865+.135*townDistances[i-townStart]/townLength;
+for(let i=townStart;i<frames.length;i++)frames[i][0]=.828+.172*townDistances[i-townStart]/townLength;
 function townProgress(p){
-  if(p<=.865)return p;
+  if(p<=.828)return p;
   const i=originalPhases.findIndex((v,j)=>j<originalPhases.length-1&&p>=v&&p<=originalPhases[j+1]);
   if(i<0)return 1;
   const t=(p-originalPhases[i])/(originalPhases[i+1]-originalPhases[i]);
@@ -191,9 +220,10 @@ export function journeyPose(progress) {
   return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
 }
 export function chapterAt(progress) {
-  if(progress>=.686&&progress<.751)return stops[3];
-  if(progress>=.751&&progress<.788)return stops[2];
-  if(progress>=.788&&progress<.855)return stops[1];
+  if(progress>=.686&&progress<.751)return stops.find(s=>s.id==='family')??stops[0];
+  if(progress>=.751&&progress<.788)return stops.find(s=>s.id==='home')??stops[0];
+  const celebrationStart=stops.find(s=>s.id==='celebration')?.start??.855;
+  if(progress>=.788&&progress<celebrationStart)return stops.find(s=>s.id==='street')??stops[0];
   return [...stops].reverse().find(s=>progress>=s.start)??stops[0];
 }
 export function adjacentStop(progress,direction=1){
@@ -205,19 +235,36 @@ export function walkingEyeHeight(x,z,previousEye=1.75){
   if(previousEye>4.7&&upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
   return 1.75;
 }
-export function boundWalk(proposed,previous) {
-  const x=proposed[0],z=proposed[2];
-  const rooms=[...(previous[1]>4.7?upperRooms:groundRooms),stairs];
-  if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,walkingEyeHeight(x,z,previous[1]),z];
-  const inside=rooms.filter(r=>previous[0]>=r[0]&&previous[0]<=r[1]&&previous[2]>=r[2]&&previous[2]<=r[3]);
-  const candidates=inside.length?inside:rooms.filter(r=>previous[0]>=r[0]-.2&&previous[0]<=r[1]+.2&&previous[2]>=r[2]-.2&&previous[2]<=r[3]+.2);
+function stepBoundWalk(x,z,prevX,prevZ,prevEye){
+  const rooms=[...(prevEye>4.7?upperRooms:groundRooms),stairs];
+  if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,walkingEyeHeight(x,z,prevEye),z];
+  const inside=rooms.filter(r=>prevX>=r[0]&&prevX<=r[1]&&prevZ>=r[2]&&prevZ<=r[3]);
+  const candidates=inside.length?inside:rooms.filter(r=>prevX>=r[0]-.2&&prevX<=r[1]+.2&&prevZ>=r[2]-.2&&prevZ<=r[3]+.2);
   const pool=candidates.length?candidates:[rooms[0]];
   let bestX=x,bestZ=z,bestD2=Infinity;
   for(const r of pool){
     const cx=clamp(x,r[0],r[1]),cz=clamp(z,r[2],r[3]),d2=(cx-x)*(cx-x)+(cz-z)*(cz-z);
     if(d2<bestD2){bestD2=d2;bestX=cx;bestZ=cz;}
   }
-  return [bestX,walkingEyeHeight(bestX,bestZ,previous[1]),bestZ];
+  return [bestX,walkingEyeHeight(bestX,bestZ,prevEye),bestZ];
+}
+export function boundWalk(proposed,previous) {
+  const x=proposed[0],z=proposed[2];
+  const rooms=[...(previous[1]>4.7?upperRooms:groundRooms),stairs];
+  if(rooms.some(r=>previous[0]>=r[0]&&previous[0]<=r[1]&&previous[2]>=r[2]&&previous[2]<=r[3]&&x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])){
+    return [x,walkingEyeHeight(x,z,previous[1]),z];
+  }
+  const dist=Math.hypot(x-previous[0],z-previous[2]);
+  if(dist<=.35)return stepBoundWalk(x,z,previous[0],previous[2],previous[1]);
+  const steps=Math.ceil(dist/.35);
+  let cur=[previous[0],previous[1],previous[2]];
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    const next=stepBoundWalk(previous[0]+(x-previous[0])*t,previous[2]+(z-previous[2])*t,cur[0],cur[2],cur[1]);
+    if(Math.hypot(next[0]-cur[0],next[2]-cur[2])<1e-6&&i<steps)return next;
+    cur=next;
+  }
+  return cur;
 }
 export function blockedAt(x,z,colliders,radius=.24,eye=1.75){return colliders.some(c=>(c.minY??-Infinity)<eye+.15&&(c.maxY??Infinity)>eye-1.55&&x>c.minX-radius&&x<c.maxX+radius&&z>c.minZ-radius&&z<c.maxZ+radius);}
 export function resolveWalk(proposed,previous,colliders) {

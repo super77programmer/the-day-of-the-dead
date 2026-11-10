@@ -18,7 +18,7 @@ import {createGuideTour} from './guide-tour.mjs';
 import narrationManifest from './narration-manifest.json';
 import {createCityAudio} from './city-audio';
 import {createMusicLibrary} from './music-library';
-import {concertEmbedUrl,concertSongs} from './music-scores.mjs';
+import {concertEmbedUrl,concertSongs,musicTracks} from './music-scores.mjs';
 import {nightPlaces} from './world/night-locations.mjs';
 import {createHostStoryUI} from './host-story-ui';
 import {documentedEventsHTML} from './documented-events';
@@ -41,25 +41,24 @@ app.innerHTML=`
 <div id="world" class="world" aria-hidden="true"></div><div class="world-shade" aria-hidden="true"></div>
 <div id="journey-rail" aria-hidden="true"></div>
 <div id="experience" data-chapter="threshold" aria-busy="true">
- <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><a id="open-tab-link" class="quiet-button" href="./" target="_blank" rel="noopener" title="Open in a new browser tab"><span aria-hidden="true">↗</span><span class="tab-label">New tab</span></a><button id="present-button" class="quiet-button" aria-label="Toggle live school presentation notes and Q&A" aria-pressed="false" aria-controls="presenter-panel"><span aria-hidden="true">🎙</span><span class="present-label">Present</span></button><button id="guide-button" class="quiet-button" aria-label="Toggle the arrival guide" aria-pressed="false">${icon('compass')}<span>Guide</span></button><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Journey</span></button></nav></header>
- <aside id="presenter-panel" hidden aria-label="Live school presentation notes"></aside>
+ <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="guide-button" class="quiet-button" aria-label="Toggle the arrival guide" aria-pressed="false">${icon('compass')}<span>Guide</span></button><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Journey</span></button></nav></header>
+ <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
  <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><div class="escort-actions"><button id="escort-follow" type="button">Follow Lantern</button><button id="escort-overlook" type="button">Look Down Below</button><button id="escort-replay" type="button">Replay Walk</button></div></div>
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button><button id="hear-host" class="text-link" hidden aria-controls="host-story">Hear the host ${icon('book')}</button></section>
  <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
  <div id="hotspots" class="hotspots"></div>
  <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="tour-controls"><button id="tour-play" aria-pressed="false" disabled>Tour</button><label>Speed <select id="tour-speed"><option value="1">1×</option><option value="1.8" selected>1.8×</option><option value="2.5">2.5×</option><option value="3">3×</option></select></label></div><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
- <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore</span></button><button id="music-button" class="quiet-button" aria-pressed="false"><span aria-hidden="true">♪</span><span>Music</span></button><button id="film-music" class="quiet-button">♫ Godfather</button><button id="concert-music" class="quiet-button" aria-pressed="false">♪ Plaza Concert</button><button id="other-world-button" class="quiet-button">✨ Other World</button><span id="movement-hint">Scroll to follow the light</span></div>
+ <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore</span></button><button id="music-button" class="quiet-button" aria-pressed="false"><span aria-hidden="true">♪</span><span>Music</span></button><select id="dock-track" aria-label="Original soundtrack"><option value="auto">Auto (by place)</option>${musicTracks.map(t=>`<option value="${t.id}">${t.title}</option>`).join('')}</select><button id="sound-library" class="quiet-button">Listening room</button><button id="present-button" class="quiet-button" aria-label="Toggle presentation notes" aria-pressed="false" aria-controls="presenter-panel">Notes</button><button id="dock-motion" class="quiet-button" aria-pressed="true">Motion: On</button><select id="dock-quality" aria-label="3D quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select><button id="film-music" class="quiet-button">♫ Godfather</button><button id="concert-music" class="quiet-button" aria-pressed="false">♪ YouTube</button><button id="other-world-button" class="quiet-button">✨ Other World</button><span id="movement-hint">Scroll to follow the light</span></div>
  <div id="touch-controls" hidden aria-label="Walking controls"><button data-walk="left" aria-label="Turn left">${icon('back')}</button><div><button data-walk="forward" aria-label="Walk forward">${icon('arrow')}</button><button data-walk="back" aria-label="Walk backward">${icon('back')}</button></div><button data-walk="right" aria-label="Turn right">${icon('arrow')}</button></div>
  <div class="intro-actions"><button id="enter-guided" class="primary-button" disabled>Begin the journey ${icon('arrow')}</button><button id="skip-intro" class="text-link" disabled>Explore freely ${icon('compass')}</button><button id="intro-other-world" class="text-link" disabled>World of the Dead ✨</button></div>
  <button id="finish-journey" class="primary-button" hidden>Cross into the Other World ✨ ${icon('arrow')}</button>
  <button id="skip-finale" class="quiet-button" hidden>Enter World of the Dead now →</button>
- <button id="exit-underworld" class="quiet-button" hidden>← Return to Living World</button>
- <div id="checkpoint-hud" hidden role="navigation" aria-label="World checkpoints"><button id="cp-prev" type="button" aria-label="Previous checkpoint">‹</button><button id="cp-label" type="button" title="View all checkpoints">1 / 21 · The threshold</button><button id="cp-next" type="button" aria-label="Next checkpoint">›</button></div>
- <div id="concert-checkpoint" hidden role="region" aria-label="Live plaza concerts"><span id="concert-checkpoint-label"></span><button id="concert-checkpoint-action" class="primary-button"></button><button id="concert-checkpoint-switch" class="quiet-button" hidden></button><button id="concert-checkpoint-stop" class="text-link">Stop</button></div>
- <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Welcome to the World of the Dead.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Your lantern crossed the Marigold Sky-Bridge—welcomed by the one you remember and guided all the way to the Grand Concert.</p><div><button id="farewell-underworld" class="primary-button">Explore World of the Dead ${icon('compass')}</button><a id="farewell-game" class="quiet-button" href="./game.html">Play Group Project Game &amp; Showcase ↗</a><button id="farewell-replay" class="quiet-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the memorial</button></div></section>
+ <button id="exit-underworld" class="quiet-button" hidden>← Living World</button>
+ <div id="checkpoint-hud" hidden role="navigation" aria-label="World checkpoints"><button id="cp-prev" type="button" aria-label="Previous checkpoint">‹</button><button id="cp-label" type="button" title="View all checkpoints">1/${stops.length}</button><button id="cp-next" type="button" aria-label="Next checkpoint">›</button></div>
+ <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Welcome to the World of the Dead.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Your lantern crossed the Marigold Sky-Bridge—welcomed by the one you remember and guided all the way to the Grand Concert.</p><div><button id="farewell-underworld" class="primary-button">Explore World of the Dead ${icon('compass')}</button><button id="farewell-replay" class="quiet-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the memorial</button></div></section>
 </div>
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
-<div id="concert-player" class="concert-dock-player" hidden role="region" aria-label="YouTube Plaza Concert player"><div class="concert-player-bar"><span id="concert-player-title">Plaza Concert</span><div><a id="concert-youtube-link" href="https://youtu.be/OnFEO6_OrYc" target="_blank" rel="noopener">YouTube ↗</a><button id="concert-player-toggle" type="button" aria-expanded="true">Hide</button><button id="concert-player-close" type="button" aria-label="Stop concert">×</button></div></div><div id="concert-frame"></div></div>
+<div id="concert-player" class="concert-dock-player" hidden role="region" aria-label="YouTube music player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/OnFEO6_OrYc" target="_blank" rel="noopener" aria-label="Open on YouTube">↗</a><button id="concert-player-toggle" type="button" aria-expanded="true" aria-label="Minimize player">▾</button><button id="concert-player-close" type="button" aria-label="Stop YouTube">×</button></div></div><div id="concert-frame"></div></div>
 <div id="loading" role="status"><span></span>Preparing a place for you…</div>
 <div id="world-error" hidden role="status"><p></p><button id="error-read">Continue in the reading view</button><button id="reload">Reload 3D</button></div>
 <main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML()})}</main>
@@ -80,7 +79,7 @@ let ending=false,tourPlaying=false,tourSpeed=1.8,manualUntil=0,programmaticScrol
 let directVisitTimer:number|undefined;
 let hotspotLayoutAt=0,hotspotPanels:DOMRect[]=[];
 const audioPosition=[0,1.75,0];
-function refreshHotspotLayout(){const now=performance.now();if(now-hotspotLayoutAt<250)return;hotspotLayoutAt=now;hotspotPanels=['.world-header','.chapter-caption','#host-story','#presenter-panel','#escort-tracker','#farewell','#checkpoint-hud','#visit-dock','#visit-tools','#touch-controls','#concert-player','#concert-checkpoint'].flatMap(selector=>{const element=document.querySelector<HTMLElement>(selector);if(!element)return[];const rect=element.getBoundingClientRect();return rect.width&&rect.height&&getComputedStyle(element).visibility!=='hidden'?[rect]:[];});}
+function refreshHotspotLayout(){const now=performance.now();if(now-hotspotLayoutAt<250)return;hotspotLayoutAt=now;hotspotPanels=['.world-header','.chapter-caption','#host-story','#presenter-panel','#escort-tracker','#farewell','#visit-dock','#dock-more','#visit-tools','#touch-controls','#concert-player'].flatMap(selector=>{const element=document.querySelector<HTMLElement>(selector);if(!element)return[];const rect=element.getBoundingClientRect();return rect.width&&rect.height&&getComputedStyle(element).visibility!=='hidden'?[rect]:[];});}
 function hotspotSpaceAvailable(x:number,y:number,width:number){return !hotspotPanels.some(r=>x+width/2>r.left-8&&x-width/2<r.right+8&&y+20>r.top-8&&y-20<r.bottom+8);}
 let worldReady:Promise<boolean>|undefined,worldAvailable=false,worldFailed=false,worldEntryRequest=0;
 const threeDisabled=new URLSearchParams(location.search).has('no3d');
@@ -91,14 +90,14 @@ const heldTravel=new Set<string>();
 const route=createRouteMeasure(journeyPose);
 const autoTour=createTourPlayback(stops.map(s=>route.distanceAt(s.progress)));
 function pauseTour(){autoTour.pause();tourPlaying=false;experience.dataset.touring='false';$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent='Tour';$('#tour-play').setAttribute('aria-label','Start automatic tour');}
-$('#tour-play').onclick=()=>{if(!world)return;if(exploring)setExplore(false);if(world.exploringUnderworld)exitUnderworldExplore();if(tourPlaying){pauseTour();stopTravel();}else{heldTravel.clear();manualUntil=0;stopTravel();checkpointDelay?.kill();autoTour.start();tourPlaying=true;experience.dataset.touring='true';$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Pause';$('#tour-play').setAttribute('aria-label','Pause automatic tour');}};
+$('#tour-play').onclick=()=>{if(!world)return;if(exploring)setExplore(false);if(world.exploringUnderworld)exitUnderworldExplore();if(tourPlaying){pauseTour();stopTravel();}else{autoStartEntryYouTube();heldTravel.clear();manualUntil=0;stopTravel();checkpointDelay?.kill();autoTour.start();tourPlaying=true;experience.dataset.touring='true';$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Pause';$('#tour-play').setAttribute('aria-label','Pause automatic tour');}};
 $('#tour-speed').onchange=e=>{tourSpeed=Number((e.target as HTMLSelectElement).value);};
 let travel={distance:0,velocity:0},desiredDistance=0,inputObserver:Observer|undefined,arrival:(()=>void)|undefined;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),sound=false,narratorSpeaking=false,readingMusicConsent=false;
 function stopFilmMusic(){$('#film-frame').replaceChildren();$('#film-player').hidden=true;const button=$('#film-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play The Godfather in the background');button.textContent='♫ Godfather';}
-let concertIndex:number|null=null,concert1Completed=false;
+let concertIndex:number|null=null,youtubeAutoStarted=false,userStoppedYouTube=false;
 type UnderworldDest='terrace'|'overlook'|'customs'|'concert'|'portraits'|'falls-terrace'|'waterfalls';
 const underworldOrder:UnderworldDest[]=['overlook','terrace','customs','concert','portraits','falls-terrace','waterfalls'];
 const underworldLabels:Record<UnderworldDest,string>={
@@ -120,7 +119,7 @@ function renderPresenterPanel(){
  if(!presenterOpen){panel.hidden=true;return;}
  const topic=presenterTopicId?presentationTopics.find(t=>t.id===presenterTopicId)??presentationTopicFor(currentChapter,!!world?.exploringUnderworld):presentationTopicFor(currentChapter,!!world?.exploringUnderworld);
  panel.hidden=false;
- panel.innerHTML=`<div class="presenter-head"><span>Live Team Presentation Notes</span><button id="presenter-close" type="button" aria-label="Close presentation notes">×</button></div><div class="presenter-tabs" role="tablist" aria-label="Presentation topics">${presentationTopics.map(t=>`<button type="button" data-ptopic="${t.id}" aria-selected="${t.id===topic.id}">${t.topic}</button>`).join('')}</div><h3 class="presenter-title">${topic.heading}</h3><p class="presenter-lead"><strong>Class Focus:</strong> ${topic.leadQuestion}</p><ul class="presenter-points">${topic.talkingPoints.map(pt=>`<li>${pt}</li>`).join('')}</ul><div class="presenter-qa"><span class="presenter-qa-label">Q&amp;A Check (tap to reveal hint):</span>${topic.qaPrompt.map((q,i)=>`<details${i===0?' open':''}><summary>${q.question}</summary><p>${q.answer}</p></details>`).join('')}</div><div class="presenter-actions"><button type="button" id="presenter-overlook" class="quiet-button">Look Down from Afterworld 👁</button><a class="quiet-button" href="./game.html">Open Group Project Game ↗</a></div>`;
+ panel.innerHTML=`<div class="presenter-head"><span>Presentation Notes</span><button id="presenter-close" type="button" aria-label="Close presentation notes">×</button></div><div class="presenter-tabs" role="tablist" aria-label="Presentation topics">${presentationTopics.map(t=>`<button type="button" data-ptopic="${t.id}" aria-selected="${t.id===topic.id}">${t.topic}</button>`).join('')}</div><h3 class="presenter-title">${topic.heading}</h3><p class="presenter-lead"><strong>Focus:</strong> ${topic.leadQuestion}</p><ul class="presenter-points">${topic.talkingPoints.map(pt=>`<li>${pt}</li>`).join('')}</ul><div class="presenter-qa"><span class="presenter-qa-label">Q&amp;A Check:</span>${topic.qaPrompt.map((q,i)=>`<details${i===0?' open':''}><summary>${q.question}</summary><p>${q.answer}</p></details>`).join('')}</div><div class="presenter-actions"><button type="button" id="presenter-overlook" class="quiet-button">Look Down from Afterworld 👁</button></div>`;
 }
 $('#present-button').onclick=()=>{presenterOpen=!presenterOpen;if(presenterOpen)presenterTopicId='';renderPresenterPanel();};
 $('#presenter-panel').addEventListener('click',e=>{
@@ -139,7 +138,7 @@ function syncEscortTracker(){
  if(!inDead||!world)return;
  const st=world.escortStatus();
  const name=(memory?.dedication?.trim()||'Your loved one');
- const stageMsg=st.arrived?`🎸 ${name}’s lantern arrived at the Grand Concert beside the Guitarist!`:st.stage==='promenade'?`🏮 Following ${name}’s lantern down Plaza Promenade → Concert`:st.stage==='customs'?`🏮 Passing Ofrenda Customs Gateway with ${name}’s lantern`:`🏮 Welcomed at Arrival Terrace — walking into the city`;
+ const stageMsg=st.arrived?`🎸 ${name}’s lantern arrived at the Grand Concert`:st.stage==='promenade'?`🏮 Walking Plaza Promenade → Concert`:st.stage==='customs'?`🏮 Passing Ofrenda Customs`:`🏮 Welcomed at Arrival Terrace`;
  $('#escort-status-text').textContent=stageMsg;
 }
 function syncCheckpointHud(){
@@ -148,7 +147,7 @@ function syncCheckpointHud(){
  if(world?.exploringUnderworld){
   hud.hidden=false;
   const idx=Math.max(0,underworldOrder.indexOf(underworldDest));
-  label.textContent=`Other World · ${idx+1}/${underworldOrder.length} · ${underworldLabels[underworldDest]}`;
+  label.textContent=`${idx+1}/${underworldOrder.length} · ${underworldLabels[underworldDest]}`;
   prev.disabled=false;prev.setAttribute('aria-label',idx===0?'Return to Living World':'Previous Other World checkpoint');
   next.disabled=idx>=underworldOrder.length-1;next.setAttribute('aria-label','Next Other World checkpoint');
   return;
@@ -157,13 +156,14 @@ function syncCheckpointHud(){
  hud.hidden=false;
  const idx=Math.max(0,stops.findIndex(s=>s.id===currentChapter));
  const stop=stops[idx]??stops[0];
- label.textContent=`Living World · ${idx+1}/${stops.length} · ${stop.name}`;
+ label.textContent=`${idx+1}/${stops.length} · ${stop.name}`;
  prev.disabled=idx<=0;prev.setAttribute('aria-label','Previous checkpoint');
  next.disabled=false;next.setAttribute('aria-label',stop.id==='garden'?'Cross into the World of the Dead':'Next checkpoint');
 }
-function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!ending;const btn=$('#other-world-button');btn.setAttribute('aria-pressed',String(inDead));btn.textContent=inDead?'← Living World':'✨ Other World';btn.setAttribute('aria-label',inDead?'Return to the Living World':'Cross to the World of the Dead');}
+function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!ending;const btn=$('#other-world-button');btn.setAttribute('aria-pressed',String(inDead));btn.textContent=inDead?'← Living':'✨ Afterlife';btn.setAttribute('aria-label',inDead?'Return to the Living World':'Cross to the World of the Dead');}
 function enterOtherWorld(focus:UnderworldDest='terrace'){
  if(!world)return;
+ autoStartEntryYouTube();
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  if(readingMode)toggleRead(false,false);
  if(exploring)setExplore(false);
@@ -184,20 +184,7 @@ function enterOtherWorld(focus:UnderworldDest='terrace'){
  announce(`World of the Dead: ${underworldLabels[focus]}. Walk with WASD or arrows and drag to look.`);
 }
 function syncConcertUI(){
- const bar=$('#concert-checkpoint'),label=$('#concert-checkpoint-label'),action=$('#concert-checkpoint-action'),switcher=$('#concert-checkpoint-switch'),stop=$('#concert-checkpoint-stop');
- const inUnderworldConcert=!!world?.exploringUnderworld&&!ending;
- if(concertIndex===null&&!inUnderworldConcert){bar.hidden=true;document.body.classList.remove('concert-bar-open');return;}
- bar.hidden=false;document.body.classList.add('concert-bar-open');stop.hidden=concertIndex===null;switcher.hidden=true;
- if(inUnderworldConcert||concertIndex===1){
-  label.textContent='♪ Concert 2 · World of the Dead Singer & Calavera Parade';
-  action.textContent='← Switch to Concert 1 · Living Plaza';
-  action.onclick=()=>enterLivingTownConcert(true);
-  if(!inUnderworldConcert){switcher.hidden=false;switcher.textContent='Go to World of the Dead Stage →';switcher.onclick=()=>enterWorldOfDeadConcert(false);}
- }else{
-  label.textContent='♪ Concert 1 · Living Town Plaza & Parade';
-  action.textContent='Cross to Concert 2 · World of the Dead →';
-  action.onclick=()=>enterWorldOfDeadConcert(true);
- }
+ document.body.classList.toggle('concert-bar-open',concertIndex!==null);
 }
 function enterLivingTownConcert(playSong1=true){
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
@@ -211,24 +198,21 @@ function enterWorldOfDeadConcert(playSong2=true){
  enterOtherWorld('concert');
  if(playSong2)playConcertMusic(1);else syncConcertUI();
 }
-function completeConcert1Checkpoint(autoEnterWorldOfDead=false){
- concert1Completed=true;
- const status=content.querySelector('#concert-status');
- if(status)status.textContent='Entering Concert 2 in the World of the Dead!';
- syncConcertUI();
- if(autoEnterWorldOfDead)enterWorldOfDeadConcert(true);
+function autoStartEntryYouTube(){
+ if(youtubeAutoStarted||userStoppedYouTube||sound||!$('#film-player').hidden||concertIndex!==null)return;
+ youtubeAutoStarted=true;
+ playConcertMusic(0);
 }
-$<HTMLAnchorElement>('#open-tab-link').href=location.href.split('#')[0];
-$('#concert-checkpoint-stop').onclick=()=>stopConcertMusic();
-$('#concert-player-close').onclick=()=>stopConcertMusic();
-$('#concert-player-toggle').onclick=()=>{const player=$('#concert-player'),min=player.classList.toggle('minimized'),btn=$('#concert-player-toggle');btn.textContent=min?'Show':'Hide';btn.setAttribute('aria-expanded',String(!min));};
-function stopConcertMusic(){$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.remove('minimized');$('#concert-player-toggle').textContent='Hide';$('#concert-player-toggle').setAttribute('aria-expanded','true');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play Living Town & World of the Dead concerts');button.textContent='♪ Plaza Concert';const status=content.querySelector('#concert-status');if(status)status.textContent='Concert paused. Choose Concert 1 (Living Parade) or Concert 2 (World of the Dead).';syncConcertUI();musicLibrary.sync();}
+$('#concert-next').onclick=()=>{playConcertMusic(concertIndex===0?1:0);};
+$('#concert-player-close').onclick=()=>{userStoppedYouTube=true;stopConcertMusic();};
+$('#concert-player-toggle').onclick=()=>{const player=$('#concert-player'),min=player.classList.toggle('minimized'),btn=$('#concert-player-toggle');btn.textContent=min?'▸':'▾';btn.setAttribute('aria-expanded',String(!min));hotspotLayoutAt=0;};
+function stopConcertMusic(){$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.remove('minimized');$('#concert-player-toggle').textContent='▾';$('#concert-player-toggle').setAttribute('aria-expanded','true');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play YouTube soundtrack (Track 1 → Track 2)');button.textContent='♪ YouTube';const status=content.querySelector('#concert-status');if(status)status.textContent='YouTube paused. Choose Track 1 or Track 2 anytime.';syncConcertUI();musicLibrary.sync();hotspotLayoutAt=0;}
 function playConcertMusic(startIndex=0){
+ userStoppedYouTube=false;
  if(sound)toggleSound();
  stopFilmMusic();
  musicLibrary.stopExternal();
  concertIndex=startIndex;
- if(startIndex===1)concert1Completed=true;
  const song=concertSongs[startIndex]??concertSongs[0];
  const frame=document.createElement('iframe');
  frame.title=`${song.title}`;
@@ -238,25 +222,26 @@ function playConcertMusic(startIndex=0){
  frame.referrerPolicy='strict-origin-when-cross-origin';
  frame.addEventListener('load',()=>{try{frame.contentWindow?.postMessage(JSON.stringify({event:'listening',id:1}),'*');}catch{}});
  $('#concert-frame').replaceChildren(frame);
- $('#concert-player-title').textContent=song.title;
+ $('#concert-player-title').textContent=startIndex===0?'♫ Track 1 · Living':'♫ Track 2 · Afterlife';
  $<HTMLAnchorElement>('#concert-youtube-link').href=song.url;
  $('#concert-player').hidden=false;
  const button=$('#concert-music');
  button.setAttribute('aria-pressed','true');
- button.setAttribute('aria-label','Stop Concert music');
- button.textContent=startIndex===0?'♫ Stop Concert 1':'♫ Stop Concert 2';
+ button.setAttribute('aria-label','Stop YouTube soundtrack');
+ button.textContent=startIndex===0?'♫ Stop Track 1':'♫ Stop Track 2';
  const status=content.querySelector('#concert-status');
- if(status)status.textContent=startIndex===0?`Playing Concert 1 (${concertSongs[0].id}) at Living Town Plaza — when complete, unlock Concert 2 in the World of the Dead!`:`Playing Concert 2 (${concertSongs[1].id}) with the World of the Dead Singer & Calavera Parade.`;
+ if(status)status.textContent=startIndex===0?`Playing Track 1 (${concertSongs[0].id}) — chains into Track 2 automatically.`:`Playing Track 2 (${concertSongs[1].id}).`;
  visitControls.close();
  syncConcertUI();
  musicLibrary.sync();
+ hotspotLayoutAt=0;
 }
 window.addEventListener('message',event=>{
  if(concertIndex!==0||!event.origin.includes('youtube'))return;
- try{const data=typeof event.data==='string'?JSON.parse(event.data):event.data;if(data?.event==='infoDelivery'&&data?.info?.playerState===0)completeConcert1Checkpoint(true);}catch{}
+ try{const data=typeof event.data==='string'?JSON.parse(event.data):event.data;if(data?.event==='infoDelivery'&&data?.info?.playerState===0)playConcertMusic(1);}catch{}
 });
-$('#concert-music').setAttribute('aria-pressed','false');$('#concert-music').setAttribute('aria-label','Play Concert 1 (Living Parade) and unlock Concert 2 (World of the Dead)');
-$('#concert-music').onclick=()=>{if(concertIndex!==null){stopConcertMusic();return;}enterLivingTownConcert(true);};
+$('#concert-music').setAttribute('aria-pressed','false');$('#concert-music').setAttribute('aria-label','Play YouTube Track 1 and chain Track 2');
+$('#concert-music').onclick=()=>{if(concertIndex!==null){userStoppedYouTube=true;stopConcertMusic();return;}playConcertMusic(0);};
 $('#film-music').setAttribute('aria-pressed','false');$('#film-music').setAttribute('aria-label','Play The Godfather in the background');
 $('#film-music').onclick=()=>{if(!$('#film-player').hidden){stopFilmMusic();return;}stopConcertMusic();if(sound)toggleSound();musicLibrary.stopExternal();const frame=document.createElement('iframe');frame.title='The Godfather background soundtrack';frame.src='https://www.youtube.com/embed/AJgE_dLWsuQ?autoplay=1&loop=1&playlist=AJgE_dLWsuQ&rel=0&playsinline=1&origin='+encodeURIComponent(location.origin);frame.allow='autoplay; encrypted-media';frame.tabIndex=-1;frame.referrerPolicy='strict-origin-when-cross-origin';$('#film-frame').replaceChildren(frame);$('#film-player').hidden=false;$('#film-music').setAttribute('aria-pressed','true');$('#film-music').setAttribute('aria-label','Stop The Godfather background music');$('#film-music').textContent='♫ Stop Godfather';visitControls.close();};
 const cityAudio=createCityAudio({onState:(state:string)=>{$('#world').dataset.music=state;if(state==='unavailable'){sound=false;updateSoundButtons();musicLibrary.sync();announce('The music could not load. You can continue the full journey.');}}});
@@ -279,13 +264,20 @@ function showHostStory(id:string){if(checkpoint.open)checkpoint.close();hostUI.s
 const guideTour=createGuideTour({show:(id:string)=>showHostStory(id)});
 function setGuide(value:boolean){guideTour.setEnabled(value);world?.setGuide(value);checkpointDelay?.kill();$('#guide-button').setAttribute('aria-pressed',String(value));announce(value?'Guide enabled. Stories begin when you arrive at a place.':'Guide turned off.');if(!value)cancelHostStory();}
 $('#guide-button').onclick=()=>setGuide(!guideTour.enabled);
-$('#enter-guided').onclick=()=>{setGuide(true);jumpTo('street');};
+$('#enter-guided').onclick=()=>{autoStartEntryYouTube();setGuide(true);jumpTo('street');};
 $('#intro-other-world').onclick=()=>enterOtherWorld('terrace');
 $('#other-world-button').onclick=()=>{if(!world)return;if(world.exploringUnderworld&&!ending)exitUnderworldExplore();else enterOtherWorld('terrace');};
+$<HTMLSelectElement>('#dock-track').onchange=e=>{const val=(e.target as HTMLSelectElement).value;if(val==='auto'){manualTrackSelected=false;if(sound){cityAudio.selectTrack(recommendedTrackForWorld());refreshCityAudio();}}else{manualTrackSelected=true;stopFilmMusic();stopConcertMusic();cityAudio.selectTrack(val);if(!sound)toggleSound();else refreshCityAudio();}};
+$<HTMLSelectElement>('#dock-quality').value=quality;
+$<HTMLSelectElement>('#dock-quality').onchange=e=>{quality=(e.target as HTMLSelectElement).value;world?.setQuality(quality);};
+$('#dock-motion').onclick=()=>{ambient=!ambient;world?.setMotion(ambient);$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';};
+$('#dock-chapters').onclick=()=>openMenu();
 const captions:Record<string,{title:string;description:string;action?:string}>={
  threshold:{title:'Follow the light.',description:''},
  street:{title:'Every memory\nfinds its way home.',description:'In Mexico, Día de Muertos welcomes the memory of loved ones with flowers, food, and candlelight. November 1 and 2 are days to remember, together.',action:'Step into the home'},
  home:{title:'A place at\nthe table, always.',description:'Families arrange ofrendas: offerings for those they remember. A favorite food, a portrait, water, and flowers make that welcome personal.',action:'Discover the offerings'},
+ 'music-salon':{title:'Songs in\nthe parlor.',description:'Beside the entryway, a family music and reading salon opens onto Calle de las Flores with an upright piano, guitar, bookshelves, and painted portraits.',action:'Explore the salon'},
+ 'hearth-parlor':{title:'Warmth by\nthe hearth.',description:'Through the colonial stone arch past the ofrenda, equipale armchairs and a woven rug gather around an adobe fireplace.',action:'Explore the parlor'},
  family:{title:'There is room\nfor everyone.',description:'A meal, a story, a familiar laugh. In this imagined home, remembrance brings the family together around the table.',action:'Look around the family home'},
  playroom:{title:'Small joys,\nshared.',description:'Upstairs, two children share a game while the family gathers below. This imagined home makes room for everyday life alongside remembrance.',action:'Look around the playroom'},
  overlook:{title:'A home full\nof life.',description:'A private bedroom and a shared study sit beside the children’s playroom. Explore the upstairs rooms, then return along the same staircase.',action:'Explore the bedroom & lounge'},
@@ -294,6 +286,10 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  'everyday-street':{title:'A place\ncalled home.',description:'Neighbors prepare flowers beside a bicycle repair porch. Everyday work and family homes share this street with the celebration. Stop beside the bench and look into the porch.',action:'Walk along the street'},
  crossing:{title:'Follow the marigolds.',description:'Across the water, another part of the neighborhood glows with lanterns. This imagined crossing follows the flower-lined paths of our journey.',action:'Explore the crossing'},
  market:{title:'An evening of color.',description:'Flowers, bread, handmade objects, and conversation fill this imagined market. Look up: warm windows and roof terraces carry the neighborhood into the night.',action:'Explore the market'},
+ 'artisan-courtyard':{title:'Barrio de los Artesanos.',description:'East of Lantern Market opens an artisans’ courtyard with a Talavera fountain, playing children, a serenata trio, and three open craft workshops.',action:'Explore the courtyard'},
+ 'pottery-studio':{title:'Shaped from\nclay and wax.',description:'Inside Taller de Alfarería y Velas, a potter shapes terracotta vessels beside shelves of hand-dipped golden beeswax veladoras.',action:'Explore the studio'},
+ 'alebrije-workshop':{title:'Dreamed in\nvibrant color.',description:'In Casa de Alebrijes y Papel Picado, artisans carve bright guardian creatures alongside stacks of hand-cut paper banners.',action:'Explore the workshop'},
+ 'luthier-home':{title:'Strings carved\nby hand.',description:'At Casa del Laudero, handcrafted guitars rest on cedar benches beside a family altar lit by candles and portraits.',action:'Explore the home'},
  workshop:{title:'Made with care.',description:'Step inside a home where paper flowers and decorations are taking shape. This imagined workshop shows neighbors preparing the welcome together.',action:'Look around the workshop'},
  kitchen:{title:'A taste of home.',description:'Bread, cookware, and a shared table fill this family kitchen. Food can carry memories of people we love; this home is an original imagined scene.',action:'Explore the kitchen'},
  preparation:{title:'Room for our memories.',description:'A family arranges a portrait, flowers, and a garland. Every home has its own way of making space for remembrance.',action:'Look around this home'},
@@ -380,7 +376,7 @@ function advanceJourney(_time:number,deltaMS:number){
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
  else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
  const previous=travel.distance;travel=(heldTravel.size||manualUntil?advanceManualTravel(travel,desiredDistance,deltaMS/1000,tourSpeed,true):advanceTravel(travel,desiredDistance,deltaMS/1000,tourSpeed));
- if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);if(tourPlaying||heldTravel.size){scrollWindowTo(scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;}world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
+ if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);if(progress>.04)autoStartEntryYouTube();if(tourPlaying||heldTravel.size){scrollWindowTo(scrollForDistance(travel.distance));timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;}world.setProgress(progress);syncChapter();scheduleCheckpoint();$('#world').dataset.travelDistance=travel.distance.toFixed(2);$('#world').dataset.travelSpeed=Math.abs(travel.velocity).toFixed(2);}
  if(arrival&&Math.abs(travel.distance-desiredDistance)<.002&&Math.abs(travel.velocity)<.02){const complete=arrival;arrival=undefined;complete();}
 }
 function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
@@ -431,6 +427,12 @@ function openDetail(id:string){
  if(id==='marigold-waterfalls'){showDrawer(heading('Cascadas de Cempasúchil · Marigold Falls',`<p class="detail-lead">World of the Dead Skyline</p><p>Golden streams of marigold petals pour down the stepped obsidian and terracotta terraces surrounding Plaza de los Ancestros—echoing the floral petal paths laid at home doorways and cemetery graves in the living town below.</p><p class="source-note">Look west and east past the colonnade pillars to watch six luminous petal waterfalls cascade through the night.</p>`));return;}
  if(id==='afterlife-alebrije'){showDrawer(heading('Gran Alebrije Guardián & Sky Gondolas',`<p class="detail-lead">Soaring Spirit Guide</p><p>High above the World of the Dead concert canopy, a giant winged alebrije spirit guide sweeps in wide figure-eights alongside luminous floating gondolas, keeping watch over the celebrating calaveras below.</p><p class="source-note">Crafted in the bold chromatic palette of Oaxacan woodcarving and Pedro Linares' folk-art vision.</p>`));return;}
  if(id==='elder-memory'){showDrawer(heading('Abuela’s Keepsake Portrait',`<p class="detail-lead">Patio gallery elder</p><p>Seated warmly beneath the courtyard colonnade in her fringed terracotta shawl, the grandmother holds a treasured family portrait in her lap. Elders pass down songs, recipes, and memories across generations—keeping every loved one known and cherished.</p><p class="source-note">Inspired by the enduring bond between elders and children at the heart of Día de Muertos family gatherings.</p>`));return;}
+ if(id==='music-salon'){showDrawer(heading('Salón de Música · Parlor & Bookshelves',`<p class="detail-lead">Courtyard Villa East Wing</p><p>Step through the foyer doorway beside the front courtyard into a quiet reading and music room: an upright lacquered piano, classical guitar, walnut bookshelves, and warm family portraits facing Calle de las Flores.</p>`));return;}
+ if(id==='hearth-parlor'){showDrawer(heading('Sala de la Chimenea · West Hearth Parlor',`<p class="detail-lead">Courtyard Villa West Wing</p><p>Through the colonnade stone arch beside the main ofrenda, equipale leather armchairs and a handwoven rug gather before a glowing adobe hearth.</p>`));return;}
+ if(id==='artisan-courtyard'){showDrawer(heading('Barrio de los Artesanos · Courtyard & Serenata',`<p class="detail-lead">East of Lantern Market</p><p>Past the eastern market archway, a warm Talavera fountain anchors an artisans’ square ringed by three craft workshops, playing children, and a serenata trio.</p>`));return;}
+ if(id==='pottery-studio'){showDrawer(heading('Taller de Alfarería y Velas · Pottery & Beeswax Studio',`<p class="detail-lead">Barrio de los Artesanos North</p><p>On a spinning foot-wheel, a potter turns fresh terracotta bowls and candle holders beside glowing racks of golden beeswax veladoras.</p>`));return;}
+ if(id==='alebrije-workshop'){showDrawer(heading('Casa de Alebrijes y Papel Picado',`<p class="detail-lead">Barrio de los Artesanos East</p><p>Hand-carved winged guardians and cobalt copal figures cure beside bright stacks of freshly chiselled papel picado banners.</p>`));return;}
+ if(id==='luthier-home'){showDrawer(heading('Casa del Laudero · Guitar Luthier & Family Altar',`<p class="detail-lead">Barrio de los Artesanos South</p><p>Spruce and cedar acoustic guitars rest on workbench stands while a warm family altar glows beside hand-painted family portraits.</p>`));return;}
  if(id==='underworld-overlook'){showDrawer(heading('El Mirador del Recuerdo · Living World Below',`<p class="detail-lead">South Overlook Balcony</p><p>From eighty meters above, peer straight down past the golden balustrade to the Living World cemetery and memorial altar: family members with raised candles and golden marigold embers remain gathered below, honoring the people they remember.</p><div style="margin:12px 0"><button class="primary-button" data-underworld-place="overlook">Stand at the Overlook Railing</button></div><p class="source-note">Every candle lit in the Living World shines upward across the marigold path.</p>`));return;}
  if(id==='underworld-concert'){showDrawer(heading('Grand Concert & Afterlife Guitarist',`<p class="detail-lead">Plaza de los Ancestros Stage</p><p>Your lantern crosses the Marigold Sky-Bridge and travels straight here beside the featured <strong>Afterlife Acoustic Guitarist</strong> and Calavera Diva Singer, uniting everyone remembered beneath fireworks and papel picado banners.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="primary-button" data-concert-play="1">Play Concert 2</button><button class="quiet-button" data-follow-escort="true">Track Lantern Here</button></div>`));return;}
  if(id==='underworld-portraits'){showDrawer(heading('Salón de los Retratos · Hall of Portraits',`<p class="detail-lead">West Wing · Why Stories Matter</p><p>Golden-framed family portraits, candle shrines, and a resting guitar honor the tradition that as long as living loved ones share memories and stories, no one fades into <em>El Olvido</em> (being forgotten).</p><div style="margin:12px 0"><button class="primary-button" data-underworld-place="portraits">Explore the Portrait Gallery</button></div>`));return;}
@@ -452,7 +454,7 @@ function showMemory(){
  if(memory){$('.saved-dedication').textContent=memory.dedication;$<HTMLInputElement>('#dedication').value=memory.dedication;}
 }
 function openMenu(){
- showDrawer(heading('Checkpoints & places',`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button><button id="menu-afterlife-overlook" class="quiet-button">Look Down at Living World</button><button id="menu-afterlife-concert" class="quiet-button">Concert 2 &amp; Guitarist</button></div><button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><p class="source-note">Living World (1–21): choose any stop or walk the full route to cross into the Other World.</p><nav class="chapter-menu" aria-label="Living World checkpoints">${stops.map((s,i)=>`<button data-jump="${s.id}"${s.id===currentChapter&&!world?.exploringUnderworld?' aria-current="step"':''}>${i+1}. ${s.name} ${icon('arrow')}</button>`).join('')}</nav><h3>World of the Dead · Expanded Districts (1–7)</h3><p class="source-note">Look down on the people honoring you below, walk through Ofrenda Customs, explore the Portrait &amp; Alebrije wings, or track your lantern to the Guitarist Concert.</p><nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit in Other World</span></button>`).join('')}</nav><h3>After dark · open doors</h3><p class="source-note">Mysterious evening scenes in an imagined town, including walking right inside Panteón del Cantor.</p><nav class="study-map" aria-label="Evening interiors">${nightPlaces.map(p=>`<button class="study-index-link" data-night-place="${p.id}">${p.title}<span>Enter &amp; explore</span></button>`).join('')}</nav><div class="settings"><h3>Your visit &amp; school project</h3><a class="setting-row" href="./game.html"><span>Play Group Project Game &amp; Showcase</span><span>Separate Link ↗</span></a><button id="menu-tour" class="setting-row" ${worldAvailable?'':'disabled'}><span>Automatic town tour</span><span>${tourPlaying?'Pause':'Start'}</span></button><button id="menu-music" class="setting-row"><span>The listening room</span><span>6 originals ↗</span></button><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
+ showDrawer(heading('Checkpoints & places',`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button><button id="menu-afterlife-overlook" class="quiet-button">Look Down at Living World</button><button id="menu-afterlife-concert" class="quiet-button">Concert 2 &amp; Guitarist</button></div><button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><p class="source-note">Living World (1–${stops.length}): choose any stop or walk the full route to cross into the Other World.</p><nav class="chapter-menu" aria-label="Living World checkpoints">${stops.map((s,i)=>`<button data-jump="${s.id}"${s.id===currentChapter&&!world?.exploringUnderworld?' aria-current="step"':''}>${i+1}. ${s.name} ${icon('arrow')}</button>`).join('')}</nav><h3>World of the Dead · Expanded Districts (1–7)</h3><p class="source-note">Look down on the people honoring you below, walk through Ofrenda Customs, explore the Portrait &amp; Alebrije wings, or track your lantern to the Guitarist Concert.</p><nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit in Other World</span></button>`).join('')}</nav><h3>After dark · open doors</h3><p class="source-note">Mysterious evening scenes in an imagined town, including walking right inside Panteón del Cantor.</p><nav class="study-map" aria-label="Evening interiors">${nightPlaces.map(p=>`<button class="study-index-link" data-night-place="${p.id}">${p.title}<span>Enter &amp; explore</span></button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="menu-tour" class="setting-row" ${worldAvailable?'':'disabled'}><span>Automatic town tour</span><span>${tourPlaying?'Pause':'Start'}</span></button><button id="menu-music" class="setting-row"><span>The listening room</span><span>6 originals ↗</span></button><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
  $<HTMLSelectElement>('#quality').value=quality;
  const qualityStatus=document.createElement('p');qualityStatus.id='quality-status';qualityStatus.className='source-note';qualityStatus.setAttribute('role','status');qualityStatus.hidden=true;$('#quality').closest('label')!.after(qualityStatus);
 }
@@ -460,14 +462,14 @@ function toggleSound(){stopFilmMusic();stopConcertMusic();musicLibrary.stopExter
 $('#music-button').onclick=toggleSound;
 $('#read-button').onclick=()=>toggleRead(true);$('#return-world').onclick=()=>{void enterWorld();};$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
 $('#hear-host').onclick=()=>showHostStory(currentChapter);
-$('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail('sources');$('#reading-candle').onclick=()=>openDetail('remember');$('#skip-intro').onclick=()=>{jumpTo('street',true,()=>setExplore(true));};$('#explore').onclick=()=>setExplore(!exploring);
+$('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail('sources');$('#reading-candle').onclick=()=>openDetail('remember');$('#skip-intro').onclick=()=>{autoStartEntryYouTube();jumpTo('street',true,()=>setExplore(true));};$('#explore').onclick=()=>setExplore(!exploring);
 $('.world-header .wordmark').onclick=e=>{e.preventDefault();jumpTo('threshold',true,undefined,true);};
-$('#next').onclick=()=>{if(world?.exploringUnderworld){const idx=underworldOrder.indexOf(underworldDest);if(idx<underworldOrder.length-1)enterOtherWorld(underworldOrder[idx+1]);}else if(currentChapter==='garden')finishJourney();else jumpTo(adjacentStop(progress,1).id);};
+$('#next').onclick=()=>{autoStartEntryYouTube();if(world?.exploringUnderworld){const idx=underworldOrder.indexOf(underworldDest);if(idx<underworldOrder.length-1)enterOtherWorld(underworldOrder[idx+1]);}else if(currentChapter==='garden')finishJourney();else jumpTo(adjacentStop(progress,1).id);};
 $('#previous').onclick=()=>{if(world?.exploringUnderworld){const idx=underworldOrder.indexOf(underworldDest);if(idx>0)enterOtherWorld(underworldOrder[idx-1]);else exitUnderworldExplore();}else jumpTo(adjacentStop(progress,-1).id);};
 $('#cp-prev').onclick=()=>$('#previous').click();
 $('#cp-next').onclick=()=>$('#next').click();
 $('#cp-label').onclick=openMenu;
-$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(currentChapter==='garden')enterOtherWorld('terrace');else if(currentChapter==='tomb')openDetail('tomb-shrine');else if(currentChapter==='tombs')openDetail('tomb-4-altars');else if(['family','playroom','overlook','celebration','plazuela','everyday-street','crossing','market','workshop','kitchen','preparation','avenue','cemetery','graves'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'concert':'remember');};
+$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(currentChapter==='garden')enterOtherWorld('terrace');else if(currentChapter==='tomb')openDetail('tomb-shrine');else if(currentChapter==='tombs')openDetail('tomb-4-altars');else if(['music-salon','hearth-parlor','family','playroom','overlook','celebration','plazuela','everyday-street','crossing','market','artisan-courtyard','pottery-studio','alebrije-workshop','luthier-home','workshop','kitchen','preparation','avenue','cemetery','graves'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'concert':'remember');};
 document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.stop!,false,undefined,true));
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
 dialog.addEventListener('close',()=>{if(dialog.open)return;musicLibrary.stopExternal();document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open);refreshCityAudio();if(checkpoint.open||hostUI.open)return;if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}if(returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true});else $('#menu-button').focus({preventScroll:true});});
@@ -490,7 +492,7 @@ content.addEventListener('click',e=>{
  else if(b.dataset.openDetail){openDetail(b.dataset.openDetail);}
  else if(!b.closest('#music-library')&&b.dataset.concertPlay!==undefined){const idx=Number(b.dataset.concertPlay);if(idx===0&&world?.exploringUnderworld)enterLivingTownConcert(true);else playConcertMusic(idx);}
  else if(!b.closest('#music-library')&&b.dataset.concertStop){stopConcertMusic();}
- else if(b.dataset.completeCheckpoint){completeConcert1Checkpoint(true);}
+ else if(b.dataset.completeCheckpoint){enterWorldOfDeadConcert(true);}
  else if(b.dataset.visitLivingConcert){enterLivingTownConcert(true);}
  else if(b.dataset.localTrack){manualTrackSelected=true;stopFilmMusic();stopConcertMusic();musicLibrary.stopExternal();cityAudio.selectTrack(b.dataset.localTrack);if(!sound)toggleSound();else refreshCityAudio();announce(`Now playing ${b.dataset.localTrack}.`);}
  else if(b.dataset.openMusic){musicLibrary.open();}
@@ -506,11 +508,11 @@ content.addEventListener('click',e=>{
  else if(b.dataset.underworldPlace){enterOtherWorld(b.dataset.underworldPlace as UnderworldDest);}
  else if(b.id==='menu-sources'){openDetail('sources');}
  else if(b.id==='menu-about'){openDetail('about');}
- else if(b.id==='motion-toggle'){ambient=!ambient;world?.setMotion(ambient);b.setAttribute('aria-pressed',String(ambient));b.lastElementChild!.textContent=ambient?'On':'Off';}
+ else if(b.id==='motion-toggle'){ambient=!ambient;world?.setMotion(ambient);b.setAttribute('aria-pressed',String(ambient));b.lastElementChild!.textContent=ambient?'On':'Off';$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';}
  else if(b.id==='sound-toggle')toggleSound();
  else if(b.id==='clear-memory'){const cleared=clearMemory(storage);memory=null;world?.setMemory(false);$('#memory-saved').hidden=true;$<HTMLInputElement>('#dedication').value='';$('#memory-status').textContent=cleared?'The dedication has been cleared.':'The light is cleared for this visit. Browser storage could not be changed.';$<HTMLButtonElement>('#memory-form button').firstChild!.textContent='Light the candle ';announce('The candle has been cleared.');}
 });
-content.addEventListener('change',e=>{const el=e.target as HTMLSelectElement;if(el.id==='quality'){quality=el.value;$('#quality-status').hidden=true;world?.setQuality(quality);}});
+content.addEventListener('change',e=>{const el=e.target as HTMLSelectElement;if(el.id==='quality'){quality=el.value;$('#quality-status').hidden=true;world?.setQuality(quality);$<HTMLSelectElement>('#dock-quality').value=quality;}});
 content.addEventListener('submit',e=>{
  if((e.target as HTMLElement).id!=='memory-form')return;e.preventDefault();const result=saveMemory(storage,$<HTMLInputElement>('#dedication').value);memory=result.memory;world?.setMemory(true);world?.setLanternName(memory.dedication);$('#memory-saved').hidden=false;$('.saved-dedication').textContent=memory.dedication;$('#memory-status').textContent=result.saved?'Your candle is glowing and ready to cross the Marigold Sky-Bridge.':'Your candle is glowing for this visit. This browser could not save it.';announce('Your remembrance candle and lantern are glowing.');
  if(!readingMode){dialog.close();if(world?.exploringUnderworld){world.replayEscort();world.followEscort();syncEscortTracker();}else if(currentChapter==='garden')finishJourney();else jumpTo('garden',true,finishJourney,true);}
@@ -559,7 +561,7 @@ async function startWorld(){
   const sizeRail=()=>{rail.style.height=`${Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
-  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#host-story,#visit-dock,#visit-tools,#checkpoint-hud,#concert-checkpoint,#concert-player,#touch-controls,input,textarea,select,.journey-stops',onStopDelay:.09,onStop:()=>{if(manualUntil&&!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onRelease:()=>{if(!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onChangeY:self=>{
+  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#host-story,#visit-dock,#dock-more,#visit-tools,#presenter-panel,#escort-tracker,#checkpoint-hud,#concert-player,#touch-controls,input,textarea,select,.journey-stops',onStopDelay:.09,onStop:()=>{if(manualUntil&&!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onRelease:()=>{if(!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onChangeY:self=>{
     if(ending||readingMode||exploring||dialog.open||checkpoint.open||world?.exploringUnderworld)return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(Math.abs(delta)<2)return;if(progress>.9995&&delta>0){finishJourney();return;}pauseTour();heldTravel.clear();manualUntil=performance.now()+110;gsap.killTweensOf(window);arrival=undefined;
     desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,desiredDistance,delta*tourSpeed)));scrollWindowTo(scrollForDistance(desiredDistance));ScrollTrigger.update();
   }});

@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {arch,ball,box,bouquet,candle,cylinder,flower,frame,line,mesh,sign} from './objects';
 import {createTownMaterials} from './town-materials';
+import {createPortraitTexture} from './portraits';
 
 /** Open architecture, real doorway gaps and shared textured materials. */
 export function buildEveningArchitecture(parent:T.Group,p:Palette){
@@ -9,16 +10,7 @@ export function buildEveningArchitecture(parent:T.Group,p:Palette){
  const solid=(o:T.Object3D,name:string)=>{o.userData.solid=name;return o;};
  const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
  const glassMaterials=['#4376b4','#c67932','#9c5265','#758e67','#ccad68'].map(color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.5,roughness:.32,side:T.DoubleSide}));
- const portraitTextures:T.CanvasTexture[]=[];
- for(let n=0;n<4;n++){
-  const c=document.createElement('canvas');c.width=128;c.height=160;const x=c.getContext('2d')!;
-  const bg=x.createLinearGradient(0,0,128,160);bg.addColorStop(0,'#293e4c');bg.addColorStop(1,'#967445');x.fillStyle=bg;x.fillRect(0,0,128,160);
-  x.fillStyle=['#d99e63','#9eb9a3','#ae6f70','#d3b885'][n];x.beginPath();x.ellipse(64,149,44,57,0,0,7);x.fill();
-  x.fillStyle=['#b27b54','#ce976d','#92613f','#bc8a66'][n];x.beginPath();x.ellipse(64,69,28,36,0,0,7);x.fill();
-  x.fillStyle='#373027';x.beginPath();x.ellipse(64,45,29,20,0,Math.PI,Math.PI*2);x.fill();
-  x.fillRect(49,66,5,3);x.fillRect(75,66,5,3);x.strokeStyle='#724333';x.beginPath();x.arc(64,79,12,.25,Math.PI-.25);x.stroke();
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;portraitTextures.push(t);
- }
+ const portraitTextures=[0,1,2,3].map(i=>createPortraitTexture(i));
  function offering(g:T.Group,x:number,z:number,w:number,facing=1){
   for(let tier=0;tier<3;tier++){
    const zz=z+tier*.42,yy=.27+tier*.36,ww=w-tier*.72;
@@ -104,6 +96,14 @@ export function buildEveningArchitecture(parent:T.Group,p:Palette){
   const rug=box(g,west?p.rose:p.teal,0,.032,0,3.8,.022,3.2);rug.name='Woven family rug';
   for(let i=0;i<8;i++)box(g,p.cream,-1.7+i*.49,.046,0,.04,.012,3.15);
   const table=solid(box(g,m.wood,0,.66,2.5,2.8,1.2,1),'family supper table');table.name='Table set for visiting relatives';box(g,p.cloth,0,1.28,2.5,2.9,.035,1.1);
+  // Real carved wooden dining chairs set around the supper table so guests sit on physical chairs
+  for(const [cx,cz,ang] of [[.2,1.82,0],[-.85,1.82,0],[.8,1.82,0],[-.4,3.18,Math.PI],[.65,3.18,Math.PI]] as const){
+   const chair=new T.Group();chair.position.set(cx,0,cz);chair.rotation.y=ang;g.add(chair);
+   solid(box(chair,m.wood,0,.46,0,.48,.06,.48),'supper dining chair');
+   for(const lx of [-.19,.19])for(const lz of [-.19,.19])box(chair,m.wood,lx,.22,lz,.048,.44,.048);
+   box(chair,m.wood,0,.84,-.21,.46,.74,.05);
+   box(chair,west?p.rose:p.teal,0,.505,0,.43,.035,.43);
+  }
   for(let i=0;i<4;i++){cylinder(g,p.cream,-1+i*.65,1.32,2.5,.19,.035);ball(g,p.bread,-1+i*.65,1.40,2.5,.14,.07,.10);}
   candle(g,p,0,1.33,2.5,.35);
   offering(g,-doorSide*1.7,-2.7,2.9);
@@ -133,13 +133,28 @@ export function buildEveningResidents(parent:T.Group,p:Palette,resident:Resident
   a.group.name=pose==='rest'?'Living visitor resting beside the family vigil':'Visiting family member';
   actors.push({a,pose,x,z,angle,phase:variant*1.3,greet:0});
  }
- for(const [x,z,angle] of [[-48.8,21.52,0],[-43.7,23.42,0],[-48.6,25.32,0],[-43.4,25.32,0]])person(x,z,angle,'sit');
+ const benchWood=p.wood,benchStone=p.stone;
+ function addVigilSeat(x:number,z:number,angle:number,stone=false,w=.92,scale=1){
+  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;root.add(g);
+  const seatH=(stone?.48:.46)*scale;
+  const seat=box(g,stone?benchStone:benchWood,0,seatH-.03,0,w*scale,.06*scale,.46*scale);
+  seat.userData.solid='evening vigil seat';
+  for(const lx of [-w*.36*scale,w*.36*scale])box(g,stone?benchStone:benchWood,lx,(seatH-.06)/2,0,.07*scale,seatH-.06,.34*scale);
+  if(!stone)box(g,benchWood,0,seatH+.32*scale,-.20*scale,w*scale,.56*scale,.05*scale);
+ }
+ // Cathedral pew sitters centered on pews (z = 21.3, 23.2, 25.1)
+ for(const [x,z,angle] of [[-48.8,21.36,0],[-43.7,23.26,0],[-48.6,25.16,0],[-43.4,25.16,0]])person(x,z,angle,'sit');
  person(-49.4,29.1,.4,'stand');person(-42.5,29.45,-.8,'stand',true);
- person(-49.2,15.8,1,'rest');person(-42.2,15.5,-1,'sit');
+ person(-49.2,15.8,1,'rest');
+ // Cathedral courtyard bench sitter (-42.2, 15.5)
+ addVigilSeat(-42.2,15.5,-1,true,1.15,1);person(-42.2,15.5,-1,'sit');
+ // Cemetery graveside vigil bench/stool sitters
  person(54.2,-29.6,-.4,'rest');person(59.9,-18.8,.2,'rest');
- person(54.9,-28.8,-1.3,'sit');person(59.1,-19.5,1,'sit',true);
- person(-58.6,11.7,1.1,'stand');person(-56.8,13.1,Math.PI,'sit');person(-58,10.2,.5,'stand',true);
- person(-33,12.8,Math.PI,'sit');person(-33.1,10.5,-.6,'stand');person(-35.8,9.1,.7,'stand',true);
+ addVigilSeat(54.9,-29.75,-1.3,true,.92,1);person(54.9,-29.75,-1.3,'sit');
+ addVigilSeat(59.1,-19.5,1,true,.74,.70);person(59.1,-19.5,1,'sit',true);
+ // Candle maker's home (-57, 11) & Musicians' home (-35, 11) — seated squarely on supper dining chairs facing the table
+ person(-58.6,11.7,1.1,'stand');person(-56.8,12.82,0,'sit');person(-58,10.2,.5,'stand',true);
+ person(-34.2,12.82,0,'sit');person(-33.1,10.5,-.6,'stand');person(-35.8,9.1,.7,'stand',true);
  root.traverse(o=>{if(o instanceof T.Mesh){o.userData.cityZone='evening-residents';o.castShadow=false;}});
  const wrap=(a:number)=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
  let lastTime=0;

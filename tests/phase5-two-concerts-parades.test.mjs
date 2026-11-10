@@ -76,8 +76,8 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
   underworld.root.traverse(obj=>{if(obj.name==='Afterlife parade marcher')marchers++;});
   assert.equal(marchers,4,'4 Afterlife Calavera Parade marchers present');
 
-  assert.deepEqual(underworld.concertSpawn.position,[58,79.75,-162.8]);
-  assert.deepEqual(underworld.concertSpawn.look,[58,80.5,-179.8]);
+  assert.deepEqual(underworld.concertSpawn.position,[58,149.75,-162.8]);
+  assert.deepEqual(underworld.concertSpawn.look,[58,150.5,-179.8]);
 
   underworld.setVisible(true);
   underworld.update(0,true,1,1,0,1);
@@ -124,11 +124,11 @@ test('Two-concert checkpoint progression preserves YouTube Song 1 -> Song 2 and 
   assert.ok(runtimeCode.includes("destination:'terrace'|'customs'|'concert'|'waterfalls'='terrace'"),'runtime supports all 4 World of the Dead places including concert');
 
   const mainCode=await readFile(path.join(root,'src/main.ts'),'utf8');
-  assert.ok(mainCode.includes('completeConcert1Checkpoint'),'main.ts implements Concert 1 checkpoint completion');
+  assert.ok(mainCode.includes('autoStartEntryYouTube'),'main.ts auto-starts Concert 1 YouTube player on visit entry');
   assert.ok(mainCode.includes('enterWorldOfDeadConcert'),'main.ts implements World of the Dead Concert 2 transition');
   assert.ok(mainCode.includes('enterLivingTownConcert'),'main.ts supports returning/switching to Living Town Concert 1');
-  assert.ok(mainCode.includes('playerState===0)completeConcert1Checkpoint(true)'),'Song 1 YouTube completion automatically unlocks & enters Concert 2 in World of the Dead');
-  assert.ok(mainCode.includes('id="concert-checkpoint"'),'Visible checkpoint banner/switcher present for smooth manual or automatic progression');
+  assert.ok(mainCode.includes('playerState===0)playConcertMusic('),'Song 1 YouTube completion automatically loops/switches smoothly to Song 2');
+  assert.ok(mainCode.includes('id="concert-player"')&&mainCode.includes('id="concert-next"'),'Corner YouTube player includes clean track toggle');
 });
 
 test('Canal Trajineras, Sky Remembrance Lanterns, and World-of-the-Dead Canopy + Hotspots animate and respect bounds', async () => {

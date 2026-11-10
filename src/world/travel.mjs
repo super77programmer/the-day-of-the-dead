@@ -9,7 +9,7 @@ export function createRouteMeasure(poseAt,samples=5000){
   for(let i=1;i<=samples;i++){
     const pose=poseAt(i/samples),view=direction(pose);
     const turn=Math.acos(clamp(view.reduce((sum,v,j)=>sum+v*lastDirection[j],0),-1,1));
-    length+=Math.hypot(...pose.position.map((v,j)=>v-previous.position[j]))+turn*1.4;
+    length+=Math.hypot(...pose.position.map((v,j)=>v-previous.position[j]))+turn*.65;
     distances.push(length);previous=pose;lastDirection=view;
   }
   return {length,

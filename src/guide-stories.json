@@ -96,5 +96,47 @@
     "en": "These graves and portraits are fictional. Look at the care suggested by the flowers, food, and small lights around them. In a real cemetery, remembrance belongs first to the families who gather there. From here, we will continue forward to the final candle. There is no need to turn back.",
     "es": "Estas tumbas y retratos son ficticios. Observa el cariño que sugieren las flores, la comida y las pequeñas luces. En un cementerio real, el recuerdo pertenece primero a las familias que se reúnen allí. Seguiremos hacia la última vela; no hace falta volver atrás.",
     "source": "https://www.gob.mx/inpi/articulos/aliento-de-cempasuchil-celebracion-de-dia-de-muertos-entre-los-pueblos-indigenas-del-estado-de-mexico"
+  },
+  "music-salon": {
+    "title": "Songs in the parlor",
+    "spanishTitle": "Música en el salón",
+    "en": "Through the colonial archway sits the family music and reading salon—with an upright wooden piano, an acoustic guitar, bookshelves, and painted family portraits beside the street windows.",
+    "es": "Tras el arco colonial se abre el salón familiar de música y lectura, con piano de madera, guitarra acústica, librero y retratos pintados junto a la calle.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "hearth-parlor": {
+    "title": "Warmth by the hearth",
+    "spanishTitle": "Calor junto al hogar",
+    "en": "Past the ofrenda, a stone archway opens into the West Hearth Parlor. Relatives gather around the adobe fireplace, woven rug, and equipale armchairs before sitting down to supper.",
+    "es": "Más allá de la ofrenda, un arco de piedra abre hacia la sala de la chimenea, donde la familia comparte historias alrededor del fuego antes de cenar.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "artisan-courtyard": {
+    "title": "Barrio de los Artesanos",
+    "spanishTitle": "Barrio de los Artesanos",
+    "en": "Follow the archway east of Lantern Market into the Artisans' Courtyard. Children play beside a Talavera fountain as a serenata trio plays and three craft studios open their doors.",
+    "es": "Sigue el arco al este del Mercado de Faroles hacia el Patio de los Artesanos. Los niños juegan junto a la fuente de talavera mientras suena la serenata frente a los talleres abiertos.",
+    "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
+  },
+  "pottery-studio": {
+    "title": "Shaped from clay and wax",
+    "spanishTitle": "Formado en barro y cera",
+    "en": "Step inside the pottery and candle studio, where earthen vessels cure on timber shelves beside dipped beeswax candles destined for family altars.",
+    "es": "Entra al taller de alfarería y velas, donde las vasijas de barro reposan junto a las velas de cera dorada preparadas para los altares.",
+    "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
+  },
+  "alebrije-workshop": {
+    "title": "Dreamed in vibrant color",
+    "spanishTitle": "Soñado a todo color",
+    "en": "Inside Casa de Alebrijes, folk artisans carve vibrant guardian creatures and cut papel picado banners that sway above the courtyard.",
+    "es": "Dentro de la Casa de Alebrijes, los artesanos tallan figuras llenas de color junto a las tiras de papel picado.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "luthier-home": {
+    "title": "Strings carved by hand",
+    "spanishTitle": "Cuerdas talladas a mano",
+    "en": "In Casa del Laudero, handcrafted guitars line the studio wall beside a cedar workbench and a candlelit family altar celebrating music.",
+    "es": "En la Casa del Laudero, las guitarras hechas a mano acompañan el banco de trabajo y el altar familiar iluminado.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   }
 }

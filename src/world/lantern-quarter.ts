@@ -188,7 +188,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     return g;
   }
   stall(40.7,-56.6,3.25,p.purple,'pots',-Math.PI/2);
-  stall(40.7,-40.7,3.4,p.terra,'bread',-Math.PI/2);
+  stall(41.0,-49.5,2.8,p.terra,'bread',-Math.PI/2);
   stall(30.1,-58.1,2.3,p.teal,'flowers',Math.PI/2);
   for(const [xx,zz] of [[29.55,-55.2],[28.7,-44.2],[40.55,-53.3],[40.6,-43.5],[31.2,-39.1],[37.8,-59.8]]){
     pot(district,xx,.025,zz,.35,p.terra,true);
@@ -241,7 +241,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     return {boat,cfg};
   });
   // Taller lantern posts stay at the edges, leaving the court's view and floor open.
-  for(const [xx,zz] of [[30,-54.8],[31.2,-40.2],[40.1,-59.4],[40.7,-38.7]]){
+  for(const [xx,zz] of [[30,-54.8],[31.2,-40.2],[40.1,-59.4],[42.2,-37.9]]){
     solid(cylinder(district,p.iron,xx,1.65,zz,.075,3.3),'lantern post');
     cylinder(district,p.cream,xx,.18,zz,.23,.3);
     line(district,p.iron,[new T.Vector3(xx,3.24,zz),new T.Vector3(xx+.3,3.54,zz),new T.Vector3(xx+.65,3.36,zz)],.035);

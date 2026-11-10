@@ -83,7 +83,7 @@ test('underworld finale curve launches from memorial, crosses sky-bridge, and de
   assert.ok(Math.hypot(midBridge.lantern[0]-expectedMid.x,midBridge.lantern[1]-expectedMid.y,midBridge.lantern[2]-expectedMid.z)<.001,'lantern tracks shared parametric sky-path spline');
   const end=underworldFinaleFrame(28);
   assert.equal(end.done,true);assert.equal(end.receive,1);assert.equal(end.worldReveal,1);
-  assert.ok(Math.hypot(end.lantern[0]-58,end.lantern[1]-79.32,end.lantern[2]+140.4)<.001,'lantern lands cleanly in recipient arms');
+  assert.ok(Math.hypot(end.lantern[0]-58,end.lantern[1]-149.32,end.lantern[2]+140.4)<.001,'lantern lands cleanly in recipient arms');
 });
 
 test('huge World of the Dead starts dormant, frames the inspired Sky Portal + path arches, animates reception, and disposes cleanly',()=>{
@@ -136,7 +136,7 @@ test('finale keeps lantern and waiting loved one comfortably inside 16:9 desktop
       const l=new T.Vector3(...f.lantern).project(cam);
       assert.ok(Math.abs(l.x)<.85&&Math.abs(l.y)<.85&&l.z<1,`lantern in frame at s=${s} aspect=${aspect.toFixed(2)}: (${l.x.toFixed(2)},${l.y.toFixed(2)})`);
       if(s>=24){
-        const r=new T.Vector3(58,79,-141.2).project(cam);
+        const r=new T.Vector3(58,149,-141.2).project(cam);
         assert.ok(Math.abs(r.x)<.85&&r.y>-.65&&r.y<.85&&r.z<1,`recipient visible above bottom card at s=${s} aspect=${aspect.toFixed(2)}: (${r.x.toFixed(2)},${r.y.toFixed(2)})`);
       }
     }

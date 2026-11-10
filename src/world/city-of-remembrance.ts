@@ -5,6 +5,7 @@ import {arch,ball,box,calavera,candle,cylinder,line,mesh,sign} from './objects';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
+import {createPortraitTexture} from './portraits';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -139,7 +140,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   // The market deck joins this slab at z=-37.5; a third connector previously
   // doubled the avenue surface and competed with the market paving below it.
   box(street,p.terra,27.28,.052,-20.15,.16,.025,34.4);
-  box(street,p.terra,35.5,.052,-3.12,16.5,.025,.18);
+  box(street,p.terra,35.5,.058,-3.12,16.5,.025,.18);
   // Inset bands, irregular cobbles and radial tiles give the open avenues a human scale.
   for(const xx of [32.1,40.9])box(street,p.cream,xx,.052,-20.8,.13,.02,25);
   for(let row=0;row<24;row++)for(let col=0;col<2;col++){
@@ -257,11 +258,11 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     box(cemetery,p.gold,43.96,1.04,zz,.015,.04,1.46);
     for(let i=0;i<5;i++)box(cemetery,p.gold,43.96,1.04,zz-.65+i*.32,.018,1.1,.022);
   }
-  // Flush limestone paths branch from the gate toward the mausoleum and the memorial garden.
-  box(cemetery,p.wall,53.2,.055,-21,18.4,.025,2.6);
-  box(cemetery,p.wall,54,.057,-15.2,2.65,.026,14.2);
-  box(cemetery,p.wall,49.8,.055,-10.9,9,.024,1.35);
-  const branch=box(cemetery,p.wall,56.4,.06,-12.6,6.5,.026,1.6);branch.rotation.y=-Math.PI/4;
+  // Flush limestone paths branch cleanly from the gate without overlapping coplanar intersections.
+  box(cemetery,p.wall,53.2,.056,-21,18.4,.026,2.6);
+  box(cemetery,p.wall,54,.056,-13.9,2.65,.026,11.6);
+  box(cemetery,p.wall,49.05,.056,-10.9,7.25,.026,1.35);
+  const branch=box(cemetery,p.wall,57.1,.056,-13.3,4.2,.026,1.6);branch.rotation.y=-Math.PI/4;
   for(const zz of [-22.39,-19.61])box(cemetery,p.terra,53.2,.077,zz,18.4,.018,.08);
   for(let i=0;i<15;i++){
     const xx=44.8+i*1.18;
@@ -270,11 +271,8 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
 
   function portrait(parent:T.Object3D,x:number,y:number,z:number,variant:number) {
     box(parent,p.wood,x,y,z,.39,.51,.065);box(parent,p.gold,x,y,z+.04,.33,.45,.025);
-    box(parent,variant%2?p.teal:p.blue,x,y,z+.057,.28,.4,.012);
-    mesh(parent,roundGeo,p.woodLight,x,y+.065,z+.076,.064,.087,.018);
-    mesh(parent,roundGeo,p.wood,x,y+.1,z+.071,.07,.07,.018);
-    mesh(parent,roundGeo,variant%2?p.rose:p.cream,x,y-.1,z+.075,.11,.09,.012);
-    mesh(parent,roundGeo,p.woodLight,x,y+.045,z+.085,.055,.07,.015);
+    const canvasMat=new T.MeshStandardMaterial({map:createPortraitTexture(variant),roughness:.76});
+    box(parent,canvasMat,x,y,z+.058,.28,.40,.014);
   }
   function acousticGuitar(parent:T.Object3D,x:number,y:number,z:number,ivory=false,scale=1) {
     const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
@@ -487,9 +485,9 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   // Enterable Guitarist's Mausoleum ("Panteón del Cantor"), Coco-inspired grave home at x=62.4..68.9, z=-23.8..-18.2.
   const mausoleum=new T.Group();mausoleum.position.set(62.4,0,-21);cemetery.add(mausoleum);mausoleum.name='Enterable Guitarist Mausoleum';
   // Flush marble/limestone floor joining seamlessly at x=62.4 with a dark cross inlay and marigold petal runner.
-  box(mausoleum,p.wall,3.25,.027,0,6.5,.08,5.6);
-  box(mausoleum,p.cream,3.25,.069,0,6.2,.008,4.9);
-  box(mausoleum,p.dark,3.25,.072,0,4.8,.006,.68);
+  box(mausoleum,p.wall,3.25,.028,0,6.5,.08,5.6);
+  box(mausoleum,p.cream,3.25,.075,0,6.2,.014,4.9);
+  box(mausoleum,p.dark,3.25,.085,0,4.8,.006,.68);
   for(let i=0;i<11;i++)blossom(mausoleum,.3+i*.32,.085,(i%2-.5)*.22,.09,i%3?p.orange:p.yellow);
   // North, south and east walls, pierced by stained-glass lancet windows.
   const glassColors=['#ffb648','#38b2ac','#e0538b','#5c6bc0'].map(c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,roughness:.35}));
@@ -732,9 +730,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       actor.group.position.y=-.25;actor.legs.forEach(leg=>leg.rotation.x=-Math.PI*.45);actor.knees.forEach(knee=>knee.rotation.x=Math.PI*.47);
       actor.arms.forEach(arm=>arm.rotation.x=-.4);actor.elbows.forEach(elbow=>elbow.rotation.x=-.8);
     }else if(pose==='kneel'){
-      actor.group.position.y=-.18;actor.legs.forEach(leg=>leg.rotation.x=-.42);actor.knees.forEach(knee=>knee.rotation.x=1.28);
-      actor.torso.rotation.x=.16;actor.arms[0].rotation.x=-.65;actor.arms[1].rotation.x=-.65;
-      actor.elbows[0].rotation.x=-.95;actor.elbows[1].rotation.x=-.95;
+      // Shins rest flat across the padded y=0.25m cemetery prayer bench (reclinatorio)
+      actor.group.position.y=-.24;actor.legs.forEach(leg=>leg.rotation.x=-.46);actor.knees.forEach(knee=>knee.rotation.x=2.03);
+      actor.torso.rotation.x=.14;actor.arms[0].rotation.x=-.68;actor.arms[1].rotation.x=-.68;
+      actor.elbows[0].rotation.x=-.92;actor.elbows[1].rotation.x=-.92;
     }else if(pose==='tend'){
       actor.torso.rotation.x=.17;actor.arms[0].rotation.x=-.6;actor.elbows[0].rotation.x=-.5;
     }else if(pose==='play'){
@@ -763,6 +762,12 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,60.05,-7.55,0,p.teal,17,'seated');
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
+  // Padded wooden cemetery prayer bench (reclinatorio) supporting the two kneeling mourners cleanly
+  const prayerBench=new T.Group();prayerBench.name='Cemetery vigil prayer bench';prayerBench.position.set(50.2,0,-10.52);cemetery.add(prayerBench);
+  solid(box(prayerBench,p.wood,0,.15,0,1.72,.08,.44),'cemetery prayer bench platform');
+  box(prayerBench,p.rose,0,.22,.02,1.66,.07,.34);
+  for(const lx of [-.78,0,.78])box(prayerBench,p.wood,lx,.42,-.20,.08,.82,.08);
+  solid(box(prayerBench,p.wood,0,.85,-.22,1.72,.07,.24),'cemetery prayer bench rail');
   addPerson(3,49.75,-10.42,Math.PI,p.blue,21,'kneel');
   addPerson(3,50.65,-10.42,Math.PI,p.rose,22,'kneel');
   const vigilGuitarist=addPerson(3,53.0,-7.6,1.25,p.ochre,20);

@@ -130,27 +130,20 @@ test('Expanded World of the Dead wings, balconies, lead guitarist, and lantern e
   assert.ok(fEnd.camera[0]>50&&fEnd.camera[0]<60,`Final escort camera stays inside plaza (x=${fEnd.camera[0].toFixed(2)})`);
 });
 
-test('Standalone game showcase, presentation notes, and public project files are cleanly separated & free of personal names',async()=>{
-  const gameHtml=await readFile(path.join(root,'game.html'),'utf8');
-  const gameTs=await readFile(path.join(root,'src/game-page.ts'),'utf8');
+test('Single-page experience removes stale game.html clutter and keeps presentation notes free of personal names',async()=>{
   const presTs=await readFile(path.join(root,'src/presentation-notes.ts'),'utf8');
   const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
+  const visitTs=await readFile(path.join(root,'src/visit-controls.ts'),'utf8');
   const viteTs=await readFile(path.join(root,'vite.config.ts'),'utf8');
 
-  assert.ok(gameHtml.includes('/src/game-page.ts'));
-  assert.ok(viteTs.includes('game.html'),'vite.config.ts builds standalone game.html');
+  assert.equal(viteTs.includes('game.html'),false,'vite.config.ts ships clean single-entry index.html without game.html');
+  assert.equal(mainTs.includes('game.html'),false,'main.ts removes standalone game.html link clutter');
   assert.ok(mainTs.includes('id="present-button"')&&mainTs.includes('id="presenter-panel"'));
-  assert.ok(mainTs.includes('id="escort-tracker"')&&mainTs.includes('./game.html'));
+  assert.ok(mainTs.includes('id="escort-tracker"')&&visitTs.includes("dock.id='visit-dock'")&&visitTs.includes("more.id='dock-more'"));
   assert.equal(worldExhibits.length,9);
   assert.equal(boneFacts.length,16);
 
-  // Verify every project asset linked in game-page.ts exists on disk
-  for(const m of gameTs.matchAll(/\.\/project\/([a-z0-9._-]+)/gi)){
-    await access(path.join(root,'public/project',m[1]));
-  }
-
-  // Ensure no student names or Part A checklist leakage remain
-  const joined=`${gameTs}\n${presTs}\n${JSON.stringify(worldExhibits)}`;
+  const joined=`${presTs}\n${JSON.stringify(worldExhibits)}`;
   for(const banned of ['Malek','Malak','Yassin','Aly','Mazen','Tarek','Part A']){
     assert.equal(joined.includes(banned),false,`Showcase & notes exclude '${banned}'`);
   }
