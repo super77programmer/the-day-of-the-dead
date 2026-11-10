@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,line,mesh} from './objects';
+import {ball,box,candle,cylinder,flower,line,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createTownBuilder} from './town-houses';
 import {createTownMaterials} from './town-materials';
@@ -99,15 +99,28 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   }
   box(room,m.wood,-7.8,3.08,-20.85,.24,.22,7.6);
 
-  // Talavera wainscot, warm sconces & papel picado across the entrance hall
+  // Talavera wainscot, warm sconces, window curtains & papel picado across the entrance hall
   for(const [cx,cz,w,d] of [[-8.2,-25.16,8.6,.016],[-5.85,-16.94,3.8,.016]] as const){
     box(room,domestic.talavera,cx,.96,cz,w,.22,d);
     box(room,p.terra,cx,.84,cz,w+.02,.04,d+.008);
     box(room,p.gold,cx,1.08,cz,w+.02,.03,d+.008);
   }
+  for(const wx of [-9.9,-7.0]){
+    box(room,m.wood,wx,2.62,-25.12,1.62,.05,.06);
+    for(const side of [-.68,.68])box(room,p.cloth,wx+side,1.76,-25.10,.22,1.64,.065);
+  }
   for(const x of [-12.05,-8.65]){
     lantern(room,x,2.22,-17.28);
     box(room,domestic.talavera,x,2.25,-16.95,.28,.36,.02);
+  }
+  // Central Entrance Zaguán hanging wrought-iron chandelier (lights foyer naturally without extra PointLight)
+  const foyerChandelier=new T.Group();foyerChandelier.name='Entrance zaguan chandelier';foyerChandelier.position.set(-7.6,2.78,-21.0);room.add(foyerChandelier);
+  cylinder(foyerChandelier,p.iron,0,.28,0,.016,.56);cylinder(foyerChandelier,p.iron,0,0,0,.44,.04);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2,lx=Math.cos(a)*.40,lz=Math.sin(a)*.40;
+    box(foyerChandelier,p.iron,lx/2,.06,lz/2,.42,.025,.025).rotation.y=-a;
+    cylinder(foyerChandelier,p.window,lx,.10,lz,.07,.16);
+    ball(foyerChandelier,p.flame,lx,.19,lz,.035,.06,.035);
   }
   for(let i=0;i<11;i++){
     const px=-12.0+i*.78,sag=Math.sin(i/10*Math.PI)*.14;
@@ -168,23 +181,36 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
     box(parlor,domestic.talavera,-16.75,.96,pz,7.7,.22,.016);
     box(parlor,p.terra,-16.75,.84,pz,7.72,.04,.024);
   }
+  // Draped terracotta curtains & wooden rods framing all parlor windows cleanly outside glass
+  for(const pz of [-23.30,-17.24])for(const wx of [-18.55,-14.95]){
+    box(parlor,m.wood,wx,2.60,pz,1.65,.05,.06);
+    for(const sx of [-.71,.71])box(parlor,p.cloth,wx+sx,1.76,pz,.22,1.62,.06);
+  }
+  for(const wz of [-22.1,-18.5]){
+    box(parlor,m.wood,-20.56,2.60,wz,.06,.05,1.55);
+    for(const sz of [-.66,.66])box(parlor,p.cloth,-20.56,1.76,wz+sz,.06,1.62,.21);
+  }
 
-  // Adobe corner-style Fireplace Hearth centered on the west wall (x = -20.25, z = -20.3)
+  // Adobe Fireplace Hearth centered on the west wall (x = -20.22, z = -20.3) with glowing logs, candlesticks & talavera vases
   const hearth=new T.Group();hearth.name='Mexican adobe fireplace hearth';hearth.position.set(-20.22,0,-20.3);parlor.add(hearth);
   solid(box(hearth,m.plaster,0,1.25,0,.85,2.5,2.1),'parlor fireplace chimney');
   box(hearth,p.terra,0,.12,.08,.96,.24,2.3);
   box(hearth,p.dark,.28,.55,0,.35,.72,1.15);
   for(const lz of [-.22,0,.22])cylinder(hearth,m.wood,.28,.26,lz,.065,.42).rotation.z=Math.PI/2;
-  box(hearth,p.flame,.30,.36,0,.18,.26,.45);
+  box(hearth,p.flame,.30,.37,0,.20,.28,.48);
+  for(const fz of [-.18,.18])ball(hearth,p.orange,.32,.46,fz,.09,.15,.09);
   box(hearth,m.wood,.05,1.26,0,.95,.12,2.25);
   for(const z of [-.55,0,.55])cylinder(hearth,p.terra,.1,1.46,z,.12,.28);
+  for(const z of [-.86,.86]){
+    cylinder(hearth,p.gold,.12,1.44,z,.055,.22);ball(hearth,p.flame,.12,1.61,z,.032,.055,.032);
+  }
   buildPaintedPortrait(hearth,p,.45,2.08,0,4,.58,.74,Math.PI/2);
   lantern(parlor,-19.72,2.28,-22.95);lantern(parlor,-13.45,2.28,-23.02);
 
-  // Woven Saltillo parlor rug + Mexican sofa & equipale leather-and-wood armchairs + carved coffee table
-  box(parlor,p.rose,-16.8,.012,-20.3,3.8,.024,2.8);
-  for(const dz of [-1.05,0,1.05])box(parlor,p.gold,-16.8,.026,-20.3+dz,3.6,.008,.12);
-  for(const dz of [-.55,.55])box(parlor,p.paperTeal,-16.8,.026,-20.3+dz,3.6,.008,.12);
+  // Woven Saltillo parlor rug + Mexican sofa with draped serape blanket + equipale chairs + rich end/console tables & warm lamps
+  box(parlor,p.rose,-16.8,.012,-20.3,4.2,.024,3.2);
+  for(const dz of [-1.25,0,1.25])box(parlor,p.gold,-16.8,.026,-20.3+dz,3.95,.008,.12);
+  for(const dz of [-.65,.65])box(parlor,p.paperTeal,-16.8,.026,-20.3+dz,3.95,.008,.12);
 
   // Parlor sofa facing the fireplace (x = -15.35, z = -20.3)
   const sofa=new T.Group();sofa.position.set(-15.35,0,-20.3);parlor.add(sofa);
@@ -193,12 +219,51 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   solid(box(sofa,m.wood,.34,.75,0,.14,.74,2.15),'parlor sofa back');
   for(const z of [-.98,.98])solid(box(sofa,m.wood,0,.55,z,.82,.40,.14),'parlor sofa arm');
   for(const [idx,z] of [-.62,0,.62].entries())box(sofa,[p.ochre,p.rose,p.paperTeal][idx],.12,.68,z,.18,.32,.46);
+  // Draped woven serape throw over the south sofa arm & cushion
+  box(sofa,p.cloth,-.04,.57,-.82,.64,.035,.46);
+  box(sofa,p.cloth,-.38,.38,-.82,.035,.38,.46);
+  for(const z of [-.96,-.68])box(sofa,p.gold,-.40,.22,z,.02,.08,.03);
 
-  // Carved coffee table (x = -17.35, z = -20.3) with pan dulce, ceramic pitcher & candles
+  // Carved coffee table (x = -17.35, z = -20.3) with pan dulce, ceramic tea service & candles
   solid(box(parlor,m.wood,-17.35,.46,-20.3,.92,.08,1.35),'parlor coffee table');
   for(const dx of [-.36,.36])for(const dz of [-.54,.54])box(parlor,m.wood,-17.35+dx,.22,-20.3+dz,.08,.44,.08);
-  cylinder(parlor,p.terra,-17.35,.58,-20.55,.11,.18);
+  box(parlor,p.paperTeal,-17.35,.505,-20.3,.46,.012,1.12);
+  cylinder(parlor,p.terra,-17.35,.58,-20.58,.11,.18);
   cylinder(parlor,p.cream,-17.35,.52,-20.0,.18,.04);ball(parlor,p.bread,-17.35,.57,-20.0,.11,.06,.11);
+  cylinder(parlor,p.wax,-17.20,.58,-20.30,.04,.14);ball(parlor,p.flame,-17.20,.68,-20.30,.024,.045,.024);
+
+  // Side end table with warm glowing amber ceramic lamp beside south end of sofa (clear of entry walk)
+  const parlorSide=new T.Group();parlorSide.name='Parlor side table and warm lamp';parlorSide.position.set(-15.35,0,-21.82);parlor.add(parlorSide);
+  solid(cylinder(parlorSide,m.wood,0,.32,0,.28,.64),'parlor end table');
+  box(parlorSide,m.wood,0,.64,0,.58,.06,.58);
+  cylinder(parlorSide,p.terra,0,.78,0,.10,.22);
+  mesh(parlorSide,new T.CylinderGeometry(.14,.25,.28,12),p.ochre,0,1.02,0);
+  cylinder(parlorSide,p.flame,0,.92,0,.09,.06);
+
+  // South wall low sideboard credenza between windows (x = -16.75, z = -23.12) with books, flowers & warm lamp
+  const parlorCredenza=new T.Group();parlorCredenza.name='Parlor south credenza';parlorCredenza.position.set(-16.75,0,-23.08);parlor.add(parlorCredenza);
+  solid(box(parlorCredenza,m.wood,0,.44,0,2.1,.88,.54),'parlor south credenza');
+  box(parlorCredenza,domestic.timber,0,.90,0,2.2,.06,.60);
+  for(const dx of [-.65,0,.65])box(parlorCredenza,p.woodLight,dx,.44,.28,.58,.68,.025);
+  cylinder(parlorCredenza,p.terra,-.65,1.08,0,.11,.28);
+  for(let f=0;f<5;f++)flower(parlorCredenza,p,-.65+Math.cos(f*1.2)*.09,1.25+(f%2)*.05,Math.sin(f*1.2)*.09,.08,f%2?p.orange:p.pink);
+  cylinder(parlorCredenza,p.gold,.68,1.03,0,.08,.16);
+  mesh(parlorCredenza,new T.CylinderGeometry(.11,.20,.22,12),p.cream,.68,1.22,0);
+  cylinder(parlorCredenza,p.flame,.68,1.14,0,.06,.05);
+  for(let b=0;b<4;b++)box(parlorCredenza,[p.teal,p.rose,p.ochre,p.cream][b],-.15+b*.11,1.00,0,.07,.18,.26);
+
+  // Tall bookcase & corner fern in NW parlor corner (x = -19.8, z = -17.52)
+  const parlorShelf=new T.Group();parlorShelf.name='Parlor corner bookcase';parlorShelf.position.set(-19.65,0,-17.52);parlor.add(parlorShelf);
+  solid(box(parlorShelf,m.wood,0,.92,0,1.28,1.84,.44),'parlor bookcase');
+  for(const y of [.45,.92,1.38])box(parlorShelf,domestic.timber,0,y,.02,1.20,.05,.40);
+  for(const y of [.64,1.10])for(let b=0;b<5;b++)box(parlorShelf,[p.terra,p.teal,p.ochre,p.rose,p.blue][b],-.42+b*.20,y,.04,.11,.28,.24);
+  cylinder(parlorShelf,p.paperTeal,.32,1.56,.04,.10,.26);
+
+  // Corner terracotta pots with tall foliage & woven throw basket
+  pot(parlor,-20.12,.025,-22.92,.25,false);
+  pot(parlor,-13.42,.025,-22.95,.23,false);
+  solid(box(parlor,p.ochre,-14.32,.22,-22.95,.54,.44,.52),'parlor throw blanket basket');
+  box(parlor,p.cloth,-14.32,.46,-22.95,.46,.08,.44);
 
   // Two equipale armchairs framing the hearth & coffee table cleanly without blocking the north arch walk lane
   for(const [ax,az,rot] of [[-17.35,-22.25,0],[-18.75,-18.35,Math.PI*.78]] as const){
@@ -209,7 +274,16 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   }
   buildPaintedPortrait(parlor,p,-18.8,1.95,-23.34,5,.58,.72,0);
   buildPaintedPortrait(parlor,p,-14.8,1.95,-23.34,2,.58,.72,0);
-  lantern(parlor,-16.75,2.72,-20.3);
+  // Central living room farol chandelier
+  const parlorChandelier=new T.Group();parlorChandelier.name='Parlor wrought-iron chandelier';parlorChandelier.position.set(-16.75,2.78,-20.3);parlor.add(parlorChandelier);
+  cylinder(parlorChandelier,p.iron,0,.28,0,.018,.56);cylinder(parlorChandelier,p.iron,0,0,0,.48,.04);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4,lx=Math.cos(a)*.44,lz=Math.sin(a)*.44;
+    box(parlorChandelier,p.iron,lx/2,.05,lz/2,.46,.025,.025).rotation.y=-a;
+    cylinder(parlorChandelier,p.window,lx,.09,lz,.07,.16);
+    ball(parlorChandelier,p.flame,lx,.18,lz,.038,.065,.038);
+  }
+  for(let i=0;i<7;i++)box(parlor,[p.pink,p.ochre,p.paperTeal,p.orange][i%4],-19.5+i*.92,2.95,-20.3,.52,.32,.012);
 
   // =========================================================================
   // 3. NEW SOUTH-EAST VILLA MUSIC & READING COURTYARD SALON (x = -7.8 .. -3.85, z = -16.8 .. -8.9)
@@ -229,17 +303,24 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   box(salon,domestic.talavera,-7.79,.96,-12.85,.016,.22,7.4);
   box(salon,p.terra,-7.79,.84,-12.85,.024,.04,7.42);
   lantern(salon,-7.45,2.28,-12.85);
+  for(const wz of [-14.75,-10.95]){
+    box(salon,m.wood,-4.02,2.66,wz,.06,.05,1.82);
+    for(const sz of [-.82,.82])box(salon,p.cloth,-4.02,1.76,wz+sz,.06,1.72,.22);
+  }
+  box(salon,m.wood,-5.825,2.62,-9.12,1.82,.05,.06);
+  for(const sx of [-.82,.82])box(salon,p.cloth,-5.825+sx,1.76,-9.12,.22,1.65,.06);
 
   // Woven emerald & gold runner inside music salon
   box(salon,p.teal,-5.8,.012,-13.0,2.2,.024,4.2);
   for(const z of [-14.8,-11.2])box(salon,p.gold,-5.8,.026,z,2.1,.008,.10);
 
-  // Upright carved wood Piano + bench along the west wall (x = -7.35, z = -13.2)
+  // Upright carved wood Piano + bench along the west wall (x = -7.32, z = -13.2)
   const piano=new T.Group();piano.name='Family upright wooden piano';piano.position.set(-7.32,0,-13.2);piano.rotation.y=Math.PI/2;salon.add(piano);
   solid(box(piano,p.wood,0,.64,0,1.55,1.28,.56),'salon upright piano');
   box(piano,p.cream,0,.76,.28,1.38,.08,.24);
   for(let k=0;k<12;k++)box(piano,p.dark,-.60+k*.11,.81,.24,.035,.04,.14);
   box(piano,p.cream,0,1.08,.30,.46,.32,.02);
+  candle(piano,p,-.56,1.29,-.05,.16);candle(piano,p,.56,1.29,-.05,.16);
   solid(box(piano,p.wood,0,.46,.62,.86,.08,.36),'piano bench');
   for(const x of [-.36,.36])box(piano,p.wood,x,.22,.62,.07,.44,.28);
 
@@ -249,14 +330,30 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   ball(gStand,p.terra,0,.52,0,.20,.24,.07);ball(gStand,p.terra,0,.76,0,.15,.16,.065);
   box(gStand,p.wood,0,1.08,0,.06,.52,.04);cylinder(gStand,p.dark,0,.56,.07,.055,.01).rotation.x=Math.PI/2;
   for(let i=0;i<6;i++)line(gStand,p.gold,[v(-.02+i*.008,.44,.08),v(-.02+i*.008,1.32,.04)],.002);
+  // Brass sheet-music stand + NE cozy reading armchair & warm floor lamp
+  cylinder(salon,p.iron,-5.15,.58,-10.65,.016,1.12);cylinder(salon,p.iron,-5.15,.03,-10.65,.18,.04);
+  box(salon,p.cream,-5.15,1.16,-10.65,.38,.28,.025).rotation.set(-.45,-.6,0);
+  const salonChair=new T.Group();salonChair.name='Salon reading armchair';salonChair.position.set(-4.52,0,-9.58);salonChair.rotation.y=-Math.PI*.78;salon.add(salonChair);
+  solid(box(salonChair,p.rose,0,.36,0,.76,.32,.76),'salon reading armchair');
+  solid(box(salonChair,p.rose,0,.72,-.30,.76,.62,.16),'salon armchair back');
+  for(const sx of [-.33,.33])solid(box(salonChair,p.rose,sx,.52,0,.12,.38,.74),'salon armchair arm');
+  box(salonChair,p.ochre,0,.62,-.12,.38,.28,.12);
+  const salonLamp=new T.Group();salonLamp.name='Salon reading floor lamp';salonLamp.position.set(-4.15,0,-10.12);salon.add(salonLamp);
+  cylinder(salonLamp,p.gold,0,.03,0,.18,.05);cylinder(salonLamp,p.gold,0,.85,0,.02,1.65);
+  mesh(salonLamp,new T.CylinderGeometry(.16,.28,.34,12),p.cream,0,1.65,0);cylinder(salonLamp,p.flame,0,1.56,0,.12,.06);
 
-  // Tall corner bookshelf & potted palm + painted portraits
+  // Tall corner bookshelf & potted palm + painted portraits + central chandelier
   solid(box(salon,m.wood,-6.95,.95,-9.5,1.45,1.9,.42),'salon family bookshelf');
   for(const yy of [.42,.88,1.34])for(let b=0;b<6;b++)box(salon,[p.terra,p.teal,p.rose,p.ochre,p.blue,p.cream][b%6],-7.45+b*.20,yy+.12,-9.42,.12,.28,.22);
   pot(salon,-4.55,.025,-15.75,.25,false);
   buildPaintedPortrait(salon,p,-7.74,1.95,-11.0,6,.56,.70,Math.PI/2);
   buildPaintedPortrait(salon,p,-7.74,1.95,-15.2,7,.56,.70,Math.PI/2);
-  lantern(salon,-5.825,2.72,-13.0);
+  const salonChandelier=new T.Group();salonChandelier.name='Salon chandelier';salonChandelier.position.set(-5.825,2.78,-13.0);salon.add(salonChandelier);
+  cylinder(salonChandelier,p.iron,0,.28,0,.016,.56);cylinder(salonChandelier,p.gold,0,0,0,.38,.035);
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3,lx=Math.cos(a)*.34,lz=Math.sin(a)*.34;
+    cylinder(salonChandelier,p.window,lx,.08,lz,.06,.14);ball(salonChandelier,p.flame,lx,.16,lz,.032,.05,.032);
+  }
 
   room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='home';});
 }

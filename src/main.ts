@@ -86,7 +86,7 @@ app.innerHTML=`
  <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Welcome to the World of the Dead.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Your lantern crossed the Marigold Sky-Bridge—welcomed by the one you remember and guided all the way to the Grand Concert.</p><div><button id="farewell-underworld" class="primary-button">Explore World of the Dead ${icon('compass')}</button><button id="farewell-replay" class="quiet-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the memorial</button></div></section>
 </div>
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
-<div id="concert-player" class="concert-dock-player" hidden role="region" aria-label="YouTube music player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/OnFEO6_OrYc" target="_blank" rel="noopener" aria-label="Open on YouTube">↗</a><button id="concert-player-toggle" type="button" aria-expanded="true" aria-label="Minimize player">▾</button><button id="concert-player-close" type="button" aria-label="Stop YouTube">×</button></div></div><div id="concert-frame"></div></div>
+<div id="concert-player" class="concert-dock-player minimized" hidden role="region" aria-label="YouTube music player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/OnFEO6_OrYc" target="_blank" rel="noopener" aria-label="Open on YouTube">↗</a><button id="concert-player-toggle" type="button" aria-expanded="false" aria-label="Expand player">▴</button><button id="concert-player-close" type="button" aria-label="Stop YouTube">×</button></div></div><div id="concert-frame"></div></div>
 <div id="loading" role="status"><span></span>Preparing a place for you…</div>
 <div id="world-error" hidden role="status"><p></p><button id="error-read">Continue in the reading view</button><button id="reload">Reload 3D</button></div>
 <main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML(),learningHTML:learningCollectionHTML()})}</main>
@@ -294,17 +294,41 @@ function enterWorldOfDeadConcert(playSong2=true){
 function autoStartEntryYouTube(){
  if(youtubeAutoStarted||userStoppedYouTube||sound||!$('#film-player').hidden||concertIndex!==null)return;
  youtubeAutoStarted=true;
- playConcertMusic(0);
+ playConcertMusic(0,true);
+}
+function nudgeConcertPlayback(){
+ const frame=$('#concert-frame iframe') as HTMLIFrameElement|null;
+ if(!frame?.contentWindow||concertIndex===null||userStoppedYouTube)return;
+ try{
+  frame.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');
+  frame.contentWindow.postMessage(JSON.stringify({event:'command',func:'unMute',args:[]}),'*');
+  frame.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}),'*');
+ }catch{}
+}
+let concertGestureBound=false;
+function armConcertGestureUnlock(){
+ if(concertGestureBound)return;
+ concertGestureBound=true;
+ const unlock=()=>{
+  window.removeEventListener('pointerdown',unlock,true);
+  window.removeEventListener('keydown',unlock,true);
+  concertGestureBound=false;
+  nudgeConcertPlayback();
+ };
+ window.addEventListener('pointerdown',unlock,{capture:true,passive:true});
+ window.addEventListener('keydown',unlock,{capture:true,passive:true});
 }
 $('#concert-next').onclick=()=>{playConcertMusic(concertIndex===0?1:0);};
 $('#concert-player-close').onclick=()=>{userStoppedYouTube=true;stopConcertMusic();};
-$('#concert-player-toggle').onclick=()=>{const player=$('#concert-player'),min=player.classList.toggle('minimized'),btn=$('#concert-player-toggle');btn.textContent=min?'▸':'▾';btn.setAttribute('aria-expanded',String(!min));hotspotLayoutAt=0;};
-function stopConcertMusic(){$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.remove('minimized');$('#concert-player-toggle').textContent='▾';$('#concert-player-toggle').setAttribute('aria-expanded','true');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play YouTube soundtrack (Track 1 → Track 2)');button.textContent='♪ YouTube';const status=content.querySelector('#concert-status');if(status)status.textContent='YouTube paused. Choose Track 1 or Track 2 anytime.';syncConcertUI();musicLibrary.sync();hotspotLayoutAt=0;}
-function playConcertMusic(startIndex=0){
+$('#concert-player-toggle').onclick=()=>{const player=$('#concert-player'),min=player.classList.toggle('minimized'),btn=$('#concert-player-toggle');btn.textContent=min?'▴':'▾';btn.setAttribute('aria-expanded',String(!min));btn.setAttribute('aria-label',min?'Expand player':'Minimize player');hotspotLayoutAt=0;};
+function stopConcertMusic(){$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.add('minimized');const btn=$('#concert-player-toggle');btn.textContent='▴';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Expand player');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play YouTube soundtrack (Track 1 → Track 2)');button.textContent='♪ YouTube';const status=content.querySelector('#concert-status');if(status)status.textContent='YouTube paused. Choose Track 1 or Track 2 anytime.';syncConcertUI();musicLibrary.sync();hotspotLayoutAt=0;}
+function playConcertMusic(startIndex=0,minimized?:boolean){
  userStoppedYouTube=false;
  if(sound)toggleSound();
  stopFilmMusic();
  musicLibrary.stopExternal();
+ const player=$('#concert-player');
+ const keepMinimized=minimized??(concertIndex===null?true:player.classList.contains('minimized'));
  concertIndex=startIndex;
  const song=concertSongs[startIndex]??concertSongs[0];
  const frame=document.createElement('iframe');
@@ -313,11 +337,17 @@ function playConcertMusic(startIndex=0){
  frame.allow='autoplay; encrypted-media; picture-in-picture';
  frame.allowFullscreen=true;
  frame.referrerPolicy='strict-origin-when-cross-origin';
- frame.addEventListener('load',()=>{try{frame.contentWindow?.postMessage(JSON.stringify({event:'listening',id:1}),'*');}catch{}});
+ frame.addEventListener('load',()=>{nudgeConcertPlayback();});
  $('#concert-frame').replaceChildren(frame);
  $('#concert-player-title').textContent=startIndex===0?'♫ Track 1 · Living':'♫ Track 2 · Afterlife';
  $<HTMLAnchorElement>('#concert-youtube-link').href=song.url;
- $('#concert-player').hidden=false;
+ player.classList.toggle('minimized',keepMinimized);
+ const toggleBtn=$('#concert-player-toggle');
+ toggleBtn.textContent=keepMinimized?'▴':'▾';
+ toggleBtn.setAttribute('aria-expanded',String(!keepMinimized));
+ toggleBtn.setAttribute('aria-label',keepMinimized?'Expand player':'Minimize player');
+ player.hidden=false;
+ armConcertGestureUnlock();
  const button=$('#concert-music');
  button.setAttribute('aria-pressed','true');
  button.setAttribute('aria-label','Stop YouTube soundtrack');
@@ -688,7 +718,7 @@ async function startWorld(){
 if(threeDisabled||reduced.matches||location.hash==='#read'){
  experience.setAttribute('aria-busy','false');toggleRead(true,false);$('#loading').hidden=true;
  if(threeDisabled)disableWorldEntries('3D is disabled for this visit');
-}else void prepareWorld();
+}else{autoStartEntryYouTube();void prepareWorld();}
 reduced.addEventListener('change',e=>{ambient=!e.matches;world?.setMotion(ambient);if(e.matches)toggleRead(true);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();musicLibrary.stopExternal();stopFilmMusic();stopConcertMusic();pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
 window.addEventListener('pagehide',e=>{musicLibrary.stopExternal();readingMotion.leave();stopFilmMusic();stopConcertMusic();cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});

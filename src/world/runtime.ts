@@ -21,7 +21,7 @@ export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
   const streetFogColor=new T.Color('#1f1d36'),finalFogColor=new T.Color('#130f28');
-  const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#1f1d36',.0066);
+  const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#1f1d36',.0038);
   const sky=createNightSky(scene);
   const camera=new T.PerspectiveCamera(53,1,.045,950);
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
@@ -59,7 +59,15 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(composer||loadingComposer||bloomDisabled||!profile.bloom||host.clientWidth<=700)return;loadingComposer=true;
     try{
       const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js')]);
-      if(disposed||!profile.bloom||host.clientWidth<=700)return;composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),.27,.50,.87));composer.addPass(new OutputPass());resize();
+      if(disposed||!profile.bloom||host.clientWidth<=700)return;
+      const msaaSamples=renderer.capabilities.isWebGL2?Math.min(4,renderer.capabilities.maxSamples||4):0;
+      const target=renderer.capabilities.isWebGL2?new T.WebGLRenderTarget(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),{type:T.HalfFloatType,samples:msaaSamples}):undefined;
+      composer=new EffectComposer(renderer,target);
+      composer.addPass(new RenderPass(scene,camera));
+      // High threshold (>1.0) blooms only emissive candle flames, halos, and fireworks so walls, sky, and faces stay razor sharp.
+      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.18:.14,.24,1.06));
+      composer.addPass(new OutputPass());
+      resize();
     }catch{
       if(!disposed){composer?.dispose();composer=undefined;bloomDisabled=true;if(quality==='high')quality='balanced';resize();if(quality==='balanced')onQualityFallback?.('Candle glow could not load. The balanced view is ready; choose Candle glow to try again.');}
     }finally{loadingComposer=false;}
@@ -98,7 +106,11 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   applyPose();
   let lastSpatialText='',lastTextLang='',lastGuideVis='';
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
-  const ready=waitForTownTextures().then(async()=>{worldOfTheDead.setVisible(true);worldOfTheDead.update(0,false,1,1,0,1);await renderer.compileAsync(scene,camera);worldOfTheDead.setVisible(false);}).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
+  const ready=waitForTownTextures().then(async()=>{
+    const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
+    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;val.needsUpdate=true;}}}});
+    worldOfTheDead.setVisible(true);worldOfTheDead.update(0,false,1,1,0,1);await renderer.compileAsync(scene,camera);worldOfTheDead.setVisible(false);
+  }).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
   let underworldExplore=false;
@@ -221,7 +233,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         camera.lookAt(target);
         camera.fov=T.MathUtils.lerp(55,60,frame.worldReveal);
         camera.updateProjectionMatrix();
-        (scene.fog as T.FogExp2).density=T.MathUtils.lerp(.0068,.0016,frame.horizonReveal);
+        (scene.fog as T.FogExp2).density=T.MathUtils.lerp(.0038,.0014,frame.horizonReveal);
         (scene.fog as T.FogExp2).color.lerpColors(streetFogColor,finalFogColor,frame.follow);
         worldOfTheDead.update(elapsed,motion&&!paused&&!studies.active,frame.receive,frame.worldReveal,frame.portalPulse,frame.horizonReveal,undefined,frame.escort);
         host.dataset.finale=lantern.state.seconds.toFixed(1);
@@ -266,9 +278,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     get exploringUnderworld(){return underworldExplore;},
     get textAge(){return lettering.age;},
     setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
-    visitPlace(id:string){const place=nightPlaces.find(p=>p.id===id);if(!place)return false;underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0066;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;scheduleTick();return true;},
+    visitPlace(id:string){const place=nightPlaces.find(p=>p.id===id);if(!place)return false;underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;scheduleTick();return true;},
     setMode(value:'guided'|'explore') {
-      dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0066;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
+      dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
       if(value==='explore'){camera.fov=60;camera.updateProjectionMatrix();camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}
       else lookOffset.x=lookOffset.y=0;
       scheduleTick();
@@ -376,13 +388,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         host.dataset.worldOfTheDead='received';
       }else{
         worldOfTheDead.setVisible(false);
-        (scene.fog as T.FogExp2).density=.0066;(scene.fog as T.FogExp2).color.copy(streetFogColor);
+        (scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);
         delete host.dataset.worldOfTheDead;
         applyPose();
       }
       scheduleTick();
     },
-    cancelFinale(){dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0066;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
+    cancelFinale(){dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
     setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
     setTouch(forward:number,turn:number){if(forward||turn)onExploreInput?.();touch.forward=forward;touch.turn=turn;},
     onExploreInput(callback:()=>void){onExploreInput=callback;},

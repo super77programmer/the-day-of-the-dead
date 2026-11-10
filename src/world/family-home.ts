@@ -178,12 +178,30 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   cylinder(room,p.terra,-10.8,1.07,-11.02,.07,.09);
   ball(room,p.terra,-10.67,1,-11.02,.065,.08,.045);
 
-  // A single warm fixture lights the room; add it to dynamic so static batching keeps it.
+  // Curtains on North and East dining windows + ornate 4-candle wrought-iron chandelier + warm corner floor lamp
+  for(const wx of [-12.13,-8.87]){
+    box(room,m.wood,wx,2.68,-8.08,1.32,.045,.055);
+    for(const sx of [-.54,.54])box(room,p.cloth,wx+sx,1.88,-8.08,.18,1.52,.055);
+  }
+  for(const wz of [-14.68,-9.78]){
+    box(room,m.wood,-8.08,2.68,wz,.055,.045,1.68);
+    for(const sz of [-.72,.72])box(room,p.cloth,-8.08,1.88,wz+sz,.055,1.52,.20);
+  }
+  const cornerLamp=new T.Group();cornerLamp.name='Dining room warm floor lamp';cornerLamp.position.set(-8.38,0,-16.05);room.add(cornerLamp);
+  cylinder(cornerLamp,p.iron,0,.035,0,.18,.06);cylinder(cornerLamp,p.iron,0,.88,0,.02,1.68);
+  mesh(cornerLamp,new T.CylinderGeometry(.17,.30,.36,12),p.ochre,0,1.72,0);cylinder(cornerLamp,p.flame,0,1.62,0,.12,.06);
+
+  // Ornate wrought-iron dining chandelier lights the room warmly alongside the single dining PointLight.
   cylinder(room,p.iron,-10.5,2.95,-10.6,.014,.30);
   cylinder(room,p.iron,-10.5,3.095,-10.6,.12,.04);
   mesh(room,new T.CylinderGeometry(.15,.34,.27,12),p.terra,-10.5,2.72,-10.6);
   cylinder(room,p.flame,-10.5,2.575,-10.6,.27,.025);
-  const light=new T.PointLight('#ffc684',19,8,2);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
+  cylinder(room,p.iron,-10.5,2.68,-10.6,.48,.03);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4,cx=-10.5+Math.cos(a)*.45,cz=-10.6+Math.sin(a)*.45;
+    cylinder(room,p.window,cx,2.75,cz,.055,.12);ball(room,p.flame,cx,2.83,cz,.028,.045,.028);
+  }
+  const light=new T.PointLight('#ffd294',34,15,1.4);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
 
   const family=new T.Group();family.name='Family at dinner';dynamic.add(family);
   const shirts=['#ad6f64','#5f7d77','#aa9c85','#9c805e'].map(color=>new T.MeshStandardMaterial({color,roughness:1}));

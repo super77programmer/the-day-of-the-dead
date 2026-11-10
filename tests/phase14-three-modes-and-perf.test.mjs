@@ -160,3 +160,25 @@ test('Living town trims off-frustum/tiny shadow casters and enables warm desktop
   assert.ok(shadowCasters > 100 && shadowCasters < 750, `Expected bounded architectural shadow casters (100..750), got ${shadowCasters}`);
   assert.ok(shadowTris < 850000, `Expected trimmed shadow triangles (< 850k), got ${Math.round(shadowTris)}`);
 });
+
+test('Auto-started minimized bottom-middle music, crisp MSAA/bloom/fog, decorated living room, and 100% remade upstairs (DDE 6 kept)', async () => {
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  const controlsCss = await readFile(path.join(root, 'src/immersive-controls.css'), 'utf8');
+  const runtimeTs = await readFile(path.join(root, 'src/world/runtime.ts'), 'utf8');
+  const neighborhoodTs = await readFile(path.join(root, 'src/world/neighborhood.ts'), 'utf8');
+  const upperTs = await readFile(path.join(root, 'src/world/upper-home.ts'), 'utf8');
+  const entranceTs = await readFile(path.join(root, 'src/world/entrance-home.ts'), 'utf8');
+
+  assert.ok(mainTs.includes('class="concert-dock-player minimized"'), '#concert-player starts minimized');
+  assert.ok(mainTs.includes('else{autoStartEntryYouTube();void prepareWorld();}'), 'music auto-starts on initial 3D entry');
+  assert.ok(mainTs.includes('playConcertMusic(0,true)'), 'autoStartEntryYouTube launches minimized');
+  assert.ok(controlsCss.includes('#concert-player.concert-dock-player{position:fixed;left:50%;right:auto;top:auto;bottom:calc(14px'), '#concert-player anchors at bottom-middle');
+  assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.24,1.06') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, >1.0 HDR bloom threshold, and crisp fog density');
+  assert.ok(neighborhoodTs.includes('camera.z>-26.5&&camera.z<-7.2'), 'inVilla lighting dynamically illuminates entrance, parlor, dining, and upstairs');
+  for (const feature of ['Parlor wrought-iron chandelier', 'Parlor south credenza', 'Parlor corner bookcase', 'Entrance zaguan chandelier', 'Salon chandelier']) {
+    assert.ok(entranceTs.includes(feature), `Entrance & living room retains ${feature}`);
+  }
+  for (const feature of ['Playroom architectural media feature wall', 'Playroom woven brass chandelier', 'Master bedroom colonial chandelier', 'Shared lounge stained-glass chandelier', 'Stairwell brass lantern chandelier', 'DDE']) {
+    assert.ok(upperTs.includes(feature), `Remade upstairs retains ${feature}`);
+  }
+});

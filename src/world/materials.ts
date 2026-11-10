@@ -51,5 +51,5 @@ export function paperTexture() {
   c.fillRect(108,160,40,12);c.globalCompositeOperation='destination-out';
   for(let i=0;i<5;i++) {c.save();c.translate(128,220);c.rotate(i*Math.PI*2/5);c.beginPath();c.ellipse(0,-18,7,18,0,0,Math.PI*2);c.fill();c.restore();}
   for(const x of [53,203])for(const y of [84,170,230]){c.beginPath();c.moveTo(x,y-14);c.lineTo(x+10,y);c.lineTo(x,y+14);c.lineTo(x-10,y);c.closePath();c.fill();}
-  const tex=new T.CanvasTexture(canvas);tex.anisotropy=4;return tex;
+  const tex=new T.CanvasTexture(canvas);tex.anisotropy=8;return tex;
 }

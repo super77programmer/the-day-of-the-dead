@@ -532,7 +532,8 @@ export function createNeighborhood(scene:T.Scene) {
       introGround.forEach(m=>m.visible=progress>=.157);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
-      altarLight.intensity=27+(motion?Math.sin(time*5.2)*1.6:0)+interactionBoost*.5;
+      altarLight.distance=14;altarLight.decay=1.4;
+      altarLight.intensity=34+(motion?Math.sin(time*5.2)*1.6:0)+interactionBoost*.5;
       memoryFlame.visible=memory||interactionBoost>4;memoryLight.intensity=(memory||interactionBoost>4)?(9+interactionBoost*.7+(motion?Math.sin(time*6.4)*1.1:0)):0;
       if((memory||interactionBoost>4)&&motion)memoryFlame.scale.set(.036*(1+Math.cos(time*6.4)*.08+interactionBoost*.01),.085*(1+Math.sin(time*7.9)*.18+interactionBoost*.02),.036);
       doors.update(camera);
@@ -546,7 +547,7 @@ export function createNeighborhood(scene:T.Scene) {
       eveningNeighbors.update(time,motion,camera);
       nightAtmosphere.update(time,motion);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
-      const inVilla=camera.x>-24&&camera.x<-4&&camera.z>-18&&camera.z<8;
+      const inVilla=camera.x>-24&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-7.2;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
       const inEastHomes=camera.x>22&&camera.x<42&&camera.z>-14&&camera.z<18;
       const inCemetery=camera.x>42&&camera.z>-36&&camera.z<-2;
@@ -555,6 +556,10 @@ export function createNeighborhood(scene:T.Scene) {
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
       const inMarket=camera.x>14&&camera.z<-36&&camera.z>-64;
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
+      chancelLight.distance=inVilla?20:18;chancelLight.decay=inVilla?1.35:2;
+      courtLight.distance=inVilla?20:17;courtLight.decay=inVilla?1.35:2;
+      chancelLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffcb82':'#ffb96b');
+      courtLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffa95c':'#ffd39b');
       if(inTomb){
         chancelLight.position.copy(tombLightPosition);courtLight.position.copy(tombPortalPosition);
         chancelLight.intensity=34+interactionBoost;courtLight.intensity=24;
@@ -574,10 +579,28 @@ export function createNeighborhood(scene:T.Scene) {
         chancelLight.position.set(camera.x,2.55,camera.z);courtLight.position.set(54.5,2.35,6.5);
         chancelLight.intensity=34+interactionBoost+(motion?Math.sin(time*3.1)*2:0);courtLight.intensity=26;
       }else if(inVilla){
-        const floorH=camera.y>3.4?5.25:2.45;
-        chancelLight.position.set(camera.x< -13.2?-16.2:-10.2,floorH,camera.z<-12?-13.5:-10.2);
-        courtLight.position.set(-10.5,2.45,-19.8);
-        chancelLight.intensity=34+interactionBoost+(motion?Math.sin(time*3.4)*2:0);courtLight.intensity=26;
+        const flicker=motion?Math.sin(time*3.4)*1.8:0;
+        if(camera.y>3.2){
+          if(camera.x<-14.2){
+            chancelLight.position.set(-16.2,5.72,-11.8);courtLight.position.set(-10.5,5.72,-12.4);
+            chancelLight.intensity=44+interactionBoost+flicker;courtLight.intensity=40;
+          }else{
+            chancelLight.position.set(-10.5,5.72,-14.5);courtLight.position.set(-10.5,5.72,-10.2);
+            chancelLight.intensity=46+interactionBoost+flicker;courtLight.intensity=44;
+          }
+        }else if(camera.x<-12.8&&camera.z<-16.8){
+          chancelLight.position.set(-16.7,2.72,-20.2);courtLight.position.set(-19.5,1.4,-20.2);
+          chancelLight.intensity=46+interactionBoost+flicker;courtLight.intensity=38+flicker*.9;
+        }else if(camera.x>-8.6&&camera.z>=-17.0){
+          chancelLight.position.set(-5.8,2.75,-12.8);courtLight.position.set(-10.5,2.72,-11.5);
+          chancelLight.intensity=46+interactionBoost+flicker;courtLight.intensity=38;
+        }else if(camera.z>=-17.0){
+          chancelLight.position.set(-10.5,2.72,-11.6);courtLight.position.set(-20.2,2.65,-12.2);
+          chancelLight.intensity=44+interactionBoost+flicker;courtLight.intensity=40;
+        }else{
+          chancelLight.position.set(-7.6,2.75,-21.0);courtLight.position.set(-16.6,2.65,-20.2);
+          chancelLight.intensity=46+interactionBoost+flicker;courtLight.intensity=42;
+        }
       }else if(inEastHomes){
         chancelLight.position.set(camera.x,2.45,camera.z);courtLight.position.set(32,2.5,2);
         chancelLight.intensity=32+interactionBoost+(motion?Math.sin(time*3.0)*1.8:0);courtLight.intensity=20;
