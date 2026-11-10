@@ -80,6 +80,25 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // =========================================================================
+  // Shared Workshop Portal Helper: flush limestone welcome step, carved jambs,
+  // folded open colonial double doors (well outside entry lanes), & sconce lanterns.
+  // =========================================================================
+  function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
+    const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);
+    const threshold=box(portal,m.limestone,0,.014,0,openWidth+.36,.030,.58);threshold.userData.floorHeight=0;
+    for(const side of [-1,1]){
+      const doorX=side*(openWidth/2+.02);
+      const leaf=new T.Group();leaf.position.set(doorX,.02,-.12);leaf.rotation.y=side*1.44;portal.add(leaf);
+      const leafW=Math.min(.95,openWidth*.42);
+      box(leaf,m.wood,-side*(leafW*.5),1.36,0,leafW,2.68,.075);
+      for(const yy of [.68,1.98])box(leaf,p.wood,-side*(leafW*.5),yy,.045,leafW*.68,.84,.025);
+      for(const yy of [.36,1.35,2.35])box(leaf,m.iron,0,yy,.045,.07,.08,.025);
+      lantern(portal,side*(openWidth/2+.42),2.45,.20);
+    }
+    box(portal,m.wood,0,2.82,0,openWidth+.36,.13,.34);
+  }
+
+  // =========================================================================
   // HOME 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS (x=57.2..64.8, z=-44.4..-38.2)
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
@@ -96,8 +115,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   frontage(potteryHome,57.2,-41.3,6.2,height,-Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'pottery studio west wall');
   frontage(potteryHome,64.8,-41.3,6.2,height,Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'pottery studio east wall');
   solid(box(potteryHome,domestic.plaster,61.0,3.45,-41.3,7.6,.14,6.2),'pottery studio ceiling');
+  for(let vx=57.7;vx<=64.3;vx+=.95)box(potteryHome,m.wood,vx,3.28,-41.3,.10,.16,5.8);
+  box(potteryHome,domestic.talavera,61.0,.95,-38.35,7.2,.20,.02);
   buildHomeRoof(potteryHome,p,61.0,-41.3,8.0,6.6,3.58,.62,'artisan-quarter');
-  sign(potteryHome,'TALLER DE ALFARERÍA Y VELAS',60.4,3.05,-44.58,2.6,.36,Math.PI);
+  dressStudioPortal(potteryHome,60.4,-44.4,Math.PI,2.4);
+  sign(potteryHome,'TALLER DE ALFARERÍA Y VELAS',60.4,3.18,-44.62,2.6,.36,Math.PI);
 
   // Pottery wheel, terracotta drying shelves & wooden worktable
   const wheel=new T.Group();wheel.position.set(58.4,0,-40.6);potteryHome.add(wheel);
@@ -133,8 +155,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   frontage(alebrijeHome,65.7,-55.4,6.2,height,Math.PI,[{x:0,bottom:1.05,top:2.45,width:1.2,kind:'window'}],'alebrije home north wall');
   frontage(alebrijeHome,65.7,-46.8,6.2,height,0,[{x:0,bottom:1.05,top:2.45,width:1.2,kind:'window'}],'alebrije home south wall');
   solid(box(alebrijeHome,domestic.plaster,65.7,3.45,-51.1,6.2,.14,8.6),'alebrije home ceiling');
+  for(let vz=-54.8;vz<=-47.4;vz+=.95)box(alebrijeHome,m.wood,65.7,3.28,vz,5.8,.16,.10);
+  box(alebrijeHome,domestic.talavera,68.64,.95,-51.1,.02,.20,8.2);
   buildHomeRoof(alebrijeHome,p,65.7,-51.1,6.6,9.0,3.58,.62,'artisan-quarter');
-  sign(alebrijeHome,'ALEBRIJES Y PAPEL PICADO',62.42,3.05,-51.1,2.5,.36,-Math.PI/2);
+  dressStudioPortal(alebrijeHome,62.6,-51.1,-Math.PI/2,2.6);
+  sign(alebrijeHome,'ALEBRIJES Y PAPEL PICADO',62.42,3.18,-51.1,2.5,.36,-Math.PI/2);
 
   // Folk-art carving workbench along the east wall with 3 vibrant miniature Alebrije carvings
   solid(box(alebrijeHome,m.wood,67.65,.46,-51.1,1.05,.92,3.6),'alebrije painting table');
@@ -170,8 +195,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   frontage(luthierHome,50.8,-60.3,6.2,height,-Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'luthier home west wall');
   frontage(luthierHome,59.4,-60.3,6.2,height,Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'luthier home east wall');
   solid(box(luthierHome,domestic.plaster,55.1,3.45,-60.3,8.6,.14,6.2),'luthier home ceiling');
+  for(let vx=51.4;vx<=58.8;vx+=.95)box(luthierHome,m.wood,vx,3.28,-60.3,.10,.16,5.8);
+  box(luthierHome,domestic.talavera,55.1,.95,-63.24,8.2,.20,.02);
   buildHomeRoof(luthierHome,p,55.1,-60.3,9.0,6.6,3.58,.62,'artisan-quarter');
-  sign(luthierHome,'CASA DEL LAUDERO · MÚSICA',55.1,3.05,-57.02,2.7,.36,0);
+  dressStudioPortal(luthierHome,55.1,-57.2,0,2.6);
+  sign(luthierHome,'CASA DEL LAUDERO · MÚSICA',55.1,3.18,-57.02,2.7,.36,0);
 
   // Luthier guitar workbench along west side (x = 52.3, z = -61.8) + 3 display guitars on north wall
   solid(box(luthierHome,m.wood,52.3,.46,-62.2,2.2,.92,.90),'luthier guitar workbench');

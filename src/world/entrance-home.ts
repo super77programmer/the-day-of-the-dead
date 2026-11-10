@@ -133,9 +133,8 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   box(room,p.rose,-6.4,.009,-24.05,2.2,.016,.85);
   for(const dx of [-.85,0,.85])box(room,p.gold,-6.4+dx,.019,-24.05,.18,.006,.78);
 
-  const cabinet=new T.Group();cabinet.name='Household preparation cabinet';cabinet.position.set(-9.1,0,-17.3);room.add(cabinet);
-  // Placed tucked east of the altar & west of the music doorway so both doors remain completely wide open
-  cabinet.position.set(-4.35,0,-18.0);cabinet.rotation.y=-Math.PI/2;
+  const cabinet=new T.Group();cabinet.name='Household preparation cabinet';cabinet.position.set(-4.35,0,-23.95);room.add(cabinet);
+  cabinet.rotation.y=-Math.PI/2;
   solid(box(cabinet,m.wood,0,.48,0,1.75,.91,.54),'entrance preparation cabinet');
   box(cabinet,domestic.timber,0,.97,0,1.85,.08,.60);
   for(const x of [-.42,.42]){box(cabinet,p.wood,x,.48,-.28,.75,.72,.028);ball(cabinet,m.iron,x+.22,.54,-.31,.025);}
@@ -158,23 +157,29 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   // =========================================================================
   const parlor=new T.Group();parlor.name='Villa west hearth parlor';room.add(parlor);
   const pFloor=box(parlor,domestic.terracotta,-16.75,-.065,-20.3,8.1,.13,6.6);pFloor.userData.floorHeight=0;
+  const pArchThreshold=box(parlor,m.limestone,-12.7,-.024,-18.30,.46,.05,2.05);pArchThreshold.userData.floorHeight=0;
   frontage(parlor,-16.75,-23.5,8.1,height,Math.PI,[{x:-1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'}],'villa parlor south wall');
   frontage(parlor,-16.75,-17.05,8.1,height,0,[{x:-1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'}],'villa parlor north wall');
   frontage(parlor,-20.75,-20.3,6.6,height,-Math.PI/2,[{x:-1.8,bottom:1.05,top:2.46,width:1.15,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.15,kind:'window'}],'villa parlor west wall');
   solid(box(parlor,domestic.plaster,-16.75,3.35,-20.3,8.1,.12,6.6),'villa parlor ceiling');
   for(let x=-20.4;x<-13.0;x+=.72)box(parlor,m.wood,x,3.19,-20.3,.10,.18,6.35);
   buildHomeRoof(parlor,p,-16.75,-20.3,8.5,7.0,3.48,.62,'home');
-  box(parlor,domestic.talavera,-16.75,.96,-23.36,7.7,.22,.016);
+  for(const pz of [-23.36,-17.18]){
+    box(parlor,domestic.talavera,-16.75,.96,pz,7.7,.22,.016);
+    box(parlor,p.terra,-16.75,.84,pz,7.72,.04,.024);
+  }
 
   // Adobe corner-style Fireplace Hearth centered on the west wall (x = -20.25, z = -20.3)
   const hearth=new T.Group();hearth.name='Mexican adobe fireplace hearth';hearth.position.set(-20.22,0,-20.3);parlor.add(hearth);
   solid(box(hearth,m.plaster,0,1.25,0,.85,2.5,2.1),'parlor fireplace chimney');
   box(hearth,p.terra,0,.12,.08,.96,.24,2.3);
   box(hearth,p.dark,.28,.55,0,.35,.72,1.15);
-  box(hearth,p.flame,.30,.32,0,.18,.26,.45);
+  for(const lz of [-.22,0,.22])cylinder(hearth,m.wood,.28,.26,lz,.065,.42).rotation.z=Math.PI/2;
+  box(hearth,p.flame,.30,.36,0,.18,.26,.45);
   box(hearth,m.wood,.05,1.26,0,.95,.12,2.25);
   for(const z of [-.55,0,.55])cylinder(hearth,p.terra,.1,1.46,z,.12,.28);
   buildPaintedPortrait(hearth,p,.45,2.08,0,4,.58,.74,Math.PI/2);
+  lantern(parlor,-19.72,2.28,-22.95);lantern(parlor,-13.45,2.28,-23.02);
 
   // Woven Saltillo parlor rug + Mexican sofa & equipale leather-and-wood armchairs + carved coffee table
   box(parlor,p.rose,-16.8,.012,-20.3,3.8,.024,2.8);
@@ -211,6 +216,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   // =========================================================================
   const salon=new T.Group();salon.name='Villa music and reading salon';room.add(salon);
   const sFloor=box(salon,domestic.terracotta,-5.825,-.065,-12.85,3.95,.13,7.9);sFloor.userData.floorHeight=0;
+  const sArchThreshold=box(salon,m.limestone,-5.85,-.024,-16.80,2.25,.05,.44);sArchThreshold.userData.floorHeight=0;
   // Borders Dining room east wall at x = -7.92; east street facade at x = -3.85 has tall arched iron windows looking out to Calle de las Flores!
   frontage(salon,-3.85,-12.85,7.9,height,-Math.PI/2,[
     {x:-1.9,bottom:.92,top:2.55,width:1.45,kind:'window'},
@@ -220,6 +226,9 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   solid(box(salon,domestic.plaster,-5.825,3.35,-12.85,3.95,.12,7.9),'villa music salon ceiling');
   for(let z=-16.4;z<-9.2;z+=.72)box(salon,m.wood,-5.825,3.19,z,3.75,.18,.10);
   buildHomeRoof(salon,p,-5.825,-12.85,4.35,8.3,3.48,.52,'home');
+  box(salon,domestic.talavera,-7.79,.96,-12.85,.016,.22,7.4);
+  box(salon,p.terra,-7.79,.84,-12.85,.024,.04,7.42);
+  lantern(salon,-7.45,2.28,-12.85);
 
   // Woven emerald & gold runner inside music salon
   box(salon,p.teal,-5.8,.012,-13.0,2.2,.024,4.2);

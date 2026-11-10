@@ -25,3 +25,19 @@ test('held input responds promptly and releasing it discards even a distant queu
  const released=advanceManualTravel(state,1000,1/60,1.8,false);assert.equal(released.velocity,0);assert.equal(released.distance,state.distance);
  for(let i=0;i<180;i++)assert.deepEqual(advanceManualTravel(released,1000,1/60,1.8,false),released);
 });
+test('per-stop dwell scales cleanly to 3–6s and cursor activity pauses and resumes swiftly',()=>{
+ const tour=createTourPlayback([{distance:0,dwellMs:3000},{distance:10,dwellMs:3600},{distance:20,dwellMs:5800}]);
+ tour.start();
+ assert.equal(tour.update({distance:0,now:0}).target,10);
+ // Cursor movement mid-travel pauses immediately and resumes the instant cursor stops moving.
+ assert.equal(tour.update({distance:5,now:1000,cursorActive:true}).hold,true);
+ assert.equal(tour.update({distance:5,now:1001,cursorActive:false}).target,10);
+ // Stop at 10 uses its 3.6s importance dwell, yields while cursor active, and resumes quickly once idle.
+ assert.equal(tour.update({distance:9.99,now:2000}).snap,10);
+ assert.equal(tour.update({distance:10,now:5599}).hold,true);
+ assert.equal(tour.update({distance:10,now:5601}).target,20);
+ assert.equal(tour.update({distance:19.99,now:9000}).snap,20);
+ assert.equal(tour.update({distance:20,now:10000,cursorActive:true}).hold,true);
+ assert.equal(tour.update({distance:20,now:15000,cursorActive:true}).hold,true);
+ assert.equal(tour.update({distance:20,now:15001,cursorActive:false}).done,true);
+});

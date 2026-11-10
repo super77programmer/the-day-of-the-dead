@@ -89,13 +89,34 @@ export function buildEveningArchitecture(parent:T.Group,p:Palette){
   solid(box(g,m.plaster,-doorSide*4,1.8,0,.24,3.6,8),'evening home back wall');
   for(const s of [-1,1])solid(box(g,m.plaster,doorSide*4,1.8,s*2.72,.24,3.6,2.56),'evening home door pier');
   solid(box(g,m.plaster,doorSide*4,3.3,0,.24,.6,2.9),'evening home door lintel');
-  arch(g,p,doorSide*4,0,0,2.9,3.1,Math.PI/2);box(g,m.wood,0,3.65,0,8.3,.2,8.3);
+  arch(g,p,doorSide*4,0,0,2.9,3.1,Math.PI/2);
+  // Folded colonial timber entrance doors tucked neatly clear inside the wide archway
+  for(const s of [-1,1]){
+   const leaf=new T.Group();leaf.position.set(doorSide*3.84,.02,s*1.48);leaf.rotation.y=s*(west?-1.38:1.38);g.add(leaf);
+   box(leaf,m.wood,-doorSide*.55,1.42,0,1.1,2.8,.08);
+   for(const yy of [.72,2.08])box(leaf,p.wood,-doorSide*.55,yy,s*.045,.78,.92,.025);
+   for(const yy of [.38,1.4,2.4])box(leaf,m.iron,0,yy,s*.045,.07,.08,.025);
+  }
+  // Complete Mexican Colonial roof parapet, cornice, and pitched clay tile cap
+  box(g,m.plaster,0,3.66,0,8.3,.18,8.3);
+  box(g,m.limestone,0,3.78,0,8.5,.09,8.5);
+  for(const side of [-1,1]){
+   box(g,m.plaster,0,4.02,side*4.02,8.25,.42,.20);
+   box(g,m.plaster,side*4.02,4.02,0,.20,.42,8.25);
+   const roofSlope=box(g,p.terra,0,4.16,side*1.85,8.1,.12,4.05);roofSlope.rotation.x=side*.24;
+  }
+  cylinder(g,p.terra,0,4.62,0,.14,8.15).rotation.z=Math.PI/2;
   for(const z of [-3.3,-1.65,0,1.65,3.3])box(g,m.wood,0,3.40,z,7.8,.22,.17);
-  // Cross-window, textiles and low furniture leave the full doorway/aisle open.
+  // Warm interior baseboard/wainscot trim & cross-window
+  box(g,p.terra,-doorSide*3.85,.92,0,.024,.18,7.6);
   for(const z of [-2.5,2.5]){box(g,m.window,-doorSide*3.84,1.9,z,.025,1.35,1.2);box(g,m.wood,-doorSide*3.81,1.9,z,.035,1.40,.045);box(g,m.wood,-doorSide*3.81,1.9,z,.035,.045,1.25);}
   const rug=box(g,west?p.rose:p.teal,0,.032,0,3.8,.022,3.2);rug.name='Woven family rug';
   for(let i=0;i<8;i++)box(g,p.cream,-1.7+i*.49,.046,0,.04,.012,3.15);
-  const table=solid(box(g,m.wood,0,.66,2.5,2.8,1.2,1),'family supper table');table.name='Table set for visiting relatives';box(g,p.cloth,0,1.28,2.5,2.9,.035,1.1);
+  // Proper human dining height supper table (0.78m top) matching the 0.46m chairs & seated diners
+  const supperTable=new T.Group();supperTable.position.set(0,0,2.5);g.add(supperTable);
+  const tableTop=solid(box(supperTable,m.wood,0,.74,0,2.8,.08,1.02),'family supper table');tableTop.name='Table set for visiting relatives';
+  for(const lx of [-1.22,1.22])for(const lz of [-.38,.38])box(supperTable,m.wood,lx,.36,lz,.08,.72,.08);
+  box(g,p.cloth,0,.795,2.5,2.9,.035,1.1);
   // Real carved wooden dining chairs set around the supper table so guests sit on physical chairs
   for(const [cx,cz,ang] of [[.2,1.82,0],[-.85,1.82,0],[.8,1.82,0],[-.4,3.18,Math.PI],[.65,3.18,Math.PI]] as const){
    const chair=new T.Group();chair.position.set(cx,0,cz);chair.rotation.y=ang;g.add(chair);
@@ -104,8 +125,8 @@ export function buildEveningArchitecture(parent:T.Group,p:Palette){
    box(chair,m.wood,0,.84,-.21,.46,.74,.05);
    box(chair,west?p.rose:p.teal,0,.505,0,.43,.035,.43);
   }
-  for(let i=0;i<4;i++){cylinder(g,p.cream,-1+i*.65,1.32,2.5,.19,.035);ball(g,p.bread,-1+i*.65,1.40,2.5,.14,.07,.10);}
-  candle(g,p,0,1.33,2.5,.35);
+  for(let i=0;i<4;i++){cylinder(g,p.cream,-1+i*.65,.83,2.5,.19,.035);ball(g,p.bread,-1+i*.65,.91,2.5,.14,.07,.10);}
+  candle(g,p,0,.84,2.5,.35);
   offering(g,-doorSide*1.7,-2.7,2.9);
   if(west){for(let i=0;i<5;i++)candle(g,p,-2.8+i*.28,.06,1.25,.32+(i%3)*.14);}
   else{const guitar=new T.Group();guitar.position.set(2.8,.48,-1.9);guitar.rotation.z=-.2;g.add(guitar);ball(guitar,p.bread,0,.25,0,.24,.31,.09);ball(guitar,p.bread,0,.64,0,.17,.23,.08);box(guitar,m.wood,0,1.03,0,.07,.65,.045);ball(guitar,p.dark,0,.48,.09,.075,.075,.012);for(let i=0;i<4;i++)box(guitar,p.cream,-.02+i*.013,.77,.1,.003,.8,.003);}

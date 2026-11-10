@@ -154,6 +154,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         pushOutAABB(53.95,62.05,-181.95,-177.65);
         pushOutAABB(32.5,35.5,-174.5,-173.1); // West portrait shrine table
         pushOutAABB(80.0,84.0,-174.0,-170.0); // East lotus fountain
+        pushOutAABB(84.45,85.95,-175.95,-174.45); // East wing alebrije plinth N
+        pushOutAABB(85.75,87.25,-172.75,-171.25); // East wing alebrije plinth E
+        pushOutAABB(84.45,85.95,-169.55,-168.05); // East wing alebrije plinth S
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const distWest=Math.hypot(nx-34,nz+172),distEast=Math.hypot(nx-82,nz+172);
         const onPromenade=Math.abs(nx-58)<=2.4&&nz<=-149&&nz>=-161.8;

@@ -466,6 +466,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     box(grandPlaza,p.gold,-14.5,.88,bz,7.2,.08,.09);
     for(let k=0;k<5;k++)cylinder(grandPlaza,p.cream,-17.5+k*1.5,.48,bz,.06,.76);
   }
+  for(const bx of [-16.6,-14.5,-12.4])for(const bz of [-1.82,1.82]){
+    cylinder(grandPlaza,p.cream,bx,1.16,bz,.09,.56);ball(grandPlaza,cityGlowMat,bx,1.52,bz,.13,.16,.13);
+  }
   cylinder(westWing,obsidianMat,0,-.45,0,7.4,.9);cylinder(westWing,p.terra,0,.02,0,7.0,.08);
   mesh(westWing,own(new T.RingGeometry(5.6,6.1,40)),cityGlowMat,0,.078,0).rotation.x=-Math.PI/2;
   arch(westWing,p,5.6,0,0,4.2,4.4).rotation.y=Math.PI/2;
@@ -493,6 +496,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   for(const bz of [-1.82,1.82]){
     box(grandPlaza,p.gold,14.5,.88,bz,7.2,.08,.09);
     for(let k=0;k<5;k++)cylinder(grandPlaza,p.cream,11.5+k*1.5,.48,bz,.06,.76);
+  }
+  for(const bx of [12.4,14.5,16.6])for(const bz of [-1.82,1.82]){
+    cylinder(grandPlaza,p.cream,bx,1.16,bz,.09,.56);ball(grandPlaza,tealGlowMat,bx,1.52,bz,.13,.16,.13);
   }
   cylinder(eastWing,obsidianMat,0,-.45,0,7.4,.9);cylinder(eastWing,p.terra,0,.02,0,7.0,.08);
   mesh(eastWing,own(new T.RingGeometry(5.6,6.1,40)),tealGlowMat,0,.078,0).rotation.x=-Math.PI/2;

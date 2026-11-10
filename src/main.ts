@@ -88,9 +88,18 @@ function disableWorldEntries(message:string){const button=$<HTMLButtonElement>('
 function cancelDirectVisit(){if(directVisitTimer!==undefined){clearTimeout(directVisitTimer);directVisitTimer=undefined;}$('#world').style.opacity='1';}
 const heldTravel=new Set<string>();
 const route=createRouteMeasure(journeyPose);
-const autoTour=createTourPlayback(stops.map(s=>route.distanceAt(s.progress)));
-function pauseTour(){autoTour.pause();tourPlaying=false;experience.dataset.touring='false';$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent='Tour';$('#tour-play').setAttribute('aria-label','Start automatic tour');}
-$('#tour-play').onclick=()=>{if(!world)return;if(exploring)setExplore(false);if(world.exploringUnderworld)exitUnderworldExplore();if(tourPlaying){pauseTour();stopTravel();}else{autoStartEntryYouTube();heldTravel.clear();manualUntil=0;stopTravel();checkpointDelay?.kill();autoTour.start();tourPlaying=true;experience.dataset.touring='true';$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Pause';$('#tour-play').setAttribute('aria-label','Pause automatic tour');}};
+const stopDwellMs:Record<string,number>={
+  threshold:3000,crossing:3200,plazuela:3600,'everyday-street':3600,
+  street:4200,'music-salon':4600,'hearth-parlor':4800,
+  playroom:4600,overlook:4800,market:4600,
+  'artisan-courtyard':4500,'pottery-studio':4400,'alebrije-workshop':4600,'luthier-home':4600,
+  workshop:4400,kitchen:4600,preparation:4600,avenue:4200,cemetery:4800,graves:4600,
+  home:5600,family:5800,celebration:5800,plaza:6000,tomb:5800,tombs:5600,garden:6000,
+};
+const autoTour=createTourPlayback(stops.map(s=>({distance:route.distanceAt(s.progress),dwellMs:stopDwellMs[s.id]??4500})));
+let cursorHoldUntil=0,pointerIsDown=false,lastPointerX=-1,lastPointerY=-1;
+function pauseTour(){autoTour.pause();tourPlaying=false;cursorHoldUntil=0;pointerIsDown=false;experience.dataset.touring='false';experience.dataset.cursorHold='false';$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent='Tour';$('#tour-play').setAttribute('aria-label','Start automatic tour');}
+$('#tour-play').onclick=()=>{if(!world)return;if(exploring)setExplore(false);if(world.exploringUnderworld)exitUnderworldExplore();if(tourPlaying){pauseTour();stopTravel();}else{autoStartEntryYouTube();heldTravel.clear();manualUntil=0;cursorHoldUntil=0;pointerIsDown=false;stopTravel();checkpointDelay?.kill();autoTour.start();tourPlaying=true;experience.dataset.touring='true';$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Pause';$('#tour-play').setAttribute('aria-label','Pause automatic tour');}};
 $('#tour-speed').onchange=e=>{tourSpeed=Number((e.target as HTMLSelectElement).value);};
 let travel={distance:0,velocity:0},desiredDistance=0,inputObserver:Observer|undefined,arrival:(()=>void)|undefined;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -366,9 +375,11 @@ function advanceJourney(_time:number,deltaMS:number){
  const now=performance.now();
  const stop=stops.find(s=>s.id===currentChapter);
  guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now});
- if(ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden)return;
+ if(ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden){experience.dataset.cursorHold='false';return;}
  if(tourPlaying){
-   const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open});
+   const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
+   experience.dataset.cursorHold=cursorActive?'true':'false';
+   const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive});
    if(step.closeStory)cancelHostStory();
    if(step.done){pauseTour();enterOtherWorld('terrace');return;}
    if(step.hold){if(step.snap!==undefined)placeAt(route.progressAt(step.snap));else if(travel.velocity)stopTravel();return;}
@@ -537,7 +548,19 @@ document.addEventListener('keydown',e=>{
  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();pauseTour();cancelHostStory();gsap.killTweensOf(window);arrival=undefined;heldTravel.add(e.key);manualUntil=0;}
 });
 document.addEventListener('keyup',e=>{if(heldTravel.delete(e.key)){e.preventDefault();if(!heldTravel.size)stopTravel();}});
-window.addEventListener('blur',()=>{pauseTour();heldTravel.clear();manualUntil=0;stopTravel();});
+window.addEventListener('pointermove',e=>{
+ if(!tourPlaying)return;
+ if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;cursorHoldUntil=performance.now()+850;}
+},{passive:true});
+window.addEventListener('pointerdown',e=>{
+ lastPointerX=e.clientX;lastPointerY=e.clientY;
+ if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
+ pointerIsDown=true;if(tourPlaying)cursorHoldUntil=performance.now()+1000;
+},{passive:true});
+const clearPointerHold=()=>{pointerIsDown=false;};
+window.addEventListener('pointerup',clearPointerHold,{passive:true});
+window.addEventListener('pointercancel',clearPointerHold,{passive:true});
+window.addEventListener('blur',()=>{clearPointerHold();pauseTour();heldTravel.clear();manualUntil=0;stopTravel();});
 const narrative={distance:0};let timeline:gsap.core.Timeline|undefined;
 function prepareWorld(){
  if(!worldReady){experience.setAttribute('aria-busy','true');$('#loading').hidden=false;worldReady=startWorld();}

@@ -11,6 +11,7 @@
 #visit-dock::-webkit-scrollbar{display:none}
 #visit-dock button{position:static;display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;min-width:34px;padding:0 11px;border:0;border-radius:18px;font:600 13px 'Source Sans 3',sans-serif;color:#f9edda;background:transparent;white-space:nowrap;transition:background .16s ease,color .16s ease}
 #visit-dock button[aria-pressed=true]{background:#f4b353;color:#251829}
+#experience[data-cursor-hold=true] #visit-dock #tour-play{box-shadow:0 0 0 2px rgba(255,219,140,.75);background:#ffd685}
 #visit-dock button[aria-pressed=true]:hover{background:#ffcb75;color:#251829}
 #visit-dock button:hover:not(:disabled){background:#ffffff18}
 #visit-dock button[hidden]{display:none}

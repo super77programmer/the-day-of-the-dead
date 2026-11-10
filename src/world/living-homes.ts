@@ -78,12 +78,12 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     for(let i=0;i<3;i++){const a=i*Math.PI*2/3;box(g,p.wood,Math.cos(a)*.16,.25,Math.sin(a)*.16,.05,.46,.05);}
   }
   function textile(parent:T.Object3D,x:number,z:number,w:number,d:number,color:T.Material) {
-    box(parent,color,x,.055,z,w,.025,d);
+    box(parent,color,x,.063,z,w,.025,d);
     for(const side of [-1,1]){
-      box(parent,p.cream,x+side*(w*.5-.12),.071,z,.055,.012,d-.12);
-      for(let i=0;i<Math.ceil(d/.15);i++)box(parent,p.cream,x+side*(w*.5+.045),.057,z-d*.5+.08+i*.15,.12,.012,.025);
+      box(parent,p.cream,x+side*(w*.5-.12),.079,z,.055,.012,d-.12);
+      for(let i=0;i<Math.ceil(d/.15);i++)box(parent,p.cream,x+side*(w*.5+.045),.065,z-d*.5+.08+i*.15,.12,.012,.025);
     }
-    for(let i=0;i<3;i++)box(parent,p.gold,x+(i-1)*w*.22,.073,z,.035,.012,d*.78);
+    for(let i=0;i<3;i++)box(parent,p.gold,x+(i-1)*w*.22,.081,z,.035,.012,d*.78);
   }
   function shelf(parent:T.Object3D,x:number,y:number,z:number,d:number) {
     solid(box(parent,p.woodLight,x,y,z,.38,.09,d),'home display shelf');
@@ -124,7 +124,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   function shell(z:number,color:T.Material,name:string,patterned=false) {
     const g=new T.Group();g.position.z=z;g.name=name;architecture.add(g);
     const center=(HOME_LAYOUT.west+HOME_LAYOUT.east)/2;
-    box(g,patterned?domestic.hydraulic:domestic.terracotta,center,-.07,0,HOME_LAYOUT.width,.22,HOME_LAYOUT.depth);
+    box(g,patterned?domestic.hydraulic:domestic.terracotta,center,-.062,0,HOME_LAYOUT.width,.22,HOME_LAYOUT.depth);
+    box(g,domestic.plaster,29.85,.022,0,.78,.044,2.35).userData.floorHeight=0;
     solid(box(g,color,19.82,1.575,0,.24,3.15,5.2),'preparation home back wall');
     box(g,domestic.plaster,19.953,1.575,0,.026,3.15,4.73);
     box(g,color,19.972,.43,0,.025,.75,4.73);
