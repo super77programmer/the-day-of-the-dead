@@ -44,6 +44,30 @@ app.innerHTML=`
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="guide-button" class="quiet-button" aria-label="Toggle the arrival guide" aria-pressed="false">${icon('compass')}<span>Guide</span></button><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Journey</span></button></nav></header>
  <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
  <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><div class="escort-actions"><button id="escort-follow" type="button">Follow Lantern</button><button id="escort-overlook" type="button">Look Down Below</button><button id="escort-replay" type="button">Replay Walk</button></div></div>
+ <aside id="afterlife-nav" hidden aria-label="World of the Dead minimap and quick-jump districts">
+  <div class="afterlife-map-head"><span>Ciudad de los Muertos</span><span id="afterlife-district-label">Arrival</span></div>
+  <svg id="afterlife-map" viewBox="0 0 120 88" role="img" aria-label="Afterlife city district map">
+   <rect x="2" y="2" width="116" height="84" rx="8" fill="#181024" stroke="rgba(244,179,83,.35)"/>
+   <line x1="60" y1="80" x2="60" y2="14" stroke="rgba(244,179,83,.45)" stroke-width="4" stroke-linecap="round"/>
+   <line x1="20" y1="22" x2="100" y2="22" stroke="rgba(121,183,170,.45)" stroke-width="3.5" stroke-linecap="round"/>
+   <rect x="44" y="32" width="32" height="16" rx="4" fill="rgba(244,179,83,.16)" stroke="rgba(244,179,83,.55)" stroke-width="1"/>
+   <circle cx="60" cy="22" r="7" fill="rgba(255,140,170,.24)" stroke="#ff8caa" stroke-width="1.2"/>
+   <circle cx="20" cy="22" r="5" fill="rgba(244,179,83,.22)" stroke="#f4b353"/>
+   <circle cx="100" cy="22" r="5" fill="rgba(121,183,170,.22)" stroke="#79b7aa"/>
+   <circle cx="60" cy="64" r="5" fill="rgba(255,212,120,.2)" stroke="#ffd478"/>
+   <circle id="afterlife-dot" cx="60" cy="64" r="3.4" fill="#ffe9a6" stroke="#181024" stroke-width="1"/>
+  </svg>
+  <div class="afterlife-chips" role="group" aria-label="Quick-jump districts">
+   <button type="button" data-uw-jump="overlook">Mirador</button>
+   <button type="button" data-uw-jump="customs">Customs</button>
+   <button type="button" data-uw-jump="shops">Shops</button>
+   <button type="button" data-uw-jump="concert">Concert</button>
+   <button type="button" data-uw-jump="portraits">Portraits</button>
+   <button type="button" data-uw-jump="falls-terrace">Alebrijes</button>
+   <button type="button" data-uw-jump="waterfalls">Falls</button>
+  </div>
+ </aside>
+ <button id="interact-chip" hidden type="button"></button>
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button><button id="hear-host" class="text-link" hidden aria-controls="host-story">Hear the host ${icon('book')}</button></section>
  <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
  <div id="hotspots" class="hotspots"></div>
@@ -79,7 +103,7 @@ let ending=false,tourPlaying=false,tourSpeed=1.8,manualUntil=0,programmaticScrol
 let directVisitTimer:number|undefined;
 let hotspotLayoutAt=0,hotspotPanels:DOMRect[]=[];
 const audioPosition=[0,1.75,0];
-function refreshHotspotLayout(){const now=performance.now();if(now-hotspotLayoutAt<250)return;hotspotLayoutAt=now;hotspotPanels=['.world-header','.chapter-caption','#host-story','#presenter-panel','#escort-tracker','#farewell','#visit-dock','#dock-more','#visit-tools','#touch-controls','#concert-player'].flatMap(selector=>{const element=document.querySelector<HTMLElement>(selector);if(!element)return[];const rect=element.getBoundingClientRect();return rect.width&&rect.height&&getComputedStyle(element).visibility!=='hidden'?[rect]:[];});}
+function refreshHotspotLayout(){const now=performance.now();if(now-hotspotLayoutAt<250)return;hotspotLayoutAt=now;hotspotPanels=['.world-header','.chapter-caption','#host-story','#presenter-panel','#escort-tracker','#afterlife-nav','#interact-chip','#farewell','#visit-dock','#dock-more','#visit-tools','#touch-controls','#concert-player'].flatMap(selector=>{const element=document.querySelector<HTMLElement>(selector);if(!element)return[];const rect=element.getBoundingClientRect();return rect.width&&rect.height&&getComputedStyle(element).visibility!=='hidden'?[rect]:[];});}
 function hotspotSpaceAvailable(x:number,y:number,width:number){return !hotspotPanels.some(r=>x+width/2>r.left-8&&x-width/2<r.right+8&&y+20>r.top-8&&y-20<r.bottom+8);}
 let worldReady:Promise<boolean>|undefined,worldAvailable=false,worldFailed=false,worldEntryRequest=0;
 const threeDisabled=new URLSearchParams(location.search).has('no3d');
@@ -107,12 +131,13 @@ let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),sound=false,narratorSpeaking=false,readingMusicConsent=false;
 function stopFilmMusic(){$('#film-frame').replaceChildren();$('#film-player').hidden=true;const button=$('#film-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play The Godfather in the background');button.textContent='♫ Godfather';}
 let concertIndex:number|null=null,youtubeAutoStarted=false,userStoppedYouTube=false;
-type UnderworldDest='terrace'|'overlook'|'customs'|'concert'|'portraits'|'falls-terrace'|'waterfalls';
-const underworldOrder:UnderworldDest[]=['overlook','terrace','customs','concert','portraits','falls-terrace','waterfalls'];
+type UnderworldDest='terrace'|'overlook'|'customs'|'shops'|'concert'|'portraits'|'falls-terrace'|'waterfalls';
+const underworldOrder:UnderworldDest[]=['overlook','terrace','customs','shops','concert','portraits','falls-terrace','waterfalls'];
 const underworldLabels:Record<UnderworldDest,string>={
  overlook:'El Mirador · Look Down at Living World',
  terrace:'Arrival Terrace · Welcome Home',
  customs:'Ofrenda Customs Gateway',
+ shops:'Calle de los Espíritus · Shops & City',
  concert:'Plaza de los Ancestros · Guitarist & Gala',
  portraits:'Salón de los Retratos · West Wing',
  'falls-terrace':'Jardín de Alebrijes · East Wing',
@@ -128,7 +153,7 @@ function renderPresenterPanel(){
  if(!presenterOpen){panel.hidden=true;return;}
  const topic=presenterTopicId?presentationTopics.find(t=>t.id===presenterTopicId)??presentationTopicFor(currentChapter,!!world?.exploringUnderworld):presentationTopicFor(currentChapter,!!world?.exploringUnderworld);
  panel.hidden=false;
- panel.innerHTML=`<div class="presenter-head"><span>Presentation Notes</span><button id="presenter-close" type="button" aria-label="Close presentation notes">×</button></div><div class="presenter-tabs" role="tablist" aria-label="Presentation topics">${presentationTopics.map(t=>`<button type="button" data-ptopic="${t.id}" aria-selected="${t.id===topic.id}">${t.topic}</button>`).join('')}</div><h3 class="presenter-title">${topic.heading}</h3><p class="presenter-lead"><strong>Focus:</strong> ${topic.leadQuestion}</p><ul class="presenter-points">${topic.talkingPoints.map(pt=>`<li>${pt}</li>`).join('')}</ul><div class="presenter-qa"><span class="presenter-qa-label">Q&amp;A Check:</span>${topic.qaPrompt.map((q,i)=>`<details${i===0?' open':''}><summary>${q.question}</summary><p>${q.answer}</p></details>`).join('')}</div><div class="presenter-actions"><button type="button" id="presenter-overlook" class="quiet-button">Look Down from Afterworld 👁</button></div>`;
+ panel.innerHTML=`<div class="presenter-head"><span>10E Group Presentation · 7 Members</span><button id="presenter-close" type="button" aria-label="Close presentation notes">×</button></div><div class="presenter-tabs" role="tablist" aria-label="Presentation speakers">${presentationTopics.map(t=>`<button type="button" data-ptopic="${t.id}" aria-selected="${t.id===topic.id}">${t.topic}</button>`).join('')}</div><div class="presenter-speaker-meta"><strong>${topic.speaker}</strong> · <span>${topic.role}</span> · <time>${topic.timing}</time></div><h3 class="presenter-title">${topic.heading}</h3><p class="presenter-lead"><strong>Focus:</strong> ${topic.leadQuestion}</p><blockquote class="presenter-script">${topic.spokenScript}</blockquote><ul class="presenter-points">${topic.talkingPoints.map(pt=>`<li>${pt}</li>`).join('')}</ul><div class="presenter-qa"><span class="presenter-qa-label">Q&amp;A Check:</span>${topic.qaPrompt.map((q,i)=>`<details${i===0?' open':''}><summary>${q.question}</summary><p>${q.answer}</p></details>`).join('')}</div><div class="presenter-actions"><button type="button" id="presenter-overlook" class="quiet-button">Look Down from Afterworld 👁</button></div>`;
 }
 $('#present-button').onclick=()=>{presenterOpen=!presenterOpen;if(presenterOpen)presenterTopicId='';renderPresenterPanel();};
 $('#presenter-panel').addEventListener('click',e=>{
@@ -138,17 +163,56 @@ $('#presenter-panel').addEventListener('click',e=>{
  else if(b.id==='presenter-overlook'){if(!world)return;enterOtherWorld('overlook');}
 });
 $('#escort-follow').onclick=()=>{world?.followEscort();announce('Following your remembered loved one and lantern toward the concert.');};
+$('#afterlife-nav').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-uw-jump]');if(b?.dataset.uwJump)enterOtherWorld(b.dataset.uwJump as UnderworldDest);});
+$('#interact-chip').onclick=()=>{
+ const act=contextAction();if(!act||!world)return;
+ world.triggerInteraction(act.kind);
+ cityAudio.playInteractionChime(act.kind);
+ const toast=$('#lantern-message');toast.textContent=act.message;toast.hidden=false;
+ window.setTimeout(()=>{toast.hidden=true;},2400);
+ announce(act.message);
+};
 $('#escort-overlook').onclick=()=>enterOtherWorld('overlook');
 $('#escort-replay').onclick=()=>{world?.replayEscort();world?.followEscort();announce('Replaying the lantern walk through Ofrenda Customs to the Grand Concert.');};
 function syncEscortTracker(){
- const bar=$('#escort-tracker');
+ const bar=$('#escort-tracker'),nav=$('#afterlife-nav');
  const inDead=!!world?.exploringUnderworld&&!ending;
  bar.hidden=!inDead;
+ nav.hidden=!inDead;
  if(!inDead||!world)return;
  const st=world.escortStatus();
  const name=(memory?.dedication?.trim()||'Your loved one');
- const stageMsg=st.arrived?`🎸 ${name}’s lantern arrived at the Grand Concert`:st.stage==='promenade'?`🏮 Walking Plaza Promenade → Concert`:st.stage==='customs'?`🏮 Passing Ofrenda Customs`:`🏮 Welcomed at Arrival Terrace`;
+ const stageMsg=st.arrived?`🎸 ${name}’s lantern arrived at the Grand Concert`:st.stage==='promenade'?`🏮 Walking Calle de los Espíritus → Concert`:st.stage==='customs'?`🏮 Passing Ofrenda Customs`:`🏮 Welcomed at Arrival Terrace`;
  $('#escort-status-text').textContent=stageMsg;
+ const cam=world.camera.position;
+ const dot=$('#afterlife-dot');
+ if(dot){
+  const cx=Math.max(8,Math.min(112,60+(cam.x-58)*1.55));
+  const cy=Math.max(8,Math.min(82,22+(cam.z+172)*1.28));
+  dot.setAttribute('cx',cx.toFixed(1));
+  dot.setAttribute('cy',cy.toFixed(1));
+ }
+ $('#afterlife-district-label').textContent=underworldLabels[underworldDest].split('·')[0].trim();
+ document.querySelectorAll<HTMLButtonElement>('[data-uw-jump]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.uwJump===underworldDest)));
+}
+type RoomAction={label:string;kind:'candle'|'hearth'|'wheel'|'music'|'shop';message:string};
+function contextAction():RoomAction|null{
+ if(readingMode||ending||dialog.open||checkpoint.open)return null;
+ if(world?.exploringUnderworld){
+  if(underworldDest==='shops')return {label:'🛍️ Browse Spirit Shop',kind:'shop',message:'Warm glow & fiesta chimes greet visitors along Calle de los Espíritus.'};
+  if(underworldDest==='concert')return {label:'🎸 Ring Concert Bell',kind:'music',message:'Marigold concert glow shimmers across Plaza de los Ancestros.'};
+  return {label:'🕯️ Light Spirit Lamp',kind:'candle',message:'Your remembrance lamp brightens across the City of the Dead.'};
+ }
+ if(['home','preparation','kitchen','cemetery','tomb','tombs','garden'].includes(currentChapter))return {label:'🕯️ Light Altar Candle',kind:'candle',message:'The warm altar candlelight flares gently in response to your presence.'};
+ if(['hearth-parlor','family','overlook'].includes(currentChapter))return {label:'🔥 Warm Hearth Glow',kind:'hearth',message:'Embers brighten across the family hearth.'};
+ if(['pottery-studio','workshop','alebrije-workshop'].includes(currentChapter))return {label:'🏺 Spin Potter’s Wheel',kind:'wheel',message:'Beeswax & kiln light gleam warmly inside the craft studio.'};
+ if(['music-salon','luthier-home','celebration','plaza','artisan-courtyard'].includes(currentChapter))return {label:'🎸 Strum Serenata',kind:'music',message:'Warm courtyard strings echo across the doorway.'};
+ return null;
+}
+function syncContextAction(){
+ const chip=$<HTMLButtonElement>('#interact-chip'),act=contextAction();
+ if(!act||!worldAvailable){chip.hidden=true;return;}
+ chip.hidden=false;chip.textContent=act.label;
 }
 function syncCheckpointHud(){
  const hud=$('#checkpoint-hud'),label=$('#cp-label'),prev=$<HTMLButtonElement>('#cp-prev'),next=$<HTMLButtonElement>('#cp-next');
@@ -335,7 +399,7 @@ function syncChapter(force=false){
  $('.world-header .wordmark').tabIndex=chapter.id==='threshold'?-1:0;
  $('#previous').toggleAttribute('disabled',chapter.id==='threshold');$('#next').setAttribute('aria-label',chapter.id==='garden'?'Cross to the World of the Dead':'Next place');$('#explore').hidden=chapter.id==='threshold'||!!world?.exploringUnderworld;$('#finish-journey').hidden=chapter.id!=='garden'||ending;
  document.querySelectorAll<HTMLElement>('[data-stop]').forEach(b=>{if(b.dataset.stop===chapter.id){b.setAttribute('aria-current','step');const strip=b.parentElement;if(strip&&strip.scrollWidth>strip.clientWidth){strip.scrollLeft+=b.getBoundingClientRect().left-strip.getBoundingClientRect().left-(strip.clientWidth-b.clientWidth)/2;}}else b.removeAttribute('aria-current');});
- syncConcertUI();syncOtherWorldButton();syncCheckpointHud();syncEscortTracker();
+ syncConcertUI();syncOtherWorldButton();syncCheckpointHud();syncEscortTracker();syncContextAction();
  if(presenterOpen&&!presenterTopicId)renderPresenterPanel();
  if(ambient&&!reduced.matches)gsap.fromTo('.chapter-caption',{opacity:.25,y:12},{opacity:1,y:0,duration:.55,ease:'power3.out',overwrite:true});
 }
@@ -465,7 +529,7 @@ function showMemory(){
  if(memory){$('.saved-dedication').textContent=memory.dedication;$<HTMLInputElement>('#dedication').value=memory.dedication;}
 }
 function openMenu(){
- showDrawer(heading('Checkpoints & places',`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button><button id="menu-afterlife-overlook" class="quiet-button">Look Down at Living World</button><button id="menu-afterlife-concert" class="quiet-button">Concert 2 &amp; Guitarist</button></div><button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><p class="source-note">Living World (1–${stops.length}): choose any stop or walk the full route to cross into the Other World.</p><nav class="chapter-menu" aria-label="Living World checkpoints">${stops.map((s,i)=>`<button data-jump="${s.id}"${s.id===currentChapter&&!world?.exploringUnderworld?' aria-current="step"':''}>${i+1}. ${s.name} ${icon('arrow')}</button>`).join('')}</nav><h3>World of the Dead · Expanded Districts (1–7)</h3><p class="source-note">Look down on the people honoring you below, walk through Ofrenda Customs, explore the Portrait &amp; Alebrije wings, or track your lantern to the Guitarist Concert.</p><nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit in Other World</span></button>`).join('')}</nav><h3>After dark · open doors</h3><p class="source-note">Mysterious evening scenes in an imagined town, including walking right inside Panteón del Cantor.</p><nav class="study-map" aria-label="Evening interiors">${nightPlaces.map(p=>`<button class="study-index-link" data-night-place="${p.id}">${p.title}<span>Enter &amp; explore</span></button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="menu-tour" class="setting-row" ${worldAvailable?'':'disabled'}><span>Automatic town tour</span><span>${tourPlaying?'Pause':'Start'}</span></button><button id="menu-music" class="setting-row"><span>The listening room</span><span>6 originals ↗</span></button><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
+ showDrawer(heading('Checkpoints & places',`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button><button id="menu-afterlife-overlook" class="quiet-button">Look Down at Living World</button><button id="menu-afterlife-concert" class="quiet-button">Concert 2 &amp; Guitarist</button></div><button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><p class="source-note">Living World (1–${stops.length}): choose any stop or walk the full route to cross into the Other World.</p><nav class="chapter-menu" aria-label="Living World checkpoints">${stops.map((s,i)=>`<button data-jump="${s.id}"${s.id===currentChapter&&!world?.exploringUnderworld?' aria-current="step"':''}>${i+1}. ${s.name} ${icon('arrow')}</button>`).join('')}</nav><h3>World of the Dead · Expanded Districts (1–8)</h3><p class="source-note">Look down on the people honoring you below, walk through Ofrenda Customs, browse Calle de los Espíritus shops, explore the Portrait &amp; Alebrije wings, or track your lantern to the Guitarist Concert.</p><nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit in Other World</span></button>`).join('')}</nav><h3>After dark · open doors</h3><p class="source-note">Mysterious evening scenes in an imagined town, including walking right inside Panteón del Cantor.</p><nav class="study-map" aria-label="Evening interiors">${nightPlaces.map(p=>`<button class="study-index-link" data-night-place="${p.id}">${p.title}<span>Enter &amp; explore</span></button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="menu-tour" class="setting-row" ${worldAvailable?'':'disabled'}><span>Automatic town tour</span><span>${tourPlaying?'Pause':'Start'}</span></button><button id="menu-music" class="setting-row"><span>The listening room</span><span>6 originals ↗</span></button><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
  $<HTMLSelectElement>('#quality').value=quality;
  const qualityStatus=document.createElement('p');qualityStatus.id='quality-status';qualityStatus.className='source-note';qualityStatus.setAttribute('role','status');qualityStatus.hidden=true;$('#quality').closest('label')!.after(qualityStatus);
 }
@@ -550,12 +614,12 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(heldTravel.delete(e.key)){e.preventDefault();if(!heldTravel.size)stopTravel();}});
 window.addEventListener('pointermove',e=>{
  if(!tourPlaying)return;
- if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;cursorHoldUntil=performance.now()+850;}
+ if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;cursorHoldUntil=performance.now()+1200;}
 },{passive:true});
 window.addEventListener('pointerdown',e=>{
  lastPointerX=e.clientX;lastPointerY=e.clientY;
  if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
- pointerIsDown=true;if(tourPlaying)cursorHoldUntil=performance.now()+1000;
+ pointerIsDown=true;if(tourPlaying)cursorHoldUntil=performance.now()+1200;
 },{passive:true});
 const clearPointerHold=()=>{pointerIsDown=false;};
 window.addEventListener('pointerup',clearPointerHold,{passive:true});
@@ -580,7 +644,7 @@ async function startWorld(){
   await document.fonts.ready;const {createWorld}=await import('./world/runtime');world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);});world.setQuality(quality);world.setMemory(!!memory);world.setMotion(!reduced.matches);world.setGuide(guideTour.enabled);ambient=!reduced.matches;await world.ready;experience.setAttribute('aria-busy','false');document.querySelectorAll<HTMLButtonElement>('.intro-actions button,#tour-play').forEach(b=>b.disabled=false);$('#loading').hidden=true;
   const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');button.className='world-hotspot';button.dataset.object=h.id;button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>openDetail(h.id);button.hidden=true;$('#hotspots').append(button);return {h,button,width:Math.min(240,36+h.label.length*7)};});
   world.onExploreInput(()=>{if(hostUI.open)cancelHostStory();});
-  world.onFrame(()=>{refreshCityAudio();syncEscortTracker();const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now:performance.now()});experience.classList.toggle('lantern-playing',world!.isReleasing);const showHotspots=!readingMode&&!dialog.open&&!world!.isReleasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();for(const {h,button,width} of hotspotButtons){const pt=world!.project(h.position);const range=world!.exploringUnderworld?28:11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const shown=pt.visible&&pt.distance<range&&hotspotSpaceAvailable(pt.x,pt.y,width)&&chapterMatch;if(button.hidden===shown)button.hidden=!shown;if(shown){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}}}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
+  world.onFrame(()=>{refreshCityAudio();syncEscortTracker();syncContextAction();const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now:performance.now()});experience.classList.toggle('lantern-playing',world!.isReleasing);const showHotspots=!readingMode&&!dialog.open&&!world!.isReleasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();for(const {h,button,width} of hotspotButtons){const pt=world!.project(h.position);const range=world!.exploringUnderworld?28:11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const shown=pt.visible&&pt.distance<range&&hotspotSpaceAvailable(pt.x,pt.y,width)&&chapterMatch;if(button.hidden===shown)button.hidden=!shown;if(shown){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}}}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
   const sizeRail=()=>{rail.style.height=`${Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));

@@ -23,6 +23,13 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   const impulse=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.45),ctx.sampleRate);let seed=76521;
   for(let c=0;c<2;c++){const d=impulse.getChannelData(c);for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;d[i]=((seed>>>0)/2147483648-1)*Math.exp(-i/d.length*6)*.28;}}
   reverb.buffer=impulse;wet.gain.value=.17;master.gain.value=0;bus.connect(pan).connect(master);master.connect(ctx.destination);master.connect(reverb).connect(wet).connect(ctx.destination);
+  // Subtle ambient neighborhood soundscape (warm soft courtyard air)
+  const ambBuf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),ambData=ambBuf.getChannelData(0);let aSeed=99173;
+  for(let i=0;i<ambData.length;i++){aSeed=(Math.imul(aSeed,1664525)+1013904223)|0;const white=(aSeed>>>0)/2147483648-1;ambData[i]=(ambData[i-1]??0)*.97+white*.03;}
+  const ambGain=ctx.createGain(),ambFilter=ctx.createBiquadFilter();ambFilter.type='bandpass';ambFilter.frequency.value=320;ambFilter.Q.value=.7;ambGain.gain.value=.035;
+  let ambSrc:AudioBufferSourceNode|undefined;
+  const startAmbient=()=>{if(ambSrc||stopped||paused)return;ambSrc=ctx.createBufferSource();ambSrc.buffer=ambBuf;ambSrc.loop=true;ambSrc.connect(ambFilter).connect(ambGain).connect(master);ambSrc.start();};
+  const stopAmbient=()=>{if(!ambSrc)return;try{ambSrc.stop();}catch{}ambSrc.disconnect();ambSrc=undefined;};
   const sources=new Set<AudioScheduledSourceNode>();let timer:ReturnType<typeof setTimeout>|undefined,index=0,cycle=0,start=0,paused=true,stopped=false,lastGain=-1,lastPan=-2;
   function register(source:AudioScheduledSourceNode,gain:GainNode){sources.add(source);source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};}
   function note(event:Event,when:number){
@@ -54,13 +61,29 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
     if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
-    if(paused!==nextPaused){paused=nextPaused;if(paused){clearSources();suspendTimer=setTimeout(()=>{void ctx.suspend().catch(()=>{});},300);}else{if(suspendTimer)clearTimeout(suspendTimer);void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();},220);suspendTimer=setTimeout(()=>{void ctx.suspend().catch(()=>{});},300);}};
+    if(paused!==nextPaused){paused=nextPaused;if(paused){stopAmbient();clearSources();suspendTimer=setTimeout(()=>{void ctx.suspend().catch(()=>{});},300);}else{if(suspendTimer)clearTimeout(suspendTimer);void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;startAmbient();schedule();}).catch(()=>{});}}
+   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;stopAmbient();master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();},220);suspendTimer=setTimeout(()=>{void ctx.suspend().catch(()=>{});},300);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
   const notes=await Promise.all(specs.map(async([name,midi])=>{const response=await fetch('/audio/instruments/violin-'+name+'.wav');if(!response.ok)throw new Error('Instrument unavailable');return {midi,buffer:await ctx.decodeAudioData(await response.arrayBuffer())};}));return {notes};
  },start:(assets:Assets)=>engine(assets)});
  return {setVolume(value:number){volume=Math.max(0,Math.min(1,value));session.update(lastState);},get volume(){return volume;},selectTrack(id:string){if(!musicTracks.some(t=>t.id===id)||id===selected)return;selected=id;changeTrack?.();},get selected(){return selected;},async enable(){if(disposed)return false;const token=++enableRevision;try{if(suspendTimer)clearTimeout(suspendTimer);await getContext().resume();if(disposed||token!==enableRevision)return false;return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
-  setEnabled(value:boolean){if(value)return this.enable();enableRevision++;return session.setEnabled(false);},update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;session.dispose();if(suspendTimer)clearTimeout(suspendTimer);void context?.close();plucks.clear();}};
+  setEnabled(value:boolean){if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
+  playInteractionChime(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){
+   if(disposed)return;
+   try{
+    const ctx=getContext();
+    void ctx.resume().then(()=>{
+     const freqs=kind==='music'?[392,493.88,587.33]:kind==='shop'?[440,554.37,659.25]:kind==='wheel'?[329.63,440,523.25]:[523.25,659.25,783.99];
+     freqs.forEach((f,i)=>{
+      const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.065;
+      osc.type=kind==='wheel'?'triangle':'sine';osc.frequency.value=f;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08*volume,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.52);
+      osc.connect(g).connect(ctx.destination);osc.start(t);osc.stop(t+.55);
+     });
+    }).catch(()=>{});
+   }catch{}
+  },
+  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;session.dispose();if(suspendTimer)clearTimeout(suspendTimer);void context?.close();plucks.clear();}};
 }

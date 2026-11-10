@@ -21,13 +21,17 @@ export function flower(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=
   mesh(parent,floralGeo,p.yellow,x,y,z+r*.2,r*.27,r*.27,r*.2);
 }
 export function bouquet(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.55) {
-  cylinder(parent,p.terra,x,y+.2,z,r*.45,.4).userData.solid='flower pot';
-  for(let i=0;i<9;i++){const a=i*2.4,rr=Math.sqrt(i/9)*r;flower(parent,p,x+Math.cos(a)*rr,y+.65+Math.cos(i)*.12,z+Math.sin(a)*rr,.18+(i%3)*.025);}
-  for(let i=0;i<6;i++){const a=i*1.05;const m=mesh(parent,floralGeo,p.green,x+Math.cos(a)*r*.75,y+.4,z+Math.sin(a)*r*.6,.16,.35,.06);m.rotation.z=a;}
+  cylinder(parent,p.terra,x,y+.18,z,r*.45,.36).userData.solid='flower pot';
+  cylinder(parent,p.gold,x,y+.37,z,r*.49,.055);
+  for(let i=0;i<11;i++){const a=i*2.4,rr=Math.sqrt(i/11)*r;flower(parent,p,x+Math.cos(a)*rr,y+.65+Math.cos(i)*.13,z+Math.sin(a)*rr,.18+(i%3)*.03,i%4===0?p.pink:p.orange);}
+  for(let i=0;i<6;i++){const a=i*1.05;const m=mesh(parent,floralGeo,p.green,x+Math.cos(a)*r*.75,y+.42,z+Math.sin(a)*r*.6,.16,.35,.06);m.rotation.z=a;}
 }
 export function candle(parent:T.Object3D,p:Palette,x:number,y:number,z:number,h=.4) {
-  cylinder(parent,p.gold,x,y+.025,z,.12,.05);cylinder(parent,p.wax,x,y+h/2+.04,z,.075,h);
-  const flame=ball(parent,p.flame,x,y+h+.12,z,.036,.085,.036);return flame;
+  cylinder(parent,p.terra,x,y+.016,z,.135,.032);
+  cylinder(parent,p.gold,x,y+.038,z,.105,.032);
+  cylinder(parent,p.wax,x,y+h/2+.045,z,.072,h);
+  cylinder(parent,p.cream,x,y+h+.04,z,.078,.024);
+  const flame=ball(parent,p.flame,x,y+h+.125,z,.038,.088,.038);return flame;
 }
 export function sign(parent:T.Object3D,text:string,x:number,y:number,z:number,w=2,h=.7,rotation=0) {
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=rotation;parent.add(g);

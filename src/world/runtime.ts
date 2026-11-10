@@ -157,9 +157,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         pushOutAABB(84.45,85.95,-175.95,-174.45); // East wing alebrije plinth N
         pushOutAABB(85.75,87.25,-172.75,-171.25); // East wing alebrije plinth E
         pushOutAABB(84.45,85.95,-169.55,-168.05); // East wing alebrije plinth S
+        pushOutAABB(46.2,49.4,-166.2,-155.0); // West shops row (Panadería + Florería)
+        pushOutAABB(66.6,69.8,-166.2,-155.0); // East shops row (Alebrijes + Café)
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const distWest=Math.hypot(nx-34,nz+172),distEast=Math.hypot(nx-82,nz+172);
         const onPromenade=Math.abs(nx-58)<=2.4&&nz<=-149&&nz>=-161.8;
+        const onShopsBoulevard=nx>=47.2&&nx<=68.8&&nz>=-164.5&&nz<=-153.5;
         const onSouthOverlook=((nx>=48.6&&nx<=55.3)||(nx>=60.7&&nx<=67.4))&&nz>=-136.5&&nz<=-131.6;
         const onWestBridge=Math.abs(nz+172)<=1.7&&nx>=33.8&&nx<=48.0;
         const onEastBridge=Math.abs(nz+172)<=1.7&&nx>=68.0&&nx<=82.2;
@@ -167,7 +170,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
           const u=T.MathUtils.clamp((-18-nz)/116,.28,1),bp=underworldBridgePoint(u);
           const clampedX=T.MathUtils.clamp(nx,bp.x-1.8,bp.x+1.8);
           camera.position.set(clampedX,bp.y+.35,Math.min(-50,nz));
-        }else if(onSouthOverlook||onWestBridge||onEastBridge||distWest<=6.5||distEast<=6.5||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+        }else if(onSouthOverlook||onWestBridge||onEastBridge||distWest<=6.5||distEast<=6.5||dist<=tb.radius||onPromenade||onShopsBoulevard||distPlaza<=plazaRadius){
           camera.position.set(nx,tb.floorY,nz);
         }else if(nz<-161.2){
           camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
@@ -279,6 +282,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setMotion(value:boolean){dirty=true;motion=value;lantern?.timeline.paused(!value||paused);scheduleTick();},
     setMemory(value:boolean){dirty=true;memory=value;scheduleTick();},
     setHostSpeech(id:string,active:boolean){dirty=true;world.setHostSpeech(id,active);guide.setSpeaking(active);scheduleTick();},
+    triggerInteraction(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){dirty=true;world.triggerInteraction(kind,camera.position);scheduleTick();},
     setGuide(value:boolean){dirty=true;guide.setEnabled(value);scheduleTick();},
     setLevelProgress(active:boolean,states:LevelState[]){levels.set(active,states);host.dataset.activeLevel=active?(states.find(s=>s.state==='active')?.id??'complete'):'none';dirty=true;scheduleTick();},
     levelCue(){return levels.cue(camera);},
@@ -338,7 +342,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       scheduleTick();
     },
-    visitUnderworldPlace(destination:'terrace'|'customs'|'concert'|'waterfalls'|'overlook'|'portraits'|'falls-terrace'='terrace'){
+    visitUnderworldPlace(destination:'terrace'|'customs'|'shops'|'concert'|'waterfalls'|'overlook'|'portraits'|'falls-terrace'='terrace'){
       dirty=true;clearInput();underworldExplore=true;
       worldOfTheDead.setVisible(true);
       if(destination==='terrace'&&escortProgress===0){escortProgress=.02;escortAnimating=true;}
@@ -346,7 +350,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       else if(escortProgress<.02){escortProgress=.02;escortAnimating=true;}
       const end=underworldFinaleFrame(28);
       if(lantern){lantern.group.visible=escortProgress<=.02;lantern.group.position.fromArray(end.lantern);lantern.group.rotation.y=0;}
-      const place=worldOfTheDead.expandedPlaces.find(p=>p.id===destination)??worldOfTheDead.expandedPlaces[0];
+      const place=worldOfTheDead.cityPlaces.find(p=>p.id===destination)??worldOfTheDead.expandedPlaces[0];
       camera.position.fromArray(place.position);
       target.fromArray(place.look);
       camera.fov=destination==='overlook'?58:62;camera.far=950;camera.updateProjectionMatrix();

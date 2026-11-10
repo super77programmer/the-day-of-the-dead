@@ -487,14 +487,17 @@ export function createNeighborhood(scene:T.Scene) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
+  let interactionBoost=0,interactionPos=new T.Vector3();
   return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
+    triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
+      interactionBoost=Math.max(0,interactionBoost-.35);
       introGround.forEach(m=>m.visible=progress>=.157);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
-      altarLight.intensity=27+(motion?Math.sin(time*5.2)*1.6:0);
-      memoryFlame.visible=memory;memoryLight.intensity=memory?(9+(motion?Math.sin(time*6.4)*1.1:0)):0;
-      if(memory&&motion)memoryFlame.scale.set(.036*(1+Math.cos(time*6.4)*.08),.085*(1+Math.sin(time*7.9)*.18),.036);
+      altarLight.intensity=27+(motion?Math.sin(time*5.2)*1.6:0)+interactionBoost*.5;
+      memoryFlame.visible=memory||interactionBoost>4;memoryLight.intensity=(memory||interactionBoost>4)?(9+interactionBoost*.7+(motion?Math.sin(time*6.4)*1.1:0)):0;
+      if((memory||interactionBoost>4)&&motion)memoryFlame.scale.set(.036*(1+Math.cos(time*6.4)*.08+interactionBoost*.01),.085*(1+Math.sin(time*7.9)*.18+interactionBoost*.02),.036);
       doors.update(camera);
       procession.update(time,motion,camera);
       quarter.update(time,motion,camera);
@@ -506,6 +509,9 @@ export function createNeighborhood(scene:T.Scene) {
       eveningNeighbors.update(time,motion,camera);
       nightAtmosphere.update(time,motion);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
+      const inVilla=camera.x>-24&&camera.x<-4&&camera.z>-18&&camera.z<8;
+      const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
+      const inEastHomes=camera.x>22&&camera.x<42&&camera.z>-14&&camera.z<18;
       const inCemetery=camera.x>42&&camera.z>-36&&camera.z<-2;
       const inTomb=camera.x>59&&camera.z>-25&&camera.z<-17;
       const inPlaza=Math.abs(camera.x)<12&&camera.z<-31&&camera.z>-53;
@@ -514,10 +520,10 @@ export function createNeighborhood(scene:T.Scene) {
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
       if(inTomb){
         chancelLight.position.copy(tombLightPosition);courtLight.position.copy(tombPortalPosition);
-        chancelLight.intensity=34;courtLight.intensity=22;
+        chancelLight.intensity=34+interactionBoost;courtLight.intensity=24;
       }else if(inCemetery){
         chancelLight.position.copy(tombLightPosition);courtLight.position.copy(cemeteryAltarPosition);
-        chancelLight.intensity=30;courtLight.intensity=24;
+        chancelLight.intensity=30+interactionBoost*.6;courtLight.intensity=24+interactionBoost*.6;
       }else if(inPlaza){
         chancelLight.position.copy(chancelPosition);courtLight.position.copy(concertStagePosition);
         chancelLight.intensity=38+(motion?Math.sin(time*2.4)*4:0);courtLight.intensity=36+(motion?Math.cos(time*3.1)*4:0);
@@ -527,12 +533,24 @@ export function createNeighborhood(scene:T.Scene) {
       }else if(inMarket){
         chancelLight.position.copy(marketStagePosition);courtLight.position.copy(canalBridgePosition);
         chancelLight.intensity=36+(motion?Math.cos(time*2.5)*3:0);courtLight.intensity=30;
+      }else if(inArtisan){
+        chancelLight.position.set(camera.x,2.55,camera.z);courtLight.position.set(54.5,2.35,6.5);
+        chancelLight.intensity=34+interactionBoost+(motion?Math.sin(time*3.1)*2:0);courtLight.intensity=26;
+      }else if(inVilla){
+        const floorH=camera.y>3.4?5.25:2.45;
+        chancelLight.position.set(camera.x< -13.2?-16.2:-10.2,floorH,camera.z<-12?-13.5:-10.2);
+        courtLight.position.set(-10.5,2.45,-19.8);
+        chancelLight.intensity=34+interactionBoost+(motion?Math.sin(time*3.4)*2:0);courtLight.intensity=26;
+      }else if(inEastHomes){
+        chancelLight.position.set(camera.x,2.45,camera.z);courtLight.position.set(32,2.5,2);
+        chancelLight.intensity=32+interactionBoost+(motion?Math.sin(time*3.0)*1.8:0);courtLight.intensity=20;
       }else if(inAvenue){
         chancelLight.position.copy(avenuePorchPosition);courtLight.position.copy(avenueSquarePosition);
         chancelLight.intensity=26;courtLight.intensity=28;
       }else{
         chancelLight.position.copy(inHome?(camera.x<-52?candleHomePosition:musicHomePosition):chancelPosition);
-        courtLight.position.copy(courtPosition);chancelLight.intensity=inHome?28:44;courtLight.intensity=inHome?0:30;
+        courtLight.position.copy(inHome?new T.Vector3(camera.x,2.4,10.2):courtPosition);
+        chancelLight.intensity=(inHome?34:44)+interactionBoost;courtLight.intensity=inHome?22:30;
       }
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.

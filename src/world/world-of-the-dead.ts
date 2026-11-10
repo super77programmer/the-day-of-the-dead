@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {random} from './materials';
 import type {Palette} from './materials';
-import {arch,ball,box,calavera,candle,cylinder,flower,mesh,sign} from './objects';
+import {arch,ball,bouquet,box,calavera,candle,cylinder,flower,line,mesh,sign} from './objects';
 import {createPortraitTexture} from './portraits';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
 
@@ -305,10 +305,64 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const sparkMat=own(new T.PointsMaterial({color:'#ffd36e',size:.34,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const sparks=new T.Points(sparkGeo,sparkMat);sparks.position.set(0,1.35,1.55);sparks.frustumCulled=false;terrace.add(sparks);
 
-  // 4b. GRAND AFTERLIFE PROMENADE, OFRENDA CUSTOMS BOOTHS, AND GRAND GALA PLAZA ([58, UNDERWORLD_Y=148, -172]).
+  // 4b. GRAND AFTERLIFE PROMENADE, OFRENDA CUSTOMS BOOTHS, & CALLE DE LOS ESPÍRITUS SHOPS QUARTER ([58, UNDERWORLD_Y=148, -172]).
   const grandPlaza=new T.Group();grandPlaza.name='Grand Afterlife Plaza';grandPlaza.position.set(58,UNDERWORLD_Y,-172);metropolis.add(grandPlaza);
   box(grandPlaza,obsidianMat,0,-.42,15.5,5.8,.84,12.5);
   box(grandPlaza,p.terra,0,.02,15.5,5.4,.08,12.5);
+  // Expanded Shops Promenade Deck flanking z = -153..-165 (local z = 7.0..19.0, x = -11.5..+11.5 around x=58)
+  box(grandPlaza,obsidianMat,0,-.44,13.0,23.2,.86,12.4);
+  box(grandPlaza,p.terra,0,.015,13.0,22.4,.07,11.6);
+  for(const sx of [-9.4,9.4])box(grandPlaza,p.gold,sx,.062,13.0,.24,.014,11.2);
+  for(const sz of [7.5,18.4])box(grandPlaza,cityGlowMat,0,.064,sz,21.6,.012,.18);
+
+  // 4 Illuminated Open-Front Afterlife Shops + Stalls flanking Calle de los Espíritus
+  const afterlifeShops:[number,number,number,string,T.Material,T.Material,'bakery'|'florist'|'alebrije'|'cafe'][]=[
+    [-10.2,14.5,Math.PI/2,'PANADERÍA DEL MÁS ALLÁ\nPan de Muerto & Calaveritas',p.rose,cityGlowMat,'bakery'],
+    [-10.2,8.5,Math.PI/2,'FLORERÍA CEMPASÚCHIL\nGuirnaldas & Altares',p.ochre,petalGlowMat,'florist'],
+    [10.2,14.5,-Math.PI/2,'GALERÍA DE ALEBRIJES\nSpirit Guides & Crafts',p.teal,tealGlowMat,'alebrije'],
+    [10.2,8.5,-Math.PI/2,'CAFÉ & CANTO NOCTURNO\nChocolate, Guitarra & Vida',p.purple,pinkGlowMat,'cafe'],
+  ];
+  for(const [lx,lz,rot,title,wallMat,trimMat,kind] of afterlifeShops){
+    const shop=new T.Group();shop.name=title.split('\n')[0];shop.position.set(lx,0,lz);shop.rotation.y=rot;grandPlaza.add(shop);
+    box(shop,obsidianMat,0,.03,0,5.2,.08,3.6);
+    box(shop,wallMat,0,1.9,-1.68,5.2,3.8,.22);
+    for(const side of [-1,1])box(shop,wallMat,side*2.48,1.9,0,.24,3.8,3.4);
+    box(shop,p.purple,0,3.85,0,5.4,.28,3.8);
+    box(shop,trimMat,0,4.02,0,5.5,.08,3.9);
+    arch(shop,p,0,.04,1.65,4.2,3.5);
+    sign(shop,title,0,3.25,1.76,3.8,.52);
+    box(shop,p.wood,0,.52,.85,3.4,1.02,.72);
+    box(shop,trimMat,0,1.05,.85,3.5,.06,.78);
+    for(const cx of [-1.8,1.8])ball(shop,trimMat,cx,3.25,1.82,.14,.18,.14);
+    if(kind==='bakery'){
+      for(let i=-2;i<=2;i++){cylinder(shop,p.cream,i*.55,1.10,.82,.18,.04);ball(shop,p.bread,i*.55,1.18,.82,.14,.08,.12);}
+      for(const bx of [-1.2,0,1.2]){const sk=calavera(p,true);sk.scale.setScalar(.12);sk.position.set(bx,1.62,-1.35);shop.add(sk);}
+    }else if(kind==='florist'){
+      for(let i=-2;i<=2;i++)bouquet(shop,p,i*.62,1.08,.82,.30);
+      for(let yy=1.2;yy<=2.5;yy+=.55)for(const fx of [-1.4,1.4])flower(shop,p,fx,yy,-1.48,.16,yy>1.8?p.pink:p.orange);
+    }else if(kind==='alebrije'){
+      for(const [idx,ax] of [-1.1,0,1.1].entries()){
+        const sc=createSculptedAlebrije([pinkGlowMat,tealGlowMat,petalGlowMat][idx],[cityGlowMat,pinkGlowMat,tealGlowMat][idx],purpleGlowMat,.36);
+        sc.group.position.set(ax,1.28,.85);sc.group.rotation.y=.3*(idx-1);shop.add(sc.group);
+      }
+    }else{
+      for(const tx of [-1.1,1.1]){
+        cylinder(shop,p.gold,tx,1.15,.85,.12,.16);
+        cylinder(shop,p.cream,tx+.3,1.10,.85,.08,.06);
+      }
+      const cafGuitar=box(shop,p.woodLight,-1.4,1.65,-1.45,.32,.72,.08);cafGuitar.rotation.z=.22;
+    }
+    const vendor=calaveraActor(wallMat,p.gold,kind==='bakery'||kind==='cafe');
+    vendor.g.position.set(0,.06,-.2);shop.add(vendor.g);
+  }
+  // Overhead illuminated city lanterns spanning Calle de los Espíritus
+  for(const sz of [10.0,15.8]){
+    line(grandPlaza,p.iron,[new T.Vector3(-8.2,4.4,sz),new T.Vector3(0,3.95,sz),new T.Vector3(8.2,4.4,sz)],.018);
+    for(let k=0;k<7;k++){
+      const t=(k+.5)/7,lx=-7.5+t*15,ly=4.4-Math.sin(t*Math.PI)*.45;
+      ball(grandPlaza,k%2?cityGlowMat:tealGlowMat,lx,ly-.20,sz,.14,.18,.14);
+    }
+  }
   for(const sx of [-2.45,2.45]){
     box(grandPlaza,p.gold,sx,.12,15.5,.18,.18,12.2);
     for(let pz=10;pz<=20;pz+=2.5){
@@ -597,11 +651,23 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     {x:59.3,zMin:-161,zMax:-146,speed:.38,phase:2.8,col:p.pink,hat:false},
     {x:53.4,zMin:-145,zMax:-138,speed:.32,phase:1.1,col:p.ochre,hat:true},
     {x:62.0,zMin:-145,zMax:-138,speed:.35,phase:4.0,col:p.purple,hat:false},
+    {x:51.8,zMin:-163.5,zMax:-154.5,speed:.44,phase:.8,col:p.rose,hat:true},
+    {x:53.2,zMin:-163.0,zMax:-155.0,speed:.36,phase:2.1,col:p.ochre,hat:false},
+    {x:63.2,zMin:-163.5,zMax:-154.5,speed:.41,phase:3.4,col:p.teal,hat:false},
+    {x:64.8,zMin:-162.8,zMax:-155.2,speed:.39,phase:1.7,col:p.cream,hat:true},
   ].map(d=>{
     const actor=calaveraActor(d.col,p.gold,d.hat);actor.g.name='Afterlife strolling citizen';
     actor.g.position.set(d.x,UNDERWORLD_Y+.08,(d.zMin+d.zMax)/2);root.add(actor.g);
     return {...d,actor};
   });
+
+  // Illuminated Afterlife Sky-Tram gliding smoothly across the elevated city viaducts
+  const skyTram=new T.Group();skyTram.name='Monorriel de las Ánimas Sky-Tram';metropolis.add(skyTram);
+  box(skyTram,p.purple,0,0,0,9.5,2.2,2.4);
+  box(skyTram,cityGlowMat,0,.15,1.24,7.8,.75,.08);
+  box(skyTram,cityGlowMat,0,.15,-1.24,7.8,.75,.08);
+  box(skyTram,tealGlowMat,0,1.18,0,9.2,.24,2.5);
+  for(const tx of [-3.2,0,3.2])ball(skyTram,petalGlowMat,tx,1.55,0,.22,.22,.22);
 
   // 5. ELEVATED WORLD OF THE DEAD METROPOLIS (centered around y=148m)
   const towerMats=[
@@ -752,6 +818,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     {id:'falls-terrace',name:'Jardín de Alebrijes · East Wing',position:[75.5,UNDERWORLD_EYE_Y,-172.0] as [number,number,number],look:[85.0,UNDERWORLD_Y+3.4,-178.0] as [number,number,number]},
     {id:'waterfalls',name:'Marigold Falls & Skyline Overlook',position:[51.2,UNDERWORLD_EYE_Y,-171.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-212] as [number,number,number]},
   ];
+  const cityPlaces=[
+    ...expandedPlaces.slice(0,3),
+    {id:'shops',name:'Calle de los Espíritus · Shops & City',position:[58,UNDERWORLD_EYE_Y,-157.8] as [number,number,number],look:[48.5,UNDERWORLD_Y+1.8,-159.5] as [number,number,number]},
+    ...expandedPlaces.slice(3),
+  ];
 
   let activeEscortProgress=0;
 
@@ -762,6 +833,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     concertSpawn:{position:[58,UNDERWORLD_EYE_Y,-162.8] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-179.8] as [number,number,number]},
     places:expandedPlaces.filter(p=>p.id==='terrace'||p.id==='customs'||p.id==='concert'||p.id==='waterfalls'),
     expandedPlaces,
+    cityPlaces,
     setLanternName(name:string){drawCarriedName(name);},
     setEscortProgress(value:number){activeEscortProgress=value;},
     recipientWorldPosition():[number,number,number]{
@@ -902,6 +974,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         const x=58+wave*95;
         g.g.position.set(x,g.baseY+wave*g.slope+Math.sin(time*.9+i)*1.2,g.baseZ);
       });
+      skyTram.position.set(58+Math.sin(time*.18)*72,163.5+Math.sin(time*.36)*1.2,-216);
+      skyTram.rotation.y=Math.cos(time*.18)>=0?0:Math.PI;
       skyAlebrijes.forEach((a,i)=>{
         const ang=time*.22+a.phase;
         a.g.position.set(a.cx+Math.cos(ang)*a.r,a.cy+Math.sin(time*.9+i)*2.8,a.cz+Math.sin(ang)*a.r*.7);

@@ -138,5 +138,61 @@
     "en": "In Casa del Laudero, handcrafted guitars line the studio wall beside a cedar workbench and a candlelit family altar celebrating music.",
     "es": "En la Casa del Laudero, las guitarras hechas a mano acompañan el banco de trabajo y el altar familiar iluminado.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "threshold": {
+    "title": "Follow the light home",
+    "spanishTitle": "Sigue la luz hasta casa",
+    "en": "At dusk, a single trail of cempasúchil petals and candlelight opens toward Calle de las Flores. Step forward at your own pace—every stop ahead explores Mexican remembrance traditions, family life, math, science, and design.",
+    "es": "Al caer la tarde, un sendero de pétalos de cempasúchil y velas abre el paso hacia la Calle de las Flores. Avanza a tu ritmo para descubrir las tradiciones, el arte y la ciencia de este proyecto.",
+    "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "home": {
+    "title": "A welcome, made personal",
+    "spanishTitle": "Una bienvenida personal",
+    "en": "Welcome. An ofrenda makes a place for someone who is remembered. A portrait, water, candlelight, and favorite foods can make that welcome personal. Look closely at the objects here; their meanings and arrangements differ among families and communities.",
+    "es": "Bienvenidos. Una ofrenda hace un lugar para alguien a quien se recuerda. Un retrato, agua, velas y sus alimentos preferidos hacen personal esa bienvenida. Cada familia y comunidad organiza su altar a su manera.",
+    "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
+  },
+  "workshop": {
+    "title": "Many hands, one welcome",
+    "spanishTitle": "Muchas manos, una bienvenida",
+    "en": "The celebration begins with preparation. Here, neighbors fold paper, arrange marigolds, and study the plant pigments and fibers behind each tradition. Observe the flowers, paper banners, and workspace shared by the neighborhood.",
+    "es": "La celebración comienza con los preparativos. Aquí los vecinos doblan papel, arreglan cempasúchil y preparan juntos el recibimiento. Estas habitaciones muestran el cuidado compartido entre generaciones.",
+    "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "kitchen": {
+    "title": "A recipe can hold a memory",
+    "spanishTitle": "Una receta guarda recuerdos",
+    "en": "A familiar dish can bring someone to mind. Pan de muerto, warm chocolate, and favorite foods placed on an ofrenda recall meals shared together. Recipes and seasonal breads change from region to region across Mexico.",
+    "es": "Un plato conocido puede hacernos recordar a alguien. El pan de muerto, el chocolate caliente y las recetas favoritas evocan los momentos compartidos alrededor de la mesa.",
+    "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
+  },
+  "preparation": {
+    "title": "An offering shared by a community",
+    "spanishTitle": "Una ofrenda en comunidad",
+    "en": "Inspired by offerings in Michoacán, a flower-covered frame stands above an embroidered tablecloth, portraits, fruit, and candles. Beside family care, this room also celebrates the visual craft, color, and print design behind remembrance.",
+    "es": "Inspirada en las ofrendas de Michoacán, una estructura llena de flores acompaña la mesa con mantel bordado, retratos, fruta y velas, reuniendo a familiares y vecinos.",
+    "source": "https://cultura.michoacan.gob.mx/noticias/secum-acercara-el-simbolismo-de-la-ofrenda-purepecha-al-museo-del-estado/"
+  },
+  "cemetery": {
+    "title": "Keeping company",
+    "spanishTitle": "Acompañar y recordar",
+    "en": "In many communities, families clean and decorate graves with marigolds and veladora candles, keeping quiet vigil through the night. Our fictional cemetery invites respectful observation beside neighboring family tombs and altars.",
+    "es": "En muchas comunidades, las familias limpian y adornan las tumbas con cempasúchil y veladoras, acompañando el panteón durante la noche con flores, canto y recuerdo.",
+    "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "garden": {
+    "title": "Carry a memory with you",
+    "spanishTitle": "Lleva un recuerdo contigo",
+    "en": "Our living-town journey ends beside a warm remembrance candle. Light and launch a named sky-lantern across the Marigold Sky-Bridge to enter the vibrant World of the Dead, explore Calle de los Espíritus, and join the Grand Concert.",
+    "es": "Nuestro recorrido por el pueblo termina junto a la vela del recuerdo. Enciende y lanza un farol con nombre sobre el Puente de Cempasúchil para cruzar a la Ciudad de los Muertos.",
+    "source": "https://www.gob.mx/inpi/articulos/conoces-el-significado-de-los-elementos-de-una-ofrenda-de-dia-de-muertos"
+  },
+  "afterlife-shops": {
+    "title": "Calle de los Espíritus",
+    "spanishTitle": "Calle de los Espíritus",
+    "en": "Welcome inside the bustling Afterlife city plaza! Browse the glowing Panadería, Florería Cempasúchil, Alebrije Gallery, and Café Nocturno as citizens stroll beneath festooned lanterns and the elevated sky-tram toward the Grand Concert.",
+    "es": "¡Bienvenidos a la Calle de los Espíritus! Recorre la panadería iluminada, florería, galería de alebrijes y café nocturno junto a los habitantes camino al Gran Concierto.",
+    "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
   }
 }
