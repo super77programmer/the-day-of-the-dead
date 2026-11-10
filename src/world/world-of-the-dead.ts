@@ -207,7 +207,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const terraceBase=cylinder(terrace,obsidianMat,0,-.45,0,11.8,.9);terraceBase.receiveShadow=false;
   cylinder(terrace,p.terra,0,.02,0,11.2,.08);
   const sunRing=mesh(terrace,own(new T.RingGeometry(4.2,4.65,48)),cityGlowMat,0,.077,0);sunRing.rotation.x=-Math.PI/2;
-  const outerRing=mesh(terrace,own(new T.RingGeometry(9.9,10.35,56)),petalGlowMat,0,.079,0);outerRing.rotation.x=-Math.PI/2;
+  const outerRing=mesh(terrace,own(new T.RingGeometry(9.9,10.35,56)),petalGlowMat,0,.085,0);outerRing.rotation.x=-Math.PI/2;
   for(let i=0;i<12;i++){
     const a=i*Math.PI/6;
     const spoke=box(terrace,p.gold,Math.cos(a)*7.1,.066,Math.sin(a)*7.1,5.4,.012,.18);spoke.rotation.y=-a;
@@ -348,12 +348,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   // Grand Afterlife Plaza circular floor & Piedra del Sol inlay
   const plazaBase=cylinder(grandPlaza,obsidianMat,0,-.45,0,12.6,.9);plazaBase.receiveShadow=false;
   cylinder(grandPlaza,p.terra,0,.02,0,12.0,.08);
-  mesh(grandPlaza,own(new T.RingGeometry(4.8,5.25,48)),pinkGlowMat,0,.077,0).rotation.x=-Math.PI/2;
-  mesh(grandPlaza,own(new T.RingGeometry(2.1,2.45,48)),cityGlowMat,0,.079,0).rotation.x=-Math.PI/2;
-  mesh(grandPlaza,own(new T.RingGeometry(10.8,11.3,56)),tealGlowMat,0,.081,0).rotation.x=-Math.PI/2;
+  mesh(grandPlaza,own(new T.RingGeometry(4.8,5.25,48)),pinkGlowMat,0,.082,0).rotation.x=-Math.PI/2;
+  mesh(grandPlaza,own(new T.RingGeometry(2.1,2.45,48)),cityGlowMat,0,.089,0).rotation.x=-Math.PI/2;
+  mesh(grandPlaza,own(new T.RingGeometry(10.8,11.3,56)),tealGlowMat,0,.096,0).rotation.x=-Math.PI/2;
   for(let i=0;i<16;i++){
     const a=i*Math.PI/8;
-    const ray=box(grandPlaza,i%2?p.gold:cityGlowMat,Math.cos(a)*7.8,.066,Math.sin(a)*7.8,5.8,.012,.18);ray.rotation.y=-a;
+    const ray=box(grandPlaza,i%2?p.gold:cityGlowMat,Math.cos(a)*7.8,i%2?.066:.071,Math.sin(a)*7.8,5.8,.010,.18);ray.rotation.y=-a;
     if(Math.abs(Math.sin(a))>.2||Math.cos(a)<0){
       const px=Math.cos(a)*11.5,pz=Math.sin(a)*11.5;
       cylinder(grandPlaza,p.cream,px,.85,pz,.20,1.7);
