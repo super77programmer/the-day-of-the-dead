@@ -91,8 +91,8 @@ test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lant
 
   const scene=new T.Scene(),p=createPalette();
   const uwd=createWorldOfTheDead(scene,p);
-  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','overlook','concert','waterfalls']);
-  assert.equal(uwd.expandedPlaces.length,4);
+  assert.deepEqual(uwd.places.slice(0,4).map(pl=>pl.id),['terrace','overlook','concert','waterfalls']);
+  assert.equal(uwd.expandedPlaces.length,10);
 
   for(const name of ['Afterlife Sky Overlook','Grand Afterlife Plaza','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
     assert.ok(scene.getObjectByName(name),`${name} built inside World of the Dead`);

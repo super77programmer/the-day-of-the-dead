@@ -84,3 +84,5 @@ button{font:inherit;cursor:pointer;color:inherit}
 .file-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .file-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:18px;background:rgba(244,179,83,.14);border:1px solid var(--border);text-decoration:none;font-size:13px;font-weight:600}
 .file-chip:hover{background:var(--gold);color:#201428}
+
+.gp-interview{display:block;width:100%;max-width:640px;border-radius:12px;margin:12px 0;background:#080d22}

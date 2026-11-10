@@ -1,3 +1,5 @@
+import {createSkyWalk} from './afterlife-districts';
+import {resolveSkyWalk,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood} from './neighborhood';
@@ -36,6 +38,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const sun=new T.DirectionalLight('#cfdcf8',1.42);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const world=createNeighborhood(scene);
   const worldOfTheDead=createWorldOfTheDead(scene,world.p);
+  const skyWalk=createSkyWalk(scene,world.p);
   const levels=createLevelMarkers(scene);
   const studyBackdrop=document.createElement('canvas');let studyBackdropTexture:T.CanvasTexture|undefined;const normalBackground=scene.background;
   function clearStudyBackdrop(){camera.layers.set(0);scene.background=normalBackground;studyBackdropTexture?.dispose();studyBackdropTexture=undefined;studyBackdrop.width=studyBackdrop.height=0;}
@@ -115,14 +118,14 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   }).then(()=>{updateFrustum();world.update(elapsed,progress,false,memory,camera.position,worldCull);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
-  let underworldExplore=false;
-  const keydown=(e:KeyboardEvent)=>{if(studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;const key=walkingKey(e.key);if(key){onExploreInput?.();e.preventDefault();keys.add(key);}};
+  let underworldExplore=false,interactionBlocked=false;
+  const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;const key=walkingKey(e.key);if(key){onExploreInput?.();e.preventDefault();keys.add(key);}};
   const keyup=(e:KeyboardEvent)=>{const key=walkingKey(e.key);if(key)keys.delete(key);};
   const clearInput=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;};
-  const pointerdown=(e:PointerEvent)=>{if(studies.active||paused||(mode!=='explore'&&!underworldExplore)||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}};
+  const pointerdown=(e:PointerEvent)=>{if(interactionBlocked||studies.active||paused||(mode!=='explore'&&!underworldExplore)||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}};
   const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;if(e.clientX!==drag.x||e.clientY!==drag.y)onExploreInput?.();yaw-=(e.clientX-drag.x)*.0044;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.0034,-.78,.72);drag.x=e.clientX;drag.y=e.clientY;};
   const pointerup=(e:PointerEvent)=>{if(drag&&e.pointerId===drag.id)drag=null;};
-  const exploreWheel=(e:WheelEvent)=>{if(studies.active||paused||(mode!=='explore'&&!underworldExplore))return;e.preventDefault();camera.fov=T.MathUtils.clamp(camera.fov+e.deltaY*.02,36,72);camera.updateProjectionMatrix();dirty=true;scheduleTick();};
+  const exploreWheel=(e:WheelEvent)=>{if(interactionBlocked||studies.active||paused||(mode!=='explore'&&!underworldExplore))return;e.preventDefault();camera.fov=T.MathUtils.clamp(camera.fov+e.deltaY*.02,36,72);camera.updateProjectionMatrix();dirty=true;scheduleTick();};
   const lost=(e:Event)=>{e.preventDefault();paused=true;cancelTick();onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
   const visibility=()=>{visible=!document.hidden;if(!visible){cancelTick();clearInput();studies.pauseWalk();}else{dirty=true;scheduleTick();}lantern?.timeline.paused(!visible||paused||!motion);};
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',visibility);
@@ -168,10 +171,14 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
         const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
-        if(nz>-96.0&&nz<=-28&&Math.abs(nx-underworldBridgePoint(T.MathUtils.clamp((-28-nz)/68,.08,1)).x)<=2.1){
-          const u=T.MathUtils.clamp((-28-nz)/68,.08,1),bp=underworldBridgePoint(u);
-          const clampedX=T.MathUtils.clamp(nx,bp.x-1.8,bp.x+1.8);
-          camera.position.set(clampedX,bp.y+.35,Math.min(-28,nz));
+        const skyStep=resolveSkyWalk([nx,camera.position.y,nz],camera.position.toArray());
+        if((camera.position.y<82||nz>-96)&&skyStep){
+          camera.position.fromArray(skyStep);
+          if(skyStep[1]<1.9&&Math.hypot(skyStep[0]-54.5,skyStep[2]+8.1)<1.2){underworldExplore=false;mode='explore';worldOfTheDead.setVisible(false);}
+        }else if(camera.position.y<82){
+          // At a stair edge, hold the walker rather than dropping them to another level.
+        }else if(inAfterlifeDistrict(nx,nz)){
+          if(!districtBlocked(nx,nz))camera.position.set(nx,UNDERWORLD_EYE_Y,nz);
         }else if(onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
           camera.position.set(nx,tb.floorY,nz);
         }else if(nz<-115.5){
@@ -203,7 +210,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);
       if(direction.lengthSq()>0){
         if(direction.lengthSq()>1)direction.normalize();direction.multiplyScalar(dt*2.35);
-        const bounded=resolveWalk([camera.position.x+direction.x,camera.position.y,camera.position.z+direction.z],camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);
+        const proposed=[camera.position.x+direction.x,camera.position.y,camera.position.z+direction.z];
+        const skyStep=resolveSkyWalk(proposed,camera.position.toArray());
+        if(skyStep&&Math.hypot(camera.position.x-54.5,camera.position.z+8.1)<2.5){underworldExplore=true;worldOfTheDead.setVisible(true);camera.position.fromArray(skyStep);}
+        else{const bounded=resolveWalk(proposed,camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);}
       }
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }
@@ -251,6 +261,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   }
   return {
     ready,
+    setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();},
+    clearInput,
     hotspots:world.hotspots,
     get studying(){return studies.active;},
     get studyMode(){return studies.enabled;},
@@ -264,7 +276,6 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,
     studyNearby(){return studies.nearby(camera);},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
-    clearInput,
     get camera(){return camera;},
     get isReleasing(){return !!lantern;},
     get exploringUnderworld(){return underworldExplore;},
@@ -349,7 +360,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       scheduleTick();
     },
-    visitUnderworldPlace(destination:'terrace'|'customs'|'shops'|'concert'|'waterfalls'|'overlook'|'portraits'|'falls-terrace'='terrace'){
+    visitUnderworldPlace(destination:string='terrace'){
       dirty=true;clearInput();underworldExplore=true;
       worldOfTheDead.setVisible(true);
       if(destination==='terrace'&&escortProgress===0){escortProgress=.02;escortAnimating=true;}
@@ -369,7 +380,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       host.dataset.worldOfTheDead=destination;
       scheduleTick();
     },
-    exploreUnderworld(active:boolean,destination:'terrace'|'overlook'|'concert'|'waterfalls'='terrace'){
+    exploreUnderworld(active:boolean,destination:string='terrace'){
       dirty=true;clearInput();underworldExplore=active;
       if(active){
         this.visitUnderworldPlace(destination);
@@ -394,7 +405,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
     project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
-      disposed=true;cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();worldOfTheDead.dispose();sky.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();skyWalk.dispose();worldOfTheDead.dispose();sky.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();
     },

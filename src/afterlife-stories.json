@@ -1,0 +1,82 @@
+{
+  "terrace": {
+    "title": "A welcome beyond the bridge",
+    "spanishTitle": "Una bienvenida tras el puente",
+    "en": "Your remembered loved one waits beside the lantern. This imagined city celebrates connection; its glowing bridge belongs to our fictional story.",
+    "es": "Tu ser querido espera junto al farol. Esta ciudad imaginaria celebra los vínculos; su puente luminoso forma parte de nuestra historia.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "sky-overlook": {
+    "title": "The town below",
+    "spanishTitle": "El pueblo a tus pies",
+    "en": "Look down toward the cemetery and family homes. The overlook connects our imagined afterlife with the living people who keep memories close.",
+    "es": "Mira hacia el panteón y las casas. El mirador conecta este más allá imaginario con quienes mantienen vivos los recuerdos.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "concert": {
+    "title": "Songs we carry",
+    "spanishTitle": "Canciones que recordamos",
+    "en": "A singer and musicians gather the plaza around a familiar melody. Listen, watch the dancers, and discover a question beside the stage.",
+    "es": "La cantante y los músicos reúnen a la plaza con una melodía familiar. Escucha, observa el baile y descubre una pregunta junto al escenario.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "waterfalls": {
+    "title": "A river of petals",
+    "spanishTitle": "Un río de pétalos",
+    "en": "Glowing petals fall beneath the skyline. These impossible waterfalls and the giant colorful creature are fantasy, inspired by a world built from memory.",
+    "es": "Pétalos luminosos caen bajo la ciudad. Estas cascadas imposibles y la criatura de colores son fantasía, inspirada en un mundo de recuerdos.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "spirit-street": {
+    "title": "A neighborhood of remembered lives",
+    "spanishTitle": "Un barrio de vidas recordadas",
+    "en": "Walk beneath the lanterns and explore the open shops. Each doorway holds an imagined neighbor with something to share about a remembered life.",
+    "es": "Camina bajo los faroles y explora las tiendas abiertas. Cada puerta guarda un vecino imaginario con una historia que compartir.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "bakery": {
+    "title": "Bread and a family memory",
+    "spanishTitle": "Pan y un recuerdo familiar",
+    "en": "At the bakery, a favorite recipe recalls someone loved. Pan de muerto takes different shapes across communities; our shop tells one imagined family story.",
+    "es": "En la panadería, una receta recuerda a alguien querido. El pan de muerto varía entre comunidades; esta tienda cuenta una historia familiar imaginaria.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "flower-shop": {
+    "title": "Color, scent, and a welcome",
+    "spanishTitle": "Color, aroma y bienvenida",
+    "en": "Marigolds make a bright path toward the offering. Meet the flower seller and choose how you would welcome someone whose memory matters to you.",
+    "es": "El cempasúchil ilumina el camino hacia la ofrenda. Conoce a la florista y elige cómo recibirías el recuerdo de alguien querido.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "alebrije-gallery": {
+    "title": "Creatures imagined in color",
+    "spanishTitle": "Criaturas imaginadas a color",
+    "en": "Notice the creatures and painted patterns in the gallery. Alebrijes are Mexican folk art; their role as spirit guides here belongs to fantasy.",
+    "es": "Observa las criaturas y sus diseños. Los alebrijes son arte popular mexicano; su papel como guías espirituales aquí pertenece a la fantasía.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "cafe": {
+    "title": "Stay for a conversation",
+    "spanishTitle": "Quédate a conversar",
+    "en": "A cup, a song, and a conversation make this café feel familiar. Ask a neighbor what small everyday moment they would remember most.",
+    "es": "Una taza, una canción y una charla dan calidez al café. Pregunta a un vecino qué pequeño momento cotidiano recordaría con más cariño.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "customs": {
+    "title": "An invitation to remember",
+    "spanishTitle": "Una invitación a recordar",
+    "en": "This fictional welcome pavilion asks for a story, not a ticket. Choose a keepsake and imagine the person or moment it helps you remember.",
+    "es": "Este pabellón imaginario recibe historias, no boletos. Elige un recuerdo e imagina a la persona o el momento que te ayuda a recordar.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  }
+}

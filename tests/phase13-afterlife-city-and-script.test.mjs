@@ -33,7 +33,7 @@ const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureTe
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>context}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(value){}})};
 THREE.TextureLoader.prototype.load=function(){return new THREE.Texture();};
 
-test('Guide narration covers all 27 Living World stops cleanly without UTF-8 issues',async()=>{
+test('Guide narration covers all Living World stops cleanly without UTF-8 issues',async()=>{
   const guideJson=JSON.parse(await readFile(path.join(root,'src/guide-stories.json'),'utf8'));
   for(const s of stops){
     assert.ok(guideJson[s.id],`guide-stories.json has direct entry for stop '${s.id}'`);
@@ -63,8 +63,8 @@ test('Focused Afterlife layout has zero coplanar floor overlaps across terrace a
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
   const scene=new THREE.Scene();
   const wotd=createWorldOfTheDead(scene,createPalette());
-  assert.equal(wotd.places.length,4,'Focused World of the Dead exposes 4 clean landmarks');
-  assert.deepEqual(wotd.places.map(p=>p.id),['terrace','overlook','concert','waterfalls']);
+  assert.equal(wotd.places.length,10,'World of the Dead retains four landmarks and adds six district destinations');
+  assert.deepEqual(wotd.places.slice(0,4).map(p=>p.id),['terrace','overlook','concert','waterfalls']);
 
   wotd.setVisible(true);
   wotd.update(2.5,true,1,1,0,1,new THREE.Vector3(58,83.75,-104));

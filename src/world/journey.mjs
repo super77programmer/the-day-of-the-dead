@@ -10,6 +10,7 @@ export const stops = [
   {id:'hearth-parlor',name:'West hearth parlor',progress:.474,start:.462},
   {id:'family',name:'At the family table',progress:.54,start:.505},
   {id:'playroom',name:'Upstairs, together',progress:.64,start:.623},
+  {id:'west-study',name:'West Study & Craft Wing',progress:.651,start:.646},
   {id:'overlook',name:'Bedroom & shared lounge',progress:.674,start:.657},
   {id:'celebration',name:'Celebration courtyard',progress:.865,start:.855},
   {id:'plazuela',name:'Plazuela de las Flores',progress:.869,start:.8675},
@@ -56,7 +57,14 @@ const frames = [
   [.61,[-16.2,5.05,-8.4],[-20,4.5,-10.6],56],
   [.627,[-18.25,5.05,-8.4],[-22.4,4.65,-12],56],
   [.64,[-18.25,5.05,-9.65],[-21.3,4.35,-12.35],55],
-  [.651,[-18.25,5.05,-8.4],[-15,4.7,-9],56],
+  [.641,[-21.2,5.05,-9.65],[-21.2,4.7,-15.1],56],
+  [.644,[-21.2,5.05,-15.1],[-24.6,4.7,-15.1],56],
+  [.648,[-24.2,5.05,-15.1],[-24.6,4.7,-12.2],56],
+  [.651,[-24.6,5.05,-12.2],[-26,4.4,-11],56],
+  [.654,[-24.2,5.05,-15.1],[-21.2,4.7,-15.1],56],
+  [.658,[-21.2,5.05,-15.1],[-18.25,4.7,-15.1],56],
+  [.659,[-21.2,5.05,-9.65],[-18.25,4.7,-8.4],56],
+  [.660,[-18.25,5.05,-8.4],[-15,4.7,-9],56],
   [.662,[-14.05,5.05,-8.4],[-10.2,4.5,-11.4],56],
   [.674,[-13.65,5.05,-14.7],[-9.6,3.95,-14.85],58],
   [.686,[-14.05,5.05,-8.4],[-16.2,4.4,-10.5],56],
@@ -172,6 +180,12 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Distribute the expanded town by real route length rather than squeezing a
 // district into a few thousandths of progress. Preserve the entrance/stairs.
 // The travel controller still caps physical speed independently of this map.
+// Give the Study detour progress in proportion to distance, avoiding compressed camera jumps.
+const studyBegin=frames.findIndex(f=>f[0]===.64),studyEnd=frames.findIndex(f=>f[0]===.662),studyStop=frames.findIndex(f=>f[0]===.651);
+const studyDistances=[0];let studyLength=0;
+for(let i=studyBegin+1;i<=studyEnd;i++){studyLength+=Math.hypot(...frames[i][1].map((v,j)=>v-frames[i-1][1][j]));studyDistances.push(studyLength);}
+for(let i=studyBegin;i<=studyEnd;i++)frames[i][0]=.64+.022*studyDistances[i-studyBegin]/studyLength;
+const studyStation=stops.find(s=>s.id==='west-study');studyStation.progress=frames[studyStop][0];studyStation.start=frames[studyStop-1][0];
 const townStart=frames.findIndex(f=>f[0]===.828),originalPhases=frames.map(f=>f[0]);
 let townLength=0;const townDistances=[0];
 const viewAt=i=>{const v=frames[i][2].map((x,j)=>x-frames[i][1][j]),n=Math.hypot(...v);return v.map(x=>x/n);};

@@ -121,7 +121,7 @@ test('Two-concert checkpoint progression preserves YouTube Song 1 -> Song 2 and 
   assert.ok(libCode.includes("c.place==='afterlife'?1:0"),'Listening library dispatches Song 1 for Living Town and Song 2 for Afterlife Concert');
 
   const runtimeCode=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
-  assert.ok(runtimeCode.includes("destination:'terrace'|'overlook'|'concert'|'waterfalls'='terrace'"),'runtime supports focused World of the Dead places including concert');
+  assert.ok(runtimeCode.includes("exploreUnderworld(active:boolean,destination:string='terrace')"),'runtime supports focused World of the Dead places including concert');
 
   const mainCode=await readFile(path.join(root,'src/main.ts'),'utf8');
   assert.ok(mainCode.includes('autoStartEntryYouTube'),'main.ts auto-starts Concert 1 YouTube player on visit entry');

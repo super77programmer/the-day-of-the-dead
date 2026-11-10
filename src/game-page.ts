@@ -261,13 +261,13 @@ app.innerHTML=`
 
       <article class="gp-card">
         <h2>Steps 5 &amp; 8 · Multilingual TV Dialogue &amp; Group Video</h2>
-        <p style="color:var(--muted)">French/German AI-animated TV interviews, the 1-minute Arabic journalist interview, persuasive techniques, and 3-minute presentation tips.</p>
+        <p style="color:var(--muted)">French/German captioned animated interviews (silent films; listening and voiceover available in the studio), the 1-minute Arabic journalist interview, persuasive techniques, and 3-minute presentation tips.</p>
         <div class="cause-box" style="margin-bottom:10px">
-          <h4>French TV Snippet (Step 5)</h4>
+          <h4>French animated interview (Step 5)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video><a class="file-chip" href="./?no3d&studio=fr">Open French listening &amp; voiceover studio →</a>
           <p><strong>Journaliste :</strong> Bonjour ! Pourquoi décore-t-on les rues avec des soucis orange ?<br><strong>Touriste :</strong> Bonjour ! Leur couleur et leur parfum guident les souvenirs vers l’autel familial avec joie.</p>
         </div>
         <div class="cause-box" style="margin-bottom:10px">
-          <h4>German TV Snippet (Step 5)</h4>
+          <h4>German animated interview (Step 5)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt"></video><a class="file-chip" href="./?no3d&studio=de">Open German listening &amp; voiceover studio →</a>
           <p><strong>Journalist:</strong> Guten Tag! Was bedeutet die Ofrenda für die Familien?<br><strong>Tourist:</strong> Sie verbindet Fotos, Musik und Lieblingsspeisen, damit niemand vergessen wird.</p>
         </div>
         <div class="cause-box lang-rtl" dir="rtl" lang="ar" style="margin-bottom:10px">
@@ -439,6 +439,7 @@ function drawGame(){
 
 let lastAnim=0;
 function loop(now:number){
+  if(document.hidden||document.getElementById('tab-math')!.hidden){lastAnim=now;requestAnimationFrame(loop);return;}
   const dt=lastAnim?Math.min(.05,(now-lastAnim)/1000):0;lastAnim=now;
   const maxX=maxDomain();
   if(autoDemo){

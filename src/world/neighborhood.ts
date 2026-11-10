@@ -187,6 +187,7 @@ export function createNeighborhood(scene:T.Scene) {
   addHotspot('afterlife-alebrije',[58,85.6,-132.0],'underworld','Gran Alebrije Guardián');
   addHotspot('underworld-overlook',[51.8,83.9,-92.0],'underworld','Look Down · Living World Below');
   addHotspot('underworld-concert',[58,84.4,-128.0],'underworld','Grand Concert & Guitarist');
+  addHotspot('host-west-study',[-24.6,4.6,-12.2],'west-study','West Study · books & paper flowers');
   addHotspot('music-salon',[-6.0,1.5,-12.6],'music-salon','Villa music & reading salon');
   addHotspot('hearth-parlor',[-18.8,1.5,-20.5],'hearth-parlor','West hearth parlor');
   addHotspot('elder-memory',[-12.1,1.45,-26.2],'celebration','Abuela’s keepsake portrait');

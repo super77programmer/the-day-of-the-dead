@@ -85,7 +85,7 @@ export const presentationTopics:PresentationStop[]=[
   },
   {
     id:'member-4-3d-tour',
-    stopIds:['celebration','artisan-courtyard','pottery-studio','alebrije-workshop','luthier-home'],
+    stopIds:['west-study','celebration','artisan-courtyard','pottery-studio','alebrije-workshop','luthier-home'],
     speaker:'Presenter 4 · Task Tracker',
     role:'Interactive 3D Town, Lighting & WebAudio Tour',
     timing:'1:00–1:20',
@@ -94,8 +94,8 @@ export const presentationTopics:PresentationStop[]=[
     leadQuestion:'How does walking through our 3D town react to the player across interiors and plazas?',
     spokenScript:'“Our Three.js 3D environment invites visitors from dusk on Calle de las Flores through open family homes, upstairs playrooms, craft ateliers in Barrio de los Artesanos, and lively plazas. Stepping indoors triggers warm localized hearth and altar light; interactive room actions let visitors light candles, warm hearths, spin potter wheels, and hear original six-track WebAudio guitar, violin, and subtle plaza soundscapes.”',
     talkingPoints:[
-      '27 Living World Checkpoints: Covers Courtyard Villa, Music Salon, Hearth Parlor, upstairs rooms, Plazuela, Lantern Market, Artisans Quarter, Cemetery, and Garden.',
-      'Interactive Architecture: Colonial bifold zaguán doors part automatically as you walk through; warm PointLights illuminate interiors cleanly while staying at 60 FPS.',
+      '28 Living World Checkpoints: Covers Courtyard Villa, Music Salon, Hearth Parlor, upstairs rooms, Plazuela, Lantern Market, Artisans Quarter, Cemetery, and Garden.',
+      'Interactive Architecture: Colonial bifold zaguán doors part automatically as you walk through; warm PointLights illuminate interiors cleanly with bounded lighting and adaptive quality.',
       'Dual-World Audio: Original Karplus-Strong plucked guitar and CC0 VSCO-2 violin samples mix spatially by XZ district alongside bilingual guide narrations.',
     ],
     qaPrompt:[

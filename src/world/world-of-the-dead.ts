@@ -1,3 +1,5 @@
+import {createAfterlifeDistricts} from './afterlife-districts';
+import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random} from './materials';
@@ -524,12 +526,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
 
+  const districts=createAfterlifeDistricts(root,p);
   const places=[
+
     {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,UNDERWORLD_EYE_Y,-98.5] as [number,number,number],look:[58,UNDERWORLD_Y+1.6,-104.0] as [number,number,number]},
     {id:'overlook',name:'Sky Overlook · Living World Below',position:[58,UNDERWORLD_EYE_Y,-94.4] as [number,number,number],look:[56.0,1.2,-5.0] as [number,number,number]},
     {id:'concert',name:'Plaza de los Ancestros · Concert & Band',position:[58,UNDERWORLD_EYE_Y,-117.5] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-133.5] as [number,number,number]},
     {id:'waterfalls',name:'Marigold Falls & Skyline',position:[51.2,UNDERWORLD_EYE_Y,-124.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-160] as [number,number,number]},
   ];
+  places.push(...afterlifeExtraPlaces.map(p=>({...p,position:p.position as [number,number,number],look:p.look as [number,number,number]})));
   let activeEscortProgress=0;
 
   return {
@@ -550,6 +555,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
       if(!root.visible)return;
+      if(cameraPos)districts.update(time,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
       terraceLight.intensity=24+receive*22+worldReveal*24;
       portalShimmerMat.opacity=.28+portalPulse*.55;portalAuraMat.opacity=.18+portalPulse*.45;
