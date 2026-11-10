@@ -49,7 +49,7 @@ export function buildHomeRoof(parent:T.Group,p:Palette,x:number,z:number,width:n
  * 2) Spacious West Hearth Parlor & Ancestor Gallery Wing (x = -24.8..-12.7, z = -23.5..-17.0)
  * 3) South-East Music & Reading Courtyard Salon (x = -7.8..-3.85, z = -16.8..-8.9)
  */
-export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Group):{update:(time:number,motion:boolean)=>void} {
+export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Group):{update:(time:number,motion:boolean,camera?:T.Vector3)=>void} {
   const room=new T.Group();room.name='Family home entrance and ofrenda room';staticRoot.add(room);
   const {m,solid,frontage,wall,pot,lantern}=createTownBuilder(room,p),domestic=createDomesticSurfaces(p),height=3.35;
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
@@ -392,10 +392,11 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     dynamicRoot.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   }
 
+  const salonCenter=new T.Vector3(-12,1.5,-16.5);
   room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='home';});
   return {
-    update(time:number,motion:boolean){
-      if(!motion||!Number.isFinite(time))return;
+    update(time:number,motion:boolean,camera?:T.Vector3){
+      if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(salonCenter)>42*42))return;
       if(pianist){
         const beat=time*4.6;
         pianist.torso.rotation.z=Math.sin(time*1.8)*.045;

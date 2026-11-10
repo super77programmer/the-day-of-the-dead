@@ -274,5 +274,6 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     });
   }
   pose(0);dynamic.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});
-  return {colliders,update(time:number,motion:boolean){if(!motion)return;pose(time);}};
+  const center=new T.Vector3(-16.5,1.5,-28.2);
+  return {colliders,update(time:number,motion:boolean,camera?:T.Vector3){if(!motion||(camera&&camera.distanceToSquared(center)>48*48))return;pose(time);}};
 }

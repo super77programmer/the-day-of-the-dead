@@ -13,9 +13,9 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const street=new T.Group();street.name='Family avenue architecture';district.add(street);
   const cemetery=new T.Group();cemetery.name='Decorated cemetery';district.add(cemetery);
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
-  const flowerGeo=new T.SphereGeometry(1,5,3),roundGeo=new T.SphereGeometry(1,8,6);
-  const potGeo=new T.CylinderGeometry(.76,1,1,8),ringGeo=new T.TorusGeometry(1,.09,4,12);
-  const leafGeo=new T.IcosahedronGeometry(1,1),archGeo=new T.TorusGeometry(1,.075,5,18,Math.PI);
+  const flowerGeo=new T.SphereGeometry(1,4,2),roundGeo=new T.SphereGeometry(1,6,4);
+  const potGeo=new T.CylinderGeometry(.76,1,1,8),ringGeo=new T.TorusGeometry(1,.09,4,8);
+  const leafGeo=new T.IcosahedronGeometry(1,0),archGeo=new T.TorusGeometry(1,.075,4,14,Math.PI);
   const pathGeo=new T.PlaneGeometry(1,1),lanternShadeGeo=new T.CylinderGeometry(.75,1,1,6);
   const vec=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 
@@ -720,7 +720,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     {name:'Cemetery families',center:vec(54,1,-25),radius:28},
     {name:'Memorial pavilion family',center:vec(55,1,-8),radius:25},
   ];
-  const clusters=clusterData.map(data=>{const group=new T.Group();group.name=data.name;dynamic.add(group);return {...data,group};});
+  const clusters=clusterData.map(data=>{const group=new T.Group();group.name=data.name;dynamic.add(group);return {...data,group,sphere:new T.Sphere(data.center.clone(),data.radius)};});
   type Pose='idle'|'seated'|'walk'|'play'|'tend'|'kneel';
   const people:{actor:Resident;x:number;z:number;angle:number;pose:Pose;phase:number;cluster:number;walkClock:number;greet:number;headAim:number}[]=[];
   function addPerson(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,pose:Pose='idle',child=false) {
@@ -815,14 +815,19 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
 
   cemetery.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='cemetery';});
   let lastCityTime=0;
-  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3) {
-    livingHomes.update(time,motion,camera);
-    storyHosts.update(time,motion,camera);
+  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+    const lookingDownFromAfterworld=camera.y>55;
+    for(let idx=0;idx<clusters.length;idx++){
+      const c=clusters[idx];
+      const maxR=idx===3&&lookingDownFromAfterworld?160:38+c.radius;
+      c.group.visible=!cull||(camera.distanceToSquared(c.center)<=maxR*maxR&&cull.frustum.intersectsSphere(c.sphere));
+    }
+    livingHomes.update(time,motion,camera,cull);
+    storyHosts.update(time,motion,camera,cull);
     const dt=Number.isFinite(time)?Math.min(.1,Math.max(0,time-lastCityTime)):0;
     if(Number.isFinite(time))lastCityTime=time;
     if(!motion)return;
     const wrap=(a:number)=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
-    const lookingDownFromAfterworld=camera.y>55;
     if(lookingDownFromAfterworld||camera.distanceToSquared(clusters[3].center)<72*72){
       for(let i=0;i<emberCount;i++){
         const u=(emberSeed[i]+time*.045)%1,a=i*.47+time*.45,rad=.4+(i%7)*.32+u*.6;

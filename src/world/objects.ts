@@ -6,7 +6,7 @@ import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUt
 
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,14,10),cylGeo=new T.CylinderGeometry(1,1,1,12),petalGeo=new T.SphereGeometry(1,5,3),heroPetalGeo=new T.SphereGeometry(1,6,4),floralGeo=new T.SphereGeometry(1,8,5);
 const flameGeo=(()=>{
-  const g=new T.SphereGeometry(1,7,5),pos=g.attributes.position;
+  const g=new T.SphereGeometry(1,6,4),pos=g.attributes.position;
   for(let i=0;i<pos.count;i++){
     const y=pos.getY(i),taper=y>0?Math.max(.18,1-y*.56):1;
     pos.setXYZ(i,pos.getX(i)*taper,y>0?y*1.18:y*.88,pos.getZ(i)*taper);
@@ -43,7 +43,7 @@ export function batchRigid(group:T.Object3D,skip?:Set<T.Object3D>) {
 }
 export function mesh(parent:T.Object3D,geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number,sx=1,sy=sx,sz=sx) {const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
 export function box(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,w:number,h:number,d:number) {return mesh(parent,boxGeo,mat,x,y,z,w,h,d);}
-export function ball(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,sx:number,sy=sx,sz=sx) {return mesh(parent,sphereGeo,mat,x,y,z,sx,sy,sz);}
+export function ball(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,sx:number,sy=sx,sz=sx) {return mesh(parent,(mat as T.MeshBasicMaterial).toneMapped===false&&sx<.07?flameGeo:sx<.07&&sy<.07?petalGeo:sphereGeo,mat,x,y,z,sx,sy,sz);}
 export function cylinder(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,r:number,h:number) {return mesh(parent,cylGeo,mat,x,y,z,r,h,r);}
 export function line(parent:T.Object3D,mat:T.Material,points:T.Vector3[],r=.018) {return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points),Math.max(8,points.length*4),r,5,false),mat,0,0,0);}
 export function flower(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.19,color:T.Material=p.orange,detailed=false) {

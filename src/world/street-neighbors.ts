@@ -205,8 +205,8 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
   }
   renderPose(0);
   let elapsed=0,lastTime=0;
-  return {update(time:number,motion:boolean,camera:T.Vector3){
-    const nearby=walkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(72+walker.reach)**2);
+  return {root,sphere:routeSphere,update(time:number,motion:boolean,camera:T.Vector3){
+    const nearby=walkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(48+walker.reach)**2);
     const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;
     if(Number.isFinite(time))lastTime=time;
     if(!motion)return;

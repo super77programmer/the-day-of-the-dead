@@ -14,5 +14,5 @@ export function createNightAtmosphere(parent:T.Group){
   const points=new T.Points(geo,material);points.name=mist?'Low cemetery and courtyard mist':'Slow candle motes';root.add(points);return material;
  }
  const mist=particles(true),motes=particles(false);let elapsed=0,last=0;
- return {update(time:number,motion:boolean){if(motion)elapsed+=Math.max(0,time-last);last=time;mist.uniforms.time.value=elapsed;motes.uniforms.time.value=elapsed;}};
+ return {setVisible(v:boolean){root.visible=v;},update(time:number,motion:boolean){if(motion&&root.visible)elapsed+=Math.max(0,time-last);last=time;mist.uniforms.time.value=elapsed;motes.uniforms.time.value=elapsed;}};
 }

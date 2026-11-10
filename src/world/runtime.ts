@@ -60,7 +60,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     try{
       const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js')]);
       if(disposed||!profile.bloom||host.clientWidth<=700)return;
-      const msaaSamples=renderer.capabilities.isWebGL2?Math.min(4,renderer.capabilities.maxSamples||4):0;
+      const msaaSamples=renderer.capabilities.isWebGL2?Math.min(quality==='high'?4:2,renderer.capabilities.maxSamples||2):0;
       const target=renderer.capabilities.isWebGL2?new T.WebGLRenderTarget(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),{type:T.HalfFloatType,samples:msaaSamples}):undefined;
       composer=new EffectComposer(renderer,target);
       composer.addPass(new RenderPass(scene,camera));
@@ -76,6 +76,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
   const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
+  const projScreenMatrix=new T.Matrix4(),frustum=new T.Frustum(),worldCull={frustum,far:950,inRoom:false};
+  const updateFrustum=()=>{camera.updateMatrixWorld();projScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projScreenMatrix);worldCull.far=camera.far;worldCull.inRoom=camera.far<40;};
   let dirty=true,lastRendered=0,renderFrames=0,lastFov=NaN,lastAspect=NaN,warmed=false,request=0;
   const renderedPosition=new T.Vector3(NaN,NaN,NaN),renderedRotation=new T.Quaternion();
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
@@ -109,8 +111,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const ready=waitForTownTextures().then(async()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;val.needsUpdate=true;}}}});
-    worldOfTheDead.setVisible(true);worldOfTheDead.update(0,false,1,1,0,1);await renderer.compileAsync(scene,camera);worldOfTheDead.setVisible(false);
-  }).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
+    world.setPrewarm(true);sky.setPrewarm(true);worldOfTheDead.setVisible(true);worldOfTheDead.setPrewarm(true);worldOfTheDead.update(0,false,1,1,0,1);await renderer.compileAsync(scene,camera);worldOfTheDead.setPrewarm(false);worldOfTheDead.setVisible(false);sky.setPrewarm(false);
+  }).then(()=>{updateFrustum();world.update(elapsed,progress,false,memory,camera.position,worldCull);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
   let underworldExplore=false;
@@ -189,7 +191,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       }
       worldOfTheDead.setVisible(true);
       worldOfTheDead.setEscortProgress(escortProgress);
-      worldOfTheDead.update(elapsed,motion&&!paused&&!studies.active,1,1,0,1,camera.position);
+      updateFrustum();
+      worldOfTheDead.update(elapsed,motion&&!paused&&!studies.active,1,1,0,1,camera.position,escortProgress,frustum);
     }
     else if(mode==='guided')applyPose();
     else {
@@ -222,7 +225,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         camera.updateProjectionMatrix();
         (scene.fog as T.FogExp2).density=T.MathUtils.lerp(.0038,.0014,frame.horizonReveal);
         (scene.fog as T.FogExp2).color.lerpColors(streetFogColor,finalFogColor,frame.follow);
-        worldOfTheDead.update(elapsed,motion&&!paused&&!studies.active,frame.receive,frame.worldReveal,frame.portalPulse,frame.horizonReveal,undefined,frame.escort);
+        updateFrustum();
+        worldOfTheDead.update(elapsed,motion&&!paused&&!studies.active,frame.receive,frame.worldReveal,frame.portalPulse,frame.horizonReveal,undefined,frame.escort,frustum);
         host.dataset.finale=lantern.state.seconds.toFixed(1);
         host.dataset.worldOfTheDead=frame.escort>.85?'concert':frame.escort>.05?'escort':frame.receive>.9?'received':frame.horizonReveal>.05?'crossing':'portal';
         if(lantern.timeline.progress()===1&&!finaleNotified){finaleNotified=true;onFinaleComplete?.();}
@@ -238,7 +242,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const changed=!camera.position.equals(renderedPosition)||!camera.quaternion.equals(renderedRotation)||camera.fov!==lastFov||camera.aspect!==lastAspect;
     if(!dirty&&(((!motion||studies.active)&&!changed)||now-lastRendered<1000/profile.fps-1))return;
     const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active}))resize();
-    world.update(elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);const gVis=String(guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}sky.update(elapsed,motion&&!studies.active,progress);updateLettering();
+    updateFrustum();
+    world.update(elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position,worldCull);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);const gVis=String(guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}sky.update(elapsed,motion&&!studies.active,progress);updateLettering();
     renderFrame();
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
     statsTime+=renderDt;statsFrames++;if(!motion||statsTime>2){host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(Math.round(statsFrames/(statsTime||1)));host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);statsTime=statsFrames=0;}

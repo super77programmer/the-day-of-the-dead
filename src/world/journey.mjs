@@ -229,7 +229,7 @@ export function chapterAt(progress) {
 export function adjacentStop(progress,direction=1){
   return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
 }
-const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-23,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
+const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
 export function walkingEyeHeight(x,z,previousEye=1.75){
   if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;
   if(previousEye>4.7&&upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;

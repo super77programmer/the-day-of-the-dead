@@ -107,13 +107,13 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
 });
 
 test('Two-concert checkpoint progression preserves YouTube Song 1 -> Song 2 and switches smoothly across both worlds', async () => {
-  assert.equal(concertSongs[0].id,'S2eXKEOw1BU');
-  assert.equal(concertSongs[1].id,'OnFEO6_OrYc');
+  assert.equal(concertSongs[0].id,'OnFEO6_OrYc');
+  assert.equal(concertSongs[1].id,'S2eXKEOw1BU');
   const url0=new URL(concertEmbedUrl(0,'https://example.test'));
-  assert.ok(url0.pathname.includes('/embed/S2eXKEOw1BU'));
+  assert.ok(url0.pathname.includes('/embed/OnFEO6_OrYc'));
   assert.equal(url0.searchParams.get('enablejsapi'),'1');
-  assert.equal(url0.searchParams.get('playlist'),'OnFEO6_OrYc');
-  assert.ok(concertEmbedUrl(1,'https://example.test').includes('/embed/OnFEO6_OrYc?'));
+  assert.equal(url0.searchParams.get('playlist'),'S2eXKEOw1BU');
+  assert.ok(concertEmbedUrl(1,'https://example.test').includes('/embed/S2eXKEOw1BU?'));
   assert.equal(townConcerts[0].place,'plaza');
   assert.equal(townConcerts[3].place,'afterlife');
 

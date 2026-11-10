@@ -27,7 +27,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   const actors:Actor[]=[];
   const colliders:PreparerCollider[]=[];
   const centers=[...HOME_LAYOUT.centers.map(z=>new T.Vector3(24.65,1.5,z)),new T.Vector3(38,1.5,-20),new T.Vector3(34.8,1.5,-8.5),new T.Vector3(0,1.5,-14)];
-  const clusters=centers.map((center,i)=>{const group=new T.Group();group.name=i===5?'Old street preparations':i<3?'Home preparations':'Street preparations';dynamic.add(group);return {group,center,radius:i===5?18:i<3?23:26};});
+  const clusters=centers.map((center,i)=>{const group=new T.Group();group.name=i===5?'Old street preparations':i<3?'Home preparations':'Street preparations';dynamic.add(group);const radius=i===5?18:i<3?23:26;return {group,center,radius,sphere:new T.Sphere(center.clone(),radius)};});
 
   function bloom(parent:T.Object3D,x:number,y:number,z:number,r=.12,material:T.Material=p.orange) {
     for(let i=0;i<5;i++){
@@ -231,7 +231,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     for(let i=0;i<4;i++)box(parent,color,25.21+i*.085,.49,-1.93,.035,.015,.29);
   }
   // Seated/standing casual family residents inside the spacious sitting areas (clear of central lane & keeping homes.colliders === 14!)
-  const extraHomeResidents:Array<{rig:EverydayResident;phase:number;kind:'sit'|'child'}>=[];
+  const extraHomeResidents:Array<{rig:EverydayResident;phase:number;kind:'sit'|'child';cluster:number}>=[];
   function addLoungeFamily(clusterIdx:number,x:number,z:number,angle:number,color:T.Material,variant:number,kind:'sit'|'child'){
     const rig=makeResident(color,variant,kind==='child');
     rig.group.name=`Living room ${kind==='child'?'child':'relative'}`;
@@ -241,7 +241,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     else{rig.group.scale.setScalar(.72);rig.group.position.y=.01;}
     clusters[clusterIdx].group.add(rig.group);
     rig.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
-    extraHomeResidents.push({rig,phase:variant*1.3,kind});
+    extraHomeResidents.push({rig,phase:variant*1.3,kind,cluster:clusterIdx});
   }
   addLoungeFamily(0,26.5,HOME_LAYOUT.centers[0]+1.82,Math.PI,p.teal,35,'sit');
   addLoungeFamily(0,27.5,HOME_LAYOUT.centers[0]-1.45,Math.PI*.4,p.pink,36,'child');
@@ -440,16 +440,21 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   mesh(welcomeBasket,ring,p.wood,0,.53,0,.24,.24,.24);
   for(let i=0;i<6;i++)bloom(welcomeBasket,(i%3-1)*.13,.49+Math.floor(i/3)*.055,-.07+Math.floor(i/3)*.14,.105,i%3?p.orange:p.pink);
 
-  return {colliders,update(time:number,motion:boolean,camera:T.Vector3) {
+  return {colliders,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+    for(const c of clusters){
+      const r=22+c.radius;
+      c.group.visible=!cull||(camera.distanceToSquared(c.center)<=r*r&&cull.frustum.intersectsSphere(c.sphere));
+    }
     if(!motion)return;
     for(const e of extraHomeResidents){
+      if(camera.distanceToSquared(clusters[e.cluster].center)>48*48)continue;
       const t=time*1.2+e.phase;
       e.rig.head.rotation.y=Math.sin(t*.75)*.16;
       e.rig.torso.rotation.z=Math.sin(t*.6)*.03;
       if(e.kind==='child'){e.rig.arms[0].rotation.x=-.35+Math.sin(t*1.6)*.22;e.rig.arms[1].rotation.x=-.35-Math.sin(t*1.6)*.22;}
     }
     for(const {rig,activity,phase,armX,elbowX,torsoX,cluster} of actors){
-      if(camera.distanceToSquared(clusters[cluster].center)>72*72)continue;
+      if(camera.distanceToSquared(clusters[cluster].center)>48*48)continue;
       const t=time*.72+phase,work=Math.sin(t)*.075;
       rig.head.rotation.y=Math.sin(t*.52)*.13;rig.head.rotation.x=activity==='paper'||activity==='bread'?.15+work*.2:work*.3;
       rig.torso.rotation.x=torsoX+work*.14;rig.torso.rotation.z=Math.sin(t*.55)*.012;

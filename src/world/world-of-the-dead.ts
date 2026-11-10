@@ -475,8 +475,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
     const fMat=own(new T.PointsMaterial({color:['#ffd16e','#ff66ae','#54f0e0','#ffa238'][idx%4],...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:2.25,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false}));
     const pts=new T.Points(geo,fMat);pts.position.fromArray(anchor);pts.frustumCulled=false;metropolis.add(pts);
-    return {dirs,data,geo,mat:fMat,pts};
+    return {dirs,data,geo,mat:fMat,pts,sphere:new T.Sphere(new T.Vector3(anchor[0],anchor[1],anchor[2]),48)};
   });
+  const ascentSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y*.55,-66),56);
+  const portalSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y+2,-104),14);
+  const wfSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y-16,-162),110);
+  const plazaPetalSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y+4,-124),26);
+  const alebrijeSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y+24,-132),52);
 
   // Batch static pieces cleanly while skipping dynamic performers & arches
   const skipStatic=new Set<T.Object3D>([
@@ -539,7 +544,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     setEscortProgress(value:number){activeEscortProgress=value;},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
-    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress){
+    setPrewarm(active:boolean){
+      root.visible=true;metropolis.visible=active;burstHalo.visible=active;
+      afterlifeFireworks.forEach(f=>{f.pts.visible=active;});
+    },
+    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
       if(!root.visible)return;
       metropolis.visible=horizonReveal>.01;
       terraceLight.intensity=24+receive*22+worldReveal*24;
@@ -566,20 +575,26 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         sparkGeo.attributes.position.needsUpdate=true;
       }else sparkMat.opacity=0;
       if(!motion)return;
-      underworldFlames.forEach(f=>{
-        const w=Math.sin(time*7.5+f.phase);
-        f.mesh.scale.set(f.baseScl.x*(1+Math.cos(time*6.2+f.phase)*.07),f.baseScl.y*(1+w*.17),f.baseScl.z*(1-Math.cos(time*6.2+f.phase)*.05));
-        f.mesh.position.y=f.baseY+(f.mesh.scale.y-f.baseScl.y)*.55;
-      });
-      fillAscent((time*.11)%1);ascentGeo.attributes.position.needsUpdate=true;
-      fillPortalMotes(time);portalMoteGeo.attributes.position.needsUpdate=true;
-      fillStream((time*.035)%1);streamGeo.attributes.position.needsUpdate=true;
+      if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
+        underworldFlames.forEach(f=>{
+          const w=Math.sin(time*7.5+f.phase);
+          f.mesh.scale.set(f.baseScl.x*(1+Math.cos(time*6.2+f.phase)*.07),f.baseScl.y*(1+w*.17),f.baseScl.z*(1-Math.cos(time*6.2+f.phase)*.05));
+          f.mesh.position.y=f.baseY+(f.mesh.scale.y-f.baseScl.y)*.55;
+        });
+      }
+      if(!frustum||frustum.intersectsSphere(ascentSphere)){fillAscent((time*.11)%1);ascentGeo.attributes.position.needsUpdate=true;}
+      if(!frustum||frustum.intersectsSphere(portalSphere)){
+        fillPortalMotes(time);portalMoteGeo.attributes.position.needsUpdate=true;
+        fillStream((time*.035)%1);streamGeo.attributes.position.needsUpdate=true;
+      }
       outerPortalRing.rotation.z=time*.42;innerPortalRing.rotation.z=-time*.65;
       pathRings.forEach((ring,idx)=>{ring.rotation.z=time*(idx%2?.45:-.45)+idx;});
       if(receive<.1){torso.rotation.z=Math.sin(time*1.3)*.03;rArms[1].rotation.z=.22+Math.sin(time*2.2)*.08;}
       if(!metropolis.visible)return;
-      fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
-      wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
+      if(!frustum||frustum.intersectsSphere(wfSphere)){
+        waterfalls.visible=true;fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
+        wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
+      }else waterfalls.visible=false;
       const pPulse=time*2.5;
       afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
       afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
@@ -606,13 +621,17 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         cit.c.arms[1].rotation.x=T.MathUtils.lerp(-.25+Math.cos(dt*1.7)*.18,-1.35+Math.sin(time*5+ci)*.24,cit.greet);
       });
       afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});
-      fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;
-      const ga=time*.28;
-      giantAlebrije.position.set(58+Math.sin(ga)*34,UNDERWORLD_Y+24+Math.sin(ga*2)*5.5,-132+Math.sin(ga*2)*12);
-      giantAlebrije.rotation.y=Math.atan2(Math.cos(ga)*34,Math.cos(ga*2)*24);
-      giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
-      giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
+      if(!frustum||frustum.intersectsSphere(plazaPetalSphere)){fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;}
+      giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
+      if(giantAlebrije.visible){
+        const ga=time*.28;
+        giantAlebrije.position.set(58+Math.sin(ga)*34,UNDERWORLD_Y+24+Math.sin(ga*2)*5.5,-132+Math.sin(ga*2)*12);
+        giantAlebrije.rotation.y=Math.atan2(Math.cos(ga)*34,Math.cos(ga*2)*24);
+        giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
+        giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
+      }
       afterlifeFireworks.forEach((f,index)=>{
+        if(frustum&&!frustum.intersectsSphere(f.sphere)){f.pts.visible=false;return;}
         const frame=fireworkFrame(time*1.15,index);f.pts.visible=frame.opacity>.001;f.mat.opacity=frame.opacity*1.2;
         if(!f.pts.visible)return;const scale=frame.radius*4.4;
         f.dirs.forEach((d,i)=>{f.data[i*3]=d.x*scale;f.data[i*3+1]=(frame.y-16)*1.4+d.y*scale;f.data[i*3+2]=d.z*scale;});

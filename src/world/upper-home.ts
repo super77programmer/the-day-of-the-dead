@@ -120,7 +120,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   const upperShell=new T.Group();upperShell.position.y=upper;playroom.add(upperShell);
   frontage(upperShell,-22.9,-12.225,8.85,3.06,-Math.PI/2,[
-    {x:-2.70,bottom:0,top:2.75,width:1.80,kind:'open'},
+    {x:-2.90,bottom:0,top:2.75,width:1.75,kind:'open'},
     {x:2.75,bottom:1.00,top:2.40,width:1.10,kind:'window'},
   ],'playroom west exterior wall');
   // Grand West Upstairs Study & Craft Wing (x = -27.0 .. -22.9, y = 3.3 .. 6.35) supported on stone garden colonnade columns
@@ -380,7 +380,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   cylinder(shelf,p.rose,-20.92,4.68,-16.05,.065,.11);cylinder(shelf,p.gold,-20.92,4.76,-16.05,.035,.04);
   ball(shelf,p.paperTeal,-21.42,4.68,-16.05,.08,.07,.12);ball(shelf,p.pink,-21.42,4.78,-15.96,.055);
 
-  const basket=new T.Group();basket.name='Toy basket';basket.position.set(-22.15,upper,-14.94);playroom.add(basket);
+  const basket=new T.Group();basket.name='Toy basket';basket.position.set(-22.15,upper,-10.55);playroom.add(basket);
   solid(box(basket,p.ochre,0,.21,0,.64,.42,.62),'playroom toy basket');
   box(basket,p.woodLight,0,.44,0,.69,.06,.67);
   for(let i=0;i<4;i++)box(basket,p.woodLight,0,.08+i*.09,.315,.64,.018,.012);
@@ -694,9 +694,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   ground.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='stair-hall';});
   for(const room of [bedroom,lounge])room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='upper-home';});
 
+  const upstairsCenter=new T.Vector3(-16.5,4.8,-12.5);
   return {
     update(time:number,motion:boolean,camera?:T.Vector3) {
-      if(!motion||!Number.isFinite(time))return;
+      if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
       poseChildren(t);
       if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){

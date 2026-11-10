@@ -43,13 +43,13 @@ test('central plaza bandstand features a female singer, concert hotspot, and Coc
 });
 
 test('requested YouTube concert songs are registered and queued in exact requested order',()=>{
-  assert.deepEqual(concertSongs.map(s=>s.id),['S2eXKEOw1BU','OnFEO6_OrYc']);
+  assert.deepEqual(concertSongs.map(s=>s.id),['OnFEO6_OrYc','S2eXKEOw1BU']);
   const first=new URL(concertEmbedUrl(0));
-  assert.equal(first.pathname,'/embed/S2eXKEOw1BU');
-  assert.equal(first.searchParams.get('playlist'),'OnFEO6_OrYc');
+  assert.equal(first.pathname,'/embed/OnFEO6_OrYc');
+  assert.equal(first.searchParams.get('playlist'),'S2eXKEOw1BU');
   assert.equal(first.searchParams.get('enablejsapi'),'1');
   const second=new URL(concertEmbedUrl(1));
-  assert.equal(second.pathname,'/embed/OnFEO6_OrYc');
+  assert.equal(second.pathname,'/embed/S2eXKEOw1BU');
 });
 
 test('distant illuminated skyline city and expanded horizon fireworks exist within draw-call budget',()=>{

@@ -7,8 +7,8 @@ import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-hou
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'violinist'|'guitarist'|'singer'|'dancer';
 type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group;bow?:T.Group;collider:TorsoCollider;errand?:{x:number;z:number;reach:number;period:number;axis?:'x'|'z'}};
-const crownGeometry=new T.IcosahedronGeometry(1,2),ringGeometry=new T.TorusGeometry(1,.075,5,28);
-const treeLeafGeometry=new T.SphereGeometry(1,5,3);
+const crownGeometry=new T.IcosahedronGeometry(1,1),ringGeometry=new T.TorusGeometry(1,.075,4,18);
+const treeLeafGeometry=new T.SphereGeometry(1,4,2);
 const lampCapGeometry=new T.ConeGeometry(.25,.15,4);
 const paperCache=new WeakMap<Palette,T.Material[]>();
 const paperShape=new T.Shape();paperShape.moveTo(-.22,0);paperShape.lineTo(.22,0);paperShape.lineTo(.22,-.35);

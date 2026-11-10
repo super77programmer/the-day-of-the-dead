@@ -41,14 +41,22 @@ export function createNightSky(scene:T.Scene){
     const directions=Array.from({length:count},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
     const data=new Float32Array(directions.length*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
     const mat=new T.PointsMaterial({color:['#ffc677','#ff6ca8','#52ebd8','#ffa63b','#d29eff'][idx%5],map:sparkTex,alphaTest:.01,size,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false});
-    const points=new T.Points(geo,mat);points.position.fromArray(anchor);points.frustumCulled=false;root.add(points);return {directions,data,geo,mat,points,scale,speed,index};
+    const points=new T.Points(geo,mat);points.position.fromArray(anchor);points.frustumCulled=false;root.add(points);
+    const sphere=new T.Sphere(new T.Vector3(anchor[0],anchor[1]+16*scale,anchor[2]),22*scale);
+    return {directions,data,geo,mat,points,scale,speed,index,sphere};
   });
-  return {update(time:number,motion:boolean,progress=1){
-    root.visible=progress>.157;
-    if(!motion)return;starsMat.opacity=.78+Math.sin(time*.24)*.04;brightMat.opacity=.90+Math.sin(time*.17)*.05;
-    fireworks.forEach((f)=>{const frame=fireworkFrame(time*f.speed,f.index);f.points.visible=frame.opacity>.001;f.mat.opacity=Math.min(.98,frame.opacity*(f.scale>2?1.25:1.1));if(!f.points.visible)return;
-      const r=frame.radius*f.scale,dy=frame.y*(f.scale>2?1.5:1);
-      f.directions.forEach((d,i)=>{f.data[i*3]=d.x*r;f.data[i*3+1]=dy+d.y*r;f.data[i*3+2]=d.z*r;});f.geo.attributes.position.needsUpdate=true;
-    });
-  },dispose(){root.removeFromParent();domeGeometry.dispose();domeMaterial.dispose();starsGeo.dispose();starsMat.dispose();brightGeo.dispose();brightMat.dispose();moonGeo.dispose();moonMat.dispose();moonMap.dispose();moonHaloMat.dispose();sparkTex.dispose();haloTex.dispose();fireworks.forEach(f=>{f.geo.dispose();f.mat.dispose();});}};
+  return {
+    setPrewarm(active:boolean){root.visible=true;fireworks.forEach(f=>{f.points.visible=active;});},
+    update(time:number,motion:boolean,progress=1,frustum?:T.Frustum,inRoom=false){
+      root.visible=progress>.157;
+      if(!root.visible||!motion)return;
+      starsMat.opacity=.78+Math.sin(time*.24)*.04;brightMat.opacity=.90+Math.sin(time*.17)*.05;
+      if(inRoom){fireworks.forEach(f=>{f.points.visible=false;});return;}
+      fireworks.forEach((f)=>{
+        if(frustum&&!frustum.intersectsSphere(f.sphere)){f.points.visible=false;return;}
+        const frame=fireworkFrame(time*f.speed,f.index);f.points.visible=frame.opacity>.001;f.mat.opacity=Math.min(.98,frame.opacity*(f.scale>2?1.25:1.1));if(!f.points.visible)return;
+        const r=frame.radius*f.scale,dy=frame.y*(f.scale>2?1.5:1);
+        f.directions.forEach((d,i)=>{f.data[i*3]=d.x*r;f.data[i*3+1]=dy+d.y*r;f.data[i*3+2]=d.z*r;});f.geo.attributes.position.needsUpdate=true;
+      });
+    },dispose(){root.removeFromParent();domeGeometry.dispose();domeMaterial.dispose();starsGeo.dispose();starsMat.dispose();brightGeo.dispose();brightMat.dispose();moonGeo.dispose();moonMat.dispose();moonMap.dispose();moonHaloMat.dispose();sparkTex.dispose();haloTex.dispose();fireworks.forEach(f=>{f.geo.dispose();f.mat.dispose();});}};
 }
