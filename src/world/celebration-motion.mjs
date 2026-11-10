@@ -21,7 +21,7 @@ export function underworldBridgePoint(u){
   const clamped=clamp(u,0,1);
   return {
     x:57.2+clamped*.8+Math.sin(clamped*Math.PI)*.9,
-    y:38.0+clamped*45.4,
+    y:38.0+smooth(clamp((clamped-.10)/.90,0,1))*45.4,
     z:-28-clamped*68,
   };
 }
@@ -30,7 +30,7 @@ export function underworldFinaleFrame(seconds){
   const s=clamp(seconds,0,28);
   const takeoff=smooth(clamp(s/9.5,0,1));
   const rawBridge=clamp((s-9.5)/10.5,0,1);
-  const bridgeU=.5*rawBridge+.5*smooth(rawBridge);
+  const bridgeU=smooth(rawBridge);
   const arrive=smooth(clamp((s-20.0)/3.0,0,1));
   const receive=smooth(clamp((s-19.2)/3.8,0,1));
   const orbit=smooth(clamp((s-22.2)/5.8,0,1));
@@ -47,10 +47,10 @@ export function underworldFinaleFrame(seconds){
   }
   const follow=smooth(clamp(s/4.8,0,1));
   const portalPulse=smooth(clamp((s-6.5)/3.0,0,1))*(1-smooth(clamp((s-11.2)/2.5,0,1)));
-  const worldReveal=smooth(clamp((s-1.0)/7.5,0,1));
-  const horizonReveal=smooth(clamp((s-7.5)/3.8,0,1));
+  const worldReveal=smooth(clamp((s-6.8)/11.2,0,1));
+  const horizonReveal=smooth(clamp((s-10.0)/8.0,0,1));
   const portalAim=smooth(clamp((s-.6)/3.0,0,1))*(1-smooth(clamp((s-8.5)/2.5,0,1)));
-  const camLagX=-1.15*follow*(1-orbit)+orbit*2.1;
+  const camLagX=-.35*follow*(1-orbit)+orbit*2.1;
   const camLagY=.15*follow+bridgeU*1.2+orbit*1.6;
   const camLagZ=5.0*follow+bridgeU*2.8+orbit*4.1;
   const crossLookX=58-portalAim*1.0;

@@ -35,10 +35,10 @@ export function buildMusicScore(id){
  });
  return {score:score.sort((a,b)=>a.time-b.time),period:track.bars.length*3*beat};
 }
-/** Exact ordered two-part concerts requested by the visitor: Living Town Plaza (Song 1: OnFEO6_OrYc) -> World of the Dead Plaza (Song 2: S2eXKEOw1BU). */
+/** User order: S2eXKEOw1BU first, then OnFEO6_OrYc. */
 export const concertSongs=[
- {id:'OnFEO6_OrYc',title:'Concert 1 · Living Town Plaza & Parade',url:'https://youtu.be/OnFEO6_OrYc?si=FhBM9igCVnnDrjSg'},
- {id:'S2eXKEOw1BU',title:'Concert 2 · World of the Dead & Calavera Parade',url:'https://youtu.be/S2eXKEOw1BU?si=lqQBr6H2L9BEK-02'},
+ {id:'S2eXKEOw1BU',title:'Quiéreme mucho · Mariachi Reyna de Los Ángeles',url:'https://youtu.be/S2eXKEOw1BU'},
+ {id:'OnFEO6_OrYc',title:'La Bruja · Rosy Arango',url:'https://youtu.be/OnFEO6_OrYc'},
 ];
 export const townConcerts=[
  {id:'concert',title:'Concert 1 · Living Town Plaza & Parade',subtitle:'Female singer & Living Parade · Song 1 (completes checkpoint → World of the Dead)',trackId:null,place:'plaza'},
@@ -49,7 +49,7 @@ export const townConcerts=[
 export function concertEmbedUrl(startIndex=0,origin=''){
  const first=concertSongs[startIndex]??concertSongs[0];
  const params=new URLSearchParams({autoplay:'1',rel:'0',playsinline:'1',enablejsapi:'1'});
- if(startIndex===0&&concertSongs[1])params.set('playlist',concertSongs[1].id);
+
  if(origin)params.set('origin',origin);
  return `https://www.youtube.com/embed/${encodeURIComponent(first.id)}?${params.toString()}`;
 }

@@ -168,9 +168,9 @@ test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, d
   const entranceTs = await readFile(path.join(root, 'src/world/entrance-home.ts'), 'utf8');
 
   assert.ok(mainTs.includes('class="concert-dock-player minimized"'), '#concert-player starts minimized');
-  assert.ok(mainTs.includes('else{autoStartEntryYouTube();void prepareWorld();}'), 'music auto-starts on initial 3D entry');
+  assert.ok(mainTs.includes("$('#skip-intro').onclick=")&&mainTs.includes('autoStartEntryYouTube();jumpTo'), 'music starts from an explicit entrance gesture');
   assert.ok(mainTs.includes('playConcertMusic(0,true)'), 'autoStartEntryYouTube launches minimized');
-  assert.ok(mainTs.includes('pauseYouTubeForNarration(active)'), 'narration ducks/pauses YouTube smoothly');
+  assert.ok(mainTs.includes('createConcertPlayer'), 'a single owned YouTube player controls the soundtrack');
   assert.ok(controlsCss.includes('right:64px;transform:none'), '#concert-player moves clear of bottom-left #visit-dock inside town');
   assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.24,1.10') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, >1.0 HDR bloom threshold, and crisp fog density');
   assert.ok(neighborhoodTs.includes('camera.z>-26.5&&camera.z<-3.0'), 'inVilla lighting dynamically illuminates entrance, parlor, dining, and upstairs');

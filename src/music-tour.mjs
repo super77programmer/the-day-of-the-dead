@@ -1,0 +1,17 @@
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+/** Distance controls travel; authored station weights reserve time for homes and concerts. */
+export function createMusicTour(stations,totalDistance){
+ const segments=[];let cursor=0,previous=0;
+ const dwell=stations.map(s=>s.id==='plaza'?4:s.id==='celebration'?2.4:['home','family','west-study','cemetery'].includes(s.id)?1.8:1),dwellTotal=dwell.reduce((a,b)=>a+b,0);
+ stations.forEach((s,i)=>{const travel=(s.distance-previous)/totalDistance*.68;segments.push({from:cursor,to:cursor+travel,a:previous,b:s.distance});cursor+=travel;const hold=dwell[i]/dwellTotal*.32;segments.push({from:cursor,to:cursor+hold,a:s.distance,b:s.distance});cursor+=hold;previous=s.distance;});
+ return {frame({index,time,duration,state=1}){
+  if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(time))return {phase:'waiting'};
+  const t=clamp(time,0,duration);
+  if(index===0){const u=t/duration;if(u>=.9)return {phase:'crossing',seconds:(u-.9)/.1*9.5};const p=u/.9,part=segments.find(s=>p<=s.to)??segments.at(-1),u2=clamp((p-part.from)/(part.to-part.from||1));return{phase:'living',distance:part.a+(part.b-part.a)*u2};}
+  const bridgeEnd=Math.min(36.5,duration*.28),crossing=9.5+clamp(t/bridgeEnd)*36.5;
+  if(t<=bridgeEnd)return {phase:'crossing',seconds:crossing};
+  return {phase:'afterlife',progress:clamp((t-bridgeEnd)/(duration-bridgeEnd||1)),complete:t>=duration-.1};
+ }};
+}
+/** Bounded extrapolation keeps rendering smooth without running ahead through buffering or seeking. */
+export function playbackTime(clock,now){const extra=clock.state===1?Math.min(.35,Math.max(0,now-clock.receivedAt)/1000)*(clock.rate||1):0;return Math.min(clock.duration,Math.max(0,clock.time+extra));}

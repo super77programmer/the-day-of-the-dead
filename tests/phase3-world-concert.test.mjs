@@ -43,13 +43,13 @@ test('central plaza bandstand features a female singer, concert hotspot, and Coc
 });
 
 test('requested YouTube concert songs are registered and queued in exact requested order',()=>{
-  assert.deepEqual(concertSongs.map(s=>s.id),['OnFEO6_OrYc','S2eXKEOw1BU']);
+  assert.deepEqual(concertSongs.map(s=>s.id),['S2eXKEOw1BU','OnFEO6_OrYc']);
   const first=new URL(concertEmbedUrl(0));
-  assert.equal(first.pathname,'/embed/OnFEO6_OrYc');
-  assert.equal(first.searchParams.get('playlist'),'S2eXKEOw1BU');
+  assert.equal(first.pathname,'/embed/S2eXKEOw1BU');
+  assert.equal(first.searchParams.get('playlist'),null,'the owned controller advances tracks without an iframe playlist');
   assert.equal(first.searchParams.get('enablejsapi'),'1');
   const second=new URL(concertEmbedUrl(1));
-  assert.equal(second.pathname,'/embed/S2eXKEOw1BU');
+  assert.equal(second.pathname,'/embed/OnFEO6_OrYc');
 });
 
 test('distant illuminated skyline city and expanded horizon fireworks exist within draw-call budget',()=>{
@@ -120,7 +120,7 @@ test('film background player contract stays intact alongside concert and underwo
   for(const token of ['film-music','film-player','film-frame','concert-music','concert-player','farewell-underworld','exit-underworld']){
     assert.ok(main.includes(token),`main.ts retains ${token}`);
   }
-  assert.ok(main.includes(`event:'listening'`),'YouTube concert iframe sends listening handshake for reliable song 1 -> song 2 sequencing');
+  assert.ok(main.includes('createConcertPlayer'),'the official IFrame API owner controls song sequencing');
   assert.ok(visitControls.includes('visit-recording')&&visitControls.includes('concert-music'));
 });
 

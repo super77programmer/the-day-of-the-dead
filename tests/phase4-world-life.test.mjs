@@ -33,7 +33,7 @@ const world=createNeighborhood(scene);
 test('four town & afterlife concerts are defined cleanly alongside ordered Plaza Concert YouTube IDs', () => {
   assert.equal(townConcerts.length, 4);
   assert.deepEqual(townConcerts.map(c => c.id), ['concert', 'concert-market', 'concert-plazuela', 'concert-afterlife']);
-  assert.deepEqual(concertSongs.map(s => s.id), ['OnFEO6_OrYc', 'S2eXKEOw1BU']);
+  assert.deepEqual(concertSongs.map(s => s.id), ['S2eXKEOw1BU', 'OnFEO6_OrYc']);
   for (const concert of townConcerts) {
     if (concert.trackId) {
       const built = buildMusicScore(concert.trackId);

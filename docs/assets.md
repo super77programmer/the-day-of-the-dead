@@ -73,3 +73,7 @@ Music now uses the original score and three CC0 acoustic notes documented in [in
 ## November 4 revision
 
 The bedroom, shared study, full upper floor, town fence/gates, expanded ridge geometry, repair porch, car detailing and additional acoustic duo/delivery work are original procedural geometry. The user supplied https://youtu.be/AJgE_dLWsuQ as the exact desired Godfather recording. The site links and embeds that video through YouTube after an explicit button press; no soundtrack file is downloaded or redistributed. Original courtyard music remains a separate option.
+
+## Ordered external soundtrack
+
+The user-selected YouTube order is now **Quiéreme mucho (Love Me a Lot)** by Mariachi Reyna de Los Ángeles (`S2eXKEOw1BU`), followed by **La Bruja** performed by Rosy Arango (`OnFEO6_OrYc`). Artist and title metadata were checked against the original YouTube pages. They remain official external embeds; the recordings are not copied into this repository. The Living World sequence emphasizes family and mariachi gathering; the second song accompanies the portal flight, remembered city and Afterlife concert.

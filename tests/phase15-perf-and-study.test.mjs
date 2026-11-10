@@ -69,11 +69,11 @@ function countVisibleDrawStats(rootObj) {
   return {objs, tris: Math.round(tris)};
 }
 
-test('concert song order is restored (OnFEO6_OrYc -> S2eXKEOw1BU) and film music track stays independent', async () => {
+test('concert song order is restored (S2eXKEOw1BU -> OnFEO6_OrYc) and film music track stays independent', async () => {
   const scores = await import(pathToFileURL(path.join(root, 'src/music-scores.mjs')).href);
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
-  assert.deepEqual(scores.concertSongs.map(s => s.id), ['OnFEO6_OrYc', 'S2eXKEOw1BU']);
-  assert.match(mainTs, /href="https:\/\/youtu\.be\/OnFEO6_OrYc"/);
+  assert.deepEqual(scores.concertSongs.map(s => s.id), ['S2eXKEOw1BU', 'OnFEO6_OrYc']);
+  assert.match(mainTs, /href="https:\/\/youtu\.be\/S2eXKEOw1BU"/);
   assert.match(mainTs, /id="film-music"/);
   assert.match(mainTs, /youtube\.com\/embed\/AJgE_dLWsuQ/);
   const visitControls = await readFile(path.join(root, 'src/visit-controls.ts'), 'utf8');

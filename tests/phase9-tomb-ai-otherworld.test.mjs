@@ -105,7 +105,7 @@ test('dual-mode game plaques default disabled for normal exploration while World
   const runtimeTs=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
   const learningObjTs=await readFile(path.join(root,'src/world/learning-objects.ts'),'utf8');
 
-  assert.ok(mainTs.includes('let memory=readMemory(storage),sound=false,narratorSpeaking=false,readingMusicConsent=false,studyGameMode=false;'),'study/game mode stays off by default at threshold');
+  assert.ok(mainTs.includes('let memory=readMemory(storage),sound=false,readingMusicConsent=false,studyGameMode=false;'),'study/game mode stays off by default at threshold');
   assert.ok(mainTs.includes('enter-guided')&&mainTs.includes('enter-world-game')&&mainTs.includes('skip-intro'),'main.ts exposes all three exploration modes');
   assert.ok(mainTs.includes('createProjectController')&&mainTs.includes('createWorldStudyUI'),'main.ts restores the 9-game project controller for game mode');
   assert.ok(learningObjTs.includes('let active=\'\',enabled=false'),'learning plaques default hidden when not in study/game mode');
@@ -113,5 +113,5 @@ test('dual-mode game plaques default disabled for normal exploration while World
   assert.ok(mainTs.includes('intro-other-world')&&mainTs.includes('enterOtherWorld'),'main.ts provides direct enterOtherWorld entrypoints');
   assert.ok(world.hotspots.some(h=>h.id==='enter-other-world'),'neighborhood includes enter-other-world hotspot');
   assert.ok(world.hotspots.some(h=>h.id==='tomb-4-altars'),'neighborhood includes tomb-4-altars hotspot');
-  assert.ok(runtimeTs.includes('worldOfTheDead.update(elapsed,motion&&!paused&&!studies.active,1,1,0,1,camera.position)'),'runtime passes camera.position to World of the Dead NPC AI');
+  assert.ok(runtimeTs.includes('worldOfTheDead.update(scoreTime??elapsed,motion&&!paused&&!studies.active,1,1,0,1,camera.position)'),'runtime passes camera.position to World of the Dead NPC AI');
 });
