@@ -96,7 +96,7 @@ export const presentationTopics:PresentationStop[]=[
     talkingPoints:[
       '28 Living World Checkpoints: Covers Courtyard Villa, Music Salon, Hearth Parlor, upstairs rooms, Plazuela, Lantern Market, Artisans Quarter, Cemetery, and Garden.',
       'Interactive Architecture: Colonial bifold zaguán doors part automatically as you walk through; warm PointLights illuminate interiors cleanly with bounded lighting and adaptive quality.',
-      'Dual-World Audio: Original Karplus-Strong plucked guitar and CC0 VSCO-2 violin samples mix spatially by XZ district alongside bilingual guide narrations.',
+      'Dual-World Audio: Original Karplus-Strong plucked guitar and CC0 VSCO-2 violin samples mix spatially by XZ district alongside our group’s own spoken presentation.',
     ],
     qaPrompt:[
       {

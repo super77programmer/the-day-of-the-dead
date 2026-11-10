@@ -53,7 +53,7 @@ test('7-member presentation script, 3s cursor hold, context interactions, and fo
   }
   const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
   assert.ok(mainTs.includes('cursorHoldUntil=performance.now()+3000'),'3s cursor hold delay configured');
-  assert.ok(mainTs.includes('pauseYouTubeForNarration(active)'),'Speech narrator pauses/mutes background YouTube playback cleanly');
+  assert.ok(!mainTs.includes('pauseYouTubeForNarration'),'built-in narration no longer interrupts songs');
   assert.ok(mainTs.includes('id="escort-tracker"')&&mainTs.includes('id="interact-chip"'),'Afterlife escort tracker & context interaction chip wired');
   assert.ok(!mainTs.includes('id="afterlife-nav"'),'Removed bloated 8-district Afterlife SVG minimap');
 });

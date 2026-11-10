@@ -26,13 +26,13 @@ The Afterlife retains its terrace, overlook, concert and waterfalls, and adds a 
 
 ## School project
 
-Nine subject games contain103 tasks. Project tasks provides the seven screenshot requirements, prepared files, evidence links, French/German captioned animations, complete scripts, comprehension practice and optional student microphone recording. The films are silent; installed device voices provide separate listening practice. The mathematics exhibit can record the actual six-function course, with a review/download screen.
+Nine subject games contain 103 tasks. Project tasks provides the seven screenshot requirements, prepared files, evidence links, French/German captioned animations, complete scripts, comprehension practice and optional student microphone recording. The films are silent; the group provides all speech. The mathematics exhibit can record the actual six-function course, with a review/download screen.
 
 Save & restore exports a single JSON backup containing subject progress, discoveries, journal notes, evidence links, language practice and Afterlife discoveries. Restore merges progress without replacing existing nonempty notes or links. Files stay on the visitor's device.
 
 ## Sound, accessibility and performance
 
-Six original Web Audio tracks and the existing YouTube concerts remain available. Narration ducks music. Nine English guide recordings are self-hosted; the remaining English and Spanish guides use an explicitly labelled device voice when supported. Complete bilingual text remains available without speech synthesis. See [narration coverage](docs/narration/coverage.md).
+The ordered soundtrack is Quiéreme mucho followed by La Bruja. Free exploration starts music without linking movement to it. Tour follows actual YouTube playback time, including pause, buffering and seeks. Six original Web Audio tracks remain optional alternatives. The group supplies all narration; guide cards contain text only. See [music and portal verification](docs/music-world-remaster.md).
 
 Read, reduced motion, mobile walking controls and automatic render quality remain supported. World geometry uses static batching, instancing, room/distance/frustum culling, bounded pixel work and shader prewarming. New districts use shared materials and do not add point lights or shadow casters. Geometry budgets and simulated routes do not establish real-device FPS.
 

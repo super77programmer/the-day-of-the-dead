@@ -1,4 +1,4 @@
-import {underworldBridgePoint} from './celebration-motion.mjs';
+import {underworldBridgePoint,underworldEscortFrame} from './celebration-motion.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
@@ -26,3 +26,20 @@ export function resolveSkyWalk(next,current){
 }
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
+const arrivalFrame=underworldEscortFrame(46);
+const afterlifeTourFrames=[
+ [0,arrivalFrame.camera,arrivalFrame.look],
+ [.18,arrivalFrame.camera,arrivalFrame.look],
+ [.24,[58,83.75,-118],[58,85,-134]],
+ [.30,[58,83.75,-105],[76,86,-99]],
+ [.37,[86,83.75,-105],[76,84.5,-99]],
+ [.44,[86,83.75,-111],[96,84,-112]],
+ [.51,[86,83.75,-117],[76,84,-118]],
+ [.60,[86,83.75,-129],[96,84,-130]],
+ [.68,[86,83.75,-136],[76,84,-136]],
+ [.78,[86,83.75,-105],[58,85,-104]],
+ [.85,[58,83.75,-105],[56,2,-5]],
+ [.91,[58,83.75,-94.4],[56,2,-5]],
+ [1,[58,83.75,-117.5],[58,84.5,-133.5]],
+];
+export function afterlifeTourPose(progress){const p=Math.max(0,Math.min(1,progress));const i=afterlifeTourFrames.findIndex((a,j)=>j<afterlifeTourFrames.length-1&&p>=a[0]&&p<=afterlifeTourFrames[j+1][0]);const a=afterlifeTourFrames[Math.max(0,i)],b=afterlifeTourFrames[Math.min(afterlifeTourFrames.length-1,Math.max(0,i)+1)],t=(p-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return {position:a[1].map((v,j)=>v+(b[1][j]-v)*u),look:a[2].map((v,j)=>v+(b[2][j]-v)*u)};}

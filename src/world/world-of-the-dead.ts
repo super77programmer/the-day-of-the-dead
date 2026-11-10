@@ -1,3 +1,4 @@
+import {createMemoryConnections} from './memory-connections';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
 import * as T from 'three';
@@ -527,6 +528,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
 
   const districts=createAfterlifeDistricts(root,p);
+  const connections=createMemoryConnections(root);
   const places=[
 
     {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,UNDERWORLD_EYE_Y,-98.5] as [number,number,number],look:[58,UNDERWORLD_Y+1.6,-104.0] as [number,number,number]},
@@ -545,6 +547,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     places,
     expandedPlaces:places,
     cityPlaces:places,
+    setConnection(value:number){connections.setEnergy(value);},
     setLanternName(name:string){drawCarriedName(name);},
     setEscortProgress(value:number){activeEscortProgress=value;},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
@@ -555,6 +558,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
       if(!root.visible)return;
+      connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(time,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
       terraceLight.intensity=24+receive*22+worldReveal*24;
@@ -644,6 +648,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }
