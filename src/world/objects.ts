@@ -5,10 +5,12 @@ import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,14,10),cylGeo=new T.CylinderGeometry(1,1,1,12),petalGeo=new T.SphereGeometry(1,5,3),heroPetalGeo=new T.SphereGeometry(1,6,4),floralGeo=new T.SphereGeometry(1,8,5);
-function batchRigid(group:T.Object3D) {
-  [...group.children].filter(c=>c.children.length).forEach(batchRigid);
+const personMatCache=new WeakMap<Palette,{skins:T.MeshStandardMaterial[];hairs:T.MeshStandardMaterial[]}>();
+export function batchRigid(group:T.Object3D,skip?:Set<T.Object3D>) {
+  if(skip?.has(group))return;
+  [...group.children].filter(c=>c.children.length&&!skip?.has(c)).forEach(c=>batchRigid(c,skip));
   const batches=new Map<T.Material,T.Mesh[]>();
-  for(const child of group.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)){const list=batches.get(child.material)??[];list.push(child);batches.set(child.material,list);}
+  for(const child of group.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)&&!skip?.has(child)){const list=batches.get(child.material)??[];list.push(child);batches.set(child.material,list);}
   for(const [material,list] of batches){if(list.length<2)continue;const geos=list.map(m=>{m.updateMatrix();const geo=m.geometry.clone().applyMatrix4(m.matrix);if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));return geo;});const geo=mergeGeometries(geos,false);if(geo){list.forEach(m=>group.remove(m));const result=new T.Mesh(geo,material);result.castShadow=true;result.receiveShadow=true;group.add(result);}geos.forEach(g=>g.dispose());}
 }
 export function mesh(parent:T.Object3D,geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number,sx=1,sy=sx,sz=sx) {const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
@@ -88,8 +90,16 @@ export function calavera(p:Palette,miniature=false) {
 }
 export function person(p:Palette,color:T.Material,hat=false,variant=0) {
   const g=new T.Group(),torso=new T.Group();g.add(torso);
-  const skin=new T.MeshStandardMaterial({color:['#b77954','#d3a079','#955e45','#c08b63'][variant%4],roughness:.8});
-  const hair=new T.MeshStandardMaterial({color:variant%3?'#271a1a':'#473127',roughness:.95});
+  let cached=personMatCache.get(p);
+  if(!cached){
+    cached={
+      skins:['#b77954','#d3a079','#955e45','#c08b63'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.8})),
+      hairs:['#473127','#271a1a'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.95})),
+    };
+    personMatCache.set(p,cached);
+  }
+  const skin=cached.skins[variant%4];
+  const hair=cached.hairs[variant%3?1:0];
   const blouse=mesh(torso,new T.CylinderGeometry(.18,.145,.49,16),color,0,1.12,0);blouse.scale.z=.7;
   ball(torso,color,0,1.31,0,.22,.11,.13);cylinder(torso,skin,0,1.41,0,.065,.14);
   const head=new T.Group();head.position.y=1.63;torso.add(head);

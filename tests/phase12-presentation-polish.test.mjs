@@ -130,14 +130,14 @@ test('Expanded World of the Dead wings, balconies, lead guitarist, and lantern e
   assert.ok(fEnd.camera[0]>50&&fEnd.camera[0]<60,`Final escort camera stays inside plaza (x=${fEnd.camera[0].toFixed(2)})`);
 });
 
-test('Single-page experience removes stale game.html clutter and keeps presentation notes free of personal names',async()=>{
+test('Dual-mode build ships game.html alongside three entrance modes and keeps presentation notes free of personal names',async()=>{
   const presTs=await readFile(path.join(root,'src/presentation-notes.ts'),'utf8');
   const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
   const visitTs=await readFile(path.join(root,'src/visit-controls.ts'),'utf8');
   const viteTs=await readFile(path.join(root,'vite.config.ts'),'utf8');
 
-  assert.equal(viteTs.includes('game.html'),false,'vite.config.ts ships clean single-entry index.html without game.html');
-  assert.equal(mainTs.includes('game.html'),false,'main.ts removes standalone game.html link clutter');
+  assert.equal(viteTs.includes('game.html'),true,'vite.config.ts bundles game.html alongside index.html');
+  assert.equal(mainTs.includes('/game.html'),true,'main.ts exposes game.html in Journey drawer for World & Game mode');
   assert.ok(mainTs.includes('id="present-button"')&&mainTs.includes('id="presenter-panel"'));
   assert.ok(mainTs.includes('id="escort-tracker"')&&visitTs.includes("dock.id='visit-dock'")&&visitTs.includes("more.id='dock-more'"));
   assert.equal(worldExhibits.length,9);

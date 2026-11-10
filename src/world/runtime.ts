@@ -96,8 +96,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.updateProjectionMatrix();
   };
   applyPose();
-  const ready=waitForTownTextures().then(()=>renderer.compileAsync(scene,camera)).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
-  const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);host.dataset.spatialText=chapter;host.dataset.textLanguage=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';};
+  let lastSpatialText='',lastTextLang='',lastGuideVis='';
+  const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
+  const ready=waitForTownTextures().then(async()=>{worldOfTheDead.setVisible(true);worldOfTheDead.update(0,false,1,1,0,1);await renderer.compileAsync(scene,camera);worldOfTheDead.setVisible(false);}).then(()=>{world.update(elapsed,progress,false,memory,camera.position);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
   let underworldExplore=false;
@@ -238,7 +239,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const changed=!camera.position.equals(renderedPosition)||!camera.quaternion.equals(renderedRotation)||camera.fov!==lastFov||camera.aspect!==lastAspect;
     if(!dirty&&(((!motion||studies.active)&&!changed)||now-lastRendered<1000/profile.fps-1))return;
     const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active}))resize();
-    world.update(elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);host.dataset.guideVisible=String(guide.visible);sky.update(elapsed,motion&&!studies.active,progress);updateLettering();
+    world.update(elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);const gVis=String(guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}sky.update(elapsed,motion&&!studies.active,progress);updateLettering();
     renderFrame();
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
     statsTime+=renderDt;statsFrames++;if(!motion||statsTime>2){host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(Math.round(statsFrames/(statsTime||1)));host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);statsTime=statsFrames=0;}
@@ -248,6 +249,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     ready,
     hotspots:world.hotspots,
     get studying(){return studies.active;},
+    get studyMode(){return studies.enabled;},
+    setStudyMode(value:boolean){studies.setEnabled(value);dirty=true;scheduleTick();},
     studyState:studies.state,
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},

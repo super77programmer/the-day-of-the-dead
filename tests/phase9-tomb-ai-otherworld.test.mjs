@@ -99,18 +99,16 @@ test('street neighbors, cemetery residents, and World of the Dead citizens react
   assert.deepEqual(snap.elements,snapAfter.elements,'street neighbors freeze identically when motion is off');
 });
 
-test('the 6-level/9-game mechanics are removed from app entrypoints while World of the Dead travel is directly open',async()=>{
+test('dual-mode game plaques default disabled for normal exploration while World of the Dead travel and 3 entrance modes stay open',async()=>{
   const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
-  const readingTs=await readFile(path.join(root,'src/reading-guide.ts'),'utf8');
   const controlsTs=await readFile(path.join(root,'src/visit-controls.ts'),'utf8');
   const runtimeTs=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
   const learningObjTs=await readFile(path.join(root,'src/world/learning-objects.ts'),'utf8');
 
-  for(const forbidden of ['createProjectController','createLearningTrailUI','start-trail','reading-trail','menu-project','menu-trail','Begin the six levels','Play all nine project games']){
-    assert.ok(!mainTs.includes(forbidden),`src/main.ts omits removed game symbol ${forbidden}`);
-    assert.ok(!readingTs.includes(forbidden),`src/reading-guide.ts omits removed game symbol ${forbidden}`);
-  }
-  assert.ok(learningObjTs.includes('board.group.visible=false'),'floating 3D game study plaques stay disabled');
+  assert.ok(mainTs.includes('let memory=readMemory(storage),sound=false,narratorSpeaking=false,readingMusicConsent=false,studyGameMode=false;'),'study/game mode stays off by default at threshold');
+  assert.ok(mainTs.includes('enter-guided')&&mainTs.includes('enter-world-game')&&mainTs.includes('skip-intro'),'main.ts exposes all three exploration modes');
+  assert.ok(mainTs.includes('createProjectController')&&mainTs.includes('createWorldStudyUI'),'main.ts restores the 9-game project controller for game mode');
+  assert.ok(learningObjTs.includes('let active=\'\',enabled=false'),'learning plaques default hidden when not in study/game mode');
   assert.ok(controlsTs.includes('other-world-button'),'visit dock directly exposes Other World button');
   assert.ok(mainTs.includes('intro-other-world')&&mainTs.includes('enterOtherWorld'),'main.ts provides direct enterOtherWorld entrypoints');
   assert.ok(world.hotspots.some(h=>h.id==='enter-other-world'),'neighborhood includes enter-other-world hotspot');

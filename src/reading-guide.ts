@@ -1,6 +1,6 @@
 import './reading-guide.css';
 
-type ReadingGuideOptions = { documentedEventsHTML?: string };
+type ReadingGuideOptions = { documentedEventsHTML?: string; learningHTML?: string };
 type ReadingGuideControls = { visit: (id: string) => void };
 
 const sources = {
@@ -202,6 +202,7 @@ export function renderReadingGuide(options: ReadingGuideOptions = {}): string {
       </section>
 
       <details class="cg-classroom"><summary>Try this in the classroom</summary><div><p>Optional project ideas, with no advertised dates or bookings.</p><div class="cg-filters" aria-label="Classroom activity filters">${['All', 'Create', 'Discover', 'Remember'].map((filter, index) => `<button data-filter="${filter}" aria-pressed="${index === 0}">${filter}</button>`).join('')}</div><div id="reading-activities"><article class="activity" data-category="Create"><h3>Make a paper offering</h3><p>Learn about papel picado, then create an original paper pattern and explain what you learned.</p></article><article class="activity" data-category="Discover"><h3>Follow a food story</h3><p>Compare regional breads and ask how a favorite recipe can preserve a memory.</p></article><article class="activity" data-category="Remember"><h3>Share, or simply listen</h3><p>Invite an optional story, drawing or quiet moment. Listening is a complete way to take part.</p></article></div></div></details>
+      ${options.learningHTML ?? ''}
       ${options.documentedEventsHTML ? `<details class="cg-classroom cg-documented"><summary>Documented cultural programs</summary><div>${options.documentedEventsHTML}</div></details>` : ''}
     </div>
   </div>

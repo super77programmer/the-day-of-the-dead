@@ -50,8 +50,10 @@
 
 #experience[data-chapter=threshold]:not([data-touring=true]) #visit-dock{display:none}
 #experience[data-touring=true] .intro-actions{display:none}
-#experience .intro-actions{left:50%;right:auto;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 16px}
+#experience .intro-actions{left:50%;right:auto;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px}
 #experience .intro-actions .primary-button{font-size:15px;min-height:46px;padding:12px 20px;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+#experience .intro-actions .quiet-button{font-size:14.5px;min-height:46px;padding:10px 18px;border-radius:26px;border:1px solid rgba(244,179,83,.45);background:rgba(36,24,44,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffe9c2;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#experience .intro-actions .quiet-button:hover:not(:disabled){background:#f4b353;color:#251829;border-color:#f4b353}
 #experience .intro-actions .text-link{font-size:14px;white-space:nowrap;padding:8px 14px;border-radius:22px;border:1px solid rgba(255,241,215,.22);background:rgba(22,16,28,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #experience #finish-journey{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:64px;left:auto;z-index:7;font-size:13px;padding:9px 15px;min-height:38px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #experience.ending #visit-dock,#experience.ending #dock-more,#experience.ending #visit-tools,#experience.ending #checkpoint-hud{display:none}

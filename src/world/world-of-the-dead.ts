@@ -1,7 +1,8 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random} from './materials';
 import type {Palette} from './materials';
-import {arch,ball,bouquet,box,calavera,candle,cylinder,flower,line,mesh,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,flower,line,mesh,sign} from './objects';
 import {createPortraitTexture} from './portraits';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
 
@@ -111,9 +112,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
 
   const paperMats=[pinkGlowMat,petalGlowMat,tealGlowMat,cityGlowMat];
   const pathRings:T.Mesh[]=[];
+  const pathGates:T.Group[]=[];
   for(const u of [.14,.28,.42,.56,.70,.84,.98]){
     const pt=underworldBridgePoint(u);
-    const gate=new T.Group();gate.position.set(pt.x,pt.y-1.35,pt.z);root.add(gate);
+    const gate=new T.Group();gate.position.set(pt.x,pt.y-1.35,pt.z);root.add(gate);pathGates.push(gate);
     arch(gate,p,0,-.35,0,5.8,6.2);
     const ring=mesh(gate,own(new T.TorusGeometry(2.15,.055,8,40)),u<.5?petalGlowMat:tealGlowMat,0,1.85,0);
     pathRings.push(ring);
@@ -158,6 +160,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     for(let i=-2;i<=2;i++)box(h,p.white,i*.020,-.075,.092,.015,.034,.016); // Painted teeth row
     flower(h,p,0,.135,.04,.048,p.orange);
     for(const side of [-1,1])flower(h,p,side*.075,.11,.02,.038,p.pink);
+    batchRigid(h);
     return h;
   }
 
@@ -198,6 +201,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     mesh(tail,cylGeo,crestMat,0,.18,-.26,.07,.55,.07).rotation.x=-.75;
     mesh(tail,sphereGeo,wingMat,0,.38,-.52,.18,.10,.26);
     mesh(tail,sphereGeo,cityGlowMat,0,.42,-.72,.11,.08,.18);
+    batchRigid(al,new Set([...wings,tail]));
+    batchRigid(tail);
     return {group:al,wings,tail};
   }
 
@@ -322,8 +327,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     [10.2,14.5,-Math.PI/2,'GALERÍA DE ALEBRIJES\nSpirit Guides & Crafts',p.teal,tealGlowMat,'alebrije'],
     [10.2,8.5,-Math.PI/2,'CAFÉ & CANTO NOCTURNO\nChocolate, Guitarra & Vida',p.purple,pinkGlowMat,'cafe'],
   ];
+  const shopGroups:T.Group[]=[];
   for(const [lx,lz,rot,title,wallMat,trimMat,kind] of afterlifeShops){
-    const shop=new T.Group();shop.name=title.split('\n')[0];shop.position.set(lx,0,lz);shop.rotation.y=rot;grandPlaza.add(shop);
+    const shop=new T.Group();shop.name=title.split('\n')[0];shop.position.set(lx,0,lz);shop.rotation.y=rot;grandPlaza.add(shop);shopGroups.push(shop);
     box(shop,obsidianMat,0,.03,0,5.2,.08,3.6);
     box(shop,wallMat,0,1.9,-1.68,5.2,3.8,.22);
     for(const side of [-1,1])box(shop,wallMat,side*2.48,1.9,0,.24,3.8,3.4);
@@ -487,6 +493,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const afterlifeCrooner=calaveraActor(p.rose,p.gold,true);afterlifeCrooner.g.name='Afterlife plaza singer';afterlifeCrooner.g.position.set(0,.50,.4);stageGroup.add(afterlifeCrooner.g);
   cylinder(afterlifeCrooner.torso,p.rose,0,.52,0,.32,.62);cylinder(afterlifeCrooner.torso,p.gold,0,.30,0,.35,.08);
   for(let f=0;f<5;f++)flower(afterlifeCrooner.head,p,-.18+f*.09,.22,.14,.065,f%2?p.orange:p.pink);
+  batchRigid(afterlifeCrooner.head);
   cylinder(stageGroup,p.iron,0,.88,.85,.025,.76);ball(stageGroup,p.gold,0,1.28,.85,.05,.06,.05);
   const afterlifeBand=[
     {x:-1.45,z:.28,rot:.22,col:p.cream,inst:'heroGuitar'},
@@ -606,6 +613,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   arch(aFloat,p,0,.58,0,1.25,2.1);
   for(let i=0;i<=8;i++){const a=i/8*Math.PI;ball(aFloat,i%2?petalGlowMat:pinkGlowMat,Math.cos(a)*.62,1.9+Math.sin(a)*.62,0,.14,.14,.14);}
   const aFloatCrest=calavera(p,true);aFloatCrest.scale.setScalar(.36);aFloatCrest.position.set(0,1.18,.2);aFloat.add(aFloatCrest);
+  batchRigid(aFloat);
   afterlifeParade.push({g:aFloat,offset:0,kind:'float'});
   for(const [idx,label,col] of [[0,'Afterlife mojiganga Catrina',p.pink],[1,'Afterlife mojiganga Catrín',p.teal]] as const){
     const puppet=new T.Group();puppet.name=label;grandPlaza.add(puppet);
@@ -614,7 +622,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     cylinder(puppet,p.cream,0,3.12,0,.48,.05);cylinder(puppet,col,0,3.24,0,.20,.20);
     const armL=new T.Group(),armR=new T.Group();armL.position.set(-.38,2.26,0);armR.position.set(.38,2.26,0);
     cylinder(armL,col,0,-.34,0,.06,.68);cylinder(armR,col,0,-.34,0,.06,.68);
-    puppet.add(armL,armR);
+    puppet.add(armL,armR);batchRigid(puppet,new Set([armL,armR]));
     afterlifeParade.push({g:puppet,offset:(idx+1)*Math.PI*.66,kind:'mojiganga',limbs:[armL,armR]});
   }
   for(let m=0;m<4;m++){
@@ -668,6 +676,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   box(skyTram,cityGlowMat,0,.15,-1.24,7.8,.75,.08);
   box(skyTram,tealGlowMat,0,1.18,0,9.2,.24,2.5);
   for(const tx of [-3.2,0,3.2])ball(skyTram,petalGlowMat,tx,1.55,0,.22,.22,.22);
+  batchRigid(skyTram);
 
   // 5. ELEVATED WORLD OF THE DEAD METROPOLIS (centered around y=148m)
   const towerMats=[
@@ -783,6 +792,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     box(g,cityGlowMat,0,0,0,3.2,1.4,1.6);box(g,i%2?pinkGlowMat:tealGlowMat,0,.9,0,3.6,.35,1.8);
     box(g,tealGlowMat,0,.25,.85,2.4,.5,.1);
     cylinder(g,p.gold,0,1.45,0,.08,1.1);
+    batchRigid(g);
     metropolis.add(g);return {g,baseY:134+(i%5)*14,baseZ:-174-(i%4)*42,speed:.14+(i%3)*.06,phase:i*1.7,slope:(i%2?1:-1)*6};
   });
   const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.8);
@@ -791,6 +801,64 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const sc=createSculptedAlebrije(i%2?tealGlowMat:pinkGlowMat,i%2?petalGlowMat:cityGlowMat,purpleGlowMat,2.8);
     metropolis.add(sc.group);return {g:sc.group,wings:sc.wings,cx:58+(i-2.5)*24,cy:160+(i%3)*12,cz:-175-i*18,r:16+i*4,phase:i*1.4};
   });
+
+  const skipStatic=new Set<T.Object3D>([
+    portalCrest,outerPortalRing,innerPortalRing,portalVeil,portalGlowDisc,
+    recipient,burstHalo,afterCanopy,afterSpotBeam,
+    afterlifeCrooner.g,...afterlifeBand.map(b=>b.g),portraitElder.g,
+    ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
+    ...afterlifeParade.map(a=>a.g),...afterlifePromenaders.map(a=>a.actor.g),
+    skyTram,giantAlebrije,...gondolas.map(g=>g.g),...skyAlebrijes.map(a=>a.g),
+    ...pathRings,...wfRipples.map(r=>r.mesh),...wfRibbons.map(r=>r.mesh),
+    ...gardenAlebrijes.flatMap(a=>a.wings),
+    overlook,pavilionRoof,westWing,eastWing,terrace,grandPlaza,portalGate,...shopGroups,...pathGates,
+  ]);
+  root.traverse(o=>{
+    if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);
+  });
+  const mergeStaticContainer=(container:T.Object3D)=>{
+    container.updateMatrixWorld(true);
+    const invContainer=new T.Matrix4().copy(container.matrixWorld).invert();
+    const batches=new Map<T.Material,{geos:T.BufferGeometry[];meshes:T.Mesh[]}>();
+    const visit=(node:T.Object3D)=>{
+      for(const ch of [...node.children]){
+        if(skipStatic.has(ch))continue;
+        if(ch instanceof T.Mesh&&!(ch instanceof T.InstancedMesh)&&!Array.isArray(ch.material)){
+          let entry=batches.get(ch.material);
+          if(!entry){entry={geos:[],meshes:[]};batches.set(ch.material,entry);}
+          const localM=new T.Matrix4().multiplyMatrices(invContainer,ch.matrixWorld);
+          const geo=ch.geometry.clone().applyMatrix4(localM);
+          if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));
+          for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
+          entry.geos.push(geo);entry.meshes.push(ch);
+        }else if(ch.children.length){
+          visit(ch);
+        }
+      }
+    };
+    visit(container);
+    for(const [material,entry] of batches){
+      if(entry.meshes.length<2){entry.geos.forEach(g=>g.dispose());continue;}
+      const merged=mergeGeometries(entry.geos,false);
+      entry.geos.forEach(g=>g.dispose());
+      if(!merged)continue;
+      entry.meshes.forEach(m=>m.removeFromParent());
+      const m=new T.Mesh(own(merged),material);m.castShadow=false;m.receiveShadow=false;
+      container.add(m);
+    }
+    const prune=(node:T.Object3D)=>{
+      for(const ch of [...node.children]){
+        if(skipStatic.has(ch))continue;
+        if(!(ch instanceof T.Mesh)&&!(ch instanceof T.InstancedMesh)&&!(ch instanceof T.Points)&&!(ch instanceof T.Light)){
+          prune(ch);
+          if(ch.children.length===0&&!ch.name)ch.removeFromParent();
+        }
+      }
+    };
+    prune(container);
+  };
+  for(const c of [overlook,pavilionRoof,...shopGroups,westWing,eastWing,terrace,grandPlaza,metropolis,portalGate,...pathGates])mergeStaticContainer(c);
+  root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
 
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
-import {arch,ball,bouquet,box,calavera,candle,chair,cylinder,flower,frame,line,mesh,person,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,flower,frame,line,mesh,person,sign} from './objects';
 import {buildFamilyHome} from './family-home';
 import {buildEntranceHome} from './entrance-home';
 import {buildCelebration} from './celebration';
@@ -152,6 +152,7 @@ export function createNeighborhood(scene:T.Scene) {
   const singer=person(p,p.rose,true,1);singer.group.position.set(0,.41,-46.9);singer.group.name='Plaza concert female singer';
   box(singer.torso,p.gold,0,.85,0,.36,.07,.24);
   for(let f=0;f<5;f++)flower(singer.head,p,-.14+f*.07,.18,.04,.07,f%2===0?p.orange:p.pink);
+  batchRigid(singer.head);singer.head.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   dynamic.add(singer.group);
   // Vintage brass microphone stand right before the singer.
   const micStand=new T.Group();micStand.position.set(0,.41,-46.48);dynamic.add(micStand);
@@ -222,6 +223,7 @@ export function createNeighborhood(scene:T.Scene) {
   for(let i=0;i<=8;i++){const a=i/8*Math.PI;flower(paradeFloat,p,Math.cos(a)*.52,1.65+Math.sin(a)*.55,0,.13,i%2?p.orange:p.pink);}
   const floatCrest=calavera(p,true);floatCrest.position.set(0,1.02,.18);floatCrest.scale.setScalar(.55);paradeFloat.add(floatCrest);
   candle(paradeFloat,p,-.35,.52,.65,.18);candle(paradeFloat,p,.35,.52,.65,.18);
+  batchRigid(paradeFloat);
   paradeFloat.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   livingParade.push({group:paradeFloat,offset:0,kind:'float'});
   for(const [idx,label,col,hatCol] of [[0,'Living town mojiganga Catrina',p.pink,p.gold],[1,'Living town mojiganga Catrín',p.purple,p.cream]] as const){
@@ -234,7 +236,7 @@ export function createNeighborhood(scene:T.Scene) {
     if(idx===0)for(let f=0;f<5;f++)flower(puppet,p,-.22+f*.11,3.0,.14,.07,p.orange);
     const armL=new T.Group(),armR=new T.Group();armL.position.set(-.34,2.15,0);armR.position.set(.34,2.15,0);
     cylinder(armL,col,0,-.32,0,.055,.64);cylinder(armR,col,0,-.32,0,.055,.64);
-    puppet.add(armL,armR);puppet.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    puppet.add(armL,armR);batchRigid(puppet,new Set([armL,armR]));puppet.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     livingParade.push({group:puppet,offset:(idx+1)*Math.PI*.66,kind:'mojiganga',limbs:[armL,armR]});
   }
   for(let m=0;m<4;m++){
@@ -474,6 +476,7 @@ export function createNeighborhood(scene:T.Scene) {
   // the same batch can contain walls, stairs and visible neighboring facades.
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
+  const driftEuler=new T.Euler(),homeCourtLightPos=new T.Vector3();
   const skyLanternSeeds=Array.from({length:16},(_,i)=>({x:(i<6?0:i<11?24:54)+(rng()-.5)*22,z:(i<6?-42:i<11?-50:-22)+(rng()-.5)*20,y0:7+(i%5)*3.4,speed:.42+(i%4)*.11,phase:i*.95}));
   const skyLanternGeo=new T.CylinderGeometry(.22,.16,.44,8),skyLanternGlowMat=new T.MeshBasicMaterial({color:'#ffbc54',toneMapped:false});
   const skyLanterns=new T.InstancedMesh(skyLanternGeo,skyLanternGlowMat,skyLanternSeeds.length);skyLanterns.name='Sky remembrance lanterns';skyLanterns.frustumCulled=false;dynamic.add(skyLanterns);
@@ -481,7 +484,8 @@ export function createNeighborhood(scene:T.Scene) {
     skyLanternSeeds.forEach((s,i)=>{
       const y=7+((s.y0-7+time*s.speed)%20);
       v.set(s.x+Math.sin(time*.25+s.phase)*1.2,y,s.z+Math.cos(time*.22+s.phase)*1.0);
-      q.setFromEuler(new T.Euler(Math.sin(time*.8+s.phase)*.05,time*.2+s.phase,Math.cos(time*.7+s.phase)*.05));
+      driftEuler.set(Math.sin(time*.8+s.phase)*.05,time*.2+s.phase,Math.cos(time*.7+s.phase)*.05);
+      q.setFromEuler(driftEuler);
       sc.set(1,1,1);matrix.compose(v,q,sc);skyLanterns.setMatrixAt(i,matrix);
     });
     skyLanterns.instanceMatrix.needsUpdate=true;
@@ -549,7 +553,7 @@ export function createNeighborhood(scene:T.Scene) {
         chancelLight.intensity=26;courtLight.intensity=28;
       }else{
         chancelLight.position.copy(inHome?(camera.x<-52?candleHomePosition:musicHomePosition):chancelPosition);
-        courtLight.position.copy(inHome?new T.Vector3(camera.x,2.4,10.2):courtPosition);
+        courtLight.position.copy(inHome?homeCourtLightPos.set(camera.x,2.4,10.2):courtPosition);
         chancelLight.intensity=(inHome?34:44)+interactionBoost;courtLight.intensity=inHome?22:30;
       }
       // Distance limits CPU posing only; residents stay present through windows,
@@ -571,7 +575,7 @@ export function createNeighborhood(scene:T.Scene) {
       if(!deepRearHome){
         flags.forEach((f,i)=>{f.rotation.x=Math.sin(time*1.35+i*.62)*.11;f.rotation.y=Math.sin(time*.7+i)*.05;});
         flagBatches.forEach(({batch,source})=>{source.forEach((f,i)=>{f.updateMatrix();batch.setMatrixAt(i,f.matrix);});batch.instanceMatrix.needsUpdate=true;});
-        driftBase.forEach((b,i)=>{v.set(b.x+Math.sin(time*.3+i)*.55,.2+(b.y+time*.12)%4.5,b.z+Math.sin(time*.23+i)*.5);q.setFromEuler(new T.Euler(time*.6+i,time*.3,Math.sin(time+i)));sc.set(.05,.018,.028);matrix.compose(v,q,sc);drift.setMatrixAt(i,matrix);});drift.instanceMatrix.needsUpdate=true;
+        driftBase.forEach((b,i)=>{v.set(b.x+Math.sin(time*.3+i)*.55,.2+(b.y+time*.12)%4.5,b.z+Math.sin(time*.23+i)*.5);driftEuler.set(time*.6+i,time*.3,Math.sin(time+i));q.setFromEuler(driftEuler);sc.set(.05,.018,.028);matrix.compose(v,q,sc);drift.setMatrixAt(i,matrix);});drift.instanceMatrix.needsUpdate=true;
         skyLanterns.visible=progress>.16;
         if(skyLanterns.visible)poseSkyLanterns(time);
       }

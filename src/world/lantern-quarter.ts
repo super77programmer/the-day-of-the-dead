@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {arch,ball,box,cylinder,line,mesh,person,sign} from './objects';
+import {arch,ball,batchRigid,box,cylinder,line,mesh,person,sign} from './objects';
 
 /** An original hillside market: the bridge and the court share the street's ground plane. */
 export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -236,6 +236,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     for(let i=0;i<=8;i++){const a=i/8*Math.PI;blossom(boat,Math.cos(a)*.74,1.38+Math.sin(a)*.68,1.72,.13);}
     sign(boat,cfg.label,0,2.08,1.52,1.38,.36);
     lantern(boat,-.52,1.46,1.28,.16);lantern(boat,.52,1.46,1.28,.16);
+    batchRigid(boat);
     boat.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     boat.position.set(cfg.x,-.84,cfg.centerZ+Math.sin(cfg.phase)*cfg.amp);
     return {boat,cfg};
@@ -260,6 +261,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const marketSinger=person(p,p.pink,true,11);marketSinger.group.name='Market concert singer';marketSinger.group.position.set(35,.34,-55.7);
   box(marketSinger.torso,p.gold,0,.86,0,.34,.06,.23);
   for(let f=0;f<5;f++)blossom(marketSinger.head,-.12+f*.06,.18,.04,.065);
+  batchRigid(marketSinger.head);
   const micPole=new T.Group();micPole.position.set(35,.34,-55.34);living.add(micPole);
   cylinder(micPole,p.iron,0,.02,0,.11,.04);cylinder(micPole,p.gold,0,.68,0,.016,1.28);ball(micPole,p.cream,0,1.34,-.03,.034,.04,.034);
   const marketGuitarist=person(p,p.ochre,true,12);marketGuitarist.group.name='Market concert guitarist';marketGuitarist.group.position.set(33.75,.34,-55.92);marketGuitarist.group.rotation.y=.18;
