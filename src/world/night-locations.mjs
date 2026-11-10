@@ -4,5 +4,6 @@ export const nightPlaces=[
  {id:'offerings',title:'The room of memories',description:'An original family offering room: photographs, water, bread, fruit and marigolds, with living relatives keeping company.',position:[-46,1.75,28.1],look:[-46,2,30.2]},
  {id:'candle-home',title:'The candle maker’s home',description:'Step through the open doorway into a home prepared for an evening of remembrance.',position:[-55.2,1.75,11],look:[-59,1.7,11]},
  {id:'music-home',title:'The musicians’ home',description:'A small family supper, instruments and a warm window overlooking the cathedral court.',position:[-36.6,1.75,11],look:[-33.3,1.7,11]},
+ {id:'tomb',title:'The guitarist’s mausoleum',description:'Step through the marigold-lined stone arch into a candlelit shrine: a carved coffin, a glowing ivory guitar, and a towering family ofrenda.',position:[63.2,1.75,-21],look:[67.2,1.35,-21]},
 ];
-export const eveningGroundRooms=[[-48,-44,-17,5],[-52,-40,5,19],[-51,-41,19,31],[-61,-53,7,15],[-55,-49,9.4,12.6],[-39,-31,7,15],[-43,-37,9.4,12.6]];
+export const eveningGroundRooms=[[-48,-44,-17,5],[-52,-40,5,19],[-51,-41,19,31],[-61,-53,7,15],[-55,-49,9.4,12.6],[-39,-31,7,15],[-43,-37,9.4,12.6],[62,68.5,-23.4,-18.6]];

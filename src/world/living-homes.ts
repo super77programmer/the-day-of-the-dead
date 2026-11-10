@@ -3,6 +3,7 @@ import type {Palette} from './materials';
 import {box,cylinder,line,mesh} from './objects';
 import {HOME_LAYOUT} from './home-layout.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
+import {createPortraitTexture} from './portraits';
 
 /** The everyday rig belongs to the city so these neighbors share its silhouette. */
 export type EverydayResident={group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
@@ -26,7 +27,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   const actors:Actor[]=[];
   const colliders:PreparerCollider[]=[];
   const centers=[...HOME_LAYOUT.centers.map(z=>new T.Vector3(24.65,1.5,z)),new T.Vector3(38,1.5,-20),new T.Vector3(34.8,1.5,-8.5),new T.Vector3(0,1.5,-14)];
-  const clusters=centers.map((center,i)=>{const group=new T.Group();group.name=i===5?'Old street preparations':i<3?'Home preparations':'Street preparations';dynamic.add(group);return {group,center,radius:i===5?18:i<3?23:26};});
+  const clusters=centers.map((center,i)=>{const group=new T.Group();group.name=i===5?'Old street preparations':i<3?'Home preparations':'Street preparations';dynamic.add(group);const radius=i===5?18:i<3?23:26;return {group,center,radius,sphere:new T.Sphere(center.clone(),radius)};});
 
   function bloom(parent:T.Object3D,x:number,y:number,z:number,r=.12,material:T.Material=p.orange) {
     for(let i=0;i<5;i++){
@@ -57,12 +58,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     const g=new T.Group();g.position.set(x,y,z);g.rotation.y=Math.PI/2;parent.add(g);
     solid(box(g,p.wood,0,0,0,w+.12,h+.12,.08),'family portrait frame');
     box(g,p.gold,0,0,.05,w+.045,h+.045,.028);
-    box(g,variant%2?p.teal:p.blue,0,0,.071,w,h,.018);
-    mesh(g,sphere,p.woodLight,0,h*.09,.09,w*.17,h*.18,.018);
-    mesh(g,sphere,p.wood,0,h*.17,.085,w*.2,h*.16,.02);
-    mesh(g,sphere,variant%2?p.rose:p.cream,0,-h*.28,.091,w*.33,h*.19,.014);
-    mesh(g,sphere,p.woodLight,0,h*.055,.105,w*.16,h*.16,.015);
-    for(const side of [-1,1])mesh(g,sphere,p.dark,side*w*.065,h*.075,.121,.008,.01,.005);
+    const canvasMat=new T.MeshStandardMaterial({map:createPortraitTexture(variant),roughness:.76});
+    box(g,canvasMat,0,0,.072,w,h,.016);
     return g;
   }
   function paperFlag(parent:T.Object3D,x:number,y:number,z:number,index:number,scale=1) {
@@ -81,12 +78,12 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     for(let i=0;i<3;i++){const a=i*Math.PI*2/3;box(g,p.wood,Math.cos(a)*.16,.25,Math.sin(a)*.16,.05,.46,.05);}
   }
   function textile(parent:T.Object3D,x:number,z:number,w:number,d:number,color:T.Material) {
-    box(parent,color,x,.055,z,w,.025,d);
+    box(parent,color,x,.063,z,w,.025,d);
     for(const side of [-1,1]){
-      box(parent,p.cream,x+side*(w*.5-.12),.071,z,.055,.012,d-.12);
-      for(let i=0;i<Math.ceil(d/.15);i++)box(parent,p.cream,x+side*(w*.5+.045),.057,z-d*.5+.08+i*.15,.12,.012,.025);
+      box(parent,p.cream,x+side*(w*.5-.12),.079,z,.055,.012,d-.12);
+      for(let i=0;i<Math.ceil(d/.15);i++)box(parent,p.cream,x+side*(w*.5+.045),.065,z-d*.5+.08+i*.15,.12,.012,.025);
     }
-    for(let i=0;i<3;i++)box(parent,p.gold,x+(i-1)*w*.22,.073,z,.035,.012,d*.78);
+    for(let i=0;i<3;i++)box(parent,p.gold,x+(i-1)*w*.22,.081,z,.035,.012,d*.78);
   }
   function shelf(parent:T.Object3D,x:number,y:number,z:number,d:number) {
     solid(box(parent,p.woodLight,x,y,z,.38,.09,d),'home display shelf');
@@ -127,7 +124,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   function shell(z:number,color:T.Material,name:string,patterned=false) {
     const g=new T.Group();g.position.z=z;g.name=name;architecture.add(g);
     const center=(HOME_LAYOUT.west+HOME_LAYOUT.east)/2;
-    box(g,patterned?domestic.hydraulic:domestic.terracotta,center,-.07,0,HOME_LAYOUT.width,.22,HOME_LAYOUT.depth);
+    box(g,patterned?domestic.hydraulic:domestic.terracotta,center,-.062,0,HOME_LAYOUT.width,.22,HOME_LAYOUT.depth);
+    box(g,domestic.plaster,29.85,.022,0,.78,.044,2.35).userData.floorHeight=0;
     solid(box(g,color,19.82,1.575,0,.24,3.15,5.2),'preparation home back wall');
     box(g,domestic.plaster,19.953,1.575,0,.026,3.15,4.73);
     box(g,color,19.972,.43,0,.025,.75,4.73);
@@ -217,14 +215,40 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     cup(parent,28.1,.67,1.84,p.teal);
     box(parent,p.cream,28.1,.681,1.61,.36,.028,.22);
     box(parent,p.blue,28.1,.7,1.61,.34,.018,.21);
+    // Warm glowing ceramic table lamp on side table so every living-room corner feels bright and lived-in
+    cylinder(parent,p.gold,28.16,.76,2.0,.06,.16);
+    mesh(parent,new T.CylinderGeometry(.11,.20,.22,12),p.ochre,28.16,.93,2.0);
+    cylinder(parent,p.flame,28.16,.86,2.0,.05,.04);
     chair(parent,27.7,-1.75,Math.PI*.15);
     table(parent,26.6,-1.85,.82,.67,.64);vase(parent,26.6,.65,-1.85,.105,p.ochre);
+    // Extra cozy reading corner chair & coffee cup on opposite side
+    chair(parent,25.4,-1.72,-Math.PI*.22);
+    cup(parent,26.4,.65,-1.75,p.cream);
     textile(parent,26.55,0,2.8,.91,variant===1?p.cloth:p.paperTeal);
     solid(cylinder(parent,domestic.timber,25.35,.23,-1.93,.25,.36),'household woven storage basket');
     for(const yy of [.09,.18,.27,.36])cylinder(parent,p.wood,25.35,yy,-1.93,.255,.018);
     box(parent,p.cream,25.36,.42,-1.93,.37,.12,.29);
     for(let i=0;i<4;i++)box(parent,color,25.21+i*.085,.49,-1.93,.035,.015,.29);
   }
+  // Seated/standing casual family residents inside the spacious sitting areas (clear of central lane & keeping homes.colliders === 14!)
+  const extraHomeResidents:Array<{rig:EverydayResident;phase:number;kind:'sit'|'child';cluster:number}>=[];
+  function addLoungeFamily(clusterIdx:number,x:number,z:number,angle:number,color:T.Material,variant:number,kind:'sit'|'child'){
+    const rig=makeResident(color,variant,kind==='child');
+    rig.group.name=`Living room ${kind==='child'?'child':'relative'}`;
+    rig.group.position.set(x,kind==='sit'?-.32:.04,z);
+    rig.group.rotation.y=angle;
+    if(kind==='sit'){rig.legs.forEach(l=>l.rotation.x=-1.42);rig.knees.forEach(k=>k.rotation.x=1.42);rig.arms.forEach(a=>a.rotation.x=-.55);rig.elbows.forEach(e=>e.rotation.x=-.65);}
+    else{rig.group.scale.setScalar(.72);rig.group.position.y=.01;}
+    clusters[clusterIdx].group.add(rig.group);
+    rig.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    extraHomeResidents.push({rig,phase:variant*1.3,kind,cluster:clusterIdx});
+  }
+  addLoungeFamily(0,26.5,HOME_LAYOUT.centers[0]+1.82,Math.PI,p.teal,35,'sit');
+  addLoungeFamily(0,27.5,HOME_LAYOUT.centers[0]-1.45,Math.PI*.4,p.pink,36,'child');
+  addLoungeFamily(1,26.2,HOME_LAYOUT.centers[1]+1.82,Math.PI,p.rose,37,'sit');
+  addLoungeFamily(1,27.7,HOME_LAYOUT.centers[1]-1.72,Math.PI*.15,p.ochre,38,'sit');
+  addLoungeFamily(2,26.8,HOME_LAYOUT.centers[2]+1.82,Math.PI,p.paperTeal,39,'sit');
+  addLoungeFamily(2,25.4,HOME_LAYOUT.centers[2]-1.68,-Math.PI*.22,p.cream,40,'child');
   function actor(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,activity:Activity,y=.04) {
     const rig=makeResident(color,variant);rig.group.position.set(x,y,z);rig.group.rotation.y=angle;clusters[cluster].group.add(rig.group);
     rig.group.name=`Neighbor preparing ${activity}`;
@@ -248,7 +272,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
       const rollingPin=cylinder(rig.elbows[0],p.woodLight,0,-.275,.035,.025,.34);rollingPin.rotation.z=Math.PI/2;
     }else if(activity==='portrait'){
       solid(box(rig.elbows[0],p.wood,0,-.25,.05,.28,.35,.035),'portrait being prepared');
-      box(rig.elbows[0],p.cream,0,-.25,.075,.22,.29,.015);
+      box(rig.elbows[0],new T.MeshStandardMaterial({map:createPortraitTexture(3),roughness:.76}),0,-.25,.075,.22,.29,.015);
     }else if(activity==='garland'){
       bloom(rig.elbows[0],0,-.27,.025,.095);
       line(rig.elbows[1],p.woodLight,[v(0,-.26,.02),v(.08,-.3,.13)],.008);
@@ -378,14 +402,15 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
 
   // Street preparations use the avenue's east edge, never the home approach at x31.
   const street=new T.Group();street.name='Neighbors preparing the street';architecture.add(street);
-  const ladder=new T.Group();ladder.position.set(40,-.01,-23.65);street.add(ladder);ladder.rotation.z=.16;
+  const ladder=new T.Group();ladder.position.set(39.45,0,-23.65);street.add(ladder);ladder.rotation.z=-.16;
   for(const zz of [-.32,.32])solid(box(ladder,p.woodLight,0,1.49,zz,.085,2.98,.085),'garland preparation ladder rail');
   for(let i=0;i<9;i++)solid(box(ladder,p.wood,0,.22+i*.31,0,.09,.055,.68),'garland preparation ladder rung');
+  solid(box(ladder,p.wood,0,.84,0,.17,.055,.68),'garland preparation ladder standing step');
   line(street,p.wood,[v(40.5,3.05,-24.7),v(39.7,2.85,-23.6),v(38.7,2.65,-23.35)],.014);
   for(let i=0;i<10;i++)bloom(street,40.45-i*.19,3.02-i*.039,-24.64+i*.14,.12,i%3?p.orange:p.pink);
-  actor(3,39.92,-23.56,Math.PI/2,p.paperTeal,26,'garland',.91);
+  actor(3,39.58,-23.65,Math.PI/2,p.paperTeal,26,'garland',.85);
   actor(3,38.9,-23.45,Math.PI/2,p.rose,27,'carry');
-  const cart=new T.Group();cart.position.set(38.9,0,-18.35);street.add(cart);solid(cart,'street flower preparation cart');
+  const cart=new T.Group();cart.position.set(39.40,0,-18.35);street.add(cart);solid(cart,'street flower preparation cart');
   box(cart,p.wood,0,.63,0,1.24,.58,.75);box(cart,p.woodLight,0,.94,0,1.34,.085,.87);
   for(const xx of [-.51,.51])for(const zz of [-.39,.39]){
     const wheel=mesh(cart,ring,p.iron,xx,.28,zz,.24,.24,.24);wheel.rotation.y=Math.PI/2;
@@ -393,8 +418,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   }
   for(let i=0;i<5;i++)vase(cart,-.48+i*.24,.99,0,.095,i%2?p.terra:p.teal);
   for(const zz of [-.28,.28])line(cart,p.wood,[v(-.5,.7,zz),v(-1.01,.95,zz)],.035);
-  actor(3,37.72,-18.35,Math.PI/2,p.ochre,28,'carry');
-  actor(3,39.72,-18.2,-Math.PI/2,p.cream,29,'flowers');
+  actor(3,37.85,-18.35,Math.PI/2,p.ochre,28,'carry');
+  actor(3,40.68,-18.20,-Math.PI/2,p.cream,29,'flowers');
   // A pair in front of the northern house tie a new string, with a basket of flowers.
   line(street,p.wood,[v(32.8,2.5,-7.5),v(34.5,2.27,-7.65),v(36.6,2.5,-7.5)],.014);
   for(let i=0;i<10;i++)paperFlag(street,33+i*.36,2.37+Math.abs(i-4.5)*.03,-7.55,i,.65);
@@ -415,10 +440,21 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   mesh(welcomeBasket,ring,p.wood,0,.53,0,.24,.24,.24);
   for(let i=0;i<6;i++)bloom(welcomeBasket,(i%3-1)*.13,.49+Math.floor(i/3)*.055,-.07+Math.floor(i/3)*.14,.105,i%3?p.orange:p.pink);
 
-  return {colliders,update(time:number,motion:boolean,camera:T.Vector3) {
+  return {colliders,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+    for(const c of clusters){
+      const r=22+c.radius;
+      c.group.visible=!cull||(camera.distanceToSquared(c.center)<=r*r&&cull.frustum.intersectsSphere(c.sphere));
+    }
     if(!motion)return;
+    for(const e of extraHomeResidents){
+      if(camera.distanceToSquared(clusters[e.cluster].center)>48*48)continue;
+      const t=time*1.2+e.phase;
+      e.rig.head.rotation.y=Math.sin(t*.75)*.16;
+      e.rig.torso.rotation.z=Math.sin(t*.6)*.03;
+      if(e.kind==='child'){e.rig.arms[0].rotation.x=-.35+Math.sin(t*1.6)*.22;e.rig.arms[1].rotation.x=-.35-Math.sin(t*1.6)*.22;}
+    }
     for(const {rig,activity,phase,armX,elbowX,torsoX,cluster} of actors){
-      if(camera.distanceToSquared(clusters[cluster].center)>72*72)continue;
+      if(camera.distanceToSquared(clusters[cluster].center)>48*48)continue;
       const t=time*.72+phase,work=Math.sin(t)*.075;
       rig.head.rotation.y=Math.sin(t*.52)*.13;rig.head.rotation.x=activity==='paper'||activity==='bread'?.15+work*.2:work*.3;
       rig.torso.rotation.x=torsoX+work*.14;rig.torso.rotation.z=Math.sin(t*.55)*.012;

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {groundRooms,cityGroundRooms,baselineGroundRooms,footprintArea} from '../src/world/walkable-area.mjs';
 import {journeyPose,stops,resolveWalk,adjacentStop} from '../src/world/journey.mjs';
 
-test('supported ground exploration bounds increase by at least 92 percent',()=>{
+test('supported ground exploration bounds increase by at least 110 percent',()=>{
   const before=footprintArea(baselineGroundRooms),after=footprintArea(groundRooms);
-  assert.ok(Math.abs(before-1387.815)<.001);
-  assert.ok(footprintArea(cityGroundRooms)/before>=1.92&&footprintArea(cityGroundRooms)/before<1.93);
+  assert.ok(Math.abs(before-1459.755)<.001);
+  assert.ok(footprintArea(cityGroundRooms)/before>=2.10&&footprintArea(cityGroundRooms)/before<2.20);
   assert.ok(after>footprintArea(cityGroundRooms),'new interiors add supported ground');
   assert.equal(footprintArea([[0,2,0,2],[1,3,0,2]]),6,'overlap is counted once');
 });

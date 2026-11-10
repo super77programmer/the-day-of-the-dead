@@ -1,9 +1,11 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {box,candle,cylinder,line,mesh} from './objects';
+import {paperTexture} from './materials';
+import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign} from './objects';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
+import {createPortraitTexture} from './portraits';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -11,10 +13,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const street=new T.Group();street.name='Family avenue architecture';district.add(street);
   const cemetery=new T.Group();cemetery.name='Decorated cemetery';district.add(cemetery);
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
-  const flowerGeo=new T.SphereGeometry(1,5,3),roundGeo=new T.SphereGeometry(1,8,6);
-  const potGeo=new T.CylinderGeometry(.76,1,1,8),ringGeo=new T.TorusGeometry(1,.09,4,12);
-  const leafGeo=new T.IcosahedronGeometry(1,1),archGeo=new T.TorusGeometry(1,.075,5,18,Math.PI);
-  const pathGeo=new T.PlaneGeometry(1,1);
+  const flowerGeo=new T.SphereGeometry(1,4,2),roundGeo=new T.SphereGeometry(1,6,4);
+  const potGeo=new T.CylinderGeometry(.76,1,1,8),ringGeo=new T.TorusGeometry(1,.09,4,8);
+  const leafGeo=new T.IcosahedronGeometry(1,0),archGeo=new T.TorusGeometry(1,.075,4,14,Math.PI);
+  const pathGeo=new T.PlaneGeometry(1,1),lanternShadeGeo=new T.CylinderGeometry(.75,1,1,6);
   const vec=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 
   function blossom(parent:T.Object3D,x:number,y:number,z:number,r=.13,material:T.Material=p.orange) {
@@ -43,7 +45,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
   function lantern(parent:T.Object3D,x:number,y:number,z:number,r=.2) {
-    mesh(parent,new T.CylinderGeometry(.75,1,1,6),p.flame,x,y,z,r,r*1.35,r);
+    mesh(parent,lanternShadeGeo,p.flame,x,y,z,r,r*1.35,r);
     for(const side of [-1,1])cylinder(parent,p.iron,x,y+side*r*.75,z,r*.93,r*.15);
     for(const side of [-1,1])box(parent,p.iron,x+side*r*.7,y,z,.025,r*1.5,.025);
     cylinder(parent,p.iron,x,y+r,z,r*.15,r*.3);
@@ -138,7 +140,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   // The market deck joins this slab at z=-37.5; a third connector previously
   // doubled the avenue surface and competed with the market paving below it.
   box(street,p.terra,27.28,.052,-20.15,.16,.025,34.4);
-  box(street,p.terra,35.5,.052,-3.12,16.5,.025,.18);
+  box(street,p.terra,35.5,.058,-3.12,16.5,.025,.18);
   // Inset bands, irregular cobbles and radial tiles give the open avenues a human scale.
   for(const xx of [32.1,40.9])box(street,p.cream,xx,.052,-20.8,.13,.02,25);
   for(let row=0;row<24;row++)for(let col=0;col<2;col++){
@@ -147,7 +149,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   for(let i=0;i<16;i++){
     const a=i*Math.PI/8;
-    const tile=box(street,i%2?p.cream:p.terra,36+Math.cos(a)*3.5,.061,-15.3+Math.sin(a)*3.5,.18,.018,.58);tile.rotation.y=-a;
+    const tile=box(street,i%2?p.cream:p.terra,35.7+Math.cos(a)*2.4,.061,-16.4+Math.sin(a)*2.4,.18,.018,.58);tile.rotation.y=-a;
   }
   // Houses fill the perimeter; nothing is placed over the older market's north homes.
   house(29.35,-6.9,4.5,8.2,2.05,p.blue,Math.PI/2,3);
@@ -225,7 +227,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
 
-  // Low cemetery boundary: its two wings leave a 4.9m opening along the main path.
+  // Low cemetery boundary: left gate leaves 4.9m open; east fence parts neatly around the guitarist's mausoleum.
   function fence(x:number,z:number,length:number,angle:number) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;cemetery.add(g);
     solid(box(g,p.wall,0,.28,0,length,.5,.25),'cemetery boundary plinth');
@@ -237,7 +239,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
   fence(44,-29.25,11.5,Math.PI/2);fence(44,-11,14.8,Math.PI/2);
-  fence(54.8,-34.85,21.4,0);fence(65.5,-19.2,31.3,Math.PI/2);fence(54.75,-3.55,21.5,0);
+  fence(54.8,-34.92,21.4,0);fence(65.5,-29.35,11,Math.PI/2);fence(65.5,-10.85,14.6,Math.PI/2);fence(54.75,-3.55,21.5,0);
   for(const zz of [-23.65,-18.35]){
     solid(box(cemetery,p.terra,44,1.68,zz,.52,3.28,.52),'cemetery entrance pier');
     box(cemetery,p.cream,44,3.38,zz,.72,.18,.72);
@@ -256,24 +258,85 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     box(cemetery,p.gold,43.96,1.04,zz,.015,.04,1.46);
     for(let i=0;i<5;i++)box(cemetery,p.gold,43.96,1.04,zz-.65+i*.32,.018,1.1,.022);
   }
-  // Flush limestone paths branch from the gate into the memorial garden.
-  box(cemetery,p.wall,54.4,.055,-21,20.7,.025,2.6);
-  box(cemetery,p.wall,54,.057,-15.2,2.65,.026,14.2);
-  box(cemetery,p.wall,49.8,.055,-10.9,9,.024,1.35);
-  const branch=box(cemetery,p.wall,56.4,.06,-12.6,6.5,.026,1.6);branch.rotation.y=-Math.PI/4;
-  for(const zz of [-22.39,-19.61])box(cemetery,p.terra,54.4,.077,zz,20.7,.018,.08);
-  for(let i=0;i<16;i++){
-    const xx=44.8+i*1.22;
+  // Flush limestone paths branch cleanly from the gate without overlapping coplanar intersections.
+  box(cemetery,p.wall,53.2,.056,-21,18.4,.026,2.6);
+  box(cemetery,p.wall,54,.056,-13.9,2.65,.026,11.6);
+  box(cemetery,p.wall,49.05,.056,-10.9,7.25,.026,1.35);
+  const branch=box(cemetery,p.wall,57.1,.056,-13.3,4.2,.026,1.6);branch.rotation.y=-Math.PI/4;
+  for(const zz of [-22.39,-19.61])box(cemetery,p.terra,53.2,.077,zz,18.4,.018,.08);
+  for(let i=0;i<15;i++){
+    const xx=44.8+i*1.18;
     for(const zz of [-22.1,-19.9])blossom(cemetery,xx,.115,zz,.095,i%3?p.orange:p.yellow);
   }
 
   function portrait(parent:T.Object3D,x:number,y:number,z:number,variant:number) {
     box(parent,p.wood,x,y,z,.39,.51,.065);box(parent,p.gold,x,y,z+.04,.33,.45,.025);
-    box(parent,variant%2?p.teal:p.blue,x,y,z+.057,.28,.4,.012);
-    mesh(parent,roundGeo,p.woodLight,x,y+.065,z+.076,.064,.087,.018);
-    mesh(parent,roundGeo,p.wood,x,y+.1,z+.071,.07,.07,.018);
-    mesh(parent,roundGeo,variant%2?p.rose:p.cream,x,y-.1,z+.075,.11,.09,.012);
-    mesh(parent,roundGeo,p.woodLight,x,y+.045,z+.085,.055,.07,.015);
+    const canvasMat=new T.MeshStandardMaterial({map:createPortraitTexture(variant),roughness:.76});
+    box(parent,canvasMat,x,y,z+.058,.28,.40,.014);
+  }
+  function acousticGuitar(parent:T.Object3D,x:number,y:number,z:number,ivory=false,scale=1) {
+    const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
+    const body=ivory?p.white:p.bread,trim=ivory?p.gold:p.woodLight,neck=ivory?p.cream:p.wood;
+    mesh(g,roundGeo,body,0,.24,0,.22,.26,.075);mesh(g,roundGeo,body,0,.58,0,.15,.19,.068);
+    if(ivory){
+      mesh(g,ringGeo,p.gold,0,.24,.065,.19,.22,.025);
+      for(const side of [-1,1])box(g,p.gold,side*.08,.17,.082,.045,.018,.012);
+    }
+    box(g,neck,0,.97,0,.065,.62,.045);
+    box(g,trim,0,.22,.075,.15,.032,.018);
+    mesh(g,roundGeo,p.dark,0,.45,.073,.068,.068,.012);
+    mesh(g,ringGeo,trim,0,.45,.075,.078,.078,.014);
+    box(g,ivory?p.gold:p.wood,0,1.33,0,.11,.15,.045);
+    if(ivory){
+      mesh(g,roundGeo,p.white,0,1.34,.028,.045,.052,.022);
+      for(const side of [-1,1])mesh(g,roundGeo,p.dark,side*.018,1.35,.047,.011,.013,.008);
+    }
+    for(let i=0;i<3;i++)for(const side of [-1,1])box(g,p.gold,side*.072,1.28+i*.038,0,.032,.011,.012);
+    for(let i=0;i<6;i++)box(g,ivory?p.gold:p.cream,-.022+i*.0088,.76,.065,.003,.92,.003);
+    return g;
+  }
+  function sugarSkullOrnament(parent:T.Object3D,x:number,y:number,z:number,scale=.13) {
+    const sk=calavera(p,true);sk.position.set(x,y,z);sk.scale.setScalar(scale);parent.add(sk);return sk;
+  }
+  function cemeteryAltar(x:number,z:number,w:number,angle=0,hasArch=false,hasGuitar=false) {
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;cemetery.add(g);
+    g.name='Cemetery family remembrance altar';
+    const colors=[p.cloth,p.purple,p.rose];
+    for(let tier=0;tier<3;tier++){
+      const tw=w-tier*.34,td=.64-tier*.11,ty=.24+tier*.38,tz=-.22+tier*.08;
+      solid(box(g,p.wood,0,ty,tz,tw,.44,td),'cemetery altar tier');
+      box(g,colors[tier%3],0,ty+.23,tz,tw+.06,.035,td+.05);
+      box(g,p.gold,0,ty+.05,tz+td/2+.02,tw+.04,.045,.02);
+      for(let i=0;i<Math.max(4,Math.floor(tw/.24));i++)blossom(g,-tw/2+.14+i*.24,ty+.25,tz+td/2-.03,.085,i%2?p.orange:p.yellow);
+    }
+    portrait(g,0,1.62,-.18,hasArch?1:2);
+    if(hasArch){
+      const flowerArch=arch(g,p,0,0,-.34,w+.22,2.45);
+      for(let i=0;i<15;i++){
+        const a=i*Math.PI/14;
+        blossom(flowerArch,Math.cos(a)*(w/2+.11),1.86+Math.sin(a)*.62,.14,.14,i%3===0?p.pink:p.orange);
+      }
+      for(const side of [-1,1])for(let yy=.4;yy<1.9;yy+=.32)blossom(flowerArch,side*(w/2+.11),yy,.12,.12);
+      for(const xx of [-.68,.68])portrait(g,xx,1.44,-.14,xx>0?0:3);
+    }
+    for(let i=0;i<6;i++){
+      const cx=-w*.40+i*(w*.8/5);
+      candle(g,p,cx,.49+(i%2)*.38,.12-(i%2)*.14,.19+(i%3)*.06);
+    }
+    for(const side of [-1,1]){
+      pot(g,side*(w*.48),.18,.18,.04);
+      candle(g,p,side*(w*.34),1.23,-.10,.26);
+    }
+    // Pan de muerto, water glass, copal chalice, and sugar skulls on the altar table.
+    cylinder(g,p.cream,-.28,.50,.10,.13,.025);mesh(g,roundGeo,p.bread,-.28,.56,.10,.11,.055,.09);box(g,p.icing,-.28,.61,.10,.13,.02,.024);
+    cylinder(g,p.water,.26,.57,.09,.05,.16);
+    cylinder(g,p.terra,0,.53,.11,.075,.11);cylinder(g,p.terra,0,.62,.11,.105,.04);ball(g,p.flame,0,.65,.11,.04,.025,.04);
+    sugarSkullOrnament(g,-.42,.95,-.02,.10);sugarSkullOrnament(g,.42,.95,-.02,.10);
+    if(hasGuitar){
+      const tribute=acousticGuitar(g,w*.46,.04,.16,false,.78);
+      tribute.rotation.set(-.18,-.35,.16);
+    }
+    return g;
   }
   function grave(x:number,z:number,variant:number) {
     const g=new T.Group();g.position.set(x,0,z);cemetery.add(g);g.name=`Fictional decorated grave ${variant+1}`;
@@ -299,12 +362,18 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       solid(box(g,p.stone,0,.65,headZ,w*.82,.62,.24),'low grave marker');
       box(g,p.cream,0,.96,headZ,w*.94,.08,.31);
     }
+    // Traditional golden marigold petal cross laid across the center of each grave bed.
+    for(let i=0;i<6;i++)blossom(g,0,.36,-d*.15+i*d*.08,.075,p.orange);
+    for(let i=-2;i<=2;i++)if(i!==0)blossom(g,i*.13,.36,d*.02,.075,p.yellow);
     for(const xx of [-w*.44,w*.44])for(let i=0;i<8;i++)blossom(g,xx,.37,-d*.43+i*d*.12,.11);
     flowers(g,0,.38,d*.42,w*.82);
     portrait(g,0,.65,headZ+.25,variant);
     for(const xx of [-w*.3,w*.3])candle(g,p,xx,.37,d*.28,.2+variant%3*.045);
+    if(variant%2===0)for(const xx of [-w*.36,w*.36])candle(g,p,xx,.37,-d*.25,.16);
     cylinder(g,p.terra,w*.29,.47,-d*.15,.12,.23);
     blossom(g,w*.29,.63,-d*.15,.17);
+    if(variant%2===0)sugarSkullOrnament(g,-w*.28,.49,headZ+.25,.085);
+    if(variant%3===0){cylinder(g,p.terra,0,.43,d*.22,.06,.11);ball(g,p.flame,0,.51,d*.22,.03,.02,.03);}
     if(variant%3===1){
       cylinder(g,p.cream,-w*.2,.39,0,.14,.03);
       mesh(g,roundGeo,p.bread,-w*.2,.46,0,.12,.065,.1);
@@ -313,6 +382,12 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     if(variant%3===2){
       cylinder(g,p.teal,-w*.21,.47,.05,.09,.22);
       const handle=mesh(g,ringGeo,p.teal,-w*.1,.48,.05,.075,.075,.075);handle.rotation.y=Math.PI/2;
+    }
+    // Circular marigold corona wreath propped against every second tomb stone.
+    if(variant%2===1){
+      const wreath=mesh(g,ringGeo,p.orange,w*.34,.72,headZ+.22,.22,.22,.22);
+      wreath.rotation.x=.22;
+      for(let k=0;k<6;k++){const a=k*Math.PI/3;blossom(g,w*.34+Math.cos(a)*.21,.72+Math.sin(a)*.21,headZ+.25,.058,k%2?p.pink:p.yellow);}
     }
   }
   const graveSites=[
@@ -323,13 +398,232 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     [47.6,-12.1],[60.9,-9.85],
   ];
   graveSites.forEach(([x,z],i)=>grave(x,z,i));
-  tree(cemetery,46.2,-33.15,6.5,2.3,0);tree(cemetery,63.6,-33,7.4,2.6,1);
-  tree(cemetery,63.8,-18.9,6.5,2.25,2);tree(cemetery,46.3,-5.2,6.4,2.15,3);
+
+  // Tomb 4 (variant 3 at [61.25, -31.5]) features dedicated left & right tiered side altars, candle niches, and floral canopy.
+  const tomb4SideAltars=new T.Group();tomb4SideAltars.name='Tomb 4 side altars';cemetery.add(tomb4SideAltars);
+  for(const [sx,ang] of [[59.35,.22],[63.15,-.22]] as const){
+    const sideAltar=cemeteryAltar(sx,-31.4,1.35,ang,true,false);
+    sideAltar.scale.setScalar(.86);
+    lantern(tomb4SideAltars,sx,.42,-30.1,.16);
+    cylinder(tomb4SideAltars,p.cream,sx,.21,-30.1,.17,.42);
+  }
+  box(tomb4SideAltars,p.bread,61.25,.07,-29.9,1.55,.024,.72);
+  for(let i=0;i<6;i++)blossom(tomb4SideAltars,61.25+(i%2-.5)*.28,.085,-29.85+i*.16,.09,i%2?p.orange:p.yellow);
+  for(const cx of [60.65,61.25,61.85])candle(tomb4SideAltars,p,cx,.10,-30.18,.18);
+  arch(tomb4SideAltars,p,61.25,0,-32.55,2.3,2.55);
+  for(let i=0;i<11;i++){const a=i*Math.PI/10;blossom(tomb4SideAltars,61.25+Math.cos(a)*1.15,1.95+Math.sin(a)*.62,-32.42,.11,i%2?p.orange:p.pink);}
+
+  // Freshly buried earthen mound ("Tumba de tierra") & floral wreath burial vigil at [50.2, 0, -12.35].
+  const burialVigil=new T.Group();burialVigil.position.set(50.2,0,-12.35);burialVigil.name='Fresh earthen burial mound and vigil';cemetery.add(burialVigil);
+  solid(box(burialVigil,p.woodLight,0,.09,0,1.45,.12,2.25),'burial grave timber surround');
+  for(let m=0;m<5;m++)mesh(burialVigil,roundGeo,p.wood,0,.18+m*.015,(m-2)*.36,.52-m*.03,.18,.44);
+  // Marigold petal cross pressed into the fresh earth.
+  for(let i=-4;i<=4;i++)blossom(burialVigil,0,.35,i*.18,.078,p.orange);
+  for(let i=-2;i<=2;i++)if(i!==0)blossom(burialVigil,i*.16,.35,-.18,.075,p.yellow);
+  // Fresh wooden grave cross with silk ribbon and marigold crown.
+  solid(box(burialVigil,p.wood,0,.78,-1.04,.14,1.34,.10),'burial wooden cross');
+  solid(box(burialVigil,p.wood,0,1.08,-1.04,.74,.12,.10),'burial wooden cross arm');
+  mesh(burialVigil,ringGeo,p.orange,0,1.08,-.98,.18,.18,.18);
+  box(burialVigil,p.purple,0,.96,-.98,.15,.44,.025);
+  // Floral coronas on wooden tripod easels beside the burial.
+  for(const [cx,cz,rot] of [[-.82,-.78,.28],[.82,-.78,-.28]] as const){
+    const easel=new T.Group();easel.position.set(cx,0,cz);easel.rotation.y=rot;burialVigil.add(easel);
+    for(const lx of [-.20,.20])line(easel,p.woodLight,[vec(lx,0,.14),vec(0,1.18,-.08)],.028);
+    line(easel,p.woodLight,[vec(0,0,-.22),vec(0,1.18,-.08)],.028);
+    mesh(easel,ringGeo,p.green,0,.84,.08,.28,.28,.28);
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;blossom(easel,Math.cos(a)*.27,.84+Math.sin(a)*.27,.11,.065,k%2?p.orange:p.rose);}
+  }
+  // Woven petate vigil mat, veladora candles, and smoking copal censer.
+  box(burialVigil,p.bread,0,.07,1.56,1.55,.024,.98);
+  for(const cx of [-.55,0,.55])candle(burialVigil,p,cx,.10,1.02,.18);
+  cylinder(burialVigil,p.terra,-.44,.19,1.22,.075,.14);ball(burialVigil,p.flame,-.44,.28,1.22,.035,.025,.035);
+  // Leaning grave-digger spade and earth bucket neatly beside the head of the mound.
+  const spade=new T.Group();spade.position.set(-.78,.08,.35);spade.rotation.set(-.28,0,-.22);burialVigil.add(spade);
+  cylinder(spade,p.woodLight,0,.62,0,.022,1.12);box(spade,p.iron,0,.08,0,.18,.22,.025);box(spade,p.woodLight,0,1.18,0,.13,.04,.04);
+
+  // Historic perimeter stone family vaults & candle niches along the north cemetery wall.
+  for(const vx of [48.6,59.4]){
+    const vault=new T.Group();vault.position.set(vx,0,-34.15);cemetery.add(vault);vault.name='Perimeter family stone vault';
+    solid(box(vault,p.wall,0,.95,0,2.7,1.9,1.1),'cemetery family vault');
+    box(vault,p.cream,0,1.96,0,2.85,.18,1.24);
+    box(vault,p.terra,0,2.24,0,2.15,.36,.95);
+    box(vault,p.cream,0,2.62,0,.18,.44,.16);box(vault,p.cream,0,2.72,0,.44,.14,.16);
+    for(const nx of [-.72,0,.72]){
+      box(vault,p.dark,nx,1.05,.56,.52,.82,.04);
+      box(vault,p.gold,nx,1.48,.58,.46,.04,.04);
+      candle(vault,p,nx,.58,.66,.15);
+    }
+    flowers(vault,0,.12,.68,2.1);
+  }
+  // Three rich outdoor altars and a marigold carpet facing down the central corridor.
+  cemeteryAltar(54,-33.2,2.4,0,true,false);
+  for(let i=0;i<7;i++)blossom(cemetery,54+(i%2-.5)*.22,.09,-32.4+i*.25,.12,i%2?p.orange:p.yellow);
+  cemeteryAltar(49.4,-23.8,1.85,0,false,false);
+  cemeteryAltar(55.7,-23.85,1.9,0,false,true);
+  // Overhead cemetery papel picado and warm lanterns along the main promenade (keeping x=55 sky clear for lettering).
+  const cemAlpha=paperTexture(),cemPaper=[p.orange,p.pink,p.paperTeal,p.purple];
+  const cemPaperMats=cemPaper.map(m=>new T.MeshStandardMaterial({color:m.color,alphaMap:cemAlpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));
+  for(const [sx,h] of [[46.8,4.35],[50.8,4.55],[58.6,4.55]]){
+    line(cemetery,p.iron,[vec(sx,h,-24.6),vec(sx,h-.55,-21),vec(sx,h,-17.4)],.013);
+    for(let i=0;i<9;i++){
+      const t=(i+.5)/9,zz=-24.6+t*7.2,yy=h-Math.sin(t*Math.PI)*.55;
+      if(i%3===1)lantern(cemetery,sx,yy-.22,zz,.14);
+      else{
+        const f=mesh(cemetery,pathGeo,cemPaperMats[(i+Math.round(sx))%4],sx,yy-.31,zz,.44,.56,1);
+        f.rotation.y=Math.PI/2;f.castShadow=false;
+      }
+    }
+  }
+  tree(cemetery,46.2,-33.15,6.5,2.3,0);tree(cemetery,64.75,-33.3,6.8,2.2,1);
+  tree(cemetery,64.2,-25.4,6.5,2.15,2);tree(cemetery,46.3,-5.2,6.4,2.15,3);
   tree(cemetery,64,-4.9,7.6,2.5,4);
   bench(cemetery,46.6,-24.2,Math.PI/2,1.8);
-  bench(cemetery,58.7,-28.8,0,2.1);
+  bench(cemetery,58.9,-26.7,0,2.1);
   bench(cemetery,49.1,-5.15,Math.PI,2.2);
-  for(const [x,z] of [[45.6,-18],[45.6,-24.1],[52.1,-24.1],[59.1,-23.7],[57.3,-9.1],[62.7,-8.8]])pot(cemetery,x,z,.26);
+  for(const [x,z] of [[45.6,-18],[45.6,-24.1],[52.1,-24.1],[61.4,-23.1],[61.4,-18.9],[57.3,-9.1],[62.7,-8.8]])pot(cemetery,x,z,.26);
+
+  // Enterable Guitarist's Mausoleum ("Panteón del Cantor"), Coco-inspired grave home at x=62.4..68.9, z=-23.8..-18.2.
+  const mausoleum=new T.Group();mausoleum.position.set(62.4,0,-21);cemetery.add(mausoleum);mausoleum.name='Enterable Guitarist Mausoleum';
+  // Flush marble/limestone floor joining seamlessly at x=62.4 with a dark cross inlay and marigold petal runner.
+  box(mausoleum,p.wall,3.25,.028,0,6.5,.08,5.6);
+  box(mausoleum,p.cream,3.25,.075,0,6.2,.014,4.9);
+  box(mausoleum,p.dark,3.25,.085,0,4.8,.006,.68);
+  for(let i=0;i<11;i++)blossom(mausoleum,.3+i*.32,.085,(i%2-.5)*.22,.09,i%3?p.orange:p.yellow);
+  // North, south and east walls, pierced by stained-glass lancet windows.
+  const glassColors=['#ffb648','#38b2ac','#e0538b','#5c6bc0'].map(c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,roughness:.35}));
+  for(const side of [-1,1]){
+    solid(box(mausoleum,p.cream,3.25,2.3,side*2.72,6.5,4.6,.28),'mausoleum side wall');
+    box(mausoleum,p.terra,3.25,.42,side*2.72,6.56,.84,.34);
+    box(mausoleum,p.wall,3.25,4.65,side*2.72,6.7,.22,.42);
+    for(const lx of [1.65,4.65]){
+      box(mausoleum,p.wall,lx,2.45,side*2.72,.18,2.3,.36);
+      for(let r=0;r<4;r++)for(let c=0;c<2;c++)box(mausoleum,glassColors[(r+c)%4],lx-.22+c*.44,1.75+r*.42,side*2.55,.36,.36,.04);
+      box(mausoleum,p.iron,lx,2.40,side*2.55,.04,1.9,.05);
+    }
+    candle(mausoleum,p,3.15,1.65,side*2.45,.26);
+  }
+  solid(box(mausoleum,p.cream,6.45,2.3,0,.28,4.6,5.68),'mausoleum east rear wall');
+  box(mausoleum,p.terra,6.45,.42,0,.34,.84,5.74);
+  for(let r=0;r<4;r++)for(let c=0;c<3;c++)box(mausoleum,glassColors[(r+c*2)%4],6.26,2.85+r*.32,(c-1)*.42,.04,.28,.36);
+  // Open west entrance piers framing a clear 2.6m arched sanctuary portal.
+  for(const side of [-1,1]){
+    solid(box(mausoleum,p.cream,0,2.3,side*2.05,.32,4.6,1.5),'mausoleum entrance pier');
+    box(mausoleum,p.terra,0,.42,side*2.05,.38,.84,1.54);
+    cylinder(mausoleum,p.wall,-.24,2.05,side*1.32,.17,4.1);
+    box(mausoleum,p.cream,-.24,4.18,side*1.32,.46,.22,.46);
+    lantern(mausoleum,-.32,2.85,side*1.75,.21);
+    // Open iron gates folded neatly flat against the outside piers, leaving the archway unobstructed.
+    box(mausoleum,p.iron,-.25,1.22,side*2.02,.05,2.1,1.1);
+    box(mausoleum,p.gold,-.28,1.22,side*2.02,.018,.045,.96);
+  }
+  box(mausoleum,p.cream,0,4.05,0,.38,1.15,2.82);
+  arch(mausoleum,p,-.14,0,0,2.7,3.45,Math.PI/2);
+  // Triangular classical stone pediment with golden guitar relief medallion above the portal.
+  for(let step=0;step<4;step++)box(mausoleum,p.wall,0,4.74+step*.22,0,.46,.24,5.7-step*1.15);
+  box(mausoleum,p.gold,-.26,4.86,0,.04,.66,.66);
+  acousticGuitar(mausoleum,-.31,4.46,0,true,.44).rotation.y=-Math.PI/2;
+  sign(mausoleum,'Panteón del Cantor\nThe Guitarist’s Tomb',-.23,3.90,0,2.35,.44,-Math.PI/2);
+  // Vaulted ceiling, ribbed beams and octagonal cupola dome crowned by a golden spire.
+  box(mausoleum,p.wall,3.25,4.62,0,6.6,.24,5.8);
+  for(const lx of [1.2,3.25,5.3])box(mausoleum,p.wood,lx,4.42,0,.2,2.2,5.35).scale.set(1,.14,1);
+  cylinder(mausoleum,p.cream,3.25,5.08,0,1.65,.78);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    box(mausoleum,p.flame,3.25+Math.cos(a)*1.62,5.08,Math.sin(a)*1.62,.16,.42,.28);
+    box(mausoleum,p.wall,3.25+Math.cos(a+.39)*1.66,5.08,Math.sin(a+.39)*1.66,.16,.78,.16);
+  }
+  mesh(mausoleum,roundGeo,p.terra,3.25,5.55,0,1.68,.95,1.68);
+  cylinder(mausoleum,p.gold,3.25,6.65,0,.07,.75);
+  box(mausoleum,p.gold,3.25,6.88,0,.06,.06,.45);
+  // Hanging wrought-iron chandelier glowing above the tomb.
+  cylinder(mausoleum,p.iron,3.4,4.02,0,.028,1.0);
+  mesh(mausoleum,ringGeo,p.gold,3.4,3.52,0,.62,.62,.62).rotation.x=Math.PI/2;
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;candle(mausoleum,p,3.4+Math.cos(a)*.62,3.52,Math.sin(a)*.62,.17);}
+  // Interior festive papel picado banners high overhead.
+  for(const lx of [1.8,4.7]){
+    line(mausoleum,p.iron,[vec(lx,4.15,-2.45),vec(lx,3.88,0),vec(lx,4.15,2.45)],.01);
+    for(let i=0;i<6;i++){
+      const t=(i+.5)/6,zz=-2.2+t*4.4,yy=4.15-Math.sin(t*Math.PI)*.27;
+      const banner=mesh(mausoleum,pathGeo,cemPaperMats[i%4],lx,yy-.22,zz,.34,.42,1);banner.rotation.y=Math.PI/2;banner.castShadow=false;
+    }
+  }
+  // THE TOMB / COFFIN BIER (centerpiece at local x=4.1, z=0 -> world x=66.5, z=-21).
+  const tomb=new T.Group();tomb.position.set(4.1,0,0);mausoleum.add(tomb);tomb.name='The guitarist tomb and coffin';
+  solid(box(tomb,p.wall,0,.32,0,1.65,.54,.96),'guitarist sarcophagus bier');
+  box(tomb,p.terra,0,.61,0,1.52,.07,.84);
+  // Sculpted wooden and gold-trimmed coffin resting atop the stone bier.
+  solid(box(tomb,p.wood,0,.82,0,1.44,.36,.72),'guitarist wooden coffin');
+  box(tomb,p.woodLight,0,1.04,0,1.32,.11,.60);
+  box(tomb,p.gold,0,1.11,0,.86,.032,.14);
+  box(tomb,p.gold,-.22,1.11,0,.14,.032,.44);
+  for(const sz of [-.38,.38])for(const sx of [-.45,0,.45])box(tomb,p.gold,sx,.82,sz,.16,.045,.04);
+  for(let i=0;i<9;i++){
+    const t=i/8;
+    blossom(tomb,-.64+t*1.28,.66,-.44,.085);blossom(tomb,-.64+t*1.28,.66,.44,.085);
+  }
+  for(const sx of [-.95,.95])for(const sz of [-.68,.68]){
+    cylinder(tomb,p.iron,sx,.52,sz,.04,1.0);cylinder(tomb,p.gold,sx,1.04,sz,.12,.04);candle(tomb,p,sx,1.06,sz,.28);
+  }
+  // Reverently mounted Coco-inspired ivory-and-gold skull acoustic guitar leaning against the head of the coffin.
+  const heroGuitar=acousticGuitar(tomb,-.22,1.08,0,true,.92);
+  heroGuitar.rotation.set(0,-Math.PI/2,-.34);
+  // Towering 3-tier sanctuary ofrenda behind the tomb (local x=5.75 -> world x=68.15).
+  const tombAltar=new T.Group();tombAltar.position.set(5.75,0,0);tombAltar.rotation.y=-Math.PI/2;mausoleum.add(tombAltar);
+  for(let tier=0;tier<3;tier++){
+    const tw=3.2-tier*.45,ty=.28+tier*.44,tz=-.15+tier*.12;
+    solid(box(tombAltar,p.wood,0,ty,tz,tw,.50,.66),'mausoleum altar tier');
+    box(tombAltar,p.cloth,0,ty+.26,tz,tw+.06,.035,.72);
+    box(tombAltar,p.gold,0,ty+.05,tz+.36,tw+.04,.045,.02);
+    for(let i=0;i<Math.floor(tw/.24);i++)blossom(tombAltar,-tw/2+.14+i*.24,ty+.28,tz+.32,.09);
+  }
+  portrait(tombAltar,0,1.98,-.08,0);
+  // Golden-embroidered charro sombrero resting proudly beside the guitarist's portrait.
+  cylinder(tombAltar,p.dark,.78,1.55,-.04,.30,.035);cylinder(tombAltar,p.gold,.78,1.56,-.04,.305,.014);
+  cylinder(tombAltar,p.dark,.78,1.65,-.04,.13,.16);cylinder(tombAltar,p.gold,.78,1.61,-.04,.135,.035);
+  for(let i=0;i<10;i++)candle(tombAltar,p,-1.3+i*.28,.55+(i%2)*.44,.16-(i%2)*.14,.22+(i%3)*.06);
+  sugarSkullOrnament(tombAltar,-.72,1.44,-.02,.13);sugarSkullOrnament(tombAltar,.45,1.44,-.02,.12);
+  cylinder(tombAltar,p.cream,-.42,.99,.18,.15,.03);mesh(tombAltar,roundGeo,p.bread,-.42,1.06,.18,.13,.065,.11);
+  cylinder(tombAltar,p.water,.45,1.07,.16,.06,.20);
+  // Side sanctuary flower urns & wall candles along the inner mausoleum corners (keeping aisles clear).
+  for(const sz of [-2.12,2.12]){
+    pot(mausoleum,5.88,sz,.22,.06);
+    box(mausoleum,p.wood,3.8,1.25,sz*1.12,.9,.08,.28);
+    candle(mausoleum,p,3.55,1.32,sz*1.12,.18);candle(mausoleum,p,4.05,1.32,sz*1.12,.21);
+  }
+
+  // Coco-inspired vibrant Alebrije spirit guardian perched above the mausoleum entrance arch.
+  const alebrije=new T.Group();alebrije.position.set(62.25,5.50,-21);alebrije.rotation.y=-Math.PI/2;dynamic.add(alebrije);
+  alebrije.name='Alebrije spirit guardian';
+  mesh(alebrije,roundGeo,p.paperTeal,0,.18,0,.18,.16,.34);
+  mesh(alebrije,roundGeo,p.pink,0,.38,.28,.13,.13,.16);
+  for(const side of [-1,1]){
+    mesh(alebrije,roundGeo,p.gold,side*.08,.53,.23,.035,.15,.035);
+    mesh(alebrije,roundGeo,p.flame,side*.08,.41,.41,.025,.025,.025);
+  }
+  const alebrijeTail=line(alebrije,p.purple,[vec(0,.16,-.32),vec(.16,.34,-.56),vec(-.05,.52,-.72)],.042);alebrijeTail.castShadow=false;
+  const alebrijeWings:T.Group[]=[];
+  for(const side of [-1,1]){
+    const wing=new T.Group();wing.position.set(side*.14,.26,.04);alebrije.add(wing);
+    const blade=box(wing,side<0?p.orange:p.pink,side*.36,.12,-.04,.64,.035,.32);blade.rotation.z=side*.32;
+    const tip=box(wing,p.yellow,side*.64,.22,-.08,.26,.03,.24);tip.rotation.z=side*.45;
+    wing.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    alebrijeWings.push(wing);
+  }
+
+  // Friendly Xoloitzcuintli companion resting alertly beside the cemetery gate (inspired by Dante).
+  const xolo=new T.Group();xolo.position.set(45.3,.06,-19.2);xolo.rotation.y=-2.2;dynamic.add(xolo);xolo.name='Xoloitzcuintli cemetery companion';
+  mesh(xolo,roundGeo,p.dark,0,.38,0,.14,.14,.30);
+  mesh(xolo,roundGeo,p.dark,0,.55,.22,.09,.15,.10);
+  mesh(xolo,roundGeo,p.dark,0,.69,.32,.11,.10,.16);
+  mesh(xolo,roundGeo,p.orange,0,.52,.22,.11,.05,.12);
+  for(const side of [-1,1]){
+    const ear=box(xolo,p.dark,side*.075,.81,.27,.035,.16,.075);ear.rotation.z=-side*.24;ear.rotation.x=.15;
+    mesh(xolo,roundGeo,p.gold,side*.045,.72,.40,.016,.018,.014);
+    cylinder(xolo,p.dark,side*.07,.20,.19,.035,.36);cylinder(xolo,p.dark,side*.07,.20,-.19,.038,.36);
+  }
+  const xoloTail=new T.Group();xoloTail.position.set(0,.42,-.26);xolo.add(xoloTail);
+  box(xoloTail,p.dark,0,.14,-.10,.032,.26,.032).rotation.x=-.65;
+  xolo.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
 
   // The open memorial pavilion is a place to sit together, with no closed facade.
   const pavilion=new T.Group();pavilion.position.set(60.5,0,-6.2);cemetery.add(pavilion);pavilion.name='Open family memorial pavilion';
@@ -366,7 +660,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       const list=groups.get(child.material)??[];list.push(child);groups.set(child.material,list);
     }
     for(const [material,list] of groups)if(list.length>1){
-      const geos=list.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});
+      const geos=list.map(m=>{m.updateMatrix();return ensureIndexed(m.geometry.clone().applyMatrix4(m.matrix));});
       const combined=mergeGeometries(geos,false);
       if(combined){list.forEach(m=>group.remove(m));group.add(new T.Mesh(combined,material));}
       geos.forEach(geo=>geo.dispose());
@@ -409,6 +703,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     if(variant%3===1){
       box(torso,p.cream,0,1.09,.145,.3,.18,.025);
       for(const side of [-1,1])box(torso,p.orange,side*.09,1.09,.16,.035,.14,.015);
+    }else if(variant%3===2){
+      // Traditional woven Mexican rebozo shawl draped over the shoulders.
+      mesh(torso,roundGeo,variant%2?p.rose:p.teal,0,1.27,0,.25,.09,.175);
+      box(torso,p.gold,0,1.07,.15,.09,.32,.022);
     }
     if(child)group.scale.setScalar(.68+(variant%2)*.04);
     rigidBatch(group);group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
@@ -422,15 +720,20 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     {name:'Cemetery families',center:vec(54,1,-25),radius:28},
     {name:'Memorial pavilion family',center:vec(55,1,-8),radius:25},
   ];
-  const clusters=clusterData.map(data=>{const group=new T.Group();group.name=data.name;dynamic.add(group);return {...data,group};});
-  type Pose='idle'|'seated'|'walk'|'play'|'tend';
-  const people:{actor:Resident;x:number;z:number;angle:number;pose:Pose;phase:number;cluster:number}[]=[];
+  const clusters=clusterData.map(data=>{const group=new T.Group();group.name=data.name;dynamic.add(group);return {...data,group,sphere:new T.Sphere(data.center.clone(),data.radius)};});
+  type Pose='idle'|'seated'|'walk'|'play'|'tend'|'kneel';
+  const people:{actor:Resident;x:number;z:number;angle:number;pose:Pose;phase:number;cluster:number;walkClock:number;greet:number;headAim:number}[]=[];
   function addPerson(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,pose:Pose='idle',child=false) {
     const actor=resident(color,variant,child);actor.group.position.set(x,.06,z);actor.group.rotation.y=angle;clusters[cluster].group.add(actor.group);
-    actor.group.name=child?'Neighborhood child':pose==='seated'?'Seated family member':'Neighborhood resident';
+    actor.group.name=child?'Neighborhood child':pose==='seated'?'Seated family member':pose==='kneel'?'Kneeling mourner':'Neighborhood resident';
     if(pose==='seated'){
       actor.group.position.y=-.25;actor.legs.forEach(leg=>leg.rotation.x=-Math.PI*.45);actor.knees.forEach(knee=>knee.rotation.x=Math.PI*.47);
       actor.arms.forEach(arm=>arm.rotation.x=-.4);actor.elbows.forEach(elbow=>elbow.rotation.x=-.8);
+    }else if(pose==='kneel'){
+      // Shins rest flat across the padded y=0.25m cemetery prayer bench (reclinatorio)
+      actor.group.position.y=-.24;actor.legs.forEach(leg=>leg.rotation.x=-.46);actor.knees.forEach(knee=>knee.rotation.x=2.03);
+      actor.torso.rotation.x=.14;actor.arms[0].rotation.x=-.68;actor.arms[1].rotation.x=-.68;
+      actor.elbows[0].rotation.x=-.92;actor.elbows[1].rotation.x=-.92;
     }else if(pose==='tend'){
       actor.torso.rotation.x=.17;actor.arms[0].rotation.x=-.6;actor.elbows[0].rotation.x=-.5;
     }else if(pose==='play'){
@@ -438,7 +741,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }else{
       actor.arms[0].rotation.x=-.2;actor.elbows[0].rotation.x=-.45;
     }
-    people.push({actor,x,z,angle,pose,phase:variant*1.7,cluster});return actor;
+    people.push({actor,x,z,angle,pose,phase:variant*1.7,cluster,walkClock:0,greet:0,headAim:0});return actor;
   }
   addPerson(0,34.0,-16.1,1.35,p.pink,1,'play',true);
   addPerson(0,35.4,-18.2,.15,p.paperTeal,2,'play',true);
@@ -446,12 +749,12 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(0,35.7,-14.6,Math.PI,p.blue,4,'play',true);
   addPerson(0,32.65,-12.8,Math.PI/2,p.rose,5,'seated');
   addPerson(0,37.7,-10.3,Math.PI,p.teal,6,'seated');
-  addPerson(0,41.15,-12.7,-Math.PI/2,p.cream,7,'idle');
-  addPerson(1,41.1,-26.1,-Math.PI/2,p.terra,8,'tend');
+  addPerson(0,39.78,-12.7,Math.PI/2,p.cream,7,'tend');
+  addPerson(1,39.48,-26.1,Math.PI/2,p.terra,8,'tend');
   addPerson(1,33.05,-25.5,0,p.paperTeal,9,'walk');
   addPerson(1,38.1,-28.5,Math.PI/2,p.rose,10,'walk');
   addPerson(2,46.6,-24.2,Math.PI/2,p.blue,11,'seated');
-  addPerson(2,58.5,-28.8,0,p.ochre,12,'seated');
+  addPerson(2,58.7,-26.7,0,p.ochre,12,'seated');
   addPerson(2,50.55,-27.1,1.6,p.rose,13,'tend');
   addPerson(2,49.7,-28.5,.3,p.teal,14);
   addPerson(2,58.3,-25.2,-1.1,p.cream,15);
@@ -459,36 +762,153 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,60.05,-7.55,0,p.teal,17,'seated');
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
-  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3) {
-    livingHomes.update(time,motion,camera);
-    storyHosts.update(time,motion,camera);
+  // Padded wooden cemetery prayer bench (reclinatorio) supporting the two kneeling mourners cleanly
+  const prayerBench=new T.Group();prayerBench.name='Cemetery vigil prayer bench';prayerBench.position.set(50.2,0,-10.52);cemetery.add(prayerBench);
+  solid(box(prayerBench,p.wood,0,.15,0,1.72,.08,.44),'cemetery prayer bench platform');
+  box(prayerBench,p.rose,0,.22,.02,1.66,.07,.34);
+  for(const lx of [-.78,0,.78])box(prayerBench,p.wood,lx,.42,-.20,.08,.82,.08);
+  solid(box(prayerBench,p.wood,0,.85,-.22,1.72,.07,.24),'cemetery prayer bench rail');
+  addPerson(3,49.75,-10.42,Math.PI,p.blue,21,'kneel');
+  addPerson(3,50.65,-10.42,Math.PI,p.rose,22,'kneel');
+  const vigilGuitarist=addPerson(3,53.0,-7.6,1.25,p.ochre,20);
+  const heldGuitar=acousticGuitar(vigilGuitarist.torso,-.02,.65,.20,false,.56);
+  heldGuitar.rotation.z=.82;heldGuitar.rotation.y=.12;
+  vigilGuitarist.arms[1].rotation.x=-.48;vigilGuitarist.elbows[1].rotation.x=-.85;
+  vigilGuitarist.arms[0].rotation.x=-.35;vigilGuitarist.elbows[0].rotation.x=-.95;
+
+  // Living family mourners honoring the departed around the memorial candle table —
+  // arranged with raised veladora candles and warm skyward gazes clearly visible from the Afterworld overlook above.
+  const honorSpecs=[
+    {x:53.20,z:-4.85,angle:Math.atan2(56-53.20,-5+4.85),color:p.rose,v:23},
+    {x:53.35,z:-6.05,angle:Math.atan2(56-53.35,-5+6.05),color:p.teal,v:24},
+    {x:58.95,z:-5.05,angle:Math.atan2(56-58.95,-5+5.05),color:p.ochre,v:25},
+    {x:58.90,z:-6.30,angle:Math.atan2(56-58.90,-5+6.30),color:p.paperTeal,v:26},
+  ];
+  const honorMourners=honorSpecs.map((spec,idx)=>{
+    const mourner=addPerson(3,spec.x,spec.z,spec.angle,spec.color,spec.v,'idle',false);
+    mourner.group.name=`Living memorial mourner ${idx+1}`;
+    mourner.arms[1].rotation.x=-.92;mourner.elbows[1].rotation.x=-.68;
+    mourner.arms[0].rotation.x=-.48;mourner.elbows[0].rotation.x=-.55;
+    candle(mourner.torso,p,-.24,1.22,.34,.22);
+    return mourner;
+  });
+
+  // Warm ground marigold & veladora halo around (56, -5) plus upward-drifting remembrance embers visible 80m above in the Afterworld.
+  const memorialHalo=new T.Group();memorialHalo.position.set(56,.05,-5);cemetery.add(memorialHalo);
+  mesh(memorialHalo,new T.RingGeometry(2.05,2.38,32),p.flame,0,.01,0,1,1,1).rotation.x=-Math.PI/2;
+  for(let i=0;i<12;i++){
+    const a=(i/12)*Math.PI*2;
+    candle(memorialHalo,p,Math.cos(a)*2.22,.02,Math.sin(a)*2.22,.16);
+  }
+  const emberCount=54,emberPos=new Float32Array(emberCount*3),emberSeed=new Float32Array(emberCount);
+  for(let i=0;i<emberCount;i++){
+    const angle=(i/emberCount)*Math.PI*6.3,rad=.35+(i%7)*.32;
+    emberPos[i*3]=56+Math.cos(angle)*rad;
+    emberPos[i*3+1]=1.2+(i/emberCount)*13.5;
+    emberPos[i*3+2]=-5+Math.sin(angle)*rad;
+    emberSeed[i]=i/emberCount;
+  }
+  const emberGeo=new T.BufferGeometry();
+  emberGeo.setAttribute('position',new T.BufferAttribute(emberPos,3));
+  const emberPoints=new T.Points(emberGeo,new T.PointsMaterial({color:'#ffd36e',size:.42,transparent:true,opacity:.82,depthWrite:false}));
+  emberPoints.name='Living world remembrance embers';emberPoints.frustumCulled=false;dynamic.add(emberPoints);
+
+  cemetery.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='cemetery';});
+  let lastCityTime=0;
+  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+    const lookingDownFromAfterworld=camera.y>55;
+    for(let idx=0;idx<clusters.length;idx++){
+      const c=clusters[idx];
+      const maxR=idx===3&&lookingDownFromAfterworld?160:38+c.radius;
+      c.group.visible=!cull||(camera.distanceToSquared(c.center)<=maxR*maxR&&cull.frustum.intersectsSphere(c.sphere));
+    }
+    livingHomes.update(time,motion,camera,cull);
+    storyHosts.update(time,motion,camera,cull);
+    const dt=Number.isFinite(time)?Math.min(.1,Math.max(0,time-lastCityTime)):0;
+    if(Number.isFinite(time))lastCityTime=time;
     if(!motion)return;
-    for(const {actor,x,z,angle,pose,phase,cluster} of people){
+    const wrap=(a:number)=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
+    if(lookingDownFromAfterworld||camera.distanceToSquared(clusters[3].center)<72*72){
+      for(let i=0;i<emberCount;i++){
+        const u=(emberSeed[i]+time*.045)%1,a=i*.47+time*.45,rad=.4+(i%7)*.32+u*.6;
+        emberPos[i*3]=56+Math.cos(a)*rad;
+        emberPos[i*3+1]=1.2+u*14.0;
+        emberPos[i*3+2]=-5+Math.sin(a)*rad;
+      }
+      (emberGeo.attributes.position as T.BufferAttribute).needsUpdate=true;
+      honorMourners.forEach((mourner,idx)=>{
+        const sway=Math.sin(time*1.4+idx*1.3);
+        mourner.head.rotation.x=lookingDownFromAfterworld?-.38+sway*.06:-.12+sway*.05;
+        mourner.arms[1].rotation.x=-.95+sway*.14;
+        mourner.elbows[1].rotation.x=-.68+Math.cos(time*1.4+idx)*.1;
+      });
+    }
+    for(const pState of people){
+      const {actor,x,z,angle,pose,phase,cluster}=pState;
       if(camera.distanceToSquared(clusters[cluster].center)>72*72)continue;
       const t=time+phase;
-      actor.head.rotation.y=Math.sin(t*.5)*.13;
-      actor.torso.rotation.z=Math.sin(t*.8)*.017;
+      const pos=actor.group.position;
+      const dx=camera.x-pos.x,dz=camera.z-pos.z,camDist=Math.hypot(dx,dz);
+      const nearVisitor=camDist<4.6;
+      pState.greet+=(Number(nearVisitor)-pState.greet)*Math.min(1,dt*5+0.08);
+      const camYaw=Math.atan2(dx,dz);
+      const relHead=T.MathUtils.clamp(wrap(camYaw-actor.group.rotation.y),-.72,.72);
+      const baseHead=Math.sin(t*.75)*.20;
+      pState.headAim+=(T.MathUtils.lerp(baseHead,relHead,pState.greet)-pState.headAim)*Math.min(1,dt*6+0.12);
+      actor.head.rotation.y=pState.headAim;
+      actor.head.rotation.x=pose==='kneel'?T.MathUtils.lerp(.16+Math.sin(t*.6)*.04,-.08,pState.greet):Math.sin(t*1.1)*.04;
+      actor.torso.rotation.z=Math.sin(t*.9)*.024;
       if(pose==='walk'){
-        // Two small, clear edge lanes, away from the authored visitor corridor.
-        const distance=Math.sin(t*.2)*1.1;
+        // Pause politely & turn smoothly when the visitor walks up to watch/greet on the avenue.
+        if(!nearVisitor)pState.walkClock+=dt;
+        const wt=pState.walkClock+phase;
+        const distance=Math.sin(wt*.2)*1.1;
         actor.group.position.set(x+Math.sin(angle)*distance,.06,z+Math.cos(angle)*distance);
-        actor.group.rotation.y=angle+(Math.cos(t*.2)<0?Math.PI:0);
+        const walkYaw=angle+(Math.cos(wt*.2)<0?Math.PI:0);
+        const targetYaw=nearVisitor?camYaw:walkYaw;
+        actor.group.rotation.y+=wrap(targetYaw-actor.group.rotation.y)*Math.min(1,dt*5+0.1);
+        const stride=1-pState.greet;
         for(let i=0;i<2;i++){
-          const step=Math.sin(t*2.3+i*Math.PI)*.28;
-          actor.legs[i].rotation.x=step;actor.knees[i].rotation.x=Math.max(0,-step)*1.2;actor.arms[i].rotation.x=-step*.7;
+          const step=Math.sin(wt*2.3+i*Math.PI)*.28*stride;
+          actor.legs[i].rotation.x=step;actor.knees[i].rotation.x=Math.max(0,-step)*1.2;
+          actor.arms[i].rotation.x=-step*.7-(i===1?pState.greet*1.15:0);
+          actor.elbows[i].rotation.x=-.14-(i===1?pState.greet*(.35+Math.sin(t*5.5)*.2):0);
         }
       }else if(pose==='play'){
-        actor.group.position.y=.06+Math.max(0,Math.sin(t*1.8))*.075;
-        actor.arms[0].rotation.x=-.4+Math.sin(t*1.2)*.22;
-        actor.arms[1].rotation.x=-.2+Math.cos(t*1.2)*.17;
-        actor.legs[0].rotation.x=Math.sin(t*1.8)*.14;
-        actor.legs[1].rotation.x=-Math.sin(t*1.8)*.14;
+        const hop=Math.max(0,Math.sin(t*(2.4+pState.greet*.8)));
+        actor.group.position.y=.06+hop*(.095+pState.greet*.04);
+        actor.torso.rotation.y=Math.sin(t*1.1)*.18;
+        actor.arms[0].rotation.x=-.55+Math.sin(t*2.0)*.34;
+        actor.arms[1].rotation.x=-.35+Math.cos(t*2.0)*.28-pState.greet*.75;
+        actor.legs[0].rotation.x=Math.sin(t*2.4)*.24;actor.legs[1].rotation.x=-Math.sin(t*2.4)*.24;
+        actor.knees[0].rotation.x=Math.max(0,-Math.sin(t*2.4))*.38;actor.knees[1].rotation.x=Math.max(0,Math.sin(t*2.4))*.38;
+      }else if(pose==='kneel'){
+        actor.torso.rotation.x=T.MathUtils.lerp(.14+Math.sin(t*.65)*.045,.04,pState.greet);
+        actor.arms[0].rotation.x=-.65+Math.sin(t*.8)*.09;actor.arms[1].rotation.x=-.65+Math.cos(t*.8)*.09;
+        actor.elbows[0].rotation.x=-.95+Math.sin(t*.8)*.08;
       }else if(pose==='tend'){
-        actor.elbows[0].rotation.x=-.5+Math.sin(t*.7)*.13;
+        actor.torso.rotation.y=Math.sin(t*.7)*.14;
+        actor.arms[0].rotation.x=-.55+Math.sin(t*.9)*.18;actor.elbows[0].rotation.x=-.5+Math.sin(t*1.1)*.20;
+        actor.arms[1].rotation.x=-.25+Math.cos(t*.8)*.12-pState.greet*.95;
+        actor.elbows[1].rotation.x=-.14-pState.greet*(.3+Math.sin(t*5)*.18);
       }else{
-        actor.elbows[0].rotation.x=(pose==='seated'?-.8:-.45)+Math.sin(t*.65)*.06;
+        actor.torso.rotation.y=T.MathUtils.lerp(Math.sin(t*.55)*.12,T.MathUtils.clamp(wrap(camYaw-angle),-.45,.45),pState.greet);
+        actor.arms[0].rotation.x=-.22+Math.sin(t*.75)*.12;
+        actor.elbows[0].rotation.x=(pose==='seated'?-.8:-.45)+Math.sin(t*.85)*.11;
+        if(pose!=='seated'){actor.arms[1].rotation.x=-pState.greet*1.15;actor.elbows[1].rotation.x=-.14-pState.greet*(.35+Math.sin(t*5.4)*.22);}
       }
     }
-    if(camera.distanceToSquared(clusters[0].center)<72*72){playBall.position.x=35.7+Math.sin(time*.7)*.75;playBall.position.z=-16.4+Math.cos(time*.7)*.5;playBall.position.y=.23+Math.abs(Math.sin(time*1.4))*.1;}
+    if(camera.distanceToSquared(clusters[0].center)<72*72){playBall.position.x=35.7+Math.sin(time*.85)*.82;playBall.position.z=-16.4+Math.cos(time*.85)*.55;playBall.position.y=.23+Math.abs(Math.sin(time*1.9))*.16;}
+    if(camera.distanceToSquared(clusters[2].center)<72*72){
+      alebrije.position.y=5.50+Math.sin(time*2.2)*.14;alebrije.rotation.z=Math.sin(time*1.6)*.06;
+      alebrijeWings[0].rotation.z=-.18+Math.sin(time*5.2)*.34;
+      alebrijeWings[1].rotation.z=.18-Math.sin(time*5.2)*.34;
+      const xoloDist=Math.hypot(camera.x-45.3,camera.z+19.2);
+      const xoloAim=xoloDist<6?Math.atan2(camera.x-45.3,camera.z+19.2):-2.2+Math.sin(time*.9)*.12;
+      xolo.rotation.y+=wrap(xoloAim-xolo.rotation.y)*Math.min(1,dt*4+0.1);
+      xoloTail.rotation.y=Math.sin(time*(xoloDist<6?9.5:5.5))*(xoloDist<6?.65:.45);
+      vigilGuitarist.torso.rotation.z=Math.sin(time*1.8)*.04;
+      vigilGuitarist.elbows[0].rotation.x=-.95+Math.sin(time*3.8)*.18;
+    }
   }};
 }

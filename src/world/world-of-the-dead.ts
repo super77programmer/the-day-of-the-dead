@@ -1,0 +1,649 @@
+import {createAfterlifeDistricts} from './afterlife-districts';
+import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {random} from './materials';
+import type {Palette} from './materials';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,mesh,sign} from './objects';
+import {createPortraitTexture} from './portraits';
+import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
+
+/**
+ * Focused World of the Dead finale:
+ * High-altitude sky ascent -> Calavera Sky Portal (y=38) -> Marigold Sky-Bridge ->
+ * Arrival Terrace (y=82) with Sky Overlook & Loved-One Reception ->
+ * Marigold Promenade -> Plaza de los Ancestros Concert, 5-Piece Band & Calavera Parade.
+ */
+export function createWorldOfTheDead(scene:T.Scene,p:Palette){
+  const root=new T.Group();root.name='World of the Dead';root.visible=false;scene.add(root);
+  const metropolis=new T.Group();metropolis.name='World of the Dead metropolis';root.add(metropolis);
+  const rng=random(2026);
+  const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,10,8),cylGeo=new T.CylinderGeometry(1,1,1,12),planeGeo=new T.PlaneGeometry(.62,.46);
+  const disposables:{dispose():void}[]=[boxGeo,sphereGeo,cylGeo,planeGeo];
+  const own=<D extends {dispose():void}>(d:D):D=>{disposables.push(d);return d;};
+
+  const terraceLight=new T.PointLight('#ffbe66',0,115,1.2);terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);root.add(terraceLight);
+  let sparkMap:T.CanvasTexture|undefined;
+  if(typeof document!=='undefined'){
+    const sc=document.createElement('canvas');sc.width=sc.height=64;const sctx=sc.getContext('2d');
+    if(sctx&&typeof sctx.createRadialGradient==='function'){const sg=sctx.createRadialGradient(32,32,0,32,32,32);if(sg){sg.addColorStop(0,'rgba(255,255,255,1)');sg.addColorStop(.32,'rgba(255,220,160,.55)');sg.addColorStop(1,'rgba(255,160,80,0)');sctx.fillStyle=sg;sctx.fillRect(0,0,64,64);}}
+    sparkMap=own(new T.CanvasTexture(sc));sparkMap.colorSpace=T.SRGBColorSpace;
+  }
+  const cityGlowMat=own(new T.MeshBasicMaterial({color:'#ffbe55',toneMapped:false}));
+  const petalGlowMat=own(new T.MeshBasicMaterial({color:'#ff962a',toneMapped:false}));
+  const pinkGlowMat=own(new T.MeshBasicMaterial({color:'#ff58a6',toneMapped:false}));
+  const tealGlowMat=own(new T.MeshBasicMaterial({color:'#48e5d5',toneMapped:false}));
+  const purpleGlowMat=own(new T.MeshBasicMaterial({color:'#b56dff',toneMapped:false}));
+  const portalShimmerMat=own(new T.MeshBasicMaterial({color:'#ffd37a',transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const portalAuraMat=own(new T.MeshBasicMaterial({color:'#ff6eb8',transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const skullMat=own(new T.MeshStandardMaterial({color:'#f8edd4',roughness:.58}));
+  const skullDarkMat=own(new T.MeshStandardMaterial({color:'#1f1426',roughness:.72}));
+  const obsidianMat=own(new T.MeshStandardMaterial({color:'#231733',roughness:.62,metalness:.14}));
+
+  // 0. High-Climbing Takeoff Petal Spiral from cemetery table (56, 1.65, -5) -> Sky Portal (57.2, 38.0, -28).
+  const ascentCount=220,ascentPos=new Float32Array(ascentCount*3);
+  const fillAscent=(phase:number)=>{
+    for(let i=0;i<ascentCount;i++){
+      const t=((i/(ascentCount-1))+phase)%1,s=t*t*(3-2*t),ang=t*Math.PI*8+phase*Math.PI*2;
+      ascentPos[i*3]=56+s*1.2+Math.cos(ang)*(1.6-t*.85);
+      ascentPos[i*3+1]=1.65+s*36.35+Math.sin(ang*1.5)*.45;
+      ascentPos[i*3+2]=-5-s*23+Math.sin(ang)*.55;
+    }
+  };
+  fillAscent(0);
+  const ascentGeo=own(new T.BufferGeometry());ascentGeo.setAttribute('position',new T.BufferAttribute(ascentPos,3).setUsage(T.DynamicDrawUsage));
+  const ascentMat=own(new T.PointsMaterial({color:'#ffba47',...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:.78,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const ascentPts=new T.Points(ascentGeo,ascentMat);ascentPts.frustumCulled=false;root.add(ascentPts);
+
+  // 1. HIGH-ALTITUDE CALAVERA & MARIGOLD SKY PORTAL at [57.2, 38.0, -28]
+  const portalGate=new T.Group();portalGate.name='Día de Muertos Sky Portal';portalGate.position.set(57.2,38.0,-28);root.add(portalGate);
+  arch(portalGate,p,0,-2.55,0,6.4,7.6);
+  for(let y=-2.2;y<3.2;y+=.48){flower(portalGate,p,-3.2,y,.22,.22,p.orange);flower(portalGate,p,3.2,y,.22,.22,p.orange);}
+  for(let i=0;i<=18;i++){const a=i/18*Math.PI;flower(portalGate,p,Math.cos(a)*3.2,3.22+Math.sin(a)*1.82,.22,.24,i%3===0?p.pink:p.orange);}
+  const portalCrest=calavera(p,true);portalCrest.position.set(0,6.4,.28);portalCrest.scale.setScalar(.82);portalGate.add(portalCrest);
+  sign(portalGate,'Camino de las Flores\nPortal al Mictlán',0,5.25,.26,3.4,.55);
+  const outerPortalRing=mesh(portalGate,own(new T.TorusGeometry(2.65,.085,12,48)),cityGlowMat,0,.2,0);
+  const innerPortalRing=mesh(portalGate,own(new T.TorusGeometry(2.38,.055,10,48)),pinkGlowMat,0,.2,.08);
+  const portalVeil=mesh(portalGate,own(new T.RingGeometry(1.55,2.62,48)),portalShimmerMat,0,.2,0);
+  const portalGlowDisc=mesh(portalGate,own(new T.RingGeometry(.75,2.3,48)),portalAuraMat,0,.2,-.05);
+  if(sparkMap){
+    const coreHaloMat=own(new T.SpriteMaterial({map:sparkMap,color:'#ffb95c',transparent:true,opacity:.52,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const coreHalo=new T.Sprite(coreHaloMat);coreHalo.position.set(0,.2,-.1);coreHalo.scale.set(8.2,8.2,1);portalGate.add(coreHalo);
+    const stageHaloMat=own(new T.SpriteMaterial({map:sparkMap,color:'#ff9ed0',transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const stageHalo=new T.Sprite(stageHaloMat);stageHalo.position.set(58,UNDERWORLD_Y+5.0,-134.5);stageHalo.scale.set(14,8.5,1);metropolis.add(stageHalo);
+  }
+  const portalMoteCount=72,portalMotePos=new Float32Array(portalMoteCount*3);
+  const portalMoteSeeds=Array.from({length:portalMoteCount},(_,i)=>({r:.6+rng()*2.05,ang:i*2.399,z:(rng()-.5)*.9,speed:.55+rng()*.7}));
+  const fillPortalMotes=(time:number)=>{
+    for(let i=0;i<portalMoteCount;i++){
+      const m=portalMoteSeeds[i],a=m.ang+time*m.speed;
+      portalMotePos[i*3]=Math.cos(a)*m.r;portalMotePos[i*3+1]=.2+Math.sin(a)*m.r;portalMotePos[i*3+2]=m.z+Math.sin(time*1.6+i)*.18;
+    }
+  };
+  fillPortalMotes(0);
+  const portalMoteGeo=own(new T.BufferGeometry());portalMoteGeo.setAttribute('position',new T.BufferAttribute(portalMotePos,3).setUsage(T.DynamicDrawUsage));
+  const portalMoteMat=own(new T.PointsMaterial({color:'#ffe48a',...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:.54,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const portalMotes=new T.Points(portalMoteGeo,portalMoteMat);portalMotes.frustumCulled=false;portalGate.add(portalMotes);
+  for(const sx of [-3.45,3.45]){cylinder(portalGate,p.terra,sx,-2.65,.15,.48,.42);candle(portalGate,p,sx,-2.44,.15,.58);}
+
+  // 2. Luminous Marigold Sky-Bridge soaring from (57.2, 38.0, -28) up to Arrival Terrace (58, 83.4, -96)
+  const bridgeCount=140;
+  const bridgeMat=own(new T.MeshStandardMaterial({color:'#ffa726',emissive:'#ff6f00',emissiveIntensity:.92,roughness:.42}));
+  const bridgePlanks=own(new T.InstancedMesh(boxGeo,bridgeMat,bridgeCount));
+  const bridgePosts=own(new T.InstancedMesh(cylGeo,p.gold,bridgeCount*2));
+  const bridgeOrbs=own(new T.InstancedMesh(sphereGeo,cityGlowMat,bridgeCount*2));
+  const bridgePetals=own(new T.InstancedMesh(sphereGeo,petalGlowMat,bridgeCount*4));
+  const mat=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scl=new T.Vector3(),eul=new T.Euler();
+  for(let i=0;i<bridgeCount;i++){
+    const u=i/(bridgeCount-1),pt=underworldBridgePoint(u),next=underworldBridgePoint(Math.min(1,u+1/(bridgeCount-1)));
+    const deckY=pt.y-1.38;
+    const dz=Math.max(.001,pt.z-next.z),dy=next.y-pt.y,dx=next.x-pt.x;
+    const pitch=Math.atan2(dy,dz),yaw=Math.atan2(dx,dz);
+    pos.set(pt.x,deckY,pt.z);eul.set(pitch,yaw,0,'YXZ');quat.setFromEuler(eul);scl.set(4.8,.22,.96);mat.compose(pos,quat,scl);
+    bridgePlanks.setMatrixAt(i,mat);
+    for(let side=0;side<2;side++){
+      const sx=pt.x+(side===0?-2.25:2.25);
+      pos.set(sx,deckY+.55,pt.z);eul.set(0,0,0);quat.setFromEuler(eul);scl.set(.09,1.1,.09);mat.compose(pos,quat,scl);bridgePosts.setMatrixAt(i*2+side,mat);
+      pos.set(sx,deckY+1.22,pt.z);scl.set(.20,.25,.20);mat.compose(pos,quat,scl);bridgeOrbs.setMatrixAt(i*2+side,mat);
+      pos.set(pt.x+(side===0?-1.92:1.92),deckY+.20,pt.z);scl.set(.34,.18,.38);mat.compose(pos,quat,scl);bridgePetals.setMatrixAt(i*4+side,mat);
+      pos.set(sx,deckY+.74,pt.z+.18);scl.set(.22,.22,.22);mat.compose(pos,quat,scl);bridgePetals.setMatrixAt(i*4+2+side,mat);
+    }
+  }
+  root.add(bridgePlanks,bridgePosts,bridgeOrbs,bridgePetals);
+
+  const paperMats=[pinkGlowMat,petalGlowMat,tealGlowMat,cityGlowMat];
+  const pathRings:T.Mesh[]=[];const pathGates:T.Group[]=[];
+  for(const u of [.18,.38,.58,.78,.96]){
+    const pt=underworldBridgePoint(u);
+    const gate=new T.Group();gate.position.set(pt.x,pt.y-1.35,pt.z);root.add(gate);pathGates.push(gate);
+    arch(gate,p,0,-.35,0,5.8,6.2);
+    pathRings.push(mesh(gate,own(new T.TorusGeometry(2.15,.055,8,40)),u<.5?petalGlowMat:tealGlowMat,0,1.85,0));
+    for(let k=-3;k<=3;k++)mesh(gate,planeGeo,paperMats[(Math.abs(k)+Math.round(u*10))%paperMats.length],k*.62,4.25-(1-Math.abs(k)/4)*.45,0);
+    for(let y=.25;y<=3.2;y+=.9){flower(gate,p,-2.9,y,.18,.18,p.orange);flower(gate,p,2.9,y,.18,.18,p.pink);}
+  }
+  const streamCount=340,streamPos=new Float32Array(streamCount*3);
+  const streamOffsets=Array.from({length:streamCount},()=>({dx:(rng()-.5)*7.8,dy:(rng()-.5)*3.2,dz:(rng()-.5)*2.4,phase:rng()}));
+  const fillStream=(shift:number)=>{
+    for(let i=0;i<streamCount;i++){
+      const o=streamOffsets[i],u=(i/streamCount+shift)%1,pt=underworldBridgePoint(u);
+      streamPos[i*3]=pt.x+o.dx+Math.sin(shift*18+i)*.28;streamPos[i*3+1]=pt.y-1.2+o.dy+Math.cos(shift*14+o.phase*6)*.22;streamPos[i*3+2]=pt.z+o.dz;
+    }
+  };
+  fillStream(0);
+  const streamGeo=own(new T.BufferGeometry());streamGeo.setAttribute('position',new T.BufferAttribute(streamPos,3).setUsage(T.DynamicDrawUsage));
+  const streamMat=own(new T.PointsMaterial({color:'#ffb647',size:.65,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const streamPts=new T.Points(streamGeo,streamMat);streamPts.frustumCulled=false;root.add(streamPts);
+
+  // Polished Painted Calavera Head & Sculpted Alebrije Builders
+  function createPaintedSkullHead(accentMat:T.Material,headScale=1){
+    const h=new T.Group();h.scale.setScalar(headScale);
+    mesh(h,sphereGeo,skullMat,0,.02,0,.122,.132,.128);
+    box(h,skullMat,0,-.065,.032,.13,.095,.105);
+    mesh(h,sphereGeo,skullDarkMat,0,.048,.105,.044,.018,.012);
+    for(const side of [-1,1]){
+      mesh(h,sphereGeo,skullDarkMat,side*.045,.02,.108,.033,.031,.018);
+      mesh(h,sphereGeo,accentMat,side*.045,.02,.119,.014,.014,.008);
+      mesh(h,sphereGeo,pinkGlowMat,side*.078,-.022,.088,.020,.020,.010);
+    }
+    mesh(h,sphereGeo,skullDarkMat,0,-.016,.122,.015,.024,.012);
+    for(let i=-2;i<=2;i++)box(h,p.white,i*.020,-.075,.092,.015,.034,.016);
+    flower(h,p,0,.135,.04,.048,p.orange);
+    for(const side of [-1,1])flower(h,p,side*.075,.11,.02,.038,p.pink);
+    batchRigid(h);
+    return h;
+  }
+
+  function createSculptedAlebrije(bodyMat:T.Material,wingMat:T.Material,crestMat:T.Material,scale=1){
+    const al=new T.Group();al.scale.setScalar(scale);
+    mesh(al,sphereGeo,bodyMat,0,0,0,.38,.28,.64);
+    mesh(al,sphereGeo,wingMat,0,.22,.48,.22,.26,.22);
+    mesh(al,sphereGeo,bodyMat,0,.44,.70,.24,.22,.30);
+    mesh(al,sphereGeo,crestMat,0,.40,.95,.13,.11,.15);
+    for(const side of [-1,1]){
+      const horn=mesh(al,cylGeo,cityGlowMat,side*.12,.68,.64,.035,.32,.035);horn.rotation.set(-.45,0,side*.45);
+      mesh(al,sphereGeo,cityGlowMat,side*.14,.49,.86,.042,.042,.028);
+      for(let s=0;s<3;s++)mesh(al,sphereGeo,crestMat,side*.28,.08+s*.02,.25-s*.26,.07,.07,.07);
+    }
+    for(let sp=0;sp<5;sp++){const spine=mesh(al,cylGeo,sp%2?wingMat:crestMat,0,.30-sp*.02,.38-sp*.20,.035,.22,.06);spine.rotation.x=-.45;}
+    const wings:T.Group[]=[];
+    for(const side of [-1,1]){
+      const wg=new T.Group();wg.position.set(side*.28,.18,.18);al.add(wg);
+      for(let f=0;f<4;f++){const len=.95-f*.14,ang=(f-1.5)*.22;const feather=box(wg,f%2?wingMat:crestMat,side*(len*.5),0,-f*.13,len,.05,.22);feather.rotation.y=side*ang;}
+      box(wg,cityGlowMat,side*.32,.03,.08,.56,.05,.09);wings.push(wg);
+    }
+    const tail=new T.Group();tail.position.set(0,.06,-.60);al.add(tail);
+    mesh(tail,cylGeo,crestMat,0,.18,-.26,.07,.55,.07).rotation.x=-.75;
+    mesh(tail,sphereGeo,wingMat,0,.38,-.52,.18,.10,.26);
+    mesh(tail,sphereGeo,cityGlowMat,0,.42,-.72,.11,.08,.18);
+    batchRigid(al,new Set([...wings,tail]));batchRigid(tail);
+    return {group:al,wings,tail};
+  }
+
+  function calaveraActor(coat:T.Material,trim:T.Material,sombrero=true,accent:T.Material=cityGlowMat){
+    const g=new T.Group();
+    const torso=new T.Group();g.add(torso);
+    box(torso,coat,0,1.08,0,.42,.50,.26);box(torso,trim,0,1.10,.135,.13,.38,.025);
+    const head=createPaintedSkullHead(accent,1.0);head.position.set(0,1.49,0);torso.add(head);
+    if(sombrero){cylinder(head,p.dark,0,.13,0,.32,.035);cylinder(head,coat,0,.22,0,.14,.15);cylinder(head,p.gold,0,.16,0,.155,.025);}
+    const arms:T.Group[]=[],elbows:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[];
+    for(const side of [-1,1]){
+      const arm=new T.Group();arm.position.set(side*.25,1.27,0);torso.add(arm);
+      box(arm,coat,0,-.13,0,.095,.26,.095);
+      const elbow=new T.Group();elbow.position.set(0,-.26,0);arm.add(elbow);
+      box(elbow,coat,0,-.11,0,.082,.22,.082);ball(elbow,skullMat,0,-.24,0,.044,.044,.044);
+      arms.push(arm);elbows.push(elbow);
+      const leg=new T.Group();leg.position.set(side*.10,.82,0);g.add(leg);
+      box(leg,p.dark,0,-.20,0,.115,.40,.115);
+      const knee=new T.Group();knee.position.set(0,-.40,0);leg.add(knee);
+      box(knee,p.dark,0,-.20,0,.105,.40,.105);box(knee,p.iron,0,-.40,.03,.11,.06,.17);
+      legs.push(leg);knees.push(knee);
+    }
+    return {g,torso,head,arms,elbows,legs,knees};
+  }
+
+  // 3. ARRIVAL TERRACE (y=82, z=-104) + SKY OVERLOOK BALCONY (z=-95.2)
+  const terrace=new T.Group();terrace.name='World of the Dead Arrival Terrace';terrace.position.set(58,UNDERWORLD_Y,-104);root.add(terrace);
+  cylinder(terrace,obsidianMat,0,-.28,0,10.2,.56);
+  cylinder(terrace,p.terra,0,.02,0,9.8,.08);
+  cylinder(terrace,p.gold,0,.068,0,4.6,.024);
+  for(let i=0;i<16;i++){
+    const a=i/16*Math.PI*2;if(Math.abs(Math.sin(a))<.42)continue;
+    const rx=Math.cos(a)*9.6,rz=Math.sin(a)*9.6;
+    cylinder(terrace,p.cream,rx,1.95,rz,.26,3.9);cylinder(terrace,p.gold,rx,3.92,rz,.36,.16);
+    candle(terrace,p,rx*.92,.06,rz*.92,.36);flower(terrace,p,rx*.86,.16,rz*.86,.18,i%2?p.orange:p.pink);
+  }
+  box(terrace,petalGlowMat,0,.085,-2.6,3.1,.02,11.6);
+  arch(terrace,p,0,0,7.8,5.6,6.1);
+  for(let i=0;i<=16;i++){const a=i/16*Math.PI;flower(terrace,p,Math.cos(a)*2.8,4.15+Math.sin(a)*1.4,7.8,.22,i%3===0?p.pink:p.orange);}
+  sign(terrace,'BIENVENIDO A CASA\nPlaza de los Ancestros',0,5.25,7.95,3.8,.56,Math.PI);
+
+  // Sky Overlook Balcony overlooking the Living World cemetery below (z = -95.2)
+  const overlook=new T.Group();overlook.name='Afterlife Sky Overlook';overlook.position.set(58,UNDERWORLD_Y,-95.2);root.add(overlook);
+  box(overlook,obsidianMat,0,-.15,0,17.2,.30,3.2);
+  box(overlook,p.terra,0,.02,0,16.8,.05,2.9);
+  for(const sx of [-8.2,-4.6,4.6,8.2]){
+    cylinder(overlook,p.gold,sx,.55,1.38,.09,1.06);candle(overlook,p,sx,1.12,1.38,.24);
+  }
+  box(overlook,p.gold,-6.4,1.02,1.38,4.0,.08,.12);box(overlook,p.gold,6.4,1.02,1.38,4.0,.08,.12);
+  sign(overlook,'EL MIRADOR\nTu familia abajo',0,1.52,1.38,2.6,.38,Math.PI);
+
+  // Small candle memory shrine on Arrival Terrace east edge
+  box(terrace,p.wood,4.6,.48,-3.55,2.8,.96,1.3);box(terrace,p.cloth,4.6,.98,-3.55,2.9,.05,1.38);
+  for(let k=0;k<4;k++)candle(terrace,p,3.65+k*.62,1.02,-3.55,.32);
+  for(let m=0;m<5;m++)flower(terrace,p,3.4+m*.60,1.04,-2.95,.14,m%2?p.orange:p.pink);
+
+  // Remembered loved one waiting warmly on Arrival Terrace -> walks visitor's named lantern to Plaza Concert!
+  const recipient=new T.Group();recipient.name='Remembered loved one receiving the lantern';recipient.position.set(0,.06,.8);terrace.add(recipient);
+  const torso=new T.Group();recipient.add(torso);
+  box(torso,p.rose,0,1.05,0,.44,.56,.26);box(torso,p.gold,0,1.25,.14,.28,.08,.03);
+  cylinder(torso,p.rose,0,.52,0,.32,.66);
+  const head=createPaintedSkullHead(pinkGlowMat,1.05);head.position.set(0,1.52,0);torso.add(head);
+  const rArms:T.Group[]=[],rElbows:T.Group[]=[];
+  for(const side of [-1,1]){
+    const arm=new T.Group();arm.name=side<0?'recipient-left-arm':'recipient-right-arm';arm.position.set(side*.27,1.26,0);torso.add(arm);
+    box(arm,p.rose,0,-.15,0,.1,.30,.1);
+    const elbow=new T.Group();elbow.position.set(0,-.29,0);arm.add(elbow);
+    box(elbow,p.rose,0,-.11,0,.09,.24,.09);ball(elbow,skullMat,0,-.25,0,.05,.05,.05);
+    rArms.push(arm);rElbows.push(elbow);
+  }
+  const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.18,.52);carriedLantern.visible=false;recipient.add(carriedLantern);
+  const cPaper=own(new T.MeshStandardMaterial({color:'#ffe4a8',emissive:'#ff8b28',emissiveIntensity:.85,roughness:.6,side:T.DoubleSide,transparent:true,opacity:.92}));
+  mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33)],20)),cPaper,0,0,0);
+  ball(carriedLantern,cityGlowMat,0,-.12,0,.05,.10,.05);
+  const carriedNameCanvas=typeof document!=='undefined'?document.createElement('canvas'):undefined;
+  let carriedNameTex:T.CanvasTexture|undefined;
+  const drawCarriedName=(labelText:string)=>{
+    if(!carriedNameCanvas)return;
+    carriedNameCanvas.width=512;carriedNameCanvas.height=128;
+    const cx=carriedNameCanvas.getContext('2d');if(!cx)return;
+    cx.fillStyle='#8c452c';cx.fillRect(0,0,512,128);
+    cx.strokeStyle='#ffe8be';cx.lineWidth=4;cx.strokeRect(8,8,496,112);
+    cx.fillStyle='#ffe8be';cx.font='600 44px Fraunces, Georgia';cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText((labelText||'Nuestra Familia').slice(0,22),256,64,468);
+    if(carriedNameTex)carriedNameTex.needsUpdate=true;
+  };
+  if(carriedNameCanvas){
+    drawCarriedName('Nuestra Familia');
+    carriedNameTex=own(new T.CanvasTexture(carriedNameCanvas));carriedNameTex.colorSpace=T.SRGBColorSpace;
+    mesh(carriedLantern,own(new T.PlaneGeometry(.40,.11)),own(new T.MeshBasicMaterial({map:carriedNameTex,toneMapped:false})),0,0,.275);
+    mesh(carriedLantern,own(new T.PlaneGeometry(.40,.11)),own(new T.MeshBasicMaterial({map:carriedNameTex,toneMapped:false})),0,0,-.275).rotation.y=Math.PI;
+  }
+
+  // Warm reception burst halo around the loved one
+  const sparkCount=48,sparkData=new Float32Array(sparkCount*3);
+  const sparkSeeds=Array.from({length:sparkCount},(_,i)=>({a:i*2.399,r:.5+rng()*1.9,y:rng()*1.8}));
+  const sparkGeo=own(new T.BufferGeometry());sparkGeo.setAttribute('position',new T.BufferAttribute(sparkData,3).setUsage(T.DynamicDrawUsage));
+  const sparkMat=own(new T.PointsMaterial({color:'#ffe08c',...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:.52,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const burstHalo=new T.Points(sparkGeo,sparkMat);burstHalo.position.set(0,1.25,.8);burstHalo.frustumCulled=false;terrace.add(burstHalo);
+
+  // Welcoming Afterlife Citizens greeting visitors on Arrival Terrace
+  const afterlifeCitizens=[
+    {wx:54.2,wz:-100.5,rot:.45,col:p.teal,hat:true,phase:0},
+    {wx:61.8,wz:-100.5,rot:-.45,col:p.ochre,hat:false,phase:1.1},
+    {wx:52.8,wz:-105.0,rot:Math.PI/2,col:p.purple,hat:false,phase:2.2},
+    {wx:63.2,wz:-105.0,rot:-Math.PI/2,col:p.paperTeal,hat:true,phase:3.3},
+    {wx:55.0,wz:-109.2,rot:.25,col:p.rose,hat:false,phase:4.4},
+    {wx:61.0,wz:-109.2,rot:-.25,col:p.cream,hat:true,phase:5.5},
+  ].map(cfg=>{
+    const c=calaveraActor(cfg.col,p.gold,cfg.hat);c.g.name='Afterlife welcoming citizen';
+    c.g.position.set(cfg.wx-58,.08,cfg.wz+104);c.g.rotation.y=cfg.rot;terrace.add(c.g);
+    return {c,wx:cfg.wx,wz:cfg.wz,baseRot:cfg.rot,phase:cfg.phase,greet:0};
+  });
+
+  // 4. SHORT MARIGOLD PROMENADE -> PLAZA DE LOS ANCESTROS CONCERT & BAND (58, 82, -126)
+  const grandPlaza=new T.Group();grandPlaza.name='Grand Afterlife Plaza';grandPlaza.position.set(58,UNDERWORLD_Y,-126);root.add(grandPlaza);
+  // Connecting marigold bridge-promenade from Arrival Terrace (z=-111) into Plaza (z=-117)
+  box(grandPlaza,obsidianMat,0,-.24,11.0,6.6,.48,9.5);
+  box(grandPlaza,petalGlowMat,0,.02,11.0,3.1,.04,9.6);
+  for(const sx of [-3.1,3.1])for(const pz of [8.2,11.0,13.8]){cylinder(grandPlaza,p.gold,sx,.55,pz,.07,1.06);candle(grandPlaza,p,sx,1.12,pz,.24);}
+
+  // Grand Circular Plaza Deck & Colonnade
+  cylinder(grandPlaza,obsidianMat,0,-.30,0,12.2,.60);
+  cylinder(grandPlaza,p.terra,0,.02,0,11.5,.09);
+  cylinder(grandPlaza,p.gold,0,.072,0,5.2,.024);
+  for(let i=0;i<16;i++){
+    const a=i/16*Math.PI*2;if(Math.sin(a)>.82&&Math.abs(Math.cos(a))<.45)continue;
+    const rx=Math.cos(a)*11.2,rz=Math.sin(a)*11.2;
+    cylinder(grandPlaza,p.cream,rx,2.1,rz,.25,4.2);cylinder(grandPlaza,p.gold,rx,4.25,rz,.36,.16);
+    candle(grandPlaza,p,rx*.92,.07,rz*.92,.35);
+    flower(grandPlaza,p,rx*.86,.16,rz*.86,.18,i%3===0?p.pink:p.orange);
+  }
+  // Plaza Canopy Papel Picado Banners & Floating Marigold Petals
+  const afterFlags:{mesh:T.Mesh;phase:number}[]=[];
+  const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
+  for(let r=0;r<4;r++){
+    const z=-4.5+r*3.8;
+    for(let k=-5;k<=5;k++){
+      const fl=mesh(afterCanopy,planeGeo,paperMats[(Math.abs(k)+r)%4],k*1.5,5.05-(1-Math.abs(k)/6)*.35,z);
+      afterFlags.push({mesh:fl,phase:r*.8+k*.4});
+    }
+  }
+  const plazaPetalCount=96,plazaPetalPos=new Float32Array(plazaPetalCount*3);
+  const plazaPetalSeeds=Array.from({length:plazaPetalCount},(_,i)=>({a:i*2.399,r:1.5+rng()*9.2,y:.6+rng()*5.2,sp:.4+rng()*.5}));
+  const fillPlazaPetals=(t:number)=>{
+    for(let i=0;i<plazaPetalCount;i++){
+      const s=plazaPetalSeeds[i];
+      plazaPetalPos[i*3]=Math.cos(s.a+t*.25)*s.r;plazaPetalPos[i*3+1]=.4+((s.y-t*s.sp)%5.4+5.4)%5.4;plazaPetalPos[i*3+2]=Math.sin(s.a+t*.25)*s.r;
+    }
+  };
+  fillPlazaPetals(0);
+  const plazaPetalGeo=own(new T.BufferGeometry());plazaPetalGeo.setAttribute('position',new T.BufferAttribute(plazaPetalPos,3).setUsage(T.DynamicDrawUsage));
+  const plazaPetals=new T.Points(plazaPetalGeo,own(new T.PointsMaterial({color:'#ffad38',size:.34,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
+  plazaPetals.name='Afterlife plaza petals';plazaPetals.frustumCulled=false;grandPlaza.add(plazaPetals);
+
+  // Elevated Concert Stage (North side of Plaza, z = -7.6)
+  box(grandPlaza,obsidianMat,0,.38,-7.6,8.4,.76,4.2);box(grandPlaza,p.gold,0,.78,-7.6,8.6,.08,4.35);
+  arch(grandPlaza,p,0,.78,-9.2,6.4,5.0);
+  for(let i=0;i<=20;i++){const a=i/20*Math.PI;flower(grandPlaza,p,Math.cos(a)*3.2,3.9+Math.sin(a)*1.9,-9.05,.20,i%3===0?p.pink:p.orange);}
+  sign(grandPlaza,'PLAZA DE LOS ANCESTROS\nGran Concierto',0,5.25,-8.9,3.8,.56);
+  const afterSpotBeam=new T.Mesh(own(new T.ConeGeometry(2.1,5.2,24,1,true)),own(new T.MeshBasicMaterial({color:'#ffcf86',transparent:true,opacity:.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
+  afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.2,-7.1);afterSpotBeam.rotation.x=-.14;grandPlaza.add(afterSpotBeam);
+
+  // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
+  const afterlifeCrooner=calaveraActor(p.rose,p.gold,false,pinkGlowMat);
+  afterlifeCrooner.g.name='Afterlife plaza singer';afterlifeCrooner.g.position.set(0,.82,-7.1);grandPlaza.add(afterlifeCrooner.g);
+  cylinder(afterlifeCrooner.torso,p.rose,0,.52,0,.34,.66);
+  cylinder(grandPlaza,p.gold,0,1.52,-6.45,.02,1.4);ball(grandPlaza,p.cream,0,2.24,-6.45,.045);
+
+  const leadGuitarist=calaveraActor(p.dark,p.gold,true,cityGlowMat);
+  leadGuitarist.g.name='Afterlife lead guitarist';leadGuitarist.g.position.set(-1.35,.82,-7.3);grandPlaza.add(leadGuitarist.g);
+  const leadGuitar=new T.Group();leadGuitar.position.set(0,1.02,.25);leadGuitar.rotation.z=.26;leadGuitarist.torso.add(leadGuitar);
+  ball(leadGuitar,p.cream,0,0,0,.18,.22,.06);box(leadGuitar,p.wood,-.26,.18,.02,.46,.045,.03);
+  leadGuitarist.arms[0].rotation.x=-.85;leadGuitarist.arms[1].rotation.x=-.78;
+
+  const afterlifeBand=[
+    {x:-2.75,z:-7.7,rot:.16,inst:'violin'},
+    {x:1.45,z:-7.4,rot:-.16,inst:'trumpet'},
+    {x:2.75,z:-7.8,rot:-.22,inst:'guitarron'},
+    {x:-3.55,z:-8.1,rot:.25,inst:'accordion'},
+  ].map(b=>{
+    const m=calaveraActor(p.dark,p.gold,true);m.g.name='Afterlife mariachi musician';m.g.position.set(b.x,.82,b.z);m.g.rotation.y=b.rot;grandPlaza.add(m.g);
+    if(b.inst==='violin'){ball(m.torso,p.woodLight,-.14,1.25,.24,.10,.13,.04);}
+    else if(b.inst==='trumpet'){cylinder(m.torso,p.gold,.22,1.26,.38,.04,.38).rotation.x=Math.PI/2;}
+    else if(b.inst==='guitarron'){ball(m.torso,p.terra,.04,1.0,.30,.24,.26,.12);}
+    else{box(m.torso,p.rose,0,1.12,.26,.22,.22,.14);}
+    return {m,inst:b.inst};
+  });
+
+  // 4 Dancing Plaza Calaveras
+  const plazaCalaveras=[
+    {x:-2.6,z:1.2,col:p.pink,hat:false,phase:0},
+    {x:2.6,z:1.2,col:p.paperTeal,hat:true,phase:1.6},
+    {x:-2.4,z:-2.2,col:p.ochre,hat:true,phase:3.1},
+    {x:2.4,z:-2.2,col:p.purple,hat:false,phase:4.7},
+  ].map(d=>{
+    const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,.08,d.z);grandPlaza.add(c.g);
+    return {c,baseX:d.x,baseZ:d.z,phase:d.phase};
+  });
+
+  // Grand Afterlife Calavera Parade circling outer Plaza cleanly (radius 7.2 x 5.4 around 0, 1.4)
+  const afterlifeParade:{g:T.Group;offset:number;kind:'float'|'mojiganga'|'marcher';actor?:ReturnType<typeof calaveraActor>;limbs?:T.Group[]}[]=[];
+  const aFloat=new T.Group();aFloat.name='Afterlife marigold parade float';grandPlaza.add(aFloat);
+  box(aFloat,obsidianMat,0,.42,0,1.45,.24,2.2);box(aFloat,petalGlowMat,0,.58,0,1.52,.10,2.28);
+  for(const wx of [-.78,.78])for(const wz of [-.75,.75])cylinder(aFloat,cityGlowMat,wx,.22,wz,.22,.09).rotation.z=Math.PI/2;
+  arch(aFloat,p,0,.58,0,1.25,2.1);
+  for(let i=0;i<=8;i++){const a=i/8*Math.PI;ball(aFloat,i%2?petalGlowMat:pinkGlowMat,Math.cos(a)*.62,1.9+Math.sin(a)*.62,0,.14,.14,.14);}
+  const aFloatCrest=calavera(p,true);aFloatCrest.scale.setScalar(.36);aFloatCrest.position.set(0,1.18,.2);aFloat.add(aFloatCrest);
+  batchRigid(aFloat);afterlifeParade.push({g:aFloat,offset:0,kind:'float'});
+
+  for(const [idx,label,col] of [[0,'Afterlife mojiganga Catrina',p.pink],[1,'Afterlife mojiganga Catrín',p.teal]] as const){
+    const puppet=new T.Group();puppet.name=label;grandPlaza.add(puppet);
+    cylinder(puppet,p.gold,0,1.0,0,.045,2.0);cylinder(puppet,col,0,1.65,0,.46,1.25);
+    const sk=calavera(p,true);sk.scale.setScalar(.32);sk.position.set(0,2.62,.02);puppet.add(sk);
+    cylinder(puppet,p.cream,0,3.12,0,.48,.05);cylinder(puppet,col,0,3.24,0,.20,.20);
+    const armL=new T.Group(),armR=new T.Group();armL.position.set(-.38,2.26,0);armR.position.set(.38,2.26,0);
+    cylinder(armL,col,0,-.34,0,.06,.68);cylinder(armR,col,0,-.34,0,.06,.68);
+    puppet.add(armL,armR);batchRigid(puppet,new Set([armL,armR]));
+    afterlifeParade.push({g:puppet,offset:(idx+1)*Math.PI*.66,kind:'mojiganga',limbs:[armL,armR]});
+  }
+  for(let m=0;m<4;m++){
+    const marcher=calaveraActor([p.purple,p.rose,p.ochre,p.teal][m],p.gold,m%2===0);
+    marcher.g.name='Afterlife parade marcher';grandPlaza.add(marcher.g);
+    if(m%2===0){cylinder(marcher.torso,p.gold,0,.95,.28,.17,.22);cylinder(marcher.torso,cityGlowMat,0,1.07,.28,.16,.03);}
+    else{cylinder(marcher.arms[0],p.gold,0,-.12,.10,.022,1.6);box(marcher.arms[0],m===1?pinkGlowMat:tealGlowMat,.24,.50,.10,.48,.36,.025);ball(marcher.arms[0],petalGlowMat,0,.74,.10,.12,.12,.12);}
+    afterlifeParade.push({g:marcher.g,offset:m*Math.PI*.5+.35,kind:'marcher',actor:marcher});
+  }
+  const poseAfterlifeParade=(time:number)=>{
+    afterlifeParade.forEach((entry,idx)=>{
+      const ang=entry.offset+time*.24,px=Math.sin(ang)*7.2,pz=1.4+Math.cos(ang)*5.4;
+      entry.g.position.set(px,entry.kind==='marcher'?Math.abs(Math.sin(time*3.2+idx))*.05:.06,pz);
+      entry.g.rotation.y=Math.atan2(Math.cos(ang)*7.2,-Math.sin(ang)*5.4);
+      if(entry.kind==='mojiganga'&&entry.limbs){entry.g.rotation.z=Math.sin(time*2.2+idx)*.07;entry.limbs[0].rotation.z=-.38+Math.sin(time*3.0+idx)*.28;entry.limbs[1].rotation.z=.38-Math.sin(time*3.0+idx)*.28;}
+      else if(entry.kind==='marcher'&&entry.actor){entry.actor.torso.rotation.z=Math.sin(time*3.2+idx)*.05;entry.actor.head.rotation.y=Math.sin(time*1.3+idx)*.18;entry.actor.arms[0].rotation.x=-.45+Math.sin(time*4.4+idx)*.20;entry.actor.arms[1].rotation.x=-.55-Math.sin(time*4.4+idx)*.22;}
+    });
+  };
+  poseAfterlifeParade(0);
+
+  // 5. HORIZON WORLD OF THE DEAD SKYLINE, MARIGOLD FALLS, GIANT ALEBRIJE & FIREWORKS (centered cleanly around y=82)
+  const towerMats=[
+    own(new T.MeshBasicMaterial({color:'#23173c'})),
+    own(new T.MeshBasicMaterial({color:'#69214f'})),
+    own(new T.MeshBasicMaterial({color:'#9b4728'})),
+    own(new T.MeshBasicMaterial({color:'#195866'})),
+  ];
+  const cliffBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
+  const windowMats=[cityGlowMat,petalGlowMat,pinkGlowMat,tealGlowMat];
+  const windowBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
+  for(let i=0;i<360;i++){
+    const band=i%4,angle=(-0.9+i*0.031%1.8)*1.12;
+    const radius=46+band*54+rng()*42;
+    const cx=58+Math.sin(angle)*radius*1.22,cz=-126-Math.cos(angle)*radius;
+    const baseY=32+band*12+rng()*10,w=6.5+rng()*9.5,d=6.5+rng()*9.5,h=18+band*12+rng()*34;
+    cliffBuckets[i%4].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d]});
+    const rows=3+Math.floor(rng()*4);
+    for(let r=0;r<rows;r++){
+      const wy=baseY+h*(.18+r*.20),wb=(i+r)%4;
+      windowBuckets[wb].push({pos:[cx,wy,cz+d*.515],scl:[w*.76,Math.max(.55,h*.032),.25]});
+    }
+  }
+  cliffBuckets.forEach((list,i)=>{
+    const im=own(new T.InstancedMesh(boxGeo,towerMats[i],Math.max(1,list.length)));
+    list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);});
+    im.frustumCulled=false;metropolis.add(im);
+  });
+  windowBuckets.forEach((list,i)=>{
+    const im=own(new T.InstancedMesh(boxGeo,windowMats[i],Math.max(1,list.length)));
+    list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);});
+    im.frustumCulled=false;metropolis.add(im);
+  });
+
+  // Animated Cascadas de Cempasúchil (Marigold Waterfalls) flanking the horizon
+  const waterfallCount=260,waterfallPos=new Float32Array(waterfallCount*3);
+  const wfAnchors=[[12,-154,112,42],[104,-154,112,42],[-12,-188,126,48],[128,-188,126,48]];
+  const wfRipples:{mesh:T.Mesh;phase:number}[]=[];
+  for(const [idx,[wx,wz,wTop,wHeight]] of wfAnchors.entries()){
+    box(metropolis,obsidianMat,wx,wTop-wHeight-2,wz+5,14,3.2,10);
+    mesh(metropolis,cylGeo,petalGlowMat,wx,wTop-wHeight-.2,wz+5,5.8,.4,4.2);
+    const ripple=mesh(metropolis,own(new T.TorusGeometry(4.4,.18,6,28)),cityGlowMat,wx,wTop-wHeight+.35,wz+5);
+    ripple.rotation.x=Math.PI/2;wfRipples.push({mesh:ripple,phase:idx*1.1});
+  }
+  const fillWaterfalls=(t:number)=>{
+    for(let i=0;i<waterfallCount;i++){
+      const wf=wfAnchors[i%wfAnchors.length],phase=((i/waterfallCount)*3+t*.32)%1;
+      waterfallPos[i*3]=wf[0]+Math.sin(i*1.9+t*3)*1.8;waterfallPos[i*3+1]=wf[2]-phase*wf[3];waterfallPos[i*3+2]=wf[1]+phase*6.5;
+    }
+  };
+  fillWaterfalls(0);
+  const wfGeo=own(new T.BufferGeometry());wfGeo.setAttribute('position',new T.BufferAttribute(waterfallPos,3).setUsage(T.DynamicDrawUsage));
+  const waterfalls=new T.Points(wfGeo,own(new T.PointsMaterial({color:'#ffad3b',size:1.65,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
+  waterfalls.frustumCulled=false;metropolis.add(waterfalls);
+
+  const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.2);
+  const giantAlebrije=giantSculpt.group;giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58,UNDERWORLD_Y+24,-128);metropolis.add(giantAlebrije);
+
+  const afterlifeFireworks=[[-18,136,-180],[20,152,-205],[58,158,-195],[96,150,-200],[136,136,-180],[58,144,-240]].map((anchor,idx)=>{
+    const dirs=Array.from({length:80},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
+    const data=new Float32Array(dirs.length*3),geo=own(new T.BufferGeometry());
+    geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
+    const fMat=own(new T.PointsMaterial({color:['#ffd16e','#ff66ae','#54f0e0','#ffa238'][idx%4],...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:2.25,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false}));
+    const pts=new T.Points(geo,fMat);pts.position.fromArray(anchor);pts.frustumCulled=false;metropolis.add(pts);
+    return {dirs,data,geo,mat:fMat,pts,sphere:new T.Sphere(new T.Vector3(anchor[0],anchor[1],anchor[2]),48)};
+  });
+  const ascentSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y*.55,-66),56);
+  const portalSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y+2,-104),14);
+  const wfSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y-16,-162),110);
+  const plazaPetalSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y+4,-124),26);
+  const alebrijeSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y+24,-132),52);
+
+  // Batch static pieces cleanly while skipping dynamic performers & arches
+  const skipStatic=new Set<T.Object3D>([
+    portalCrest,outerPortalRing,innerPortalRing,portalVeil,portalGlowDisc,
+    recipient,burstHalo,afterCanopy,afterSpotBeam,
+    afterlifeCrooner.g,leadGuitarist.g,...afterlifeBand.map(b=>b.m.g),
+    ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
+    ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
+    overlook,terrace,grandPlaza,portalGate,...pathGates,
+  ]);
+  root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
+  const mergeStaticContainer=(container:T.Object3D)=>{
+    container.updateMatrixWorld(true);
+    const invContainer=new T.Matrix4().copy(container.matrixWorld).invert();
+    const batches=new Map<T.Material,{geos:T.BufferGeometry[];meshes:T.Mesh[]}>();
+    const visit=(node:T.Object3D)=>{
+      for(const ch of [...node.children]){
+        if(skipStatic.has(ch))continue;
+        if(ch instanceof T.Mesh&&!(ch instanceof T.InstancedMesh)&&!Array.isArray(ch.material)){
+          let entry=batches.get(ch.material);if(!entry){entry={geos:[],meshes:[]};batches.set(ch.material,entry);}
+          const localM=new T.Matrix4().multiplyMatrices(invContainer,ch.matrixWorld);
+          const geo=ensureIndexed(ch.geometry.clone().applyMatrix4(localM));
+          for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
+          entry.geos.push(geo);entry.meshes.push(ch);
+        }else if(ch.children.length)visit(ch);
+      }
+    };
+    visit(container);
+    for(const [material,entry] of batches){
+      if(entry.meshes.length<2){entry.geos.forEach(g=>g.dispose());continue;}
+      const merged=mergeGeometries(entry.geos,false);entry.geos.forEach(g=>g.dispose());
+      if(!merged)continue;
+      entry.meshes.forEach(m=>m.removeFromParent());
+      const m=new T.Mesh(own(merged),material);m.castShadow=false;m.receiveShadow=false;container.add(m);
+    }
+  };
+  for(const c of [overlook,terrace,grandPlaza,metropolis,portalGate,...pathGates])mergeStaticContainer(c);
+  root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
+
+  const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
+  root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
+
+  const districts=createAfterlifeDistricts(root,p);
+  const places=[
+
+    {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,UNDERWORLD_EYE_Y,-98.5] as [number,number,number],look:[58,UNDERWORLD_Y+1.6,-104.0] as [number,number,number]},
+    {id:'overlook',name:'Sky Overlook · Living World Below',position:[58,UNDERWORLD_EYE_Y,-94.4] as [number,number,number],look:[56.0,1.2,-5.0] as [number,number,number]},
+    {id:'concert',name:'Plaza de los Ancestros · Concert & Band',position:[58,UNDERWORLD_EYE_Y,-117.5] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-133.5] as [number,number,number]},
+    {id:'waterfalls',name:'Marigold Falls & Skyline',position:[51.2,UNDERWORLD_EYE_Y,-124.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-160] as [number,number,number]},
+  ];
+  places.push(...afterlifeExtraPlaces.map(p=>({...p,position:p.position as [number,number,number],look:p.look as [number,number,number]})));
+  let activeEscortProgress=0;
+
+  return {
+    root,
+    terraceBounds:{x:58,z:-104,radius:9.8,floorY:UNDERWORLD_EYE_Y},
+    plazaBounds:{x:58,z:-126,radius:11.2,floorY:UNDERWORLD_EYE_Y},
+    concertSpawn:{position:[58,UNDERWORLD_EYE_Y,-117.5] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-133.5] as [number,number,number]},
+    places,
+    expandedPlaces:places,
+    cityPlaces:places,
+    setLanternName(name:string){drawCarriedName(name);},
+    setEscortProgress(value:number){activeEscortProgress=value;},
+    recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
+    setVisible(visible:boolean){root.visible=visible;},
+    setPrewarm(active:boolean){
+      root.visible=true;metropolis.visible=active;burstHalo.visible=active;
+      afterlifeFireworks.forEach(f=>{f.pts.visible=active;});
+    },
+    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
+      if(!root.visible)return;
+      if(cameraPos)districts.update(time,motion,cameraPos,frustum);
+      metropolis.visible=horizonReveal>.01;
+      terraceLight.intensity=24+receive*22+worldReveal*24;
+      portalShimmerMat.opacity=.28+portalPulse*.55;portalAuraMat.opacity=.18+portalPulse*.45;
+      portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
+      if(escortProgress>0.005){
+        const walk=underworldRecipientWalk(escortProgress);
+        recipient.position.set(walk.x-58,(walk.y-UNDERWORLD_Y)+(motion&&!walk.arrived?Math.abs(Math.sin(time*5.2))*.035:0),walk.z+104);
+        recipient.rotation.y=walk.yaw;carriedLantern.visible=true;
+        carriedLantern.position.set(0,1.18+(motion?Math.sin(time*3.2)*.03:0),.50);
+        for(let side=0;side<2;side++){rArms[side].rotation.x=-.92;rArms[side].rotation.z=(side===0?-1:1)*.06;rElbows[side].rotation.x=-.68;}
+        head.rotation.x=walk.arrived?-.06+Math.sin(time*2)*.04:0;
+        torso.rotation.z=walk.arrived?Math.sin(time*2.2)*.045:Math.sin(time*5.2)*.03;
+      }else{
+        recipient.position.set(0,.06,.8);recipient.rotation.y=0;carriedLantern.visible=false;
+        const reach=Math.sin(Math.min(1,receive/.65)*Math.PI/2),hug=Math.max(0,(receive-.65)/.35);
+        for(let side=0;side<2;side++){rArms[side].rotation.x=-.25-reach*1.05+hug*.35;rArms[side].rotation.z=(side===0?-1:1)*(.14-.10*hug);rElbows[side].rotation.x=-.25-.45*hug;}
+        head.rotation.x=-.12*(1-receive)+.08*hug;torso.rotation.x=.06*hug;torso.rotation.z=0;
+      }
+      const haloPhase=Math.max(0,(receive-.55)/.45);burstHalo.visible=haloPhase>.01;
+      if(burstHalo.visible){
+        burstHalo.scale.setScalar(.3+haloPhase*2.4);sparkMat.opacity=(1-haloPhase*.55)*haloPhase*.95;
+        for(let i=0;i<sparkCount;i++){const s=sparkSeeds[i],rad=s.r*(.2+haloPhase*2.6);sparkData[i*3]=Math.cos(s.a+time*.6)*rad;sparkData[i*3+1]=s.y*haloPhase+.35;sparkData[i*3+2]=Math.sin(s.a+time*.6)*rad;}
+        sparkGeo.attributes.position.needsUpdate=true;
+      }else sparkMat.opacity=0;
+      if(!motion)return;
+      if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
+        underworldFlames.forEach(f=>{
+          const w=Math.sin(time*7.5+f.phase);
+          f.mesh.scale.set(f.baseScl.x*(1+Math.cos(time*6.2+f.phase)*.07),f.baseScl.y*(1+w*.17),f.baseScl.z*(1-Math.cos(time*6.2+f.phase)*.05));
+          f.mesh.position.y=f.baseY+(f.mesh.scale.y-f.baseScl.y)*.55;
+        });
+      }
+      if(!frustum||frustum.intersectsSphere(ascentSphere)){fillAscent((time*.11)%1);ascentGeo.attributes.position.needsUpdate=true;}
+      if(!frustum||frustum.intersectsSphere(portalSphere)){
+        fillPortalMotes(time);portalMoteGeo.attributes.position.needsUpdate=true;
+        fillStream((time*.035)%1);streamGeo.attributes.position.needsUpdate=true;
+      }
+      outerPortalRing.rotation.z=time*.42;innerPortalRing.rotation.z=-time*.65;
+      pathRings.forEach((ring,idx)=>{ring.rotation.z=time*(idx%2?.45:-.45)+idx;});
+      if(receive<.1){torso.rotation.z=Math.sin(time*1.3)*.03;rArms[1].rotation.z=.22+Math.sin(time*2.2)*.08;}
+      if(!metropolis.visible)return;
+      if(!frustum||frustum.intersectsSphere(wfSphere)){
+        waterfalls.visible=true;fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
+        wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
+      }else waterfalls.visible=false;
+      const pPulse=time*2.5;
+      afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
+      afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
+      afterlifeCrooner.arms[0].rotation.x=-.85+Math.sin(pPulse)*.24;afterlifeCrooner.arms[1].rotation.x=-.55+Math.cos(pPulse*.9)*.28;
+      leadGuitarist.torso.rotation.z=Math.sin(pPulse*.7)*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(time*8.5)*.22;
+      afterlifeBand.forEach((b,bi)=>{
+        b.m.torso.rotation.z=Math.sin(pPulse*.8+bi)*.05;b.m.head.rotation.x=Math.sin(pPulse*1.4+bi)*.06;
+        b.m.arms[0].rotation.x=-.85+Math.sin(time*3.2+bi)*.12;b.m.arms[1].rotation.x=-.78+Math.cos(time*5.2+bi)*.20;
+      });
+      plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
+        const dt=time*2.3+phase;
+        c.g.position.set(baseX+Math.sin(dt*.55)*.65,.08+Math.abs(Math.sin(dt))*.06,baseZ+Math.cos(dt*.55)*.65);
+        c.g.rotation.y=dt*.55;c.torso.rotation.z=Math.sin(dt)*.09;c.head.rotation.y=Math.sin(dt*.7)*.18;
+        c.arms[0].rotation.z=-.75+Math.sin(dt*.6)*.45;c.arms[1].rotation.z=.75-Math.sin(dt*.6)*.45;
+      });
+      poseAfterlifeParade(time);
+      afterlifeCitizens.forEach((cit,ci)=>{
+        const dt=time+cit.phase;const near=!!cameraPos&&Math.hypot(cameraPos.x-cit.wx,cameraPos.z-cit.wz)<5.8;
+        cit.greet+=(Number(near)-cit.greet)*.12;
+        const aimYaw=near&&cameraPos?Math.atan2(cameraPos.x-cit.wx,cameraPos.z-cit.wz):cit.baseRot+Math.sin(dt*.6)*.22;
+        let diff=aimYaw-cit.c.g.rotation.y;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
+        cit.c.g.rotation.y+=diff*.12;cit.c.head.rotation.y=Math.sin(dt*.9)*.18*(1-cit.greet);
+        cit.c.torso.rotation.z=Math.sin(dt*.8)*.04;cit.c.arms[0].rotation.x=-.28+Math.sin(dt*1.9)*.18;
+        cit.c.arms[1].rotation.x=T.MathUtils.lerp(-.25+Math.cos(dt*1.7)*.18,-1.35+Math.sin(time*5+ci)*.24,cit.greet);
+      });
+      afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});
+      if(!frustum||frustum.intersectsSphere(plazaPetalSphere)){fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;}
+      giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
+      if(giantAlebrije.visible){
+        const ga=time*.28;
+        giantAlebrije.position.set(58+Math.sin(ga)*34,UNDERWORLD_Y+24+Math.sin(ga*2)*5.5,-132+Math.sin(ga*2)*12);
+        giantAlebrije.rotation.y=Math.atan2(Math.cos(ga)*34,Math.cos(ga*2)*24);
+        giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
+        giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
+      }
+      afterlifeFireworks.forEach((f,index)=>{
+        if(frustum&&!frustum.intersectsSphere(f.sphere)){f.pts.visible=false;return;}
+        const frame=fireworkFrame(time*1.15,index);f.pts.visible=frame.opacity>.001;f.mat.opacity=frame.opacity*1.2;
+        if(!f.pts.visible)return;const scale=frame.radius*4.4;
+        f.dirs.forEach((d,i)=>{f.data[i*3]=d.x*scale;f.data[i*3+1]=(frame.y-16)*1.4+d.y*scale;f.data[i*3+2]=d.z*scale;});
+        f.geo.attributes.position.needsUpdate=true;
+      });
+    },
+    dispose(){root.removeFromParent();disposables.forEach(d=>d.dispose());},
+  };
+}

@@ -49,10 +49,29 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     {x,bottom:1.15,top:2.60,width:1.30,kind:'window' as const},
     {x,bottom:4.28,top:5.65,width:1.30,kind:'window' as const},
   ]),'family dining east wall');
-  frontage(room,-10.5,-7.92,5.4,ceiling,0,[-1.63,1.63].flatMap(x=>[
-    {x,bottom:1.18,top:2.60,width:.95,kind:'window' as const},
-    {x,bottom:4.28,top:5.65,width:.95,kind:'window' as const},
-  ]),'family dining north wall');
+  frontage(room,-10.5,-7.92,5.4,ceiling,0,[
+    {x:-1.85,bottom:1.18,top:2.60,width:.90,kind:'window'},
+    {x:0,bottom:0,top:2.75,width:1.45,kind:'open'},
+    {x:1.85,bottom:1.18,top:2.60,width:.90,kind:'window'},
+    {x:-1.63,bottom:4.28,top:5.65,width:.95,kind:'window'},
+    {x:1.63,bottom:4.28,top:5.65,width:.95,kind:'window'},
+  ],'family dining north wall');
+  // North Covered Dining Sun-Patio Conservatory (z = -7.92 .. -4.8) opening off the dining room
+  const conservatory=new T.Group();conservatory.name='Family north dining garden patio';room.add(conservatory);
+  const patioSlab=box(conservatory,m.paving,-10.5,-.055,-6.36,5.4,.11,3.12);patioSlab.userData.floorHeight=0;
+  for(const sx of [-12.95,-8.05]){
+    solid(box(conservatory,m.limestone,sx,.52,-6.36,.24,1.04,3.12),'dining patio dwarf wall');
+    solid(box(conservatory,m.limestone,sx,1.65,-4.92,.28,3.20,.28),'dining patio pergola pier');
+  }
+  solid(box(conservatory,m.limestone,-10.5,.52,-4.92,5.0,1.04,.24),'dining patio north balustrade');
+  for(let bx=-12.8;bx<=-8.2;bx+=.65)box(conservatory,m.wood,bx,3.06,-6.36,.11,.14,3.25);
+  box(conservatory,m.wood,-10.5,3.18,-4.92,5.3,.14,.16);
+  // Garden patio bench, low wicker tea table & lush marigolds
+  solid(box(conservatory,m.wood,-11.7,.44,-5.45,1.65,.08,.48),'dining patio garden bench');
+  box(conservatory,p.rose,-11.7,.50,-5.45,1.52,.05,.42);
+  solid(cylinder(conservatory,m.wood,-9.35,.28,-5.70,.36,.56),'dining patio tea table');
+  cylinder(conservatory,p.terra,-9.35,.64,-5.70,.12,.16);
+  for(let f=0;f<5;f++)flower(room,p,-9.35+Math.cos(f*1.3)*.12,.76,-5.70+Math.sin(f*1.3)*.12,.08,f%2?p.orange:p.pink);
   frontage(room,-10.5,-16.62,5.4,ceiling,Math.PI,[
     {x:-.15,bottom:0,top:2.86,width:2.7,kind:'open'},
     {x:0,bottom:4.35,top:5.65,width:1.8,kind:'window'},
@@ -70,19 +89,32 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const z of [-12.15,-11.99,-9.11,-8.95])box(room,p.gold,-10.5,.027,z,4.18,.006,.055);
   for(const x of [-12.48,-12.32,-8.68,-8.52])box(room,p.paperTeal,x,.028,-10.55,.045,.006,3.45);
 
-  // A low cabinet holds the stacked everyday crockery.
+  // A low cabinet holds the stacked everyday crockery, framed by a Talavera backsplash & clay cazuelas.
+  box(room,domestic.talavera,-10.5,1.32,-8.06,3.85,.42,.022);
+  box(room,p.terra,-10.5,1.09,-8.06,3.88,.035,.028);
+  box(room,p.gold,-10.5,1.54,-8.06,3.88,.03,.028);
   solid(box(room,p.wood,-10.5,.43,-8.45,3.65,.86,.58),'family sideboard');
   box(room,p.woodLight,-10.5,.9,-8.45,3.8,.08,.67);
   for(const x of [-11.72,-10.5,-9.28]){
     box(room,p.woodLight,x,.45,-8.755,1.12,.68,.025);
     ball(room,p.gold,x+.42,.48,-8.79,.026);
   }
-  for(let i=0;i<4;i++)cylinder(room,p.cream,-11.75,.965+i*.025,-8.47,.19,.02);
+  for(let i=0;i<4;i++)cylinder(room,i%2?p.cream:p.teal,-11.75,.965+i*.025,-8.47,.19,.02);
   cylinder(room,p.terra,-9.15,1.08,-8.43,.13,.28);
   cylinder(room,p.terra,-9.15,1.25,-8.43,.075,.09);
   flower(room,p,-9.15,1.45,-8.42,.16,p.orange);
+  candle(room,p,-10.5,.94,-8.42,.20);
   box(room,p.cream,-9.55,.958,-8.5,.45,.035,.32);
   box(room,p.paperTeal,-9.55,.988,-8.5,.43,.025,.28);
+  // Hand-crafted Mexican cazuelas & woven serving plates displayed on the east dining wall above head clearance.
+  for(const [cz,mat,r] of [[-12.2,p.terra,.26],[-11.1,domestic.talavera,.22],[-10.0,p.teal,.24]] as const){
+    cylinder(room,mat,-8.05,2.22,cz,r,.04).rotation.z=Math.PI/2;
+    cylinder(room,p.gold,-8.07,2.22,cz,r*.6,.02).rotation.z=Math.PI/2;
+  }
+  // Overhead Mexican papel picado banners tucked neatly between ceiling joists.
+  for(let i=0;i<6;i++){
+    box(room,[p.pink,p.orange,p.paperTeal,p.purple,p.ochre,p.rose][i],-12.1+i*.64,2.82,-10.6,.46,.28,.012);
+  }
 
   // A pantry, pegged apron, and a child's paper drawing are small domestic traces.
   solid(box(room,p.woodLight,-12.64,.64,-13.1,.57,1.28,1.1),'family pantry');
@@ -165,12 +197,30 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   cylinder(room,p.terra,-10.8,1.07,-11.02,.07,.09);
   ball(room,p.terra,-10.67,1,-11.02,.065,.08,.045);
 
-  // A single warm fixture lights the room; add it to dynamic so static batching keeps it.
+  // Curtains on North and East dining windows + ornate 4-candle wrought-iron chandelier + warm corner floor lamp
+  for(const wx of [-12.13,-8.87]){
+    box(room,m.wood,wx,2.68,-8.08,1.32,.045,.055);
+    for(const sx of [-.54,.54])box(room,p.cloth,wx+sx,1.88,-8.08,.18,1.52,.055);
+  }
+  for(const wz of [-14.68,-9.78]){
+    box(room,m.wood,-8.08,2.68,wz,.055,.045,1.68);
+    for(const sz of [-.72,.72])box(room,p.cloth,-8.08,1.88,wz+sz,.055,1.52,.20);
+  }
+  const cornerLamp=new T.Group();cornerLamp.name='Dining room warm floor lamp';cornerLamp.position.set(-8.38,0,-16.05);room.add(cornerLamp);
+  cylinder(cornerLamp,p.iron,0,.035,0,.18,.06);cylinder(cornerLamp,p.iron,0,.88,0,.02,1.68);
+  mesh(cornerLamp,new T.CylinderGeometry(.17,.30,.36,12),p.ochre,0,1.72,0);cylinder(cornerLamp,p.flame,0,1.62,0,.12,.06);
+
+  // Ornate wrought-iron dining chandelier lights the room warmly alongside the single dining PointLight.
   cylinder(room,p.iron,-10.5,2.95,-10.6,.014,.30);
   cylinder(room,p.iron,-10.5,3.095,-10.6,.12,.04);
   mesh(room,new T.CylinderGeometry(.15,.34,.27,12),p.terra,-10.5,2.72,-10.6);
   cylinder(room,p.flame,-10.5,2.575,-10.6,.27,.025);
-  const light=new T.PointLight('#ffc684',19,8,2);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
+  cylinder(room,p.iron,-10.5,2.68,-10.6,.48,.03);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4,cx=-10.5+Math.cos(a)*.45,cz=-10.6+Math.sin(a)*.45;
+    cylinder(room,p.window,cx,2.75,cz,.055,.12);ball(room,p.flame,cx,2.83,cz,.028,.045,.028);
+  }
+  const light=new T.PointLight('#ffd294',16,14,1.5);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
 
   const family=new T.Group();family.name='Family at dinner';dynamic.add(family);
   const shirts=['#ad6f64','#5f7d77','#aa9c85','#9c805e'].map(color=>new T.MeshStandardMaterial({color,roughness:1}));
@@ -195,9 +245,9 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     return {actor,spoon};
   });
 
-  // One relative folds a paper decoration beside the pantry, clear of the doorway.
+  // One relative folds a paper decoration beside the pantry, clear of the pantry solid and doorway.
   const relative=createEverydayResident(p,shirts[2],4);labelHouseholdContacts(relative,p);relative.group.name='Relative folding paper at pantry';
-  relative.group.position.set(-11.98,-.035,-13.06);relative.group.rotation.y=-Math.PI/2;family.add(relative.group);
+  relative.group.position.set(-11.80,-.035,-13.06);relative.group.rotation.y=-Math.PI/2;family.add(relative.group);
   const paper=new T.Group();paper.name='Folded paper held by relative';paper.position.set(0,1.46,.38);relative.torso.add(paper);
   box(paper,p.orange,0,0,0,.30,.012,.22);
   for(const x of [-.075,0,.075])box(paper,p.cream,x,.007,0,.007,.002,.205);
