@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
-import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,flower,frame,line,mesh,person,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign} from './objects';
 import {buildFamilyHome} from './family-home';
 import {buildEntranceHome} from './entrance-home';
 import {buildCelebration} from './celebration';
@@ -422,6 +422,21 @@ export function createNeighborhood(scene:T.Scene) {
     dynamic.add(im);
     return {im,entries};
   });
+  if(typeof document!=='undefined'){
+    const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=64;
+    const hc=haloCanvas.getContext('2d');
+    if(hc&&typeof hc.createRadialGradient==='function'){const gr=hc.createRadialGradient(32,32,0,32,32,32);if(gr){gr.addColorStop(0,'rgba(255,222,150,0.92)');gr.addColorStop(0.35,'rgba(255,165,68,0.34)');gr.addColorStop(1,'rgba(255,120,25,0)');hc.fillStyle=gr;hc.fillRect(0,0,64,64);}}
+    const haloTex=new T.CanvasTexture(haloCanvas);haloTex.colorSpace=T.SRGBColorSpace;
+    const haloMat=new T.SpriteMaterial({map:haloTex,color:'#ffb854',transparent:true,opacity:.42,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+    const lanterns=[...flameGroups.values()].flat().filter(e=>!e.isCandle&&e.pos.x>-48&&e.pos.x<76&&e.pos.z>-72&&e.pos.z<14);
+    for(let i=0;i<lanterns.length&&i<56;i++){
+      const e=lanterns[i],sp=new T.Sprite(haloMat);
+      sp.position.copy(e.pos);
+      const s=Math.max(.55,Math.min(1.6,Math.max(e.scl.x,e.scl.y)*4.8));
+      sp.scale.set(s,s,1);
+      dynamic.add(sp);
+    }
+  }
   const poseFlames=(time:number)=>{
     for(const {im,entries} of flameBatches){
       for(let i=0;i<entries.length;i++){
@@ -448,28 +463,46 @@ export function createNeighborhood(scene:T.Scene) {
   poseFlames(0);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
+  const tm=createTownMaterials(p);
   const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','artisan-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
+  const noShadowZone=/^(city-|skyline|cemetery|artisan-quarter|lantern-quarter)/;
+  const noShadowMats=new Set<T.Material>([p.stone,p.floor,p.flame,p.orange,p.yellow,p.pink,p.leaf,p.water,p.wax,p.bread,p.icing,tm.paving,tm.leaf,tm.window]);
+  const geoSizeVec=new T.Vector3();
+  const geoMaxDim=(g:T.BufferGeometry)=>{if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox)return 1;g.boundingBox.getSize(geoSizeVec);return Math.max(geoSizeVec.x,geoSizeVec.y,geoSizeVec.z);};
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
       const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>48.5&&z<=-37.5?'artisan-quarter':x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
-      const cell=spatialZones.has(zone)?zone+':'+Math.floor(x/12)+':'+Math.floor(z/12):zone;
+      const cell=spatialZones.has(zone)?zone+':'+Math.floor(x/32)+':'+Math.floor(z/32):zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
   });
   for(const {key,material,geometry,meshes} of repeated.values()){
-    if(meshes.length>=128){
+    if(meshes.length>=12){
       const batch=new T.InstancedMesh(geometry,material,meshes.length);
-      batch.name=key.slice(0,-material.uuid.length);meshes.forEach((m,i)=>batch.setMatrixAt(i,m.matrixWorld));batch.computeBoundingSphere();batch.receiveShadow=true;batch.castShadow=material!==p.stone&&material!==p.floor&&material!==p.flame;instances.push(batch);
+      batch.name=key.slice(0,-material.uuid.length);
+      let maxWorldDim=0;
+      const gMax=geoMaxDim(geometry);
+      for(let i=0;i<meshes.length;i++){
+        const m=meshes[i];
+        batch.setMatrixAt(i,m.matrixWorld);
+        if(maxWorldDim<.42){
+          const ms=Math.max(Math.abs(m.scale.x),Math.abs(m.scale.y),Math.abs(m.scale.z))*gMax;
+          if(ms>maxWorldDim)maxWorldDim=ms;
+        }
+      }
+      batch.computeBoundingSphere();batch.receiveShadow=true;
+      batch.castShadow=!noShadowZone.test(batch.name)&&!noShadowMats.has(material)&&maxWorldDim>=.42;
+      instances.push(batch);
     }else{
       const entry=batches.get(key)??{material,geos:[]};
-      for(const m of meshes){const geo=geometry.clone().applyMatrix4(m.matrixWorld);if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));entry.geos.push(geo);}
+      for(const m of meshes){entry.geos.push(ensureIndexed(geometry.clone().applyMatrix4(m.matrixWorld)));}
       batches.set(key,entry);
     }
   }
   staticRoot.clear();const introGround:T.Mesh[]=[];
-  for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=mat!==p.stone&&mat!==p.floor&&mat!==p.flame;staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
+  for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
   // Spatial material batches retain Three.js' conservative native frustum
   // bounds. A doorway or sampled roof ray cannot safely hide an entire cell:
@@ -578,6 +611,7 @@ export function createNeighborhood(scene:T.Scene) {
         driftBase.forEach((b,i)=>{v.set(b.x+Math.sin(time*.3+i)*.55,.2+(b.y+time*.12)%4.5,b.z+Math.sin(time*.23+i)*.5);driftEuler.set(time*.6+i,time*.3,Math.sin(time+i));q.setFromEuler(driftEuler);sc.set(.05,.018,.028);matrix.compose(v,q,sc);drift.setMatrixAt(i,matrix);});drift.instanceMatrix.needsUpdate=true;
         skyLanterns.visible=progress>.16;
         if(skyLanterns.visible)poseSkyLanterns(time);
+        poseFlames(time);
       }
       if(camera.distanceToSquared(host.group.position)<72*72){
         const h=time*1.35;
@@ -618,7 +652,6 @@ export function createNeighborhood(scene:T.Scene) {
           a.elbows[0].rotation.x=-.65+Math.cos(t)*.26;a.elbows[1].rotation.x=-.65-Math.cos(t)*.26;
         }
       });
-      poseFlames(time);
     },
   };
 }

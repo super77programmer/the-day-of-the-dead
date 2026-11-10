@@ -133,7 +133,30 @@ test('World of the Dead static batching keeps draw objects compact and disables 
     'Afterlife lead guitarist',
     'Afterlife marigold parade float',
   ]) {
-    assert.ok(wotd.root.getObjectByName(name), `Required landmark '${name}' survives batching`);
+  assert.ok(wotd.root.getObjectByName(name), `Required landmark '${name}' survives batching`);
   }
   wotd.dispose();
+});
+
+test('Living town trims off-frustum/tiny shadow casters and enables warm desktop candle bloom', async () => {
+  const { renderProfile } = await import('../src/render-policy.mjs');
+  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'auto' }).bloom, true, 'capable desktop auto profile enables candle glow');
+  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'balanced' }).bloom, true, 'desktop balanced profile enables subtle glow');
+  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'low' }).bloom, false, 'low quality disables bloom');
+  assert.equal(renderProfile({ width: 390, height: 844, dpr: 3, coarse: true, quality: 'auto' }).bloom, false, 'coarse mobile skips postprocess bloom');
+
+  const { createNeighborhood } = await import(await sourceURL(path.join(root, 'src/world/neighborhood.ts')));
+  const scene = new T.Scene();
+  createNeighborhood(scene);
+  let shadowCasters = 0;
+  let shadowTris = 0;
+  scene.traverse(obj => {
+    if ((obj.isMesh || obj.isInstancedMesh) && obj.castShadow) {
+      shadowCasters++;
+      const t = ((obj.geometry.index ? obj.geometry.index.count : obj.geometry.attributes.position.count) / 3);
+      shadowTris += obj.isInstancedMesh ? t * obj.count : t;
+    }
+  });
+  assert.ok(shadowCasters > 100 && shadowCasters < 750, `Expected bounded architectural shadow casters (100..750), got ${shadowCasters}`);
+  assert.ok(shadowTris < 850000, `Expected trimmed shadow triangles (< 850k), got ${Math.round(shadowTris)}`);
 });

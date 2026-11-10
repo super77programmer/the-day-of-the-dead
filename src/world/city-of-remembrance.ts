@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {arch,ball,box,calavera,candle,cylinder,line,mesh,sign} from './objects';
+import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign} from './objects';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
@@ -16,7 +16,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const flowerGeo=new T.SphereGeometry(1,5,3),roundGeo=new T.SphereGeometry(1,8,6);
   const potGeo=new T.CylinderGeometry(.76,1,1,8),ringGeo=new T.TorusGeometry(1,.09,4,12);
   const leafGeo=new T.IcosahedronGeometry(1,1),archGeo=new T.TorusGeometry(1,.075,5,18,Math.PI);
-  const pathGeo=new T.PlaneGeometry(1,1);
+  const pathGeo=new T.PlaneGeometry(1,1),lanternShadeGeo=new T.CylinderGeometry(.75,1,1,6);
   const vec=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 
   function blossom(parent:T.Object3D,x:number,y:number,z:number,r=.13,material:T.Material=p.orange) {
@@ -45,7 +45,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
   function lantern(parent:T.Object3D,x:number,y:number,z:number,r=.2) {
-    mesh(parent,new T.CylinderGeometry(.75,1,1,6),p.flame,x,y,z,r,r*1.35,r);
+    mesh(parent,lanternShadeGeo,p.flame,x,y,z,r,r*1.35,r);
     for(const side of [-1,1])cylinder(parent,p.iron,x,y+side*r*.75,z,r*.93,r*.15);
     for(const side of [-1,1])box(parent,p.iron,x+side*r*.7,y,z,.025,r*1.5,.025);
     cylinder(parent,p.iron,x,y+r,z,r*.15,r*.3);
@@ -660,7 +660,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       const list=groups.get(child.material)??[];list.push(child);groups.set(child.material,list);
     }
     for(const [material,list] of groups)if(list.length>1){
-      const geos=list.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);});
+      const geos=list.map(m=>{m.updateMatrix();return ensureIndexed(m.geometry.clone().applyMatrix4(m.matrix));});
       const combined=mergeGeometries(geos,false);
       if(combined){list.forEach(m=>group.remove(m));group.add(new T.Mesh(combined,material));}
       geos.forEach(geo=>geo.dispose());

@@ -24,10 +24,10 @@ export function createPalette() {
   const standard=(color:T.ColorRepresentation,roughness=.85,map?:T.Texture)=>new T.MeshStandardMaterial({color,roughness,...(map?{map}:{})});
   return {
     cream:standard('#f8e4bd',.65,plaster),ochre:standard('#d18a41',.95,plaster),rose:standard('#bf4f68',.95,plaster),teal:standard('#268e91',.95,plaster),blue:standard('#485b91',.95,plaster),terra:standard('#a34e34',.95,plaster),
-    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',1,stone),floor:standard('#c1886d',.95,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:standard('#d9a454',.4),iron:standard('#292d36',.6),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:standard('#f29821'),yellow:standard('#ffc852'),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
+    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:new T.MeshStandardMaterial({color:'#e8b658',roughness:.28,metalness:.72}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.55,metalness:.35}),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#3d1900',emissiveIntensity:.16}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#302100',emissiveIntensity:.14}),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
     cloth:new T.MeshStandardMaterial({color:'#a92a60',roughness:1,map:cloth,side:T.DoubleSide}),
-    wax:standard('#ead09a',.5),flame:new T.MeshBasicMaterial({color:'#ffc56b',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#f1b56f',emissive:'#f5a64a',emissiveIntensity:.55,roughness:.8}),
-    water:new T.MeshStandardMaterial({color:'#a6d4d2',metalness:.25,roughness:.15,transparent:true,opacity:.65}),
+    wax:standard('#ead09a',.48),flame:new T.MeshBasicMaterial({color:'#ffdc7e',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#f3be72',emissive:'#f59e3c',emissiveIntensity:.78,roughness:.65}),
+    water:new T.MeshStandardMaterial({color:'#4296a4',emissive:'#0c2a35',emissiveIntensity:.45,metalness:.38,roughness:.08,transparent:true,opacity:.74}),
   };
 }
 export type Palette=ReturnType<typeof createPalette>;

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random} from './materials';
 import type {Palette} from './materials';
-import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,flower,line,mesh,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,line,mesh,sign} from './objects';
 import {createPortraitTexture} from './portraits';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
 
@@ -19,7 +19,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const own=<D extends {dispose():void}>(d:D):D=>{disposables.push(d);return d;};
 
   // Single terrace PointLight stays dormant until the finale reveals the elevated World of the Dead.
-  const terraceLight=new T.PointLight('#ffbe66',0,95,1.3);terraceLight.position.set(58,UNDERWORLD_Y+4.4,-146);root.add(terraceLight);
+  const terraceLight=new T.PointLight('#ffbe66',0,115,1.2);terraceLight.position.set(58,UNDERWORLD_Y+6.2,-156);root.add(terraceLight);
+  let sparkMap:T.CanvasTexture|undefined;
+  if(typeof document!=='undefined'){
+    const sc=document.createElement('canvas');sc.width=sc.height=64;const sctx=sc.getContext('2d');
+    if(sctx&&typeof sctx.createRadialGradient==='function'){const sg=sctx.createRadialGradient(32,32,0,32,32,32);if(sg){sg.addColorStop(0,'rgba(255,255,255,1)');sg.addColorStop(.32,'rgba(255,220,160,.55)');sg.addColorStop(1,'rgba(255,160,80,0)');sctx.fillStyle=sg;sctx.fillRect(0,0,64,64);}}
+    sparkMap=own(new T.CanvasTexture(sc));sparkMap.colorSpace=T.SRGBColorSpace;
+  }
   const cityGlowMat=own(new T.MeshBasicMaterial({color:'#ffbe55',toneMapped:false}));
   const petalGlowMat=own(new T.MeshBasicMaterial({color:'#ff962a',toneMapped:false}));
   const pinkGlowMat=own(new T.MeshBasicMaterial({color:'#ff58a6',toneMapped:false}));
@@ -42,7 +48,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   };
   fillAscent(0);
   const ascentGeo=own(new T.BufferGeometry());ascentGeo.setAttribute('position',new T.BufferAttribute(ascentPos,3).setUsage(T.DynamicDrawUsage));
-  const ascentMat=own(new T.PointsMaterial({color:'#ffba47',size:.44,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const ascentMat=own(new T.PointsMaterial({color:'#ffba47',...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:.72,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const ascentPts=new T.Points(ascentGeo,ascentMat);ascentPts.frustumCulled=false;root.add(ascentPts);
 
   // 1. GRAND CALAVERA & MARIGOLD THRESHOLD PORTAL at [56.8, 17.5, -18].
@@ -62,6 +68,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const innerPortalRing=mesh(portalGate,own(new T.TorusGeometry(2.38,.055,10,48)),pinkGlowMat,0,.2,.08);
   const portalVeil=mesh(portalGate,own(new T.RingGeometry(1.55,2.62,48)),portalShimmerMat,0,.2,0);
   const portalGlowDisc=mesh(portalGate,own(new T.RingGeometry(.75,2.3,48)),portalAuraMat,0,.2,-.05);
+  if(sparkMap){
+    const coreHaloMat=own(new T.SpriteMaterial({map:sparkMap,color:'#ffb95c',transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const coreHalo=new T.Sprite(coreHaloMat);coreHalo.position.set(0,.2,-.1);coreHalo.scale.set(7.6,7.6,1);portalGate.add(coreHalo);
+    const customsHaloMat=own(new T.SpriteMaterial({map:sparkMap,color:'#ff78ba',transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const customsHalo=new T.Sprite(customsHaloMat);customsHalo.position.set(58,UNDERWORLD_Y+3.8,-153.5);customsHalo.scale.set(9.5,6.8,1);metropolis.add(customsHalo);
+    const stageHaloMat=own(new T.SpriteMaterial({map:sparkMap,color:'#ff9ed0',transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+    const stageHalo=new T.Sprite(stageHaloMat);stageHalo.position.set(58,UNDERWORLD_Y+5.0,-180.5);stageHalo.scale.set(14,8.5,1);metropolis.add(stageHalo);
+  }
   const portalMoteCount=72,portalMotePos=new Float32Array(portalMoteCount*3);
   const portalMoteSeeds=Array.from({length:portalMoteCount},(_,i)=>({r:.6+rng()*2.05,ang:i*2.399,z:(rng()-.5)*.9,speed:.55+rng()*.7}));
   const fillPortalMotes=(time:number)=>{
@@ -74,7 +88,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   };
   fillPortalMotes(0);
   const portalMoteGeo=own(new T.BufferGeometry());portalMoteGeo.setAttribute('position',new T.BufferAttribute(portalMotePos,3).setUsage(T.DynamicDrawUsage));
-  const portalMoteMat=own(new T.PointsMaterial({color:'#ffe48a',size:.32,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const portalMoteMat=own(new T.PointsMaterial({color:'#ffe48a',...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:.54,transparent:true,opacity:.92,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const portalMotes=new T.Points(portalMoteGeo,portalMoteMat);portalMotes.frustumCulled=false;portalGate.add(portalMotes);
   for(const sx of [-3.45,3.45]){
     cylinder(portalGate,p.terra,sx,-2.65,.15,.48,.42);
@@ -827,8 +841,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
           let entry=batches.get(ch.material);
           if(!entry){entry={geos:[],meshes:[]};batches.set(ch.material,entry);}
           const localM=new T.Matrix4().multiplyMatrices(invContainer,ch.matrixWorld);
-          const geo=ch.geometry.clone().applyMatrix4(localM);
-          if(!geo.index)geo.setIndex(Array.from({length:geo.attributes.position.count},(_,i)=>i));
+          const geo=ensureIndexed(ch.geometry.clone().applyMatrix4(localM));
           for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
           entry.geos.push(geo);entry.meshes.push(ch);
         }else if(ch.children.length){
@@ -872,7 +885,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const dirs=Array.from({length:90},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
     const data=new Float32Array(dirs.length*3),geo=own(new T.BufferGeometry());
     geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
-    const fMat=own(new T.PointsMaterial({color:['#ffd16e','#ff66ae','#54f0e0','#ffa238'][idx%4],size:1.35,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false}));
+    const fMat=own(new T.PointsMaterial({color:['#ffd16e','#ff66ae','#54f0e0','#ffa238'][idx%4],...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:2.35,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false}));
     const pts=new T.Points(geo,fMat);pts.position.fromArray(anchor);pts.frustumCulled=false;metropolis.add(pts);
     return {dirs,data,geo,mat:fMat,pts};
   });
@@ -911,7 +924,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress){
       if(!root.visible)return;
       metropolis.visible=horizonReveal>.01;
-      terraceLight.intensity=24+receive*26+worldReveal*26;
+      terraceLight.intensity=26+receive*26+worldReveal*28;
       portalShimmerMat.opacity=.28+portalPulse*.55;
       portalAuraMat.opacity=.18+portalPulse*.45;
       portalVeil.scale.setScalar(1+portalPulse*.14);

@@ -13,7 +13,7 @@ function build(p:Palette){
  plaster.color.set('#f0e8d7');plaster.roughness=.97;dado.color.set('#8c3d32');dado.roughness=.95;
  limestone.color.set('#b5a58c');limestone.roughness=.96;roof.color.set('#9e5339');roof.roughness=.92;
  const paving=p.stone.clone();paving.color.set('#c4baaa');paving.roughness=.96;
- const window=new T.MeshStandardMaterial({color:'#b6a080',roughness:.30,metalness:.12,emissive:'#f5b862',emissiveIntensity:.35});
+ const window=new T.MeshStandardMaterial({color:'#b6a080',roughness:.30,metalness:.12,emissive:'#f7a94e',emissiveIntensity:.72});
  iron.color.set('#292c28');iron.roughness=.64;leaf.color.set('#536748');leaf.roughness=.95;
  if(typeof document!=='undefined'){
   const plasterColor=surface('plaster-color.webp',true,3,2),plasterNormal=surface('plaster-normal.webp',false,3,2),plasterRoughness=surface('plaster-roughness.webp',false,3,2);
