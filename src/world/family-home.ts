@@ -70,19 +70,32 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const z of [-12.15,-11.99,-9.11,-8.95])box(room,p.gold,-10.5,.027,z,4.18,.006,.055);
   for(const x of [-12.48,-12.32,-8.68,-8.52])box(room,p.paperTeal,x,.028,-10.55,.045,.006,3.45);
 
-  // A low cabinet holds the stacked everyday crockery.
+  // A low cabinet holds the stacked everyday crockery, framed by a Talavera backsplash & clay cazuelas.
+  box(room,domestic.talavera,-10.5,1.32,-8.06,3.85,.42,.022);
+  box(room,p.terra,-10.5,1.09,-8.06,3.88,.035,.028);
+  box(room,p.gold,-10.5,1.54,-8.06,3.88,.03,.028);
   solid(box(room,p.wood,-10.5,.43,-8.45,3.65,.86,.58),'family sideboard');
   box(room,p.woodLight,-10.5,.9,-8.45,3.8,.08,.67);
   for(const x of [-11.72,-10.5,-9.28]){
     box(room,p.woodLight,x,.45,-8.755,1.12,.68,.025);
     ball(room,p.gold,x+.42,.48,-8.79,.026);
   }
-  for(let i=0;i<4;i++)cylinder(room,p.cream,-11.75,.965+i*.025,-8.47,.19,.02);
+  for(let i=0;i<4;i++)cylinder(room,i%2?p.cream:p.teal,-11.75,.965+i*.025,-8.47,.19,.02);
   cylinder(room,p.terra,-9.15,1.08,-8.43,.13,.28);
   cylinder(room,p.terra,-9.15,1.25,-8.43,.075,.09);
   flower(room,p,-9.15,1.45,-8.42,.16,p.orange);
+  candle(room,p,-10.5,.94,-8.42,.20);
   box(room,p.cream,-9.55,.958,-8.5,.45,.035,.32);
   box(room,p.paperTeal,-9.55,.988,-8.5,.43,.025,.28);
+  // Hand-crafted Mexican cazuelas & woven serving plates displayed on the east dining wall above head clearance.
+  for(const [cz,mat,r] of [[-12.2,p.terra,.26],[-11.1,domestic.talavera,.22],[-10.0,p.teal,.24]] as const){
+    cylinder(room,mat,-8.05,2.22,cz,r,.04).rotation.z=Math.PI/2;
+    cylinder(room,p.gold,-8.07,2.22,cz,r*.6,.02).rotation.z=Math.PI/2;
+  }
+  // Overhead Mexican papel picado banners tucked neatly between ceiling joists.
+  for(let i=0;i<6;i++){
+    box(room,[p.pink,p.orange,p.paperTeal,p.purple,p.ochre,p.rose][i],-12.1+i*.64,2.82,-10.6,.46,.28,.012);
+  }
 
   // A pantry, pegged apron, and a child's paper drawing are small domestic traces.
   solid(box(room,p.woodLight,-12.64,.64,-13.1,.57,1.28,1.1),'family pantry');
@@ -195,9 +208,9 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     return {actor,spoon};
   });
 
-  // One relative folds a paper decoration beside the pantry, clear of the doorway.
+  // One relative folds a paper decoration beside the pantry, clear of the pantry solid and doorway.
   const relative=createEverydayResident(p,shirts[2],4);labelHouseholdContacts(relative,p);relative.group.name='Relative folding paper at pantry';
-  relative.group.position.set(-11.98,-.035,-13.06);relative.group.rotation.y=-Math.PI/2;family.add(relative.group);
+  relative.group.position.set(-11.80,-.035,-13.06);relative.group.rotation.y=-Math.PI/2;family.add(relative.group);
   const paper=new T.Group();paper.name='Folded paper held by relative';paper.position.set(0,1.46,.38);relative.torso.add(paper);
   box(paper,p.orange,0,0,0,.30,.012,.22);
   for(const x of [-.075,0,.075])box(paper,p.cream,x,.007,0,.007,.002,.205);

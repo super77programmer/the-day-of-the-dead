@@ -14,14 +14,16 @@ export const stops = [
   {id:'everyday-street',name:'The everyday street',progress:.872,start:.8715},
   {id:'plaza',name:'The procession',progress:quarterProgress(.935),start:quarterProgress(.91)},
   {id:'crossing',name:'The marigold crossing',progress:quarterProgress(.956),start:quarterProgress(.95)},
-  {id:'market',name:'The lantern market',progress:.925,start:quarterProgress(.965)},
+  {id:'market',name:'The lantern market',progress:.925,start:.921},
   {id:'workshop',name:'The paper-flower home',progress:.946,start:.942},
   {id:'kitchen',name:'The family kitchen',progress:.961,start:.957},
   {id:'preparation',name:'A home being decorated',progress:.976,start:.972},
-  {id:'avenue',name:'The family neighborhood',progress:.985,start:.982},
-  {id:'cemetery',name:'The cemetery of light',progress:.991,start:.988},
-  {id:'graves',name:'Among the memories',progress:.997,start:.994},
-  {id:'garden',name:'A final light',progress:1,start:.9988},
+  {id:'avenue',name:'The family neighborhood',progress:.9846,start:.980},
+  {id:'cemetery',name:'The cemetery of light',progress:.989,start:.9875},
+  {id:'tomb',name:'Inside the guitarist’s tomb',progress:.9924,start:.9904},
+  {id:'tombs',name:'Tomb 4 & side altars',progress:.9952,start:.9938},
+  {id:'graves',name:'Among the memories',progress:.9982,start:.9968},
+  {id:'garden',name:'A final light',progress:1,start:.9991},
 ];
 const frames = [
   [0,[0,2.65,7.9],[0,2.35,0],43],
@@ -31,6 +33,7 @@ const frames = [
   [.215,[.5,1.85,-3.5],[0,2.25,-16],57],
   [.27,[0,1.75,-9.5],[0,2.35,-23],56],
   [.335,[.1,1.75,-18],[-5,2,-21],56],
+  [.378,[-3.6,1.75,-21],[-9.2,1.85,-21],57],
   [.42,[-7.1,1.75,-21],[-11.7,1.8,-21],58],
   [.46,[-9.6,1.75,-20],[-10.35,2,-16.8],56],
   [.50,[-10.35,1.75,-16],[-10.5,1.6,-10.5],56],
@@ -107,16 +110,33 @@ frames.push(
   [.973,[28.8,1.75,-13.9],[24.2,1.4,-13.9],58],
   [.976,[HOME_LAYOUT.stopX,1.75,-13.9],[21.7,1.4,-13.9],59],
   [.979,[28.8,1.75,-13.9],[31,1.8,-13.9],58],
-  [.981,[31,1.75,-13.9],[33,2,-20],58],
-  [.983,[33,1.75,-20],[36,2,-24],58],
-  [.985,[36,1.75,-24],[35.7,1.8,-16.4],59],
-  [.987,[39,1.75,-21],[46,2.5,-21],58],
-  [.989,[44,1.75,-21],[54,2.3,-21],58],
-  [.991,[49,1.75,-21],[57,2.2,-21],58],
-  [.993,[54,1.75,-21],[54,2,-15],58],
-  [.995,[54,1.75,-15],[58,2,-11],56],
-  [.997,[58,1.75,-11],[61,1.35,-10],55],
-  [.9985,[56,1.75,-10.5],[56,1.5,-5],55],
+  [.9805,[31,1.75,-13.9],[33,2,-20],58],
+  [.982,[33,1.75,-20],[36.5,2,-26.5],58],
+  [.9835,[37.1,1.75,-26.8],[38.5,1.85,-22.5],59],
+  [.9846,[37.1,1.75,-26.8],[38.4,1.85,-18.5],59],
+  [.9854,[37.1,1.75,-21.5],[38.2,1.85,-15.5],58],
+  [.9862,[37.1,1.75,-14.8],[35.7,1.8,-17.8],59],
+  [.987,[37.1,1.75,-20.8],[40.5,2.0,-18.5],58],
+  [.9875,[40.6,1.75,-20.8],[46,2.3,-21],58],
+  [.9882,[44.2,1.75,-21],[54,2.3,-21],58],
+  [.989,[49.5,1.75,-21],[62.5,2.2,-21],58],
+  [.990,[55.0,1.75,-21],[64.5,2.0,-21],58],
+  [.9908,[60.4,1.75,-21],[67.2,1.75,-21],58],
+  [.9916,[64.2,1.75,-21],[67.4,1.55,-21],58],
+  [.9924,[65.0,1.75,-22.25],[67.4,1.45,-21],57],
+  [.9931,[66.6,1.75,-22.3],[68.1,1.5,-21],57],
+  [.99335,[65.4,1.75,-22.25],[61.2,1.75,-21.6],58],
+  [.9936,[63.8,1.75,-22.0],[58.5,1.8,-21.8],58],
+  [.994,[60.4,1.75,-21.2],[54.2,2.0,-21.2],58],
+  [.9944,[54.2,1.75,-21.2],[54.2,1.9,-30.5],58],
+  [.9948,[54.2,1.75,-28.6],[59.5,1.65,-31.0],58],
+  [.9952,[61.25,1.75,-28.6],[61.25,1.25,-31.5],59],
+  [.9958,[56.5,1.75,-28.8],[54.2,1.8,-31.5],58],
+  [.9964,[54.2,1.75,-28.8],[54.0,1.8,-18.0],58],
+  [.9969,[54.0,1.75,-21.0],[54.0,1.8,-14.0],58],
+  [.9974,[54.0,1.75,-15.5],[51.5,1.4,-12.5],57],
+  [.9982,[55.4,1.75,-11.4],[50.2,1.15,-12.35],57],
+  [.9991,[55.8,1.75,-10.2],[55.8,1.45,-5],55],
   [1,MEMORIAL.camera,MEMORIAL.candle,53],
 );
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -188,9 +208,16 @@ export function walkingEyeHeight(x,z,previousEye=1.75){
 export function boundWalk(proposed,previous) {
   const x=proposed[0],z=proposed[2];
   const rooms=[...(previous[1]>4.7?upperRooms:groundRooms),stairs];
-  const room=rooms.find(r=>previous[0]>=r[0]-.2&&previous[0]<=r[1]+.2&&previous[2]>=r[2]-.2&&previous[2]<=r[3]+.2)??rooms[0];
   if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,walkingEyeHeight(x,z,previous[1]),z];
-  const bx=clamp(x,room[0],room[1]),bz=clamp(z,room[2],room[3]);return [bx,walkingEyeHeight(bx,bz,previous[1]),bz];
+  const inside=rooms.filter(r=>previous[0]>=r[0]&&previous[0]<=r[1]&&previous[2]>=r[2]&&previous[2]<=r[3]);
+  const candidates=inside.length?inside:rooms.filter(r=>previous[0]>=r[0]-.2&&previous[0]<=r[1]+.2&&previous[2]>=r[2]-.2&&previous[2]<=r[3]+.2);
+  const pool=candidates.length?candidates:[rooms[0]];
+  let bestX=x,bestZ=z,bestD2=Infinity;
+  for(const r of pool){
+    const cx=clamp(x,r[0],r[1]),cz=clamp(z,r[2],r[3]),d2=(cx-x)*(cx-x)+(cz-z)*(cz-z);
+    if(d2<bestD2){bestD2=d2;bestX=cx;bestZ=cz;}
+  }
+  return [bestX,walkingEyeHeight(bestX,bestZ,previous[1]),bestZ];
 }
 export function blockedAt(x,z,colliders,radius=.24,eye=1.75){return colliders.some(c=>(c.minY??-Infinity)<eye+.15&&(c.maxY??Infinity)>eye-1.55&&x>c.minX-radius&&x<c.maxX+radius&&z>c.minZ-radius&&z<c.maxZ+radius);}
 export function resolveWalk(proposed,previous,colliders) {

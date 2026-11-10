@@ -24,7 +24,7 @@
     "title": "One connected home",
     "spanishTitle": "Un mismo hogar",
     "en": "Upstairs, a private bedroom and a shared study make this a home for everyday living. Look through the doorways to see the bed, wardrobe, books, and writing desk. The children play next door. We return by the same staircase before following the street toward the musicians.",
-    "es": "Arriba, un dormitorio privado y una sala compartida dan espacio a la vida cotidiana. Mira la cama, el armario, los libros y el escritorio a trav�s de las puertas. Los ni�os juegan al lado. Volveremos por la misma escalera antes de seguir hacia los m�sicos.",
+    "es": "Arriba, un dormitorio privado y una sala compartida dan espacio a la vida cotidiana. Mira la cama, el armario, los libros y el escritorio a través de las puertas. Los niños juegan al lado. Volveremos por la misma escalera antes de seguir hacia los músicos.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "celebration": {
@@ -45,7 +45,7 @@
     "title": "The town between celebrations",
     "spanishTitle": "El pueblo entre celebraciones",
     "en": "Here neighbors prepare flowers beside a bicycle repair porch. A delivery passes the homes while cars wait along the curb. Pause at the workbench, watch the hands arranging the stems, and look into the open porch. Everyday work belongs to the life of this imagined town.",
-    "es": "Aqu� los vecinos preparan flores junto a un porche donde se reparan bicicletas. Un vecino lleva un encargo entre las casas mientras los coches esperan junto a la acera. Detente junto a la mesa, observa c�mo arreglan los tallos y mira el porche abierto. El trabajo cotidiano forma parte de este pueblo imaginado.",
+    "es": "Aquí los vecinos preparan flores junto a un porche donde se reparan bicicletas. Un vecino lleva un encargo entre las casas mientras los coches esperan junto a la acera. Detente junto a la mesa, observa cómo arreglan los tallos y mira el porche abierto. El trabajo cotidiano forma parte de este pueblo imaginado.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "plaza": {
@@ -72,8 +72,22 @@
   "avenue": {
     "title": "Many homes, many memories",
     "spanishTitle": "Muchas casas, muchos recuerdos",
-    "en": "The workshop, kitchen, and flower-filled room show different kinds of preparation. Beyond them, children play and neighbors keep one another company. Every family has its own memories. As we approach the cemetery, the journey becomes quieter, making room for a more personal kind of attention.",
-    "es": "El taller, la cocina y la habitación llena de flores muestran distintos preparativos. Más allá, los niños juegan y los vecinos se acompañan. Cada familia tiene sus recuerdos. Al acercarnos al cementerio, el recorrido se vuelve más tranquilo y deja espacio a una atención más personal.",
+    "en": "The workshop, kitchen, and flower-filled room show different kinds of preparation. Outside along the avenue, neighbors walk past decorated balconies, greet friends, and prepare flowers together before entering the cemetery.",
+    "es": "El taller, la cocina y la habitación llena de flores muestran distintos preparativos. Fuera, por la avenida, los vecinos caminan junto a los balcones adornados, se saludan y preparan flores antes de entrar al cementerio.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
+  },
+  "tomb": {
+    "title": "Inside the guitarist’s tomb",
+    "spanishTitle": "Dentro del panteón del cantor",
+    "en": "Step inside Panteón del Cantor. Candlelight warms the carved coffin, an inlaid ivory guitar, and a towering family ofrenda at the back wall. Families often place favorite instruments and songs beside the people they remember.",
+    "es": "Entra al Panteón del Cantor. La luz de las velas ilumina el ataúd tallado, una guitarra con incrustaciones de marfil y un gran altar familiar al fondo. Las familias suelen honrar la música que acompañó a quienes recuerdan.",
+    "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
+  },
+  "tombs": {
+    "title": "Tomb 4 & flanking side altars",
+    "spanishTitle": "La tumba cuatro y sus altares laterales",
+    "en": "Along the quiet northern lane, Tomb 4 is framed by two glowing side altars filled with marigolds, sugar skulls, pan de muerto, and veladoras. Families decorate neighboring graves side by side throughout the night.",
+    "es": "En el sendero norte del cementerio, la tumba cuatro está flanqueada por dos altares laterales con cempasúchil, calaveritas, pan de muerto y veladoras. Las familias acompañan las tumbas durante toda la noche.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "graves": {

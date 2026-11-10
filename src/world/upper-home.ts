@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,mesh} from './objects';
+import {ball,box,candle,cylinder,flower,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createTownBuilder} from './town-houses';
 import {buildHomeRoof} from './entrance-home';
@@ -49,13 +49,15 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   box(lounge,m.wood,-10.5,3.41,-8.05,5.08,.22,.045);
   for(let i=0;i<18;i++){
     const height=(i+1)*rise,z=-14.2+(i+.5)*run;
-    const step=box(hall,m.plaster,-16.2,height/2,z,1.8,height,run);
+    const step=box(hall,m.plaster,-16.2,(height-.028)/2,z,1.76,height-.028,run-.002);
     step.name=`Stair tread ${i+1}`;step.userData.floorHeight=height;
-    // Inset tile and a pale bullnose finish the riser without raising the walking surface.
-    box(hall,p.terra,-16.2,height-.023,z,1.74,.046,run-.012);
-    box(hall,p.cream,-16.2,height-.026,z-run/2+.012,1.8,.052,.035);
-    for(const x of [-16.78,-16.2,-15.62])box(hall,p.ochre,x,height-.005,z-.003,.012,.008,.25);
-    if(i%3===1){const tile=box(hall,p.teal,-16.2,height-rise/2,z-run/2-.002,.14,.085,.008);tile.name='Glazed stair riser accent';}
+    // Continuous tread tops eliminate support cracks while vertical offsets eliminate z-fighting.
+    box(hall,p.terra,-16.2,height-.014,z,1.76,.028,run);
+    box(hall,p.cream,-16.2,height-.027,z-run/2-.008,1.78,.046,.024);
+    for(const x of [-16.78,-16.45,-15.95,-15.62])box(hall,p.ochre,x,height+.0015,z-.003,.012,.003,.24);
+    for(const [tx,mat] of [[-16.72,domestic.talavera],[-16.2,i%2?p.teal:p.ochre],[-15.68,domestic.talavera]] as const){
+      const tile=box(hall,mat,tx,height-rise/2,z-run/2-.005,.38,.105,.006);tile.name='Glazed stair riser accent';
+    }
   }
   // This wing reaches the ground on all sides. Its upper floor is also the real
   // 3.12 m kitchen ceiling, rather than a playroom hovering beside the stairs.
@@ -119,10 +121,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   rail(-17.69,-8.84,upper+1.02,-17.15,-8.84,upper+1.02,'landing west return railing');
   rail(-15.25,-8.84,upper+1.02,-14.86,-8.84,upper+1.02,'landing east return railing');
   for(const x of [-17.68,-15.22,-14.88])solid(box(hall,p.iron,x,upper+.51,-8.84,.028,1.02,.028),'landing return post');
-  // Continuous plaster cheeks sit below the nosings, visibly supporting the stair.
-  for(const x of [-17.07,-15.33]){
+  // Continuous plaster cheeks sit neatly outside the treads without coplanar overlap.
+  for(const x of [-17.15,-15.25]){
     const a=new T.Vector3(x,.045,-14.18),b=new T.Vector3(x,upper-.13,-8.82);
-    const cheek=box(hall,p.cream,x,(a.y+b.y)/2,(a.z+b.z)/2,.1,a.distanceTo(b),.2);
+    const cheek=box(hall,p.cream,x,(a.y+b.y)/2,(a.z+b.z)/2,.09,a.distanceTo(b),.2);
     cheek.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
     solid(cheek,'stair plaster stringer');
   }
@@ -149,21 +151,24 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const x of [-21.70,-19.70])box(playroom,p.cloth,x,4.98,-8.12,.23,1.77,.07);
   box(playroom,m.wood,-20.7,5.94,-8.12,2.22,.055,.07);
 
-  // A sleeping room with usable bedside aisles, storage and a folded blanket.
+  // A sleeping room with usable bedside aisles, storage and a colorful woven Mexican sarape blanket.
   const bed=new T.Group();bed.name='Family bedroom bed';bed.position.set(-9.6,upper,-14.85);bedroom.add(bed);
   for(const x of [-.69,.69])for(const z of [-.93,.93])solid(box(bed,m.wood,x,.17,z,.09,.34,.09),'bedroom bed leg');
   solid(box(bed,m.wood,0,.32,0,1.65,.18,2.12),'bedroom bed frame');
   solid(box(bed,p.cream,0,.50,0,1.57,.25,2.04),'bedroom mattress');
   box(bed,p.cloth,0,.638,.20,1.60,.025,1.64);
   solid(box(bed,m.wood,0,.69,-1.09,1.75,1.02,.10),'bedroom headboard');
+  box(bed,domestic.talavera,0,.86,-1.03,1.42,.26,.02);
   for(const x of [-.40,.40])box(bed,p.cream,x,.69,-.68,.63,.13,.47);
   box(bed,p.paperTeal,0,.68,.76,1.61,.055,.43);
-  for(const x of [-.66,-.52,.52,.66])box(bed,p.gold,x,.711,.76,.028,.008,.40);
+  for(const [dz,mat] of [[-.11,p.rose],[0,p.gold],[.11,p.orange]] as const)box(bed,mat,0,.711,.76+dz,1.60,.008,.085);
+  box(bedroom,p.ochre,-11.35,upper+.014,-13.55,1.25,.022,1.38);
   const bedside=new T.Group();bedside.name='Bedroom bedside table';bedside.position.set(-8.34,upper,-15.54);bedroom.add(bedside);
   solid(box(bedside,m.wood,0,.28,0,.49,.56,.57),'bedroom bedside cabinet');
   box(bedside,p.woodLight,0,.59,0,.54,.06,.62);box(bedside,p.wood,0,.38,.294,.40,.23,.023);ball(bedside,m.iron,0,.38,.319,.022);
   cylinder(bedside,m.iron,0,.79,0,.018,.36);mesh(bedside,new T.CylinderGeometry(.11,.19,.25,10),p.ochre,0,1.00,0);
   box(bedside,p.cream,0,.643,.13,.27,.035,.24);box(bedside,p.rose,0,.666,.13,.25,.012,.23);
+  candle(bedside,p,-.14,.62,-.15,.16);
   const wardrobe=new T.Group();wardrobe.name='Bedroom wardrobe';wardrobe.position.set(-11.9,upper,-16.03);bedroom.add(wardrobe);
   solid(box(wardrobe,m.wood,0,1.04,0,1.64,2.08,.66),'bedroom wardrobe cabinet');
   box(wardrobe,p.woodLight,0,2.11,0,1.72,.08,.72);
@@ -174,7 +179,37 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const x of [-11.58,-9.42])box(bedroom,p.cloth,x,4.98,-16.40,.22,1.68,.07);
   box(bedroom,m.wood,-10.5,5.91,-16.40,2.45,.055,.08);
 
-  // A compact shared lounge makes the second doorway useful in daily life.
+  // Small personal memory table with a framed portrait of her mother, candles, and marigolds.
+  const motherAltar=new T.Group();motherAltar.name='Bedroom mother portrait altar';
+  motherAltar.position.set(-11.15,upper,-12.92);motherAltar.rotation.y=-2.42;bedroom.add(motherAltar);
+  for(const x of [-.32,.32])for(const z of [-.17,.17])solid(box(motherAltar,m.wood,x,.34,z,.055,.68,.055),'bedroom portrait table leg');
+  solid(box(motherAltar,m.wood,0,.70,0,.78,.045,.44),'bedroom portrait table top');
+  box(motherAltar,p.cloth,0,.726,0,.58,.010,.38);
+  const frame=new T.Group();frame.name='Framed portrait of mother';frame.position.set(.02,.726,-.03);frame.rotation.x=-.14;motherAltar.add(frame);
+  const portraitTexture=new T.TextureLoader().load('/assets/abuelita-portrait.jpg');portraitTexture.colorSpace=T.SRGBColorSpace;
+  box(frame,m.wood,0,.28,-.018,.44,.56,.024);
+  for(const x of [-.20,.20])box(frame,p.gold,x,.28,.006,.036,.56,.026);
+  for(const y of [.018,.542])box(frame,p.gold,0,y,.006,.436,.036,.026);
+  mesh(frame,new T.PlaneGeometry(.36,.48),new T.MeshBasicMaterial({map:portraitTexture}),0,.28,.006);
+  box(frame,m.wood,0,.18,-.085,.06,.34,.025).rotation.x=.38;
+  candle(motherAltar,p,-.24,.726,.09,.24);
+  candle(motherAltar,p,.25,.726,.07,.20);
+  cylinder(motherAltar,p.terra,-.22,.795,-.05,.052,.14);
+  for(const [fx,fy,fz] of [[-.22,.89,-.05],[-.26,.87,-.02],[-.18,.87,-.07]])flower(motherAltar,p,fx,fy,fz,.055,p.orange);
+  // Small salt dish, painted sugar skull ornament, and marigold petals framing her mother's portrait.
+  cylinder(motherAltar,p.cream,.24,.742,-.06,.055,.022);
+  ball(motherAltar,p.pink,.12,.76,.11,.036,.042,.034);
+  for(let i=-3;i<=3;i++)flower(motherAltar,p,i*.09,.735,.17,.034,i%2?p.orange:p.yellow);
+
+  const bedroomChair=new T.Group();bedroomChair.name='Bedroom remembrance chair';
+  bedroomChair.position.set(-11.82,upper,-13.72);bedroomChair.rotation.y=.697;bedroom.add(bedroomChair);
+  for(const x of [-.18,.18])for(const z of [-.18,.18])solid(box(bedroomChair,m.wood,x,.175,z,.042,.35,.042),'bedroom chair leg');
+  solid(box(bedroomChair,m.wood,0,.355,0,.43,.032,.43),'bedroom chair seat');
+  box(bedroomChair,p.cream,0,.378,0,.38,.016,.38);
+  for(const x of [-.18,.18])solid(box(bedroomChair,m.wood,x,.64,-.19,.040,.54,.040),'bedroom chair back post');
+  for(const y of [.58,.77,.88])box(bedroomChair,m.wood,0,y,-.19,.36,.055,.028);
+
+  // A compact shared lounge makes the second doorway useful in daily life, accented with Talavera & woven sarape warmth.
   const loungeSofa=new T.Group();loungeSofa.name='Upstairs lounge sofa';loungeSofa.position.set(-10.4,upper,-8.60);lounge.add(loungeSofa);
   for(const x of [-.91,.91])for(const z of [-.23,.23])solid(box(loungeSofa,m.wood,x,.14,z,.08,.28,.08),'upstairs lounge sofa leg');
   solid(box(loungeSofa,m.wood,0,.30,0,2.25,.20,.79),'upstairs lounge sofa frame');
@@ -182,6 +217,11 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   solid(box(loungeSofa,p.teal,0,.79,.32,2.25,.83,.16),'upstairs lounge sofa back');
   for(const x of [-1.04,1.04])solid(box(loungeSofa,p.teal,x,.64,0,.18,.56,.85),'upstairs lounge sofa arm');
   for(const x of [-.64,0,.64])box(loungeSofa,p.paperTeal,x,.59,-.04,.60,.08,.63);
+  box(loungeSofa,p.rose,-.56,.84,.16,.40,.34,.11);box(loungeSofa,p.ochre,.56,.84,.16,.40,.34,.11);
+  box(loungeSofa,p.cloth,0,.92,.22,.72,.52,.04);
+  box(lounge,domestic.talavera,-10.5,5.28,-7.98,2.1,.42,.025);
+  box(lounge,p.terra,-10.5,5.05,-7.98,2.14,.035,.03);
+  box(lounge,p.gold,-10.5,5.50,-7.98,2.14,.03,.03);
   const desk=new T.Group();desk.name='Upstairs writing desk';desk.position.set(-8.55,upper,-11.0);lounge.add(desk);
   solid(box(desk,m.wood,0,.77,0,.84,.09,1.76),'upstairs desk top');
   for(const x of [-.32,.32])for(const z of [-.73,.73])solid(box(desk,m.wood,x,.37,z,.07,.74,.07),'upstairs desk leg');
@@ -384,6 +424,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const roof=box(playroom,p.rose,-20.0,5.3,-16.401,.23,.23,.007);roof.rotation.z=Math.PI/4;
   ball(playroom,p.orange,-20.23,5.4,-16.4,.065,.065,.008);
   for(const x of [-20.32,-19.68])box(playroom,p.ochre,x,5.51,-16.399,.1,.05,.008);
+  // Hand-carved Mexican wooden trompo, small painted alebrije ornament, and playroom papel picado strip.
+  cylinder(shelf,p.rose,-20.92,4.74,-16.05,.065,.11);cylinder(shelf,p.gold,-20.92,4.82,-16.05,.035,.04);
+  ball(shelf,p.paperTeal,-21.42,4.73,-16.05,.08,.07,.12);ball(shelf,p.pink,-21.42,4.83,-15.96,.055);
+  for(let i=0;i<5;i++)box(playroom,[p.paperTeal,p.orange,p.pink,p.ochre,p.purple][i],-22.2+i*.88,5.96,-12.35,.50,.30,.012);
 
   const lamp=new T.Group();lamp.name='Warm playroom reading lamp';lamp.position.set(-18.45,upper,-15.58);playroom.add(lamp);
   solid(cylinder(lamp,p.iron,0,.045,0,.24,.09),'playroom floor lamp');
@@ -419,6 +463,25 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     const grips=[-1,1].map((side,index)=>{const grip=new T.Object3D();grip.name=(index===0?'Left':'Right')+' controller grip contact';grip.position.set(side*.20,.02,.025);controller.add(grip);return grip;});
     return {actor,controller,grips};
   });
+  const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
+  const tearMat=new T.MeshStandardMaterial({color:'#cceeff',roughness:.12,metalness:.1,transparent:true,opacity:.9});
+  const woman=createEverydayResident(p,mourningColor,1);labelHouseholdContacts(woman,p);
+  woman.group.name='Woman crying at mother portrait';
+  const womanScale=.95;
+  woman.group.position.set(-11.82+Math.sin(.697)*.03,upper+.024-.435*womanScale,-13.72+Math.cos(.697)*.03);
+  woman.group.scale.setScalar(womanScale);woman.group.rotation.y=.697;living.add(woman.group);
+  woman.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;});
+  woman.knees.forEach(knee=>{knee.rotation.x=Math.PI/2;});
+  const handkerchief=box(woman.elbows[1],p.white,-.012,-.245,.022,.085,.075,.014);
+  handkerchief.name='Weeping handkerchief';handkerchief.rotation.set(.35,.25,.18);
+  const handFlower=new T.Group();handFlower.name='Remembrance marigold';woman.elbows[0].add(handFlower);flower(handFlower,p,0,-.25,.025,.045,p.orange);
+  const tears=[-1,1].map(side=>{
+    const drop=ball(woman.head,tearMat,side*.046,-.012,.128,.009,.015,.008);
+    drop.name='Glistening tear';
+    return {drop,side};
+  });
+  const chestTarget=new T.Vector3(-.03,1.18,.20),cheekTarget=new T.Vector3(.055,1.46,.165);
+
   const handTarget=new T.Vector3();
   const poseChildren=(time:number)=>{
     children.forEach(({actor,controller,grips},i)=>{
@@ -429,6 +492,13 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
       controller.rotation.set(-.15,Math.sin(phase*.65)*.025,Math.sin(phase*.8)*.018);controller.updateMatrix();
       grips.forEach((grip,index)=>{handTarget.copy(grip.position).applyMatrix4(controller.matrix);reachHouseholdHand(actor,index,handTarget);});
     });
+    const sob=Math.sin(time*2.5),dab=Math.sin(time*2.5+.5)*.5+.5;
+    woman.torso.rotation.x=.14+sob*.022;
+    woman.head.rotation.set(.23+Math.sin(time*2.5+.35)*.028,Math.sin(time*1.05)*.04,Math.sin(time*.8)*.02);
+    cheekTarget.set(.055,1.455+dab*.018,.168);
+    reachHouseholdHand(woman,0,chestTarget);
+    reachHouseholdHand(woman,1,cheekTarget);
+    tears.forEach(({drop},idx)=>{drop.position.y=-.008-((time*.65+idx*.35)%1)*.035;});
   };
   poseChildren(0);
 
@@ -440,11 +510,13 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const room of [bedroom,lounge])room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='upper-home';});
 
   return {
-    update(time:number,motion:boolean) {
+    update(time:number,motion:boolean,camera?:T.Vector3) {
       if(!motion||!Number.isFinite(time))return;
       const t=Math.max(0,time%36000);
       poseChildren(t);
-      const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
+      if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){
+        const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
+      }
     },
   };
 }

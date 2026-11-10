@@ -30,17 +30,22 @@ export function createNeighborhood(scene:T.Scene) {
   const streetNeighbors=buildStreetNeighbors(dynamic,p);
   const eveningNeighbors=buildStreetNeighbors(dynamic,p,eveningWalkers);
   const nightAtmosphere=createNightAtmosphere(dynamic);
-  const hotspots:Hotspot[]=[],flames:T.Object3D[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
+  const hotspots:Hotspot[]=[],flags:T.Mesh[]=[],actors:ReturnType<typeof person>[]=[];
   const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
-  const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{const f=candle(parent,p,x,y,z,h);flames.push(f);};
+  const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{candle(parent,p,x,y,z,h);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   buildCityEnvelope(staticRoot,p);
-  // Two shared practical lights support all of the cathedral's candles.
+  // Two shared practical lights support the cathedral, evening homes, cemetery altars and guitarist's mausoleum.
   const chancelLight=new T.PointLight('#ffb96b',44,18,2);chancelLight.position.set(-46,3.2,29);scene.add(chancelLight);
   const courtLight=new T.PointLight('#ffd39b',30,17,2);courtLight.position.set(-46,4.5,19.6);scene.add(courtLight);
   // Reuse the same two practical lights in the nearest evening interior.
   const chancelPosition=new T.Vector3(-46,3.2,29),courtPosition=new T.Vector3(-46,4.5,19.6);
   const candleHomePosition=new T.Vector3(-57,2.5,11),musicHomePosition=new T.Vector3(-35,2.5,11);
+  const tombLightPosition=new T.Vector3(66.4,2.55,-21),tombPortalPosition=new T.Vector3(62.2,2.85,-21),cemeteryAltarPosition=new T.Vector3(54,2.2,-31.8);
+  const concertStagePosition=new T.Vector3(0,3.1,-45.6);
+  const plazuelaStagePosition=new T.Vector3(-42.5,3.4,-29.2),plazuelaStreetPosition=new T.Vector3(-37.8,3.2,-43.4);
+  const marketStagePosition=new T.Vector3(35,3.8,-47.3),canalBridgePosition=new T.Vector3(21,3.2,-51.5);
+  const avenuePorchPosition=new T.Vector3(29.8,3.2,-21.4),avenueSquarePosition=new T.Vector3(36.2,3.2,-17.5);
   // All important places occupy one continuous world, in meters.
   const streetGround=box(staticRoot,p.stone,-6.5,-.13,-32,42,.25,60);
   box(staticRoot,p.floor,9,.005,-54,12,.025,12);
@@ -95,14 +100,22 @@ export function createNeighborhood(scene:T.Scene) {
   chair(staticRoot,p,-2.7,-11,Math.PI/2);chair(staticRoot,p,2.7,-28,-Math.PI/2);
   for(const z of [-6,-13,-17,-27,-31])for(const side of [-1,1])bouquet(staticRoot,p,side*3.25,.16,z,.44);
   buildEntranceHome(staticRoot,p);
-  // Ofrenda: textiles, tiers, offerings and an illustrative framed artwork.
+  // Ofrenda: textiles, tiers, cempasúchil arch, copal censer, offerings and an illustrative framed artwork.
   const altar=new T.Group();altar.position.set(-11.7,0,-21);altar.rotation.y=Math.PI/2;staticRoot.add(altar);
   for(let i=0;i<3;i++){
     solid(box(altar,p.wood,0,.34+i*.52,-i*.3,3.65-i*.6,.66,.95),'ofrenda');
     box(altar,p.cloth,0,.68+i*.52,-i*.3+.02,3.75-i*.6,.04,1.04);
     box(altar,p.cloth,0,.45+i*.52,.51-i*.3,3.75-i*.6,.47,.025);
+    box(altar,p.gold,0,.65+i*.52,.515-i*.3,3.75-i*.6,.04,.025);
     for(let x=-1.75+i*.3;x<1.8-i*.3;x+=.18)flower(altar,p,x,.64+i*.52,.57-i*.3,.1);
   }
+  // Towering marigold arch crowning the main home ofrenda.
+  arch(altar,p,0,0,-.58,3.6,3.15);
+  for(let i=0;i<=18;i++){
+    const a=i/18*Math.PI;
+    flower(altar,p,Math.cos(a)*1.8,2.39+Math.sin(a)*.75,-.50,.13,i%4===0?p.pink:p.orange);
+  }
+  for(const sx of [-1.8,1.8])for(let yy=.4;yy<2.4;yy+=.34)flower(altar,p,sx,yy,-.50,.11);
   const illustration=new T.TextureLoader().load('/assets/catrina-reference.jpg');illustration.colorSpace=T.SRGBColorSpace;
   frame(altar,p,illustration,0,2.22,-.62,.83,1.08);
   frame(altar,p,labelTexture('Siempre\nen casa',{background:'#613740',size:60,height:500,width:400}),-1.1,1.7,-.37,.45,.58);
@@ -110,7 +123,11 @@ export function createNeighborhood(scene:T.Scene) {
   for(let i=0;i<11;i++)addCandle(altar,-1.5+i*.3,.72+(i%3===0?.52:0),.35-(i%3===0?.3:0),.21+(i%4)*.08);
   for(let i=0;i<3;i++){ball(altar,p.bread,-.65+i*.32,.82,.44,.2,.115,.18);box(altar,p.icing,-.65+i*.32,.92,.44,.26,.03,.035);box(altar,p.icing,-.65+i*.32,.92,.44,.035,.03,.26);}
   cylinder(altar,p.gold,.64,.76,.35,.16,.03);cylinder(altar,p.water,.64,.91,.35,.075,.26);
+  // Copal incense chalice & salt purification plate on the lower ofrenda tier.
+  cylinder(altar,p.terra,0,.79,.40,.11,.15);cylinder(altar,p.terra,0,.90,.40,.14,.05);ball(altar,p.flame,0,.95,.40,.045,.03,.045);
+  cylinder(altar,p.cream,1.05,.72,.38,.15,.022);box(altar,p.white,1.05,.74,.38,.18,.012,.03);box(altar,p.white,1.05,.74,.38,.03,.012,.18);
   const smallSkull=calavera(p,true);smallSkull.position.set(1,1.4,-.2);smallSkull.scale.setScalar(.18);altar.add(smallSkull);
+  const smallSkullB=calavera(p,true);smallSkullB.position.set(-1,1.4,-.2);smallSkullB.scale.setScalar(.15);altar.add(smallSkullB);
   // Interactive anchors correspond to actual objects in the room.
   addHotspot('portrait',[-11.05,2.25,-21],'home','The portrait');addHotspot('bread',[-11.23,.92,-20.65],'home','Pan de muerto');
   addHotspot('water',[-11.28,.98,-21.65],'home','Water');addHotspot('flowers',[-11.2,1.3,-22.4],'home','Cempasúchil');addHotspot('candles',[-11.15,1.55,-20],'home','Candlelight');addHotspot('skull',[-11.3,1.6,-22],'home','Calaveritas');
@@ -122,6 +139,57 @@ export function createNeighborhood(scene:T.Scene) {
   arch(staticRoot,p,0,.4,-47.7,4.3,4.1);
   for(let i=0;i<35;i++){const a=i/34*Math.PI;flower(staticRoot,p,Math.cos(a)*2.2,3.3+Math.sin(a)*1.3,-47.47,.24,i%4===0?p.pink:p.orange);}
   for(const x of [-2.2,2.2])for(let y=.6;y<3.3;y+=.3)flower(staticRoot,p,x,y,-47.45,.21);
+  // Coco-inspired plaza concert trim: marigold apron garland, brass footlight standards, and golden plaza petal mosaic.
+  for(let i=-7;i<=7;i++)flower(staticRoot,p,i*.35,.38,-46.46,.16,i%3===0?p.pink:p.orange);
+  for(const sx of [-2.55,2.55]){cylinder(staticRoot,p.iron,sx,1.02,-46.55,.04,1.24);ball(staticRoot,p.flame,sx,1.68,-46.55,.11,.15,.11);}
+  for(let k=-6;k<=6;k++){
+    flower(staticRoot,p,k*.62,.025,-42.5,.15,Math.abs(k)%2===0?p.orange:p.pink);
+    flower(staticRoot,p,0,.025,-42.5+k*.52,.15,Math.abs(k)%2===0?p.orange:p.yellow);
+  }
+  sign(staticRoot,'PLAZA DE SANTA CECILIA\nConcierto en vivo',0,3.88,-47.42,2.5,.55);
+  // Central stage ensemble: a solo female singer with vintage brass microphone stand, guitarist, and mariachi trumpeter.
+  const singer=person(p,p.rose,true,1);singer.group.position.set(0,.41,-46.9);singer.group.name='Plaza concert female singer';
+  box(singer.torso,p.gold,0,.85,0,.36,.07,.24);
+  for(let f=0;f<5;f++)flower(singer.head,p,-.14+f*.07,.18,.04,.07,f%2===0?p.orange:p.pink);
+  dynamic.add(singer.group);
+  // Vintage brass microphone stand right before the singer.
+  const micStand=new T.Group();micStand.position.set(0,.41,-46.48);dynamic.add(micStand);
+  cylinder(micStand,p.iron,0,.03,0,.14,.04);cylinder(micStand,p.gold,0,.72,0,.018,1.38);
+  const micHead=box(micStand,p.gold,0,1.42,-.04,.06,.09,.07);micHead.rotation.x=-.35;ball(micStand,p.cream,0,1.43,-.055,.038,.045,.038);
+  const guitarist=person(p,p.ochre,false,2);guitarist.group.position.set(-1.58,.41,-47.02);guitarist.group.rotation.y=.22;
+  const stageGuitar=new T.Group();stageGuitar.position.set(0,.98,.22);stageGuitar.rotation.z=.28;guitarist.torso.add(stageGuitar);
+  cylinder(stageGuitar,p.bread,0,0,0,.17,.08);ball(stageGuitar,p.woodLight,.16,.14,.02,.11,.13,.04);box(stageGuitar,p.wood,-.26,.22,.02,.46,.04,.03);
+  guitarist.arms[0].rotation.x=-.75;guitarist.elbows[0].rotation.x=-.95;guitarist.arms[1].rotation.x=-.85;guitarist.elbows[1].rotation.x=-.8;
+  dynamic.add(guitarist.group);
+  const stageTrumpeter=person(p,p.teal,false,3);stageTrumpeter.group.position.set(1.58,.41,-47.02);stageTrumpeter.group.rotation.y=-.22;
+  const stageHorn=cylinder(stageTrumpeter.torso,p.gold,.24,1.25,.38,.05,.42);stageHorn.rotation.x=Math.PI/2;
+  ball(stageTrumpeter.torso,p.gold,.24,1.25,.61,.12,.11,.035);stageTrumpeter.arms[1].rotation.x=-.95;
+  dynamic.add(stageTrumpeter.group);
+  // Warm volumetric stage spotlight cone illuminating the Living Singer without an extra PointLight.
+  const livingSpotBeam=new T.Mesh(new T.ConeGeometry(1.55,3.8,24,1,true),new T.MeshBasicMaterial({color:'#ffd382',transparent:true,opacity:.09,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  livingSpotBeam.name='Living stage spotlight beam';livingSpotBeam.position.set(0,2.3,-46.75);livingSpotBeam.rotation.x=-.12;dynamic.add(livingSpotBeam);
+  addHotspot('concert',[0,2.05,-46.45],'plaza','Plaza Concert · Live Singer');
+  addHotspot('concert-market',[35,2.05,-55.2],'market','Lantern Market Serenata Concert');
+  addHotspot('concert-plazuela',[-41.5,1.85,-29.2],'plazuela','Plazuela Courtyard Serenata');
+  addHotspot('concert-afterlife',[58,79.8,-170.5],'any','Grand Afterlife Concert Stage');
+  addHotspot('ofrenda-customs',[58,81.3,-153.2],'underworld','Ofrenda Customs Gateway');
+  addHotspot('marigold-waterfalls',[49.2,81.4,-175.5],'underworld','Cascadas de Cempasúchil');
+  addHotspot('afterlife-alebrije',[58,82.0,-182.2],'underworld','Gran Alebrije Guardián');
+  addHotspot('underworld-overlook',[51.8,79.9,-131.6],'underworld','Look Down · Living World Below');
+  addHotspot('underworld-concert',[58,80.4,-177.2],'underworld','Grand Concert & Guitarist');
+  addHotspot('underworld-portraits',[34.0,79.9,-172.0],'underworld','Salón de los Retratos');
+  addHotspot('underworld-alebrijes',[82.0,79.9,-172.0],'underworld','Jardín de Alebrijes');
+  addHotspot('elder-memory',[-12.1,1.45,-26.2],'celebration','Abuela’s keepsake portrait');
+  addHotspot('burial-vigil',[50.2,1.5,-11.5],'graves','Traditional graveside burial vigil');
+  addHotspot('mother-portrait',[-11.15,4.15,-12.92],'family','Portrait of her mother');
+  // Vibrant Coco-inspired owl alebrije spirit perched above the Plaza Concert arch.
+  const plazaAlebrije=new T.Group();plazaAlebrije.name='Plaza marigold alebrije';plazaAlebrije.position.set(2.35,4.18,-47.1);dynamic.add(plazaAlebrije);
+  ball(plazaAlebrije,p.paperTeal,0,0,0,.18,.22,.28);ball(plazaAlebrije,p.pink,0,.20,.20,.14,.14,.14);
+  const plazaAlebrijeWings:T.Mesh[]=[];
+  for(const sx of [-1,1]){
+    const w=box(plazaAlebrije,p.gold,sx*.28,.08,0,.44,.04,.22);w.rotation.z=sx*.25;plazaAlebrijeWings.push(w);
+    ball(plazaAlebrije,p.orange,sx*.07,.24,.28,.032,.032,.032);
+  }
   const board=new T.Group();board.position.set(-5.6,0,-44.5);board.rotation.y=.35;staticRoot.add(board);
   for(const x of [-.7,.7])box(board,p.wood,x,1.1,0,.1,2.2,.12);
   box(board,p.woodLight,0,2.1,0,1.9,1.6,.16);
@@ -133,9 +201,72 @@ export function createNeighborhood(scene:T.Scene) {
     const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);a.group.position.set((i%4-1.5)*.8,0,-42-Math.floor(i/4)*1.8);a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
     if(i===0||i===3){const trumpet=cylinder(a.group,p.gold,.27,1.17,.37,.065,.4);trumpet.rotation.x=Math.PI/2;ball(a.group,p.gold,.27,1.17,.6,.13,.12,.035);a.arms[1].rotation.x=-.9;}
     if(i===4){cylinder(a.group,p.terra,0,1,.28,.21,.3);}
+    if(i%2===1){const skirtFlare=cylinder(a.torso,p.pink,0,.44,0,.22,.46);skirtFlare.scale.set(1.25,1,1.25);}
     dynamic.add(a.group);actors.push(a);
   }
-  const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);actors.push(host);
+  for(const [dx,dz,rot,col] of [[-2.1,-44.2,.5,p.pink],[2.1,-44.2,-.5,p.paperTeal]] as const){
+    const d=person(p,col,false,9);d.group.name='Plaza folklorico dancer';d.group.position.set(dx,0,dz);d.group.rotation.y=rot;
+    cylinder(d.torso,p.gold,0,.44,0,.25,.46);for(let f=0;f<3;f++)flower(d.head,p,-.09+f*.09,.19,.04,.065);
+    dynamic.add(d.group);actors.push(d);
+  }
+  const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);
+  // Living Town Plaza Parade: marigold parade float, two towering mojiganga stilt puppets, and drum/banner marchers circling the outer plaza!
+  const livingParade:{group:T.Group;offset:number;kind:'float'|'mojiganga'|'marcher';actor?:ReturnType<typeof person>;limbs?:T.Group[]}[]=[];
+  const paradeFloat=new T.Group();paradeFloat.name='Living town marigold parade float';dynamic.add(paradeFloat);
+  box(paradeFloat,p.wood,0,.36,0,1.15,.18,1.85);box(paradeFloat,p.gold,0,.48,0,1.22,.08,1.92);
+  for(const wx of [-.62,.62])for(const wz of [-.62,.62])cylinder(paradeFloat,p.terra,wx,.19,wz,.19,.08).rotation.z=Math.PI/2;
+  arch(paradeFloat,p,0,.46,0,1.05,1.85);
+  for(let i=0;i<=8;i++){const a=i/8*Math.PI;flower(paradeFloat,p,Math.cos(a)*.52,1.65+Math.sin(a)*.55,0,.13,i%2?p.orange:p.pink);}
+  const floatCrest=calavera(p,true);floatCrest.position.set(0,1.02,.18);floatCrest.scale.setScalar(.55);paradeFloat.add(floatCrest);
+  candle(paradeFloat,p,-.35,.52,.65,.18);candle(paradeFloat,p,.35,.52,.65,.18);
+  paradeFloat.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+  livingParade.push({group:paradeFloat,offset:0,kind:'float'});
+  for(const [idx,label,col,hatCol] of [[0,'Living town mojiganga Catrina',p.pink,p.gold],[1,'Living town mojiganga Catrín',p.purple,p.cream]] as const){
+    const puppet=new T.Group();puppet.name=label;dynamic.add(puppet);
+    cylinder(puppet,p.wood,0,.95,0,.04,1.9);
+    cylinder(puppet,col,0,1.55,0,.42,1.15);
+    box(puppet,p.gold,0,2.15,0,.48,.10,.30);
+    const sk=calavera(p,true);sk.position.set(0,2.62,.02);sk.scale.setScalar(.62);puppet.add(sk);
+    cylinder(puppet,hatCol,0,2.94,0,.44,.04);cylinder(puppet,col,0,3.04,0,.18,.18);
+    if(idx===0)for(let f=0;f<5;f++)flower(puppet,p,-.22+f*.11,3.0,.14,.07,p.orange);
+    const armL=new T.Group(),armR=new T.Group();armL.position.set(-.34,2.15,0);armR.position.set(.34,2.15,0);
+    cylinder(armL,col,0,-.32,0,.055,.64);cylinder(armR,col,0,-.32,0,.055,.64);
+    puppet.add(armL,armR);puppet.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    livingParade.push({group:puppet,offset:(idx+1)*Math.PI*.66,kind:'mojiganga',limbs:[armL,armR]});
+  }
+  for(let m=0;m<4;m++){
+    const marcher=person(p,[p.rose,p.paperTeal,p.ochre,p.purple][m],m%2===0,m+20);
+    marcher.group.name='Living town parade marcher';dynamic.add(marcher.group);
+    if(m%2===0){
+      // Snare / fiesta drum slung in front of the marcher.
+      cylinder(marcher.torso,p.gold,0,.92,.28,.16,.20);cylinder(marcher.torso,p.cream,0,1.03,.28,.15,.03);
+    }else{
+      // Tall marigold & papel picado parade banner pole.
+      cylinder(marcher.arms[0],p.wood,0,-.12,.10,.02,1.5);
+      box(marcher.arms[0],m===1?p.pink:p.paperTeal,.22,.46,.10,.44,.34,.025);
+      flower(marcher.arms[0],p,0,.68,.10,.11,p.orange);
+    }
+    marcher.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    livingParade.push({group:marcher.group,offset:m*Math.PI*.5+.35,kind:'marcher',actor:marcher});
+  }
+  const poseLivingParade=(time:number)=>{
+    livingParade.forEach((entry,idx)=>{
+      const ang=entry.offset+time*.22,px=Math.sin(ang)*4.35,pz=-42.3+Math.cos(ang)*3.05;
+      entry.group.position.set(px,entry.kind==='marcher'?Math.abs(Math.sin(time*3.2+idx))*.04:0,pz);
+      entry.group.rotation.y=Math.atan2(Math.cos(ang)*4.35,-Math.sin(ang)*3.05);
+      if(entry.kind==='mojiganga'&&entry.limbs){
+        entry.group.rotation.z=Math.sin(time*2.2+idx)*.07;
+        entry.limbs[0].rotation.z=-.35+Math.sin(time*3.0+idx)*.28;entry.limbs[1].rotation.z=.35-Math.sin(time*3.0+idx)*.28;
+      }else if(entry.kind==='marcher'&&entry.actor){
+        const step=Math.sin(time*3.2+idx);
+        entry.actor.legs[0].rotation.x=step*.32;entry.actor.legs[1].rotation.x=-step*.32;
+        entry.actor.knees[0].rotation.x=Math.max(0,-step)*.35;entry.actor.knees[1].rotation.x=Math.max(0,step)*.35;
+        entry.actor.torso.rotation.z=step*.04;entry.actor.head.rotation.y=Math.sin(time*1.2+idx)*.15;
+        entry.actor.arms[0].rotation.x=-.45+Math.sin(time*4.5+idx)*.18;entry.actor.arms[1].rotation.x=-.55-Math.sin(time*4.5+idx)*.22;
+      }
+    });
+  };
+  poseLivingParade(0);
   // A quieter walled garden beyond the plaza.
   solid(box(staticRoot,p.teal,9,1.5,-60,12,3,.3),'garden back wall');
   for(const [z,depth] of [[-56.75,6.5],[-48.75,1.5]])solid(box(staticRoot,p.ochre,14,1.5,z,.3,3,depth),'garden side wall');
@@ -208,9 +339,15 @@ export function createNeighborhood(scene:T.Scene) {
   const procession=buildWelcomeProcession(dynamic,p);
   const quarter=buildLanternQuarter(staticRoot,dynamic,p);
   const city=buildCityOfRemembrance(staticRoot,dynamic,p);
-  buildEveningResidents(staticRoot,p,city.resident);
+  const eveningResidents=buildEveningResidents(dynamic,p,city.resident);
   addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
   addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
+  addHotspot('night-tomb',[57.4,2.2,-21],'any','Enter the guitarist’s tomb');
+  addHotspot('tomb-shrine',[66.4,1.95,-21],'any','The guitarist’s tomb & altar');
+  addHotspot('tomb-4-altars',[61.25,1.8,-30.5],'any','Tomb 4 & side altars');
+  addHotspot('enter-other-world',[56.5,2.2,-16.0],'any','Cross to the World of the Dead ✨');
+  addHotspot('cemetery-altar',[54,2.1,-32.2],'cemetery','Community cemetery altar');
+  addHotspot('alebrije',[45.3,1.45,-19.2],'cemetery','Spirit guides & alebrijes');
   city.hostAnchors.forEach(h=>addHotspot('host-'+h.id,h.position.toArray(),h.id,'Hear the host'));
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
@@ -245,9 +382,63 @@ export function createNeighborhood(scene:T.Scene) {
   for(const parcel of groundParcels)box(staticRoot,p.stone,(parcel.minX+parcel.maxX)/2,-.13,(parcel.minZ+parcel.maxZ)/2,parcel.maxX-parcel.minX,.25,parcel.maxZ-parcel.minZ);
   staticRoot.updateMatrixWorld(true);
   const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders);
+  // Extract every flame/bulb mesh (p.flame) from staticRoot into animated InstancedMesh batches so ALL 300+ candles & lanterns flicker without static-batch freeze or extra shadow cost.
+  type FlameEntry={pos:T.Vector3;quat:T.Quaternion;scl:T.Vector3;phase:number;isCandle:boolean};
+  const flameGroups=new Map<T.BufferGeometry,FlameEntry[]>();
+  const flameSources:T.Mesh[]=[];
+  staticRoot.traverse(o=>{
+    if(o instanceof T.Mesh&&o.material===p.flame&&o.parent){
+      flameSources.push(o);
+      const pos=new T.Vector3(),quat=new T.Quaternion(),scl=new T.Vector3();
+      o.matrixWorld.decompose(pos,quat,scl);
+      const list=flameGroups.get(o.geometry)??[];
+      const phase=Math.abs(pos.x*3.17+pos.z*5.43+pos.y*1.91);
+      list.push({pos,quat,scl,phase,isCandle:scl.y<.20&&scl.x<.13});
+      flameGroups.set(o.geometry,list);
+    }
+  });
+  for(const m of flameSources)m.parent?.remove(m);
+  const dynamicFlames:{mesh:T.Mesh;baseScl:T.Vector3;phase:number}[]=[];
+  dynamic.traverse(o=>{
+    if(o instanceof T.Mesh&&o.material===p.flame&&o!==memoryFlame){
+      dynamicFlames.push({mesh:o,baseScl:o.scale.clone(),phase:Math.abs(o.position.x*4.1+o.position.z*7.3)});
+    }
+  });
+  const flamePos=new T.Vector3(),flameScl=new T.Vector3(),flameQuat=new T.Quaternion(),flameMat4=new T.Matrix4(),flameSwirl=new T.Quaternion(),flameEuler=new T.Euler();
+  const flameBatches=[...flameGroups.entries()].map(([geo,entries],idx)=>{
+    const im=new T.InstancedMesh(geo,p.flame,entries.length);
+    im.name=`Town flickering candle and lantern flames ${idx+1}`;
+    im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.castShadow=false;im.frustumCulled=false;
+    dynamic.add(im);
+    return {im,entries};
+  });
+  const poseFlames=(time:number)=>{
+    for(const {im,entries} of flameBatches){
+      for(let i=0;i<entries.length;i++){
+        const e=entries[i];
+        const w1=Math.sin(time*7.4+e.phase),w2=Math.sin(time*13.2+e.phase*2.1),w3=Math.cos(time*5.8+e.phase*1.3);
+        const ampY=e.isCandle?.18:.05,ampXZ=e.isCandle?.09:.03;
+        const sy=e.scl.y*(1+w1*ampY+w2*(ampY*.45));
+        const sx=e.scl.x*(1+w3*ampXZ),sz=e.scl.z*(1-w3*(ampXZ*.7));
+        flamePos.copy(e.pos);
+        if(e.isCandle)flamePos.y+=(sy-e.scl.y)*.55;
+        if(e.isCandle){flameEuler.set(w2*.055,0,w3*.065);flameSwirl.setFromEuler(flameEuler);flameQuat.copy(e.quat).multiply(flameSwirl);}
+        else flameQuat.copy(e.quat);
+        flameScl.set(sx,sy,sz);
+        flameMat4.compose(flamePos,flameQuat,flameScl);
+        im.setMatrixAt(i,flameMat4);
+      }
+      im.instanceMatrix.needsUpdate=true;
+    }
+    for(const d of dynamicFlames){
+      const w=Math.sin(time*7.8+d.phase);
+      d.mesh.scale.set(d.baseScl.x*(1+Math.cos(time*6.1+d.phase)*.07),d.baseScl.y*(1+w*.16),d.baseScl.z*(1-Math.cos(time*6.1+d.phase)*.05));
+    }
+  };
+  poseFlames(0);
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
-  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents']);
+  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
   staticRoot.traverse(o=>{
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
@@ -275,41 +466,128 @@ export function createNeighborhood(scene:T.Scene) {
   // the same batch can contain walls, stairs and visible neighboring facades.
   // Airborne petals are restrained and distributed through the inhabited route.
   const drift=new T.InstancedMesh(petalGeo,p.orange,100),driftBase=Array.from({length:100},()=>new T.Vector3((rng()-.5)*7,.3+rng()*4,-rng()*57));dynamic.add(drift);
+  const skyLanternSeeds=Array.from({length:16},(_,i)=>({x:(i<6?0:i<11?24:54)+(rng()-.5)*22,z:(i<6?-42:i<11?-50:-22)+(rng()-.5)*20,y0:7+(i%5)*3.4,speed:.42+(i%4)*.11,phase:i*.95}));
+  const skyLanternGeo=new T.CylinderGeometry(.22,.16,.44,8),skyLanternGlowMat=new T.MeshBasicMaterial({color:'#ffbc54',toneMapped:false});
+  const skyLanterns=new T.InstancedMesh(skyLanternGeo,skyLanternGlowMat,skyLanternSeeds.length);skyLanterns.name='Sky remembrance lanterns';skyLanterns.frustumCulled=false;dynamic.add(skyLanterns);
+  const poseSkyLanterns=(time:number)=>{
+    skyLanternSeeds.forEach((s,i)=>{
+      const y=7+((s.y0-7+time*s.speed)%20);
+      v.set(s.x+Math.sin(time*.25+s.phase)*1.2,y,s.z+Math.cos(time*.22+s.phase)*1.0);
+      q.setFromEuler(new T.Euler(Math.sin(time*.8+s.phase)*.05,time*.2+s.phase,Math.cos(time*.7+s.phase)*.05));
+      sc.set(1,1,1);matrix.compose(v,q,sc);skyLanterns.setMatrixAt(i,matrix);
+    });
+    skyLanterns.instanceMatrix.needsUpdate=true;
+  };
+  poseSkyLanterns(0);
   return {p,hotspots,colliders,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3) {
       introGround.forEach(m=>m.visible=progress>=.157);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
       skull.visible=progress<.24;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
-      memoryFlame.visible=memory;memoryLight.intensity=memory?9:0;
+      altarLight.intensity=27+(motion?Math.sin(time*5.2)*1.6:0);
+      memoryFlame.visible=memory;memoryLight.intensity=memory?(9+(motion?Math.sin(time*6.4)*1.1:0)):0;
+      if(memory&&motion)memoryFlame.scale.set(.036*(1+Math.cos(time*6.4)*.08),.085*(1+Math.sin(time*7.9)*.18),.036);
       doors.update(camera);
       procession.update(time,motion,camera);
       quarter.update(time,motion,camera);
       city.update(time,motion,camera);
+      eveningResidents.update(time,motion,camera);
       plazuela.update(time,motion,camera);
       streetNeighbors.update(time,motion,camera);
       eveningNeighbors.update(time,motion,camera);
       nightAtmosphere.update(time,motion);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
-      chancelLight.position.copy(inHome?(camera.x<-52?candleHomePosition:musicHomePosition):chancelPosition);
-      courtLight.position.copy(courtPosition);chancelLight.intensity=inHome?28:44;courtLight.intensity=inHome?0:30;
+      const inCemetery=camera.x>42&&camera.z>-36&&camera.z<-2;
+      const inTomb=camera.x>59&&camera.z>-25&&camera.z<-17;
+      const inPlaza=Math.abs(camera.x)<12&&camera.z<-31&&camera.z>-53;
+      const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
+      const inMarket=camera.x>14&&camera.z<-36&&camera.z>-64;
+      const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
+      if(inTomb){
+        chancelLight.position.copy(tombLightPosition);courtLight.position.copy(tombPortalPosition);
+        chancelLight.intensity=34;courtLight.intensity=22;
+      }else if(inCemetery){
+        chancelLight.position.copy(tombLightPosition);courtLight.position.copy(cemeteryAltarPosition);
+        chancelLight.intensity=30;courtLight.intensity=24;
+      }else if(inPlaza){
+        chancelLight.position.copy(chancelPosition);courtLight.position.copy(concertStagePosition);
+        chancelLight.intensity=38+(motion?Math.sin(time*2.4)*4:0);courtLight.intensity=36+(motion?Math.cos(time*3.1)*4:0);
+      }else if(inPlazuela){
+        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.copy(plazuelaStreetPosition);
+        chancelLight.intensity=34+(motion?Math.sin(time*2.2)*3:0);courtLight.intensity=28;
+      }else if(inMarket){
+        chancelLight.position.copy(marketStagePosition);courtLight.position.copy(canalBridgePosition);
+        chancelLight.intensity=36+(motion?Math.cos(time*2.5)*3:0);courtLight.intensity=30;
+      }else if(inAvenue){
+        chancelLight.position.copy(avenuePorchPosition);courtLight.position.copy(avenueSquarePosition);
+        chancelLight.intensity=26;courtLight.intensity=28;
+      }else{
+        chancelLight.position.copy(inHome?(camera.x<-52?candleHomePosition:musicHomePosition):chancelPosition);
+        courtLight.position.copy(courtPosition);chancelLight.intensity=inHome?28:44;courtLight.intensity=inHome?0:30;
+      }
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.
-      if(camera.distanceToSquared(familyCenter)<72*72){upperHome.update(time,motion);family.update(time,motion);}
+      if(camera.distanceToSquared(familyCenter)<72*72){upperHome.update(time,motion,camera);family.update(time,motion);}
       if(camera.distanceToSquared(partyCenter)<72*72)party.update(time,motion);
       if(!motion)return;
-      flags.forEach((f,i)=>{f.rotation.x=Math.sin(time*1.35+i*.62)*.11;f.rotation.y=Math.sin(time*.7+i)*.05;});
-      flagBatches.forEach(({batch,source})=>{source.forEach((f,i)=>{f.updateMatrix();batch.setMatrixAt(i,f.matrix);});batch.instanceMatrix.needsUpdate=true;});
+      if(camera.distanceToSquared(concertStagePosition)<72*72){
+        const pulse=time*2.8;
+        singer.torso.rotation.z=Math.sin(pulse*.6)*.05;singer.torso.rotation.y=Math.sin(pulse*.45)*.14;
+        singer.head.rotation.x=-.08+Math.sin(pulse*1.2)*.05;singer.head.rotation.y=Math.sin(pulse*.55)*.16;
+        singer.arms[0].rotation.x=-.95+Math.sin(pulse)*.22;singer.elbows[0].rotation.x=-.95;
+        singer.arms[1].rotation.x=-.65+Math.sin(pulse*.85)*.28;singer.arms[1].rotation.z=.22+Math.cos(pulse*.5)*.12;
+        singer.skirt.rotation.z=Math.sin(pulse*.6)*.06;
+        guitarist.torso.rotation.z=Math.sin(pulse*.7)*.04;guitarist.elbows[0].rotation.x=-.95+Math.sin(pulse*4.5)*.16;
+        stageTrumpeter.torso.rotation.z=-Math.sin(pulse*.7)*.04;stageTrumpeter.head.rotation.x=-.06+Math.sin(pulse)*.05;
+      }
+      const deepRearHome=camera.x<-13.2&&camera.x>-24&&camera.z>-16.8&&camera.z<-7;
+      if(!deepRearHome){
+        flags.forEach((f,i)=>{f.rotation.x=Math.sin(time*1.35+i*.62)*.11;f.rotation.y=Math.sin(time*.7+i)*.05;});
+        flagBatches.forEach(({batch,source})=>{source.forEach((f,i)=>{f.updateMatrix();batch.setMatrixAt(i,f.matrix);});batch.instanceMatrix.needsUpdate=true;});
+        driftBase.forEach((b,i)=>{v.set(b.x+Math.sin(time*.3+i)*.55,.2+(b.y+time*.12)%4.5,b.z+Math.sin(time*.23+i)*.5);q.setFromEuler(new T.Euler(time*.6+i,time*.3,Math.sin(time+i)));sc.set(.05,.018,.028);matrix.compose(v,q,sc);drift.setMatrixAt(i,matrix);});drift.instanceMatrix.needsUpdate=true;
+        skyLanterns.visible=progress>.16;
+        if(skyLanterns.visible)poseSkyLanterns(time);
+      }
+      if(camera.distanceToSquared(host.group.position)<72*72){
+        const h=time*1.35;
+        host.torso.rotation.y=Math.sin(h*.55)*.14;host.head.rotation.y=.12+Math.sin(h*.8)*.18;
+        host.head.rotation.x=Math.sin(h*1.4)*.05;
+        host.arms[0].rotation.x=-.42+Math.sin(h)*.20;host.elbows[0].rotation.x=-.65+Math.cos(h)*.15;
+        host.arms[1].rotation.x=-.28-Math.sin(h*.8)*.14;host.arms[1].rotation.z=.22+Math.sin(h*.7)*.10;
+      }
+      if(camera.distanceToSquared(concertStagePosition)<72*72){
+        plazaAlebrije.position.y=4.18+Math.sin(time*2.6)*.12;plazaAlebrije.rotation.y=Math.sin(time*1.1)*.22;
+        plazaAlebrijeWings[0].rotation.z=-.25-Math.sin(time*9.5)*.38;
+        plazaAlebrijeWings[1].rotation.z=.25+Math.sin(time*9.5)*.38;
+        poseLivingParade(time);
+      }
       actors.forEach((a,i)=>{
         if(camera.distanceToSquared(a.group.position)>72*72)return;
-        const t=time*2.7+i*1.2;a.torso.rotation.z=Math.sin(t)*.055;a.torso.rotation.y=Math.sin(t*.5)*.1;a.head.rotation.y=Math.sin(t*.4)*.13;
-        a.legs[0].rotation.x=Math.sin(t)*.32;a.legs[1].rotation.x=-Math.sin(t)*.32;a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.35;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.35;
-        a.group.position.y=Math.abs(Math.sin(t))*.035;a.skirt.rotation.z=Math.sin(t+.7)*.09;
-        if(i<8){const angle=i/8*Math.PI*2+time*.12;a.group.position.x=Math.sin(angle)*4.6;a.group.position.z=-42.5+Math.cos(angle)*3;a.group.rotation.y=Math.atan2(Math.cos(angle)*4.6,-Math.sin(angle)*3);
-          a.arms[0].rotation.z=-.65+Math.sin(t*.5)*.28;a.arms[1].rotation.z=.65-Math.sin(t*.5)*.28;a.arms[0].rotation.x=Math.sin(t)*.24;a.elbows[0].rotation.x=-.8+Math.sin(t)*.25;a.elbows[1].rotation.x=-.8-Math.sin(t)*.25;
-        }else {a.arms[0].rotation.x=Math.sin(t*.35)*.12;}
+        const t=time*3.0+i*1.2,zapateado=Math.sin(t*2),faldeo=Math.sin(t*.55);
+        const twirlWindow=Math.max(0,Math.sin(time*.42+i*.5)-.78)/.22;
+        const twirl=twirlWindow*Math.PI*2;
+        a.torso.rotation.z=Math.sin(t*.65)*.08;a.torso.rotation.y=Math.cos(t*.5)*.18;
+        a.head.rotation.y=Math.sin(t*.42)*.18;a.head.rotation.x=-.04+Math.sin(t)*.04;
+        a.legs[0].rotation.x=Math.sin(t)*.36+zapateado*.06;a.legs[1].rotation.x=-Math.sin(t)*.36-zapateado*.06;
+        a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.48;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.48;
+        a.group.position.y=Math.abs(Math.sin(t))*.052;a.skirt.rotation.z=Math.sin(t+.7)*.16+faldeo*.06;
+        if(i<8){
+          const angle=i/8*Math.PI*2+time*.16;
+          a.group.position.x=Math.sin(angle)*3.0;a.group.position.z=-42.3+Math.cos(angle)*2.0;
+          a.group.rotation.y=Math.atan2(Math.cos(angle)*3.0,-Math.sin(angle)*2.0)+twirl;
+          a.arms[0].rotation.z=-.85+faldeo*.45;a.arms[1].rotation.z=.85+faldeo*.45;
+          a.arms[0].rotation.x=-.28+Math.sin(t)*.32;a.arms[1].rotation.x=-.28-Math.sin(t)*.32;
+          a.elbows[0].rotation.x=-.72+Math.cos(t)*.28;a.elbows[1].rotation.x=-.72-Math.cos(t)*.28;
+        }else{
+          const side=i===8?-1:1;
+          a.group.position.x=side*2.1+Math.sin(time*.8+i)*.42;a.group.position.z=-44.2+Math.cos(time*.8+i)*.32;
+          a.group.rotation.y=side*.5+Math.sin(t*.4)*.55+twirl;
+          a.arms[0].rotation.z=-.95+faldeo*.52;a.arms[1].rotation.z=.95+faldeo*.52;
+          a.arms[0].rotation.x=-.36+Math.sin(t)*.35;a.arms[1].rotation.x=-.36-Math.sin(t)*.35;
+          a.elbows[0].rotation.x=-.65+Math.cos(t)*.26;a.elbows[1].rotation.x=-.65-Math.cos(t)*.26;
+        }
       });
-      flames.forEach((f,i)=>{f.scale.y=.08*(1+Math.sin(time*7+i)*.11);});
-      driftBase.forEach((b,i)=>{v.set(b.x+Math.sin(time*.3+i)*.55,.2+(b.y+time*.12)%4.5,b.z+Math.sin(time*.23+i)*.5);q.setFromEuler(new T.Euler(time*.6+i,time*.3,Math.sin(time+i)));sc.set(.05,.018,.028);matrix.compose(v,q,sc);drift.setMatrixAt(i,matrix);});drift.instanceMatrix.needsUpdate=true;
+      poseFlames(time);
     },
   };
 }

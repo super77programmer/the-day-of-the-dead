@@ -20,17 +20,21 @@ export function createNightSky(scene:T.Scene){
   const moonMap=new T.CanvasTexture(canvas);moonMap.colorSpace=T.SRGBColorSpace;
   const moonGeo=new T.SphereGeometry(8,24,16),moonMat=new T.MeshBasicMaterial({map:moonMap,color:'#ffe8bf',fog:false,toneMapped:false});
   const moon=new T.Mesh(moonGeo,moonMat);moon.position.set(-28,110,-300);root.add(moon);
-  const fireworks=[[-25,0,-76],[-7,5,-88],[14,0,-84],[32,7,-83],[53,0,-77],[65,4,-58],[37,0,-7]].map((anchor,index)=>{
-    const directions=Array.from({length:120},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
+  const fireworks=[
+    ...([[-25,0,-76],[-7,5,-88],[14,0,-84],[32,7,-83],[53,0,-77],[65,4,-58],[37,0,-7]] as [number,number,number][]).map((anchor,index)=>({anchor,scale:1.18,size:.30,count:120,speed:1,index})),
+    ...([[-145,28,-225],[-95,36,-250],[-38,42,-265],[22,40,-270],[78,44,-260],[138,38,-245],[195,30,-220],[-205,24,-65],[225,26,-70],[8,28,-195]] as [number,number,number][]).map((anchor,offset)=>({anchor,scale:3.25,size:.95,count:140,speed:.95+offset*.03,index:offset+1}))
+  ].map(({anchor,scale,size,count,speed,index},idx)=>{
+    const directions=Array.from({length:count},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
     const data=new Float32Array(directions.length*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
-    const mat=new T.PointsMaterial({color:['#ffc677','#e7a6c4','#9fd2cb','#c4b5f5'][index%4],size:.2,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false});
-    const points=new T.Points(geo,mat);points.position.fromArray(anchor);points.frustumCulled=false;root.add(points);return {directions,data,geo,mat,points};
+    const mat=new T.PointsMaterial({color:['#ffc677','#ff6ca8','#52ebd8','#ffa63b','#d29eff'][idx%5],size,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false});
+    const points=new T.Points(geo,mat);points.position.fromArray(anchor);points.frustumCulled=false;root.add(points);return {directions,data,geo,mat,points,scale,speed,index};
   });
   return {update(time:number,motion:boolean,progress=1){
     root.visible=progress>.157;
     if(!motion)return;starsMat.opacity=.71+Math.sin(time*.24)*.025;brightMat.opacity=.86+Math.sin(time*.17)*.03;
-    fireworks.forEach((f,index)=>{const frame=fireworkFrame(time,index);f.points.visible=frame.opacity>.001;f.mat.opacity=frame.opacity;if(!f.points.visible)return;
-      f.directions.forEach((d,i)=>{f.data[i*3]=d.x*frame.radius;f.data[i*3+1]=frame.y+d.y*frame.radius;f.data[i*3+2]=d.z*frame.radius;});f.geo.attributes.position.needsUpdate=true;
+    fireworks.forEach((f)=>{const frame=fireworkFrame(time*f.speed,f.index);f.points.visible=frame.opacity>.001;f.mat.opacity=Math.min(.95,frame.opacity*(f.scale>2?1.25:1.1));if(!f.points.visible)return;
+      const r=frame.radius*f.scale,dy=frame.y*(f.scale>2?1.5:1);
+      f.directions.forEach((d,i)=>{f.data[i*3]=d.x*r;f.data[i*3+1]=dy+d.y*r;f.data[i*3+2]=d.z*r;});f.geo.attributes.position.needsUpdate=true;
     });
   },dispose(){root.removeFromParent();domeGeometry.dispose();domeMaterial.dispose();starsGeo.dispose();starsMat.dispose();brightGeo.dispose();brightMat.dispose();moonGeo.dispose();moonMat.dispose();moonMap.dispose();fireworks.forEach(f=>{f.geo.dispose();f.mat.dispose();});}};
 }

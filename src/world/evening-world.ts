@@ -117,12 +117,13 @@ export function buildEveningArchitecture(parent:T.Group,p:Palette){
 }
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
-/** Living, ordinary-clothed visitors. Resting poses sit on woven blankets. */
+/** Living, ordinary-clothed visitors with calm breathing, vigil gestures, and visitor greetings. */
 export function buildEveningResidents(parent:T.Group,p:Palette,resident:ResidentFactory){
  const root=new T.Group();root.name='Families keeping an evening vigil';parent.add(root);
- const colors=[p.rose,p.teal,p.ochre,p.cream,p.blue];let variant=2;
+ const colors=[p.rose,p.teal,p.ochre,p.cream,p.blue,p.paperTeal,p.terra,p.purple];let variant=2;
+ const actors:{a:ReturnType<ResidentFactory>;pose:'stand'|'sit'|'rest';x:number;z:number;angle:number;phase:number;greet:number}[]=[];
  function person(x:number,z:number,angle:number,pose:'stand'|'sit'|'rest',child=false){
-  const a=resident(colors[variant%5],variant++,child);root.add(a.group);a.group.position.set(x,.04,z);a.group.rotation.y=angle;
+  const a=resident(colors[variant%colors.length],variant++,child);root.add(a.group);a.group.position.set(x,.04,z);a.group.rotation.y=angle;
   if(pose==='sit'){a.group.position.y=-.37;a.legs.forEach(l=>l.rotation.x=-Math.PI/2);a.knees.forEach(l=>l.rotation.x=Math.PI/2);a.arms.forEach(l=>l.rotation.x=-.45);a.elbows.forEach(l=>l.rotation.x=-.65);}
   if(pose==='rest'){
    box(root,p.cloth,x,.055,z,1.2,.035,2.1);a.group.rotation.x=-Math.PI/2;a.group.position.y=.27;
@@ -130,13 +131,52 @@ export function buildEveningResidents(parent:T.Group,p:Palette,resident:Resident
    const pillow=box(root,p.cream,x,.15,z-1.45,.6,.20,.36);pillow.name='Pillow beside a living visitor keeping vigil';
   }
   a.group.name=pose==='rest'?'Living visitor resting beside the family vigil':'Visiting family member';
+  actors.push({a,pose,x,z,angle,phase:variant*1.3,greet:0});
  }
- for(const [x,z,angle] of [[-48.8,21.25,0],[-43.7,23.15,0],[-48.6,25.05,0],[-43.4,25.05,0]])person(x,z,angle,'sit');
- person(-49.4,29.1,.4,'stand');person(-42.8,29.7,-.8,'stand',true);
+ for(const [x,z,angle] of [[-48.8,21.52,0],[-43.7,23.42,0],[-48.6,25.32,0],[-43.4,25.32,0]])person(x,z,angle,'sit');
+ person(-49.4,29.1,.4,'stand');person(-42.5,29.45,-.8,'stand',true);
  person(-49.2,15.8,1,'rest');person(-42.2,15.5,-1,'sit');
  person(54.2,-29.6,-.4,'rest');person(59.9,-18.8,.2,'rest');
  person(54.9,-28.8,-1.3,'sit');person(59.1,-19.5,1,'sit',true);
  person(-58.6,11.7,1.1,'stand');person(-56.8,13.1,Math.PI,'sit');person(-58,10.2,.5,'stand',true);
  person(-33,12.8,Math.PI,'sit');person(-33.1,10.5,-.6,'stand');person(-35.8,9.1,.7,'stand',true);
  root.traverse(o=>{if(o instanceof T.Mesh){o.userData.cityZone='evening-residents';o.castShadow=false;}});
+ const wrap=(a:number)=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
+ let lastTime=0;
+ return {
+  update(time:number,motion:boolean,camera:T.Vector3){
+   const dt=Number.isFinite(time)?Math.min(.1,Math.max(0,time-lastTime)):0;
+   if(Number.isFinite(time))lastTime=time;
+   if(!motion)return;
+   for(const s of actors){
+    const {a,pose,x,z,angle,phase}=s;
+    const dx=camera.x-x,dz=camera.z-z,distSq=dx*dx+dz*dz;
+    if(distSq>75*75)continue;
+    const t=time+phase;
+    if(pose==='rest'){
+     a.head.rotation.y=.35+Math.sin(t*.45)*.08;
+     a.torso.rotation.x=Math.sin(t*.8)*.025;
+     continue;
+    }
+    const near=distSq<21;
+    s.greet+=(Number(near)-s.greet)*Math.min(1,dt*4.5+.08);
+    const camYaw=Math.atan2(dx,dz);
+    const baseHead=Math.sin(t*.65)*.16;
+    const relHead=T.MathUtils.clamp(wrap(camYaw-angle),-.65,.65);
+    a.head.rotation.y=T.MathUtils.lerp(baseHead,relHead,s.greet);
+    a.head.rotation.x=Math.sin(t*.9)*.04+(pose==='sit'?.06:0);
+    a.torso.rotation.z=Math.sin(t*.7)*.025;
+    if(pose==='sit'){
+     a.arms[0].rotation.x=-.45+Math.sin(t*.75)*.08;
+     a.elbows[0].rotation.x=-.65+Math.sin(t*.8)*.08;
+     a.arms[1].rotation.x=T.MathUtils.lerp(-.45+Math.cos(t*.7)*.08,-1.15,s.greet);
+    }else{
+     a.torso.rotation.y=T.MathUtils.lerp(Math.sin(t*.5)*.09,relHead*.35,s.greet);
+     a.arms[0].rotation.x=-.22+Math.sin(t*.85)*.10;
+     a.arms[1].rotation.x=T.MathUtils.lerp(-.18+Math.cos(t*.8)*.10,-1.25+Math.sin(t*4.8)*.16,s.greet);
+     a.elbows[1].rotation.x=-.35-s.greet*.45;
+    }
+   }
+  }
+ };
 }

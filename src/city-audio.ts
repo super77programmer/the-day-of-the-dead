@@ -49,7 +49,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    source.connect(gain).connect(bus);register(source,gain);source.start(when);source.stop(when+duration+.06);
   }
   function schedule(){if(stopped||paused)return;while(start+cycle*period+score[index].time<ctx.currentTime+.17){note(score[index],Math.max(ctx.currentTime+.006,start+cycle*period+score[index].time));if(++index===score.length){index=0;cycle++;}}timer=setTimeout(schedule,60);}
-  function clearSources(){if(timer)clearTimeout(timer);timer=undefined;for(const source of sources){try{source.stop(ctx.currentTime+.16);}catch{}}}
+  function clearSources(){if(timer)clearTimeout(timer);timer=undefined;for(const source of sources){try{source.stop(ctx.currentTime+.04);}catch{}}}
   const change=()=>{clearSources();({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=ctx.currentTime+.04;if(!paused&&!stopped)schedule();};changeTrack=change;
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;

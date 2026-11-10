@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {random} from './materials';
 import type {Palette} from './materials';
 import {arch,ball,box,cylinder,line,mesh} from './objects';
 import {createTownMaterials} from './town-materials';
@@ -96,6 +97,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  street(-87,3.5,30,4.2);street(92,-16,38,4.2);
  street(-72,-88,4.2,61,false);street(-72,30,4.2,61,false);
  const boundary=new T.Group();boundary.name='Town perimeter fence';root.add(boundary);
+ const fenceTipGeo=new T.OctahedronGeometry(1,0);
  function fenceRun(x:number,z:number,length:number,angle=0){
   if(length<=.01)return;
   const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;boundary.add(g);
@@ -109,7 +111,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
    const xx=-length/2+i*spacing;
    box(g,m.limestone,xx,.60,0,.34,1.84,.38);box(g,m.limestone,xx,1.56,0,.44,.09,.47);
   }
-  for(let x=-length/2+.16;x<length/2;x+=.22){box(g,m.iron,x,.97,0,.018,.91,.018);ball(g,m.iron,x,1.45,0,.027,.038,.027);}
+  for(let x=-length/2+.16;x<length/2;x+=.22){box(g,m.iron,x,.97,0,.018,.91,.018);mesh(g,fenceTipGeo,m.iron,x,1.45,0,.027,.042,.027);}
  }
  function side(from:number,to:number,fixed:number,horizontal:boolean,gaps:number[][]){
   let cursor=from;
@@ -133,4 +135,49 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  }
  gate(-91,3.5,Math.PI/2);gate(108,-16,Math.PI/2);gate(-72,-112);gate(-72,51);
  boundary.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-boundary';});
+
+ // Far-away illuminated horizon valley city & hillside pueblo skyline visible beyond the town perimeter.
+ const farCity=new T.Group();farCity.name='Far horizon city skyline';root.add(farCity);
+ const farRng=random(842),farGeo=new T.BoxGeometry(1,1,1);
+ const facadeMats=[
+  new T.MeshStandardMaterial({color:'#2c213b',roughness:.9}),
+  new T.MeshStandardMaterial({color:'#542b3c',roughness:.9}),
+  new T.MeshStandardMaterial({color:'#774129',roughness:.9}),
+ ];
+ const litMats=[
+  new T.MeshBasicMaterial({color:'#ffcb67',toneMapped:false}),
+  new T.MeshBasicMaterial({color:'#ff8338',toneMapped:false}),
+  new T.MeshBasicMaterial({color:'#ff589f',toneMapped:false}),
+ ];
+ const blocks:[{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[]]=[[],[],[]];
+ const windows:[{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[]]=[[],[],[]];
+ for(let i=0;i<240;i++){
+  // Concentrate dramatic tiered skylines in the north/northeast/northwest horizon & far hillsides.
+  const arc=i<170?-Math.PI*0.92+farRng()*Math.PI*0.84:farRng()*Math.PI*2;
+  const dist=172+farRng()*135;
+  const cx=12+Math.cos(arc)*dist,cz=-34+Math.sin(arc)*dist;
+  const ridgeLift=Math.max(0,(dist-165)/145)*13;
+  const w=5+farRng()*8,d=5+farRng()*8,h=10+farRng()*24+(i%5===0?11:0);
+  const baseY=-1.5+ridgeLift,mIdx=i%3,yaw=-arc+Math.PI/2;
+  blocks[mIdx].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d],yaw});
+  const rows=2+Math.floor(farRng()*3);
+  for(let r=0;r<rows;r++){
+   const wy=baseY+h*(.26+r*.23),wIdx=(i+r)%3;
+   windows[wIdx].push({pos:[cx,wy,cz],scl:[w*1.02,.55,d*1.02],yaw});
+  }
+  if(i%6===0){
+   windows[0].push({pos:[cx,baseY+h+2.2,cz],scl:[w*.32,4.4,d*.32],yaw});
+  }
+ }
+ const fm=new T.Matrix4(),fp=new T.Vector3(),fq=new T.Quaternion(),fs=new T.Vector3(),fe=new T.Euler();
+ blocks.forEach((items,idx)=>{
+  const im=new T.InstancedMesh(farGeo,facadeMats[idx],Math.max(1,items.length));
+  items.forEach((item,k)=>{fp.set(...item.pos);fe.set(0,item.yaw,0);fq.setFromEuler(fe);fs.set(...item.scl);fm.compose(fp,fq,fs);im.setMatrixAt(k,fm);});
+  im.name='city-far-skyline';im.userData.cityZone='city-far-skyline';farCity.add(im);
+ });
+ windows.forEach((items,idx)=>{
+  const im=new T.InstancedMesh(farGeo,litMats[idx],Math.max(1,items.length));
+  items.forEach((item,k)=>{fp.set(...item.pos);fe.set(0,item.yaw,0);fq.setFromEuler(fe);fs.set(...item.scl);fm.compose(fp,fq,fs);im.setMatrixAt(k,fm);});
+  im.name='city-far-skyline';im.userData.cityZone='city-far-skyline';farCity.add(im);
+ });
 }

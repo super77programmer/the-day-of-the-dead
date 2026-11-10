@@ -17,3 +17,15 @@ test('courtyard proximity is bounded, narration ducks music and quiet scenes red
  const near=cityMusicMix({position:[-19.5,1.75,-31.2]}),far=cityMusicMix({position:[60,1.75,-5]}),duck=cityMusicMix({position:[-19.5,1.75,-31.2],ducked:true});
  assert.ok(near.gain>far.gain);assert.ok(near.gain<=.2&&far.gain>=0);assert.ok(duck.gain<near.gain*.3);assert.equal(cityMusicMix({position:[0,0,0],paused:true}).gain,0);
 });
+test('spatial audio anchors to all town and afterlife concert stages without swelling at home entrance',()=>{
+ const entrance=cityMusicMix({position:[0,1.75,-10]});
+ const plazaStage=cityMusicMix({position:[0,1.75,-46.8]});
+ const marketStage=cityMusicMix({position:[35,1.75,-55.8]});
+ const plazuelaStage=cityMusicMix({position:[-43.8,1.75,-29.2]});
+ const afterlifeStage=cityMusicMix({position:[58,79.75,-172]});
+ assert.ok(entrance.gain<.04,'entrance stays quiet rather than pulling toward a distant courtyard');
+ assert.equal(plazaStage.stage,'plaza');assert.ok(plazaStage.gain>.15);
+ assert.equal(marketStage.stage,'market');assert.ok(marketStage.gain>.15);
+ assert.equal(plazuelaStage.stage,'plazuela');assert.ok(plazuelaStage.gain>.15);
+ assert.equal(afterlifeStage.stage,'afterlife');assert.ok(afterlifeStage.gain>.15);
+});

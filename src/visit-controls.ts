@@ -5,7 +5,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const get=(id:string)=>document.getElementById(id)!;
  const dock=document.createElement('nav');dock.id='visit-dock';dock.setAttribute('aria-label','Explore the town');
  const more=document.createElement('button');more.id='dock-more';more.textContent='•••';more.setAttribute('aria-label','More visit controls');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
- dock.append(get('tour-play'),get('explore'),more);
+ dock.append(get('tour-play'),get('explore'),get('concert-music'),get('other-world-button'),more);
  const panel=document.createElement('section');panel.id='visit-tools';panel.hidden=true;panel.setAttribute('aria-label','Visit controls');
  const heading=document.createElement('div');heading.className='visit-tools-heading';heading.append(get('place-name'));
  const close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label','Close visit controls');heading.append(close);
@@ -15,7 +15,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const sound=document.createElement('div');sound.className='visit-sound';sound.append(get('music-button'));
  const library=document.createElement('button');library.id='sound-library';library.textContent='Choose music';sound.append(library);
  panel.append(heading,description,actions,navigation,sound);
- const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Your previous recording</summary>';recording.append(get('film-music'));panel.append(recording);
+ const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Optional film soundtrack</summary>';recording.append(get('film-music'));panel.append(recording);
  mount.append(panel,dock);
  let open=false;
  function setOpen(value:boolean,focus=false){open=value;gsap.killTweensOf(panel);more.setAttribute('aria-expanded',String(value));panel.hidden=!value;

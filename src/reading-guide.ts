@@ -103,8 +103,8 @@ export function renderReadingGuide(options: ReadingGuideOptions = {}): string {
       <h1 id="reading-title" tabindex="-1" lang="es">Día de<br><em>Muertos.</em></h1>
       <p class="cg-hero-lead">A living Mexican tradition of remembering the dead and welcoming them home.</p>
       <p class="cg-introduction">Families prepare food, flowers and offerings for loved ones who have died. In many Indigenous traditions, this is a time when their souls return for a visit. The gathering renews a relationship between generations, the living and the dead.</p>
-      <div class="cg-hero-actions"><a class="cg-start" href="#cg-meaning" data-culture-anchor>Read the story ${arrow}</a><button id="reading-trail" class="cg-start">Play six levels ${arrow}</button><button id="reading-music" class="cg-start">Listen ♫</button></div>
-      <p class="cg-trail-note">Discover the imagined town in six levels. Play here or carry your progress into 3D.</p>
+      <div class="cg-hero-actions"><a class="cg-start" href="#cg-meaning" data-culture-anchor>Read the story ${arrow}</a><button id="reading-music" class="cg-start">Listen ♫</button></div>
+      <p class="cg-trail-note">Read through the neighborhoods, altars, cemetery, and music, or jump straight back into the 3D celebration.</p>
     </div>
     <figure class="cg-hero-aside"><img class="cg-cover-image" src="/assets/traditions-triptych.webp" alt="Decorated skull surrounded by marigolds and candles, an original project illustration" width="1817" height="866" fetchpriority="high"><div class="cg-cover-stamp" aria-label="November 1 and 2">01—02<small>Noviembre</small></div><figcaption class="cg-cover-caption">An imagined welcome, illustrated for this project.<br>Family, community and place shape each celebration.</figcaption></figure>
     <p class="cg-hero-source">Cultural context: ${sourceLink(sources.unesco, 'UNESCO · Indigenous festivity dedicated to the dead')}</p>

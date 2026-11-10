@@ -16,20 +16,21 @@ const specs:LetterSpec[]=[
   {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plazuela',english:'The life of the square.',spanish:'La vida de la plazuela.',position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
-  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-38.9,2.9,-43.7],rotation:Math.PI/2,width:2.9},
+  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.45,2.75,-44.65],rotation:.35,width:2.5},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',english:'One last light.',spanish:'Una última luz.',position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
   {id:'crossing',english:'Follow the flowers.',spanish:'Sigue las flores.',position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},
   {id:'market',english:'An evening of color.',spanish:'Una noche de color.',position:[35,4.8,-39.4],rotation:Math.PI,width:5.3},
   {id:'avenue',english:'A neighborhood, alive.',spanish:'Un barrio lleno de vida.',position:[35.7,3.6,-15.4],rotation:Math.PI,width:4.6},
-  {id:'cemetery',english:'Light among the flowers.',spanish:'Luz entre las flores.',position:[55,3.2,-21],rotation:-Math.PI/2,width:4.5},
+  {id:'cemetery',english:'Light among the flowers.',spanish:'Luz entre las flores.',position:[55,4.15,-21],rotation:-Math.PI/2,width:4.5},
   {id:'graves',english:'Love stays with us.',spanish:'El amor permanece.',position:[61,2.4,-10],rotation:-Math.PI/2,width:2.4},
   {id:'workshop',english:'Made with care.',spanish:'Hecho con cariño.',position:[HOME_LAYOUT.textX,2.6,-28.1],rotation:Math.PI/2,width:3.6},
   {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
   {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
-  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:MEMORIAL.farewell,rotation:MEMORIAL.facing,width:8},
+  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:[57.8,54.6,-84],rotation:0,width:7.4},
+  {id:'underworld',english:'Welcome home.\nAlways remembered.',spanish:'Bienvenido a casa.\nSiempre en la memoria.',position:[58,86.2,-150.2],rotation:0,width:7.2},
   {id:'welcome-home',english:'Make yourself at home.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
-  {id:'family-door',english:'With family.',spanish:'En familia.',position:[-10.35,3.15,-17.01],rotation:Math.PI,width:2.3,marker:true},
+  {id:'family-door',english:'With family.',spanish:'En familia.',position:[-10.35,2.68,-17.05],rotation:Math.PI,width:2.1,marker:true},
   {id:'party-door',english:'Celebration courtyard.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
   {id:'parade-way',english:'To the parade.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
   {id:'market-way',english:'To the market.',spanish:'Al mercado.',position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
@@ -51,7 +52,8 @@ export function createLettering(scene:T.Scene){
   return {
     get age(){return age;},
     update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3){
-      if(active!==chapter||camera.distanceToSquared(lastCamera)>.000004){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
+      const moved=camera.distanceToSquared(lastCamera)>.000004&&chapter!=='farewell'&&chapter!=='underworld';
+      if(active!==chapter||moved){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
       lastCamera.copy(camera);
       age=time-(entries.find(e=>e.spec.id===active)?.start??time);
       for(const e of entries){

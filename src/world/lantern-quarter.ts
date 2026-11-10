@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {ball,box,cylinder,line,mesh,person} from './objects';
+import {arch,ball,box,cylinder,line,mesh,person,sign} from './objects';
 
 /** An original hillside market: the bridge and the court share the street's ground plane. */
 export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -109,12 +109,19 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(district,p.stone,xx,-.44,zz,.52,.8,depth);
     box(district,p.cream,xx,.015,zz,.66,.11,depth);
   }
-  // Reflected window streaks sit on the water rather than adding lights.
-  for(let i=0;i<27;i++)box(district,i%3?p.gold:p.paperTeal,16.5+(i%6)*1.72,-.818,-66+(i*2.1)%30,.045+(i%3)*.024,.009,.24+(i%4)*.22);
+  // Reflected window and marigold bridge streaks sit at cleanly separated heights above the water.
+  for(let i=0;i<27;i++)box(district,i%3?p.gold:p.paperTeal,16.5+(i%6)*1.72,i%3?-.823:-.813,-66+(i*2.1)%30,.045+(i%3)*.024,.009,.24+(i%4)*.22);
+  for(let i=0;i<16;i++)box(district,i%3?p.orange:p.gold,15.8+i*.64,-.802,-51.5+Math.sin(i*1.7)*1.4,.36,.009,.12);
   // Meet the avenue at z=-37.5 without two nearly coincident walking slabs.
   box(district,p.floor,38,-.12,-50.75,22,.28,26.5);
   box(district,p.stone,20.5,-.115,-51.5,15,.43,3);
   box(district,p.floor,20.5,.108,-51.5,15,.015,2.9);
+  // Coco-inspired luminous marigold bridge path: glowing petal curbs, bridge runner, and draped handrail garlands.
+  for(let i=0;i<26;i++){
+    const xx=13.4+i*.56,edgeZ=i%2?-52.45:-50.55;
+    mesh(district,lowSphere,i%3===0?p.yellow:p.orange,xx,.126,edgeZ,.11,.035,.095);
+    if(i%2===0)mesh(district,lowSphere,i%4===0?p.flame:p.gold,xx+.18,.123,-51.5+Math.sin(i*1.9)*.65,.085,.016,.065);
+  }
   for(const zz of [-53.05,-49.95]){
     solid(box(district,p.cream,20.5,.38,zz,15,.52,.24),'marigold bridge parapet');
     solid(box(district,p.iron,20.5,1.16,zz,15,.065,.065),'marigold bridge handrail');
@@ -123,6 +130,10 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       solid(box(district,p.iron,xx,.84,zz,.043,.62,.043),'marigold bridge baluster');
       blossom(district,xx,.78,zz,.145);
       blossom(district,xx+.24,.74,zz,.12);
+    }
+    for(const spanStart of [13.5,20.65])for(let k=0;k<11;k++){
+      const t=(k+.5)/11,xx=spanStart+t*6.7,sag=Math.sin(t*Math.PI)*.32;
+      blossom(district,xx,1.14-sag,zz+(zz<-51?.15:-.15),.115);
     }
     for(const xx of [13.35,20.5,27.5]){
       solid(box(district,p.terra,xx,.66,zz,.42,1.1,.42),'bridge lantern pier');
@@ -191,6 +202,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // Lamps, cut paper and sagging strings define a luminous ceiling over the open plaza.
+  const marketFlags:{mesh:T.Mesh;baseRotZ:number;phase:number}[]=[];
   const strands=[
     [29.15,-55.8,41.8,-55.8,4.5],[29.15,-48.5,41.8,-48.5,5.5],
     [29.15,-40.1,41.8,-40.1,4.7],[31,-60.1,40.4,-38.4,6.25],
@@ -203,10 +215,30 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       const t=(i+.5)/13,pos=position(t);
       if(i%3===1)lantern(district,pos.x,pos.y-.26,pos.z,.18);
       else {
-        const flag=mesh(district,paperGeo,paperMats[(i+row)%4],pos.x,pos.y-.36,pos.z);
+        const flag=mesh(living,paperGeo,paperMats[(i+row)%4],pos.x,pos.y-.36,pos.z);
         flag.rotation.y=-Math.atan2(dz,dx);flag.rotation.z=Math.sin(i*1.8)*.035;
+        marketFlags.push({mesh:flag,baseRotZ:flag.rotation.z,phase:i*.65+row*1.1});
       }
     }
+  });
+  // Two traditional flower-decked Trajineras gliding on the south and north canal basins.
+  const trajineras=[
+    {name:'Trajinera La Catrina',label:'LA CATRINA',x:18.8,centerZ:-43.0,amp:4.2,speed:.20,phase:0,accent:p.pink,trim:p.paperTeal},
+    {name:'Trajinera Cempasúchil',label:'CEMPASÚCHIL',x:22.9,centerZ:-59.5,amp:4.3,speed:.18,phase:1.7,accent:p.orange,trim:p.purple},
+  ].map(cfg=>{
+    const boat=new T.Group();boat.name=cfg.name;living.add(boat);
+    box(boat,p.wood,0,.14,0,1.72,.30,4.2);box(boat,p.woodLight,0,.31,0,1.54,.06,3.95);
+    box(boat,cfg.accent,0,.22,2.14,1.62,.20,.22);box(boat,cfg.trim,0,.22,-2.14,1.62,.20,.22);
+    for(const sx of [-.68,.68])for(const sz of [-1.25,0,1.25])cylinder(boat,p.gold,sx,1.02,sz,.045,1.42);
+    box(boat,cfg.accent,0,1.76,0,1.66,.12,2.85);box(boat,cfg.trim,0,1.84,0,1.44,.06,2.65);
+    for(const sz of [-.7,0,.7])box(boat,p.woodLight,0,.44,sz,1.28,.10,.36);
+    arch(boat,p,0,.32,1.65,1.52,1.95);
+    for(let i=0;i<=8;i++){const a=i/8*Math.PI;blossom(boat,Math.cos(a)*.74,1.38+Math.sin(a)*.68,1.72,.13);}
+    sign(boat,cfg.label,0,2.08,1.52,1.38,.36);
+    lantern(boat,-.52,1.46,1.28,.16);lantern(boat,.52,1.46,1.28,.16);
+    boat.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    boat.position.set(cfg.x,-.84,cfg.centerZ+Math.sin(cfg.phase)*cfg.amp);
+    return {boat,cfg};
   });
   // Taller lantern posts stay at the edges, leaving the court's view and floor open.
   for(const [xx,zz] of [[30,-54.8],[31.2,-40.2],[40.1,-59.4],[40.7,-38.7]]){
@@ -215,6 +247,43 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     line(district,p.iron,[new T.Vector3(xx,3.24,zz),new T.Vector3(xx+.3,3.54,zz),new T.Vector3(xx+.65,3.36,zz)],.035);
     lantern(district,xx+.65,3.04,zz,.27);
   }
+
+  // Concert #2: Serenata del Farol Folklorico & Mariachi Stage at the south end of Lantern Market Court.
+  const stage=new T.Group();stage.name='Lantern Market Serenata Stage';stage.position.set(35,0,-56.0);district.add(stage);
+  solid(box(stage,p.terra,0,.13,0,4.8,.26,2.2),'lantern market concert stage');
+  box(stage,p.woodLight,0,.29,0,4.5,.10,1.95);
+  arch(stage,p,0,.32,-.78,4.0,3.5);
+  for(let i=0;i<=16;i++){const a=i/16*Math.PI;blossom(stage,Math.cos(a)*2.0,2.78+Math.sin(a)*.85,-.65,.15);}
+  for(let i=-5;i<=5;i++)blossom(stage,i*.38,.31,1.02,.12);
+  for(const sx of [-2.1,2.1]){cylinder(stage,p.iron,sx,.84,.92,.035,1.08);ball(stage,p.flame,sx,1.42,.92,.09,.12,.09);}
+  sign(stage,'SERENATA DEL FAROL\nConcierto en vivo',0,3.26,-.65,2.6,.48);
+  const marketSinger=person(p,p.pink,true,11);marketSinger.group.name='Market concert singer';marketSinger.group.position.set(35,.34,-55.7);
+  box(marketSinger.torso,p.gold,0,.86,0,.34,.06,.23);
+  for(let f=0;f<5;f++)blossom(marketSinger.head,-.12+f*.06,.18,.04,.065);
+  const micPole=new T.Group();micPole.position.set(35,.34,-55.34);living.add(micPole);
+  cylinder(micPole,p.iron,0,.02,0,.11,.04);cylinder(micPole,p.gold,0,.68,0,.016,1.28);ball(micPole,p.cream,0,1.34,-.03,.034,.04,.034);
+  const marketGuitarist=person(p,p.ochre,true,12);marketGuitarist.group.name='Market concert guitarist';marketGuitarist.group.position.set(33.75,.34,-55.92);marketGuitarist.group.rotation.y=.18;
+  const mGuitar=new T.Group();mGuitar.position.set(0,.98,.22);mGuitar.rotation.z=.28;marketGuitarist.torso.add(mGuitar);
+  cylinder(mGuitar,p.bread,0,0,0,.16,.08);ball(mGuitar,p.woodLight,.15,.13,.02,.10,.12,.04);box(mGuitar,p.wood,-.25,.21,.02,.42,.04,.03);
+  marketGuitarist.arms[0].rotation.x=-.75;marketGuitarist.elbows[0].rotation.x=-.95;marketGuitarist.arms[1].rotation.x=-.85;marketGuitarist.elbows[1].rotation.x=-.8;
+  const marketTrumpeter=person(p,p.purple,true,13);marketTrumpeter.group.name='Market concert trumpeter';marketTrumpeter.group.position.set(36.25,.34,-55.92);marketTrumpeter.group.rotation.y=-.18;
+  const mHorn=cylinder(marketTrumpeter.torso,p.gold,.24,1.24,.36,.048,.40);mHorn.rotation.x=Math.PI/2;
+  ball(marketTrumpeter.torso,p.gold,.24,1.24,.58,.11,.10,.032);marketTrumpeter.arms[1].rotation.x=-.95;
+  living.add(marketSinger.group,marketGuitarist.group,marketTrumpeter.group);
+  [marketSinger,marketGuitarist,marketTrumpeter].forEach(a=>a.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;}));
+
+  // Joyful market dancers celebrating in front of the Lantern Stage.
+  const marketDancers=[
+    {x:33.5,z:-53.4,angle:.4,color:p.rose,hat:false},
+    {x:36.5,z:-53.4,angle:-.4,color:p.teal,hat:true},
+    {x:34.2,z:-52.5,angle:.2,color:p.ochre,hat:true},
+    {x:35.8,z:-52.5,angle:-.2,color:p.pink,hat:false},
+  ].map((d,i)=>{
+    const actor=person(p,d.color,d.hat,i+14);
+    actor.group.name='Lantern market dancer';actor.group.position.set(d.x,.035,d.z);actor.group.rotation.y=d.angle;
+    living.add(actor.group);actor.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    return {actor,baseAngle:d.angle};
+  });
 
   const residents=[
     {x:39.35,z:-56.6,angle:-Math.PI/2,color:p.teal,hat:true},
@@ -231,16 +300,48 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     return {actor,data};
   });
   const center=new T.Vector3(35,1.6,-49);
+  const canalView=new T.Vector3(24,1,-50);
   return {update(time:number,motion:boolean,camera:T.Vector3) {
-    if(!motion||camera.distanceToSquared(center)>72*72)return;
+    if(!motion)return;
+    if(camera.distanceToSquared(canalView)<76*76){
+      trajineras.forEach(({boat,cfg},i)=>{
+        const pPhase=time*cfg.speed+cfg.phase;
+        boat.position.set(cfg.x+Math.sin(pPhase*.7)*.22,-.84+Math.sin(time*1.35+i)*.03,cfg.centerZ+Math.sin(pPhase)*cfg.amp);
+        boat.rotation.z=Math.sin(time*1.1+i)*.026;
+        boat.rotation.x=Math.cos(pPhase)*.022;
+      });
+    }
+    if(camera.distanceToSquared(center)>72*72)return;
+    marketFlags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.45+f.phase)*.11;});
+    const pulse=time*2.6;
+    marketSinger.torso.rotation.z=Math.sin(pulse*.6)*.05;marketSinger.torso.rotation.y=Math.sin(pulse*.45)*.15;
+    marketSinger.head.rotation.x=-.07+Math.sin(pulse*1.1)*.05;
+    marketSinger.arms[0].rotation.x=-.88+Math.sin(pulse)*.22;marketSinger.elbows[0].rotation.x=-.92;
+    marketSinger.arms[1].rotation.x=-.55+Math.sin(pulse*.85)*.26;marketSinger.skirt.rotation.z=Math.sin(pulse*.6)*.06;
+    marketGuitarist.torso.rotation.z=Math.sin(pulse*.7)*.04;marketGuitarist.elbows[0].rotation.x=-.95+Math.sin(pulse*4.2)*.16;
+    marketTrumpeter.torso.rotation.z=-Math.sin(pulse*.7)*.04;marketTrumpeter.head.rotation.x=-.06+Math.sin(pulse)*.05;
+    marketDancers.forEach(({actor,baseAngle},i)=>{
+      const t=time*2.9+i*1.45,faldeo=Math.sin(t*.75);
+      actor.group.position.y=.035+Math.abs(Math.sin(t))*.055;
+      actor.group.rotation.y=baseAngle+Math.sin(t*.5)*.45;
+      actor.torso.rotation.z=faldeo*.09;actor.torso.rotation.y=Math.cos(t*.6)*.16;
+      actor.head.rotation.y=Math.sin(t*.4)*.15;actor.skirt.rotation.z=Math.sin(t+.5)*.14;
+      actor.legs[0].rotation.x=Math.sin(t)*.28;actor.legs[1].rotation.x=-Math.sin(t)*.28;
+      actor.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.42;actor.knees[1].rotation.x=Math.max(0,Math.sin(t))*.42;
+      actor.arms[0].rotation.z=-.75+faldeo*.45;actor.arms[1].rotation.z=.75+faldeo*.45;
+      actor.arms[0].rotation.x=-.35+Math.sin(t)*.3;actor.elbows[0].rotation.x=-.65+Math.cos(t)*.25;
+      actor.elbows[1].rotation.x=-.65-Math.cos(t)*.25;
+    });
     residents.forEach(({actor},i)=>{
-      const phase=time*.85+i*1.7;
-      actor.torso.rotation.z=Math.sin(phase)*.025;
-      actor.torso.rotation.y=Math.sin(phase*.63)*.065;
-      actor.head.rotation.y=Math.sin(phase*.7+i)*.17;
-      actor.arms[0].rotation.x=-.25+Math.sin(phase)*.12;
-      actor.elbows[0].rotation.x=-.8+Math.sin(phase*.8)*.12;
-      actor.skirt.rotation.z=Math.sin(phase)*.023;
+      const phase=time*1.05+i*1.7;
+      actor.torso.rotation.z=Math.sin(phase)*.035;
+      actor.torso.rotation.y=Math.sin(phase*.7)*.14;
+      actor.head.rotation.y=Math.sin(phase*.9+i)*.22;
+      actor.head.rotation.x=Math.sin(phase*1.4)*.04;
+      actor.arms[0].rotation.x=-.32+Math.sin(phase*1.1)*.18;
+      actor.elbows[0].rotation.x=-.82+Math.sin(phase*.9)*.18;
+      actor.arms[1].rotation.x=-.15+Math.cos(phase*.85)*.12;
+      actor.skirt.rotation.z=Math.sin(phase)*.03;
     });
   }};
 }

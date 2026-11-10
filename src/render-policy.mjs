@@ -3,10 +3,10 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0}={}){
  const limited=saveData||memory<=4||cores<=4;
  const mode=['auto','balanced','high','low'].includes(quality)?quality:'auto';
- let cap=mode==='high'?1.6:mode==='low'?.75:1;
- let pixels=mode==='high'?2400000:mode==='low'?650000:mode==='balanced'?1600000:(coarse||limited?1000000:1800000);
- if(mode==='auto'){cap*=tier===2?.55:tier===1?.78:1;pixels*=tier===2?.45:tier===1?.7:1;if(limited)cap=Math.min(cap,.85);}
- const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,1.6);
+ let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:1.5;
+ let pixels=mode==='high'?4000000:mode==='low'?800000:mode==='balanced'?2600000:(coarse||limited?1100000:1800000);
+ if(mode==='auto'){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited)cap=Math.min(cap,1.1);}
+ const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,2.0);
  return {ratio,shadows:mode!=='low'&&!(mode==='auto'&&tier===2),shadowSize:mode==='high'?2048:(coarse||limited||tier>0?1024:1536),fps:mode==='low'||(mode==='auto'&&(coarse||limited||tier>0))?30:60,bloom:mode==='high'};
 }
 /** Only sustained slow automatic-mode samples reduce quality; manual choices stay manual. */
@@ -17,7 +17,7 @@ export function createFrameBudget(){
   warmup+=dt;if(warmup<5)return false;
   elapsed+=Math.min(dt,.5);frames++;
   if(elapsed<3||frames<12)return false;
-  const slow=elapsed/frames>1/24;elapsed=frames=0;
+  const slow=elapsed/frames>1/18;elapsed=frames=0;
   if(slow&&tier<2){tier++;return true;}return false;
  }};
 }

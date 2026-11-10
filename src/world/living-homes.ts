@@ -383,9 +383,9 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   for(let i=0;i<9;i++)solid(box(ladder,p.wood,0,.22+i*.31,0,.09,.055,.68),'garland preparation ladder rung');
   line(street,p.wood,[v(40.5,3.05,-24.7),v(39.7,2.85,-23.6),v(38.7,2.65,-23.35)],.014);
   for(let i=0;i<10;i++)bloom(street,40.45-i*.19,3.02-i*.039,-24.64+i*.14,.12,i%3?p.orange:p.pink);
-  actor(3,39.92,-23.56,Math.PI/2,p.paperTeal,26,'garland',.91);
+  actor(3,39.32,-23.56,Math.PI/2,p.paperTeal,26,'garland',.91);
   actor(3,38.9,-23.45,Math.PI/2,p.rose,27,'carry');
-  const cart=new T.Group();cart.position.set(38.9,0,-18.35);street.add(cart);solid(cart,'street flower preparation cart');
+  const cart=new T.Group();cart.position.set(39.40,0,-18.35);street.add(cart);solid(cart,'street flower preparation cart');
   box(cart,p.wood,0,.63,0,1.24,.58,.75);box(cart,p.woodLight,0,.94,0,1.34,.085,.87);
   for(const xx of [-.51,.51])for(const zz of [-.39,.39]){
     const wheel=mesh(cart,ring,p.iron,xx,.28,zz,.24,.24,.24);wheel.rotation.y=Math.PI/2;
@@ -393,8 +393,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   }
   for(let i=0;i<5;i++)vase(cart,-.48+i*.24,.99,0,.095,i%2?p.terra:p.teal);
   for(const zz of [-.28,.28])line(cart,p.wood,[v(-.5,.7,zz),v(-1.01,.95,zz)],.035);
-  actor(3,37.72,-18.35,Math.PI/2,p.ochre,28,'carry');
-  actor(3,39.72,-18.2,-Math.PI/2,p.cream,29,'flowers');
+  actor(3,37.85,-18.35,Math.PI/2,p.ochre,28,'carry');
+  actor(3,40.68,-18.20,-Math.PI/2,p.cream,29,'flowers');
   // A pair in front of the northern house tie a new string, with a basket of flowers.
   line(street,p.wood,[v(32.8,2.5,-7.5),v(34.5,2.27,-7.65),v(36.6,2.5,-7.5)],.014);
   for(let i=0;i<10;i++)paperFlag(street,33+i*.36,2.37+Math.abs(i-4.5)*.03,-7.55,i,.65);

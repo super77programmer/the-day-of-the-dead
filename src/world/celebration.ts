@@ -158,6 +158,22 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const flowers=neighbor(-19.93,-26.02,-Math.PI/2,p.terra,7,false,'Neighbor arranging marigolds');
   const dancers=[neighbor(-16.85,-31.05,Math.PI/2,p.rose,8,false,'Quietly dancing family member'),neighbor(-15.62,-31.05,-Math.PI/2,p.paperTeal,9,false,'Quietly dancing family member')];
 
+  // Elder Memory Keeper seated beneath the stone patio gallery (inspired by beloved Mexican grandmothers):
+  // silver twin braids, embroidered cream dress, draped terracotta-orange shawl, holding a treasured family photograph.
+  const elder=neighbor(-12.1,-26.2,-2.45,p.cream,2,true,'Seated elder memory keeper');
+  box(elder.torso,p.terra,0,1.22,-.03,.50,.22,.34); // Draped terracotta shawl across shoulders
+  box(elder.torso,p.orange,0,1.08,-.17,.44,.16,.06); // Warm fringed back drape
+  for(const side of [-1,1]){
+    ball(elder.head,p.cream,side*.13,-.01,-.05,.055,.085,.055); // Silver twin braids beside cheeks
+    ball(elder.head,p.cream,side*.12,-.10,-.02,.042,.085,.042);
+    ball(elder.head,p.pink,side*.12,-.16,.01,.026,.018,.026);
+  }
+  ball(elder.head,p.cream,0,.07,-.02,.145,.135,.135); // Silver hair crown
+  const keepsakePhoto=new T.Group();keepsakePhoto.name='Elder keepsake family portrait';keepsakePhoto.position.set(0,.98,.36);elder.torso.add(keepsakePhoto);
+  box(keepsakePhoto,p.gold,0,0,0,.24,.28,.022);
+  box(keepsakePhoto,p.cream,0,0,.014,.19,.23,.008);
+  ball(keepsakePhoto,p.wood,-.04,.02,.02,.028,.032,.01);ball(keepsakePhoto,p.wood,.04,.01,.02,.025,.030,.01);
+
   const instrument=new T.Group();instrument.name='Held wooden acoustic guitar';guitar.torso.add(instrument);
   ball(instrument,domestic.timber,.035,1.055,.33,.245,.23,.085);ball(instrument,domestic.timber,-.10,1.23,.33,.18,.17,.075);
   ball(instrument,p.wood,-.015,1.15,.405,.065,.065,.01);
@@ -202,10 +218,18 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     reach(violin,1,bowX,bowY,.342);bow.position.set(bowX,bowY,.342);violin.head.rotation.z=.14;violin.head.rotation.x=.08;
     const arrange=Math.sin(time*.8)*.025;reach(flowers,0,-.17,.99,.44);reach(flowers,1,.16,1.06+arrange,.43);
     heldFlower.position.set(.16,1.06+arrange,.43);flowers.head.rotation.x=.19;
+    elder.head.rotation.y=Math.sin(time*.45)*.14;elder.head.rotation.x=.12+Math.sin(time*.6)*.035;
+    elder.torso.rotation.z=Math.sin(time*.5)*.02;
+    reach(elder,0,-.16,1.04,.38);reach(elder,1,.16,1.04,.38);
     dancers.forEach((rig,i)=>{
-      const sway=Math.sin(time*.95+i*.9);rig.torso.rotation.z=sway*.035;rig.head.rotation.y=Math.sin(time*.6+i)*.09;
-      reach(rig,0,-.27,1.05,.30);reach(rig,1,.25,1.07,.34);
-      rig.legs[0].rotation.x=sway*.045;rig.legs[1].rotation.x=-sway*.045;rig.knees[0].rotation.x=Math.max(0,-sway)*.04;rig.knees[1].rotation.x=Math.max(0,sway)*.04;
+      const dir=i===0?1:-1,waltz=time*1.35,sway=Math.sin(waltz+i*.15),turn=Math.sin(waltz*.5)*.22;
+      rig.group.rotation.y=(i===0?Math.PI/2:-Math.PI/2)+turn;
+      rig.group.position.y=.015+Math.abs(Math.sin(waltz))*.045;
+      rig.torso.rotation.z=dir*sway*.065;rig.torso.rotation.y=Math.sin(waltz*.5+i*.3)*.12;
+      rig.head.rotation.y=-turn*.6+Math.sin(time*.8+i)*.08;rig.head.rotation.x=-.03+Math.sin(waltz)*.03;
+      reach(rig,0,-.29,1.18+sway*.04,.34);reach(rig,1,.26,1.24-sway*.04,.38);
+      rig.legs[0].rotation.x=Math.sin(waltz)*.16;rig.legs[1].rotation.x=-Math.sin(waltz)*.16;
+      rig.knees[0].rotation.x=Math.max(0,-Math.sin(waltz))*.22;rig.knees[1].rotation.x=Math.max(0,Math.sin(waltz))*.22;
     });
   }
   pose(0);dynamic.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});

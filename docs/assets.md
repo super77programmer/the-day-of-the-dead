@@ -1,6 +1,6 @@
 # Original gallery artwork
 
-- File: `public/assets/traditions-triptych.png`
+- File: `public/assets/traditions-triptych.webp` (converted from the generated November 1 source PNG for web delivery)
 - Method: built-in image generation tool, generated November 1, 2026.
 - Usage: the reading view's cultural still-life triptych. The world itself is dimensional geometry.
 - Attribution displayed on the site: original AI-created still lifes illustrating traditional objects.
