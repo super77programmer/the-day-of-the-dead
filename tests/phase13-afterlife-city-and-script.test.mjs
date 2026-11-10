@@ -33,18 +33,17 @@ const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureTe
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>context}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(value){}})};
 THREE.TextureLoader.prototype.load=function(){return new THREE.Texture();};
 
-test('Guide narration covers all 27 Living World stops + Afterlife shops cleanly without UTF-8 issues',async()=>{
+test('Guide narration covers all 27 Living World stops cleanly without UTF-8 issues',async()=>{
   const guideJson=JSON.parse(await readFile(path.join(root,'src/guide-stories.json'),'utf8'));
   for(const s of stops){
     assert.ok(guideJson[s.id],`guide-stories.json has direct entry for stop '${s.id}'`);
-    assert.ok(guideJson[s.id].en.length>40,`Stop '${s.id}' has full English narration`);
-    assert.ok(guideJson[s.id].es.length>40,`Stop '${s.id}' has full Spanish narration`);
+    assert.ok(guideJson[s.id].en.length>35,`Stop '${s.id}' has concise English narration`);
+    assert.ok(guideJson[s.id].es.length>35,`Stop '${s.id}' has concise Spanish narration`);
     assert.ok(!guideJson[s.id].es.includes('\uFFFD'),`Stop '${s.id}' Spanish UTF-8 clean`);
   }
-  assert.ok(guideJson['afterlife-shops'],'Afterlife Calle de los Espíritus guide story included');
 });
 
-test('7-member presentation script, 1.2s cursor hold, context interactions, and Afterlife minimap/shops wire cleanly',async()=>{
+test('7-member presentation script, 3s cursor hold, context interactions, and focused Afterlife tracker wire cleanly',async()=>{
   const {presentationTopics}=await import(await sourceURL(path.join(root,'src/presentation-notes.ts')));
   assert.equal(presentationTopics.length,7,'7 group member presentation sections present');
   for(const t of presentationTopics){
@@ -53,31 +52,29 @@ test('7-member presentation script, 1.2s cursor hold, context interactions, and 
     assert.ok(t.talkingPoints.length>=3,'Each presenter has data & general-knowledge points');
   }
   const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
-  assert.ok(mainTs.includes('cursorHoldUntil=performance.now()+1200'),'1.2s cursor hold delay configured');
-  assert.ok(mainTs.includes('id="afterlife-nav"')&&mainTs.includes('id="interact-chip"'),'Afterlife minimap & context interaction chip wired');
-  assert.ok(mainTs.includes("shops:'Calle de los Espíritus"),'Shops quick-jump destination configured');
+  assert.ok(mainTs.includes('cursorHoldUntil=performance.now()+3000'),'3s cursor hold delay configured');
+  assert.ok(mainTs.includes('pauseYouTubeForNarration(active)'),'Speech narrator pauses/mutes background YouTube playback cleanly');
+  assert.ok(mainTs.includes('id="escort-tracker"')&&mainTs.includes('id="interact-chip"'),'Afterlife escort tracker & context interaction chip wired');
+  assert.ok(!mainTs.includes('id="afterlife-nav"'),'Removed bloated 8-district Afterlife SVG minimap');
 });
 
-test('Afterlife shops boulevard has zero coplanar floor overlaps and updates sky-tram smoothly',async()=>{
+test('Focused Afterlife layout has zero coplanar floor overlaps across terrace and plaza',async()=>{
   const {createPalette}=await import(await sourceURL(path.join(root,'src/world/materials.ts')));
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
   const scene=new THREE.Scene();
   const wotd=createWorldOfTheDead(scene,createPalette());
-  assert.equal(wotd.expandedPlaces.length,7,'Preserves 7 expandedPlaces contract');
-  assert.equal(wotd.cityPlaces.length,8,'Exposes 8 cityPlaces including Calle de los Espíritus shops');
-  assert.ok(wotd.cityPlaces.some(p=>p.id==='shops'),'cityPlaces contains shops waypoint');
+  assert.equal(wotd.places.length,4,'Focused World of the Dead exposes 4 clean landmarks');
+  assert.deepEqual(wotd.places.map(p=>p.id),['terrace','overlook','concert','waterfalls']);
 
   wotd.setVisible(true);
-  wotd.update(2.5,true,1,1,0,1,new THREE.Vector3(58,150,-158));
-  const skyTram=wotd.root.getObjectByName('Monorriel de las Ánimas Sky-Tram');
-  assert.ok(skyTram,'Elevated Sky-Tram mesh group built');
+  wotd.update(2.5,true,1,1,0,1,new THREE.Vector3(58,83.75,-104));
   const boxA=new THREE.Box3();
   const floorBands=new Map();
   wotd.root.traverse(o=>{
     if(o instanceof THREE.Mesh&&o.geometry){
       o.updateMatrixWorld(true);
       boxA.setFromObject(o);
-      if(boxA.max.y>=147.99&&boxA.max.y<=148.18&&boxA.max.y-boxA.min.y<0.25){
+      if(boxA.max.y>=81.99&&boxA.max.y<=82.18&&boxA.max.y-boxA.min.y<0.25){
         const k=boxA.max.y.toFixed(4);
         if(!floorBands.has(k))floorBands.set(k,[]);
         floorBands.get(k).push(boxA.clone());

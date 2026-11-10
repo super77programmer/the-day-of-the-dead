@@ -121,11 +121,21 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   dressStudioPortal(potteryHome,60.4,-44.4,Math.PI,2.4);
   sign(potteryHome,'TALLER DE ALFARERÍA Y VELAS',60.4,3.18,-44.62,2.6,.36,Math.PI);
 
-  // Pottery wheel, terracotta drying shelves & wooden worktable
-  const wheel=new T.Group();wheel.position.set(58.4,0,-40.6);potteryHome.add(wheel);
-  solid(box(wheel,m.wood,0,.38,0,.85,.76,.75),'pottery wheel table');
-  cylinder(wheel,p.stone,0,.82,0,.28,.06);
-  cylinder(wheel,p.terra,0,.97,0,.12,.26);
+  // Authentic open-frame Mexican potter's kick-wheel (clear knee/leg space beneath the throwing table!)
+  const wheel=new T.Group();wheel.name='Open-frame potter kick-wheel';wheel.position.set(58.4,0,-40.6);potteryHome.add(wheel);
+  for(const sx of [-.38,.38]){
+    solid(box(wheel,m.wood,sx,.40,0,.07,.80,.58),'pottery wheel side frame');
+    box(wheel,m.wood,sx,.04,0,.09,.08,.76);
+  }
+  box(wheel,m.wood,0,.74,.20,.82,.06,.24); // Narrow rear shelf for water bowl (knees clear in front!)
+  cylinder(wheel,p.teal,.28,.81,.20,.09,.08); // Slip water bowl
+  const wheelHead=new T.Group();wheelHead.position.set(58.4,.78,-40.64);living.add(wheelHead);
+  cylinder(wheelHead,m.iron,0,-.30,0,.028,.62); // Vertical steel spindle
+  cylinder(wheelHead,p.stone,0,-.54,0,.32,.07); // Lower kick flywheel
+  cylinder(wheelHead,p.stone,0,0,0,.24,.05); // Upper throwing wheel head
+  cylinder(wheelHead,p.terra,0,.14,0,.11,.23); // Freshly thrown terracotta vase
+  cylinder(wheelHead,p.terra,0,.26,0,.08,.04);
+  wheelHead.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
   solid(box(potteryHome,m.wood,57.62,1.1,-40.6,.42,2.1,2.6),'pottery drying shelves');
   for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,57.68,.55+r*.58,-41.5+j*.62,.13,false);
@@ -261,6 +271,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   return {
     update(time:number,motion:boolean,camera:T.Vector3){
       if(!motion||camera.distanceToSquared(center)>78*78)return;
+      wheelHead.rotation.y=time*2.8;
       bannerFlags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.4+f.phase)*.10;});
       for(const a of actors){
         const t=time*2.2+a.phase;
@@ -273,6 +284,13 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.torso.rotation.z=Math.sin(t*.7)*.045;
           a.rig.head.rotation.y=Math.sin(t*.6)*.14;
           a.rig.elbows[0].rotation.x=-.88+Math.sin(t*2.1)*.18;
+        }else if(a.role==='potter'){
+          // Hands hover squarely beside the spinning clay vessel at wheelHead
+          a.rig.torso.rotation.x=.14+Math.sin(t*.6)*.03;
+          a.rig.head.rotation.x=.22;a.rig.head.rotation.y=Math.sin(t*.4)*.08;
+          a.rig.arms[0].rotation.x=-.78;a.rig.arms[1].rotation.x=-.78;
+          a.rig.elbows[0].rotation.x=-.65+Math.sin(t*2.2)*.06;a.rig.elbows[1].rotation.x=-.65-Math.sin(t*2.2)*.06;
+          a.rig.legs[1].rotation.x=-1.45+Math.sin(time*5.6)*.14;
         }else{
           a.rig.torso.rotation.x=.12+Math.sin(t*.6)*.035;
           a.rig.head.rotation.y=Math.sin(t*.5)*.14;

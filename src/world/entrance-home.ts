@@ -5,6 +5,7 @@ import {createDomesticSurfaces} from './domestic-surfaces';
 import {createTownBuilder} from './town-houses';
 import {createTownMaterials} from './town-materials';
 import {buildPaintedPortrait} from './portraits';
+import {createEverydayResident} from './everyday-resident';
 
 /** A complete tiled roof, with the curved courses in two modest shared meshes. */
 export function buildHomeRoof(parent:T.Group,p:Palette,x:number,z:number,width:number,depth:number,eave:number,rise:number,zone:string){
@@ -45,10 +46,10 @@ export function buildHomeRoof(parent:T.Group,p:Palette,x:number,z:number,width:n
 /**
  * Multi-room Mexican Colonial Courtyard Villa:
  * 1) East Entrance Zaguán & Ofrenda Sala (x = -12.7..-3.85, z = -25.3..-16.8)
- * 2) West Hearth Parlor & Ancestor Gallery Wing (x = -21.2..-12.7, z = -23.7..-16.8)
+ * 2) Spacious West Hearth Parlor & Ancestor Gallery Wing (x = -24.8..-12.7, z = -23.5..-17.0)
  * 3) South-East Music & Reading Courtyard Salon (x = -7.8..-3.85, z = -16.8..-8.9)
  */
-export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
+export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Group):{update:(time:number,motion:boolean)=>void} {
   const room=new T.Group();room.name='Family home entrance and ofrenda room';staticRoot.add(room);
   const {m,solid,frontage,wall,pot,lantern}=createTownBuilder(room,p),domestic=createDomesticSurfaces(p),height=3.35;
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
@@ -166,33 +167,32 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   for(const z of [-21.98,-20.02])box(room,p.gold,-5.18,.021,z,1.25,.006,.035);
 
   // =========================================================================
-  // 2. NEW WEST VILLA PARLOR & HEARTH SALON (x = -20.8 .. -12.7, z = -23.6 .. -17.0)
+  // 2. EXPANDED WEST VILLA PARLOR & HEARTH SALON (x = -24.8 .. -12.7, z = -23.5 .. -17.05)
   // =========================================================================
   const parlor=new T.Group();parlor.name='Villa west hearth parlor';room.add(parlor);
-  const pFloor=box(parlor,domestic.terracotta,-16.75,-.065,-20.3,8.1,.13,6.6);pFloor.userData.floorHeight=0;
+  const pFloor=box(parlor,domestic.terracotta,-18.75,-.065,-20.3,12.1,.13,6.6);pFloor.userData.floorHeight=0;
   const pArchThreshold=box(parlor,m.limestone,-12.7,-.024,-18.30,.46,.05,2.05);pArchThreshold.userData.floorHeight=0;
-  frontage(parlor,-16.75,-23.5,8.1,height,Math.PI,[{x:-1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'}],'villa parlor south wall');
-  frontage(parlor,-16.75,-17.05,8.1,height,0,[{x:-1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.25,kind:'window'}],'villa parlor north wall');
-  frontage(parlor,-20.75,-20.3,6.6,height,-Math.PI/2,[{x:-1.8,bottom:1.05,top:2.46,width:1.15,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.15,kind:'window'}],'villa parlor west wall');
-  solid(box(parlor,domestic.plaster,-16.75,3.35,-20.3,8.1,.12,6.6),'villa parlor ceiling');
-  for(let x=-20.4;x<-13.0;x+=.72)box(parlor,m.wood,x,3.19,-20.3,.10,.18,6.35);
-  buildHomeRoof(parlor,p,-16.75,-20.3,8.5,7.0,3.48,.62,'home');
+  frontage(parlor,-18.75,-23.5,12.1,height,Math.PI,[{x:-3.2,bottom:1.05,top:2.46,width:1.35,kind:'window'},{x:.4,bottom:1.05,top:2.46,width:1.35,kind:'window'},{x:3.8,bottom:1.05,top:2.46,width:1.15,kind:'window'}],'villa parlor south wall');
+  frontage(parlor,-18.75,-17.05,12.1,height,0,[{x:-3.2,bottom:1.05,top:2.46,width:1.35,kind:'window'},{x:.4,bottom:1.05,top:2.46,width:1.35,kind:'window'},{x:3.8,bottom:1.05,top:2.46,width:1.15,kind:'window'}],'villa parlor north wall');
+  frontage(parlor,-24.75,-20.3,6.6,height,-Math.PI/2,[{x:-1.8,bottom:1.05,top:2.46,width:1.15,kind:'window'},{x:1.8,bottom:1.05,top:2.46,width:1.15,kind:'window'}],'villa parlor west wall');
+  solid(box(parlor,domestic.plaster,-18.75,3.35,-20.3,12.1,.12,6.6),'villa parlor ceiling');
+  for(let x=-24.4;x<-13.0;x+=.72)box(parlor,m.wood,x,3.19,-20.3,.10,.18,6.35);
+  buildHomeRoof(parlor,p,-18.75,-20.3,12.5,7.0,3.48,.62,'home');
   for(const pz of [-23.36,-17.18]){
-    box(parlor,domestic.talavera,-16.75,.96,pz,7.7,.22,.016);
-    box(parlor,p.terra,-16.75,.84,pz,7.72,.04,.024);
+    box(parlor,domestic.talavera,-18.75,.96,pz,11.7,.22,.016);
+    box(parlor,p.terra,-18.75,.84,pz,11.72,.04,.024);
   }
-  // Draped terracotta curtains & wooden rods framing all parlor windows cleanly outside glass
-  for(const pz of [-23.30,-17.24])for(const wx of [-18.55,-14.95]){
+  for(const pz of [-23.30,-17.24])for(const wx of [-21.95,-18.35,-14.95]){
     box(parlor,m.wood,wx,2.60,pz,1.65,.05,.06);
     for(const sx of [-.71,.71])box(parlor,p.cloth,wx+sx,1.76,pz,.22,1.62,.06);
   }
   for(const wz of [-22.1,-18.5]){
-    box(parlor,m.wood,-20.56,2.60,wz,.06,.05,1.55);
-    for(const sz of [-.66,.66])box(parlor,p.cloth,-20.56,1.76,wz+sz,.06,1.62,.21);
+    box(parlor,m.wood,-24.56,2.60,wz,.06,.05,1.55);
+    for(const sz of [-.66,.66])box(parlor,p.cloth,-24.56,1.76,wz+sz,.06,1.62,.21);
   }
 
-  // Adobe Fireplace Hearth centered on the west wall (x = -20.22, z = -20.3) with glowing logs, candlesticks & talavera vases
-  const hearth=new T.Group();hearth.name='Mexican adobe fireplace hearth';hearth.position.set(-20.22,0,-20.3);parlor.add(hearth);
+  // Adobe Fireplace Hearth centered on the expanded west wall (x = -24.22, z = -20.3)
+  const hearth=new T.Group();hearth.name='Mexican adobe fireplace hearth';hearth.position.set(-24.22,0,-20.3);parlor.add(hearth);
   solid(box(hearth,m.plaster,0,1.25,0,.85,2.5,2.1),'parlor fireplace chimney');
   box(hearth,p.terra,0,.12,.08,.96,.24,2.3);
   box(hearth,p.dark,.28,.55,0,.35,.72,1.15);
@@ -205,12 +205,20 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
     cylinder(hearth,p.gold,.12,1.44,z,.055,.22);ball(hearth,p.flame,.12,1.61,z,.032,.055,.032);
   }
   buildPaintedPortrait(hearth,p,.45,2.08,0,4,.58,.74,Math.PI/2);
-  lantern(parlor,-19.72,2.28,-22.95);lantern(parlor,-13.45,2.28,-23.02);
+  lantern(parlor,-23.72,2.28,-22.95);lantern(parlor,-13.45,2.28,-23.02);
 
-  // Woven Saltillo parlor rug + Mexican sofa with draped serape blanket + equipale chairs + rich end/console tables & warm lamps
-  box(parlor,p.rose,-16.8,.012,-20.3,4.2,.024,3.2);
-  for(const dz of [-1.25,0,1.25])box(parlor,p.gold,-16.8,.026,-20.3+dz,3.95,.008,.12);
-  for(const dz of [-.65,.65])box(parlor,p.paperTeal,-16.8,.026,-20.3+dz,3.95,.008,.12);
+  // Extended Saltillo parlor rug + oak round reading table in the expanded west wing
+  box(parlor,p.rose,-18.8,.012,-20.3,6.4,.024,3.4);
+  for(const dz of [-1.35,0,1.35])box(parlor,p.gold,-18.8,.026,-20.3+dz,6.1,.008,.12);
+  for(const dz of [-.68,.68])box(parlor,p.paperTeal,-18.8,.026,-20.3+dz,6.1,.008,.12);
+  const parlorReadTable=new T.Group();parlorReadTable.name='Parlor oak reading table';parlorReadTable.position.set(-22.2,0,-21.7);parlor.add(parlorReadTable);
+  solid(cylinder(parlorReadTable,m.wood,0,.38,0,.44,.76),'parlor reading table');
+  cylinder(parlorReadTable,domestic.timber,0,.77,0,.58,.06);
+  cylinder(parlorReadTable,p.teal,0,.90,0,.10,.22);for(let f=0;f<4;f++)flower(parlorReadTable,p,Math.cos(f*1.5)*.08,1.04,Math.sin(f*1.5)*.08,.07,p.orange);
+  box(parlorReadTable,p.cream,-.22,.82,.14,.28,.04,.22);
+  const parlorChandelier2=new T.Group();parlorChandelier2.name='Parlor west chandelier';parlorChandelier2.position.set(-21.2,2.78,-20.3);parlor.add(parlorChandelier2);
+  cylinder(parlorChandelier2,p.iron,0,.28,0,.016,.56);cylinder(parlorChandelier2,p.iron,0,0,0,.40,.04);
+  for(let i=0;i<3;i++){const a=i*Math.PI*2/3,lx=Math.cos(a)*.36,lz=Math.sin(a)*.36;cylinder(parlorChandelier2,p.window,lx,.09,lz,.06,.14);ball(parlorChandelier2,p.flame,lx,.18,lz,.032,.055,.032);}
 
   // Parlor sofa facing the fireplace (x = -15.35, z = -20.3)
   const sofa=new T.Group();sofa.position.set(-15.35,0,-20.3);parlor.add(sofa);
@@ -252,21 +260,21 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   cylinder(parlorCredenza,p.flame,.68,1.14,0,.06,.05);
   for(let b=0;b<4;b++)box(parlorCredenza,[p.teal,p.rose,p.ochre,p.cream][b],-.15+b*.11,1.00,0,.07,.18,.26);
 
-  // Tall bookcase & corner fern in NW parlor corner (x = -19.8, z = -17.52)
-  const parlorShelf=new T.Group();parlorShelf.name='Parlor corner bookcase';parlorShelf.position.set(-19.65,0,-17.52);parlor.add(parlorShelf);
+  // Tall bookcase & corner fern in expanded NW parlor corner (x = -23.65, z = -17.52)
+  const parlorShelf=new T.Group();parlorShelf.name='Parlor corner bookcase';parlorShelf.position.set(-23.65,0,-17.52);parlor.add(parlorShelf);
   solid(box(parlorShelf,m.wood,0,.92,0,1.28,1.84,.44),'parlor bookcase');
   for(const y of [.45,.92,1.38])box(parlorShelf,domestic.timber,0,y,.02,1.20,.05,.40);
   for(const y of [.64,1.10])for(let b=0;b<5;b++)box(parlorShelf,[p.terra,p.teal,p.ochre,p.rose,p.blue][b],-.42+b*.20,y,.04,.11,.28,.24);
   cylinder(parlorShelf,p.paperTeal,.32,1.56,.04,.10,.26);
 
   // Corner terracotta pots with tall foliage & woven throw basket
-  pot(parlor,-20.12,.025,-22.92,.25,false);
+  pot(parlor,-24.12,.025,-22.92,.25,false);
   pot(parlor,-13.42,.025,-22.95,.23,false);
   solid(box(parlor,p.ochre,-14.32,.22,-22.95,.54,.44,.52),'parlor throw blanket basket');
   box(parlor,p.cloth,-14.32,.46,-22.95,.46,.08,.44);
 
-  // Two equipale armchairs framing the hearth & coffee table cleanly without blocking the north arch walk lane
-  for(const [ax,az,rot] of [[-17.35,-22.25,0],[-18.75,-18.35,Math.PI*.78]] as const){
+  // Two equipale armchairs framing the expanded hearth & coffee table
+  for(const [ax,az,rot] of [[-19.55,-22.25,0],[-20.65,-18.35,Math.PI*.78]] as const){
     const ch=new T.Group();ch.position.set(ax,0,az);ch.rotation.y=rot;parlor.add(ch);
     solid(cylinder(ch,p.terra,0,.24,0,.34,.44),'parlor equipale chair');
     box(ch,p.ochre,0,.47,0,.58,.10,.58);
@@ -345,7 +353,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
   // Tall corner bookshelf & potted palm + painted portraits + central chandelier
   solid(box(salon,m.wood,-6.95,.95,-9.5,1.45,1.9,.42),'salon family bookshelf');
   for(const yy of [.42,.88,1.34])for(let b=0;b<6;b++)box(salon,[p.terra,p.teal,p.rose,p.ochre,p.blue,p.cream][b%6],-7.45+b*.20,yy+.12,-9.42,.12,.28,.22);
-  pot(salon,-4.55,.025,-15.75,.25,false);
+  pot(salon,-7.45,.025,-16.25,.22,false);
   buildPaintedPortrait(salon,p,-7.74,1.95,-11.0,6,.56,.70,Math.PI/2);
   buildPaintedPortrait(salon,p,-7.74,1.95,-15.2,7,.56,.70,Math.PI/2);
   const salonChandelier=new T.Group();salonChandelier.name='Salon chandelier';salonChandelier.position.set(-5.825,2.78,-13.0);salon.add(salonChandelier);
@@ -355,5 +363,55 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette):void {
     cylinder(salonChandelier,p.window,lx,.08,lz,.06,.14);ball(salonChandelier,p.flame,lx,.16,lz,.032,.05,.032);
   }
 
+  // Animated young girl pianist seated squarely on the salon piano bench facing the upright keys
+  let pianist:ReturnType<typeof createEverydayResident>|undefined;
+  let parlorGuest:ReturnType<typeof createEverydayResident>|undefined;
+  if(dynamicRoot){
+    const pScale=.80;
+    pianist=createEverydayResident(p,p.rose,7);
+    pianist.group.name='Girl playing piano in music salon';
+    pianist.group.scale.setScalar(pScale);
+    pianist.group.position.set(-6.70,.46-.84*pScale,-13.2);
+    pianist.group.rotation.y=-Math.PI/2;
+    pianist.legs.forEach(l=>{l.rotation.x=-1.45;});
+    pianist.knees.forEach(k=>{k.rotation.x=1.45;});
+    pianist.arms.forEach(a=>{a.rotation.x=-.95;});
+    pianist.elbows.forEach(e=>{e.rotation.x=-.62;});
+    dynamicRoot.add(pianist.group);
+
+    parlorGuest=createEverydayResident(p,p.paperTeal,4);
+    parlorGuest.group.name='Relative relaxing in west hearth parlor';
+    parlorGuest.group.position.set(-15.55,-.35,-20.3);
+    parlorGuest.group.rotation.y=-Math.PI/2;
+    parlorGuest.legs.forEach(l=>{l.rotation.x=-1.43;});
+    parlorGuest.knees.forEach(k=>{k.rotation.x=1.43;});
+    parlorGuest.arms.forEach(a=>{a.rotation.x=-.45;});
+    parlorGuest.elbows.forEach(e=>{e.rotation.x=-.65;});
+    dynamicRoot.add(parlorGuest.group);
+
+    dynamicRoot.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+  }
+
   room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='home';});
+  return {
+    update(time:number,motion:boolean){
+      if(!motion||!Number.isFinite(time))return;
+      if(pianist){
+        const beat=time*4.6;
+        pianist.torso.rotation.z=Math.sin(time*1.8)*.045;
+        pianist.head.rotation.y=Math.sin(time*1.3)*.12;
+        pianist.head.rotation.x=.08+Math.sin(time*2.2)*.035;
+        pianist.arms[0].rotation.x=-.92+Math.sin(beat)*.08;
+        pianist.arms[1].rotation.x=-.92+Math.cos(beat*.9)*.08;
+        pianist.arms[0].rotation.z=-.12+Math.sin(beat*.5)*.14;
+        pianist.arms[1].rotation.z=.12-Math.cos(beat*.45)*.14;
+        pianist.elbows[0].rotation.x=-.58-Math.abs(Math.sin(beat*1.4))*.16;
+        pianist.elbows[1].rotation.x=-.58-Math.abs(Math.cos(beat*1.3))*.16;
+      }
+      if(parlorGuest){
+        parlorGuest.head.rotation.y=Math.sin(time*.85)*.14;
+        parlorGuest.torso.rotation.z=Math.sin(time*.6)*.025;
+      }
+    }
+  };
 }

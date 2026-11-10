@@ -2,197 +2,190 @@
   "street": {
     "title": "A town of remembrance",
     "spanishTitle": "Un pueblo de recuerdos",
-    "en": "Welcome to our imagined Mexican neighborhood. Follow the flowers through homes, a shared courtyard, and the cemetery. Along the way, we will explore how people make room for those they remember. You can stop, look around, or continue whenever you like.",
-    "es": "Te damos la bienvenida a nuestro barrio mexicano imaginario. Sigue las flores por las casas, el patio y el cementerio. En el camino descubriremos cómo las personas hacen un lugar para quienes recuerdan. Puedes detenerte, explorar o continuar cuando quieras.",
+    "en": "Welcome to our imagined Mexican town. Follow the marigolds through family homes, markets, and the cemetery at dusk.",
+    "es": "Bienvenidos a nuestro pueblo mexicano imaginario. Sigue el cempasúchil por hogares, mercados y el panteón al caer la noche.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "family": {
     "title": "Pull up a chair",
     "spanishTitle": "Acércate a la mesa",
-    "en": "Here, the house opens around a family gathering. Someone serves supper. Another person listens. This scene is imagined, but the connection is the point: remembrance belongs among conversations, recipes, and the ordinary life of a home. Look toward the table before we go upstairs.",
-    "es": "Aquí la casa se abre alrededor de una reunión familiar. Una persona sirve la cena y otra escucha. La escena es imaginaria, pero lo importante es el vínculo: el recuerdo vive entre conversaciones, recetas y la vida cotidiana del hogar. Mira la mesa antes de subir.",
+    "en": "Here the home gathers around supper and conversation—remembrance lives right beside everyday family life.",
+    "es": "Aquí la familia se reúne alrededor de la mesa, uniendo el recuerdo con la vida cotidiana.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "playroom": {
     "title": "Everyday life, upstairs",
     "spanishTitle": "La vida cotidiana, arriba",
-    "en": "Upstairs, two children share a game. Their room belongs to the same household as the table and offering below. The celebration does not freeze a family in the past. This imagined home makes space for children, familiar objects, and a present that continues alongside memory.",
-    "es": "Arriba, dos niños comparten un juego. Su habitación forma parte del mismo hogar que la mesa y la ofrenda de abajo. La celebración no detiene a una familia en el pasado. Esta casa imaginaria deja espacio a los niños, los objetos cotidianos y el presente junto al recuerdo.",
+    "en": "Upstairs, two children share a game in the playroom while family gathers below—tradition and present life share the same house.",
+    "es": "Arriba, dos niños juegan juntos mientras la familia conversa abajo; el presente y la memoria conviven en casa.",
     "source": "https://www.inah.gob.mx/especiales-inah/articulos/el-origen-del-dia-de-muertos"
   },
   "overlook": {
     "title": "One connected home",
     "spanishTitle": "Un mismo hogar",
-    "en": "Upstairs, a private bedroom and a shared study make this a home for everyday living. Look through the doorways to see the bed, wardrobe, books, and writing desk. The children play next door. We return by the same staircase before following the street toward the musicians.",
-    "es": "Arriba, un dormitorio privado y una sala compartida dan espacio a la vida cotidiana. Mira la cama, el armario, los libros y el escritorio a través de las puertas. Los niños juegan al lado. Volveremos por la misma escalera antes de seguir hacia los músicos.",
+    "en": "Upstairs opens onto a quiet family bedroom, portrait altar, shared study lounge, and open balcony terrace.",
+    "es": "El piso alto conecta un dormitorio familiar, un altar de recuerdo, sala de estudio y terraza.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "celebration": {
     "title": "An evening in the courtyard",
     "spanishTitle": "Una noche en el patio",
-    "en": "Listen to the violin beside the guitar. Around them, supper, flowers, and conversation share the courtyard. This is an original gathering created for our town, with original music. Stay beside the musicians, or follow the open passage toward the community square.",
-    "es": "Escucha el violín junto a la guitarra. A su alrededor, la cena, las flores y la conversación comparten el patio. Esta reunión y su música son originales, creadas para nuestro pueblo. Quédate junto a los músicos o sigue el paso abierto hacia la plazuela.",
+    "en": "A five-piece acoustic band plays beneath the stone arcade beside supper, dancing, and Abuela’s keepsake portrait.",
+    "es": "Una banda acústica de cinco músicos acompaña la cena, el baile y el retrato familiar bajo los arcos del patio.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "plazuela": {
     "title": "Where neighbors meet",
     "spanishTitle": "Donde se encuentran los vecinos",
-    "en": "The square brings the neighborhood together. Covered shops open toward the fountain, with homes and planted courtyards around them. A baker serves a customer while neighbors prepare decorations. These imagined streets take architectural inspiration from Pátzcuaro, in Michoacán. Look beyond the square to see the town continue.",
-    "es": "La plazuela reúne al barrio. Los comercios con portales miran hacia la fuente, rodeados de casas y patios con plantas. Un panadero atiende a una persona mientras los vecinos preparan adornos. Estas calles imaginarias se inspiran en la arquitectura de Pátzcuaro, Michoacán. El pueblo continúa más allá de la plaza.",
+    "en": "Shaded portales, a bakery, flower stalls, and an acoustic serenata frame this Pátzcuaro-inspired community square.",
+    "es": "Portales, panadería, puestos de flores y una serenata reúnen al barrio en esta plazuela inspirada en Pátzcuaro.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "everyday-street": {
     "title": "The town between celebrations",
     "spanishTitle": "El pueblo entre celebraciones",
-    "en": "Here neighbors prepare flowers beside a bicycle repair porch. A delivery passes the homes while cars wait along the curb. Pause at the workbench, watch the hands arranging the stems, and look into the open porch. Everyday work belongs to the life of this imagined town.",
-    "es": "Aquí los vecinos preparan flores junto a un porche donde se reparan bicicletas. Un vecino lleva un encargo entre las casas mientras los coches esperan junto a la acera. Detente junto a la mesa, observa cómo arreglan los tallos y mira el porche abierto. El trabajo cotidiano forma parte de este pueblo imaginado.",
+    "en": "Neighbors prepare marigold wreaths beside parked cars, family houses, and a neighborhood bicycle porch.",
+    "es": "Los vecinos preparan arreglos florales junto a los autos estacionados y las casas del barrio.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "plaza": {
     "title": "A gathering in the streets",
     "spanishTitle": "Una reunión en las calles",
-    "en": "Our procession brings color and movement into the street. Public celebrations can be lively, while remembrance at home or beside a grave can be quiet. Both have a place in this journey. The dancers here are imagined characters; they do not represent every community's way of celebrating.",
-    "es": "Nuestra procesión lleva color y movimiento a la calle. Las celebraciones públicas pueden ser animadas, mientras que recordar en casa o junto a una tumba puede ser tranquilo. Ambas formas tienen un lugar en este recorrido. Los personajes son imaginarios y no representan a todas las comunidades.",
+    "en": "A live singer, band, folkloric dancers, and the marigold parade circle Plaza de Santa Cecilia in festive celebration.",
+    "es": "Música en vivo, bailarines folklóricos y el desfile de cempasúchil llenan de alegría la Plaza de Santa Cecilia.",
     "source": "https://www.inah.gob.mx/especiales-inah/articulos/el-origen-del-dia-de-muertos"
   },
   "crossing": {
     "title": "Follow the town across the water",
     "spanishTitle": "Sigue el pueblo al otro lado del agua",
-    "en": "The bridge connects the market to the streets we have just visited. Look along the banks, toward the roofs and the hills beyond. This crossing is part of our imagined town. The flowers carry our route forward; the homes ahead show people preparing the evening together.",
-    "es": "El puente conecta el mercado con las calles que acabamos de visitar. Mira las orillas, los tejados y las colinas al fondo. Este cruce forma parte de nuestro pueblo imaginario. Las flores guían el recorrido y las casas de enfrente muestran los preparativos de la noche.",
+    "en": "Candlelit canal trajineras glide beneath the marigold crossing connecting the square to Lantern Market.",
+    "es": "Las trajineras iluminadas navegan bajo el puente de flores que une la plaza con el mercado.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "market": {
     "title": "Preparing the welcome",
     "spanishTitle": "Preparar la bienvenida",
-    "en": "Here, the market gathers bread, flowers, pottery, and handmade decorations. Before an offering is arranged, there is work: choosing, cooking, carrying, and sharing. Our imagined market makes those preparations visible. From here, the route continues into homes where neighbors are making the welcome their own.",
-    "es": "Aquí el mercado reúne pan, flores, cerámica y adornos hechos a mano. Antes de colocar una ofrenda hay trabajo: elegir, cocinar, llevar y compartir. Nuestro mercado imaginario muestra esos preparativos. El recorrido continúa hacia las casas donde cada familia da su propio sentido a la bienvenida.",
+    "en": "Lantern Market gathers pan de muerto, pottery, marigolds, and music before opening into the craft quarter.",
+    "es": "El Mercado de Faroles reúne pan de muerto, cerámica, flores y música antes del barrio artesanal.",
     "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
   },
   "avenue": {
     "title": "Many homes, many memories",
     "spanishTitle": "Muchas casas, muchos recuerdos",
-    "en": "The workshop, kitchen, and flower-filled room show different kinds of preparation. Outside along the avenue, neighbors walk past decorated balconies, greet friends, and prepare flowers together before entering the cemetery.",
-    "es": "El taller, la cocina y la habitación llena de flores muestran distintos preparativos. Fuera, por la avenida, los vecinos caminan junto a los balcones adornados, se saludan y preparan flores antes de entrar al cementerio.",
+    "en": "Neighbors walk beside decorated balconies and flower carts along the lantern-lit avenue toward the cemetery.",
+    "es": "Los vecinos recorren la avenida iluminada entre balcones floridos camino al panteón.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "tomb": {
     "title": "Inside the guitarist’s tomb",
     "spanishTitle": "Dentro del panteón del cantor",
-    "en": "Step inside Panteón del Cantor. Candlelight warms the carved coffin, an inlaid ivory guitar, and a towering family ofrenda at the back wall. Families often place favorite instruments and songs beside the people they remember.",
-    "es": "Entra al Panteón del Cantor. La luz de las velas ilumina el ataúd tallado, una guitarra con incrustaciones de marfil y un gran altar familiar al fondo. Las familias suelen honrar la música que acompañó a quienes recuerdan.",
+    "en": "Inside Panteón del Cantor, candlelight warms an inlaid ivory guitar, carved coffin, and towering family ofrenda.",
+    "es": "Dentro del Panteón del Cantor, las velas iluminan una guitarra de marfil, el ataúd tallado y un altar familiar.",
     "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
   },
   "tombs": {
     "title": "Tomb 4 & flanking side altars",
     "spanishTitle": "La tumba cuatro y sus altares laterales",
-    "en": "Along the quiet northern lane, Tomb 4 is framed by two glowing side altars filled with marigolds, sugar skulls, pan de muerto, and veladoras. Families decorate neighboring graves side by side throughout the night.",
-    "es": "En el sendero norte del cementerio, la tumba cuatro está flanqueada por dos altares laterales con cempasúchil, calaveritas, pan de muerto y veladoras. Las familias acompañan las tumbas durante toda la noche.",
+    "en": "Flanking Tomb 4 sit tiered side altars adorned with marigolds, pan de muerto, sugar skulls, and veladoras.",
+    "es": "Junto a la tumba cuatro lucen altares laterales con cempasúchil, pan de muerto, calaveritas y veladoras.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "graves": {
     "title": "Take a quiet moment",
     "spanishTitle": "Tómate un momento de calma",
-    "en": "These graves and portraits are fictional. Look at the care suggested by the flowers, food, and small lights around them. In a real cemetery, remembrance belongs first to the families who gather there. From here, we will continue forward to the final candle. There is no need to turn back.",
-    "es": "Estas tumbas y retratos son ficticios. Observa el cariño que sugieren las flores, la comida y las pequeñas luces. En un cementerio real, el recuerdo pertenece primero a las familias que se reúnen allí. Seguiremos hacia la última vela; no hace falta volver atrás.",
+    "en": "Flowers, favorite dishes, and candlelight turn cemetery graves into places of gentle vigil and love.",
+    "es": "Flores, ofrendas y velas convierten las tumbas en un espacio sereno de vigilia y cariño.",
     "source": "https://www.gob.mx/inpi/articulos/aliento-de-cempasuchil-celebracion-de-dia-de-muertos-entre-los-pueblos-indigenas-del-estado-de-mexico"
   },
   "music-salon": {
     "title": "Songs in the parlor",
     "spanishTitle": "Música en el salón",
-    "en": "Through the colonial archway sits the family music and reading salon—with an upright wooden piano, an acoustic guitar, bookshelves, and painted family portraits beside the street windows.",
-    "es": "Tras el arco colonial se abre el salón familiar de música y lectura, con piano de madera, guitarra acústica, librero y retratos pintados junto a la calle.",
+    "en": "In the sunlit villa music parlor, a young pianist practices beside bookshelves, guitar, and painted portraits.",
+    "es": "En el salón musical de la casa, una joven pianista ensaya junto a la guitarra, el librero y los retratos.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "hearth-parlor": {
     "title": "Warmth by the hearth",
     "spanishTitle": "Calor junto al hogar",
-    "en": "Past the ofrenda, a stone archway opens into the West Hearth Parlor. Relatives gather around the adobe fireplace, woven rug, and equipale armchairs before sitting down to supper.",
-    "es": "Más allá de la ofrenda, un arco de piedra abre hacia la sala de la chimenea, donde la familia comparte historias alrededor del fuego antes de cenar.",
+    "en": "Past the stone arch, the expanded West Hearth Parlor gathers equipale armchairs and woven rugs around a glowing hearth.",
+    "es": "Tras el arco de piedra, la amplia sala de la chimenea reúne sillones equipales alrededor del fuego.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "artisan-courtyard": {
     "title": "Barrio de los Artesanos",
     "spanishTitle": "Barrio de los Artesanos",
-    "en": "Follow the archway east of Lantern Market into the Artisans' Courtyard. Children play beside a Talavera fountain as a serenata trio plays and three craft studios open their doors.",
-    "es": "Sigue el arco al este del Mercado de Faroles hacia el Patio de los Artesanos. Los niños juegan junto a la fuente de talavera mientras suena la serenata frente a los talleres abiertos.",
+    "en": "A Talavera fountain square links three open craft studios, playing children, and an evening serenata trio.",
+    "es": "Una fuente de talavera conecta tres talleres artesanales abiertos, juegos infantiles y música en vivo.",
     "source": "https://difusion.inah.gob.mx/images/guias/patzcuaro.pdf"
   },
   "pottery-studio": {
     "title": "Shaped from clay and wax",
     "spanishTitle": "Formado en barro y cera",
-    "en": "Step inside the pottery and candle studio, where earthen vessels cure on timber shelves beside dipped beeswax candles destined for family altars.",
-    "es": "Entra al taller de alfarería y velas, donde las vasijas de barro reposan junto a las velas de cera dorada preparadas para los altares.",
+    "en": "Inside Taller de Alfarería, a potter shapes fresh terracotta clay on an open kick-wheel beside golden beeswax candles.",
+    "es": "En el taller, una alfarera moldea barro fresco en su torno de pedal junto a velas de cera dorada.",
     "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
   },
   "alebrije-workshop": {
     "title": "Dreamed in vibrant color",
     "spanishTitle": "Soñado a todo color",
-    "en": "Inside Casa de Alebrijes, folk artisans carve vibrant guardian creatures and cut papel picado banners that sway above the courtyard.",
-    "es": "Dentro de la Casa de Alebrijes, los artesanos tallan figuras llenas de color junto a las tiras de papel picado.",
+    "en": "Inside Casa de Alebrijes, artisans carve colorful guardians beside crisp stacks of papel picado banners.",
+    "es": "Dentro de la Casa de Alebrijes, los artesanos tallan guardianes de colores junto a tiras de papel picado.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "luthier-home": {
     "title": "Strings carved by hand",
     "spanishTitle": "Cuerdas talladas a mano",
-    "en": "In Casa del Laudero, handcrafted guitars line the studio wall beside a cedar workbench and a candlelit family altar celebrating music.",
-    "es": "En la Casa del Laudero, las guitarras hechas a mano acompañan el banco de trabajo y el altar familiar iluminado.",
+    "en": "Spruce and cedar guitars line Casa del Laudero beside a candlelit family ofrenda.",
+    "es": "En la Casa del Laudero, las guitarras hechas a mano acompañan el altar familiar iluminado.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "threshold": {
     "title": "Follow the light home",
     "spanishTitle": "Sigue la luz hasta casa",
-    "en": "At dusk, a single trail of cempasúchil petals and candlelight opens toward Calle de las Flores. Step forward at your own pace—every stop ahead explores Mexican remembrance traditions, family life, math, science, and design.",
-    "es": "Al caer la tarde, un sendero de pétalos de cempasúchil y velas abre el paso hacia la Calle de las Flores. Avanza a tu ritmo para descubrir las tradiciones, el arte y la ciencia de este proyecto.",
+    "en": "At dusk, marigold petals and candlelight trace the opening path toward Calle de las Flores.",
+    "es": "Al caer la tarde, pétalos de cempasúchil y velas guían el camino hacia la Calle de las Flores.",
     "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "home": {
     "title": "A welcome, made personal",
     "spanishTitle": "Una bienvenida personal",
-    "en": "Welcome. An ofrenda makes a place for someone who is remembered. A portrait, water, candlelight, and favorite foods can make that welcome personal. Look closely at the objects here; their meanings and arrangements differ among families and communities.",
-    "es": "Bienvenidos. Una ofrenda hace un lugar para alguien a quien se recuerda. Un retrato, agua, velas y sus alimentos preferidos hacen personal esa bienvenida. Cada familia y comunidad organiza su altar a su manera.",
+    "en": "Water, candlelight, pan de muerto, marigolds, and a central portrait make this family ofrenda deeply personal.",
+    "es": "Agua, velas, pan de muerto, cempasúchil y un retrato hacen única esta ofrenda familiar.",
     "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
   },
   "workshop": {
     "title": "Many hands, one welcome",
     "spanishTitle": "Muchas manos, una bienvenida",
-    "en": "The celebration begins with preparation. Here, neighbors fold paper, arrange marigolds, and study the plant pigments and fibers behind each tradition. Observe the flowers, paper banners, and workspace shared by the neighborhood.",
-    "es": "La celebración comienza con los preparativos. Aquí los vecinos doblan papel, arreglan cempasúchil y preparan juntos el recibimiento. Estas habitaciones muestran el cuidado compartido entre generaciones.",
+    "en": "Neighbors fold paper flowers and garlands together inside this bright neighborhood craft room.",
+    "es": "Los vecinos doblan flores de papel y guirnaldas juntos en este taller comunitario.",
     "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "kitchen": {
     "title": "A recipe can hold a memory",
     "spanishTitle": "Una receta guarda recuerdos",
-    "en": "A familiar dish can bring someone to mind. Pan de muerto, warm chocolate, and favorite foods placed on an ofrenda recall meals shared together. Recipes and seasonal breads change from region to region across Mexico.",
-    "es": "Un plato conocido puede hacernos recordar a alguien. El pan de muerto, el chocolate caliente y las recetas favoritas evocan los momentos compartidos alrededor de la mesa.",
+    "en": "Pan de muerto and warm kitchen aromas honor the favorite tastes of remembered loved ones.",
+    "es": "El pan de muerto y los aromas de cocina celebran los sabores favoritos de quienes recordamos.",
     "source": "https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos"
   },
   "preparation": {
     "title": "An offering shared by a community",
     "spanishTitle": "Una ofrenda en comunidad",
-    "en": "Inspired by offerings in Michoacán, a flower-covered frame stands above an embroidered tablecloth, portraits, fruit, and candles. Beside family care, this room also celebrates the visual craft, color, and print design behind remembrance.",
-    "es": "Inspirada en las ofrendas de Michoacán, una estructura llena de flores acompaña la mesa con mantel bordado, retratos, fruta y velas, reuniendo a familiares y vecinos.",
+    "en": "Inspired by Michoacán traditions, a floral wooden arch crowns portraits, fruit, and glowing candles.",
+    "es": "Inspirada en Michoacán, una arcada floral corona retratos, fruta y velas encendidas.",
     "source": "https://cultura.michoacan.gob.mx/noticias/secum-acercara-el-simbolismo-de-la-ofrenda-purepecha-al-museo-del-estado/"
   },
   "cemetery": {
     "title": "Keeping company",
     "spanishTitle": "Acompañar y recordar",
-    "en": "In many communities, families clean and decorate graves with marigolds and veladora candles, keeping quiet vigil through the night. Our fictional cemetery invites respectful observation beside neighboring family tombs and altars.",
-    "es": "En muchas comunidades, las familias limpian y adornan las tumbas con cempasúchil y veladoras, acompañando el panteón durante la noche con flores, canto y recuerdo.",
+    "en": "Families adorn graves with marigolds and veladoras, keeping gentle company through the evening.",
+    "es": "Las familias adornan las tumbas con cempasúchil y veladoras durante toda la velada.",
     "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
   },
   "garden": {
     "title": "Carry a memory with you",
     "spanishTitle": "Lleva un recuerdo contigo",
-    "en": "Our living-town journey ends beside a warm remembrance candle. Light and launch a named sky-lantern across the Marigold Sky-Bridge to enter the vibrant World of the Dead, explore Calle de los Espíritus, and join the Grand Concert.",
-    "es": "Nuestro recorrido por el pueblo termina junto a la vela del recuerdo. Enciende y lanza un farol con nombre sobre el Puente de Cempasúchil para cruzar a la Ciudad de los Muertos.",
+    "en": "Launch a named sky lantern high into the Calavera Portal and cross the Marigold Bridge into the World of the Dead.",
+    "es": "Eleva un farol con nombre hacia el Portal en el cielo y cruza el Puente de Cempasúchil al Mundo de los Muertos.",
     "source": "https://www.gob.mx/inpi/articulos/conoces-el-significado-de-los-elementos-de-una-ofrenda-de-dia-de-muertos"
-  },
-  "afterlife-shops": {
-    "title": "Calle de los Espíritus",
-    "spanishTitle": "Calle de los Espíritus",
-    "en": "Welcome inside the bustling Afterlife city plaza! Browse the glowing Panadería, Florería Cempasúchil, Alebrije Gallery, and Café Nocturno as citizens stroll beneath festooned lanterns and the elevated sky-tram toward the Grand Concert.",
-    "es": "¡Bienvenidos a la Calle de los Espíritus! Recorre la panadería iluminada, florería, galería de alebrijes y café nocturno junto a los habitantes camino al Gran Concierto.",
-    "source": "https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054"
   }
 }

@@ -130,6 +130,15 @@ export function buildEveningArchitecture(parent:T.Group,p:Palette){
   offering(g,-doorSide*1.7,-2.7,2.9);
   if(west){for(let i=0;i<5;i++)candle(g,p,-2.8+i*.28,.06,1.25,.32+(i%3)*.14);}
   else{const guitar=new T.Group();guitar.position.set(2.8,.48,-1.9);guitar.rotation.z=-.2;g.add(guitar);ball(guitar,p.bread,0,.25,0,.24,.31,.09);ball(guitar,p.bread,0,.64,0,.17,.23,.08);box(guitar,m.wood,0,1.03,0,.07,.65,.045);ball(guitar,p.dark,0,.48,.09,.075,.075,.012);for(let i=0;i<4;i++)box(guitar,p.cream,-.02+i*.013,.77,.1,.003,.8,.003);}
+  // Cozy household bookcase, framed family portraits & warm brass corner lamp in every evening home
+  solid(box(g,m.wood,-doorSide*3.15,.72,2.95,.46,1.44,1.35),'evening home bookcase');
+  for(const by of [.42,.88,1.28])for(let b=0;b<4;b++)box(g,[p.terra,p.teal,p.ochre,p.rose][b],-doorSide*3.05,by,2.52+b*.24,.28,.22,.10);
+  const lampPost=cylinder(g,p.gold,-doorSide*3.25,.82,-3.35,.024,1.56);lampPost.name='Evening home warm lamp';
+  mesh(g,new T.CylinderGeometry(.14,.25,.28,12),p.ochre,-doorSide*3.25,1.64,-3.35);
+  cylinder(g,p.flame,-doorSide*3.25,1.54,-3.35,.08,.05);
+  for(const [px,py,pz,pIdx] of [[-1.6,1.95,-3.84,0],[1.6,1.95,-3.84,1]] as const){
+   const pf=new T.Group();pf.position.set(px,py,pz);g.add(pf);frame(pf,p,portraitTextures[pIdx],0,0,0,.48,.60);
+  }
   sign(g,west?'The candle maker’s home':'The musicians’ home',doorSide*4.13,3.22,0,2.8,.35,doorSide*Math.PI/2);
  }
  home(-57,true);home(-35,false);

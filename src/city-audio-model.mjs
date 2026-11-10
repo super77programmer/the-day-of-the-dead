@@ -16,7 +16,7 @@ export const MUSIC_STAGES=[
  {id:'plaza',x:0,z:-46.8,range:21,inner:3},
  {id:'plazuela',x:-43.8,z:-29.2,range:17,inner:2.5},
  {id:'market',x:35.0,z:-55.8,range:18,inner:3},
- {id:'afterlife',x:58.0,z:-172.0,range:26,inner:4},
+ {id:'afterlife',x:58.0,z:-124.0,range:26,inner:4},
 ];
 
 export function cityMusicMix({position=[0,1.75,0],paused=false,ducked=false,quiet=false}={}){

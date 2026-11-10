@@ -90,7 +90,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-courtyards';});
  }
  for(const [x,z] of [[-54,-48],[-54,-22],[-70,-42],[-65,.65],[-20,1.32],[4,6.2],[29,6.2],[52,6.2],[69.7,-30],[69.7,-6],[16,-68],[50,-68]]){
-  const g=new T.Group();root.add(g);cylinder(g,m.limestone,x,-.04,z,.13,.25);cylinder(g,m.iron,x,1.65,z,.047,3.4);box(g,m.iron,x,3.3,z,.23,.38,.23);box(g,p.flame,x,3.3,z,.16,.27,.16);box(g,m.iron,x,3.54,z,.31,.08,.31);g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-lamps';});
+  const g=new T.Group();root.add(g);cylinder(g,m.limestone,x,-.04,z,.13,.25);cylinder(g,m.iron,x,1.65,z,.047,3.4);box(g,m.window,x,3.3,z,.20,.32,.20);box(g,p.flame,x,3.27,z,.08,.15,.08);for(const xx of [-.10,.10])for(const zz of [-.10,.10])box(g,m.iron,x+xx,3.3,z+zz,.02,.36,.02);box(g,m.iron,x,3.12,z,.25,.035,.25);box(g,m.iron,x,3.52,z,.31,.07,.31);g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-lamps';});
  }
  // The low stone-and-iron boundary belongs to the complete town, beyond every
  // supported visitor parcel. Real approach roads pass through open paired gates.
@@ -136,37 +136,48 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  gate(-91,3.5,Math.PI/2);gate(108,-16,Math.PI/2);gate(-72,-112);gate(-72,51);
  boundary.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-boundary';});
 
- // Far-away illuminated horizon valley city & hillside pueblo skyline visible beyond the town perimeter.
+ // Far-away colonial hillside town skyline: textured plaster facades with spaced warm window panes and pitched terracotta roofs (no bright neon stripes).
  const farCity=new T.Group();farCity.name='Far horizon city skyline';root.add(farCity);
  const farRng=random(842),farGeo=new T.BoxGeometry(1,1,1);
+ const makeColonialFacadeTexture=(wallHex:string,trimHex:string)=>{
+  const c=document.createElement('canvas');c.width=128;c.height=256;const ctx=c.getContext('2d');
+  if(ctx){
+   ctx.fillStyle=wallHex;ctx.fillRect(0,0,128,256);
+   ctx.fillStyle=trimHex;ctx.fillRect(0,220,128,36);ctx.fillRect(0,0,128,12);
+   for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+    const wx=14+col*38,wy=26+row*48;
+    ctx.fillStyle='#1f1524';ctx.fillRect(wx-2,wy-2,24,30);
+    ctx.fillStyle=(row+col)%3===0?'#251b2e':'#e89c46';ctx.fillRect(wx,wy,20,26);
+    ctx.fillStyle='#2a1d2c';ctx.fillRect(wx+9,wy,2,26);ctx.fillRect(wx,wy+12,20,2);
+   }
+  }
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
+ };
  const facadeMats=[
-  new T.MeshStandardMaterial({color:'#2c213b',roughness:.9}),
-  new T.MeshStandardMaterial({color:'#542b3c',roughness:.9}),
-  new T.MeshStandardMaterial({color:'#774129',roughness:.9}),
+  new T.MeshStandardMaterial({color:'#8b6a7a',map:makeColonialFacadeTexture('#4c3448','#6a3b3b'),emissive:'#5c3518',emissiveMap:makeColonialFacadeTexture('#000000','#000000'),emissiveIntensity:.55,roughness:.92}),
+  new T.MeshStandardMaterial({color:'#966c62',map:makeColonialFacadeTexture('#5c3938','#7d4537'),emissive:'#5c3518',emissiveMap:makeColonialFacadeTexture('#000000','#000000'),emissiveIntensity:.55,roughness:.92}),
+  new T.MeshStandardMaterial({color:'#7d7084',map:makeColonialFacadeTexture('#41354a','#5a403a'),emissive:'#5c3518',emissiveMap:makeColonialFacadeTexture('#000000','#000000'),emissiveIntensity:.55,roughness:.92}),
  ];
- const litMats=[
-  new T.MeshBasicMaterial({color:'#ffcb67',toneMapped:false}),
-  new T.MeshBasicMaterial({color:'#ff8338',toneMapped:false}),
-  new T.MeshBasicMaterial({color:'#ff589f',toneMapped:false}),
- ];
+ const roofMat=new T.MeshStandardMaterial({color:'#6e3a2d',roughness:.92});
+ const warmLanternMat=new T.MeshStandardMaterial({color:'#f2b668',emissive:'#e89638',emissiveIntensity:.75,roughness:.6});
  const blocks:[{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[]]=[[],[],[]];
- const windows:[{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[],{pos:[number,number,number];scl:[number,number,number];yaw:number}[]]=[[],[],[]];
+ const roofs:{pos:[number,number,number];scl:[number,number,number];yaw:number}[]=[];
+ const hillsideLights:{pos:[number,number,number];scl:[number,number,number];yaw:number}[]=[];
  for(let i=0;i<240;i++){
-  // Concentrate dramatic tiered skylines in the north/northeast/northwest horizon & far hillsides.
   const arc=i<170?-Math.PI*0.92+farRng()*Math.PI*0.84:farRng()*Math.PI*2;
   const dist=172+farRng()*135;
   const cx=12+Math.cos(arc)*dist,cz=-34+Math.sin(arc)*dist;
   const ridgeLift=Math.max(0,(dist-165)/145)*13;
-  const w=5+farRng()*8,d=5+farRng()*8,h=10+farRng()*24+(i%5===0?11:0);
+  const w=6.5+farRng()*9.5,d=6.5+farRng()*9.5,h=8+farRng()*18+(i%5===0?7:0);
   const baseY=-1.5+ridgeLift,mIdx=i%3,yaw=-arc+Math.PI/2;
   blocks[mIdx].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d],yaw});
-  const rows=2+Math.floor(farRng()*3);
-  for(let r=0;r<rows;r++){
-   const wy=baseY+h*(.26+r*.23),wIdx=(i+r)%3;
-   windows[wIdx].push({pos:[cx,wy,cz],scl:[w*1.02,.55,d*1.02],yaw});
-  }
+  roofs.push({pos:[cx,baseY+h+.45,cz],scl:[w*1.06,.9,d*1.06],yaw});
   if(i%6===0){
-   windows[0].push({pos:[cx,baseY+h+2.2,cz],scl:[w*.32,4.4,d*.32],yaw});
+   blocks[(mIdx+1)%3].push({pos:[cx,baseY+h+2.6,cz],scl:[w*.42,3.6,d*.42],yaw});
+   roofs.push({pos:[cx,baseY+h+4.7,cz],scl:[w*.48,.7,d*.48],yaw});
+   hillsideLights.push({pos:[cx,baseY+h+5.4,cz],scl:[.55,.55,.55],yaw});
+  }else if(i%4===0){
+   hillsideLights.push({pos:[cx+Math.cos(arc)*w*.65,baseY+2.4,cz+Math.sin(arc)*d*.65],scl:[.55,.7,.55],yaw});
   }
  }
  const fm=new T.Matrix4(),fp=new T.Vector3(),fq=new T.Quaternion(),fs=new T.Vector3(),fe=new T.Euler();
@@ -175,9 +186,11 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   items.forEach((item,k)=>{fp.set(...item.pos);fe.set(0,item.yaw,0);fq.setFromEuler(fe);fs.set(...item.scl);fm.compose(fp,fq,fs);im.setMatrixAt(k,fm);});
   im.name='city-far-skyline';im.userData.cityZone='city-far-skyline';farCity.add(im);
  });
- windows.forEach((items,idx)=>{
-  const im=new T.InstancedMesh(farGeo,litMats[idx],Math.max(1,items.length));
-  items.forEach((item,k)=>{fp.set(...item.pos);fe.set(0,item.yaw,0);fq.setFromEuler(fe);fs.set(...item.scl);fm.compose(fp,fq,fs);im.setMatrixAt(k,fm);});
-  im.name='city-far-skyline';im.userData.cityZone='city-far-skyline';farCity.add(im);
- });
+ const roofBatch=new T.InstancedMesh(farGeo,roofMat,Math.max(1,roofs.length));
+ roofs.forEach((item,k)=>{fp.set(...item.pos);fe.set(0,item.yaw,0);fq.setFromEuler(fe);fs.set(...item.scl);fm.compose(fp,fq,fs);roofBatch.setMatrixAt(k,fm);});
+ roofBatch.name='city-far-skyline';roofBatch.userData.cityZone='city-far-skyline';farCity.add(roofBatch);
+ const lanternBatch=new T.InstancedMesh(farGeo,warmLanternMat,Math.max(1,hillsideLights.length));
+ hillsideLights.forEach((item,k)=>{fp.set(...item.pos);fe.set(0,item.yaw,0);fq.setFromEuler(fe);fs.set(...item.scl);fm.compose(fp,fq,fs);lanternBatch.setMatrixAt(k,fm);});
+ lanternBatch.name='city-far-skyline';lanternBatch.userData.cityZone='city-far-skyline';farCity.add(lanternBatch);
+ const dummyEmpty=new T.InstancedMesh(farGeo,warmLanternMat,1);dummyEmpty.count=0;dummyEmpty.name='city-far-skyline';dummyEmpty.userData.cityZone='city-far-skyline';farCity.add(dummyEmpty);
 }

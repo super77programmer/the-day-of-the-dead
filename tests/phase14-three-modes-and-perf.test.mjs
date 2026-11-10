@@ -118,19 +118,17 @@ test('World of the Dead static batching keeps draw objects compact and disables 
     }
   });
 
-  assert.ok(drawObjs < 1600, `Expected < 1600 batched draw objects in World of the Dead, got ${drawObjs}`);
+  assert.ok(drawObjs < 1200, `Expected < 1200 batched draw objects in focused World of the Dead, got ${drawObjs}`);
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
   for (const name of [
     'CalaveraThreshold',
-    'Ofrenda Customs Arrival Pavilion',
-    'South Overlook Balconies',
-    'Salón de los Retratos West Wing',
-    'Jardín de Alebrijes East Wing',
+    'Afterlife Sky Overlook',
+    'World of the Dead Arrival Terrace',
     'Grand Afterlife Plaza',
     'Gran Alebrije Guardián',
-    'Monorriel de las Ánimas Sky-Tram',
     'Afterlife plaza singer',
     'Afterlife lead guitarist',
+    'Afterlife mariachi musician',
     'Afterlife marigold parade float',
   ]) {
   assert.ok(wotd.root.getObjectByName(name), `Required landmark '${name}' survives batching`);
@@ -161,7 +159,7 @@ test('Living town trims off-frustum/tiny shadow casters and enables warm desktop
   assert.ok(shadowTris < 850000, `Expected trimmed shadow triangles (< 850k), got ${Math.round(shadowTris)}`);
 });
 
-test('Auto-started minimized bottom-middle music, crisp MSAA/bloom/fog, decorated living room, and 100% remade upstairs (DDE 6 kept)', async () => {
+test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, decorated living room, and remade upstairs (DDE 6 kept)', async () => {
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
   const controlsCss = await readFile(path.join(root, 'src/immersive-controls.css'), 'utf8');
   const runtimeTs = await readFile(path.join(root, 'src/world/runtime.ts'), 'utf8');
@@ -172,13 +170,14 @@ test('Auto-started minimized bottom-middle music, crisp MSAA/bloom/fog, decorate
   assert.ok(mainTs.includes('class="concert-dock-player minimized"'), '#concert-player starts minimized');
   assert.ok(mainTs.includes('else{autoStartEntryYouTube();void prepareWorld();}'), 'music auto-starts on initial 3D entry');
   assert.ok(mainTs.includes('playConcertMusic(0,true)'), 'autoStartEntryYouTube launches minimized');
-  assert.ok(controlsCss.includes('#concert-player.concert-dock-player{position:fixed;left:50%;right:auto;top:auto;bottom:calc(14px'), '#concert-player anchors at bottom-middle');
-  assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.24,1.06') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, >1.0 HDR bloom threshold, and crisp fog density');
-  assert.ok(neighborhoodTs.includes('camera.z>-26.5&&camera.z<-7.2'), 'inVilla lighting dynamically illuminates entrance, parlor, dining, and upstairs');
-  for (const feature of ['Parlor wrought-iron chandelier', 'Parlor south credenza', 'Parlor corner bookcase', 'Entrance zaguan chandelier', 'Salon chandelier']) {
+  assert.ok(mainTs.includes('pauseYouTubeForNarration(active)'), 'narration ducks/pauses YouTube smoothly');
+  assert.ok(controlsCss.includes('right:64px;transform:none'), '#concert-player moves clear of bottom-left #visit-dock inside town');
+  assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.24,1.10') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, >1.0 HDR bloom threshold, and crisp fog density');
+  assert.ok(neighborhoodTs.includes('camera.z>-26.5&&camera.z<-3.0'), 'inVilla lighting dynamically illuminates entrance, parlor, dining, and upstairs');
+  for (const feature of ['Parlor wrought-iron chandelier', 'Parlor south credenza', 'Parlor corner bookcase', 'Entrance zaguan chandelier', 'Salon chandelier', 'Girl playing piano in music salon']) {
     assert.ok(entranceTs.includes(feature), `Entrance & living room retains ${feature}`);
   }
-  for (const feature of ['Playroom architectural media feature wall', 'Playroom woven brass chandelier', 'Master bedroom colonial chandelier', 'Shared lounge stained-glass chandelier', 'Stairwell brass lantern chandelier', 'DDE']) {
+  for (const feature of ['Playroom architectural media feature wall', 'Playroom woven brass chandelier', 'Master bedroom colonial chandelier', 'Shared lounge stained-glass chandelier', 'Stairwell brass lantern chandelier', 'Upstairs west study and craft wing', 'DDE']) {
     assert.ok(upperTs.includes(feature), `Remade upstairs retains ${feature}`);
   }
 });

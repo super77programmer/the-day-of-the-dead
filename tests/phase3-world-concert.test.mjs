@@ -43,13 +43,13 @@ test('central plaza bandstand features a female singer, concert hotspot, and Coc
 });
 
 test('requested YouTube concert songs are registered and queued in exact requested order',()=>{
-  assert.deepEqual(concertSongs.map(s=>s.id),['OnFEO6_OrYc','S2eXKEOw1BU']);
+  assert.deepEqual(concertSongs.map(s=>s.id),['S2eXKEOw1BU','OnFEO6_OrYc']);
   const first=new URL(concertEmbedUrl(0));
-  assert.equal(first.pathname,'/embed/OnFEO6_OrYc');
-  assert.equal(first.searchParams.get('playlist'),'S2eXKEOw1BU');
+  assert.equal(first.pathname,'/embed/S2eXKEOw1BU');
+  assert.equal(first.searchParams.get('playlist'),'OnFEO6_OrYc');
   assert.equal(first.searchParams.get('enablejsapi'),'1');
   const second=new URL(concertEmbedUrl(1));
-  assert.equal(second.pathname,'/embed/S2eXKEOw1BU');
+  assert.equal(second.pathname,'/embed/OnFEO6_OrYc');
 });
 
 test('distant illuminated skyline city and expanded horizon fireworks exist within draw-call budget',()=>{
@@ -75,15 +75,15 @@ test('underworld finale curve launches from memorial, crosses sky-bridge, and de
     assert.ok(Math.hypot(f.lantern[0]-prev.lantern[0],f.lantern[1]-prev.lantern[1],f.lantern[2]-prev.lantern[2])<4.5,'smooth continuous lantern path');
     prev=f;
   }
-  const atPortal=underworldFinaleFrame(6.5);
-  assert.ok(Math.hypot(atPortal.lantern[0]-56.8,atPortal.lantern[1]-17.5,atPortal.lantern[2]+18)<.001,'lantern enters dead-center through the threshold portal at s=6.5');
+  const atPortal=underworldFinaleFrame(9.5);
+  assert.ok(Math.hypot(atPortal.lantern[0]-57.2,atPortal.lantern[1]-38.0,atPortal.lantern[2]+28)<.001,'lantern enters dead-center high through the sky portal at s=9.5');
   assert.ok(atPortal.portalPulse>.9,'portal pulses at peak as the lantern passes through');
-  const midBridge=underworldFinaleFrame(12.75);
+  const midBridge=underworldFinaleFrame(14.75);
   const expectedMid=underworldBridgePoint(.5);
   assert.ok(Math.hypot(midBridge.lantern[0]-expectedMid.x,midBridge.lantern[1]-expectedMid.y,midBridge.lantern[2]-expectedMid.z)<.001,'lantern tracks shared parametric sky-path spline');
   const end=underworldFinaleFrame(28);
   assert.equal(end.done,true);assert.equal(end.receive,1);assert.equal(end.worldReveal,1);
-  assert.ok(Math.hypot(end.lantern[0]-58,end.lantern[1]-149.32,end.lantern[2]+140.4)<.001,'lantern lands cleanly in recipient arms');
+  assert.ok(Math.hypot(end.lantern[0]-58,end.lantern[1]-83.32,end.lantern[2]+102.4)<.001,'lantern lands cleanly in recipient arms');
 });
 
 test('huge World of the Dead starts dormant, frames the inspired Sky Portal + path arches, animates reception, and disposes cleanly',()=>{
@@ -91,7 +91,7 @@ test('huge World of the Dead starts dormant, frames the inspired Sky Portal + pa
   const underworld=createWorldOfTheDead(uScene,world.p);
   assert.equal(underworld.root.visible,false,'World of the Dead stays hidden during town walk');
   const portal=underworld.root.getObjectByName('Día de Muertos Sky Portal');
-  assert.ok(portal&&Math.hypot(portal.position.x-56.8,portal.position.y-17.5,portal.position.z+18)<.01,'Calavera & marigold Sky Portal stands on the launch trajectory');
+  assert.ok(portal&&Math.hypot(portal.position.x-57.2,portal.position.y-38.0,portal.position.z+28)<.01,'Calavera & marigold Sky Portal stands high on the launch trajectory');
   assert.ok(portal.getObjectByName('CalaveraThreshold'),'Sky Portal crowns a sculpted miniature calavera echoing the entrance threshold');
   const metropolis=underworld.root.getObjectByName('World of the Dead metropolis');
   assert.ok(metropolis,'metropolis container exists');
@@ -109,7 +109,7 @@ test('huge World of the Dead starts dormant, frames the inspired Sky Portal + pa
   assert.ok(raisedArm<initialArm,'recipient raises both arms toward the incoming lantern');
   const instanced=[];
   underworld.root.traverse(c=>{if(c instanceof T.InstancedMesh)instanced.push(c);});
-  assert.ok(instanced.length>=14,'bridge, towers, lit windows, and viaducts use bounded InstancedMesh batches');
+  assert.ok(instanced.length>=12,'bridge, towers, and lit windows use bounded InstancedMesh batches');
   underworld.dispose();
   assert.equal(uScene.getObjectByName('World of the Dead'),undefined);
 });
@@ -127,7 +127,7 @@ test('film background player contract stays intact alongside concert and underwo
 test('finale keeps lantern and waiting loved one comfortably inside 16:9 desktop and 390x844 mobile frames',()=>{
   for(const aspect of [16/9,390/844]){
     const cam=new T.PerspectiveCamera(60,aspect,.1,950);
-    for(const s of [3.5,6.5,12,18,22,25,28]){
+    for(const s of [3.5,9.5,14,19,22,25,28]){
       const f=underworldFinaleFrame(s);
       cam.fov=55+5*f.worldReveal;
       cam.position.set(...f.camera);
@@ -136,7 +136,7 @@ test('finale keeps lantern and waiting loved one comfortably inside 16:9 desktop
       const l=new T.Vector3(...f.lantern).project(cam);
       assert.ok(Math.abs(l.x)<.85&&Math.abs(l.y)<.85&&l.z<1,`lantern in frame at s=${s} aspect=${aspect.toFixed(2)}: (${l.x.toFixed(2)},${l.y.toFixed(2)})`);
       if(s>=24){
-        const r=new T.Vector3(58,149,-141.2).project(cam);
+        const r=new T.Vector3(58,83,-103.2).project(cam);
         assert.ok(Math.abs(r.x)<.85&&r.y>-.65&&r.y<.85&&r.z<1,`recipient visible above bottom card at s=${s} aspect=${aspect.toFixed(2)}: (${r.x.toFixed(2)},${r.y.toFixed(2)})`);
       }
     }

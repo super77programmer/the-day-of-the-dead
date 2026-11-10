@@ -7,6 +7,8 @@ export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,6
 export const groundRooms=[
   ...cityGroundRooms,
   ...eveningGroundRooms,
+  [-24.5,-20.4,-23.1,-17.3],
+  [-12.7,-8.3,-8.3,-5.0],
   [-54,-21.3,-50,-17],
   [-7.1,-4.6,-18.5,-16.6],
   [59.0,61.8,-45.2,-43.8],

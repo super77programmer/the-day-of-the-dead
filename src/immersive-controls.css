@@ -57,15 +57,17 @@ body.concert-bar-open #loading{bottom:calc(130px + env(safe-area-inset-bottom))}
 #experience .intro-actions .quiet-button{font-size:14.5px;min-height:46px;padding:10px 18px;border-radius:26px;border:1px solid rgba(244,179,83,.45);background:rgba(36,24,44,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffe9c2;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #experience .intro-actions .quiet-button:hover:not(:disabled){background:#f4b353;color:#251829;border-color:#f4b353}
 #experience .intro-actions .text-link{font-size:14px;white-space:nowrap;padding:8px 14px;border-radius:22px;border:1px solid rgba(255,241,215,.22);background:rgba(22,16,28,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#experience #finish-journey{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:64px;left:auto;z-index:7;font-size:13px;padding:9px 15px;min-height:38px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#experience #finish-journey{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));right:14px;left:auto;z-index:7;font-size:13px;padding:9px 15px;min-height:38px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #experience.ending #visit-dock,#experience.ending #dock-more,#experience.ending #visit-tools,#experience.ending #checkpoint-hud{display:none}
-#experience #touch-controls{bottom:calc(62px + env(safe-area-inset-bottom));right:14px;z-index:7}
+#experience #touch-controls{bottom:calc(64px + env(safe-area-inset-bottom));right:14px;z-index:7}
 
-/* Bottom-middle slim YouTube music pill — starts minimized and expands cleanly upward */
+/* Slim YouTube music pill: centered beneath intro actions at entrance, docked bottom-right beside ⋮ once inside town so bottom-left #visit-dock never overlaps */
 #film-player.background-soundtrack{position:fixed;left:-10000px;top:0;right:auto;width:340px;height:200px;overflow:hidden;clip-path:inset(50%);pointer-events:none;border:0;box-shadow:none;padding:0}
 #film-player.background-soundtrack iframe{width:340px;height:200px;border:0}
-#concert-player.concert-dock-player{position:fixed;left:50%;right:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;flex-direction:column-reverse;width:248px;max-width:calc(100vw - 24px);border:1px solid rgba(244,179,83,.38);border-radius:20px;overflow:hidden;background:rgba(20,14,27,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f9edda;box-shadow:0 8px 26px rgba(0,0,0,.46);pointer-events:auto}
-#concert-player.concert-dock-player.minimized{width:max-content;min-width:210px}
+#concert-player.concert-dock-player{position:fixed;left:50%;right:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;flex-direction:column-reverse;width:248px;max-width:calc(100vw - 28px);border:1px solid rgba(244,179,83,.38);border-radius:20px;overflow:hidden;background:rgba(20,14,27,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f9edda;box-shadow:0 8px 26px rgba(0,0,0,.46);pointer-events:auto}
+#experience:not([data-chapter=threshold]) ~ #concert-player.concert-dock-player,
+#experience[data-touring=true] ~ #concert-player.concert-dock-player{left:auto;right:64px;transform:none}
+#concert-player.concert-dock-player.minimized{width:max-content;min-width:196px}
 #concert-player[hidden]{display:none}
 .concert-player-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px;font:600 12px 'Source Sans 3',sans-serif;border-top:1px solid #ffffff16}
 .concert-player-bar>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4b353}
@@ -130,7 +132,7 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 
 @media(max-width:1120px){
  body.concert-bar-open #experience:not([data-chapter=threshold]) ~ #concert-player.concert-dock-player,
- body.concert-bar-open #experience[data-touring=true] ~ #concert-player.concert-dock-player{bottom:calc(58px + env(safe-area-inset-bottom))}
+ body.concert-bar-open #experience[data-touring=true] ~ #concert-player.concert-dock-player{left:auto;right:14px;transform:none;bottom:calc(62px + env(safe-area-inset-bottom))}
 }
 @media(max-width:700px){
  .world-header{top:12px;left:12px;right:12px}
@@ -144,12 +146,14 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
  #checkpoint-hud #cp-label{max-width:118px;font-size:11.5px}
  #dock-more{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:38px;height:38px}
  #visit-tools{right:10px;bottom:calc(54px + env(safe-area-inset-bottom));width:calc(100vw - 20px)}
- #concert-player.concert-dock-player{left:50%;right:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:220px}
+ #concert-player.concert-dock-player{left:50%;right:auto;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:220px}
+ #experience:not([data-chapter=threshold]) ~ #concert-player.concert-dock-player,
+ #experience[data-touring=true] ~ #concert-player.concert-dock-player{left:auto;right:10px;transform:none;bottom:calc(56px + env(safe-area-inset-bottom))}
  #concert-player.concert-dock-player.minimized{width:max-content;min-width:186px}
  body.concert-bar-open #experience[data-chapter=threshold]:not([data-touring=true]) .intro-actions{bottom:calc(58px + env(safe-area-inset-bottom))}
  body.concert-bar-open #experience[data-chapter=threshold]:not([data-touring=true]) ~ #loading{bottom:calc(176px + env(safe-area-inset-bottom))}
  #escort-tracker{left:10px;bottom:calc(52px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);font-size:11px}
- #experience #finish-journey{bottom:calc(56px + env(safe-area-inset-bottom));right:10px}
- #experience #touch-controls{right:10px;bottom:calc(56px + env(safe-area-inset-bottom))}
+ #experience #finish-journey{bottom:calc(102px + env(safe-area-inset-bottom));right:10px}
+ #experience #touch-controls{right:10px;bottom:calc(102px + env(safe-area-inset-bottom))}
  #exit-underworld{display:none!important}
 }

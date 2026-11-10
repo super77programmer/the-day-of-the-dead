@@ -49,10 +49,29 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     {x,bottom:1.15,top:2.60,width:1.30,kind:'window' as const},
     {x,bottom:4.28,top:5.65,width:1.30,kind:'window' as const},
   ]),'family dining east wall');
-  frontage(room,-10.5,-7.92,5.4,ceiling,0,[-1.63,1.63].flatMap(x=>[
-    {x,bottom:1.18,top:2.60,width:.95,kind:'window' as const},
-    {x,bottom:4.28,top:5.65,width:.95,kind:'window' as const},
-  ]),'family dining north wall');
+  frontage(room,-10.5,-7.92,5.4,ceiling,0,[
+    {x:-1.85,bottom:1.18,top:2.60,width:.90,kind:'window'},
+    {x:0,bottom:0,top:2.75,width:1.45,kind:'open'},
+    {x:1.85,bottom:1.18,top:2.60,width:.90,kind:'window'},
+    {x:-1.63,bottom:4.28,top:5.65,width:.95,kind:'window'},
+    {x:1.63,bottom:4.28,top:5.65,width:.95,kind:'window'},
+  ],'family dining north wall');
+  // North Covered Dining Sun-Patio Conservatory (z = -7.92 .. -4.8) opening off the dining room
+  const conservatory=new T.Group();conservatory.name='Family north dining garden patio';room.add(conservatory);
+  const patioSlab=box(conservatory,m.paving,-10.5,-.055,-6.36,5.4,.11,3.12);patioSlab.userData.floorHeight=0;
+  for(const sx of [-12.95,-8.05]){
+    solid(box(conservatory,m.limestone,sx,.52,-6.36,.24,1.04,3.12),'dining patio dwarf wall');
+    solid(box(conservatory,m.limestone,sx,1.65,-4.92,.28,3.20,.28),'dining patio pergola pier');
+  }
+  solid(box(conservatory,m.limestone,-10.5,.52,-4.92,5.0,1.04,.24),'dining patio north balustrade');
+  for(let bx=-12.8;bx<=-8.2;bx+=.65)box(conservatory,m.wood,bx,3.06,-6.36,.11,.14,3.25);
+  box(conservatory,m.wood,-10.5,3.18,-4.92,5.3,.14,.16);
+  // Garden patio bench, low wicker tea table & lush marigolds
+  solid(box(conservatory,m.wood,-11.7,.44,-5.45,1.65,.08,.48),'dining patio garden bench');
+  box(conservatory,p.rose,-11.7,.50,-5.45,1.52,.05,.42);
+  solid(cylinder(conservatory,m.wood,-9.35,.28,-5.70,.36,.56),'dining patio tea table');
+  cylinder(conservatory,p.terra,-9.35,.64,-5.70,.12,.16);
+  for(let f=0;f<5;f++)flower(room,p,-9.35+Math.cos(f*1.3)*.12,.76,-5.70+Math.sin(f*1.3)*.12,.08,f%2?p.orange:p.pink);
   frontage(room,-10.5,-16.62,5.4,ceiling,Math.PI,[
     {x:-.15,bottom:0,top:2.86,width:2.7,kind:'open'},
     {x:0,bottom:4.35,top:5.65,width:1.8,kind:'window'},
@@ -201,7 +220,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     const a=i*Math.PI/2+Math.PI/4,cx=-10.5+Math.cos(a)*.45,cz=-10.6+Math.sin(a)*.45;
     cylinder(room,p.window,cx,2.75,cz,.055,.12);ball(room,p.flame,cx,2.83,cz,.028,.045,.028);
   }
-  const light=new T.PointLight('#ffd294',34,15,1.4);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
+  const light=new T.PointLight('#ffd294',16,14,1.5);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
 
   const family=new T.Group();family.name='Family at dinner';dynamic.add(family);
   const shirts=['#ad6f64','#5f7d77','#aa9c85','#9c805e'].map(color=>new T.MeshStandardMaterial({color,roughness:1}));

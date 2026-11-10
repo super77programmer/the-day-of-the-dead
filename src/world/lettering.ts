@@ -27,8 +27,8 @@ const specs:LetterSpec[]=[
   {id:'workshop',english:'Made with care.',spanish:'Hecho con cariño.',position:[HOME_LAYOUT.textX,2.6,-28.1],rotation:Math.PI/2,width:3.6},
   {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
   {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
-  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:[57.8,92,-84],rotation:0,width:7.4},
-  {id:'underworld',english:'Welcome home.\nAlways remembered.',spanish:'Bienvenido a casa.\nSiempre en la memoria.',position:[58,156.2,-150.2],rotation:0,width:7.2},
+  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:[57.8,58,-56],rotation:0,width:7.4},
+  {id:'underworld',english:'Welcome home.\nAlways remembered.',spanish:'Bienvenido a casa.\nSiempre en la memoria.',position:[58,90.2,-112.0],rotation:0,width:7.2},
   {id:'welcome-home',english:'Make yourself at home.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
   {id:'family-door',english:'With family.',spanish:'En familia.',position:[-10.35,2.68,-17.05],rotation:Math.PI,width:2.1,marker:true},
   {id:'party-door',english:'Celebration courtyard.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
@@ -57,7 +57,11 @@ export function createLettering(scene:T.Scene){
       lastCamera.copy(camera);
       age=time-(entries.find(e=>e.spec.id===active)?.start??time);
       for(const e of entries){
-        if(e.spec.marker){const distance=Math.hypot(camera.x-e.group.position.x,camera.z-e.group.position.z),opacity=T.MathUtils.smoothstep(distance,3.5,6);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}
+        // Orient text front-side toward the camera hemisphere so 3D words NEVER appear mirrored/backwards from any approach angle
+        const dx=camera.x-e.group.position.x,dz=camera.z-e.group.position.z;
+        const dot=Math.sin(e.spec.rotation)*dx+Math.cos(e.spec.rotation)*dz;
+        e.group.rotation.y=dot<0?e.spec.rotation+Math.PI:e.spec.rotation;
+        if(e.spec.marker){const distance=Math.hypot(dx,dz),opacity=T.MathUtils.smoothstep(distance,3.5,6);e.group.visible=distance<18&&opacity>.001;e.english.materials.forEach(m=>m.opacity=opacity);e.english.mesh.visible=true;continue;}
         const frame=letteringFrame(time-e.start,!motion),visible=e.spec.id===chapter;
         e.group.visible=visible;
         // A responsive, fixed world anchor; only its physical size adapts to a narrow view.

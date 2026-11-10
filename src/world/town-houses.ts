@@ -45,7 +45,11 @@ export function createTownBuilder(root:T.Group,p:Palette){
   }
   function lantern(parent:T.Object3D,x:number,y:number,z:number){
     line(parent,m.iron,[vec(x,y+.27,z-.05),vec(x,y+.41,z+.28),vec(x,y+.25,z+.32)],.018);
-    box(parent,m.iron,x,y,z+.32,.23,.35,.22);box(parent,p.flame,x,y,z+.324,.16,.26,.15);
+    // Open iron cage lantern so warm glowing glass & flame are visible from all four sides instead of occluded inside a black cube
+    box(parent,m.window,x,y,z+.32,.20,.30,.19);
+    box(parent,p.flame,x,y-.03,z+.32,.075,.14,.075);
+    box(parent,m.iron,x,y+.165,z+.32,.24,.03,.23);
+    box(parent,m.iron,x,y-.165,z+.32,.24,.03,.23);
     for(const xx of [-.105,.105])for(const zz of [-.095,.095])box(parent,m.iron,x+xx,y,z+.32+zz,.022,.34,.022);
     const cap=mesh(parent,lanternCapGeometry,m.iron,x,y+.23,z+.32);cap.rotation.y=Math.PI/4;
     cylinder(parent,m.iron,x,y-.20,z+.32,.045,.06);

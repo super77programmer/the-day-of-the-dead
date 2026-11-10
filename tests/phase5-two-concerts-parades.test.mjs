@@ -76,8 +76,8 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
   underworld.root.traverse(obj=>{if(obj.name==='Afterlife parade marcher')marchers++;});
   assert.equal(marchers,4,'4 Afterlife Calavera Parade marchers present');
 
-  assert.deepEqual(underworld.concertSpawn.position,[58,149.75,-162.8]);
-  assert.deepEqual(underworld.concertSpawn.look,[58,150.5,-179.8]);
+  assert.deepEqual(underworld.concertSpawn.position,[58,83.75,-117.5]);
+  assert.deepEqual(underworld.concertSpawn.look,[58,84.5,-133.5]);
 
   underworld.setVisible(true);
   underworld.update(0,true,1,1,0,1);
@@ -107,13 +107,13 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
 });
 
 test('Two-concert checkpoint progression preserves YouTube Song 1 -> Song 2 and switches smoothly across both worlds', async () => {
-  assert.equal(concertSongs[0].id,'OnFEO6_OrYc');
-  assert.equal(concertSongs[1].id,'S2eXKEOw1BU');
+  assert.equal(concertSongs[0].id,'S2eXKEOw1BU');
+  assert.equal(concertSongs[1].id,'OnFEO6_OrYc');
   const url0=new URL(concertEmbedUrl(0,'https://example.test'));
-  assert.ok(url0.pathname.includes('/embed/OnFEO6_OrYc'));
+  assert.ok(url0.pathname.includes('/embed/S2eXKEOw1BU'));
   assert.equal(url0.searchParams.get('enablejsapi'),'1');
-  assert.equal(url0.searchParams.get('playlist'),'S2eXKEOw1BU');
-  assert.ok(concertEmbedUrl(1,'https://example.test').includes('/embed/S2eXKEOw1BU?'));
+  assert.equal(url0.searchParams.get('playlist'),'OnFEO6_OrYc');
+  assert.ok(concertEmbedUrl(1,'https://example.test').includes('/embed/OnFEO6_OrYc?'));
   assert.equal(townConcerts[0].place,'plaza');
   assert.equal(townConcerts[3].place,'afterlife');
 
@@ -121,7 +121,7 @@ test('Two-concert checkpoint progression preserves YouTube Song 1 -> Song 2 and 
   assert.ok(libCode.includes("c.place==='afterlife'?1:0"),'Listening library dispatches Song 1 for Living Town and Song 2 for Afterlife Concert');
 
   const runtimeCode=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
-  assert.ok(runtimeCode.includes("destination:'terrace'|'customs'|'concert'|'waterfalls'='terrace'"),'runtime supports all 4 World of the Dead places including concert');
+  assert.ok(runtimeCode.includes("destination:'terrace'|'overlook'|'concert'|'waterfalls'='terrace'"),'runtime supports focused World of the Dead places including concert');
 
   const mainCode=await readFile(path.join(root,'src/main.ts'),'utf8');
   assert.ok(mainCode.includes('autoStartEntryYouTube'),'main.ts auto-starts Concert 1 YouTube player on visit entry');
@@ -163,11 +163,11 @@ test('Canal Trajineras, Sky Remembrance Lanterns, and World-of-the-Dead Canopy +
   assert.ok(underworld.root.getObjectByName('Afterlife plaza petals'),'World of the Dead plaza marigold petals present');
 
   const hotspotById=new Map(world.hotspots.map(h=>[h.id,h]));
-  for(const uid of ['ofrenda-customs','marigold-waterfalls','afterlife-alebrije']){
+  for(const uid of ['marigold-waterfalls','afterlife-alebrije']){
     assert.equal(hotspotById.get(uid)?.chapter,'underworld',`World of the Dead hotspot ${uid} scoped cleanly to underworld`);
   }
   const mainCode=await readFile(path.join(root,'src/main.ts'),'utf8');
-  for(const uid of ['ofrenda-customs','marigold-waterfalls','afterlife-alebrije']){
+  for(const uid of ['marigold-waterfalls','afterlife-alebrije']){
     assert.ok(mainCode.includes(`if(id==='${uid}')`),`main.ts provides detail drawer for ${uid}`);
   }
 });

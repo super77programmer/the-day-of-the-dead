@@ -85,19 +85,16 @@ test('Elder memory keeper and Cemetery mourners are grounded and clear of static
   assert.notEqual(posAttr.getY(0),y0,'Embers rise continuously when motion is on');
 });
 
-test('Expanded World of the Dead wings, balconies, lead guitarist, and lantern escort motion stay clean & bounded',async()=>{
+test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lantern escort stay clean & bounded',async()=>{
   const {createPalette}=await import(await sourceURL(path.join(root,'src/world/materials.ts')));
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
 
   const scene=new T.Scene(),p=createPalette();
   const uwd=createWorldOfTheDead(scene,p);
-  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','customs','concert','waterfalls']);
-  assert.equal(uwd.expandedPlaces.length,7);
-  assert.ok(uwd.expandedPlaces.some(pl=>pl.id==='overlook'),'Overlook balcony included');
-  assert.ok(uwd.expandedPlaces.some(pl=>pl.id==='portraits'),'Salón de los Retratos West Wing included');
-  assert.ok(uwd.expandedPlaces.some(pl=>pl.id==='falls-terrace'),'Jardín de Alebrijes East Wing included');
+  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','overlook','concert','waterfalls']);
+  assert.equal(uwd.expandedPlaces.length,4);
 
-  for(const name of ['South Overlook Balconies','Salón de los Retratos West Wing','Jardín de Alebrijes East Wing','Afterlife lead guitarist','Carried remembered lantern']){
+  for(const name of ['Afterlife Sky Overlook','Grand Afterlife Plaza','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
     assert.ok(scene.getObjectByName(name),`${name} built inside World of the Dead`);
   }
 
@@ -110,7 +107,7 @@ test('Expanded World of the Dead wings, balconies, lead guitarist, and lantern e
   uwd.setEscortProgress(0.5);
   uwd.update(1.0,true,1,1,0,1);
   const pos=uwd.recipientWorldPosition();
-  assert.ok(pos[2]<-150&&pos[2]>-165,`Carried lantern progresses cleanly through Ofrenda Customs (z=${pos[2].toFixed(2)})`);
+  assert.ok(pos[2]<-110&&pos[2]>-126,`Carried lantern progresses cleanly down marigold promenade (z=${pos[2].toFixed(2)})`);
 
   // Check zero handoff discontinuity at s = 28s
   const f28=underworldEscortFrame(28);
@@ -120,12 +117,12 @@ test('Expanded World of the Dead wings, balconies, lead guitarist, and lantern e
   assert.ok(dCam<0.05,`Escort camera handoff at 28s is smooth (delta=${dCam.toFixed(4)})`);
   assert.ok(dLook<0.05,`Escort look handoff at 28s is smooth (delta=${dLook.toFixed(4)})`);
 
-  // Check ceremonial aisle stays well inside promenade and clear of waltzing couples
+  // Check ceremonial aisle stays well inside promenade
   for(let pWalk=0;pWalk<=1;pWalk+=0.05){
     const w=underworldRecipientWalk(pWalk);
     assert.ok(w.x>=56.2&&w.x<=59.8,`Escort walk x=${w.x.toFixed(2)} stays inside clear center aisle`);
   }
-  const fEnd=underworldEscortFrame(48);
+  const fEnd=underworldEscortFrame(46);
   assert.equal(fEnd.done,true);
   assert.ok(fEnd.camera[0]>50&&fEnd.camera[0]<60,`Final escort camera stays inside plaza (x=${fEnd.camera[0].toFixed(2)})`);
 });

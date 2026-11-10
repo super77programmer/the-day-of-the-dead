@@ -64,17 +64,17 @@ test('guided route tours street walkers, enters the guitarist tomb & altar, visi
 });
 
 test('street neighbors, cemetery residents, and World of the Dead citizens react to visitor proximity and freeze when motion is off',()=>{
-  const nearCitizen=new T.Vector3(58,149.75,-139);
+  const nearCitizen=new T.Vector3(58,83.75,-101);
   underworld.setVisible(true);
   underworld.update(1,true,1,1,0,1,nearCitizen);
   const afterlifeCitizens=[];
   underworldScene.traverse(c=>{if(c.name==='Afterlife welcoming citizen')afterlifeCitizens.push(c);});
   assert.equal(afterlifeCitizens.length,6,'World of the Dead includes 6 welcoming afterlife citizens');
   const rotAt1=afterlifeCitizens[0].rotation.y;
-  underworld.update(2.2,true,1,1,0,1,new T.Vector3(62,149.75,-138));
+  underworld.update(2.2,true,1,1,0,1,new T.Vector3(62,83.75,-100));
   assert.notEqual(afterlifeCitizens[0].rotation.y,rotAt1,'afterlife citizen turns toward moving visitor');
   const frozenAt2=afterlifeCitizens[0].rotation.y;
-  underworld.update(6.5,false,1,1,0,1,new T.Vector3(54,149.75,-138));
+  underworld.update(6.5,false,1,1,0,1,new T.Vector3(54,83.75,-100));
   assert.equal(afterlifeCitizens[0].rotation.y,frozenAt2,'afterlife citizen freezes when motion is disabled');
 
   const xolo=scene.getObjectByName('Xoloitzcuintli cemetery companion');

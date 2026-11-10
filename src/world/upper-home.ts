@@ -119,7 +119,34 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   ],'stair hall end exterior wall');
 
   const upperShell=new T.Group();upperShell.position.y=upper;playroom.add(upperShell);
-  frontage(upperShell,-22.9,-12.225,8.85,3.06,-Math.PI/2,[-2.7,2.75].map(x=>({x,bottom:1.00,top:2.40,width:1.10,kind:'window' as const})),'playroom west exterior wall');
+  frontage(upperShell,-22.9,-12.225,8.85,3.06,-Math.PI/2,[
+    {x:-2.70,bottom:0,top:2.75,width:1.80,kind:'open'},
+    {x:2.75,bottom:1.00,top:2.40,width:1.10,kind:'window'},
+  ],'playroom west exterior wall');
+  // Grand West Upstairs Study & Craft Wing (x = -27.0 .. -22.9, y = 3.3 .. 6.35) supported on stone garden colonnade columns
+  const westWing=new T.Group();westWing.name='Upstairs west study and craft wing';playroom.add(westWing);
+  floor(westWing,'Upstairs west study floor',-24.95,upper,-12.225,4.1,8.85);
+  for(const gz of [-16.2,-12.2,-8.25]){
+    solid(cylinder(ground,m.limestone,-26.6,1.65,gz,.18,3.30),'west wing lower colonnade column');
+    box(ground,m.wood,-24.95,3.16,gz,4.1,.16,.24);
+  }
+  const westUpperShell=new T.Group();westUpperShell.position.y=upper;westWing.add(westUpperShell);
+  frontage(westUpperShell,-27.0,-12.225,8.85,3.06,-Math.PI/2,[-2.2,2.2].map(x=>({x,bottom:.98,top:2.46,width:1.35,kind:'window' as const})),'west study outer wall');
+  frontage(westUpperShell,-24.95,-16.55,4.1,3.06,Math.PI,[{x:0,bottom:1.0,top:2.45,width:1.25,kind:'window'}],'west study south wall');
+  frontage(westUpperShell,-24.95,-7.9,4.1,3.06,0,[{x:0,bottom:1.0,top:2.45,width:1.25,kind:'window'}],'west study north wall');
+  solid(box(westWing,domestic.plaster,-24.95,6.35,-12.225,4.1,.14,8.85),'west study domestic ceiling');
+  buildHomeRoof(westWing,p,-24.95,-12.225,4.45,9.10,6.48,.62,'upper-home');
+  box(westWing,p.teal,-25.0,upper+.014,-12.2,2.8,.026,4.2);
+  solid(box(westWing,m.wood,-25.85,upper+.74,-12.2,.82,.08,1.85),'west study craft table');
+  for(const dz of [-.76,.76])for(const dx of [-.32,.32])box(westWing,m.wood,-25.85+dx,upper+.36,-12.2+dz,.065,.70,.065);
+  box(westWing,p.cream,-25.85,upper+.80,-12.3,.46,.04,.38);
+  cylinder(westWing,p.ochre,-25.85,upper+.92,-11.6,.09,.24);
+  solid(box(westWing,p.rose,-24.55,upper+.36,-9.35,.85,.44,1.65),'west study reading loveseat');
+  box(westWing,p.rose,-24.20,upper+.72,-9.35,.18,.68,1.65);
+  solid(box(westWing,m.wood,-25.4,upper+.84,-15.6,1.6,1.68,.44),'west study tall bookcase');
+  for(let b=0;b<6;b++)box(westWing,[p.ochre,p.teal,p.rose,p.cream,p.blue,p.terra][b],-26.0+b*.22,upper+1.06,-15.46,.12,.28,.24);
+  pot(westWing,-26.35,upper+.015,-8.55,.20,false);
+  chandelier(westWing,'Upstairs west study chandelier',-24.95,5.84,-12.2,3,.36,.32);
   frontage(upperShell,-20.4,-16.55,5.2,3.06,Math.PI,[{x:-1.62,bottom:1.05,top:2.42,width:.90,kind:'window'}],'playroom south exterior wall');
   frontage(upperShell,-20.4,-7.9,5.2,3.06,0,[{x:-.3,bottom:.92,top:2.44,width:1.74,kind:'window'}],'playroom north exterior wall');
   wall(playroom,-17.8,4.83,-13.625,.18,3.06,5.85,'playroom east wall');
@@ -170,10 +197,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   // 1. REMADE UPPER STAIR HALL, GALLERY LANDING & CORRIDOR
   // =========================================================================
   dado(hall,-17.69,-13.6,5.8,true);
-  for(const [idx,z,y] of [[0,-13.5,2.25],[1,-12.1,3.25],[2,-10.7,4.25],[3,-9.3,4.95]] as const){
+  for(const [idx,z,y] of [[0,-14.7,2.20],[1,-13.5,3.05],[2,-12.3,3.90],[3,-11.25,4.65]] as const){
     buildPaintedPortrait(hall,p,-17.64,y,z,idx+2,.46,.58,Math.PI/2);
   }
-  for(const z of [-15.55,-10.25]){
+  for(const z of [-15.55,-11.65]){
     lantern(hall,-17.60,5.02,z);
     box(hall,domestic.talavera,-17.68,5.02,z,.02,.32,.22);
   }
@@ -200,7 +227,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   dado(playroom,-20.4,-16.43,4.85,false);
   curtain(playroom,-20.7,4.98,-8.10,2.22,false);
   curtain(playroom,-22.02,4.98,-16.38,1.35,false);
-  for(const wz of [-14.92,-9.48])curtain(playroom,-22.72,4.98,wz,1.52,true);
+  curtain(playroom,-22.72,4.98,-14.92,1.52,true);
 
   // Plush lounge sofa (preserves exact cushion top height 3.59 and front clearance for the seated children!)
   const sofa=new T.Group();sofa.name='Everyday playroom sofa';sofa.position.y=-.10;playroom.add(sofa);
@@ -377,7 +404,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   mesh(lamp,new T.CylinderGeometry(.2,.38,.46,12),p.ochre,0,1.93,0);
   cylinder(lamp,p.flame,0,1.706,0,.33,.018);
   chandelier(playroom,'Playroom woven brass chandelier',-20.3,5.84,-12.35,4,.44,.32);
-  const light=new T.PointLight('#ffd6a4',36,16,1.35);light.name='Upstairs warm light';light.castShadow=false;light.position.set(-20.2,5.65,-12.35);living.add(light);
+  const light=new T.PointLight('#ffd6a4',18,16,1.45);light.name='Upstairs warm light';light.castShadow=false;light.position.set(-20.2,5.65,-12.35);living.add(light);
 
   // =========================================================================
   // 3. 100% REMADE UPSTAIRS MASTER BEDROOM (x = -13.08 .. -7.9, z = -16.55 .. -12.5)

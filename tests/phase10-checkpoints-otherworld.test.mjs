@@ -85,15 +85,16 @@ test('Tomb, Tomb 4 side altars, SE cemetery tree clearance, and World of the Dea
   assert.ok(seTreeBox,'Moved SE cemetery tree collider exists east of Tomb 4');
   assert.ok(seTreeBox.minX-62.6>=.5,'SE cemetery tree clears Tomb 4 east side altar');
 
-  // Verify World of the Dead exported places and properly anchored promenaders
+  // Verify World of the Dead exported places and properly anchored welcoming citizens
   const placeIds=underworld.places.map(p=>p.id);
-  assert.deepEqual(placeIds,['terrace','customs','concert','waterfalls']);
-  const promenaders=[];
-  scene.traverse(o=>{if(o.name==='Afterlife strolling citizen')promenaders.push(o);});
-  assert.ok(promenaders.length>=4,'Afterlife strolling citizens present');
-  for(const p of promenaders){
-    assert.ok(p.position.x>=50&&p.position.x<=66,`Promenader placed on terrace/promenade X (got ${p.position.x})`);
-    assert.ok(p.position.y>=147&&p.position.y<=149,`Promenader placed at elevated terrace floor Y (got ${p.position.y})`);
+  assert.deepEqual(placeIds,['terrace','overlook','concert','waterfalls']);
+  const welcomers=[];
+  scene.traverse(o=>{if(o.name==='Afterlife welcoming citizen')welcomers.push(o);});
+  assert.ok(welcomers.length>=6,'Afterlife welcoming citizens present');
+  for(const c of welcomers){
+    const wp=new THREE.Vector3();c.getWorldPosition(wp);
+    assert.ok(wp.x>=50&&wp.x<=66,`Welcomer placed on terrace X (got ${wp.x})`);
+    assert.ok(wp.y>=81&&wp.y<=84,`Welcomer placed at elevated terrace floor Y (got ${wp.y})`);
   }
 });
 

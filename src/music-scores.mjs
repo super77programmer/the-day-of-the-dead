@@ -35,10 +35,10 @@ export function buildMusicScore(id){
  });
  return {score:score.sort((a,b)=>a.time-b.time),period:track.bars.length*3*beat};
 }
-/** Exact ordered two-part concerts requested by the visitor: Living Town Plaza (Song 1) -> World of the Dead Plaza (Song 2). */
+/** Exact ordered two-part concerts: Living Town Plaza (Track 1: S2eXKEOw1BU) -> World of the Dead Plaza (Track 2: OnFEO6_OrYc). */
 export const concertSongs=[
- {id:'OnFEO6_OrYc',title:'Concert 1 · Living Town Plaza & Parade',url:'https://youtu.be/OnFEO6_OrYc?si=FhBM9igCVnnDrjSg'},
- {id:'S2eXKEOw1BU',title:'Concert 2 · World of the Dead & Calavera Parade',url:'https://youtu.be/S2eXKEOw1BU?si=lqQBr6H2L9BEK-02'},
+ {id:'S2eXKEOw1BU',title:'Concert 1 · Living Town Plaza & Parade',url:'https://youtu.be/S2eXKEOw1BU?si=lqQBr6H2L9BEK-02'},
+ {id:'OnFEO6_OrYc',title:'Concert 2 · World of the Dead & Calavera Parade',url:'https://youtu.be/OnFEO6_OrYc?si=FhBM9igCVnnDrjSg'},
 ];
 export const townConcerts=[
  {id:'concert',title:'Concert 1 · Living Town Plaza & Parade',subtitle:'Female singer & Living Parade · Song 1 (completes checkpoint → World of the Dead)',trackId:null,place:'plaza'},

@@ -25,10 +25,10 @@ export function createLantern(scene:T.Scene,p:Palette,name:string,finale=false,f
     if(finaleDuration>28)timeline.to(paper,{opacity:0,duration:1.2},27.4);
   }
   else timeline.to(state,{attention:1,duration:1.2,ease:'power2.inOut'},0)
-    .to(group.position,{y:20,x:MEMORIAL.launch[0]+1.7,z:MEMORIAL.launch[2]-3.3,duration:19,ease:'power1.in'},.8)
+    .to(group.position,{y:48,x:MEMORIAL.launch[0]+1.8,z:MEMORIAL.launch[2]-5.5,duration:22,ease:'power1.in'},.8)
     .to(group.rotation,{z:.12,y:MEMORIAL.facing-.35,duration:9,ease:'sine.inOut',yoyo:true,repeat:1},.8)
-    .to(state,{attention:0,duration:2,ease:'power2.inOut'},13)
-    .to(paper,{opacity:0,duration:3},16);
+    .to(state,{attention:0,duration:2,ease:'power2.inOut'},16)
+    .to(paper,{opacity:0,duration:3},19);
   const ownedGeometry=new Set<T.BufferGeometry>();group.traverse(o=>{if(o instanceof T.Mesh){o.geometry=o.geometry.clone();ownedGeometry.add(o.geometry);}});
   return {group,state,label,timeline,dispose(){timeline.kill();scene.remove(group);texture.dispose();ownedGeometry.forEach(g=>g.dispose());group.traverse(o=>{if(o instanceof T.Mesh&&o.material!==p.gold&&o.material!==p.iron&&o.material!==p.flame)(o.material as T.Material).dispose();});}};
 }

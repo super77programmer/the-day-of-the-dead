@@ -153,11 +153,41 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     colliders.push({minX:x-.25,maxX:x+.25,minZ:z-.25,maxZ:z+.25,minY:.05,maxY:seated?1.45:1.81,name});
     return rig;
   }
-  const family=[neighbor(-17.65,-25.80,Math.PI,p.rose,1,true,'Family sharing a meal'),neighbor(-15.95,-25.80,Math.PI,p.cream,2,true,'Family sharing a meal'),neighbor(-17.65,-27.53,0,p.teal,3,true,'Family passing bread'),neighbor(-14.95,-26.65,-Math.PI/2,p.ochre,4,true,'Family sharing a meal')];
+  const family=[
+    neighbor(-17.65,-25.80,Math.PI,p.rose,1,true,'Family sharing a meal'),
+    neighbor(-15.95,-25.80,Math.PI,p.cream,2,true,'Family sharing a meal'),
+    neighbor(-17.65,-27.53,0,p.teal,3,true,'Family passing bread'),
+    neighbor(-15.95,-27.53,0,p.ochre,10,true,'Family raising a toast'),
+    neighbor(-14.95,-26.65,-Math.PI/2,p.paperTeal,4,true,'Family sharing a meal'),
+    neighbor(-18.65,-26.65,Math.PI/2,p.purple,11,true,'Family sharing dinner'),
+  ];
   const guitar=neighbor(-20.42,-31.18,.14,p.cream,5,true,'Seated patio guitarist');
   const violin=neighbor(-18.87,-31.18,-.09,p.blue,6,true,'Seated patio violinist');
+  const trumpeter=neighbor(-19.65,-31.65,.05,p.dark,12,false,'Patio mariachi trumpeter');
+  const accordionist=neighbor(-18.12,-31.55,-.18,p.dark,13,false,'Patio band accordionist');
+  const bassist=neighbor(-17.42,-31.20,-.32,p.dark,14,false,'Patio guitarrón bassist');
+  const dressMariachi=(rig:EverydayResident,goldTrim=true)=>{
+    // Tailored dark charro jacket, crisp shirt front, festive crimson tie & wide gold-trimmed sombrero
+    box(rig.torso,p.dark,0,1.12,0,.43,.40,.27);
+    box(rig.torso,p.cream,0,1.15,.13,.13,.30,.025);
+    box(rig.torso,p.rose,0,1.25,.148,.09,.045,.02);
+    if(goldTrim)for(const sx of [-.14,.14])for(const yy of [1.02,1.12,1.22])ball(rig.torso,p.gold,sx,yy,.14,.016);
+    cylinder(rig.head,p.dark,0,.13,0,.31,.03);
+    cylinder(rig.head,p.dark,0,.21,0,.13,.14);
+    cylinder(rig.head,p.gold,0,.155,0,.145,.022);
+  };
+  [guitar,violin,trumpeter,accordionist,bassist].forEach(b=>dressMariachi(b,true));
+  const toastCup=new T.Group();toastCup.name='Family toast cup';family[3].torso.add(toastCup);cup(toastCup,0,0,0);
+  const trumpetHorn=new T.Group();trumpetHorn.name='Brass mariachi trumpet';trumpeter.torso.add(trumpetHorn);
+  cylinder(trumpetHorn,p.gold,0,0,.20,.022,.44).rotation.x=Math.PI/2;
+  cylinder(trumpetHorn,p.gold,0,0,.45,.095,.08).rotation.x=Math.PI/2;
+  const accordion=new T.Group();accordion.name='Courtyard festive accordion';accordionist.torso.add(accordion);
+  box(accordion,p.rose,0,1.14,.28,.11,.26,.18);box(accordion,p.cream,.09,1.14,.28,.12,.24,.16);box(accordion,p.dark,-.10,1.14,.28,.08,.26,.18);
+  const guitarron=new T.Group();guitarron.name='Patio wooden guitarrón';bassist.torso.add(guitarron);
+  ball(guitarron,domestic.timber,.04,1.02,.32,.26,.28,.13);ball(guitarron,p.wood,-.08,1.24,.32,.17,.18,.11);
+  line(guitarron,p.wood,[v(-.14,1.35,.32),v(-.36,1.68,.32)],.046);
   const flowers=neighbor(-19.93,-26.02,-Math.PI/2,p.terra,7,false,'Neighbor arranging marigolds');
-  const dancers=[neighbor(-16.85,-31.05,Math.PI/2,p.rose,8,false,'Quietly dancing family member'),neighbor(-15.62,-31.05,-Math.PI/2,p.paperTeal,9,false,'Quietly dancing family member')];
+  const dancers=[neighbor(-16.55,-30.85,Math.PI/2,p.rose,8,false,'Quietly dancing family member'),neighbor(-15.32,-30.85,-Math.PI/2,p.paperTeal,9,false,'Quietly dancing family member')];
 
   // Elder Memory Keeper seated beneath the stone patio gallery (inspired by beloved Mexican grandmothers):
   // silver twin braids, embroidered cream dress, draped terracotta-orange shawl, holding a treasured family photograph.
@@ -208,28 +238,39 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   }
   function pose(time:number){
     family.forEach((rig,i)=>{
-      const talk=Math.sin(time*.72+i*1.8);rig.head.rotation.y=talk*.12;rig.head.rotation.z=Math.sin(time*.51+i)*.025;
-      reach(rig,0,-.24,1.135,.43);reach(rig,1,.25+talk*.025,1.13,.43);
+      const talk=Math.sin(time*1.05+i*1.6),laugh=Math.max(0,Math.sin(time*.8+i))*.05;
+      rig.head.rotation.y=talk*.16;rig.head.rotation.z=Math.sin(time*.65+i)*.035;rig.torso.rotation.x=laugh;
+      reach(rig,0,-.24,1.14,.43);reach(rig,1,.25+talk*.035,1.15+Math.abs(talk)*.04,.42);
     });
-    const pass=Math.sin(time*.56),handX=.28+pass*.045,handY=1.16+Math.max(0,pass)*.025;
+    const toastLift=Math.max(0,Math.sin(time*.95))*.14;
+    reach(family[3],1,.22,1.18+toastLift,.40);toastCup.position.set(.22,1.18+toastLift,.40);
+    const pass=Math.sin(time*.72),handX=.28+pass*.055,handY=1.17+Math.max(0,pass)*.035;
     reach(family[2],1,handX,handY,.43);passedBread.position.set(handX,handY-.018,.43);
-    reach(guitar,0,-.39,1.49,.36);reach(guitar,1,.055,1.145+Math.sin(time*3.6)*.04,.424);guitar.head.rotation.x=.13;guitar.head.rotation.y=-.12;
-    reach(violin,0,-.46,1.44,.28);const bowX=.17+Math.sin(time*1.5)*.055,bowY=1.17+Math.sin(time*1.5)*.04;
+    reach(guitar,0,-.39,1.49,.36);reach(guitar,1,.055,1.145+Math.sin(time*3.8)*.045,.424);guitar.head.rotation.x=.13;guitar.head.rotation.y=-.12;
+    reach(violin,0,-.46,1.44,.28);const bowX=.17+Math.sin(time*1.7)*.058,bowY=1.17+Math.sin(time*1.7)*.045;
     reach(violin,1,bowX,bowY,.342);bow.position.set(bowX,bowY,.342);violin.head.rotation.z=.14;violin.head.rotation.x=.08;
+    const hornPulse=Math.sin(time*1.9)*.05;
+    trumpeter.head.rotation.x=-.08+hornPulse;trumpeter.torso.rotation.z=Math.sin(time*1.3)*.035;
+    reach(trumpeter,0,-.12,1.44,.32);reach(trumpeter,1,.14,1.44,.34);trumpetHorn.position.set(.01,1.46,.16);
+    const squeeze=Math.sin(time*3.2)*.055;
+    accordionist.torso.rotation.z=Math.sin(time*1.4)*.04;accordionist.head.rotation.y=Math.sin(time*1.1)*.12;
+    reach(accordionist,0,-.18-squeeze,1.14,.34);reach(accordionist,1,.18+squeeze,1.14,.34);
+    bassist.torso.rotation.z=Math.sin(time*1.5)*.045;bassist.head.rotation.y=Math.sin(time*.9)*.14;
+    reach(bassist,0,-.29,1.52,.33);reach(bassist,1,.09,1.06+Math.sin(time*3.4)*.055,.41);
     const arrange=Math.sin(time*.8)*.025;reach(flowers,0,-.17,.99,.44);reach(flowers,1,.16,1.06+arrange,.43);
     heldFlower.position.set(.16,1.06+arrange,.43);flowers.head.rotation.x=.19;
     elder.head.rotation.y=Math.sin(time*.45)*.14;elder.head.rotation.x=.12+Math.sin(time*.6)*.035;
     elder.torso.rotation.z=Math.sin(time*.5)*.02;
     reach(elder,0,-.16,1.04,.38);reach(elder,1,.16,1.04,.38);
     dancers.forEach((rig,i)=>{
-      const dir=i===0?1:-1,waltz=time*1.35,sway=Math.sin(waltz+i*.15),turn=Math.sin(waltz*.5)*.22;
+      const dir=i===0?1:-1,waltz=time*1.65,sway=Math.sin(waltz+i*.15),turn=Math.sin(waltz*.5)*.28;
       rig.group.rotation.y=(i===0?Math.PI/2:-Math.PI/2)+turn;
-      rig.group.position.y=.015+Math.abs(Math.sin(waltz))*.045;
-      rig.torso.rotation.z=dir*sway*.065;rig.torso.rotation.y=Math.sin(waltz*.5+i*.3)*.12;
+      rig.group.position.y=.015+Math.abs(Math.sin(waltz))*.055;
+      rig.torso.rotation.z=dir*sway*.075;rig.torso.rotation.y=Math.sin(waltz*.5+i*.3)*.14;
       rig.head.rotation.y=-turn*.6+Math.sin(time*.8+i)*.08;rig.head.rotation.x=-.03+Math.sin(waltz)*.03;
-      reach(rig,0,-.29,1.18+sway*.04,.34);reach(rig,1,.26,1.24-sway*.04,.38);
-      rig.legs[0].rotation.x=Math.sin(waltz)*.16;rig.legs[1].rotation.x=-Math.sin(waltz)*.16;
-      rig.knees[0].rotation.x=Math.max(0,-Math.sin(waltz))*.22;rig.knees[1].rotation.x=Math.max(0,Math.sin(waltz))*.22;
+      reach(rig,0,-.29,1.18+sway*.045,.34);reach(rig,1,.26,1.24-sway*.045,.38);
+      rig.legs[0].rotation.x=Math.sin(waltz)*.18;rig.legs[1].rotation.x=-Math.sin(waltz)*.18;
+      rig.knees[0].rotation.x=Math.max(0,-Math.sin(waltz))*.24;rig.knees[1].rotation.x=Math.max(0,Math.sin(waltz))*.24;
     });
   }
   pose(0);dynamic.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});

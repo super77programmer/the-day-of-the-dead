@@ -215,14 +215,40 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     cup(parent,28.1,.67,1.84,p.teal);
     box(parent,p.cream,28.1,.681,1.61,.36,.028,.22);
     box(parent,p.blue,28.1,.7,1.61,.34,.018,.21);
+    // Warm glowing ceramic table lamp on side table so every living-room corner feels bright and lived-in
+    cylinder(parent,p.gold,28.16,.76,2.0,.06,.16);
+    mesh(parent,new T.CylinderGeometry(.11,.20,.22,12),p.ochre,28.16,.93,2.0);
+    cylinder(parent,p.flame,28.16,.86,2.0,.05,.04);
     chair(parent,27.7,-1.75,Math.PI*.15);
     table(parent,26.6,-1.85,.82,.67,.64);vase(parent,26.6,.65,-1.85,.105,p.ochre);
+    // Extra cozy reading corner chair & coffee cup on opposite side
+    chair(parent,25.4,-1.72,-Math.PI*.22);
+    cup(parent,26.4,.65,-1.75,p.cream);
     textile(parent,26.55,0,2.8,.91,variant===1?p.cloth:p.paperTeal);
     solid(cylinder(parent,domestic.timber,25.35,.23,-1.93,.25,.36),'household woven storage basket');
     for(const yy of [.09,.18,.27,.36])cylinder(parent,p.wood,25.35,yy,-1.93,.255,.018);
     box(parent,p.cream,25.36,.42,-1.93,.37,.12,.29);
     for(let i=0;i<4;i++)box(parent,color,25.21+i*.085,.49,-1.93,.035,.015,.29);
   }
+  // Seated/standing casual family residents inside the spacious sitting areas (clear of central lane & keeping homes.colliders === 14!)
+  const extraHomeResidents:Array<{rig:EverydayResident;phase:number;kind:'sit'|'child'}>=[];
+  function addLoungeFamily(clusterIdx:number,x:number,z:number,angle:number,color:T.Material,variant:number,kind:'sit'|'child'){
+    const rig=makeResident(color,variant,kind==='child');
+    rig.group.name=`Living room ${kind==='child'?'child':'relative'}`;
+    rig.group.position.set(x,kind==='sit'?-.32:.04,z);
+    rig.group.rotation.y=angle;
+    if(kind==='sit'){rig.legs.forEach(l=>l.rotation.x=-1.42);rig.knees.forEach(k=>k.rotation.x=1.42);rig.arms.forEach(a=>a.rotation.x=-.55);rig.elbows.forEach(e=>e.rotation.x=-.65);}
+    else{rig.group.scale.setScalar(.72);rig.group.position.y=.01;}
+    clusters[clusterIdx].group.add(rig.group);
+    rig.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+    extraHomeResidents.push({rig,phase:variant*1.3,kind});
+  }
+  addLoungeFamily(0,26.5,HOME_LAYOUT.centers[0]+1.82,Math.PI,p.teal,35,'sit');
+  addLoungeFamily(0,27.5,HOME_LAYOUT.centers[0]-1.45,Math.PI*.4,p.pink,36,'child');
+  addLoungeFamily(1,26.2,HOME_LAYOUT.centers[1]+1.82,Math.PI,p.rose,37,'sit');
+  addLoungeFamily(1,27.7,HOME_LAYOUT.centers[1]-1.72,Math.PI*.15,p.ochre,38,'sit');
+  addLoungeFamily(2,26.8,HOME_LAYOUT.centers[2]+1.82,Math.PI,p.paperTeal,39,'sit');
+  addLoungeFamily(2,25.4,HOME_LAYOUT.centers[2]-1.68,-Math.PI*.22,p.cream,40,'child');
   function actor(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,activity:Activity,y=.04) {
     const rig=makeResident(color,variant);rig.group.position.set(x,y,z);rig.group.rotation.y=angle;clusters[cluster].group.add(rig.group);
     rig.group.name=`Neighbor preparing ${activity}`;
@@ -416,6 +442,12 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
 
   return {colliders,update(time:number,motion:boolean,camera:T.Vector3) {
     if(!motion)return;
+    for(const e of extraHomeResidents){
+      const t=time*1.2+e.phase;
+      e.rig.head.rotation.y=Math.sin(t*.75)*.16;
+      e.rig.torso.rotation.z=Math.sin(t*.6)*.03;
+      if(e.kind==='child'){e.rig.arms[0].rotation.x=-.35+Math.sin(t*1.6)*.22;e.rig.arms[1].rotation.x=-.35-Math.sin(t*1.6)*.22;}
+    }
     for(const {rig,activity,phase,armX,elbowX,torsoX,cluster} of actors){
       if(camera.distanceToSquared(clusters[cluster].center)>72*72)continue;
       const t=time*.72+phase,work=Math.sin(t)*.075;

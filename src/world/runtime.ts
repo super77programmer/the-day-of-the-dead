@@ -28,12 +28,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
   const budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);
-  const hemi=new T.HemisphereLight('#b4c5ed','#78493b',1.55);scene.add(hemi);
-  const sun=new T.DirectionalLight('#dce6ff',2.18);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
+  const hemi=new T.HemisphereLight('#8fa6db','#643d32',.98);scene.add(hemi);
+  const sun=new T.DirectionalLight('#cfdcf8',1.42);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const world=createNeighborhood(scene);
   const worldOfTheDead=createWorldOfTheDead(scene,world.p);
   const levels=createLevelMarkers(scene);
@@ -64,8 +64,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       const target=renderer.capabilities.isWebGL2?new T.WebGLRenderTarget(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),{type:T.HalfFloatType,samples:msaaSamples}):undefined;
       composer=new EffectComposer(renderer,target);
       composer.addPass(new RenderPass(scene,camera));
-      // High threshold (>1.0) blooms only emissive candle flames, halos, and fireworks so walls, sky, and faces stay razor sharp.
-      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.18:.14,.24,1.06));
+      // High threshold (>1.1) blooms only true flames, halos, and fireworks so plaster, roofs, and faces stay crisp and rich.
+      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.16:.12,.24,1.10));
       composer.addPass(new OutputPass());
       resize();
     }catch{
@@ -157,38 +157,25 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
             if(m===dxMin)nx=minX;else if(m===dxMax)nx=maxX;else if(m===dzMin)nz=minZ;else nz=maxZ;
           }
         };
-        // Solid obstacles inside the World of the Dead (moving recipient, terrace altar, customs booths, concert stage, wing pedestals).
+        // Solid obstacles inside the focused World of the Dead (moving recipient, terrace altar, concert stage).
         const rep=worldOfTheDead.recipientWorldPosition();
         const repDist=Math.hypot(nx-rep[0],nz-rep[2]);
         if(repDist<.85){const s=.85/(repDist||.001);nx=rep[0]+(nx-rep[0])*s;nz=rep[2]+(nz-rep[2])*s;}
-        pushOutAABB(60.97,64.23,-146.55,-144.65);
-        pushOutAABB(53.0,55.95,-155.1,-152.5);
-        pushOutAABB(60.05,63.0,-155.1,-152.5);
-        pushOutAABB(53.95,62.05,-181.95,-177.65);
-        pushOutAABB(32.5,35.5,-174.5,-173.1); // West portrait shrine table
-        pushOutAABB(80.0,84.0,-174.0,-170.0); // East lotus fountain
-        pushOutAABB(84.45,85.95,-175.95,-174.45); // East wing alebrije plinth N
-        pushOutAABB(85.75,87.25,-172.75,-171.25); // East wing alebrije plinth E
-        pushOutAABB(84.45,85.95,-169.55,-168.05); // East wing alebrije plinth S
-        pushOutAABB(46.2,49.4,-166.2,-155.0); // West shops row (Panadería + Florería)
-        pushOutAABB(66.6,69.8,-166.2,-155.0); // East shops row (Alebrijes + Café)
+        pushOutAABB(60.97,64.23,-107.6,-105.6);
+        pushOutAABB(53.4,62.6,-136.2,-131.2);
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
-        const distWest=Math.hypot(nx-34,nz+172),distEast=Math.hypot(nx-82,nz+172);
-        const onPromenade=Math.abs(nx-58)<=2.4&&nz<=-149&&nz>=-161.8;
-        const onShopsBoulevard=nx>=47.2&&nx<=68.8&&nz>=-164.5&&nz<=-153.5;
-        const onSouthOverlook=((nx>=48.6&&nx<=55.3)||(nx>=60.7&&nx<=67.4))&&nz>=-136.5&&nz<=-131.6;
-        const onWestBridge=Math.abs(nz+172)<=1.7&&nx>=33.8&&nx<=48.0;
-        const onEastBridge=Math.abs(nz+172)<=1.7&&nx>=68.0&&nx<=82.2;
-        if(nz>-134.0&&nz<=-50&&Math.abs(nx-underworldBridgePoint(T.MathUtils.clamp((-18-nz)/116,.28,1)).x)<=2.1){
-          const u=T.MathUtils.clamp((-18-nz)/116,.28,1),bp=underworldBridgePoint(u);
+        const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
+        const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
+        if(nz>-96.0&&nz<=-28&&Math.abs(nx-underworldBridgePoint(T.MathUtils.clamp((-28-nz)/68,.08,1)).x)<=2.1){
+          const u=T.MathUtils.clamp((-28-nz)/68,.08,1),bp=underworldBridgePoint(u);
           const clampedX=T.MathUtils.clamp(nx,bp.x-1.8,bp.x+1.8);
-          camera.position.set(clampedX,bp.y+.35,Math.min(-50,nz));
-        }else if(onSouthOverlook||onWestBridge||onEastBridge||distWest<=6.5||distEast<=6.5||dist<=tb.radius||onPromenade||onShopsBoulevard||distPlaza<=plazaRadius){
+          camera.position.set(clampedX,bp.y+.35,Math.min(-28,nz));
+        }else if(onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
           camera.position.set(nx,tb.floorY,nz);
-        }else if(nz<-161.2){
+        }else if(nz<-115.5){
           camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
-        }else if(nz<-150){
-          camera.position.set(T.MathUtils.clamp(nx,55.6,60.4),tb.floorY,nz);
+        }else if(nz<-111){
+          camera.position.set(T.MathUtils.clamp(nx,54.8,61.2),tb.floorY,nz);
         }else{
           camera.position.set(tb.x+(nx-tb.x)/(dist||1)*tb.radius,tb.floorY,tb.z+(nz-tb.z)/(dist||1)*tb.radius);
         }
@@ -377,7 +364,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       host.dataset.worldOfTheDead=destination;
       scheduleTick();
     },
-    exploreUnderworld(active:boolean,destination:'terrace'|'customs'|'concert'|'waterfalls'='terrace'){
+    exploreUnderworld(active:boolean,destination:'terrace'|'overlook'|'concert'|'waterfalls'='terrace'){
       dirty=true;clearInput();underworldExplore=active;
       if(active){
         this.visitUnderworldPlace(destination);

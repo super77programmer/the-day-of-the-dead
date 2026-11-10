@@ -101,7 +101,7 @@ export const presentationTopics:PresentationStop[]=[
     qaPrompt:[
       {
         question:'How long is the complete town tour including the Afterlife city?',
-        answer:'Our automatic tour paces smoothly between 3–6s per stop (with a 1.2s cursor hold when you point at something), keeping full exploration concise and engaging.',
+        answer:'Our automatic tour paces smoothly between 3–6s per stop (with a 3s cursor hold when you move or point), keeping exploration calm and concise.',
       },
     ],
   },
@@ -151,18 +151,18 @@ export const presentationTopics:PresentationStop[]=[
   },
   {
     id:'member-7-science-afterlife',
-    stopIds:['graves','workshop','garden','underworld','terrace','overlook','customs','shops','concert','portraits','falls-terrace','waterfalls'],
+    stopIds:['graves','workshop','garden','underworld','terrace','overlook','concert','waterfalls'],
     speaker:'Presenter 7 · Resource Monitor',
     role:'16-Bone Anatomy, Marigold/Incense Chemistry & Afterlife Finale',
     timing:'2:00–2:20',
     topic:'7 · Presenter 7',
     heading:'16-Bone Anatomy, Marigold/Incense Chemistry & World of the Dead',
     leadQuestion:'What science lies beneath the calaveras, marigolds, incense—and what happens across the Sky-Bridge?',
-    spokenScript:'“In our Biology and Chemistry exhibits, visitors inspect 16 labelled human bones—understanding how 206 adult bones fuse from roughly 270 newborn elements—alongside hinge (elbow), ball-and-socket (shoulder), and pivot (radioulnar) joints moved by antagonistic muscles. Bone mineral hydroxyapatite Ca₁₀(PO₄)₆(OH)₂ pairs with tough Type I collagen, while Tagetes marigolds hold bioactive alpha-terthienyl. Finally, launching a named lantern carries it across the Marigold Sky-Bridge into our bustling World of the Dead—with El Mirador overlook, Calle de los Espíritus shops, sky-tram, and Concert 2!”',
+    spokenScript:'“In our Biology and Chemistry exhibits, visitors inspect 16 labelled human bones—understanding how 206 adult bones fuse from roughly 270 newborn elements—alongside hinge, ball-and-socket, and pivot joints. Bone hydroxyapatite Ca₁₀(PO₄)₆(OH)₂ pairs with Type I collagen, while Tagetes marigolds carry alpha-terthienyl. Finally, your named lantern floats high above the cemetery into the Calavera Sky Portal and crosses the Marigold Bridge to Arrival Terrace and the Grand Concert!”',
     talkingPoints:[
       'Anatomy & Joints Data: 206 adult bones (~270 newborn), 22 skull bones (excl. ossicles/hyoid), 27 hand / 26 foot bones; teeth are enamel/dentin, NOT bone!',
       'Chemistry Models: Hydroxyapatite Ca10(PO4)6(OH)2 + collagen; Formaldehyde CH2O (conceptual preservation model only); Copal/cellulose combustion yields CO2 + H2O + smoke.',
-      'World of the Dead Finale: 80m above the cemetery, explore El Mirador, Ofrenda Customs, 4 illuminated Afterlife shops on Calle de los Espíritus, Portrait Wing, Alebrijes, and the Concert Stage!',
+      'World of the Dead Finale: Lantern floats high above the town into the Calavera Portal -> crosses the Marigold Sky-Bridge -> Arrival Terrace reception -> Plaza de los Ancestros concert.',
     ],
     qaPrompt:[
       {

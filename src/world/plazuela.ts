@@ -174,7 +174,11 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   // Traditional lamp standards, flower edges and practical bins belong to the square's perimeter.
   function streetLamp(x:number,z:number){
     solid(cylinder(root,m.iron,x,1.67,z,.045,3.30),'community square lamp post');cylinder(root,m.limestone,x,.15,z,.16,.26);
-    box(root,m.iron,x,3.35,z,.29,.40,.27);box(root,p.flame,x,3.35,z,.20,.29,.18);
+    // Open-sided iron lantern cage around glowing warm glass so no black block hides the light
+    box(root,m.window,x,3.35,z,.24,.34,.22);
+    box(root,p.flame,x,3.32,z,.09,.17,.09);
+    box(root,m.iron,x,3.54,z,.29,.035,.27);
+    box(root,m.iron,x,3.16,z,.29,.035,.27);
     for(const xx of [-.13,.13])for(const zz of [-.12,.12])box(root,m.iron,x+xx,3.35,z+zz,.023,.39,.023);
     const cap=mesh(root,lampCapGeometry,m.iron,x,3.65,z);cap.rotation.y=Math.PI/4;
   }
