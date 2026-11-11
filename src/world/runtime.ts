@@ -16,6 +16,7 @@ import {waitForTownTextures} from './town-materials';
 import {createTourGuide} from './tour-guide';
 import {walkingKey} from '../explore-input.mjs';
 import {renderProfile,createFrameBudget} from '../render-policy.mjs';
+import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 
@@ -88,7 +89,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
   const scheduleTick=()=>{if(!disposed&&!paused&&visible&&warmed&&request===0)request=requestAnimationFrame(tick);};
   const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;};
-  const renderFrame=()=>{if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(scene,camera);};
+  const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(scene,camera);});
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   const resize=()=>{
