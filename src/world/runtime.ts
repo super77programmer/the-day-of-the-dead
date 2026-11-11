@@ -83,7 +83,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       const target=renderer.capabilities.isWebGL2?new T.WebGLRenderTarget(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),{type:T.HalfFloatType,samples:msaaSamples}):undefined;
       composer=new EffectComposer(renderer,target);
       const pass=new RenderPass(scene,camera);scenePass=pass;composer.addPass(pass);
-      // High threshold (>1.1) blooms only true flames, halos, and fireworks so plaster, roofs, and faces stay crisp and rich.
+      // Threshold just under white: flames, halos, lit windows and fireworks bloom; plaster, roofs and faces stay crisp.
       composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.36:.28,.62,.96));
       composer.addPass(new OutputPass());
       resize();
