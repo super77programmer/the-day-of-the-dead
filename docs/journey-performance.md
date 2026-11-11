@@ -17,8 +17,10 @@ of any real phone or laptop.
 | Celebration courtyard | 1,331 | 800 |
 | The procession (crowd is close) | 922 | 938 |
 | The lantern market | 1,954 | 821 |
-| Afterlife arrival terrace | 768 | 363 |
-| Afterlife concert | 495 | 357 |
+| Afterlife arrival terrace † | 768 | 363 |
+| Afterlife concert † | 495 | 357 |
+
+† Measured on the constrained-device profile (detail 0.75); the desktop profile keeps more figures articulated.
 
 - World construction (`data-geometry-ms`) fell from 5.5–7.0 s to 3.2–3.8 s on the test machine.
 - With GL draw calls stubbed out, the renderer's CPU time per frame at the street stop fell from about 20–23 ms to 10–13 ms. Samples on this shared machine vary by a few milliseconds.
