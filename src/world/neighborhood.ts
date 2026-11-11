@@ -218,6 +218,8 @@ export function createNeighborhood(scene:T.Scene) {
   for(const [dx,dz,rot,col] of [[-1.55,-43.45,.38,p.pink],[1.55,-43.45,-.38,p.paperTeal]] as const){
     const d=person(p,col,false,9);d.group.name='Plaza folklorico dancer';d.group.position.set(dx,0,dz);d.group.rotation.y=rot;
     cylinder(d.torso,p.gold,0,.44,0,.26,.46);for(let f=0;f<3;f++)flower(d.head,p,-.09+f*.09,.19,.04,.065);
+    // Flowers move with the head; merge their rigid petals without touching joint pivots.
+    batchRigid(d.head);
     plazaDyn.add(d.group);actors.push(d);
   }
   const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);
@@ -257,6 +259,7 @@ export function createNeighborhood(scene:T.Scene) {
       cylinder(marcher.arms[0],p.wood,0,-.12,.10,.02,1.5);
       box(marcher.arms[0],m===1?p.pink:p.paperTeal,.22,.46,.10,.44,.34,.025);
       flower(marcher.arms[0],p,0,.68,.10,.11,p.orange);
+      batchRigid(marcher.arms[0]);
     }
     marcher.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     livingParade.push({group:marcher.group,offset:m*Math.PI*.5+.35,kind:'marcher',actor:marcher});
