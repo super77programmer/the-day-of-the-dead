@@ -40,7 +40,7 @@ For every row below, attach location, steps, expected/actual result, screenshot 
 
 ## Additional creative scope
 
-The [additional direction](../additional-creative-direction.md) is preserved verbatim. Existing remembrance lights, explorable districts, character roles and native media synchronization provide foundations. The full action-dependent NPC memory/cooldown design and safe checkpoint restoration described there are not certified complete by this performance pass. Track and verify those behaviors explicitly rather than treating a dialogue card or stored preference as equivalent coverage.
+The [additional direction](../additional-creative-direction.md) is preserved verbatim. Existing remembrance lights, explorable districts, character roles and native media synchronization provide foundations. Named checkpoint restoration is now implemented with offline regressions (see arrival-deferral-and-restoration.md); its real-browser UX remains pending. The full action-dependent NPC memory/cooldown design is not certified complete. Track and verify those behaviors explicitly rather than treating a dialogue card or stored preference as equivalent coverage.
 
 ## Automated evidence for the current pass
 

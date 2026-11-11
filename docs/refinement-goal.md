@@ -13,7 +13,7 @@ Polish the entire 3D journey, music, resident behavior and involvement, and a mi
 
 ## Release checks
 
-The current review build passed 213 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
+The current review build passed 219 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
 
 Run TypeScript, the complete application suite and the production build. Preserve media checksums. The suite includes ten-minute simulations of all thirty pedestrians, actual animated body-envelope checks, a full Afterlife parade lap, shopkeeper counter/wall checks, bilingual conversation behavior, menu keyboard/focus behavior, and floor/proximity checks.
 
@@ -30,3 +30,7 @@ Version 26 remains live with the completed NPC update (PR #4, source `48c77377a1
 ## Current Arrival follow-up
 
 Rigid decoration/prop batching reduces the offline Arrival inventory from 3,212 to 3,050 meshes and the Living concert from 874 to 772. Full-frame renderer counters now include composed passes correctly. See the [updated measurements](performance/README.md) and [pending PC release checklist](performance/pc-release-checklist.md). The owner requires the PR to remain draft and explicitly prohibits merge/deployment/publication without new authorization.
+
+## Arrival and recovery implementation
+
+The [current follow-up](performance/arrival-deferral-and-restoration.md) reduces Arrival from 3,050 to 1,280 offline visible meshes using conservative occlusion behind the existing fully opaque skull mask. Nine other sampled views are unchanged. Named checkpoint restoration, settings, discovered checkpoint persistence and backup compatibility are implemented and tested. PC/browser verification and full action-dependent NPC memory remain outstanding.

@@ -36,3 +36,7 @@ The largest Arrival contributors before the change were plaza performers/parade 
 The runtime draw counter now resets once around the entire composed frame, preserving counts across scene and bloom/output passes. Tests cover multiple passes, consecutive frames and render failures. Old bloom-enabled browser counters could represent only the final pass and must not be used as a before/after performance baseline.
 
 [PC release checklist](pc-release-checklist.md) records the owner's thresholds, all pending evidence, the latest browser-control failure and the requirement for explicit release authorization.
+
+## Current follow-up
+
+[Arrival deferral and checkpoint restoration](arrival-deferral-and-restoration.md) records the next pass: Arrival 3,050 → 1,280 meshes, unchanged other sampled views, complete ranked profiles, safe named visits and validation limits. Earlier tables above remain historical baselines.
