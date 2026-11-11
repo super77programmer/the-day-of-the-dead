@@ -30,5 +30,5 @@ export function createLantern(scene:T.Scene,p:Palette,name:string,finale=false,f
     .to(state,{attention:0,duration:2,ease:'power2.inOut'},16)
     .to(paper,{opacity:0,duration:3},19);
   const ownedGeometry=new Set<T.BufferGeometry>();group.traverse(o=>{if(o instanceof T.Mesh){o.geometry=o.geometry.clone();ownedGeometry.add(o.geometry);}});
-  return {group,state,label,timeline,dispose(){timeline.kill();scene.remove(group);texture.dispose();ownedGeometry.forEach(g=>g.dispose());group.traverse(o=>{if(o instanceof T.Mesh&&o.material!==p.gold&&o.material!==p.iron&&o.material!==p.flame)(o.material as T.Material).dispose();});}};
+  return {group,state,label,timeline,dispose(){timeline.kill();group.removeFromParent();texture.dispose();ownedGeometry.forEach(g=>g.dispose());group.traverse(o=>{if(o instanceof T.Mesh&&o.material!==p.gold&&o.material!==p.iron&&o.material!==p.flame)(o.material as T.Material).dispose();});}};
 }

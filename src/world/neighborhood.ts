@@ -26,7 +26,7 @@ import {createNightAtmosphere} from './night-atmosphere';
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean};
-export function createNeighborhood(scene:T.Scene) {
+export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);

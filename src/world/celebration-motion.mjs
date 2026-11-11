@@ -137,3 +137,10 @@ export function underworldEscortFrame(seconds){
     done:s>=46,
   };
 }
+
+/** Arrival ends at the welcome terrace; the concert is a later guided stop. */
+export function underworldArrivalFrame(seconds){
+ const s=clamp(seconds,0,32),base=underworldFinaleFrame(Math.min(s,28)),u=smooth(clamp((s-28)/4,0,1));
+ const camera=base.camera.map((v,i)=>v+([58,UNDERWORLD_EYE_Y,-98.5][i]-v)*u),look=base.look.map((v,i)=>v+([58,UNDERWORLD_Y+1.6,-104][i]-v)*u);
+ return {...base,seconds:s,camera,look,escort:0,stage:s>=28?'arrival':'crossing',done:s>=32};
+}

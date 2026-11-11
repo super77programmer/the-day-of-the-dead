@@ -1,0 +1,55 @@
+import * as T from 'three';
+import type {Palette} from './materials';
+import {ball,box,cylinder,bouquet,flower,sign,mesh} from './objects';
+/** Authored room furnishings, placed behind counters or above visitor headroom. */
+export function furnishAfterlife(g:T.Group,p:Palette,id:string){
+ const brass=(x:number,y:number,z:number,r:number)=>{const m=mesh(g,new T.TorusGeometry(r,.025,5,18),p.gold,x,y,z);m.rotation.x=Math.PI/2;};
+ const cup=(x:number,y:number,z:number)=>{cylinder(g,p.cream,x,y,z,.10,.16);cylinder(g,p.dark,x,y+.082,z,.077,.006);const h=mesh(g,new T.TorusGeometry(.065,.018,4,12),p.cream,x+.105,y,z);h.rotation.y=Math.PI/2;};
+ const name=(s:string)=>{const h=new T.Group();h.name=s;g.add(h);return h;};
+ if(id==='bakery'){
+  const oven=name('Masonry bread oven · hearth and peel');
+  box(oven,p.terra,2.85,1.05,-3.18,1.5,2.1,1.05);ball(oven,p.terra,2.85,2.05,-3.18,.77,.7,.52);box(oven,p.dark,2.85,1.55,-2.64,1,.68,.025);
+  for(let i=0;i<9;i++){const a=i/8*Math.PI;box(oven,p.cream,2.85+Math.cos(a)*.55,1.5+Math.sin(a)*.5,-2.60,.20,.18,.12);}
+  box(oven,p.ochre,2.85,1.23,-2.6,.78,.08,.36);box(oven,p.terra,3.2,3.5,-3.3,.55,2,.55);box(oven,p.wood,2.2,1.65,-3.7,.07,1.9,.09);
+  for(const x of [-1.45,-.55,.35,1.25]){ball(g,p.ochre,x,1.02,-1.65,.26,.13,.23);for(const a of [0,Math.PI/2]){const bone=ball(g,p.cream,x,1.14,-1.65,.22,.025,.035);bone.rotation.y=a;}ball(g,p.cream,x,1.17,-1.65,.055,.035,.055);}
+  for(const z of [-3.5,-3.1]){cylinder(g,p.cream,-.8,.35,z,.22,.7);box(g,p.wood,.1,.35,z,.6,.55,.32);}
+  for(let i=0;i<7;i++)box(g,i%2?p.terra:p.cream,-3.5+i*1.15,4.4,4.38,1.1,.13,1.15);
+  sign(g,'Horno de familia · recetas que viajan',0,2.9,-3.81,5,.35);
+ }
+ if(id==='flower-shop'){
+  const pergola=name('Florist pergola · woven baskets and cempasúchil');
+  for(const x of [-3.35,3.35])cylinder(pergola,p.wood,x,1.75,2.95,.09,3.5);
+  for(const z of [1.9,2.5,3.1])box(pergola,p.wood,0,3.55,z,7,.12,.12);
+  for(let i=0;i<12;i++){const x=-3+i*.55,z=i%2?2:3;flower(pergola,p,x,3.5,z,.16,i%3?p.orange:p.pink);ball(pergola,p.leaf,x,3.38,z,.13,.12,.08);}
+  for(let i=0;i<4;i++){const x=-1.2+i*.8;cylinder(g,p.terra,x,1,-1.7,.23,.26);bouquet(g,p,x,1.17,-1.7,.42);brass(x,.94,-1.7,.24);}
+  for(let i=0;i<3;i++){cylinder(g,p.wood,1+i*.7,.4,-3.2,.28,.8);bouquet(g,p,1+i*.7,.85,-3.2,.5);}
+  sign(g,'Cempasúchil · un camino de bienvenida',0,2.9,-3.81,5,.35);
+ }
+ if(id==='alebrije-gallery'){
+  const shelf=name('Artisan display · owl, rabbit and lizard');
+  for(let i=0;i<3;i++){
+   const x=-1.5+i*1.5,col=[p.paperTeal,p.pink,p.orange][i],a=new T.Group();a.name=['Painted owl','Painted rabbit','Painted lizard'][i];a.position.set(x,1,-1.75);shelf.add(a);
+   ball(a,col,0,.25,0,i===2?.34:.23,.28,.18);ball(a,col,0,.62,.02,.2,.18,.16);
+   if(i===0)for(const side of [-1,1]){const wing=ball(a,p.orange,side*.26,.3,0,.12,.25,.04);wing.rotation.z=side*.35;ball(a,p.cream,side*.085,.65,.16,.078,.084,.025);ball(a,p.dark,side*.085,.65,.185,.034,.04,.015);}
+   if(i===1)for(const side of [-1,1]){const ear=ball(a,p.paperTeal,side*.10,.95,0,.06,.26,.055);ear.rotation.z=side*.18;ball(a,p.cream,side*.075,.66,.16,.04,.05,.02);}
+   if(i===2){for(const side of [-1,1])for(const z of [-.12,.12])ball(a,p.teal,side*.30,.08,z,.18,.045,.06);for(let k=0;k<5;k++)ball(a,p.pink,.25+k*.1,.20-k*.02,-.03,.11-k*.015,.06,.06);}
+   for(let dot=0;dot<5;dot++)ball(a,p.gold,-.14+dot*.07,.32,.181,.018,.025,.012);
+  }
+  box(g,p.wood,2.5,1.05,-3.2,1.7,.12,.8);for(let i=0;i<5;i++){cylinder(g,[p.pink,p.teal,p.orange][i%3],1.95+i*.25,1.2,-3.15,.075,.17);cylinder(g,p.wood,1.95+i*.25,1.43,-3.15,.012,.3);}
+  for(const x of [-2.9,2.9]){box(g,p.gold,x,2.75,-3.8,1.1,1.15,.05);box(g,p.teal,x,2.75,-3.75,.95,1,.025);for(let i=0;i<5;i++)flower(g,p,x,2.5+i*.1,-3.71,.08,i%2?p.pink:p.orange);}
+ }
+ if(id==='cafe'){
+  for(const x of [-1.8,1.8]){for(const z of [.95,1.45])cup(x,.95,z);brass(x,.87,1.2,.55);}
+  for(let i=0;i<5;i++){cup(-1.5+i*.65,1.9,-3.65);}
+  const guitar=name('Café guitar and small song stage');ball(guitar,p.ochre,2.8,1.8,-3.6,.30,.40,.10);ball(guitar,p.ochre,2.8,2.1,-3.6,.24,.28,.1);ball(guitar,p.dark,2.8,2.03,-3.48,.10,.10,.02);box(guitar,p.wood,2.8,2.7,-3.6,.09,1,.07);for(let i=0;i<4;i++)box(guitar,p.cream,2.77+i*.02,2.5,-3.47,.004,1.2,.004);
+  for(const x of [-3.4,3.4]){cylinder(g,p.wood,x,1.85,3.5,.07,3.7);box(g,p.wood,x,3.6,1,.14,.14,5);}
+  for(let i=0;i<9;i++)box(g,i%2?p.cream:p.teal,-3.2+i*.8,3.65,3.45,.76,.14,2.3);
+ }
+ if(id==='customs'){
+  const welcome=name('Family portrait · the grandmother from the Living World');
+  box(welcome,p.gold,.8,1.7,-1.78,.95,1.2,.1);const texture=new T.TextureLoader().load('/assets/abuelita-portrait.jpg');texture.colorSpace=T.SRGBColorSpace;texture.userData.realmOwned=true;
+  const material=new T.MeshBasicMaterial({map:texture});material.userData.realmOwned=true;mesh(welcome,new T.PlaneGeometry(.79,1.04),material,.8,1.7,-1.71);
+  box(g,p.cream,-.65,.94,-1.7,.65,.05,.45);box(g,p.rose,-.65,.975,-1.7,.62,.01,.4);flower(g,p,-.6,1,-1.7,.13,p.orange);
+  sign(g,'La misma fotografía · el mismo cariño',0,2.9,-3.81,5,.35);
+ }
+}
