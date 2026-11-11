@@ -71,7 +71,7 @@ test('Focused Afterlife layout has zero coplanar floor overlaps across terrace a
   const boxA=new THREE.Box3();
   const floorBands=new Map();
   wotd.root.traverse(o=>{
-    if(o instanceof THREE.Mesh&&o.geometry){
+    if(o instanceof THREE.Mesh&&o.geometry&&!o.userData.npcPart){
       o.updateMatrixWorld(true);
       boxA.setFromObject(o);
       if(boxA.max.y>=81.99&&boxA.max.y<=82.18&&boxA.max.y-boxA.min.y<0.25){

@@ -161,3 +161,5 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 #concert-video{display:block;width:100%;max-height:230px;background:#120e20}.local-recording{border-top:1px solid #98723f;padding:16px 0}.local-recording input[type=file]{display:block;width:100%;max-width:100%;margin:10px 0}.local-recording [role=status]{font-size:14px;line-height:1.5}
 
 #concert-audio{display:block;width:100%;height:54px;margin:8px 0;color-scheme:dark}
+
+.npc-conversation{padding:18px;border:1px solid #b4965a66;border-radius:16px;background:#e8b8550d;margin:20px 0}.npc-conversation h3{margin:4px 0 10px}.npc-conversation [lang=es]{font-style:italic;opacity:.82}.npc-topics{display:flex;flex-wrap:wrap;gap:10px}.npc-topics [aria-pressed=true]{border-color:#e8b855;background:#e8b85518}

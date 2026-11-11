@@ -1,3 +1,4 @@
+import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {arch,ball,box,bouquet,candle,cylinder,flower,frame,line,mesh,sign} from './objects';
@@ -151,7 +152,7 @@ type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.
 export function buildEveningResidents(parent:T.Group,p:Palette,resident:ResidentFactory){
  const root=new T.Group();root.name='Families keeping an evening vigil';parent.add(root);
  const colors=[p.rose,p.teal,p.ochre,p.cream,p.blue,p.paperTeal,p.terra,p.purple];let variant=2;
- const actors:{a:ReturnType<ResidentFactory>;pose:'stand'|'sit'|'rest';x:number;z:number;angle:number;phase:number;greet:number}[]=[];
+ const actors:{a:ReturnType<ResidentFactory>;pose:'stand'|'sit'|'rest';x:number;z:number;angle:number;phase:number;greet:number;attention:ReturnType<typeof createResidentAttention>}[]=[];
  function person(x:number,z:number,angle:number,pose:'stand'|'sit'|'rest',child=false){
   const a=resident(colors[variant%colors.length],variant++,child);root.add(a.group);a.group.position.set(x,.04,z);a.group.rotation.y=angle;
   if(pose==='sit'){a.group.position.y=-.37;a.legs.forEach(l=>l.rotation.x=-Math.PI/2);a.knees.forEach(l=>l.rotation.x=Math.PI/2);a.arms.forEach(l=>l.rotation.x=-.45);a.elbows.forEach(l=>l.rotation.x=-.65);}
@@ -161,7 +162,7 @@ export function buildEveningResidents(parent:T.Group,p:Palette,resident:Resident
    const pillow=box(root,p.cream,x,.15,z-1.45,.6,.20,.36);pillow.name='Pillow beside a living visitor keeping vigil';
   }
   a.group.name=pose==='rest'?'Living visitor resting beside the family vigil':'Visiting family member';
-  actors.push({a,pose,x,z,angle,phase:variant*1.3,greet:0});
+  actors.push({a,pose,x,z,angle,phase:variant*1.3,greet:0,attention:createResidentAttention([x,a.group.position.y,z],angle,variant)});
  }
  const benchWood=p.wood,benchStone=p.stone;
  function addVigilSeat(x:number,z:number,angle:number,stone=false,w=.92,scale=1){
@@ -203,12 +204,12 @@ export function buildEveningResidents(parent:T.Group,p:Palette,resident:Resident
      a.torso.rotation.x=Math.sin(t*.8)*.025;
      continue;
     }
-    const near=distSq<21;
-    s.greet+=(Number(near)-s.greet)*Math.min(1,dt*4.5+.08);
+    const near=distSq<21&&Math.abs(camera.y-a.group.position.y-1.1)<1.8;
+    const attention=s.attention.update(dt,camera);s.greet=attention.wave;
     const camYaw=Math.atan2(dx,dz);
     const baseHead=Math.sin(t*.65)*.16;
     const relHead=T.MathUtils.clamp(wrap(camYaw-angle),-.65,.65);
-    a.head.rotation.y=T.MathUtils.lerp(baseHead,relHead,s.greet);
+    a.head.rotation.y=attention.headYaw;
     a.head.rotation.x=Math.sin(t*.9)*.04+(pose==='sit'?.06:0);
     a.torso.rotation.z=Math.sin(t*.7)*.025;
     if(pose==='sit'){

@@ -11,7 +11,7 @@ export const afterlifeExtraPlaces=[
  ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x,83.75,d.z+2],look:[d.x,84.4,d.z-2]})),
 ];
 export const afterlifeRooms=[[67,70,-108,-103],[70,103,-144,-95],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
-export const districtSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25]]);
+export const districtSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
 /** A petal stair winds upward to the existing portal, then follows its exact bridge curve. */
 export const skyWalkNodes=Array.from({length:221},(_,i)=>{const t=i/220,a=t*Math.PI*8,envelope=Math.sin(Math.PI*t);return [54.5+2.7*t+4.3*Math.sin(a)*envelope,1.75+36.6*t,-8.1-19.9*t+4.3*(Math.cos(a)-1)*envelope];}).concat(Array.from({length:140},(_,i)=>{const p=underworldBridgePoint((i+1)/140);return[p.x,p.y+.35,p.z];}));
 export function resolveSkyWalk(next,current){

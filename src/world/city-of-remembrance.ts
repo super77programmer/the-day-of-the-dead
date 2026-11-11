@@ -1,3 +1,4 @@
+import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
@@ -722,7 +723,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   ];
   const clusters=clusterData.map(data=>{const group=new T.Group();group.name=data.name;dynamic.add(group);return {...data,group,sphere:new T.Sphere(data.center.clone(),data.radius)};});
   type Pose='idle'|'seated'|'walk'|'play'|'tend'|'kneel';
-  const people:{actor:Resident;x:number;z:number;angle:number;pose:Pose;phase:number;cluster:number;walkClock:number;greet:number;headAim:number}[]=[];
+  const people:{actor:Resident;x:number;z:number;angle:number;pose:Pose;phase:number;cluster:number;walkClock:number;greet:number;headAim:number;attention:ReturnType<typeof createResidentAttention>}[]=[];
   function addPerson(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,pose:Pose='idle',child=false) {
     const actor=resident(color,variant,child);actor.group.position.set(x,.06,z);actor.group.rotation.y=angle;clusters[cluster].group.add(actor.group);
     actor.group.name=child?'Neighborhood child':pose==='seated'?'Seated family member':pose==='kneel'?'Kneeling mourner':'Neighborhood resident';
@@ -741,7 +742,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }else{
       actor.arms[0].rotation.x=-.2;actor.elbows[0].rotation.x=-.45;
     }
-    people.push({actor,x,z,angle,pose,phase:variant*1.7,cluster,walkClock:0,greet:0,headAim:0});return actor;
+    people.push({actor,x,z,angle,pose,phase:variant*1.7,cluster,walkClock:0,greet:0,headAim:0,attention:createResidentAttention([x,actor.group.position.y,z],angle,variant)});return actor;
   }
   addPerson(0,34.0,-16.1,1.35,p.pink,1,'play',true);
   addPerson(0,35.4,-18.2,.15,p.paperTeal,2,'play',true);
@@ -751,8 +752,6 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(0,37.7,-10.3,Math.PI,p.teal,6,'seated');
   addPerson(0,39.78,-12.7,Math.PI/2,p.cream,7,'tend');
   addPerson(1,39.48,-26.1,Math.PI/2,p.terra,8,'tend');
-  addPerson(1,33.05,-25.5,0,p.paperTeal,9,'walk');
-  addPerson(1,38.1,-28.5,Math.PI/2,p.rose,10,'walk');
   addPerson(2,46.6,-24.2,Math.PI/2,p.blue,11,'seated');
   addPerson(2,58.7,-26.7,0,p.ochre,12,'seated');
   addPerson(2,50.55,-27.1,1.6,p.rose,13,'tend');
@@ -815,7 +814,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
 
   cemetery.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='cemetery';});
   let lastCityTime=0;
-  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],personalSpaces:people.map(({actor,x,z},i)=>({minX:x-.38,maxX:x+.38,minZ:z-.38,maxZ:z+.38,minY:actor.group.position.y,maxY:actor.group.position.y+1.8,name:`resident personal space ${i}`})),hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
     const lookingDownFromAfterworld=camera.y>55;
     for(let idx=0;idx<clusters.length;idx++){
       const c=clusters[idx];
@@ -849,12 +848,12 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       const t=time+phase;
       const pos=actor.group.position;
       const dx=camera.x-pos.x,dz=camera.z-pos.z,camDist=Math.hypot(dx,dz);
-      const nearVisitor=camDist<4.6;
-      pState.greet+=(Number(nearVisitor)-pState.greet)*Math.min(1,dt*5+0.08);
+      const nearVisitor=camDist<4.6&&Math.abs(camera.y-pos.y-1.1)<1.8;
+      const attention=pState.attention.update(dt,camera);pState.greet=attention.wave;
       const camYaw=Math.atan2(dx,dz);
       const relHead=T.MathUtils.clamp(wrap(camYaw-actor.group.rotation.y),-.72,.72);
       const baseHead=Math.sin(t*.75)*.20;
-      pState.headAim+=(T.MathUtils.lerp(baseHead,relHead,pState.greet)-pState.headAim)*Math.min(1,dt*6+0.12);
+      pState.headAim+=(attention.headYaw-pState.headAim)*Math.min(1,dt*6+0.12);
       actor.head.rotation.y=pState.headAim;
       actor.head.rotation.x=pose==='kneel'?T.MathUtils.lerp(.16+Math.sin(t*.6)*.04,-.08,pState.greet):Math.sin(t*1.1)*.04;
       actor.torso.rotation.z=Math.sin(t*.9)*.024;

@@ -39,6 +39,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const world=createNeighborhood(scene);
   const worldOfTheDead=createWorldOfTheDead(scene,world.p);
   const skyWalk=createSkyWalk(scene,world.p);
+  const walkingColliders=[...world.colliders,...world.npcColliders];
   const levels=createLevelMarkers(scene);
   const studyBackdrop=document.createElement('canvas');let studyBackdropTexture:T.CanvasTexture|undefined;const normalBackground=scene.background;
   function clearStudyBackdrop(){camera.layers.set(0);scene.background=normalBackground;studyBackdropTexture?.dispose();studyBackdropTexture=undefined;studyBackdrop.width=studyBackdrop.height=0;}
@@ -164,9 +165,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
           }
         };
         // Solid obstacles inside the focused World of the Dead (moving recipient, terrace altar, concert stage).
-        const rep=worldOfTheDead.recipientWorldPosition();
-        const repDist=Math.hypot(nx-rep[0],nz-rep[2]);
-        if(repDist<.85){const s=.85/(repDist||.001);nx=rep[0]+(nx-rep[0])*s;nz=rep[2]+(nz-rep[2])*s;}
+        if(camera.position.y>82)for(const person of worldOfTheDead.npcSpaces()){
+          const dx=nx-person.x,dz=nz-person.z,distance=Math.hypot(dx,dz),space=person.radius+.30;
+          if(distance<space){const directionX=distance>.001?dx/distance:1,directionZ=distance>.001?dz/distance:0;nx=person.x+directionX*space;nz=person.z+directionZ*space;}
+        }
         pushOutAABB(60.97,64.23,-107.6,-105.6);
         pushOutAABB(53.4,62.6,-136.2,-131.2);
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
@@ -214,7 +216,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const proposed=[camera.position.x+direction.x,camera.position.y,camera.position.z+direction.z];
         const skyStep=resolveSkyWalk(proposed,camera.position.toArray());
         if(skyStep&&Math.hypot(camera.position.x-54.5,camera.position.z+8.1)<2.5){underworldExplore=true;worldOfTheDead.setVisible(true);camera.position.fromArray(skyStep);}
-        else{const bounded=resolveWalk(proposed,camera.position.toArray(),world.colliders);camera.position.fromArray(bounded);}
+        else{const bounded=resolveWalk(proposed,camera.position.toArray(),walkingColliders);camera.position.fromArray(bounded);}
       }
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }

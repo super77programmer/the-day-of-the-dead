@@ -1,3 +1,4 @@
+import {createResidentAttention} from './npc-behavior.mjs';
 import {createMemoryConnections} from './memory-connections';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
@@ -199,6 +200,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       box(knee,p.dark,0,-.20,0,.105,.40,.105);box(knee,p.iron,0,-.40,.03,.11,.06,.17);
       legs.push(leg);knees.push(knee);
     }
+    g.traverse(o=>{o.userData.npcPart=true;});
     return {g,torso,head,arms,elbows,legs,knees};
   }
 
@@ -288,7 +290,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   ].map(cfg=>{
     const c=calaveraActor(cfg.col,p.gold,cfg.hat);c.g.name='Afterlife welcoming citizen';
     c.g.position.set(cfg.wx-58,.08,cfg.wz+104);c.g.rotation.y=cfg.rot;terrace.add(c.g);
-    return {c,wx:cfg.wx,wz:cfg.wz,baseRot:cfg.rot,phase:cfg.phase,greet:0};
+    return {c,wx:cfg.wx,wz:cfg.wz,baseRot:cfg.rot,phase:cfg.phase,greet:0,attention:createResidentAttention([cfg.wx,UNDERWORLD_Y+.08,cfg.wz],cfg.rot,cfg.phase)};
   });
 
   // 4. SHORT MARIGOLD PROMENADE -> PLAZA DE LOS ANCESTROS CONCERT & BAND (58, 82, -126)
@@ -368,10 +370,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
 
   // 4 Dancing Plaza Calaveras
   const plazaCalaveras=[
-    {x:-2.6,z:1.2,col:p.pink,hat:false,phase:0},
-    {x:2.6,z:1.2,col:p.paperTeal,hat:true,phase:1.6},
-    {x:-2.4,z:-2.2,col:p.ochre,hat:true,phase:3.1},
-    {x:2.4,z:-2.2,col:p.purple,hat:false,phase:4.7},
+    {x:-2.6,z:2.8,col:p.pink,hat:false,phase:0},
+    {x:2.6,z:2.8,col:p.paperTeal,hat:true,phase:1.6},
+    {x:-2.4,z:-.4,col:p.ochre,hat:true,phase:3.1},
+    {x:2.4,z:-.4,col:p.purple,hat:false,phase:4.7},
   ].map(d=>{
     const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,.08,d.z);grandPlaza.add(c.g);
     return {c,baseX:d.x,baseZ:d.z,phase:d.phase};
@@ -404,6 +406,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     else{cylinder(marcher.arms[0],p.gold,0,-.12,.10,.022,1.6);box(marcher.arms[0],m===1?pinkGlowMat:tealGlowMat,.24,.50,.10,.48,.36,.025);ball(marcher.arms[0],petalGlowMat,0,.74,.10,.12,.12,.12);}
     afterlifeParade.push({g:marcher.g,offset:m*Math.PI*.5+.35,kind:'marcher',actor:marcher});
   }
+  afterlifeParade.forEach((entry,i)=>{entry.offset=i*Math.PI*2/afterlifeParade.length;});
   const poseAfterlifeParade=(time:number)=>{
     afterlifeParade.forEach((entry,idx)=>{
       const ang=entry.offset+time*.24,px=Math.sin(ang)*7.2,pz=1.4+Math.cos(ang)*5.4;
@@ -537,7 +540,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     {id:'waterfalls',name:'Marigold Falls & Skyline',position:[51.2,UNDERWORLD_EYE_Y,-124.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-160] as [number,number,number]},
   ];
   places.push(...afterlifeExtraPlaces.map(p=>({...p,position:p.position as [number,number,number],look:p.look as [number,number,number]})));
-  let activeEscortProgress=0,musicEnergy=0;
+  const actorSpaces=[{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
+  const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
+  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
 
   return {
     root,
@@ -551,6 +556,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     setConnection(value:number){connections.setEnergy(value);},
     setLanternName(name:string){drawCarriedName(name);},
     setEscortProgress(value:number){activeEscortProgress=value;},
+    npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return personalSpaces;},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
     setPrewarm(active:boolean){
@@ -559,6 +565,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
       if(!root.visible)return;
+      const npcDt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastCrowdTime)):0;if(Number.isFinite(time))lastCrowdTime=time;
       connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(time,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
@@ -623,13 +630,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       });
       poseAfterlifeParade(time);
       afterlifeCitizens.forEach((cit,ci)=>{
-        const dt=time+cit.phase;const near=!!cameraPos&&Math.hypot(cameraPos.x-cit.wx,cameraPos.z-cit.wz)<5.8;
-        cit.greet+=(Number(near)-cit.greet)*.12;
-        const aimYaw=near&&cameraPos?Math.atan2(cameraPos.x-cit.wx,cameraPos.z-cit.wz):cit.baseRot+Math.sin(dt*.6)*.22;
-        let diff=aimYaw-cit.c.g.rotation.y;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
-        cit.c.g.rotation.y+=diff*.12;cit.c.head.rotation.y=Math.sin(dt*.9)*.18*(1-cit.greet);
-        cit.c.torso.rotation.z=Math.sin(dt*.8)*.04;cit.c.arms[0].rotation.x=-.28+Math.sin(dt*1.9)*.18;
-        cit.c.arms[1].rotation.x=T.MathUtils.lerp(-.25+Math.cos(dt*1.7)*.18,-1.35+Math.sin(time*5+ci)*.24,cit.greet);
+        const dt=time+cit.phase,look=cit.attention.update(npcDt,cameraPos??new T.Vector3(1000,0,1000));
+        cit.greet=look.wave;
+        cit.c.g.rotation.y=cit.baseRot+look.headYaw*.18;
+        cit.c.head.rotation.y=look.headYaw*.82;cit.c.head.rotation.x=look.headPitch;
+        cit.c.torso.rotation.z=Math.sin(dt*.8)*.018;cit.c.arms[0].rotation.x=-.28+Math.sin(dt*1.1)*.08;
+        cit.c.arms[1].rotation.x=-.25-cit.greet*(1.05+Math.sin(time*5+ci)*.12);
       });
       afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});
       if(!frustum||frustum.intersectsSphere(plazaPetalSphere)){fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;}

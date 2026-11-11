@@ -18,6 +18,10 @@ npm run verify
 
 The production build contains both `/` and `/game.html`. Netlify and Vercel configurations publish `dist`. The existing ChatGPT Site identity is in `.openai/hosting.json`.
 
+## Residents
+
+Thirty pedestrians follow collision-checked routines with brief greetings, conversation, personal space and blocked-route recovery. Five named Afterlife shopkeepers offer bilingual conversations and articulated reactions. See the [resident behavior audit](docs/npc-behavior-audit.md) for changes and verification limits.
+
 ## Explore
 
 Choose guided exploration, free exploration, or exploration with questions. The Living World has 28 guided stops, furnished homes, an upstairs Study & Craft Wing, craft workshops, concerts, a parade and a decorated cemetery. Questions are discovered near nine exhibits and can be answered in any subject order. No quiz completion gates movement.
