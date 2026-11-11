@@ -594,7 +594,7 @@ export function createNeighborhood(scene:T.Scene) {
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
-    update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull) {
+    update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
       interactionBoost=Math.max(0,interactionBoost-.35);
       if(cull&&!cull.frustum.intersectsSphere(livingWorldSphere)){
         staticRoot.visible=false;dynamic.visible=false;
@@ -625,12 +625,12 @@ export function createNeighborhood(scene:T.Scene) {
       doors.update(camera);
       if(processionDyn.visible=!cull||canSee(processionSphere,camera,cull,74))procession.update(time,motion,camera);
       if(quarterDyn.visible=!cull||canSee(quarterSphere,camera,cull,46))quarter.update(time,motion,camera);
-      if(artisansDyn.visible=!cull||canSee(artisansSphere,camera,cull,42))artisans.update(time,motion,camera);
-      if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(time,motion,camera,cull);
-      if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(time,motion,camera);
+      if(artisansDyn.visible=!cull||canSee(artisansSphere,camera,cull,42))artisans.update(residentTime,motion,camera);
+      if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(residentTime,motion,camera,cull);
+      if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(residentTime,motion,camera);
       if(plazuelaDyn.visible=!cull||canSee(plazuelaSphere,camera,cull,44))plazuela.update(time,motion,camera);
-      if(streetNeighborsDyn.visible=!cull||canSee(streetWalkSphere,camera,cull,72))streetNeighbors.update(time,motion,camera);
-      if(eveningNeighborsDyn.visible=!cull||canSee(eveningWalkSphere,camera,cull,46))eveningNeighbors.update(time,motion,camera);
+      if(streetNeighborsDyn.visible=!cull||canSee(streetWalkSphere,camera,cull,72))streetNeighbors.update(residentTime,motion,camera);
+      if(eveningNeighborsDyn.visible=!cull||canSee(eveningWalkSphere,camera,cull,46))eveningNeighbors.update(residentTime,motion,camera);
       updateNpcSpaces();
       nightAtmosphere.setVisible(!cull||(progress>=.157&&!cull.inRoom&&camera.y<38));
       nightAtmosphere.update(time,motion);
@@ -702,9 +702,9 @@ export function createNeighborhood(scene:T.Scene) {
       }
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.
-      if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(time,motion,camera);
-      if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(time,motion,camera);
-      if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(time,motion);
+      if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(residentTime,motion,camera);
+      if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(residentTime,motion,camera);
+      if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(residentTime,motion);
       if(partyDynamic.visible=!cull||canSee(partySphere,camera,cull,42))party.update(time,motion,camera);
       host.group.visible=!cull||canSee(hostSphere,camera,cull,72);
       plazaDyn.visible=!cull||canSee(plazaDynSphere,camera,cull,78);

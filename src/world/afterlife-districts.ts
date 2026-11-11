@@ -1,3 +1,4 @@
+import {nearbyShopkeeper} from './npc-proximity.mjs';
 import {npcConversation} from '../npc-conversations.mjs';
 import {createSpiritNeighbor} from './spirit-neighbor';
 import {createResidentAttention} from './npc-behavior.mjs';
@@ -48,12 +49,13 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-123:g.position.z),g===street?34:8)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
  for(let i=0;i<6;i++){const g=new T.Group();g.position.set(72+i*6,98,-116);box(g,i%2?p.teal:p.rose,0,0,0,1.8,1.4,1.6);box(g,p.gold,0,.85,0,2,.16,1.8);cylinder(g,p.dark,0,1.7,0,.04,1.6);gondolas.add(g);}batchRigid(gondolas);gondolas.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
- let lastTime=0;
+ let lastTime=0;const distantVisitor=new T.Vector3(1000,0,1000);
  return {dispose(){tileMap.dispose();paving.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
   const dt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastTime)):0;if(Number.isFinite(time))lastTime=time;
   for(const {g,b} of visibleBounds)g.visible=camera.distanceToSquared(b.center)<90*90&&(!frustum||frustum.intersectsSphere(b));
+  const nearby=nearbyShopkeeper(camera);
   for(const {rig,attention,job} of neighbors)if(motion&&rig.group.parent?.visible){
-   const a=attention.update(dt,camera);rig.head.rotation.y=a.headYaw;rig.head.rotation.x=a.headPitch;
+   const a=attention.update(dt,nearby===job?camera:distantVisitor);rig.head.rotation.y=a.headYaw;rig.head.rotation.x=a.headPitch;
    rig.torso.rotation.z=Math.sin(a.time*.8)*.008;
    // They stay anchored behind their own counter, using small job-specific gestures.
    rig.arms[0].rotation.x=job==='flower-shop'?-.55+Math.sin(a.time*.65)*.1:job==='bakery'?-.4:job==='cafe'?-.65:-.22;

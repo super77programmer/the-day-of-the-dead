@@ -61,9 +61,9 @@ test('Three exploration modes, project-hud placement, and game.html deliverables
   const gamePageTs = await readFile(path.join(root, 'src/game-page.ts'), 'utf8');
   const worldDataMjs = await readFile(path.join(root, 'src/world-learning-data.mjs'), 'utf8');
 
-  assert.ok(mainTs.includes('Explore the world guide') && mainTs.includes('id="enter-guided"'));
-  assert.ok(mainTs.includes('Explore the world and game') && mainTs.includes('id="enter-world-game"'));
-  assert.ok(mainTs.includes('Explore the world freely') && mainTs.includes('id="skip-intro"'));
+  assert.ok(mainTs.includes('Guided journey') && mainTs.includes('id="enter-guided"'));
+  assert.ok(mainTs.includes('World &amp; challenges') && mainTs.includes('id="enter-world-game"'));
+  assert.ok(mainTs.includes('Free exploration') && mainTs.includes('id="skip-intro"'));
   assert.ok(!projectTs.includes("document.querySelector('.intro-actions')!.prepend"), 'no duplicate button injected into .intro-actions');
   assert.ok(projectCss.includes('left:50%') && projectCss.includes('body:not(.study-game-mode) #project-hud{display:none}'), '#project-hud avoids top-right #concert-player and hides outside study-game-mode');
   assert.ok(runtimeTs.includes('worldOfTheDead.setVisible(true)') && runtimeTs.includes('renderer.compileAsync(scene,camera)'), 'runtime warms up World of the Dead shaders at startup');

@@ -563,11 +563,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;
       afterlifeFireworks.forEach(f=>{f.pts.visible=active;});
     },
-    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
+    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
-      const npcDt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastCrowdTime)):0;if(Number.isFinite(time))lastCrowdTime=time;
+      const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       connections.update(time,cameraPos,horizonReveal);
-      if(cameraPos)districts.update(time,motion,cameraPos,frustum);
+      if(cameraPos)districts.update(residentTime,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
       terraceLight.intensity=24+receive*22+worldReveal*24+musicEnergy*8;
       portalShimmerMat.opacity=.28+portalPulse*.55;portalAuraMat.opacity=.18+portalPulse*.45;

@@ -7,14 +7,14 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const more=document.createElement('button');more.id='dock-more';more.type='button';more.textContent='⋮';more.setAttribute('aria-label','More controls: music, tracks, chapters & quality');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
 
  const checkpointHud=get('checkpoint-hud');
- dock.append(checkpointHud,get('tour-play'),get('explore'),get('other-world-button'));
+ dock.append(checkpointHud,get('tour-play'),get('explore'));
 
  const panel=document.createElement('section');panel.id='visit-tools';panel.hidden=true;panel.setAttribute('aria-label','Visit controls');
  const heading=document.createElement('div');heading.className='visit-tools-heading';heading.append(get('place-name'));
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close visit controls');heading.append(close);
 
  const description=document.createElement('p');description.id='dock-description';
- const actions=document.createElement('div');actions.className='visit-context';actions.append(get('chapter-action'),get('hear-host'));
+ const actions=document.createElement('div');actions.className='visit-context';actions.append(get('chapter-action'),get('hear-host'),get('other-world-button'));
 
  const navigation=document.createElement('div');navigation.className='visit-navigation';navigation.append(get('previous'),get('tour-speed').parentElement!,get('next'));
 
@@ -29,12 +29,12 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  qualityWrap.append(get('dock-quality'));
  tools.append(chaptersBtn,get('present-button'),get('dock-motion'),qualityWrap);
 
- const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>YouTube Concert &amp; Film</summary>';
+ const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Soundtrack &amp; extra music</summary>';
  const recRow=document.createElement('div');recRow.className='visit-rec-actions';
  recRow.append(get('concert-music'),get('film-music'));
  recording.append(recRow);
 
- panel.append(heading,description,actions,navigation,sound,tools,recording);
+ panel.append(heading,description,actions,navigation,sound,tools,recording,get('escort-tracker'));
  mount.append(panel,dock,more);
 
  let open=false;
