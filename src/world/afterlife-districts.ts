@@ -1,10 +1,13 @@
+import {npcConversation} from '../npc-conversations.mjs';
+import {createSpiritNeighbor} from './spirit-neighbor';
+import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid} from './objects';
 import {afterlifeDistricts,skyWalkNodes} from './afterlife-layout.mjs';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
- const groups:T.Group[]=[],neighbors:T.Group[]=[];
+ const groups:T.Group[]=[],neighbors:{rig:ReturnType<typeof createSpiritNeighbor>;attention:ReturnType<typeof createResidentAttention>;base:number;job:string}[]=[];
  const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=256;const tc=tileCanvas.getContext('2d')!;tc.fillStyle='#45435a';tc.fillRect(0,0,256,256);for(let row=0;row<4;row++)for(let col=-1;col<4;col++){const x=col*85+(row%2)*42;tc.fillStyle=(row+col)%2?'#55526a':'#5d5770';tc.fillRect(x+2,row*64+2,81,60);tc.fillStyle='#bc9557';tc.fillRect(x+12,row*64+56,25,1);}const tileMap=new T.CanvasTexture(tileCanvas);tileMap.wrapS=tileMap.wrapT=T.RepeatWrapping;tileMap.repeat.set(14,20);tileMap.colorSpace=T.SRGBColorSpace;tileMap.anisotropy=4;const paving=new T.MeshStandardMaterial({color:'#c5bcc8',map:tileMap,roughness:.88});
  const street=new T.Group();street.name='Calle de los Espíritus · walkable avenue';root.add(street);groups.push(street);
  box(street,paving,86.5,81.89,-119.5,33,.26,49);box(street,paving,68.5,81.88,-105.5,3,.26,5);
@@ -27,23 +30,38 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   sign(g,d.name,0,4.05,4.04,7,.65);
   box(g,p.wood,0,.8,-1.8,4.8,.16,1.0);for(const x of [-2,2])box(g,p.dark,x,.38,-1.8,.12,.76,.7);
   for(let i=0;i<5;i++){candle(g,p,-1.8+i*.9,.9,-1.8,.28);}
-  const resident=new T.Group();resident.name=d.name+' · neighbor';resident.position.set(-2.7,.025,-2.7);g.add(resident);neighbors.push(resident);
-  const head=calavera(p,true);head.position.set(0,1.63,0);head.scale.setScalar(.31);resident.add(head);
-  box(resident,p.teal,0,1.08,0,.42,.63,.25);cylinder(resident,p.gold,0,.78,0,.22,.07);
-  for(const x of [-.13,.13]){box(resident,p.dark,x,.4,0,.17,.72,.19);box(resident,p.dark,x,.07,.06,.2,.13,.32);box(resident,p.teal,x*2.2,1.13,0,.13,.5,.15);ball(resident,p.white,x*2.2,.83,0,.075,.1,.075);}
+  const rig=createSpiritNeighbor(p,[p.teal,p.ochre,p.rose,p.paperTeal,p.cream][neighbors.length],neighbors.length),resident=rig.group;
+  resident.name=d.name+' · neighbor';resident.position.set(-2.95,.025,-2.85);g.add(resident);
+  const base=.25;resident.rotation.y=base;
+  const attention=createResidentAttention([d.x-2.95,82.025,d.z-2.85],base,neighbors.length);
+  neighbors.push({rig,attention,base,job:d.id});
+  sign(g,npcConversation(d.id)?.name||d.name,-2.8,2.55,-3.75,1.4,.3);
   if(d.id==='bakery'){for(let i=0;i<9;i++)ball(g,p.ochre,-1.65+(i%5)*.78,1.03,-1.75-Math.floor(i/5)*.25,.23,.12,.18);sign(g,'Pan de muerto · Memorias compartidas',0,2.5,-3.81,6,.5);}
   if(d.id==='flower-shop'){for(let i=0;i<5;i++)bouquet(g,p,-2+i,1,-1.7,.55);}
   if(d.id==='alebrije-gallery'){for(let i=0;i<3;i++){const c=new T.Group();c.position.set(-1.4+i*1.4,1.1,-1.8);g.add(c);const color=i%2?p.paperTeal:p.pink;ball(c,color,0,.15,0,.31,.21,.18);ball(c,color,.29,.35,0,.18,.16,.16);for(const side of [-1,1]){ball(c,p.white,.39,.39,side*.10,.055,.065,.03);ball(c,p.dark,.42,.39,side*.11,.026,.035,.015);for(let j=0;j<3;j++){const wing=ball(c,j%2?p.gold:p.orange,-.05-j*.07,.46+j*.045,side*(.16+j*.09),.08,.24,.04);wing.rotation.x=side*.6;}for(const x of [-.18,.18])cylinder(c,p.gold,x,-.05,side*.13,.025,.2);}ball(c,p.teal,-.36,.3,0,.20,.04,.04);}sign(g,'Arte fantástico · Guías imaginarios',0,2.7,-3.81,6,.5);}
   if(d.id==='cafe'){for(const x of [-1.8,1.8]){cylinder(g,p.wood,x,.8,1.2,.7,.12);cylinder(g,p.dark,x,.38,1.2,.08,.76);for(const z of [.1,2.3])box(g,p.wood,x,.38,z,.65,.75,.65);}sign(g,'Café · Conversaciones · Canciones',0,2.8,-3.81,6,.5);}
   if(d.id==='customs'){sign(g,'Comparte un recuerdo · Sin pasaporte',0,2.8,-3.81,6,.5);const portrait=calavera(p,true);portrait.position.set(.8,1.5,-1.8);portrait.scale.setScalar(.25);g.add(portrait);}
-  batchRigid(resident);batchRigid(g,new Set([resident]));
+  batchRigid(g,new Set([resident]));
  }
  batchRigid(street);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-123:g.position.z),g===street?34:8)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
  for(let i=0;i<6;i++){const g=new T.Group();g.position.set(72+i*6,98,-116);box(g,i%2?p.teal:p.rose,0,0,0,1.8,1.4,1.6);box(g,p.gold,0,.85,0,2,.16,1.8);cylinder(g,p.dark,0,1.7,0,.04,1.6);gondolas.add(g);}batchRigid(gondolas);gondolas.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
- return {dispose(){tileMap.dispose();paving.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){for(const {g,b} of visibleBounds)g.visible=camera.distanceToSquared(b.center)<90*90&&(!frustum||frustum.intersectsSphere(b));for(let i=0;i<neighbors.length;i++)if(neighbors[i].parent?.visible)neighbors[i].rotation.y=motion?Math.sin(time*.8+i)*.08:0;gondolas.visible=camera.y>35;if(motion)gondolas.position.z=Math.sin(time*.08)*12;}};
+ let lastTime=0;
+ return {dispose(){tileMap.dispose();paving.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
+  const dt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastTime)):0;if(Number.isFinite(time))lastTime=time;
+  for(const {g,b} of visibleBounds)g.visible=camera.distanceToSquared(b.center)<90*90&&(!frustum||frustum.intersectsSphere(b));
+  for(const {rig,attention,job} of neighbors)if(motion&&rig.group.parent?.visible){
+   const a=attention.update(dt,camera);rig.head.rotation.y=a.headYaw;rig.head.rotation.x=a.headPitch;
+   rig.torso.rotation.z=Math.sin(a.time*.8)*.008;
+   // They stay anchored behind their own counter, using small job-specific gestures.
+   rig.arms[0].rotation.x=job==='flower-shop'?-.55+Math.sin(a.time*.65)*.1:job==='bakery'?-.4:job==='cafe'?-.65:-.22;
+   rig.elbows[0].rotation.x=job==='cafe'?-.95:-.45;
+   rig.arms[1].rotation.x=-.18-a.wave*.95;rig.elbows[1].rotation.x=-.25-a.wave*(.65+Math.sin(a.time*5.5)*.10);
+  }
+  gondolas.visible=camera.y>35;if(motion)gondolas.position.z=Math.sin(time*.08)*12;
+ }};
 }
 export function createSkyWalk(scene:T.Scene,p:Palette){
  const root=new T.Group();root.name='Continuous marigold stair to the Sky Portal';scene.add(root);

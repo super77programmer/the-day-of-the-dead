@@ -1,3 +1,4 @@
+import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
 import type {EverydayResident} from './living-homes';
@@ -15,18 +16,19 @@ export function buildRemembranceHosts(parent:T.Group,p:Palette,makeResident:(col
   box(rig.torso,p.cloth,-.12,1.15,.151,.07,.3,.015);
   for(const yy of [1.04,1.13,1.22])box(rig.torso,p.gold,.025,yy,.15,.012,.012,.01);
   rig.arms[0].rotation.x=-.2;rig.elbows[0].rotation.x=-.45;
-  return {location,rig,mouth,point:new T.Vector3(x,y+1.88,z)};
+  return {location,rig,mouth,attention:createResidentAttention([x,y,z],location.angle,i),point:new T.Vector3(x,y+1.88,z)};
  });
  const colliders=hosts.map(({location:{id,position:[x,y,z]}})=>({minX:x-.24,maxX:x+.24,minZ:z-.24,maxZ:z+.24,minY:y,maxY:y+1.9,name:`${id} story host`}));
- let speaking='';
+ let speaking='',lastTime=0;
  return {colliders,anchors:hosts.map(h=>({id:h.location.id,position:h.point})),
   setSpeech(id:string,active:boolean){speaking=active?id:'';if(!active)hosts.forEach(({mouth,rig})=>{mouth.scale.y=.006;rig.arms[0].rotation.x=-.2;rig.elbows[0].rotation.x=-.45;});},
   update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}){
-   for(const {location,rig,mouth} of hosts){
+   const dt=Number.isFinite(time)?Math.max(0,time-lastTime):0;if(Number.isFinite(time))lastTime=time;
+   for(const {location,rig,mouth,attention} of hosts){
     rig.group.visible=!cull||camera.distanceToSquared(rig.group.position)<=46*46;
     if(!motion||!rig.group.visible||camera.distanceToSquared(rig.group.position)>72*72)continue;
     const active=speaking===location.id,t=time+location.position[2];
-    rig.head.rotation.y=Math.sin(t*.55)*.07;rig.head.rotation.x=Math.sin(t*.8)*(active?.04:.015);
+    const look=attention.update(dt,camera);rig.head.rotation.y=look.headYaw;rig.head.rotation.x=look.headPitch;
     rig.torso.rotation.z=Math.sin(t*.6)*.008;
     mouth.scale.y=active?.006+Math.abs(Math.sin(t*9)*Math.sin(t*5.6))*.024:.006;
     rig.arms[0].rotation.x=active?-.5+Math.sin(t*1.6)*.15:-.2;

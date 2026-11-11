@@ -8,7 +8,8 @@ const routes=[
  ['avenue-west','z',31.45,-23.5,2.6],['avenue-east','z',36.8,-27.0,2.2],
  ['square-west','x',33.2,-17.5,2.2],['square-east','x',40,-9,2.2],
  ['cemetery-vigil','x',59.3,-24.6,1.6],['cemetery-family','x',54.5,-5.4,2.5],
+ ['avenue-stroll-west','z',33.05,-25.5,1.1],['avenue-stroll-east','x',38.1,-28.5,1.1],
  ['west-lane','z',-47.6,-25.5,2.4],['west-court','x',-38.8,-23.7,2.0],
- ['workshop-lane','x',-13,-32.8,1.8],['kitchen-lane','z',10.7,-55,2.5],
+ ['workshop-lane','x',-13,-31.65,1.8],['kitchen-lane','z',10.7,-55,2.5],
 ];
 export const eveningWalkers=routes.map(([id,axis,x,z,reach],i)=>({id,corridor:'evening',axis,x,z,reach,period:22+i%7*2.9,phase:i*1.37,height:i%6===0?1.25:1.61+i%5*.045,variant:i%10,sidewalk:[x-(axis==='x'?reach:0)-.4,x+(axis==='x'?reach:0)+.4,z-(axis==='z'?reach:0)-.4,z+(axis==='z'?reach:0)+.4]}));
