@@ -25,3 +25,14 @@ test('entering the Afterlife cancels a pending Living World placement before it 
  new Function(...Object.keys(env),`let directVisitTimer=1,arrival,desiredDistance,manualUntil,underworldDest,hotspotLayoutAt,travel={distance:0,velocity:2},timeline,narrative={};${code};enterOtherWorld();`)(...Object.values(env));
  pending?.();assert.equal(realm,'afterlife');assert.equal(node.style.opacity,'1');
 });
+test('direct checkpoint handoff applies the guided destination before adopting walking mode',()=>{
+ const method=runtime.slice(runtime.indexOf("    setMode(value:"),runtime.indexOf("    setPaused(value:"));
+ const code=ts.transpileModule('const api={'+method+'};api.setMode("explore");',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ for(const initial of ['guided','explore']){
+  let applied=0;const camera={fov:53,position:{z:10},updateProjectionMatrix(){},getWorldDirection(f){Object.assign(f,{x:0,y:0,z:-1});}},noop=()=>{};
+  const env={applyPose:()=>{applied++;camera.position.z=-55;},clearInput:noop,worldOfTheDead:{setVisible:noop},scene:{fog:{color:{copy:noop}}},streetFogColor:{},host:{dataset:{}},camera,scheduleTick:noop};
+  const state="let dirty=false,underworldExplore=false,lanternFinale=false,lantern,mode='"+initial+"',yaw=0,pitch=0,forward={},lookOffset={};";
+  new Function(...Object.keys(env),state+code)(...Object.values(env));
+  assert.equal(applied,initial==='guided'?1:0);assert.equal(camera.position.z,initial==='guided'?-55:10);
+ }
+});
