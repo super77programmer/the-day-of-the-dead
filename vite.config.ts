@@ -16,6 +16,7 @@ export default defineConfig({
         main:resolve(__dirname,'index.html'),
         music:resolve(__dirname,'music.html'),
         game:resolve(__dirname,'game.html'),
+        documents:resolve(__dirname,'documents.html'),
       },
       output:{
         manualChunks(id){

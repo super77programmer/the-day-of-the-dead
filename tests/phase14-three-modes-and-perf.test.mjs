@@ -62,7 +62,7 @@ test('Three exploration modes, project-hud placement, and game.html deliverables
   const worldDataMjs = await readFile(path.join(root, 'src/world-learning-data.mjs'), 'utf8');
 
   assert.ok(mainTs.includes('Guided journey') && mainTs.includes('id="enter-guided"'));
-  assert.ok(mainTs.includes('World &amp; challenges') && mainTs.includes('id="enter-world-game"'));
+  assert.ok(mainTs.includes('Academic 3D Journey') && mainTs.includes('id="enter-world-game"'));
   assert.ok(mainTs.includes('Free exploration') && mainTs.includes('id="skip-intro"'));
   assert.ok(!projectTs.includes("document.querySelector('.intro-actions')!.prepend"), 'no duplicate button injected into .intro-actions');
   assert.ok(projectCss.includes('left:50%') && projectCss.includes('body:not(.study-game-mode) #project-hud{display:none}'), '#project-hud avoids top-right #concert-player and hides outside study-game-mode');

@@ -133,10 +133,10 @@ app.innerHTML=`
         <h2>Step 1 · Group Short Story Elements</h2>
         <p style="color:var(--muted)">An original narrative linking the playable journey to the family remembrance theme.</p>
         <ul>
-          <li><strong>Characters:</strong> Elena (carrying a keepsake photograph and marigold lantern), Abuela Elena (the family storyteller), and community market neighbors.</li>
+          <li><strong>Characters:</strong> Lucía (15, who cannot choose a photograph for the ofrenda), Abuela Rosa (her grandmother, waiting beyond the bridge), Mamá, and the shopkeepers Elena, Marisol, Inés and Mateo.</li>
           <li><strong>Setting:</strong> A candlelit Mexican neighborhood on November 1–2 leading across a glowing Marigold Bridge into the World of the Dead.</li>
-          <li><strong>Point of View:</strong> Third-person limited, following Elena’s thoughts as she searches carefully rather than rushing.</li>
-          <li><strong>Climax &amp; Resolution:</strong> When wind catches the wrapping and she fears the portrait is lost, pausing calmly reveals it nestled inside her flower basket—restoring her grandmother’s memory of the old family bicycle story.</li>
+          <li><strong>Point of View:</strong> Third-person limited, staying inside Lucía’s thoughts only.</li>
+          <li><strong>Climax &amp; Resolution:</strong> In the café beyond the bridge, Abuela tells the story of the bent bicycle and Lucía recognises the photograph she kept passing over. She goes home, fills the empty frame and retells the story to her mother.</li>
         </ul>
         <div class="file-row">
           <a class="file-chip" href="./project/story.pdf" target="_blank" rel="noopener">Read Full Story PDF ↗</a>
@@ -149,7 +149,7 @@ app.innerHTML=`
         <p style="color:var(--muted)">Cultural blending, US celebration timeline through 2021, and community traditions.</p>
         <ul class="timeline-list">
           <li><strong>Pre-1970s Roots:</strong> Indigenous Mesoamerican remembrance &amp; Catholic traditions thrive across Mexico and borderlands families.</li>
-          <li><strong>1973 · Public Art Milestone:</strong> Chicano artists at Self Help Graphics (Los Angeles) bring community altars and workshops to wider public visibility.</li>
+          <li><strong>1972 · First public celebrations:</strong> Chicano artists at Self Help Graphics (Los Angeles) and Galería de la Raza (San Francisco) bring community altars and workshops to wider public visibility.</li>
           <li><strong>1999 · Cemetery Festivals:</strong> Large public music &amp; altar gatherings (such as Hollywood Forever) expand across California, Texas, Arizona, Illinois, and Colorado.</li>
           <li><strong>2008 · UNESCO Recognition:</strong> Mexico’s Indigenous Festivity Dedicated to the Dead is inscribed as Intangible Cultural Heritage.</li>
           <li><strong>2020–2021 · Adapted Blending:</strong> Hybrid outdoor altars, bilingual community festivals, and virtual remembrances keep generations connected.</li>
