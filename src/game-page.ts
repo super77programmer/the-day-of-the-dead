@@ -93,7 +93,7 @@ app.innerHTML=`
       </div>
       <div class="math-stage">
         <canvas id="math-canvas" width="840" height="430" aria-label="Interactive math coordinate game canvas"></canvas>
-        <div id="math-win" class="math-win" hidden>
+        <div id="math-win" class="math-win" role="status" hidden>
           <span>✨ Gateway Reached! Your lantern completed every continuous equation seamlessly.</span>
           <span id="math-win-score"></span>
         </div>
@@ -109,7 +109,7 @@ app.innerHTML=`
         <div class="math-btn-group">
           <button id="m-left" type="button" class="btn-quiet">← Walk Back (A / ←)</button>
           <button id="m-right" type="button" class="btn-primary">Walk Forward (D / →) →</button>
-          <button id="m-demo" type="button" class="btn-quiet" aria-pressed="false">▶ Auto-Trace Demo (Video Recording)</button>
+          <button id="m-demo" type="button" class="btn-quiet" aria-pressed="false">Auto-trace demo</button>
           <button id="m-cubic" type="button" class="btn-quiet" aria-pressed="false">✨ Add Bonus Cubic Bridge</button>
           <button id="m-reset" type="button" class="btn-quiet">Reset</button>
         </div>
@@ -431,9 +431,10 @@ function drawGame(){
   document.querySelector('#m-pos')!.textContent=`(${playerX.toFixed(2)}, ${py.toFixed(2)})`;
   document.querySelector('#m-score')!.textContent=`${collected.size} / ${activeCoins.length}`;
   const winBox=document.querySelector<HTMLElement>('#math-win')!;
-  const won=playerX>=maxX-0.05;
+  const won=playerX>=maxX;
   winBox.hidden=!won;
   if(won)document.querySelector('#math-win-score')!.textContent=`Marigolds: ${collected.size} / ${activeCoins.length}`;
+  const demo=document.querySelector<HTMLButtonElement>('#m-demo')!;demo.textContent=autoDemo?'Pause demo':playerX>0&&playerX<maxX?'Resume demo':'Auto-trace demo';demo.setAttribute('aria-pressed',String(autoDemo));
   renderTable(curSeg.id);
 }
 
