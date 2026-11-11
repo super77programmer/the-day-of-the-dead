@@ -145,7 +145,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',visibility);
   renderer.domElement.addEventListener('pointerdown',pointerdown);renderer.domElement.addEventListener('pointermove',pointermove);renderer.domElement.addEventListener('pointerup',pointerup);renderer.domElement.addEventListener('pointercancel',pointerup);renderer.domElement.addEventListener('lostpointercapture',pointerup);renderer.domElement.addEventListener('wheel',exploreWheel,{passive:false});renderer.domElement.addEventListener('webglcontextlost',lost);
   let onFrame:((camera:T.PerspectiveCamera)=>void)|undefined;
-  let lantern:ReturnType<typeof createLantern>|undefined,lanternProgress=0;
+  let lantern:ReturnType<typeof createLantern>|undefined,lanternProgress=0,lanternGiven=false;
+  // While exploring, the visitor's lantern waits beside the path so it never hides Abuela; once given, she holds it.
+  const parkLantern=()=>{if(!lantern)return;lantern.group.visible=escortProgress<=.02&&!lanternGiven;lantern.group.position.set(59.15,83.15,-102.3);lantern.group.scale.setScalar(.4);lantern.group.rotation.y=0;};
   let lanternFinale=false,finaleNotified=false,onFinaleComplete:(()=>void)|undefined;
   let escortProgress=0,escortAnimating=false;
   const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
@@ -204,11 +206,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       }
       camera.rotation.set(pitch,yaw,0,'YXZ');
       (scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);
-      const endFrame=underworldFinaleFrame(28);
-      if(lantern){
-        lantern.group.visible=escortProgress<=.02;
-        lantern.group.position.fromArray(endFrame.lantern);lantern.group.rotation.y=0;
-      }
+      parkLantern();
       worldOfTheDead.setVisible(true);
       worldOfTheDead.setEscortProgress(escortProgress);
       updateFrustum();
@@ -239,6 +237,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         worldOfTheDead.setVisible(true);
         lantern.group.visible=frame.escort<.015;
         lantern.group.position.fromArray(frame.lantern);
+        lantern.group.scale.setScalar(1);
         lantern.group.rotation.y=MEMORIAL.facing*(1-frame.follow);
         followPosition.fromArray(frame.camera);
         camera.position.lerpVectors(finaleOrigin,followPosition,frame.follow);
@@ -322,6 +321,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       freeze.hidden=!value;
     },
     setMotion(value:boolean){dirty=true;motion=value;lantern?.timeline.paused(!value||paused||scoreControlled);scheduleTick();},
+    /** Saved activity state for all ten Afterlife stops; safe to call before the realm is built. */
+    setAfterlifeActivities(states:Record<string,Record<string,unknown>>){lanternGiven=states.terrace?.given===true;worldOfTheDead.setActivities(states);dirty=true;scheduleTick();},
     setRemembranceProgress(value:number){remembranceProgress=T.MathUtils.clamp(value,0,1);worldOfTheDead.setConnection(Math.max(remembranceProgress,memory?1:0));dirty=true;scheduleTick();},
     setMemory(value:boolean){dirty=true;memory=value;worldOfTheDead.setConnection(Math.max(remembranceProgress,value?1:0));scheduleTick();},
     setHostSpeech(id:string,active:boolean){dirty=true;world.setHostSpeech(id,active);guide.setSpeaking(active);scheduleTick();},
@@ -363,6 +364,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       scheduleTick();
     },
     underworldPlaces:worldOfTheDead.places,
+    /** Renderer internals for QA scripts (`?qa`); the visit never reads them. */
+    qa:{renderer,scene,afterlifeScene},
     expandedUnderworldPlaces:worldOfTheDead.expandedPlaces,
     setLanternName(name:string){worldOfTheDead.setLanternName(name||'Nuestra Familia');dirty=true;},
     escortStatus(){
@@ -392,10 +395,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       else if(destination==='concert'){escortProgress=1;escortAnimating=false;}
       else escortAnimating=false;
       const end=underworldFinaleFrame(28);
-      if(lantern){lantern.group.visible=escortProgress<=.02;lantern.group.position.fromArray(end.lantern);lantern.group.rotation.y=0;}
+      parkLantern();
       const place=worldOfTheDead.cityPlaces.find(p=>p.id===destination)??worldOfTheDead.expandedPlaces[0];
       camera.position.fromArray(place.position);
       target.fromArray(place.look);
+      // On a tall phone screen the story sheet covers the lower half, so the subject is framed in the upper half.
+      if(host.clientHeight>host.clientWidth*1.15){if(destination==='terrace')camera.position.z+=1.7;if(destination==='overlook'){camera.position.z-=1.6;target.x+=1.8;}target.y-=Math.hypot(target.x-camera.position.x,target.z-camera.position.z)*.315;}
       camera.fov=destination==='overlook'?58:62;camera.far=950;camera.updateProjectionMatrix();
       camera.lookAt(target);
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);

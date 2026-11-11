@@ -111,7 +111,8 @@ test('World of the Dead static batching keeps draw objects compact and disables 
 
   let drawObjs = 0;
   let shadowCasters = 0;
-  wotd.root.traverse(obj => {
+  // Count what can draw: pieces a visitor has not made yet, and stand-in proxies, stay hidden and cost nothing.
+  wotd.root.traverseVisible(obj => {
     if (obj.isMesh || obj.isInstancedMesh || obj.isPoints) {
       drawObjs++;
       if (obj.castShadow) shadowCasters++;

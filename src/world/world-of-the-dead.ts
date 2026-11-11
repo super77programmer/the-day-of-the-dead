@@ -1,6 +1,7 @@
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
+import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
@@ -232,7 +233,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     cylinder(overlook,p.gold,sx,.55,1.38,.09,1.06);candle(overlook,p,sx,1.12,1.38,.24);
   }
   box(overlook,p.gold,-6.4,1.02,1.38,4.0,.08,.12);box(overlook,p.gold,6.4,1.02,1.38,4.0,.08,.12);
-  sign(overlook,'EL MIRADOR\nMemorias del mundo vivo',0,1.52,1.38,2.6,.38,Math.PI);
+  // Below the handrail, so it never stands between the visitor and the memory window.
+  sign(overlook,'EL MIRADOR\nMemorias del mundo vivo',0,.62,1.38,2.6,.38,Math.PI);
 
   // Small candle memory shrine on Arrival Terrace east edge
   box(terrace,p.wood,4.6,.48,-3.55,2.8,.96,1.3);box(terrace,p.cloth,4.6,.98,-3.55,2.9,.05,1.38);
@@ -531,6 +533,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
+  // What the visitor has made at each stop; built after batching so the pieces stay individually changeable.
+  const activityProps=createAfterlifeActivityProps(root,p);let lanternGiven=false,givenEase=0;
 
   return {
     root,
@@ -548,6 +552,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
     setDetail(value:number){lodDetail=value;},
+    /** Show every stop's saved activity state: the lantern in Abuela's hands, the loaf, the banners and the rest. */
+    setActivities(states:Record<string,Record<string,unknown>>){const terrace=states.terrace??{};lanternGiven=terrace.given===true;if(lanternGiven&&typeof terrace.name==='string'&&terrace.name)drawCarriedName(terrace.name);activityProps.apply(states);},
+    get lanternGiven(){return lanternGiven;},
     setPrewarm(active:boolean){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;
       afterlifeFireworks.forEach(f=>{f.pts.visible=active;});crowdLod.setPrewarm(active);
@@ -555,6 +562,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
       crowdLod.update(cameraPos,lodDetail);
+      activityProps.update(residentTime,motion);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(residentTime,motion,cameraPos,frustum);
@@ -571,10 +579,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         head.rotation.x=walk.arrived?-.06+Math.sin(time*2)*.04:0;
         torso.rotation.z=walk.arrived?Math.sin(time*2.2)*.045:Math.sin(time*5.2)*.03;
       }else{
-        recipient.position.set(0,.06,.8);recipient.rotation.y=0;carriedLantern.visible=false;
+        recipient.position.set(0,.06,.8);recipient.rotation.y=0;
+        // Once the visitor hands over the lantern she keeps it in both hands, here on the terrace.
+        givenEase=motion?T.MathUtils.clamp(givenEase+(lanternGiven?1:-1)*npcDt*1.6,0,1):lanternGiven?1:0;const held=givenEase*givenEase*(3-2*givenEase);
+        // Held at waist height so her face stays clear above it.
+        carriedLantern.visible=held>.01;carriedLantern.scale.setScalar(Math.max(.001,held*.8));carriedLantern.position.set(0,.9+(motion?Math.sin(time*3.2)*.02:0),.46);
         const reach=Math.sin(Math.min(1,receive/.65)*Math.PI/2),hug=Math.max(0,(receive-.65)/.35);
-        for(let side=0;side<2;side++){rArms[side].rotation.x=-.25-reach*1.05+hug*.35;rArms[side].rotation.z=(side===0?-1:1)*(.14-.10*hug);rElbows[side].rotation.x=-.25-.45*hug;}
-        head.rotation.x=-.12*(1-receive)+.08*hug;torso.rotation.x=.06*hug;torso.rotation.z=0;
+        for(let side=0;side<2;side++){const sign=side===0?-1:1;rArms[side].rotation.x=T.MathUtils.lerp(-.25-reach*1.05+hug*.35,-.5,held);rArms[side].rotation.z=sign*T.MathUtils.lerp(.14-.10*hug,.06,held);rElbows[side].rotation.x=T.MathUtils.lerp(-.25-.45*hug,-.85,held);}
+        head.rotation.x=-.12*(1-receive)+.08*hug-.1*held;torso.rotation.x=.06*hug*(1-held);torso.rotation.z=held*Math.sin(time*1.6)*.02;
       }
       const haloPhase=Math.max(0,(receive-.55)/.45);burstHalo.visible=haloPhase>.01;
       if(burstHalo.visible){
@@ -645,6 +657,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){elder.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){activityProps.dispose();elder.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

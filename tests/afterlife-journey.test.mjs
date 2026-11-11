@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';import {sourceURL} from './helpers/source-loader.mjs';
+import {walkthrough} from './helpers/afterlife-walkthrough.mjs';
 import {afterlifeChapters,createAfterlifeJourney,afterlifeJourneyKey} from '../src/afterlife-journey.mjs';
 import {normaliseBackup,mergeBackups,storeBackup} from '../src/journey-backup.mjs';
 const {createAfterlifeJourneyUI}=await import(await sourceURL(new URL('../src/afterlife-journey-ui.ts',import.meta.url).pathname));
@@ -12,12 +13,17 @@ test('ten story stops preserve order, retain progress, and conclude by reconnect
  assert.equal(createAfterlifeJourney(storage).completed.length,10);
  storage.setItem(afterlifeJourneyKey,'broken');assert.equal(createAfterlifeJourney(storage).completed.length,0);
 });
-test('story actions require the actual stop; Next unlocks per chapter and the final action returns home',()=>{
- const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>'),doc=dom.window.document;globalThis.document=doc;const model=createAfterlifeJourney(null);let near=false,offers=0,returned=0;const visited=[];
- const ui=createAfterlifeJourneyUI({mount:doc.querySelector('main'),model,visit:id=>visited.push(id),near:()=>near,offer:()=>offers++,returnHome:()=>returned++});ui.start();
- assert.equal(doc.querySelector('[data-story-offer]').disabled,true);doc.querySelector('[data-story-offer]').click();assert.equal(model.completed.length,0);
- near=true;ui.sync();
- for(let i=0;i<10;i++){assert.equal(doc.querySelector('[data-story-next]').disabled,true);doc.querySelector('[data-story-offer]').click();assert.equal(doc.querySelector('[data-story-next]').disabled,false);assert.ok(doc.querySelector('[data-story-response]').textContent.length>30);doc.querySelector('[data-story-next]').click();}
- assert.deepEqual(visited,afterlifeChapters.map(c=>c.id));assert.equal(offers,10);assert.equal(returned,1);assert.equal(ui.open,false);assert.equal(doc.querySelector('audio,iframe'),null);
- ui.start();doc.querySelector('[data-story-close]').click();assert.equal(doc.activeElement.id,'tour-play');dom.window.close();
+test('each stop is finished by doing its own activity at the stop; Next unlocks per chapter and the last returns home',()=>{
+ const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>'),doc=dom.window.document;globalThis.document=doc;const model=createAfterlifeJourney(null);let near=false,changes=0,returned=0;const visited=[];
+ const ui=createAfterlifeJourneyUI({mount:doc.querySelector('main'),model,visit:id=>visited.push(id),near:()=>near,changed:()=>changes++,returnHome:()=>returned++});ui.start();
+ const press=value=>{const [key,...rest]=value.split(':');const input=doc.querySelector('[data-activity-text]');if(input&&key==='give'){input.value=rest.join(':');doc.querySelector('[data-act="give"]').click();}else doc.querySelector('[data-act="'+value+'"]').click();};
+ assert.ok([...doc.querySelectorAll('[data-activity] button')].every(b=>b.disabled));press('give:Someone');assert.equal(model.completed.length,0);assert.match(doc.querySelector('[data-story-hint]').textContent,/Move closer/);
+ near=true;ui.sync();const seen=new Set();
+ for(const chapter of afterlifeChapters){
+  assert.equal(doc.querySelector('[data-story-next]').disabled,true);assert.equal(doc.querySelector('[data-activity] h3').textContent,chapter.action);
+  const controls=[...doc.querySelectorAll('[data-activity] [data-act]')].map(b=>b.dataset.act).join('|');assert.ok(!seen.has(controls),'activity controls are unique to '+chapter.id);seen.add(controls);
+  const steps=walkthrough[chapter.id];steps.slice(0,-1).forEach(press);assert.equal(doc.querySelector('[data-story-next]').disabled,true,chapter.id+' needs every step');press(steps.at(-1));
+  assert.equal(doc.querySelector('[data-story-next]').disabled,false);assert.ok(doc.querySelector('[data-story-response]').textContent.length>30);assert.ok(doc.querySelector('[data-activity-status]').textContent.length>10);doc.querySelector('[data-story-next]').click();}
+ assert.deepEqual(visited,afterlifeChapters.map(c=>c.id));assert.equal(changes,33);assert.equal(returned,1);assert.equal(ui.open,false);assert.equal(doc.querySelector('audio,iframe'),null);
+ ui.start();assert.equal(doc.querySelector('[data-activity-text]').value,'Abuela Rosa');doc.querySelector('[data-story-close]').click();assert.equal(doc.activeElement.id,'tour-play');dom.window.close();
 });

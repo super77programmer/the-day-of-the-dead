@@ -1,3 +1,4 @@
+import {afterlifeActivities,normaliseActivities,activityDone} from './afterlife-activities.mjs';
 export const afterlifeJourneyKey='dia-afterlife-journey-v1';
 /** Original fictional family story; traditions vary by community. */
 export const afterlifeChapters=[
@@ -16,8 +17,17 @@ export const afterlifeStopOrder=['terrace','overlook','concert','waterfalls','cu
 afterlifeChapters.sort((a,b)=>afterlifeStopOrder.indexOf(a.id)-afterlifeStopOrder.indexOf(b.id));
 const outlook=afterlifeChapters.find(c=>c.id==='overlook');outlook.title='The memory window';outlook.action='Find the family lights';outlook.text='Look into the memory window: a miniature family ofrenda and cemetery vigil recall where your lantern began. The city above is fictional; the care of living families is real. Photographs, food, flowers and stories connect a remembered life to people who continue that care.';outlook.reflection='Find a familiar place in the memory window and recall the person or practice you encountered there.';outlook.reply='Your companion: Those lights were prepared by living hands. Our journey follows the relationships they keep close.';
 const closing=afterlifeChapters.find(c=>c.id==='cafe');closing.title='A memory carried home';closing.action='Make a remembrance promise';closing.text+=' The city does not keep the memory for you: you carry it back. Our story concludes with the living. You can return to the cemetery, revisit either world, or stay for a conversation.';closing.reflection='Choose one small act of care: tell a story respectfully, learn a family recipe, keep a photograph or make time for someone living. Nothing needs to be shared.';closing.reply='Mateo: Our journey is complete. The light returns to the town below, where remembrance continues among the living.';
-export function normaliseAfterlifeJourney(raw){return {version:1,completed:afterlifeChapters.filter(c=>raw?.version===1&&Array.isArray(raw.completed)&&raw.completed.includes(c.id)).map(c=>c.id)};}
+export function normaliseAfterlifeJourney(raw){return {version:1,completed:afterlifeChapters.filter(c=>raw?.version===1&&Array.isArray(raw.completed)&&raw.completed.includes(c.id)).map(c=>c.id),activities:normaliseActivities(raw?.version===1?raw.activities:undefined)};}
 export function createAfterlifeJourney(storage){
  let state;try{state=normaliseAfterlifeJourney(JSON.parse(storage?.getItem(afterlifeJourneyKey)||'null'));}catch{state=normaliseAfterlifeJourney(null);}
- return {get completed(){return [...state.completed];},get next(){return afterlifeChapters.find(c=>!state.completed.includes(c.id))??afterlifeChapters.at(-1);},complete(id){const index=afterlifeChapters.findIndex(c=>c.id===id);if(index<0||afterlifeChapters.slice(0,index).some(c=>!state.completed.includes(c.id)))return false;if(!state.completed.includes(id))state.completed.push(id);try{storage?.setItem(afterlifeJourneyKey,JSON.stringify(state));}catch{}return true;},get finished(){return state.completed.length===afterlifeChapters.length;}};
+ const save=()=>{try{storage?.setItem(afterlifeJourneyKey,JSON.stringify(state));}catch{}};
+ const unlocked=id=>{const index=afterlifeChapters.findIndex(c=>c.id===id);return index>=0&&!afterlifeChapters.slice(0,index).some(c=>!state.completed.includes(c.id));};
+ return {get completed(){return [...state.completed];},get next(){return afterlifeChapters.find(c=>!state.completed.includes(c.id))??afterlifeChapters.at(-1);},
+  /** Every stop's saved activity state, for the 3D realm. */
+  get activities(){return structuredClone(state.activities);},
+  activity(id){return afterlifeActivities[id]?{...afterlifeActivities[id].view(state.activities[id]),title:afterlifeActivities[id].title,done:activityDone(id,state.activities[id])}:undefined;},
+  /** Apply one input to a stop's activity. Finishing it completes the chapter; earlier stops must be complete first. */
+  act(id,input){const activity=afterlifeActivities[id];if(!activity||!unlocked(id))return {ok:false,message:'',done:false};const result=activity.reduce(state.activities[id],String(input));const changed=result.state!==state.activities[id];state.activities[id]=activity.normalise(result.state);const done=activityDone(id,state.activities[id]);if(done&&!state.completed.includes(id))state.completed.push(id);if(changed||done)save();return {ok:changed,message:result.message,done};},
+  complete(id){if(!unlocked(id))return false;if(!state.completed.includes(id))state.completed.push(id);save();return true;},get finished(){return state.completed.length===afterlifeChapters.length;}};
 }
+for(const chapter of afterlifeChapters)chapter.action=afterlifeActivities[chapter.id].title;

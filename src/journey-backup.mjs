@@ -1,4 +1,5 @@
 import {normaliseAfterlifeJourney,afterlifeJourneyKey} from './afterlife-journey.mjs';
+import {activityDone} from './afterlife-activities.mjs';
 import {normaliseVisit,visitKey} from './visit-checkpoint.mjs';
 import {afterlifeQuests} from './afterlife-quests.mjs';
 import {projectGames} from './project-games.mjs';
@@ -36,7 +37,7 @@ export function mergeBackups(current,incoming){
  result.course=Math.max(a.project.course,b.project.course);result.active=a.project.active||b.project.active;
  for(const name of Object.keys(result.journal))result.journal[name]=a.project.journal[name].trim()?a.project.journal[name]:b.project.journal[name];
  const combined={links:{...b.evidence.links,...a.evidence.links},answers:{fr:unique([...a.evidence.answers.fr,...b.evidence.answers.fr]),de:unique([...a.evidence.answers.de,...b.evidence.answers.de])}};
- return normaliseBackup({application:'dia-de-muertos',version:1,data:{story:normaliseAfterlifeJourney({version:1,completed:[...a.story.completed,...b.story.completed]}),visit:(a.visit||b.visit)?{...(a.visit??b.visit),discovered:unique([...(a.visit?.discovered||[]),...(b.visit?.discovered||[])])}:null,project:result,found:unique([...a.found,...b.found]),evidence:combined,afterlife:unique([...a.afterlife,...b.afterlife])}});
+ return normaliseBackup({application:'dia-de-muertos',version:1,data:{story:normaliseAfterlifeJourney({version:1,completed:[...a.story.completed,...b.story.completed],activities:Object.fromEntries(Object.keys(b.story.activities).map(id=>[id,activityDone(id,b.story.activities[id])||!activityDone(id,a.story.activities[id])?b.story.activities[id]:a.story.activities[id]]))}),visit:(a.visit||b.visit)?{...(a.visit??b.visit),discovered:unique([...(a.visit?.discovered||[]),...(b.visit?.discovered||[])])}:null,project:result,found:unique([...a.found,...b.found]),evidence:combined,afterlife:unique([...a.afterlife,...b.afterlife])}});
 }
 export function backupSummary(value){const data=normaliseBackup(value).data;return {answers:projectGames.reduce((sum,game)=>sum+(data.project.completed.includes(game.id)?game.steps.length:data.project.rounds[game.id]+Number(data.project.ready[game.id])),0),places:data.found.length,links:Object.keys(data.evidence.links).length,languageAnswers:data.evidence.answers.fr.length+data.evidence.answers.de.length,journalNotes:Object.values(data.project.journal).filter(text=>text.trim()).length};}
 export function storeBackup(storage,value){

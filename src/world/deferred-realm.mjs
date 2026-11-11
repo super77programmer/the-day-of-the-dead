@@ -2,7 +2,7 @@
 export function createDeferredRealm(factory,metadata){
  let instance;const pending=new Map();
  const ensure=()=>{if(!instance){instance=factory();for(const [key,args] of pending)instance[key](...args);pending.clear();}return instance;};
- const setters=new Set(['setMusicEnergy','setConnection','setLanternName','setEscortProgress','setDetail']);
+ const setters=new Set(['setMusicEnergy','setConnection','setLanternName','setEscortProgress','setDetail','setActivities']);
  return new Proxy({}, {get(_,key){
   if(key==='loaded')return !!instance;
   if(key==='prepare')return ensure;

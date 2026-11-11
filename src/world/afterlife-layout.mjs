@@ -8,7 +8,8 @@ export const afterlifeDistricts=[
 ];
 export const afterlifeExtraPlaces=[
  {id:'spirit-street',name:'Calle de los Espíritus',position:[86,83.75,-117],look:[86,85,-138]},
- ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x-.75,83.75,d.z-.25],look:[d.x-2.95,83.65,d.z-2.85]})),
+ // Stand just inside each doorway: the host, the counter and what the visitor makes there are all in view.
+ ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x-.3,83.75,d.z+.6],look:[d.x-1.1,83.1,d.z-2.6]})),
 ];
 export const afterlifeRooms=[[67,70,-108,-103],[70,103,-144,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
 const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
