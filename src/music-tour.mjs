@@ -2,8 +2,10 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
 /** Distance controls travel; authored station weights reserve time for homes and concerts. */
 export function createMusicTour(stations,totalDistance){
  const segments=[];let cursor=0,previous=0;
- const dwell=stations.map(s=>s.id==='plaza'?4:s.id==='celebration'?2.4:['home','family','west-study','cemetery'].includes(s.id)?1.8:1),dwellTotal=dwell.reduce((a,b)=>a+b,0);
- stations.forEach((s,i)=>{const travel=(s.distance-previous)/totalDistance*.68;segments.push({from:cursor,to:cursor+travel,a:previous,b:s.distance});cursor+=travel;const hold=dwell[i]/dwellTotal*.32;segments.push({from:cursor,to:cursor+hold,a:s.distance,b:s.distance});cursor+=hold;previous=s.distance;});
+ const interiors=new Set(['home','music-salon','hearth-parlor','family','playroom','west-study','overlook','workshop','kitchen','preparation','tomb','tombs']);
+ const costs=stations.map((s,i)=>{const distance=Math.max(0,s.distance-(stations[i-1]?.distance??0));return distance*(interiors.has(s.id)?1.7:1);}),costTotal=costs.reduce((a,b)=>a+b,0)||1;
+ const dwell=stations.map(s=>s.id==='plaza'?5:s.id==='celebration'?2.4:['home','family','west-study','cemetery'].includes(s.id)?1.8:1),dwellTotal=dwell.reduce((a,b)=>a+b,0)||1;
+ stations.forEach((s,i)=>{const travel=costs[i]/costTotal*.74;segments.push({from:cursor,to:cursor+travel,a:previous,b:s.distance});cursor+=travel;const hold=dwell[i]/dwellTotal*.26;segments.push({from:cursor,to:cursor+hold,a:s.distance,b:s.distance});cursor+=hold;previous=s.distance;});
  return {frame({index,time,duration,state=1}){
   if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(time))return {phase:'waiting'};
   const t=clamp(time,0,duration);

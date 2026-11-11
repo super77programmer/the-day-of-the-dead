@@ -1,5 +1,7 @@
 # The Day of the Dead
 
+> **Bundled soundtrack:** Quiéreme mucho accompanies the Living World and La Bruja accompanies the World of the Dead, using the owner-supplied recordings hosted with the site. Free exploration keeps each world’s song; the tour follows actual playback through the portal and Afterlife. See [soundtrack integration](docs/local-media-integration.md).
+
 An original, fictional 3D Mexican town of remembrance, with a Living World, an elevated fantasy Afterlife and an interdisciplinary school project.
 
 [Visit the website](https://the-day-of-the-dead-semester.ahmedramy-713.chatgpt.site/)
