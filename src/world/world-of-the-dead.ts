@@ -1,3 +1,6 @@
+import {createRememberedElder} from './remembered-elder';
+import {createMemoryWindow} from './memory-window';
+import {afterlifePlaces} from './afterlife-places.mjs';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
@@ -229,7 +232,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     cylinder(overlook,p.gold,sx,.55,1.38,.09,1.06);candle(overlook,p,sx,1.12,1.38,.24);
   }
   box(overlook,p.gold,-6.4,1.02,1.38,4.0,.08,.12);box(overlook,p.gold,6.4,1.02,1.38,4.0,.08,.12);
-  sign(overlook,'EL MIRADOR\nTu familia abajo',0,1.52,1.38,2.6,.38,Math.PI);
+  sign(overlook,'EL MIRADOR\nMemorias del mundo vivo',0,1.52,1.38,2.6,.38,Math.PI);
 
   // Small candle memory shrine on Arrival Terrace east edge
   box(terrace,p.wood,4.6,.48,-3.55,2.8,.96,1.3);box(terrace,p.cloth,4.6,.98,-3.55,2.9,.05,1.38);
@@ -237,19 +240,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   for(let m=0;m<5;m++)flower(terrace,p,3.4+m*.60,1.04,-2.95,.14,m%2?p.orange:p.pink);
 
   // Remembered loved one waiting warmly on Arrival Terrace -> walks visitor's named lantern to Plaza Concert!
-  const recipient=new T.Group();recipient.name='Remembered loved one receiving the lantern';recipient.position.set(0,.06,.8);terrace.add(recipient);
-  const torso=new T.Group();recipient.add(torso);
-  box(torso,p.rose,0,1.05,0,.44,.56,.26);box(torso,p.gold,0,1.25,.14,.28,.08,.03);
-  cylinder(torso,p.rose,0,.52,0,.32,.66);
-  const head=createPaintedSkullHead(pinkGlowMat,1.05);head.position.set(0,1.52,0);torso.add(head);
-  const rArms:T.Group[]=[],rElbows:T.Group[]=[];
-  for(const side of [-1,1]){
-    const arm=new T.Group();arm.name=side<0?'recipient-left-arm':'recipient-right-arm';arm.position.set(side*.27,1.26,0);torso.add(arm);
-    box(arm,p.rose,0,-.15,0,.1,.30,.1);
-    const elbow=new T.Group();elbow.position.set(0,-.29,0);arm.add(elbow);
-    box(elbow,p.rose,0,-.11,0,.09,.24,.09);ball(elbow,skullMat,0,-.25,0,.05,.05,.05);
-    rArms.push(arm);rElbows.push(elbow);
-  }
+  const elder=createRememberedElder(p),recipient=elder.group,torso=elder.torso,head=elder.head,rArms=elder.arms,rElbows=elder.elbows;recipient.position.set(0,.06,.8);terrace.add(recipient);
+  createMemoryWindow(root,p);
   const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.18,.52);carriedLantern.visible=false;recipient.add(carriedLantern);
   const cPaper=own(new T.MeshStandardMaterial({color:'#ffe4a8',emissive:'#ff8b28',emissiveIntensity:.85,roughness:.6,side:T.DoubleSide,transparent:true,opacity:.92}));
   mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33)],20)),cPaper,0,0,0);
@@ -427,18 +419,18 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     own(new T.MeshBasicMaterial({color:'#195866'})),
   ];
   const cliffBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
-  const windowMats=[cityGlowMat,petalGlowMat,pinkGlowMat,tealGlowMat];
+  const windowMats=['#bd9561','#ac7f48','#ae6e8f','#6eaaa5'].map(color=>own(new T.MeshBasicMaterial({color})));
   const windowBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
-  for(let i=0;i<360;i++){
+  for(let i=0;i<180;i++){
     const band=i%4,angle=(-0.9+i*0.031%1.8)*1.12;
     const radius=46+band*54+rng()*42;
     const cx=58+Math.sin(angle)*radius*1.22,cz=-126-Math.cos(angle)*radius;
     const baseY=32+band*12+rng()*10,w=6.5+rng()*9.5,d=6.5+rng()*9.5,h=18+band*12+rng()*34;
-    cliffBuckets[i%4].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d]});
+    cliffBuckets[i%4].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d]},{pos:[cx,baseY+h+.3,cz],scl:[w*1.08,.6,d*1.08]},{pos:[cx,baseY+h+1.7,cz],scl:[w*.55,2.2,d*.55]});
     const rows=3+Math.floor(rng()*4);
     for(let r=0;r<rows;r++){
       const wy=baseY+h*(.18+r*.20),wb=(i+r)%4;
-      windowBuckets[wb].push({pos:[cx,wy,cz+d*.515],scl:[w*.76,Math.max(.55,h*.032),.25]});
+      for(const offset of [-.3,0,.3])windowBuckets[wb].push({pos:[cx+w*offset,wy,cz+d*.515],scl:[w*.10,Math.max(.4,h*.025),.25]});
     }
   }
   cliffBuckets.forEach((list,i)=>{
@@ -533,14 +525,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
 
   const districts=createAfterlifeDistricts(root,p);
   const connections=createMemoryConnections(root);
-  const places=[
-
-    {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,UNDERWORLD_EYE_Y,-98.5] as [number,number,number],look:[58,UNDERWORLD_Y+1.6,-104.0] as [number,number,number]},
-    {id:'overlook',name:'Sky Overlook · Living World Below',position:[58,UNDERWORLD_EYE_Y,-94.4] as [number,number,number],look:[56.0,1.2,-5.0] as [number,number,number]},
-    {id:'concert',name:'Plaza de los Ancestros · Concert & Band',position:[58,UNDERWORLD_EYE_Y,-117.5] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-133.5] as [number,number,number]},
-    {id:'waterfalls',name:'Marigold Falls & Skyline',position:[51.2,UNDERWORLD_EYE_Y,-124.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-160] as [number,number,number]},
-  ];
-  places.push(...afterlifeExtraPlaces.map(p=>({...p,position:p.position as [number,number,number],look:p.look as [number,number,number]})));
+  const places=afterlifePlaces;
   const actorSpaces=[{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
@@ -559,7 +544,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     setConnection(value:number){connections.setEnergy(value);},
     setLanternName(name:string){drawCarriedName(name);},
     setEscortProgress(value:number){activeEscortProgress=value;},
-    npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return personalSpaces;},
+    npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return [...personalSpaces,...districts.spaces()];},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
     setDetail(value:number){lodDetail=value;},
@@ -567,15 +552,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;
       afterlifeFireworks.forEach(f=>{f.pts.visible=active;});crowdLod.setPrewarm(active);
     },
-    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
+    update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
       crowdLod.update(cameraPos,lodDetail);
-      const npcDt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastCrowdTime)):0;if(Number.isFinite(time))lastCrowdTime=time;
+      const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       connections.update(time,cameraPos,horizonReveal);
-      if(cameraPos)districts.update(time,motion,cameraPos,frustum);
+      if(cameraPos)districts.update(residentTime,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
       terraceLight.intensity=24+receive*22+worldReveal*24+musicEnergy*8;
-      portalShimmerMat.opacity=.28+portalPulse*.55;portalAuraMat.opacity=.18+portalPulse*.45;
+      portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
         const walk=underworldRecipientWalk(escortProgress);
@@ -660,6 +645,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){elder.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

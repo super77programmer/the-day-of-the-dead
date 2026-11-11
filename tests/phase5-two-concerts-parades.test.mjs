@@ -175,7 +175,7 @@ test('Canal Trajineras, Sky Remembrance Lanterns, and World-of-the-Dead Canopy +
 test('Render clarity fixes preserve HiDPI sharpness, remove heavy world blur, and add stage spotlight cones', async () => {
   const {renderProfile}=await import('../src/render-policy.mjs');
   const macRetinaAuto=renderProfile({width:1280,height:800,dpr:2,quality:'auto'});
-  assert.ok(macRetinaAuto.ratio>1.25,`Retina laptop auto DPR renders > 1.25x instead of 1.0x (got ${macRetinaAuto.ratio})`);
+  assert.ok(macRetinaAuto.ratio>1 && 1280*800*macRetinaAuto.ratio**2<=1200001,`Automatic laptop DPR stays above 1x within its pixel budget (got ${macRetinaAuto.ratio})`);
   const desktopBalanced=renderProfile({width:1920,height:1080,dpr:2,quality:'balanced'});
   assert.ok(desktopBalanced.ratio>=1.05,`1080p Retina balanced DPR stays >= 1.05x crisp (got ${desktopBalanced.ratio})`);
 

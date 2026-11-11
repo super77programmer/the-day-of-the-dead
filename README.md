@@ -1,5 +1,7 @@
 # The Day of the Dead
 
+> **Review branch:** UI, music-clock and adaptive-quality refinements are verified by automated checks but await the required browser playthrough. Production remains version 26.
+
 > **Bundled soundtrack:** Quiéreme mucho accompanies the Living World and La Bruja accompanies the World of the Dead, using the owner-supplied recordings hosted with the site. Free exploration keeps each world’s song; the tour follows actual playback through the portal and Afterlife. See [soundtrack integration](docs/local-media-integration.md).
 
 An original, fictional 3D Mexican town of remembrance, with a Living World, an elevated fantasy Afterlife and an interdisciplinary school project.
@@ -17,6 +19,10 @@ npm run verify
 ```
 
 The production build contains both `/` and `/game.html`. Netlify and Vercel configurations publish `dist`. The existing ChatGPT Site identity is in `.openai/hosting.json`.
+
+## Experience refinement
+
+The music tour starts directly from Guided journey. World travel, companion controls and presentation notes stay in the menu; the compact soundtrack pill keeps play/pause available. Shop conversations appear only near the actual character. See the [refinement goal](docs/refinement-goal.md) for the scope and remaining browser verification.
 
 ## Residents
 

@@ -1,0 +1,10 @@
+{
+  "frames": [
+    0,
+    12,
+    45
+  ],
+  "groupsPerFrame": 58,
+  "maximumRelativeError": 1.9923828186934472e-8,
+  "result": "Rigid-prop triangle vertices retain material, world-space moments and animated transforms"
+}

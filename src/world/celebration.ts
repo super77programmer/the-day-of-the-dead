@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,line,mesh} from './objects';
+import {ball,batchRigid,box,cylinder,line,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
 import {createPortraitTexture} from './portraits';
@@ -222,6 +222,9 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const passedBread=new T.Group();passedBread.name='Plate of bread being passed';family[2].torso.add(passedBread);plate(passedBread,0,0,0,.105);bread(passedBread,0,.015,0,.075);
   const heldFlower=new T.Group();heldFlower.name='Marigold being arranged';flowers.torso.add(heldFlower);
   line(heldFlower,p.leaf,[v(0,0,0),v(0,.18,0)],.008);bloom(heldFlower,0,.19,0,.075);
+  // Props remain separate from hands and animated joints. Each small rigid group
+  // keeps its own bounds, so batching cannot join opposite sides of the patio.
+  for(const prop of [toastCup,trumpetHorn,accordion,guitarron,keepsakePhoto,instrument,fiddle,bow,passedBread,heldFlower])batchRigid(prop);
 
   // Two-bone reaches keep hands on the food and instruments instead of waving through them.
   const down=v(0,-1,0),direction=new T.Vector3(),pole=new T.Vector3(),bend=new T.Vector3(),elbowPoint=new T.Vector3(),distal=new T.Vector3(),upper=new T.Vector3();
