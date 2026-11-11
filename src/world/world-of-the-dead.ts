@@ -1,4 +1,5 @@
 import {createResidentAttention} from './npc-behavior.mjs';
+import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
@@ -6,7 +7,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random} from './materials';
 import type {Palette} from './materials';
-import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,mesh,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,mesh,sign,cloneGeometry} from './objects';
 import {createPortraitTexture} from './portraits';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
 
@@ -509,7 +510,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         if(ch instanceof T.Mesh&&!(ch instanceof T.InstancedMesh)&&!Array.isArray(ch.material)){
           let entry=batches.get(ch.material);if(!entry){entry={geos:[],meshes:[]};batches.set(ch.material,entry);}
           const localM=new T.Matrix4().multiplyMatrices(invContainer,ch.matrixWorld);
-          const geo=ensureIndexed(ch.geometry.clone().applyMatrix4(localM));
+          const geo=ensureIndexed(cloneGeometry(ch.geometry).applyMatrix4(localM));
           for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);
           entry.geos.push(geo);entry.meshes.push(ch);
         }else if(ch.children.length)visit(ch);
@@ -543,6 +544,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const actorSpaces=[{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
+  // Distant plaza crowds and parade figures draw as one baked mesh each.
+  const crowdLod=createCrowdLod(root);let lodDetail=1;
 
   return {
     root,
@@ -559,12 +562,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return personalSpaces;},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
+    setDetail(value:number){lodDetail=value;},
     setPrewarm(active:boolean){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;
-      afterlifeFireworks.forEach(f=>{f.pts.visible=active;});
+      afterlifeFireworks.forEach(f=>{f.pts.visible=active;});crowdLod.setPrewarm(active);
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum){
       if(!root.visible)return;
+      crowdLod.update(cameraPos,lodDetail);
       const npcDt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastCrowdTime)):0;if(Number.isFinite(time))lastCrowdTime=time;
       connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(time,motion,cameraPos,frustum);

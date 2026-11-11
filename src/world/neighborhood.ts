@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
-import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign,cloneGeometry} from './objects';
 import {buildFamilyHome} from './family-home';
 import {buildEntranceHome} from './entrance-home';
 import {buildCelebration} from './celebration';
@@ -21,10 +21,12 @@ import {buildStreetNeighbors} from './street-neighbors';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
+import {createCrowdLod} from './crowd-lod';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean};
+/** `detail` scales distance-based level of detail: 1 is the default, lower values simplify sooner. */
+export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number};
 export function createNeighborhood(scene:T.Scene) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
@@ -532,18 +534,28 @@ export function createNeighborhood(scene:T.Scene) {
       instances.push(batch);
     }else{
       const entry=batches.get(key)??{material,geos:[]};
-      for(const m of meshes){entry.geos.push(ensureIndexed(geometry.clone().applyMatrix4(m.matrixWorld)));}
+      for(const m of meshes){entry.geos.push(ensureIndexed(cloneGeometry(geometry).applyMatrix4(m.matrixWorld)));}
       batches.set(key,entry);
     }
   }
   staticRoot.clear();const introGround:T.Mesh[]=[];
   for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
+  const SMALL_DETAIL_SIZE=.5,SMALL_DETAIL_RANGE=70;
   const staticEntries=staticRoot.children.map(o=>{
     let sphere:T.Sphere;
-    if(o instanceof T.InstancedMesh){o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;}
+    // Batches made only of petals, candles and similar small pieces stop drawing once they are a few pixels across.
+    let range=Infinity;
+    if(o instanceof T.InstancedMesh){
+      o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;
+      const unit=geoMaxDim(o.geometry),e=o.instanceMatrix.array;let largest=0;
+      for(let i=0;i<o.count&&largest<SMALL_DETAIL_SIZE;i++){const k=i*16;largest=Math.max(largest,unit*Math.sqrt(Math.max(e[k]*e[k]+e[k+1]*e[k+1]+e[k+2]*e[k+2],e[k+4]*e[k+4]+e[k+5]*e[k+5]+e[k+6]*e[k+6],e[k+8]*e[k+8]+e[k+9]*e[k+9]+e[k+10]*e[k+10])));}
+      // Lights read from across town at night, so glowing pieces and the far skyline always draw.
+      const m=o.material as T.MeshStandardMaterial,glows=Array.isArray(o.material)||!(m instanceof T.MeshStandardMaterial)||(m.emissiveIntensity>=.4&&m.emissive.getHex()!==0);
+      if(o.count>0&&largest<SMALL_DETAIL_SIZE&&!glows&&!o.name.startsWith('city-'))range=SMALL_DETAIL_RANGE;
+    }
     else{const m=o as T.Mesh;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
-    return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere};
+    return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere,range};
   });
   const livingWorldSphere=new T.Sphere(new T.Vector3(10,12,-24),135);
   const groupSphere=(g:T.Object3D,pad=5)=>{const b=new T.Box3().setFromObject(g);const s=b.isEmpty()?new T.Sphere(new T.Vector3(0,0,0),1):b.getBoundingSphere(new T.Sphere());s.radius+=pad;return s;};
@@ -584,6 +596,8 @@ export function createNeighborhood(scene:T.Scene) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
+  // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
+  const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
   return {p,hotspots,colliders,npcColliders,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     setPrewarm(active:boolean){
@@ -591,7 +605,7 @@ export function createNeighborhood(scene:T.Scene) {
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
       [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
-      haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);
+      haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull) {
@@ -604,11 +618,12 @@ export function createNeighborhood(scene:T.Scene) {
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      const detail=cull?.detail??1;crowdLod.update(camera,detail);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
         const baseVis=!e.isCity||progress>=.157;
-        e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull)));
+        e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull,e.range*detail)));
       }
       for(const h of haloSprites)h.sp.visible=!cull||canSee(h.sphere,camera,cull,72);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;

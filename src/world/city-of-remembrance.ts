@@ -2,7 +2,7 @@ import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign} from './objects';
+import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign,cloneGeometry} from './objects';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
@@ -661,7 +661,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       const list=groups.get(child.material)??[];list.push(child);groups.set(child.material,list);
     }
     for(const [material,list] of groups)if(list.length>1){
-      const geos=list.map(m=>{m.updateMatrix();return ensureIndexed(m.geometry.clone().applyMatrix4(m.matrix));});
+      const geos=list.map(m=>{m.updateMatrix();return ensureIndexed(cloneGeometry(m.geometry).applyMatrix4(m.matrix));});
       const combined=mergeGeometries(geos,false);
       if(combined){list.forEach(m=>group.remove(m));group.add(new T.Mesh(combined,material));}
       geos.forEach(geo=>geo.dispose());

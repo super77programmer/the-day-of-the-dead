@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from './materials';
-import {box,cylinder,mesh} from './objects';
+import {box,cylinder,mesh,cloneGeometry} from './objects';
 
 export type EverydayResident={group:T.Group;head:T.Group;torso:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
 const roundGeometry=new T.SphereGeometry(1,10,7),limbGeometry=new T.CylinderGeometry(1,1,1,8);
@@ -15,7 +15,7 @@ function batchBone(group:T.Group) {
     const list=batches.get(child.material)??[];list.push(child);batches.set(child.material,list);
   }
   for(const [material,list] of batches)if(list.length>1){
-    const geometries=list.map(object=>{object.updateMatrix();return object.geometry.clone().applyMatrix4(object.matrix);});
+    const geometries=list.map(object=>{object.updateMatrix();return cloneGeometry(object.geometry).applyMatrix4(object.matrix);});
     const geometry=mergeGeometries(geometries,false);
     if(geometry){list.forEach(object=>group.remove(object));group.add(new T.Mesh(geometry,material));}
     geometries.forEach(geometry=>geometry.dispose());

@@ -40,7 +40,7 @@ Save & restore exports a single JSON backup containing subject progress, discove
 
 The ordered soundtrack is Quiéreme mucho followed by La Bruja. Free exploration starts music without linking movement to it. Tour follows actual YouTube playback time, including pause, buffering and seeks. Six original Web Audio tracks remain optional alternatives. The group supplies all narration; guide cards contain text only. See [music and portal verification](docs/music-world-remaster.md).
 
-Read, reduced motion, mobile walking controls and automatic render quality remain supported. World geometry uses static batching, instancing, room/distance/frustum culling, bounded pixel work and shader prewarming. New districts use shared materials and do not add point lights or shadow casters. Geometry budgets and simulated routes do not establish real-device FPS.
+Read, reduced motion, mobile walking controls and automatic render quality remain supported. World geometry uses static batching, instancing, room/distance/frustum culling, bounded pixel work and shader prewarming. New districts use shared materials and do not add point lights or shadow casters. Geometry budgets and simulated routes do not establish real-device FPS. Distant residents draw as single baked meshes and quality settings scale scene detail; add `?stats` to the address for a live frame-rate and draw-call readout. Free walking eases in and out, and Shift hurries. See the [3D journey performance pass](docs/journey-performance.md).
 
 ## Release verification
 

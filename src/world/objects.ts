@@ -14,6 +14,8 @@ const flameGeo=(()=>{
   g.computeVertexNormals();return g;
 })();
 const seqIndexCache=new Map<number,T.BufferAttribute>();
+/** Copies a geometry without re-running its generator: `SphereGeometry.clone()` first builds a default 32×16 sphere, then discards it. */
+export function cloneGeometry(geo:T.BufferGeometry){return new T.BufferGeometry().copy(geo);}
 export function ensureIndexed(geo:T.BufferGeometry){
   if(geo.index)return geo;
   const count=geo.attributes.position.count;
@@ -39,7 +41,7 @@ export function batchRigid(group:T.Object3D,skip?:Set<T.Object3D>) {
   [...group.children].filter(c=>c.children.length&&!skip?.has(c)).forEach(c=>batchRigid(c,skip));
   const batches=new Map<T.Material,T.Mesh[]>();
   for(const child of group.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)&&!skip?.has(child)){const list=batches.get(child.material)??[];list.push(child);batches.set(child.material,list);}
-  for(const [material,list] of batches){if(list.length<2)continue;const geos=list.map(m=>{m.updateMatrix();return ensureIndexed(m.geometry.clone().applyMatrix4(m.matrix));});const geo=mergeGeometries(geos,false);if(geo){list.forEach(m=>group.remove(m));const result=new T.Mesh(geo,material);result.castShadow=true;result.receiveShadow=true;group.add(result);}geos.forEach(g=>g.dispose());}
+  for(const [material,list] of batches){if(list.length<2)continue;const geos=list.map(m=>{m.updateMatrix();return ensureIndexed(cloneGeometry(m.geometry).applyMatrix4(m.matrix));});const geo=mergeGeometries(geos,false);if(geo){list.forEach(m=>group.remove(m));const result=new T.Mesh(geo,material);result.castShadow=true;result.receiveShadow=true;group.add(result);}geos.forEach(g=>g.dispose());}
 }
 export function mesh(parent:T.Object3D,geo:T.BufferGeometry,mat:T.Material,x:number,y:number,z:number,sx=1,sy=sx,sz=sx) {const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
 export function box(parent:T.Object3D,mat:T.Material,x:number,y:number,z:number,w:number,h:number,d:number) {return mesh(parent,boxGeo,mat,x,y,z,w,h,d);}
@@ -128,7 +130,7 @@ function calaveraTemplate(miniature:boolean){
   for(const child of g.children){
     if(child instanceof T.Mesh&&!Array.isArray(child.material)){
       const role=slots.get(child.material);
-      if(role){child.updateMatrix();const baked=child.geometry.clone().applyMatrix4(child.matrix);cached.push({role,geo:baked});}
+      if(role){child.updateMatrix();const baked=cloneGeometry(child.geometry).applyMatrix4(child.matrix);cached.push({role,geo:baked});}
     }
   }
   for(const mat of slots.keys())mat.dispose();

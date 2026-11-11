@@ -455,7 +455,7 @@ function setExplore(value:boolean){
  hotspotLayoutAt=0;clearTouch();pauseTour();heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(value&&progress<.215)jumpTo('street',false);stopTravel();exploring=value;experience.dataset.mode=value?'explore':'guided';world?.setMode(value?'explore':'guided');if(value)inputObserver?.disable();else if(!readingMode)inputObserver?.enable();
- $('#explore').innerHTML=`${icon(value?'arrow':'compass')}<span>${value?'Done':'Explore'}</span>`;$('#movement-hint').textContent=value?'WASD to walk · drag to look · Esc to return':'Scroll to keep walking';$('#touch-controls').hidden=!value;document.body.classList.toggle('exploring',value);if(value)announce('Walking mode. Use WASD or arrow keys to walk, drag to look, and Escape to return. Touch walking buttons are available on small screens.');
+ $('#explore').innerHTML=`${icon(value?'arrow':'compass')}<span>${value?'Done':'Explore'}</span>`;$('#movement-hint').textContent=value?'WASD to walk · Shift to hurry · drag to look · Esc to return':'Scroll to keep walking';$('#touch-controls').hidden=!value;document.body.classList.toggle('exploring',value);if(value)announce('Walking mode. Use WASD or arrow keys to walk, drag to look, and Escape to return. Touch walking buttons are available on small screens.');
 }
 let railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter);
 function scrollWindowTo(y:number){programmaticScrollUntil=performance.now()+180;window.scrollTo(0,y);}
