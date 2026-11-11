@@ -1,3 +1,4 @@
+import {prepareFirstView} from '../startup-readiness.mjs';
 import {createSkyWalk} from './afterlife-districts';
 import {escortFollowPose,afterlifeTourPose,resolveSkyWalk,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
 import * as T from 'three';
@@ -113,11 +114,11 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   applyPose();
   let lastSpatialText='',lastTextLang='',lastGuideVis='';
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
-  const ready=waitForTownTextures().then(async()=>{
+  const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;val.needsUpdate=true;}}}});
-    world.setPrewarm(true);sky.setPrewarm(true);worldOfTheDead.setVisible(true);worldOfTheDead.setPrewarm(true);worldOfTheDead.update(0,false,1,1,0,1);await renderer.compileAsync(scene,camera);worldOfTheDead.setPrewarm(false);worldOfTheDead.setVisible(false);sky.setPrewarm(false);
-  }).then(()=>{updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
+    updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
+  },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();}});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
   let underworldExplore=false,interactionBlocked=false,scoreControlled=false;let scoreTime:number|null=null,musicEnergy=0,smoothMusicEnergy=0;
