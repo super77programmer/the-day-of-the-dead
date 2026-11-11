@@ -1,0 +1,4 @@
+import {createConcertPlayer} from './concert-player';
+const player=createConcertPlayer({mount:document.querySelector<HTMLElement>('#player')!,track:index=>{document.querySelectorAll<HTMLButtonElement>('[data-track]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.track)===index)));},clock:()=>{},status:message=>{document.querySelector('#status')!.textContent=message;},ended:()=>{document.querySelector('#status')!.textContent='Both recordings complete.';}});
+document.querySelectorAll<HTMLButtonElement>('[data-track]').forEach(b=>b.onclick=()=>player.play(Number(b.dataset.track),true));
+window.addEventListener('pagehide',event=>{if(event.persisted){player.stop();document.querySelectorAll('[data-track]').forEach(b=>b.setAttribute('aria-pressed','false'));document.querySelector('#status')!.textContent='Choose a recording to begin.';}else player.dispose();});
