@@ -45,3 +45,7 @@ The [additional direction](../additional-creative-direction.md) is preserved ver
 ## Automated evidence for the current pass
 
 `npm run verify` passed: TypeScript, 213 tests (0 failures), and Vite production build (7.40 s). The focused counters/interior/culling run passed 13 tests. Both audit scripts pass Node syntax checks; `git diff --check` is clean. Test fixtures emitted existing texture-serialization warnings; this is not a browser-console result. No runtime audio assets were modified.
+
+## Recovery follow-up
+
+See [recovery integration](recovery-integration.md) for the newest browser retry and application-level fixes discovered while browser testing was blocked. The ambient in-app preview could not be bound by the exposed Chrome tool; fresh Chrome navigation and native input also failed. No PC release row is marked passed. The final automated run passed 222 tests, TypeScript and the production build.

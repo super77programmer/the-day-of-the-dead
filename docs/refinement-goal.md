@@ -13,7 +13,7 @@ Polish the entire 3D journey, music, resident behavior and involvement, and a mi
 
 ## Release checks
 
-The current review build passed 219 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
+The current review build passed 222 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
 
 Run TypeScript, the complete application suite and the production build. Preserve media checksums. The suite includes ten-minute simulations of all thirty pedestrians, actual animated body-envelope checks, a full Afterlife parade lap, shopkeeper counter/wall checks, bilingual conversation behavior, menu keyboard/focus behavior, and floor/proximity checks.
 
@@ -34,3 +34,7 @@ Rigid decoration/prop batching reduces the offline Arrival inventory from 3,212 
 ## Arrival and recovery implementation
 
 The [current follow-up](performance/arrival-deferral-and-restoration.md) reduces Arrival from 3,050 to 1,280 offline visible meshes using conservative occlusion behind the existing fully opaque skull mask. Nine other sampled views are unchanged. Named checkpoint restoration, settings, discovered checkpoint persistence and backup compatibility are implemented and tested. PC/browser verification and full action-dependent NPC memory remain outstanding.
+
+## Recovery integration follow-up
+
+[Recovery and background playback](performance/recovery-integration.md) documents retained-lantern checkpoint/hotspot recovery, cancellation of pending Living World visits on Afterlife entry, and application-level tab-switch handling that preserves the native soundtrack. Both songs are covered by an integrated background test. The latest browser retry is still blocked before navigation; 222 tests, TypeScript and production build passed.
