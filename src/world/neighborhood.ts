@@ -543,6 +543,9 @@ export function createNeighborhood(scene:T.Scene) {
   staticRoot.clear();const introGround:T.Mesh[]=[];
   for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
+  // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
+  staticRoot.updateMatrixWorld(true);
+  staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
   const staticEntries=staticRoot.children.map(o=>{
     let sphere:T.Sphere;
     if(o instanceof T.InstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;}

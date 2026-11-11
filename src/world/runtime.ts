@@ -1,3 +1,4 @@
+import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
 import {createSkyWalk} from './afterlife-districts';
 import {escortFollowPose,afterlifeTourPose,resolveSkyWalk,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
@@ -30,7 +31,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const camera=new T.PerspectiveCamera(53,1,.045,950);
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
-  const budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
+  const frameGate=createFrameGate(),budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -141,6 +142,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let statsTime=0,statsFrames=0;
   function tick(now:number) {
     request=0;if(disposed||paused||!visible)return;scheduleTick();
+    if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     if(motion)elapsed+=dt;
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.42+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
@@ -255,7 +257,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const viewFar=(studies.active||lanternFinale||underworldExplore)?950:interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov);
     if(camera.far!==viewFar||camera.near!==viewNear){camera.near=viewNear;camera.far=viewFar;camera.updateProjectionMatrix();dirty=true;}
     const changed=!camera.position.equals(renderedPosition)||!camera.quaternion.equals(renderedRotation)||camera.fov!==lastFov||camera.aspect!==lastAspect;
-    if(!dirty&&(((!motion||studies.active)&&!changed)||now-lastRendered<1000/profile.fps-1))return;
+    if(!dirty&&(!motion||studies.active)&&!changed)return;
     const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
     updateFrustum();
     world.update(scoreTime??elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);const gVis=String(guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}sky.update(scoreTime??elapsed,motion&&!studies.active,progress);updateLettering();

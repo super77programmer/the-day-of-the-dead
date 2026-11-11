@@ -8,3 +8,10 @@ test('opening deferral restores every object on repeated street visits and prese
  for(let i=0;i<3;i++){world.update(12,0,true,true,new T.Vector3(0,2.65,7.9));assert.ok(flags().filter(x=>!x[1]).length>before.filter(x=>!x[1]).length+450);world.update(12,.27,true,true,camera);assert.deepEqual(flags(),before);assert.equal(JSON.stringify(world.colliders),colliders);}
  world.update(12,0,false,true,new T.Vector3(0,2.65,7.9));world.update(12,.27,false,true,camera);assert.deepEqual(flags(),before);
 });
+
+test('baked static zone transforms remain fixed while the dynamic world continues to animate',()=>{
+ const scene=new T.Scene(),world=createNeighborhood(scene),root=scene.children[0];scene.updateMatrixWorld(true);
+ const matrices=root.children.map(o=>o.matrixWorld.toArray());assert.ok(root.children.length>100);
+ for(const o of root.children){assert.equal(o.matrixAutoUpdate,false);assert.equal(o.matrixWorldAutoUpdate,false);}
+ for(const [t,p,camera] of [[1,0,[0,2.65,7.9]],[12,.27,[0,1.75,-9.5]],[30,.54,[-10.5,1.75,-13.8]]]){world.update(t,p,true,true,new T.Vector3(...camera));scene.updateMatrixWorld(true);assert.deepEqual(root.children.map(o=>o.matrixWorld.toArray()),matrices);}
+});

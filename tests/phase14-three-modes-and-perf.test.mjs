@@ -136,9 +136,9 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   wotd.dispose();
 });
 
-test('Living town trims off-frustum/tiny shadow casters and enables warm desktop candle bloom', async () => {
+test('Living town trims off-frustum/tiny shadow casters and keeps desktop glow optional', async () => {
   const { renderProfile } = await import('../src/render-policy.mjs');
-  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'auto' }).bloom, true, 'capable desktop auto profile enables candle glow');
+  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'auto' }).bloom, false, 'automatic profile prioritizes frame pacing without postprocessing');
   assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'balanced' }).bloom, true, 'desktop balanced profile enables subtle glow');
   assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'low' }).bloom, false, 'low quality disables bloom');
   assert.equal(renderProfile({ width: 390, height: 844, dpr: 3, coarse: true, quality: 'auto' }).bloom, false, 'coarse mobile skips postprocess bloom');
