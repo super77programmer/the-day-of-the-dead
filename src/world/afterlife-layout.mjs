@@ -42,4 +42,13 @@ const afterlifeTourFrames=[
  [.91,[58,83.75,-94.4],[56,2,-5]],
  [1,[58,83.75,-117.5],[58,84.5,-133.5]],
 ];
-export function afterlifeTourPose(progress){const p=Math.max(0,Math.min(1,progress));const i=afterlifeTourFrames.findIndex((a,j)=>j<afterlifeTourFrames.length-1&&p>=a[0]&&p<=afterlifeTourFrames[j+1][0]);const a=afterlifeTourFrames[Math.max(0,i)],b=afterlifeTourFrames[Math.min(afterlifeTourFrames.length-1,Math.max(0,i)+1)],t=(p-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return {position:a[1].map((v,j)=>v+(b[1][j]-v)*u),look:a[2].map((v,j)=>v+(b[2][j]-v)*u)};}
+export function afterlifeTourPose(progress){
+ const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
+ const i=afterlifeTourFrames.findIndex((a,j)=>j<afterlifeTourFrames.length-1&&p>=a[0]&&p<=afterlifeTourFrames[j+1][0]);
+ const a=afterlifeTourFrames[Math.max(0,i)],b=afterlifeTourFrames[Math.min(afterlifeTourFrames.length-1,Math.max(0,i)+1)],t=(p-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);
+ const position=a[1].map((v,j)=>v+(b[1][j]-v)*u);
+ const angles=frame=>{const d=frame[2].map((v,j)=>v-frame[1][j]);return[Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))];};
+ const aa=angles(a),bb=angles(b);let turn=bb[0]-aa[0];while(turn>Math.PI)turn-=Math.PI*2;while(turn<-Math.PI)turn+=Math.PI*2;
+ const yaw=aa[0]+turn*u,pitch=aa[1]+(bb[1]-aa[1])*u;
+ return {position,look:[position[0]+8*Math.sin(yaw)*Math.cos(pitch),position[1]+8*Math.sin(pitch),position[2]-8*Math.cos(yaw)*Math.cos(pitch)]};
+}

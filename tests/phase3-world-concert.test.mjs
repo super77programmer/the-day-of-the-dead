@@ -120,7 +120,7 @@ test('film background player contract stays intact alongside concert and underwo
   for(const token of ['film-music','film-player','film-frame','concert-music','concert-player','farewell-underworld','exit-underworld']){
     assert.ok(main.includes(token),`main.ts retains ${token}`);
   }
-  assert.ok(main.includes('createConcertPlayer'),'the official IFrame API owner controls song sequencing');
+  assert.ok(main.includes('createConcertPlayer'),'one soundtrack owner controls song sequencing');
   assert.ok(visitControls.includes('visit-recording')&&visitControls.includes('concert-music'));
 });
 

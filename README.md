@@ -1,5 +1,7 @@
 # The Day of the Dead
 
+> **Local playback preparation:** This branch adds native video/audio playback, on-device file selection, audio-reactive lighting and smoother tour pacing. The two requested recordings are not bundled yet. Production remains version 24 until media integration is complete. See [local media integration](docs/local-media-integration.md).
+
 An original, fictional 3D Mexican town of remembrance, with a Living World, an elevated fantasy Afterlife and an interdisciplinary school project.
 
 [Visit the website](https://the-day-of-the-dead-semester.ahmedramy-713.chatgpt.site/)

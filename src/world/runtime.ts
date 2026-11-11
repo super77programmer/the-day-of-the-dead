@@ -118,7 +118,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   }).then(()=>{updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
-  let underworldExplore=false,interactionBlocked=false,scoreControlled=false;let scoreTime:number|null=null;
+  let underworldExplore=false,interactionBlocked=false,scoreControlled=false;let scoreTime:number|null=null,musicEnergy=0,smoothMusicEnergy=0;
   const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;const key=walkingKey(e.key);if(key){onExploreInput?.();e.preventDefault();keys.add(key);}};
   const keyup=(e:KeyboardEvent)=>{const key=walkingKey(e.key);if(key)keys.delete(key);};
   const clearInput=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;};
@@ -140,6 +140,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     request=0;if(disposed||paused||!visible)return;scheduleTick();
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     if(motion)elapsed+=dt;
+    smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.42+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
     else if(underworldExplore){
       if(escortAnimating&&motion){
@@ -261,6 +262,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   }
   return {
     ready,
+    setMusicEnergy(value:number){musicEnergy=Number.isFinite(value)?T.MathUtils.clamp(value,0,1):0;},
     setScoreTime(seconds:number){scoreTime=Math.max(0,seconds);dirty=true;},
     releaseScore(){scoreControlled=false;scoreTime=null;lantern?.timeline.pause();},
     startScoreCrossing(name:string){this.startFinale(name,()=>{});scoreControlled=true;lantern?.timeline.pause();},

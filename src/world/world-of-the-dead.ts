@@ -537,7 +537,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     {id:'waterfalls',name:'Marigold Falls & Skyline',position:[51.2,UNDERWORLD_EYE_Y,-124.2] as [number,number,number],look:[38,UNDERWORLD_Y+9,-160] as [number,number,number]},
   ];
   places.push(...afterlifeExtraPlaces.map(p=>({...p,position:p.position as [number,number,number],look:p.look as [number,number,number]})));
-  let activeEscortProgress=0;
+  let activeEscortProgress=0,musicEnergy=0;
 
   return {
     root,
@@ -547,6 +547,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     places,
     expandedPlaces:places,
     cityPlaces:places,
+    setMusicEnergy(value:number){musicEnergy=value;connections.setMusicEnergy(value);},
     setConnection(value:number){connections.setEnergy(value);},
     setLanternName(name:string){drawCarriedName(name);},
     setEscortProgress(value:number){activeEscortProgress=value;},
@@ -561,7 +562,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(time,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
-      terraceLight.intensity=24+receive*22+worldReveal*24;
+      terraceLight.intensity=24+receive*22+worldReveal*24+musicEnergy*8;
       portalShimmerMat.opacity=.28+portalPulse*.55;portalAuraMat.opacity=.18+portalPulse*.45;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
