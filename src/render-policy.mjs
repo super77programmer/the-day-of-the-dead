@@ -9,15 +9,19 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
  const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,2.0);
  return {ratio,shadows:mode!=='low'&&!(mode==='auto'&&tier===2),shadowSize:mode==='high'?2048:(coarse||limited||tier>0?1024:1536),fps:mode==='low'||(mode==='auto'&&(coarse||limited||tier>1))?30:60,bloom:mode==='high'||((mode==='auto'||mode==='balanced')&&tier===0&&!coarse&&!limited)};
 }
-/** Only sustained slow automatic-mode samples reduce quality; manual choices stay manual. */
+/** Sustained slow frames lower automatic quality; long healthy windows cautiously restore one tier. */
 export function createFrameBudget(){
- let tier=0,elapsed=0,frames=0,warmup=0;
- return {get tier(){return tier;},reset(){tier=elapsed=frames=warmup=0;},sample(dt,{quality='auto',active=true}={}){
+ let tier=0,elapsed=0,frames=0,warmup=0,healthy=0,cooldown=0,recoveryDelay=20,probe=false;
+ return {get tier(){return tier;},reset(){tier=elapsed=frames=warmup=healthy=cooldown=0;recoveryDelay=20;probe=false;},sample(dt,{quality='auto',active=true,fps=60}={}){
   if(quality!=='auto'||!active||!Number.isFinite(dt)||dt<=0)return false;
   warmup+=dt;if(warmup<5)return false;
-  elapsed+=Math.min(dt,.5);frames++;
+  const step=Math.min(dt,.5);cooldown=Math.max(0,cooldown-step);elapsed+=step;frames++;
   if(elapsed<2||frames<10)return false;
-  const slow=elapsed/frames>1/28;elapsed=frames=0;
-  if(slow&&tier<2){tier++;return true;}return false;
+  const mean=elapsed/frames,window=elapsed,slow=mean>1/28,stable=mean<1/(Math.max(15,Math.min(60,fps))*.92);elapsed=frames=0;
+  if(slow){healthy=0;if(probe){recoveryDelay=Math.min(90,recoveryDelay*2);probe=false;}if(tier<2){tier++;cooldown=12;return true;}return false;}
+  healthy=stable?healthy+window:0;
+  if(tier>0&&healthy>=recoveryDelay&&cooldown<=0){tier--;healthy=0;cooldown=12;probe=true;return true;}
+  if(tier===0&&healthy>=30){probe=false;recoveryDelay=20;}
+  return false;
  }};
 }

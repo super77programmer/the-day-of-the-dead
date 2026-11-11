@@ -254,7 +254,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(camera.far!==viewFar||camera.near!==viewNear){camera.near=viewNear;camera.far=viewFar;camera.updateProjectionMatrix();dirty=true;}
     const changed=!camera.position.equals(renderedPosition)||!camera.quaternion.equals(renderedRotation)||camera.fov!==lastFov||camera.aspect!==lastAspect;
     if(!dirty&&(((!motion||studies.active)&&!changed)||now-lastRendered<1000/profile.fps-1))return;
-    const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active}))resize();
+    const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
     updateFrustum();
     world.update(scoreTime??elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);const gVis=String(guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}sky.update(scoreTime??elapsed,motion&&!studies.active,progress);updateLettering();
     renderFrame();
