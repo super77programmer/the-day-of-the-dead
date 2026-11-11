@@ -13,7 +13,7 @@ Polish the entire 3D journey, music, resident behavior and involvement, and a mi
 
 ## Release checks
 
-The final review build passed 211 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
+The current review build passed 213 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
 
 Run TypeScript, the complete application suite and the production build. Preserve media checksums. The suite includes ten-minute simulations of all thirty pedestrians, actual animated body-envelope checks, a full Afterlife parade lap, shopkeeper counter/wall checks, bilingual conversation behavior, menu keyboard/focus behavior, and floor/proximity checks.
 
@@ -26,3 +26,7 @@ Actual PC visual review, GPU frame timing, audible synchronization and a full in
 ## Release state
 
 Version 26 remains live with the completed NPC update (PR #4, source `48c77377a1f514990b0ea6c0c12d30d149653adc`). The follow-up UI, activation, timing and adaptive-quality work is a review branch. The latest [creative direction](creative-direction.md) requires browser verification before merging or replacing production. That condition remains blocked by browser tooling, so this branch is not published.
+
+## Current Arrival follow-up
+
+Rigid decoration/prop batching reduces the offline Arrival inventory from 3,212 to 3,050 meshes and the Living concert from 874 to 772. Full-frame renderer counters now include composed passes correctly. See the [updated measurements](performance/README.md) and [pending PC release checklist](performance/pc-release-checklist.md). The owner requires the PR to remain draft and explicitly prohibits merge/deployment/publication without new authorization.
