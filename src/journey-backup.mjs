@@ -1,8 +1,9 @@
+import {normaliseAfterlifeJourney,afterlifeJourneyKey} from './afterlife-journey.mjs';
 import {normaliseVisit,visitKey} from './visit-checkpoint.mjs';
 import {afterlifeQuests} from './afterlife-quests.mjs';
 import {projectGames} from './project-games.mjs';
 import {requirementSteps} from './project-requirements.mjs';
-export const backupKeys={visit:visitKey,project:'dia-project-adventure-v1',found:'dia-found-questions-v1',evidence:'dia-requirement-evidence-v1',afterlife:'dia-afterlife-v1'};
+export const backupKeys={story:afterlifeJourneyKey,visit:visitKey,project:'dia-project-adventure-v1',found:'dia-found-questions-v1',evidence:'dia-requirement-evidence-v1',afterlife:'dia-afterlife-v1'};
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 const unique=values=>[...new Set(values)];
 function project(value){
@@ -25,7 +26,7 @@ export function normaliseBackup(value){
  else if(raw.links&&raw.languagePractice)data={evidence:raw};
  else throw Error('Choose a journey backup, discoveries export, or task-evidence export from this app.');
  const found=Array.isArray(data.found)?unique(data.found.filter(id=>projectGames.some(game=>game.id===id))):[];
- return {application:'dia-de-muertos',version:1,data:{visit:normaliseVisit(data.visit),project:project(data.project),found,evidence:evidence(data.evidence),afterlife:Array.isArray(data.afterlife)?unique(data.afterlife.filter(id=>Object.hasOwn(afterlifeQuests,id))):[]}};
+ return {application:'dia-de-muertos',version:1,data:{story:normaliseAfterlifeJourney(data.story),visit:normaliseVisit(data.visit),project:project(data.project),found,evidence:evidence(data.evidence),afterlife:Array.isArray(data.afterlife)?unique(data.afterlife.filter(id=>Object.hasOwn(afterlifeQuests,id))):[]}};
 }
 export function parseBackup(text){if(typeof text!=='string'||text.length>512000)throw Error('The backup must be a JSON file smaller than 512 KB.');let raw;try{raw=JSON.parse(text);}catch{throw Error('This file is not valid JSON. Choose an exported journey backup.');}return normaliseBackup(raw);}
 export function mergeBackups(current,incoming){
@@ -35,7 +36,7 @@ export function mergeBackups(current,incoming){
  result.course=Math.max(a.project.course,b.project.course);result.active=a.project.active||b.project.active;
  for(const name of Object.keys(result.journal))result.journal[name]=a.project.journal[name].trim()?a.project.journal[name]:b.project.journal[name];
  const combined={links:{...b.evidence.links,...a.evidence.links},answers:{fr:unique([...a.evidence.answers.fr,...b.evidence.answers.fr]),de:unique([...a.evidence.answers.de,...b.evidence.answers.de])}};
- return normaliseBackup({application:'dia-de-muertos',version:1,data:{visit:(a.visit||b.visit)?{...(a.visit??b.visit),discovered:unique([...(a.visit?.discovered||[]),...(b.visit?.discovered||[])])}:null,project:result,found:unique([...a.found,...b.found]),evidence:combined,afterlife:unique([...a.afterlife,...b.afterlife])}});
+ return normaliseBackup({application:'dia-de-muertos',version:1,data:{story:normaliseAfterlifeJourney({version:1,completed:[...a.story.completed,...b.story.completed]}),visit:(a.visit||b.visit)?{...(a.visit??b.visit),discovered:unique([...(a.visit?.discovered||[]),...(b.visit?.discovered||[])])}:null,project:result,found:unique([...a.found,...b.found]),evidence:combined,afterlife:unique([...a.afterlife,...b.afterlife])}});
 }
 export function backupSummary(value){const data=normaliseBackup(value).data;return {answers:projectGames.reduce((sum,game)=>sum+(data.project.completed.includes(game.id)?game.steps.length:data.project.rounds[game.id]+Number(data.project.ready[game.id])),0),places:data.found.length,links:Object.keys(data.evidence.links).length,languageAnswers:data.evidence.answers.fr.length+data.evidence.answers.de.length,journalNotes:Object.values(data.project.journal).filter(text=>text.trim()).length};}
 export function storeBackup(storage,value){
