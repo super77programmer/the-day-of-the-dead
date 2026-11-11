@@ -1,3 +1,4 @@
+import {softDot} from './glow';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -138,7 +139,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   };
   fillStream(0);
   const streamGeo=own(new T.BufferGeometry());streamGeo.setAttribute('position',new T.BufferAttribute(streamPos,3).setUsage(T.DynamicDrawUsage));
-  const streamMat=own(new T.PointsMaterial({color:'#ffb647',size:.65,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+  const streamMat=own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffb647',size:.65,transparent:true,opacity:.78,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   const streamPts=new T.Points(streamGeo,streamMat);streamPts.frustumCulled=false;root.add(streamPts);
 
   // Polished Painted Calavera Head & Sculpted Alebrije Builders
@@ -326,7 +327,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   };
   fillPlazaPetals(0);
   const plazaPetalGeo=own(new T.BufferGeometry());plazaPetalGeo.setAttribute('position',new T.BufferAttribute(plazaPetalPos,3).setUsage(T.DynamicDrawUsage));
-  const plazaPetals=new T.Points(plazaPetalGeo,own(new T.PointsMaterial({color:'#ffad38',size:.34,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
+  const plazaPetals=new T.Points(plazaPetalGeo,own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffad38',size:.34,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   plazaPetals.name='Afterlife plaza petals';plazaPetals.frustumCulled=false;grandPlaza.add(plazaPetals);
 
   // Elevated Concert Stage (North side of Plaza, z = -7.6)
@@ -464,7 +465,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   };
   fillWaterfalls(0);
   const wfGeo=own(new T.BufferGeometry());wfGeo.setAttribute('position',new T.BufferAttribute(waterfallPos,3).setUsage(T.DynamicDrawUsage));
-  const waterfalls=new T.Points(wfGeo,own(new T.PointsMaterial({color:'#ffad3b',size:1.65,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
+  const waterfalls=new T.Points(wfGeo,own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffad3b',size:1.65,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   waterfalls.frustumCulled=false;metropolis.add(waterfalls);
 
   const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.2);

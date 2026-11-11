@@ -1,3 +1,4 @@
+import {softDot} from './glow';
 import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
@@ -809,7 +810,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   const emberGeo=new T.BufferGeometry();
   emberGeo.setAttribute('position',new T.BufferAttribute(emberPos,3));
-  const emberPoints=new T.Points(emberGeo,new T.PointsMaterial({color:'#ffd36e',size:.42,transparent:true,opacity:.82,depthWrite:false}));
+  const emberPoints=new T.Points(emberGeo,new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffd36e',size:.42,transparent:true,opacity:.82,depthWrite:false}));
   emberPoints.name='Living world remembrance embers';emberPoints.frustumCulled=false;dynamic.add(emberPoints);
 
   cemetery.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='cemetery';});

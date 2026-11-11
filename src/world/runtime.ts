@@ -12,6 +12,7 @@ import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
 import {createLettering} from './lettering';
 import {createNightSky} from './night-sky';
+import {createFlameHalos} from './glow';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,underworldArrivalFrame,underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame,underworldRecipientWalk} from './celebration-motion.mjs';
@@ -29,23 +30,27 @@ import {createLearningObjects,type StudyChallenge} from './learning-objects';
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
-  const streetFogColor=new T.Color('#1f1d36'),finalFogColor=new T.Color('#130f28');
-  const scene=new T.Scene();scene.background=new T.Color('#111c32');scene.fog=new T.FogExp2('#1f1d36',.0038);
+  const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
+  const scene=new T.Scene();scene.background=new T.Color('#0a0e30');scene.fog=new T.FogExp2('#1c1b4a',.0038);
   const sky=createNightSky(scene);
   const camera=new T.PerspectiveCamera(53,1,.045,950);
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
   const frameGate=createFrameGate(),budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);const realmVeil=document.createElement('div');realmVeil.className='realm-veil';realmVeil.setAttribute('aria-hidden','true');host.append(realmVeil);
-  const hemi=new T.HemisphereLight('#8fa6db','#643d32',.98);scene.add(hemi);
-  const sun=new T.DirectionalLight('#cfdcf8',1.42);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
+  const hemi=new T.HemisphereLight('#7f90f0','#8a4a2a',1.18);scene.add(hemi);
+  const sun=new T.DirectionalLight('#b4c0ff',1.3);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
-  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target);
+  const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
+  // Warm candle-light that travels with the visitor: near things glow amber, the distance stays blue, as in the key art.
+  const warmth=new T.PointLight('#ff9a42',7,17,1.7),afterWarmth=warmth.clone();scene.add(warmth);const warmAhead=new T.Vector3();
+  function updateHalos(time:number,moving:boolean){const h=renderer.domElement.height;if(!afterHalos&&worldOfTheDead.loaded){afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterlifeScene.add(afterHalos.points);}camera.getWorldDirection(warmAhead);warmAhead.y=0;warmAhead.normalize().multiplyScalar(2.6);warmth.position.copy(camera.position).add(warmAhead);warmth.position.y-=.25;afterWarmth.position.copy(warmth.position);const breathe=moving?1+Math.sin(time*5.1)*.035+Math.sin(time*8.7)*.02:1;warmth.intensity=7*breathe;afterWarmth.intensity=6*breathe;livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}
+  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target,afterWarmth);
   const worldOfTheDead=createDeferredRealm(()=>createWorldOfTheDead(afterlifeScene,world.p),{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
   let realmPreparation:Promise<void>|undefined;
   function prepareOtherWorld(){return realmPreparation??=(async()=>{worldOfTheDead.prepare();worldOfTheDead.setVisible(true);const warmCamera=camera.clone();warmCamera.position.fromArray(afterlifePlaces[0].position);warmCamera.lookAt(...afterlifePlaces[0].look as [number,number,number]);warmCamera.updateMatrixWorld(true);worldOfTheDead.update(0,false,1,1,0,1,warmCamera.position,0);if(renderer.compileAsync){try{await renderer.compileAsync(afterlifeScene,warmCamera);host.dataset.realmPrewarm='ready';}catch{host.dataset.realmPrewarm='unavailable';}}})().catch(error=>{realmPreparation=undefined;throw error;});}
@@ -79,7 +84,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       composer=new EffectComposer(renderer,target);
       const pass=new RenderPass(scene,camera);scenePass=pass;composer.addPass(pass);
       // High threshold (>1.1) blooms only true flames, halos, and fireworks so plaster, roofs, and faces stay crisp and rich.
-      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.16:.12,.24,1.10));
+      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.36:.28,.62,.96));
       composer.addPass(new OutputPass());
       resize();
     }catch{
@@ -160,7 +165,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     if(motion)elapsed+=dt;
-    smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.42+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
+    smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.3+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
     else if(underworldExplore){
       if(escortAnimating&&motion){
@@ -267,6 +272,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
+    updateHalos(elapsed,motion&&!paused);
     if(livingRoot.visible){world.update(scoreTime??elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,progress);updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     renderFrame();
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
