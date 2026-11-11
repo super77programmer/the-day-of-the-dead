@@ -1,5 +1,5 @@
 import {createSkyWalk} from './afterlife-districts';
-import {afterlifeTourPose,resolveSkyWalk,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifeTourPose,resolveSkyWalk,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood} from './neighborhood';
@@ -361,9 +361,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     followEscort(){
       if(!underworldExplore)return;
-      dirty=true;const walk=underworldRecipientWalk(escortProgress);
-      camera.position.set(walk.x-1.6,UNDERWORLD_EYE_Y,Math.min(-136,walk.z+4.2));
-      target.set(walk.x,UNDERWORLD_Y+1.6,walk.z-2.2);
+      dirty=true;const pose=escortFollowPose(escortProgress);
+      camera.position.fromArray(pose.position);
+      target.fromArray(pose.look);
       camera.fov=62;camera.updateProjectionMatrix();camera.lookAt(target);
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       scheduleTick();

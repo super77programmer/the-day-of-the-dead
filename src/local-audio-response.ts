@@ -1,6 +1,6 @@
 /** Analyse a captured copy of local audio. The native player's audible output is never rerouted. */
-export function createLocalAudioResponse(media:HTMLVideoElement,changed:(level:number)=>void){
- const capture=media as HTMLVideoElement&{captureStream?:()=>MediaStream};
+export function createLocalAudioResponse(media:HTMLMediaElement,changed:(level:number)=>void){
+ const capture=media as HTMLMediaElement&{captureStream?:()=>MediaStream};
  let context:AudioContext|undefined,stream:MediaStream|undefined,source:MediaStreamAudioSourceNode|undefined,analyser:AnalyserNode|undefined,mute:GainNode|undefined,data:Uint8Array<ArrayBuffer>|undefined;
  function stop(){source?.disconnect();analyser?.disconnect();mute?.disconnect();stream?.getTracks().forEach(t=>t.stop());void context?.close().catch(()=>{});context=undefined;stream=undefined;source=undefined;analyser=undefined;mute=undefined;data=undefined;changed(0);}
  function start(){if(context||!capture.captureStream||typeof window.AudioContext!=='function')return;try{stream=capture.captureStream();stream.getVideoTracks().forEach(t=>t.stop());if(!stream.getAudioTracks().length){stop();return;}context=new window.AudioContext();source=context.createMediaStreamSource(stream);analyser=context.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.7;mute=context.createGain();mute.gain.value=0;source.connect(analyser);analyser.connect(mute);mute.connect(context.destination);data=new Uint8Array(analyser.frequencyBinCount);void context.resume().catch(()=>{});}catch{stop();}}

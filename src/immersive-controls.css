@@ -159,3 +159,5 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 }
 #score-status{font-size:11px;line-height:1.45;margin:6px 10px;color:#f7ddad;max-width:340px}.score-controls{display:flex;gap:5px;padding:0 8px 8px;flex-wrap:wrap}.score-controls button{font-size:11px;padding:6px 9px;min-height:32px;background:#33253d;color:#ffe6ac;border:1px solid #a0783b;border-radius:7px}#concert-player.minimized #score-status{max-width:280px;font-size:10px;margin:4px 8px}#concert-player.minimized .score-controls{padding:0 6px 5px}#concert-player.minimized .score-controls button{padding:3px 7px;min-height:28px;font-size:10px}@media(max-width:600px){#concert-player.minimized #score-status{display:none}.score-controls{max-width:280px}}
 #concert-video{display:block;width:100%;max-height:230px;background:#120e20}.local-recording{border-top:1px solid #98723f;padding:16px 0}.local-recording input[type=file]{display:block;width:100%;max-width:100%;margin:10px 0}.local-recording [role=status]{font-size:14px;line-height:1.5}
+
+#concert-audio{display:block;width:100%;height:54px;margin:8px 0;color-scheme:dark}

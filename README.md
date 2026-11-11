@@ -1,6 +1,6 @@
 # The Day of the Dead
 
-> **Local playback preparation:** This branch adds native video/audio playback, on-device file selection, audio-reactive lighting and smoother tour pacing. The two requested recordings are not bundled yet. Production remains version 24 until media integration is complete. See [local media integration](docs/local-media-integration.md).
+> **Bundled soundtrack:** Quiéreme mucho accompanies the Living World and La Bruja accompanies the World of the Dead, using the owner-supplied recordings hosted with the site. Free exploration keeps each world’s song; the tour follows actual playback through the portal and Afterlife. See [soundtrack integration](docs/local-media-integration.md).
 
 An original, fictional 3D Mexican town of remembrance, with a Living World, an elevated fantasy Afterlife and an interdisciplinary school project.
 

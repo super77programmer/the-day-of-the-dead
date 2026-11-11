@@ -1,4 +1,4 @@
-import {underworldBridgePoint,underworldEscortFrame} from './celebration-motion.mjs';
+import {underworldBridgePoint,underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
@@ -52,3 +52,6 @@ export function afterlifeTourPose(progress){
  const yaw=aa[0]+turn*u,pitch=aa[1]+(bb[1]-aa[1])*u;
  return {position,look:[position[0]+8*Math.sin(yaw)*Math.cos(pitch),position[1]+8*Math.sin(pitch),position[2]-8*Math.cos(yaw)*Math.cos(pitch)]};
 }
+
+/** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
+export function escortFollowPose(progress){const walk=underworldRecipientWalk(progress);return {position:[walk.x-1.6,83.75,Math.min(-97,walk.z+4.2)],look:[walk.x,83.6,walk.z-2.2]};}
