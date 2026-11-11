@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
 import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign} from './objects';
 import {buildFamilyHome} from './family-home';
@@ -544,10 +545,22 @@ export function createNeighborhood(scene:T.Scene) {
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
   const staticEntries=staticRoot.children.map(o=>{
     let sphere:T.Sphere;
-    if(o instanceof T.InstancedMesh){o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;}
+    if(o instanceof T.InstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;}
     else{const m=o as T.Mesh;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
     return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere};
   });
+  const thresholdHidden:T.Object3D[]=[],thresholdSphere=new T.Sphere();
+  const deferBehindThreshold=(camera:T.Vector3)=>{
+    if(maskMat.opacity!==1||!thresholdMask.visible)return;
+    staticRoot.updateMatrixWorld(true);dynamic.updateMatrixWorld(true);
+    for(const root of [staticRoot,dynamic])root.traverseVisible(o=>{
+      if(!(o instanceof T.Mesh)||o===thresholdMask||o.castShadow||o.children.length>0)return;
+      if(o instanceof T.InstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();if(!o.boundingSphere)return;thresholdSphere.copy(o.boundingSphere);}
+      else {if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();if(!o.geometry.boundingSphere)return;thresholdSphere.copy(o.geometry.boundingSphere);}
+      thresholdSphere.applyMatrix4(o.matrixWorld);
+      if(hiddenByThreshold(thresholdSphere,camera,maskMat.opacity)){o.visible=false;thresholdHidden.push(o);}
+    });
+  };
   const livingWorldSphere=new T.Sphere(new T.Vector3(10,12,-24),135);
   const groupSphere=(g:T.Object3D,pad=5)=>{const b=new T.Box3().setFromObject(g);const s=b.isEmpty()?new T.Sphere(new T.Vector3(0,0,0),1):b.getBoundingSphere(new T.Sphere());s.radius+=pad;return s;};
   const streetWalkSphere=streetNeighbors.sphere.clone();streetWalkSphere.radius+=2;
@@ -598,6 +611,7 @@ export function createNeighborhood(scene:T.Scene) {
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
+      thresholdHidden.splice(0).forEach(o=>{o.visible=true;});
       interactionBoost=Math.max(0,interactionBoost-.35);
       if(cull&&!cull.frustum.intersectsSphere(livingWorldSphere)){
         staticRoot.visible=false;dynamic.visible=false;
@@ -711,7 +725,7 @@ export function createNeighborhood(scene:T.Scene) {
       if(partyDynamic.visible=!cull||canSee(partySphere,camera,cull,42))party.update(time,motion,camera);
       host.group.visible=!cull||canSee(hostSphere,camera,cull,72);
       plazaDyn.visible=!cull||canSee(plazaDynSphere,camera,cull,78);
-      if(!motion)return;
+      if(!motion){deferBehindThreshold(camera);return;}
       if(plazaDyn.visible){
         const pulse=time*2.8;
         singer.torso.rotation.z=Math.sin(pulse*.6)*.05;singer.torso.rotation.y=Math.sin(pulse*.45)*.14;
@@ -776,6 +790,7 @@ export function createNeighborhood(scene:T.Scene) {
         host.arms[0].rotation.x=-.42+Math.sin(h)*.20;host.elbows[0].rotation.x=-.65+Math.cos(h)*.15;
         host.arms[1].rotation.x=-.28-Math.sin(h*.8)*.14;host.arms[1].rotation.z=.22+Math.sin(h*.7)*.10;
       }
+      deferBehindThreshold(camera);
     },
   };
 }
