@@ -13,7 +13,7 @@ Polish the entire 3D journey, music, resident behavior and involvement, and a mi
 
 ## Release checks
 
-The current review build passed 222 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
+The current review build passed 232 tests, TypeScript, and the production build. Both included recordings matched their manifest checksums and decoded end to end. See [scene inventory](performance/README.md) for reproducible before/after CPU counts and their limits.
 
 Run TypeScript, the complete application suite and the production build. Preserve media checksums. The suite includes ten-minute simulations of all thirty pedestrians, actual animated body-envelope checks, a full Afterlife parade lap, shopkeeper counter/wall checks, bilingual conversation behavior, menu keyboard/focus behavior, and floor/proximity checks.
 
@@ -38,3 +38,7 @@ The [current follow-up](performance/arrival-deferral-and-restoration.md) reduces
 ## Recovery integration follow-up
 
 [Recovery and background playback](performance/recovery-integration.md) documents retained-lantern checkpoint/hotspot recovery, cancellation of pending Living World visits on Afterlife entry, and application-level tab-switch handling that preserves the native soundtrack. Both songs are covered by an integrated background test. The latest browser retry is still blocked before navigation; 222 tests, TypeScript and production build passed.
+
+## Frame pacing and the Afterlife story
+
+The [latest pass](performance/frame-pacing-and-afterlife-journey.md) fixes dirty-frame cap bypass, reduces Automatic rendering cost, caches static transforms, and adds ten visitor-paced remembrance chapters with saved symbolic actions, character responses and a return to the Living World. Named checkpoint handoff is corrected. This supplies a dedicated Afterlife story experience on top of the existing explorable districts; chapter visits remain explicit safe-point cuts, and new story text is English. Actual PC performance/visual validation remains pending.
