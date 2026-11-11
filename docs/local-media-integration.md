@@ -22,7 +22,7 @@ The two MP3 recordings supplied by the owner are included in the published build
 
 The active scene includes ten destinations: Arrival Terrace, the Living World overlook, Plaza de los Ancestros, marigold waterfalls, Spirit Street, the remembrance pavilion, bakery, flower shop, alebrije gallery, and café. Shops have open interiors and residents. Optional bilingual stories and questions accompany the discoveries. The continuous marigold stair and bridge support walking uphill and back down; remembrance lights link the worlds visually.
 
-This release also fixes the Follow Loved One camera jumping behind the concert stage. Its view now stays behind the character along the walkable terrace and promenade. Tour turns keep their look target away from the camera lens; indoor travel receives more time per metre. All built-in spoken narration remains removed for the group presentation.
+This release also fixes the Follow Loved One camera jumping behind the concert stage. Its view now stays behind the character along the walkable terrace and promenade. Tour turns keep their look target away from the camera lens; indoor travel receives more time per metre. Leaving the music tour during flight lands the visitor on the walkable Arrival Terrace, avoiding a stranded midair camera. All built-in spoken narration remains removed for the group presentation.
 
 ## Reimport local recordings
 
