@@ -272,7 +272,7 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false){
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  if(readingMode)toggleRead(false,false);
  if(exploring)setExplore(false);
- pauseTour();cancelHostStory();
+ pauseTour();cancelHostStory();stopTravel();heldTravel.clear();manualUntil=0;
  if(ending){ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;}
  if(progress<.215)placeAt(.91);
  world.setLanternName(memory?.dedication||'Nuestra Familia');
@@ -723,8 +723,8 @@ if(threeDisabled||reduced.matches||location.hash==='#read'){
  experience.setAttribute('aria-busy','false');toggleRead(true,false);$('#loading').hidden=true;
  if(threeDisabled)disableWorldEntries('3D is disabled for this visit');
 }else{void prepareWorld();}
-reduced.addEventListener('change',e=>{ambient=!e.matches;world?.setMotion(ambient);if(e.matches)toggleRead(true);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();musicLibrary.stopExternal();stopFilmMusic();stopConcertMusic();pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
+reduced.addEventListener('change',e=>{ambient=!e.matches&&(savedVisit?.settings.motion??true);world?.setMotion(ambient);if(e.matches)toggleRead(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();musicLibrary.stopExternal();stopFilmMusic();if(!scoreTourEnabled)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
 window.addEventListener('pagehide',e=>{musicLibrary.stopExternal();readingMotion.leave();stopFilmMusic();stopConcertMusic();cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});
 
 const requestedStudio=new URLSearchParams(location.search).get('studio');if(requestedStudio==='fr'||requestedStudio==='de')queueMicrotask(()=>project.languages(requestedStudio));

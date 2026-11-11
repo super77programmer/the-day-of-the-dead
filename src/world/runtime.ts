@@ -288,7 +288,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     studyNearby(){return studies.nearby(camera);},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
     get camera(){return camera;},
-    get isReleasing(){return !!lantern;},
+    get isReleasing(){return !!lantern&&!underworldExplore;},
     get exploringUnderworld(){return underworldExplore;},
     get textAge(){return lettering.age;},
     setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
