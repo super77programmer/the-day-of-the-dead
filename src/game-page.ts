@@ -149,7 +149,7 @@ app.innerHTML=`
         <p style="color:var(--muted)">Cultural blending, US celebration timeline through 2021, and community traditions.</p>
         <ul class="timeline-list">
           <li><strong>Pre-1970s Roots:</strong> Indigenous Mesoamerican remembrance &amp; Catholic traditions thrive across Mexico and borderlands families.</li>
-          <li><strong>1972 · First public celebrations:</strong> Chicano artists at Self Help Graphics (Los Angeles) and Galería de la Raza (San Francisco) bring community altars and workshops to wider public visibility.</li>
+          <li><strong>1972 · Early public arts events:</strong> Chicano artists at Self Help Graphics (Los Angeles) and Galería de la Raza (San Francisco) bring remembrance and community art to wider public visibility.</li>
           <li><strong>1999 · Cemetery Festivals:</strong> Large public music &amp; altar gatherings (such as Hollywood Forever) expand across California, Texas, Arizona, Illinois, and Colorado.</li>
           <li><strong>2008 · UNESCO Recognition:</strong> Mexico’s Indigenous Festivity Dedicated to the Dead is inscribed as Intangible Cultural Heritage.</li>
           <li><strong>2020–2021 · Adapted Blending:</strong> Hybrid outdoor altars, bilingual community festivals, and virtual remembrances keep generations connected.</li>
