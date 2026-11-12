@@ -1,0 +1,337 @@
+[
+  {
+    "config": {
+      "name": "desktop",
+      "viewport": {
+        "width": 960,
+        "height": 540
+      }
+    },
+    "readyWall": 15545,
+    "realmMs": 10190,
+    "initial": {
+      "geometryMs": "2833",
+      "routeClear": "not-run",
+      "renderProfile": "auto",
+      "pixelRatio": "1.000",
+      "frameLimit": "30",
+      "adaptiveTier": "0",
+      "study": "none",
+      "courseX": "0.000",
+      "courseY": "0.000",
+      "courseAvatar": "[0,0,0]",
+      "studyBone": "0",
+      "coursePieces": "0",
+      "studyPage": "1",
+      "spatialText": "threshold",
+      "textLanguage": "en",
+      "realm": "living",
+      "afterlifeBuilt": "false",
+      "readyMs": "13978",
+      "guideVisible": "false"
+    },
+    "initialHeap": {
+      "usedSize": 234768052,
+      "totalSize": 274763776,
+      "embedderHeapUsedSize": 5849736,
+      "backingStorageSize": 152534862
+    },
+    "heap": {
+      "usedSize": 175633652,
+      "totalSize": 178892800,
+      "embedderHeapUsedSize": 7886560,
+      "backingStorageSize": 194716280
+    },
+    "frames": {
+      "count": 18,
+      "p50": 1116.7000000000044,
+      "p95": 3433.2000000000044,
+      "p99": 3433.2000000000044,
+      "max": 3433.2000000000044
+    },
+    "dataset": {
+      "geometryMs": "2833",
+      "routeClear": "not-run",
+      "renderProfile": "low",
+      "pixelRatio": "0.850",
+      "frameLimit": "30",
+      "adaptiveTier": "0",
+      "study": "none",
+      "courseX": "0.000",
+      "courseY": "0.000",
+      "courseAvatar": "[0,0,0]",
+      "studyBone": "0",
+      "coursePieces": "0",
+      "studyPage": "1",
+      "spatialText": "threshold",
+      "textLanguage": "en",
+      "realm": "afterlife",
+      "afterlifeBuilt": "true",
+      "readyMs": "13978",
+      "guideVisible": "false",
+      "renderFrames": "21",
+      "fps": "1",
+      "drawCalls": "556",
+      "triangles": "564771",
+      "realmPrewarm": "ready",
+      "worldOfTheDead": "concert"
+    },
+    "position": [
+      58,
+      83.75,
+      -115.5
+    ],
+    "top": [
+      {
+        "name": "(idle) ",
+        "ms": 21159
+      },
+      {
+        "name": "(program) ",
+        "ms": 745
+      },
+      {
+        "name": "(garbage collector) ",
+        "ms": 499
+      },
+      {
+        "name": "project runtime.ts?t=1794513123348",
+        "ms": 30
+      },
+      {
+        "name": "multiplyMatrices chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 25
+      },
+      {
+        "name": "updateMatrixWorld chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 12
+      },
+      {
+        "name": "projectObject chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 12
+      },
+      {
+        "name": "setValue chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 10
+      },
+      {
+        "name": "renderObject chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 10
+      },
+      {
+        "name": "render chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 9
+      },
+      {
+        "name": "normaliseVisit visit-checkpoint.mjs?t=1794513123348",
+        "ms": 9
+      },
+      {
+        "name": "bindVertexArray ",
+        "ms": 8
+      },
+      {
+        "name": "uniformMatrix4fv ",
+        "ms": 8
+      },
+      {
+        "name": "setup chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 7
+      },
+      {
+        "name": "getParameters chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 7
+      },
+      {
+        "name": "updateMatrix chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 7
+      },
+      {
+        "name": "tick runtime.ts?t=1794513123348",
+        "ms": 7
+      },
+      {
+        "name": "setValueM4 chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 7
+      },
+      {
+        "name": "setItem ",
+        "ms": 6
+      },
+      {
+        "name": "renderObjects chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 6
+      }
+    ],
+    "errors": []
+  },
+  {
+    "config": {
+      "name": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "isMobile": true,
+      "hasTouch": true,
+      "deviceScaleFactor": 1
+    },
+    "readyWall": 9713,
+    "realmMs": 3255,
+    "initial": {
+      "geometryMs": "2406",
+      "routeClear": "not-run",
+      "renderProfile": "auto",
+      "pixelRatio": "1.000",
+      "frameLimit": "30",
+      "adaptiveTier": "0",
+      "study": "none",
+      "courseX": "0.000",
+      "courseY": "0.000",
+      "courseAvatar": "[0,0,0]",
+      "studyBone": "0",
+      "coursePieces": "0",
+      "studyPage": "1",
+      "spatialText": "threshold",
+      "textLanguage": "en",
+      "realm": "living",
+      "afterlifeBuilt": "false",
+      "readyMs": "9089",
+      "guideVisible": "false"
+    },
+    "initialHeap": {
+      "usedSize": 224861904,
+      "totalSize": 274788352,
+      "embedderHeapUsedSize": 5518528,
+      "backingStorageSize": 152475229
+    },
+    "heap": {
+      "usedSize": 174333976,
+      "totalSize": 179154944,
+      "embedderHeapUsedSize": 7337984,
+      "backingStorageSize": 194713946
+    },
+    "frames": {
+      "count": 39,
+      "p50": 483.40000000000146,
+      "p95": 666.6999999999971,
+      "p99": 1499.8999999999978,
+      "max": 1499.8999999999978
+    },
+    "dataset": {
+      "geometryMs": "2406",
+      "routeClear": "not-run",
+      "renderProfile": "low",
+      "pixelRatio": "0.850",
+      "frameLimit": "30",
+      "adaptiveTier": "0",
+      "study": "none",
+      "courseX": "0.000",
+      "courseY": "0.000",
+      "courseAvatar": "[0,0,0]",
+      "studyBone": "0",
+      "coursePieces": "0",
+      "studyPage": "1",
+      "spatialText": "threshold",
+      "textLanguage": "en",
+      "realm": "afterlife",
+      "afterlifeBuilt": "true",
+      "readyMs": "9089",
+      "guideVisible": "false",
+      "renderFrames": "48",
+      "fps": "2",
+      "drawCalls": "303",
+      "triangles": "381980",
+      "realmPrewarm": "ready",
+      "worldOfTheDead": "concert"
+    },
+    "position": [
+      58,
+      83.75,
+      -115.5
+    ],
+    "top": [
+      {
+        "name": "(idle) ",
+        "ms": 20933
+      },
+      {
+        "name": "(program) ",
+        "ms": 532
+      },
+      {
+        "name": "(garbage collector) ",
+        "ms": 523
+      },
+      {
+        "name": "project runtime.ts?t=1794513123348",
+        "ms": 50
+      },
+      {
+        "name": "updateMatrixWorld chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 47
+      },
+      {
+        "name": "multiplyMatrices chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 39
+      },
+      {
+        "name": "updateMatrix chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 37
+      },
+      {
+        "name": "projectObject chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 26
+      },
+      {
+        "name": "WebGLRenderer.renderBufferDirect chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 26
+      },
+      {
+        "name": "setProgram chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 16
+      },
+      {
+        "name": "applyMatrix4 chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 15
+      },
+      {
+        "name": "update chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 12
+      },
+      {
+        "name": "drawElements ",
+        "ms": 11
+      },
+      {
+        "name": "uniformMatrix4fv ",
+        "ms": 10
+      },
+      {
+        "name": "sort chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 9
+      },
+      {
+        "name": "refreshFogUniforms chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 9
+      },
+      {
+        "name": "upload chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 9
+      },
+      {
+        "name": "bindVertexArray ",
+        "ms": 9
+      },
+      {
+        "name": "frontFace ",
+        "ms": 9
+      },
+      {
+        "name": "setValueM3 chunk-IT3TP6RZ.js?v=33c2aebf",
+        "ms": 8
+      }
+    ],
+    "errors": []
+  }
+]

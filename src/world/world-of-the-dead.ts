@@ -338,15 +338,27 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     flower(grandPlaza,p,rx*.86,.16,rz*.86,.18,i%3===0?p.pink:p.orange);
   }
   // Plaza Canopy Papel Picado Banners & Floating Marigold Petals
-  const afterFlags:{mesh:T.Mesh;phase:number}[]=[];
+  // Four material batches preserve each flag's individual sway without a draw per flag.
   const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
-  for(let r=0;r<4;r++){
-    const z=-4.5+r*3.8;
-    for(let k=-5;k<=5;k++){
-      const fl=mesh(afterCanopy,flagGeo,paperMats[(Math.abs(k)+r)%4],k*1.5,5.05-(1-Math.abs(k)/6)*.35,z);
-      afterFlags.push({mesh:fl,phase:r*.8+k*.4});
-    }
+  const flagEntries:{x:number;y:number;z:number;phase:number}[][]=paperMats.map(()=>[]);
+  for(let r=0;r<4;r++)for(let k=-5;k<=5;k++){
+    flagEntries[(Math.abs(k)+r)%4].push({x:k*1.5,y:5.05-(1-Math.abs(k)/6)*.35,z:-4.5+r*3.8,phase:r*.8+k*.4});
   }
+  const flagBatches=flagEntries.map((entries,i)=>{
+    const batch=own(new T.InstancedMesh(flagGeo,paperMats[i],entries.length));
+    batch.name='Animated afterlife papel picado';batch.instanceMatrix.setUsage(T.DynamicDrawUsage);afterCanopy.add(batch);return batch;
+  });
+  const flagMatrix=new T.Matrix4(),flagPosition=new T.Vector3(),flagRotation=new T.Quaternion(),flagScale=new T.Vector3(1,1,1),flagAxis=new T.Vector3(0,0,1);
+  function poseAfterlifeFlags(time:number){
+    flagEntries.forEach((entries,i)=>{
+      const batch=flagBatches[i];
+      entries.forEach((f,j)=>{flagPosition.set(f.x,f.y,f.z);flagRotation.setFromAxisAngle(flagAxis,Math.sin(time*1.5+f.phase)*.13);flagMatrix.compose(flagPosition,flagRotation,flagScale);batch.setMatrixAt(j,flagMatrix);});
+      batch.instanceMatrix.needsUpdate=true;
+    });
+  }
+  poseAfterlifeFlags(0);
+  // Include the small sway around each authored flag center in the culling bound.
+  flagBatches.forEach(batch=>{batch.computeBoundingSphere();if(batch.boundingSphere)batch.boundingSphere.radius+=.2;});
   const plazaPetalCount=96,plazaPetalPos=new Float32Array(plazaPetalCount*3);
   const plazaPetalSeeds=Array.from({length:plazaPetalCount},(_,i)=>({a:i*2.399,r:1.5+rng()*9.2,y:.6+rng()*5.2,sp:.4+rng()*.5}));
   const fillPlazaPetals=(t:number)=>{
@@ -686,7 +698,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         cit.c.arms[1].rotation.x=-.25-cit.greet*(1.05+Math.sin(time*5+ci)*.12);
         cit.c.elbows[1].rotation.x=-.2-cit.greet*(.75+Math.sin(time*5+ci)*.25);cit.c.elbows[0].rotation.x=-.22+Math.sin(dt*1.1)*.06;cit.c.torso.rotation.y=Math.sin(dt*.45)*.05;
       });
-      afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});towerMat.uniforms.time.value=time;
+      poseAfterlifeFlags(time);towerMat.uniforms.time.value=time;
       if(!frustum||frustum.intersectsSphere(plazaPetalSphere)){fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;}
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       if(giantAlebrije.visible){
