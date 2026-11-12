@@ -10,7 +10,7 @@ An original, fictional 3D Mexican town of remembrance, with a Living World, an e
 
 ## Run and verify
 
-Use Node 24 LTS (or Node22.12+).
+Use Node 24 LTS (or Node 22.12+). The test suite also requires `ffprobe` from FFmpeg on your PATH to validate the downloadable films.
 
 ```sh
 npm ci
@@ -26,7 +26,7 @@ The music tour starts directly from Guided journey. World travel, companion cont
 
 ## Residents
 
-Thirty pedestrians follow collision-checked routines with brief greetings, conversation, personal space and blocked-route recovery. Five named Afterlife shopkeepers offer bilingual conversations and articulated reactions. See the [resident behavior audit](docs/npc-behavior-audit.md) for changes and verification limits.
+Thirty pedestrians follow collision-checked routines with brief greetings, conversation, personal space and blocked-route recovery. Ten named Afterlife shopkeepers offer bilingual conversations and articulated reactions. See the [resident behavior audit](docs/npc-behavior-audit.md) for changes and verification limits.
 
 ## Explore
 
@@ -34,7 +34,7 @@ Choose guided exploration, free exploration, or exploration with questions. The 
 
 A continuous marigold stair starts in front of the final remembrance table at `(54.5,1.75,-8.1)`, climbs to the Sky Portal and joins the existing bridge. Walk up and return on the same path using WASD/arrows or touch controls. The lantern finale and direct destination controls remain available.
 
-The Afterlife retains its terrace, overlook, concert and waterfalls, and adds a welcome pavilion, an avenue, bakery, flower shop, alebrije gallery and café. Open interiors, local neighbors, sky gondolas, a places map and ten optional discoveries make the district explorable. The city and supernatural imagery are explicitly fictional.
+The Afterlife retains its terrace, overlook, concert and waterfalls, and adds a welcome pavilion, an avenue, bakery, flower shop, alebrije gallery, café, market, cantina, mask workshop, music hall and candle maker. Open interiors, local neighbors, sky gondolas, a places map and fifteen optional discoveries make the district explorable. The city and supernatural imagery are explicitly fictional.
 
 ## School project
 

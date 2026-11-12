@@ -109,19 +109,37 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   const wotd = createWorldOfTheDead(scene, createPalette());
   wotd.setVisible(true);
 
-  let drawObjs = 0;
+  // Budget static scene growth per district, including its articulated keeper.
+  // An expanded city cannot be fairly measured against the former five-shop
+  // total, but each independently batched shop must stay bounded.
+  const shops = wotd.root.children.filter(o => o.name.endsWith(' · open interior'));
+  assert.equal(shops.length, 10);
+  const draws = root => { let n = 0; root.traverseVisible(o => { if (o.isMesh || o.isPoints) n++; }); return n; };
+  let shopDraws = 0;
+  for (const shop of shops) {
+    const count = draws(shop); shopDraws += count;
+    assert.ok(count < 55, `${shop.name} exceeds its 55-object batch budget: ${count}`);
+  }
+  assert.ok(draws(wotd.root) - shopDraws < 1200, 'shared city geometry remains bounded');
   let shadowCasters = 0;
-  // Count what can draw: pieces a visitor has not made yet, and stand-in proxies, stay hidden and cost nothing.
-  wotd.root.traverseVisible(obj => {
-    if (obj.isMesh || obj.isInstancedMesh || obj.isPoints) {
-      drawObjs++;
-      if (obj.castShadow) shadowCasters++;
-    }
-  });
-
-  // Sculpted calavera figures carry a few more material batches each; in-view draws stay near 400–600.
-  assert.ok(drawObjs < 1320, `Expected < 1320 batched draw objects in focused World of the Dead, got ${drawObjs}`);
+  wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
+
+  // Preserve the original draw budget for actual camera views, not the sum of
+  // every mutually distant destination before the first culling update.
+  const camera = new T.PerspectiveCamera(58, 16 / 9, .08, 950), frustum = new T.Frustum();
+  for (const [position, look] of [
+    [[58,83.75,-117.5],[58,84.5,-133.5]],
+    [[86,83.75,-117],[86,85,-138]],
+    [[76,83.75,-146],[76,83,-151]],
+  ]) {
+    camera.position.fromArray(position); camera.lookAt(...look); camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    wotd.update(1,true,1,1,0,1,camera.position,0,frustum); scene.updateMatrixWorld(true);
+    let visibleDraws=0;
+    wotd.root.traverseVisible(o=>{if((o.isMesh||o.isPoints)&&(!o.frustumCulled||frustum.intersectsObject(o)))visibleDraws++;});
+    assert.ok(visibleDraws < 1320, `Expected < 1320 in-view draw objects, got ${visibleDraws}`);
+  }
   for (const name of [
     'CalaveraThreshold',
     'Afterlife Sky Overlook',

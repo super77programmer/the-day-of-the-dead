@@ -49,16 +49,17 @@ function stubDom() {
   T.TextureLoader.prototype.load = () => new T.Texture();
 }
 
-function countVisibleDrawStats(rootObj) {
+function countVisibleDrawStats(rootObj, frustum) {
   let objs = 0;
   let tris = 0;
   const walk = o => {
     if (!o.visible) return;
-    if (o instanceof T.InstancedMesh) {
+    const inFrustum = !frustum || !o.frustumCulled || (!(o instanceof T.Mesh) || frustum.intersectsObject(o));
+    if (o instanceof T.InstancedMesh && inFrustum) {
       objs++;
       const g = o.geometry;
       tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * o.count;
-    } else if (o instanceof T.Mesh) {
+    } else if (o instanceof T.Mesh && inFrustum) {
       objs++;
       const g = o.geometry;
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -68,6 +69,20 @@ function countVisibleDrawStats(rootObj) {
   walk(rootObj);
   return {objs, tris: Math.round(tris)};
 }
+
+test('draw statistics follow renderer frustum and visibility rules', () => {
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(60, 1, .1, 100);
+  camera.lookAt(0, 0, -1); camera.updateMatrixWorld();
+  const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const geometry = new T.BoxGeometry(), material = new T.MeshBasicMaterial();
+  const front = new T.Mesh(geometry, material), behind = new T.Mesh(geometry, material), always = new T.Mesh(geometry, material);
+  front.position.z = -5; behind.position.z = 5; always.position.z = 5; always.frustumCulled = false;
+  scene.add(front, behind, always); scene.updateMatrixWorld(true);
+  assert.deepEqual(countVisibleDrawStats(scene, frustum), {objs: 2, tris: 24});
+  front.visible = false;
+  assert.deepEqual(countVisibleDrawStats(scene, frustum), {objs: 1, tris: 12});
+  geometry.dispose(); material.dispose();
+});
 
 test('concert song order is restored (S2eXKEOw1BU -> OnFEO6_OrYc) and film music track stays independent', async () => {
   const scores = await import(pathToFileURL(path.join(root, 'src/music-scores.mjs')).href);
@@ -105,7 +120,8 @@ test('frustum and interior culling cut draw calls/triangles dramatically across 
     wotd.setVisible(inDead);
     world.update(12, 0.6, true, true, cam.position, {frustum, far: cam.far, inRoom: cam.far < 40});
     if (inDead) wotd.update(12, true, 1, 1, 0, 1, cam.position, 1, frustum);
-    return countVisibleDrawStats(scene);
+    scene.updateMatrixWorld(true);
+    return countVisibleDrawStats(scene, frustum);
   };
 
   const plaza = sample([0, 1.75, -39], [0, 2, -48], false);
