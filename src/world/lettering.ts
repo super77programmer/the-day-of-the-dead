@@ -30,7 +30,7 @@ const specs:LetterSpec[]=[
   {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plazuela',english:'The life of the square.',spanish:'La vida de la plazuela.',position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
-  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.45,2.75,-44.65],rotation:.35,width:2.5},
+  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.45,2.75,-44.65],rotation:1.48,width:2.5},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',english:'One last light.',spanish:'Una última luz.',position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
   {id:'crossing',english:'Follow the flowers.',spanish:'Sigue las flores.',position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},

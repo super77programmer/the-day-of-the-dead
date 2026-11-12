@@ -6,7 +6,7 @@ import {createEverydayResident,type EverydayResident} from './everyday-resident'
 import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-houses';
 
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'violinist'|'guitarist'|'singer'|'dancer';
+type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'shoemaker'|'shoe-customer'|'violinist'|'guitarist'|'singer'|'dancer';
 type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group;bow?:T.Group;collider:TorsoCollider;errand?:{x:number;z:number;reach:number;period:number;axis?:'x'|'z'}};
 const crownGeometry=new T.IcosahedronGeometry(1,1),ringGeometry=new T.TorusGeometry(1,.075,4,18);
 const treeLeafGeometry=new T.SphereGeometry(1,4,2);
@@ -104,6 +104,26 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const ceramics=counter(-49.62,bayCenters[1],'covered shop pottery counter');for(const z of [-.70,-.20,.34,.78])pot(ceramics,0,.95,z,.12,false);
   const benchGoods=new T.Group();benchGoods.position.set(-50.1,0,bayCenters[2]);root.add(benchGoods);
   for(const z of [-.56,.56]){solid(box(benchGoods,m.wood,0,.42,z,.65,.76,.63),'shop woven-goods storage chest');box(benchGoods,p.cream,0,.82,z,.68,.05,.66);}
+
+  // A family-run shoe repair shop: displayed pairs, tools and a low fitting stool.
+  const shoeZ=bayCenters[5],shoeShop=new T.Group();shoeShop.name='Family shoe workshop';shoeShop.position.set(-50.12,0,shoeZ);root.add(shoeShop);
+  const shoeCounter=counter(-49.62,shoeZ,'shoemaker workbench');
+  for(const y of [1.28,1.90]){
+    box(shoeShop,m.wood,-.78,y,0,.32,.07,2.15);
+    for(let i=0;i<4;i++)for(const pair of [-1,1]){
+      const z=-.78+i*.50+pair*.09;
+      box(shoeShop,p.dark,-.73,y+.095,z,.25,.11,.14);
+      ball(shoeShop,i%2?p.terra:p.woodLight,-.64,y+.16,z,.13,.09,.07);
+    }
+  }
+  box(shoeCounter,p.woodLight,0,.97,-.55,.32,.04,.40);
+  box(shoeCounter,p.iron,.12,1.01,.20,.25,.025,.04);
+  cylinder(shoeCounter,p.gold,-.10,1.02,.55,.04,.10);
+  const stool=new T.Group();stool.name='Shoe fitting stool';stool.position.set(-48.80,0,shoeZ+.83);root.add(stool);
+  solid(box(stool,m.wood,0,.46,0,.50,.08,.50),'shoe fitting stool');
+  for(const x of [-.18,.18])for(const z of [-.18,.18])box(stool,m.wood,x,.23,z,.055,.46,.055);
+  sign(root,'ZAPATERÍA FAMILIAR\nReparación y cuidado',-48.69,2.96,shoeZ,2.05,.48,Math.PI/2);
+  const shoeLamp=new T.Group();shoeLamp.position.set(-48.55,0,shoeZ-.94);shoeLamp.rotation.y=Math.PI/2;root.add(shoeLamp);lantern(shoeLamp,0,2.45,0);
 
   // Neighbors use the street frontage as a practical shared work area. The
   // full-width walking lane remains south of the table, beside the parked cars.
@@ -217,6 +237,8 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const baker=neighbor(-50.25,bakeryZ,Math.PI/2,p.cream,61,'baker');
   const customer=neighbor(-48.85,bakeryZ,-Math.PI/2,p.rose,62,'customer');
   const florist=neighbor(-50.32,floristZ,Math.PI/2,p.teal,63,'florist');
+  neighbor(-50.30,shoeZ,Math.PI/2,p.ochre,79,'shoemaker');
+  neighbor(-47.75,shoeZ-.45,-Math.PI/2,p.blue,80,'shoe-customer');
   familyBench.updateMatrixWorld(true);const grandPosition=familyBench.localToWorld(v(-.43,0,0)),childPosition=familyBench.localToWorld(v(1.18,0,.92));
   neighbor(grandPosition.x,grandPosition.z,.78,p.ochre,64,'grandparent');neighbor(childPosition.x,childPosition.z,-2.4,p.paperTeal,65,'child');
   const garland=neighbor(-39.7,-38.49,Math.PI,p.cream,66,'garland',1.355);
@@ -291,6 +313,10 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
         const y=1.00+q*.035,talk=Math.sin(time*1.35+phase);
         reach(rig,0,-.19,y,.43);reach(rig,1,.19,y+talk*.035,.43);prop!.position.set(0,y-.015,.43);
         rig.head.rotation.x=.06+talk*.05;rig.torso.rotation.y=talk*.08;
+      }else if(role==='shoemaker'){
+        reach(rig,0,-.14,1.02,.41);reach(rig,1,.12,1.05+q*.06,.41);rig.head.rotation.x=.20+q*.025;
+      }else if(role==='shoe-customer'){
+        rig.head.rotation.y=q*.10;rig.torso.rotation.y=q*.04;
       }else if(role==='florist'){
         reach(rig,0,-.16,1.10,.43);reach(rig,1,.16,1.12+q*.035,.43);prop!.position.set(.16,1.12+q*.035,.43);rig.head.rotation.x=.12;
       }else if(role==='carrier'||role==='delivery'){

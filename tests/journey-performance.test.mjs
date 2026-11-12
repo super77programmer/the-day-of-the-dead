@@ -90,3 +90,12 @@ test('walking eases in and out, hurries with Shift and settles exactly at rest',
   assert.deepEqual(gait,{forward:0,strafe:0});
   assert.equal(walkSubsteps(.05),1);assert.equal(walkSubsteps(.25),3);
 });
+
+test('approaching a figure never makes its articulated parts disappear',async()=>{
+ const {createCrowdLod}=await load('src/world/crowd-lod.ts');
+ const root=new T.Group(),f=figure();root.add(f.person);root.updateMatrixWorld(true);
+ const lod=createCrowdLod(root),camera=new T.Vector3(40,1.7,0);
+ lod.update(camera,1,2.5);assert.equal(f.torso.visible,false,'far proxy is used');
+ for(const x of [4,2.4,1,.1,0,1,3]){camera.x=x;lod.update(camera,1,2.5);assert.equal(f.torso.visible,true,`figure stays visible at ${x}m`);}
+ assert.equal(f.prop.visible,false,'originally hidden alternate stays hidden');lod.dispose();
+});

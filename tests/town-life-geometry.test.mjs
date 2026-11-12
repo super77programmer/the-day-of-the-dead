@@ -76,3 +76,13 @@ test('the basin stays level while two surrounding hill ranges produce a varied m
  const heights=Array.from({length:40},(_,i)=>{const a=i*Math.PI/20;return terrainHeight(12+Math.cos(a)*360,-34+Math.sin(a)*360);});
  assert.ok(Math.max(...heights)>65,'distant peaks need real relief');assert.ok(Math.max(...heights)-Math.min(...heights)>30,'the horizon should have ridges and valleys');
 });
+
+test('family shoe workshop has grounded fitting furniture, an animated maker and a customer',()=>{
+ const shop=fixed.getObjectByName('Family shoe workshop'),stool=fixed.getObjectByName('Shoe fitting stool');
+ assert.ok(shop);assert.ok(stool);assert.ok(Math.abs(bounds(stool).min.y)<.02);
+ const maker=dynamic.getObjectByName('Community shoemaker'),customer=dynamic.getObjectByName('Community shoe-customer');
+ assert.ok(maker);assert.ok(customer);
+ for(const person of [maker,customer])assert.ok(Math.abs(bounds(person).min.y-.02)<.004,'shop visitors stand on the paving');
+ quarter.update(37,true,new T.Vector3(-48,1.75,-22));const before=maker.children[0].rotation.clone();
+ quarter.update(39,true,new T.Vector3(-48,1.75,-22));assert.notDeepEqual(maker.children[0].rotation,before,'maker animates at the bench');
+});

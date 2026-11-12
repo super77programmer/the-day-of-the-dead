@@ -1,14 +1,16 @@
 import {stops} from './world/journey.mjs';
 import {afterlifeExtraPlaces} from './world/afterlife-layout.mjs';
 export const visitKey='dia-visit-checkpoint-v1';
+const retiredLivingStops=new Set(['pottery-studio','alebrije-workshop','luthier-home']);
 const living=stops.filter(s=>s.id!=='threshold').map(s=>s.id);
 const afterlife=['terrace','overlook','concert','waterfalls',...afterlifeExtraPlaces.map(s=>s.id)];
 export function normaliseVisit(raw){
  if(!raw||raw.version!==1)return null;
  const world=raw.world==='afterlife'?'afterlife':'living',ids=world==='afterlife'?afterlife:living;
- const checkpoint=ids.includes(raw.checkpoint)?raw.checkpoint:world==='afterlife'?'terrace':'street';
+ const requested=world==='living'&&retiredLivingStops.has(raw.checkpoint)?'artisan-courtyard':raw.checkpoint;
+ const checkpoint=ids.includes(requested)?requested:world==='afterlife'?'terrace':'street';
  const settings={quality:['auto','balanced','low','high'].includes(raw.settings?.quality)?raw.settings.quality:'auto',motion:raw.settings?.motion!==false,challenges:raw.settings?.challenges===true};
- const discovered=Array.isArray(raw.discovered)?[...new Set(raw.discovered.filter(id=>typeof id==='string'&&([...living.map(x=>'living:'+x),...afterlife.map(x=>'afterlife:'+x)]).includes(id)))]:[];
+ const discovered=Array.isArray(raw.discovered)?[...new Set(raw.discovered.map(id=>typeof id==='string'&&id.startsWith('living:')&&retiredLivingStops.has(id.slice(7))?'living:artisan-courtyard':id).filter(id=>typeof id==='string'&&([...living.map(x=>'living:'+x),...afterlife.map(x=>'afterlife:'+x)]).includes(id)))]:[];
  // Coordinates, floor heights, animation/portal state and playback are never trusted or restored.
  return {version:1,world,checkpoint,settings,discovered};
 }

@@ -460,6 +460,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const baseY=32+band*12+rng()*10,w=6.5+rng()*9.5,d=6.5+rng()*9.5,h=18+band*12+rng()*34;
     const tint=towerTints[Math.floor(rng()*towerTints.length)].clone().multiplyScalar(.36+rng()*.18),crown=crownTints[i%4].clone().multiplyScalar(.42+rng()*.2);
     towerList.push({pos:[cx,baseY+h/2,cz],scl:[w,h,d],tint},{pos:[cx,baseY+h+.3,cz],scl:[w*1.1,.7,d*1.1],tint:crown},{pos:[cx,baseY+h*.52,cz],scl:[w*1.04,.45,d*1.04],tint:crown},{pos:[cx,baseY+h+2.1,cz],scl:[w*.58,3.2,d*.58],tint});
+    // A smaller inhabited tier and a projecting terrace make each silhouette
+    // read as a stack of homes rather than a single box. Both sit on the roof.
+    const tierW=w*.58,tierD=d*.58,tierY=baseY+h+.65;
+    towerList.push({pos:[cx,tierY+.12,cz],scl:[w*.82,.24,d*.82],tint:crown});
+    if(i%2===0){
+      const annexW=w*.22,annexD=d*.28,annexH=2.0;
+      towerList.push({pos:[cx+tierW*.26,tierY+annexH/2,cz],scl:[annexW,annexH,annexD],tint});
+      towerList.push({pos:[cx+tierW*.26,tierY+annexH+.09,cz],scl:[annexW*1.12,.18,annexD*1.12],tint:crown});
+    }
     const top=baseY+h+3.7,cap=Math.min(w,d)*.58;
     if(i%3===0||band===0)domeList.push({pos:[cx,top,cz],scl:[cap*.56,cap*.62,cap*.56],tint:crown});
     else if(i%3===1)spireList.push({pos:[cx,top+cap*.9,cz],scl:[cap*.6,cap*1.8,cap*.6],tint:crown});

@@ -128,19 +128,13 @@ export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>bool
     /** Shows both representations so every shader variant is compiled before the first visit. */
     setPrewarm(active:boolean){for(const e of entries){if(e.far)apply(e,false);for(const p of e.proxies)p.visible=active;}resync=true;},
     /** `scale` stretches the switch distance for higher quality settings and shrinks it for constrained devices. */
-    /**
-     * `near` (metres) hides a figure that is standing on top of the camera: on the guided tour a passing
-     * dancer would otherwise fill the frame, and in free walking nobody should be seen from inside.
-     */
-    update(camera:T.Vector3|undefined,scale=1,near=0){
+    // Nearness must not hide people: visitors should be able to approach them.
+    update(camera:T.Vector3|undefined,scale=1,_near=0){
       const force=resync;resync=false;
-      if(!camera){for(const e of entries){if(e.near){e.near=false;apply(e,e.far);}else if(e.far||force)apply(e,false);}return;}
+      if(!camera){for(const e of entries)if(e.far||force)apply(e,false);return;}
       const out=(CROWD_LOD_DISTANCE*scale)**2,back=((CROWD_LOD_DISTANCE-CROWD_LOD_HYSTERESIS)*scale)**2;
       for(const e of entries){
         const m=e.root.matrixWorld.elements,dx=m[12]-camera.x,dy=m[13]-camera.y,dz=m[14]-camera.z,d=dx*dx+dy*dy+dz*dz;
-        const reach=e.near?near*1.15:near,close=near>0&&dx*dx+dz*dz<reach*reach&&dy>-3.2&&dy<1.2;
-        if(close){if(!e.near){if(!e.far)for(let i=0;i<e.parts.length;i++)e.shown[i]=e.parts[i].visible;for(const part of e.parts)part.visible=false;for(const p of e.proxies)p.visible=false;e.near=true;}continue;}
-        if(e.near){e.near=false;apply(e,e.far);}
         const far=e.far?d>back:d>out;
         if(far!==e.far||force)apply(e,far);
       }

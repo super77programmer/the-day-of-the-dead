@@ -648,6 +648,12 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     return {actor,controller,grips};
   });
 
+  // A family member works at the craft table in the room beyond the playroom.
+  const crafter=createEverydayResident(p,p.paperTeal,5,{skirt:false});
+  crafter.group.name='Family member working at the study craft table';
+  crafter.group.position.set(-25.10,upper,-12.2);crafter.group.rotation.y=-Math.PI/2;living.add(crafter.group);
+  crafter.arms.forEach(arm=>{arm.rotation.x=-.8;});crafter.elbows.forEach(elbow=>{elbow.rotation.x=-.65;});
+
   const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
   const tearMat=new T.MeshStandardMaterial({color:'#cceeff',roughness:.12,metalness:.1,transparent:true,opacity:.9});
   const woman=createEverydayResident(p,mourningColor,1);labelHouseholdContacts(woman,p);
@@ -700,6 +706,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
       poseChildren(t);
+      crafter.head.rotation.x=.14+Math.sin(t*1.1)*.04;
+      crafter.arms[1].rotation.x=-.8+Math.sin(t*2.4)*.10;
       if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){
         const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
       }

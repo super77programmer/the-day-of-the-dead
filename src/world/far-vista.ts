@@ -19,6 +19,8 @@ export function createFarVista(parent:T.Object3D){
       lights.push(x,y,z);const c=warm[Math.floor(rng()*warm.length)];tints.push(c.r,c.g,c.b);
     }
   }
+  const villageLightCount=lights.length;
+  const skyCity=new T.Group();skyCity.name='Afterlife distant city and bridge';skyCity.visible=false;root.add(skyCity);
   // The sky city: a hill of storeyed, lit houses rising in tiers to a domed summit, as in the key art.
   // One instanced draw for every house front (windows are drawn by the façade material), one each for domes and spires.
   const city=new T.Vector3(64,128,-430),reach=96;
@@ -41,14 +43,14 @@ export function createFarVista(parent:T.Object3D){
     for(let k=0;k<3;k++){lights.push(x+(rng()-.5)*w,base+h+1+rng()*3,z+w*.5);const c=warm[Math.floor(rng()*warm.length)];tints.push(c.r,c.g,c.b);}
   }
   towers.count=boxes;domes.count=domeCount;spires.count=spireCount;
-  for(const batch of [towers,domes,spires]){batch.frustumCulled=false;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;root.add(batch);}
+  for(const batch of [towers,domes,spires]){batch.frustumCulled=false;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;skyCity.add(batch);}
   // A warm bloom of light behind and beneath the city separates it from the night sky and gives it scale.
   const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=256;const hc=haloCanvas.getContext('2d')!;
   const gradient=hc.createRadialGradient(128,128,0,128,128,128);gradient.addColorStop(0,'rgba(255,196,110,.95)');gradient.addColorStop(.3,'rgba(255,128,70,.5)');gradient.addColorStop(.62,'rgba(214,70,150,.2)');gradient.addColorStop(1,'rgba(120,60,200,0)');hc.fillStyle=gradient;hc.fillRect(0,0,256,256);
   const haloMap=new T.CanvasTexture(haloCanvas);haloMap.colorSpace=T.SRGBColorSpace;
   const haloMat=new T.MeshBasicMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.55}),haloGeo=new T.PlaneGeometry(1,1);
-  const halo=new T.Mesh(haloGeo,haloMat);halo.position.set(city.x,city.y+26,city.z-70);halo.scale.set(520,300,1);halo.renderOrder=-1;root.add(halo);
-  const mist=new T.Mesh(haloGeo,haloMat);mist.position.set(city.x,city.y-26,city.z+62);mist.scale.set(380,70,1);root.add(mist);
+  const halo=new T.Mesh(haloGeo,haloMat);halo.position.set(city.x,city.y+26,city.z-70);halo.scale.set(520,300,1);halo.renderOrder=-1;skyCity.add(halo);
+  const mist=new T.Mesh(haloGeo,haloMat);mist.position.set(city.x,city.y-26,city.z+62);mist.scale.set(380,70,1);skyCity.add(mist);
   // The marigold bridge: a glowing causeway from the hills behind the town up to the city gate, with arches along it.
   const start=new T.Vector3(57,terrainHeight(57,-150)+2,-150);
   const curve=new T.CatmullRomCurve3([start,new T.Vector3(58,start.y+10,-196),new T.Vector3(60,54,-262),new T.Vector3(62,88,-330),new T.Vector3(64,city.y-10,city.z+58)]);
@@ -68,16 +70,18 @@ export function createFarVista(parent:T.Object3D){
   }
   ribbon.setAttribute('position',new T.BufferAttribute(ribbonPos,3));ribbon.setAttribute('color',new T.BufferAttribute(ribbonColor,3));ribbon.setIndex(index);
   const bridgeMat=new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false,side:T.DoubleSide});
-  const bridge=new T.Mesh(ribbon,bridgeMat);bridge.name='Distant marigold bridge';bridge.frustumCulled=false;root.add(bridge);
+  const bridge=new T.Mesh(ribbon,bridgeMat);bridge.name='Distant marigold bridge';bridge.frustumCulled=false;skyCity.add(bridge);
   // Flower arches stride up the bridge; they shrink with distance, which is what gives the climb its depth.
   const archGeo=new T.TorusGeometry(1,.09,5,14,Math.PI),arches=new T.InstancedMesh(archGeo,new T.MeshBasicMaterial({color:'#ffb23a',fog:false,toneMapped:false}),14);
   for(let i=0;i<14;i++){const u=.04+i/14*.92;curve.getPoint(u,centre);curve.getTangent(u,tangent);const half=5.4-u*1.2;p.copy(centre);q.setFromRotationMatrix(m.lookAt(centre,centre.clone().add(tangent.setY(0)),T.Object3D.DEFAULT_UP));s.set(half,half*1.25,half);m.compose(p,q,s);arches.setMatrixAt(i,m);}
-  q.identity();arches.frustumCulled=false;root.add(arches);
-  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(lights,3));geometry.setAttribute('color',new T.Float32BufferAttribute(tints,3));
+  q.identity();arches.frustumCulled=false;skyCity.add(arches);
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(lights.slice(0,villageLightCount),3));geometry.setAttribute('color',new T.Float32BufferAttribute(tints.slice(0,villageLightCount),3));
+  const skyGeometry=new T.BufferGeometry();skyGeometry.setAttribute('position',new T.Float32BufferAttribute(lights.slice(villageLightCount),3));skyGeometry.setAttribute('color',new T.Float32BufferAttribute(tints.slice(villageLightCount),3));
   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexColors:true,uniforms:{time:{value:0},scale:{value:600}},
     vertexShader:'uniform float time;uniform float scale;varying vec3 tint;varying float twinkle;void main(){tint=color;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(2.6*scale/max(1.0,-mv.z),1.6,7.0);twinkle=.72+.28*sin(time*1.7+position.x*.37+position.z*.21);}',
     fragmentShader:'varying vec3 tint;varying float twinkle;void main(){vec2 c=gl_PointCoord-.5;float a=exp(-dot(c,c)*14.0)*twinkle;if(a<.02)discard;gl_FragColor=vec4(tint*a,a);}'});
   const points=new T.Points(geometry,material);points.name='Distant candle-lit windows';points.frustumCulled=false;root.add(points);
-  return {root,update(time:number,height:number){material.uniforms.time.value=time;material.uniforms.scale.value=height*.9;facade.uniforms.time.value=time;},
-    dispose(){root.removeFromParent();geometry.dispose();material.dispose();ribbon.dispose();bridgeMat.dispose();facade.dispose();crownMat.dispose();haloMap.dispose();haloMat.dispose();haloGeo.dispose();archGeo.dispose();(arches.material as T.Material).dispose();for(const batch of [towers,domes,spires])batch.geometry.dispose();}};
+  const skyPoints=new T.Points(skyGeometry,material);skyPoints.name='Afterlife distant lights';skyPoints.frustumCulled=false;skyCity.add(skyPoints);
+  return {root,setCrossing(active:boolean){skyCity.visible=active;},update(time:number,height:number){material.uniforms.time.value=time;material.uniforms.scale.value=height*.9;facade.uniforms.time.value=time;},
+    dispose(){root.removeFromParent();geometry.dispose();skyGeometry.dispose();material.dispose();ribbon.dispose();bridgeMat.dispose();facade.dispose();crownMat.dispose();haloMap.dispose();haloMat.dispose();haloGeo.dispose();archGeo.dispose();(arches.material as T.Material).dispose();for(const batch of [towers,domes,spires])batch.geometry.dispose();}};
 }

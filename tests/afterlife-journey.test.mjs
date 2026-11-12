@@ -27,3 +27,13 @@ test('each stop is finished by doing its own activity at the stop; Next unlocks 
  assert.deepEqual(visited,afterlifeChapters.map(c=>c.id));assert.equal(changes,45);assert.equal(returned,1);assert.equal(ui.open,false);assert.equal(doc.querySelector('audio,iframe'),null);
  ui.start();assert.equal(doc.querySelector('[data-activity-text]').value,'Abuela Rosa');doc.querySelector('[data-story-close]').click();assert.equal(doc.activeElement.id,'tour-play');dom.window.close();
 });
+
+test('a new dedication is editable and requires an explicit lantern handoff without losing other progress',()=>{
+ const storage=memory(),model=createAfterlifeJourney(storage);model.act('terrace','give:Old name');model.complete('overlook');
+ model.beginLantern('New name');assert.equal(model.activity('terrace').text.value,'New name');assert.equal(model.activity('terrace').done,false);assert.ok(!model.completed.includes('terrace'));assert.ok(model.completed.includes('overlook'));
+ const restored=createAfterlifeJourney(storage);assert.equal(restored.activity('terrace').text.value,'New name');
+ const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>');globalThis.document=dom.window.document;
+ const ui=createAfterlifeJourneyUI({mount:document.querySelector('main'),model:restored,visit:()=>{},near:()=>true,changed:()=>{},returnHome:()=>{}});ui.start(true);
+ const input=document.querySelector('[data-activity-text]');assert.equal(input.value,'New name');input.value='Changed name';document.querySelector('[data-act="give"]').click();assert.equal(restored.activities.terrace.name,'Changed name');assert.equal(restored.activity('terrace').done,true);
+ assert.equal(document.querySelector('[data-activity-text]').disabled,false);document.querySelector('[data-activity-text]').value='Another name';document.querySelector('[data-act="give"]').click();assert.equal(restored.activities.terrace.name,'Another name');dom.window.close();
+});

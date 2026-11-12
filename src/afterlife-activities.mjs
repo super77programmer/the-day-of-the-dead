@@ -69,7 +69,7 @@ export const afterlifeActivities={
   initial:()=>({given:false,name:''}),
   normalise:raw=>({given:raw?.given===true,name:cleanName(raw?.name)}),
   done:s=>s.given,
-  view:s=>({prompt:'Your lantern crossed the bridge with you. You may write who it is for; the name is saved only in this browser.',text:{label:'This lantern is for (optional)',value:s.name,submit:s.given?'Lantern given':'Give the lantern',key:'give'},groups:[],status:s.given?'Abuela holds your lantern'+(s.name?' for '+s.name:'')+'.':''}),
+  view:s=>({prompt:'Your lantern crossed the bridge with you. Confirm or change the dedication before giving it to Abuela; it stays in this browser.',text:{label:'This lantern is for (optional)',value:s.name,submit:s.given?'Update dedication':'Give the lantern',key:'give'},groups:[],status:s.given?'Abuela holds your lantern'+(s.name?' for '+s.name:'')+'.':''}),
   reduce(s,input){if(!input.startsWith('give:'))return {state:s,message:''};const name=cleanName(input.slice(5));return {state:{given:true,name},message:'Abuela takes the lantern in both hands'+(name?' and reads the name: '+name+'.':'.')};},
  },
  overlook:{

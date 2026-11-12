@@ -19,3 +19,7 @@ test('visit round trips and backups preserve existing activities and discoveries
  storeBackup(storage,snap({found:['story']}));assert.equal(readVisit(storage).checkpoint,'west-study','legacy backup cannot erase safe visit');
  storage.setItem(visitKey,'broken');assert.equal(readVisit(storage),null);assert.equal(writeVisit({setItem(){throw Error();}},visit),false);
 });
+
+test('retired workshop checkpoints resume at the artisan courtyard without losing the visit',()=>{
+ for(const id of ['pottery-studio','alebrije-workshop','luthier-home']){const v=normaliseVisit({version:1,world:'living',checkpoint:id,discovered:['living:'+id]});assert.equal(v.checkpoint,'artisan-courtyard');assert.deepEqual(v.discovered,['living:artisan-courtyard']);}
+});

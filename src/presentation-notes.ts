@@ -85,7 +85,7 @@ export const presentationTopics:PresentationStop[]=[
   },
   {
     id:'member-4-3d-tour',
-    stopIds:['west-study','celebration','artisan-courtyard','pottery-studio','alebrije-workshop','luthier-home'],
+    stopIds:['west-study','celebration','artisan-courtyard'],
     speaker:'Presenter 4 · Task Tracker',
     role:'Interactive 3D Town, Lighting & WebAudio Tour',
     timing:'1:00–1:20',

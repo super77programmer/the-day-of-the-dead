@@ -1,3 +1,4 @@
+import {nearbyLivingNeighbor} from './living-neighbor-dialogue.mjs';
 import {realmFrame} from './realm-state.mjs';
 import {createFarVista} from './far-vista';
 import {createRealmThreshold} from './realm-threshold';
@@ -109,7 +110,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
   const scheduleTick=()=>{if(!disposed&&!paused&&visible&&warmed&&request===0)request=requestAnimationFrame(tick);};
   const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;};
-  const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);realmVeil.style.opacity=String(frame.veil);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
+  const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{farVista.setCrossing(lanternFinale);const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);realmVeil.style.opacity=String(frame.veil);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   const resize=()=>{
@@ -302,6 +303,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();},
     clearInput,
     hotspots:world.hotspots,
+    nearbyLivingNeighbor(){return nearbyLivingNeighbor(camera.position,world.npcAgents,world.colliders);},
     get studying(){return studies.active;},
     get studyMode(){return studies.enabled;},
     setStudyMode(value:boolean){studies.setEnabled(value);dirty=true;scheduleTick();},

@@ -32,6 +32,8 @@ export function createAfterlifeJourney(storage){
   /** Every stop's saved activity state, for the 3D realm. */
   get activities(){return structuredClone(state.activities);},
   activity(id){return afterlifeActivities[id]?{...afterlifeActivities[id].view(state.activities[id]),title:afterlifeActivities[id].title,done:activityDone(id,state.activities[id])}:undefined;},
+  /** A newly submitted dedication requires an explicit handoff, without erasing other discoveries. */
+  beginLantern(name){state.activities.terrace=afterlifeActivities.terrace.normalise({given:false,name});state.completed=state.completed.filter(id=>id!=='terrace');save();},
   /** Apply one input to a stop's activity. Finishing it completes the chapter; earlier stops must be complete first. */
   act(id,input){const activity=afterlifeActivities[id];if(!activity||!unlocked(id))return {ok:false,message:'',done:false};const result=activity.reduce(state.activities[id],String(input));const changed=result.state!==state.activities[id];state.activities[id]=activity.normalise(result.state);const done=activityDone(id,state.activities[id]);if(done&&!state.completed.includes(id))state.completed.push(id);if(changed||done)save();return {ok:changed,message:result.message,done};},
   complete(id){if(!unlocked(id))return false;if(!state.completed.includes(id))state.completed.push(id);save();return true;},get finished(){return state.completed.length===afterlifeChapters.length;}};

@@ -194,6 +194,7 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('afterlife-alebrije',[58,85.6,-132.0],'underworld','Gran Alebrije Guardián');
   addHotspot('underworld-overlook',[51.8,83.9,-92.0],'underworld','Look Down · Living World Below');
   addHotspot('underworld-concert',[58,84.4,-128.0],'underworld','Grand Concert & Guitarist');
+  addHotspot('family-shoemaker',[-48.55,1.65,-21.775],'plazuela','Visit the family shoemaker');
   addHotspot('host-west-study',[-24.6,4.6,-12.2],'west-study','West Study · books & paper flowers');
   addHotspot('music-salon',[-6.0,1.5,-12.6],'music-salon','Villa music & reading salon');
   addHotspot('hearth-parlor',[-18.8,1.5,-20.5],'hearth-parlor','West hearth parlor');
@@ -689,6 +690,7 @@ export function createNeighborhood(scene:T.Object3D) {
       const inEastHomes=camera.x>22&&camera.x<42&&camera.z>-14&&camera.z<18;
       const inCemetery=camera.x>42&&camera.z>-36&&camera.z<-2;
       const inTomb=camera.x>59&&camera.z>-25&&camera.z<-17;
+      const inCelebration=camera.x>-22&&camera.x<-8&&camera.z>-33&&camera.z<-23;
       const inPlaza=Math.abs(camera.x)<12&&camera.z<-31&&camera.z>-53;
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
       const inMarket=camera.x>14&&camera.z<-36&&camera.z>-64;
@@ -706,12 +708,16 @@ export function createNeighborhood(scene:T.Object3D) {
       }else if(inPlaza){
         chancelLight.position.copy(chancelPosition);courtLight.position.copy(concertStagePosition);
         chancelLight.intensity=20+(motion?Math.sin(time*2.4)*2:0);courtLight.intensity=22+(motion?Math.cos(time*3.1)*2:0);
+      }else if(inCelebration){
+        // Reuse the existing practical lights rather than add shadow-casting lights.
+        chancelLight.position.set(-18.5,3.1,-27.5);courtLight.position.set(-12.5,3.0,-28.5);
+        chancelLight.intensity=32;courtLight.intensity=28;
       }else if(inPlazuela){
-        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.copy(plazuelaStreetPosition);
-        chancelLight.intensity=18+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=15;
+        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,3.3,-28);
+        chancelLight.intensity=28+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=26;
       }else if(inMarket){
         chancelLight.position.copy(marketStagePosition);courtLight.position.copy(canalBridgePosition);
-        chancelLight.intensity=19+(motion?Math.cos(time*2.5)*1.5:0);courtLight.intensity=16;
+        chancelLight.intensity=28+(motion?Math.cos(time*2.5)*1.5:0);courtLight.intensity=24;
       }else if(inArtisan){
         chancelLight.position.set(camera.x,2.55,camera.z);courtLight.position.set(54.5,2.35,6.5);
         chancelLight.intensity=18+interactionBoost*.4+(motion?Math.sin(time*3.1)*1.2:0);courtLight.intensity=14;
