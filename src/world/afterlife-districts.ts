@@ -1,3 +1,6 @@
+import {petalCarpet} from './flora';
+import {detailAfterlifeArchitecture,batchStaticElevation} from './afterlife-architecture';
+import {createTownMaterials} from './town-materials';
 import {furnishAfterlife} from './afterlife-craft';
 import {createSpiritStreetMotion} from './spirit-street-motion.mjs';
 import {streetLegPose} from './street-neighbor-motion.mjs';
@@ -8,9 +11,10 @@ import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid} from './objects';
-import {afterlifeDistricts} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters} from './afterlife-layout.mjs';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
+ const town=createTownMaterials(p),wallMaterials:T.MeshStandardMaterial[]=[];
  const groups:T.Group[]=[],neighbors:{rig:ReturnType<typeof createSpiritNeighbor>;attention:ReturnType<typeof createResidentAttention>;base:number;job:string}[]=[];
  const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=256;const tc=tileCanvas.getContext('2d')!;tc.fillStyle='#45435a';tc.fillRect(0,0,256,256);for(let row=0;row<4;row++)for(let col=-1;col<4;col++){const x=col*85+(row%2)*42;tc.fillStyle=(row+col)%2?'#55526a':'#5d5770';tc.fillRect(x+2,row*64+2,81,60);tc.fillStyle='#bc9557';tc.fillRect(x+12,row*64+56,25,1);}const tileMap=new T.CanvasTexture(tileCanvas);tileMap.wrapS=tileMap.wrapT=T.RepeatWrapping;tileMap.repeat.set(14,20);tileMap.colorSpace=T.SRGBColorSpace;tileMap.anisotropy=4;const paving=new T.MeshStandardMaterial({color:'#c5bcc8',map:tileMap,roughness:.88});
  const street=new T.Group();street.name='Calle de los Espíritus · walkable avenue';root.add(street);groups.push(street);
@@ -20,7 +24,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  sign(street,'Calle de los Espíritus',86,86.8,-105,6,.7);
  for(const d of afterlifeDistricts){
   const g=new T.Group();g.name=d.name+' · open interior';g.position.set(d.x,82,d.z);root.add(g);groups.push(g);
-  const wall=p[d.color as keyof Palette] as T.Material;
+  const wall=town.plaster.clone();wall.color.copy((p[d.color as keyof Palette] as T.MeshStandardMaterial).color).lerp(new T.Color('#ebd5b0'),.28);wallMaterials.push(wall);
   box(g,wall,-4,2.3,0,.28,4.6,8);box(g,wall,4,2.3,0,.28,4.6,8);box(g,wall,0,2.3,-4,8,4.6,.28);
   box(g,p.terra,0,4.8,0,8.8,.35,8.8);box(g,p.gold,0,4.55,3.98,8.25,.10,.16);box(g,p.gold,0,.16,3.96,8.2,.09,.12);
   for(const x of [-3.72,3.72]){box(g,p.cream,x,2.35,3.9,.38,4.7,.4);box(g,p.gold,x,2.65,4.13,.46,.10,.08);}
@@ -41,8 +45,15 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   neighbors.push({rig,attention,base,job:d.id});
   sign(g,npcConversation(d.id)?.name||d.name,-2.8,2.55,-3.75,1.4,.3);
   if(d.id==='cafe'){for(const x of [-1.8,1.8]){cylinder(g,p.wood,x,.8,1.2,.7,.12);cylinder(g,p.dark,x,.38,1.2,.08,.76);for(const z of [.1,2.3]){box(g,p.wood,x,.38,z,.65,.75,.65);box(g,p.wood,x,.85,z-.25,.65,.35,.10);}}}
-  furnishAfterlife(g,p,d.id);
-  batchRigid(g,new Set([resident]));
+  furnishAfterlife(g,p,d.id);detailAfterlifeArchitecture(g,p,d.id,false);
+  batchStaticElevation(g,new Set([resident]));
+  petalCarpet(g,p.orange,240,r=>[(r()-.5)*2.6,.045,3.3+r()*1.3],d.id.length*31);
+ }
+ for(const [i,[x,z]]of afterlifePlanters.entries()){
+  const planter=new T.Group();planter.name='Afterlife courtyard bougainvillea '+(i+1);planter.position.set(x,82,z);root.add(planter);groups.push(planter);
+  cylinder(planter,p.terra,0,.32,0,.5,.64);cylinder(planter,p.cream,0,.63,0,.52,.09);cylinder(planter,p.dark,0,.69,0,.44,.015);cylinder(planter,p.wood,0,1.45,0,.10,1.6);
+  for(let branch=0;branch<7;branch++){const angle=branch*2.4,reach=.45+(branch%2)*.18,xx=Math.cos(angle)*reach,zz=Math.sin(angle)*reach,y=2.4+(branch%3)*.38;const b=cylinder(planter,p.wood,xx*.5,2.0,zz*.5,.035,.95);b.rotation.z=-xx*.6;b.rotation.x=zz*.6;ball(planter,p.leaf,xx,y,zz,.5,.4,.45);for(let k=0;k<3;k++)flower(planter,p,xx+(k-1)*.18,y+.14,zz+.34,.09,p.pink);}
+  batchRigid(planter);
  }
  batchRigid(street);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -54,7 +65,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const posePedestrians=()=>pedestrians.forEach((rig,i)=>{const a=pedestrianMotion.agents[i];rig.group.position.set(a.x,82.025,a.z);rig.group.rotation.y=a.yaw;for(let side=0;side<2;side++){const q=streetLegPose(a.gait+side*Math.PI,a.speed/.6),hip=rig.legs[side],knee=rig.knees[side];hip.rotation.x=-Math.atan2(q.kneeZ,q.hipY-q.kneeY);knee.rotation.x=-Math.atan2(q.footZ-q.kneeZ,q.kneeY-q.ankleY)-hip.rotation.x;rig.feet[side].rotation.x=-hip.rotation.x-knee.rotation.x;rig.arms[side].rotation.x=Math.sin(a.gait+side*Math.PI)*.24*(a.speed/.6);}spaces[i].x=a.x;spaces[i].z=a.z;});
  posePedestrians();
  let lastTime=0;const distantVisitor=new T.Vector3(1000,0,1000);
- return {spaces:()=>spaces,dispose(){tileMap.dispose();paving.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
+ return {spaces:()=>spaces,dispose(){tileMap.dispose();paving.dispose();wallMaterials.forEach(m=>m.dispose());},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
   const dt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastTime)):0;if(Number.isFinite(time))lastTime=time;
   for(const {g,b} of visibleBounds)g.visible=camera.distanceToSquared(b.center)<90*90&&(!frustum||frustum.intersectsSphere(b));
   if(motion){pedestrianMotion.step(dt,camera);posePedestrians();}

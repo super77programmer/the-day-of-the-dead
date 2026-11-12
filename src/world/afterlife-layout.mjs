@@ -13,7 +13,8 @@ export const afterlifeExtraPlaces=[
 ];
 export const afterlifeRooms=[[67,70,-108,-103],[70,103,-144,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
 const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
-export const districtSolids=[...roomSolids,...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
+export const afterlifePlanters=[[71.2,-110.2],[101.8,-139]];
+export const districtSolids=[...afterlifePlanters.map(([x,z])=>[x-.5,x+.5,z-.5,z+.5]),...roomSolids,...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
 const arrivalFrame=underworldEscortFrame(46);

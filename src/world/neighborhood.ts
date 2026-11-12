@@ -5,7 +5,7 @@ import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
 import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign,cloneGeometry} from './objects';
 import {buildFamilyHome} from './family-home';
-import {buildEntranceHome} from './entrance-home';
+import {buildEntranceHome,buildHomeRoof} from './entrance-home';
 import {buildCelebration} from './celebration';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
@@ -59,9 +59,11 @@ export function createNeighborhood(scene:T.Object3D) {
   const streetGround=box(staticRoot,p.stone,-3.35,-.13,-32,35.7,.25,60);
   const gardenFloor=box(staticRoot,p.floor,9,.012,-54,12,.025,12);gardenFloor.userData.floorHeight=0;
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
+  const facadePaints=new Map<T.Material,T.MeshStandardMaterial>();
   function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
-    const g=new T.Group();g.position.set(side*distance,0,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;staticRoot.add(g);
-    solid(box(g,town.plaster,0,height/2,-1.7,width,height,3.4),'house');
+    const g=new T.Group();g.name='Living street house · '+side+' / '+z;g.position.set(side*distance,0,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;staticRoot.add(g);
+    let paint=facadePaints.get(color);if(!paint){paint=town.plaster.clone();paint.color.copy((color as T.MeshStandardMaterial).color).lerp(new T.Color('#ebd5b0'),.28);facadePaints.set(color,paint);}
+    solid(box(g,paint,0,height/2,-1.7,width,height,3.4),'house');
     box(g,p.terra,0,.42,.035,width,.84,.08);box(g,p.cream,0,3.16,.08,width,.12,.18);
     box(g,p.cream,0,height-.1,.06,width+.2,.24,.26);box(g,p.terra,0,height+.1,-1.7,width+.3,.18,3.7);
     box(g,p.dark,0,1.23,.035,1.35,2.46,.065);arch(g,p,0,0,.1,1.45,2.75);
@@ -80,7 +82,7 @@ export function createNeighborhood(scene:T.Object3D) {
       box(g,p.iron,x,4.38,.8,1.4,.035,.04);
       bouquet(g,p,x-.5,3.8,.55,.28);
     }
-    for(let x=-width/2;x<width/2;x+=.24){const tile=cylinder(g,p.terra,x,height+.22,.05,.15,.6);tile.rotation.x=Math.PI/2;}
+    buildHomeRoof(g,p,0,-1.7,width+.45,3.9,height+.30,.52,'street-house-roof');
     box(g,p.iron,-1.1,2.6,.35,.03,.03,.65);
     // Open iron lantern cage around glowing warm pane instead of opaque black cube
     box(g,p.window,-1.1,2.23,.65,.18,.34,.18);
