@@ -100,6 +100,7 @@ test('frustum and interior culling cut draw calls/triangles dramatically across 
   const {createNeighborhood} = await loadTs('src/world/neighborhood.ts');
   const {createWorldOfTheDead} = await loadTs('src/world/world-of-the-dead.ts');
   const {interiorViewDistance} = await import(pathToFileURL(path.join(root, 'src/world/interior-view.mjs')).href);
+  const {concertPosition, concertLook} = await import(pathToFileURL(path.join(root, 'src/world/afterlife-concert.mjs')).href);
 
   const scene = new T.Scene();
   const world = createNeighborhood(scene);
@@ -132,7 +133,7 @@ test('frustum and interior culling cut draw calls/triangles dramatically across 
   assert.ok(tomb.objs < 1400, `Expected Panteon Tomb draw objects < 1400, got ${tomb.objs}`);
   assert.ok(tomb.tris < 700000, `Expected Panteon Tomb tris < 700k, got ${tomb.tris}`);
 
-  const afterlife = sample([58, 83.75, -117.5], [58, 84.5, -133.5], true);
+  const afterlife = sample(concertPosition, concertLook, true);
   assert.ok(afterlife.objs < 1200, `Expected Afterlife Concert draw objects < 1200, got ${afterlife.objs}`);
   assert.ok(afterlife.tris < 650000, `Expected Afterlife Concert tris < 650k, got ${afterlife.tris}`);
 });
