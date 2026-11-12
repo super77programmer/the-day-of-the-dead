@@ -625,22 +625,22 @@ function exitUnderworldExplore(restoreSoundtrack=true){detachMusicTour();world?.
 /** A crossing is under way from either route: the lantern has left and the visitor has not yet arrived. */
 /** The realm shows what the visitor made at each stop; the saved state is the single source. */
 function syncAfterlifeActivities(){world?.setAfterlifeActivities(afterlifeStory.activities as Record<string,Record<string,unknown>>);world?.setRemembranceProgress(afterlifeStory.completed.length/10);}
-function crossingActive(){return !!world&&!world.exploringUnderworld&&((scoreTourEnabled&&scorePhase==='crossing')||(ending&&$('#farewell').hidden));}
+function crossingActive(){return !!world&&!world.exploringUnderworld&&(world.isReleasing||(scoreTourEnabled&&scorePhase==='crossing')||(ending&&$('#farewell').hidden));}
 /** Both crossings skip the same way: straight to Arrival Terrace, stop 1 of 10, with the Afterlife soundtrack. */
 function skipCrossing(){
- if(!world)return;
- if(scoreTourEnabled&&scorePhase==='crossing'){detachMusicTour();world.cancelFinale();afterlifeStoryUI.start(true);syncWorldSoundtrack(true);concertPlayer.resume();announce('Crossing skipped. Arrival Terrace, stop 1 of 10.');return;}
- world.skipFinale();
+ if(!world)return;const resumeAudio=[1,3].includes(concertPlayer.clock.state);
+ if(scoreTourEnabled&&scorePhase==='crossing'){detachMusicTour();world.cancelFinale();afterlifeStoryUI.start(true);syncWorldSoundtrack(true);if(resumeAudio)concertPlayer.resume();else concertPlayer.pause();announce('Crossing skipped. Arrival Terrace, stop 1 of 10.');return;}
+ world.skipFinale();if(!resumeAudio)concertPlayer.pause();
 }
 /** Escape during a crossing returns to the walkable memorial with the Living World soundtrack. */
 function cancelCrossing(){
- if(!world)return;const musicLed=scoreTourEnabled&&scorePhase==='crossing';
- if(musicLed){detachMusicTour();world.cancelFinale();world.setMode('guided');}
+ if(!world)return;const resumeAudio=[1,3].includes(concertPlayer.clock.state),musicLed=scoreTourEnabled&&scorePhase==='crossing';
+ if(musicLed){detachMusicTour();world.setMode('guided');}world.cancelFinale();
  if(ending)exitEnding();
  afterlifeStoryUI.close();document.body.classList.remove('underworld-exploring');$('#skip-finale').hidden=true;$('#exit-underworld').hidden=true;
- placeAt(1);syncWorldSoundtrack(false);if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);
+ placeAt(1);setExplore(true);world.setPaused(false);syncWorldSoundtrack(false);if(!resumeAudio)concertPlayer.pause();if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);
  const target=$('#finish-journey').hidden?$('#menu-button'):$('#finish-journey');target.focus({preventScroll:true});
- announce('Crossing cancelled. You are back at the memorial.');
+ announce('Crossing cancelled. You are at the Living World memorial. Use WASD or arrows to walk.');
 }
 function exitEnding(){crossingRequest++;ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;document.body.classList.remove('underworld-exploring');hotspotLayoutAt=0;syncEscortTracker();world?.cancelFinale();if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);}
 function finishJourney(){
@@ -648,7 +648,7 @@ function finishJourney(){
  visitControls.close();
  cancelHostStory();
  if(ending||!world)return;pauseTour();if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);stopTravel();seenCheckpoints.add('garden');placeAt(1);world.setPaused(false);ending=true;inputObserver?.disable();document.body.classList.add('ending-mode');experience.classList.add('ending');$('#finish-journey').hidden=true;$('#skip-finale').hidden=true;syncCheckpointHud();syncEscortTracker();
- const request=++crossingRequest;const depart=()=>{void world!.prepareOtherWorld().then(()=>{if(ending&&request===crossingRequest){$('#skip-finale').hidden=!ambient||reduced.matches;world!.startFinale(memory?.dedication??'',()=>{afterlifeStoryUI.start(true);});}}).catch(()=>{if(ending&&request===crossingRequest){exitEnding();announce('The other realm could not load. You are safely back at the memorial; try crossing again.');}});};
+ const request=++crossingRequest;const depart=()=>{if(!ending||request!==crossingRequest)return;void world!.prepareOtherWorld().then(()=>{if(ending&&request===crossingRequest){$('#skip-finale').hidden=!ambient||reduced.matches;world!.startFinale(memory?.dedication??'',()=>{afterlifeStoryUI.start(true);});}}).catch(()=>{if(ending&&request===crossingRequest){exitEnding();announce('The other realm could not load. You are safely back at the memorial; try crossing again.');}});};
  if(!reduced.matches){gsap.fromTo($('#world'),{opacity:0},{opacity:1,duration:.65,ease:'power2.out',onComplete:depart});}else depart();
 }
 $('#finish-journey').onclick=finishJourney;$('#skip-finale').onclick=skipCrossing;$('#farewell-underworld').onclick=()=>{enterOtherWorld('terrace');};$('#exit-underworld').onclick=()=>exitUnderworldExplore();$('#farewell-replay').onclick=()=>{guideTour.reset();jumpTo('threshold',true,()=>$('#enter-guided').focus({preventScroll:true}),true);};$('#farewell-garden').onclick=()=>jumpTo('garden',true,undefined,true);

@@ -1,3 +1,4 @@
+import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
@@ -685,6 +686,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){activityProps.dispose();elder.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){releaseCharacterLife(root);activityProps.dispose();elder.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

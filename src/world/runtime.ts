@@ -14,7 +14,7 @@ import {createLantern} from './lantern';
 import {createLettering} from './lettering';
 import {createNightSky} from './night-sky';
 import {createFlameHalos} from './glow';
-import {updateCharacterLife} from './anatomy';
+import {updateCharacterLife,releaseCharacterLife} from './anatomy';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,underworldArrivalFrame,underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame,underworldRecipientWalk} from './celebration-motion.mjs';
@@ -51,7 +51,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
   // Warm candle-light that travels with the visitor: near things glow amber, the distance stays blue, as in the key art.
   const warmth=new T.PointLight('#ff9a42',7,17,1.7),afterWarmth=warmth.clone();scene.add(warmth);const warmAhead=new T.Vector3();
-  function updateHalos(time:number,moving:boolean){const h=renderer.domElement.height;if(!afterHalos&&worldOfTheDead.loaded){afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterlifeScene.add(afterHalos.points);}camera.getWorldDirection(warmAhead);warmAhead.y=0;warmAhead.normalize().multiplyScalar(2.6);warmth.position.copy(camera.position).add(warmAhead);warmth.position.y-=.25;afterWarmth.position.copy(warmth.position);const breathe=moving?1+Math.sin(time*5.1)*.035+Math.sin(time*8.7)*.02:1;warmth.intensity=7*breathe;afterWarmth.intensity=6*breathe;livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}
+  function updateHalos(time:number,moving:boolean){const h=renderer.domElement.height;if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterlifeScene.add(afterHalos.points);}camera.getWorldDirection(warmAhead);warmAhead.y=0;warmAhead.normalize().multiplyScalar(2.6);warmth.position.copy(camera.position).add(warmAhead);warmth.position.y-=.25;afterWarmth.position.copy(warmth.position);const breathe=moving?1+Math.sin(time*5.1)*.035+Math.sin(time*8.7)*.02:1;warmth.intensity=7*breathe;afterWarmth.intensity=6*breathe;if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}}
   const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target,afterWarmth);
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
@@ -278,9 +278,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
     updateHalos(elapsed,motion&&!paused);
-    updateCharacterLife(elapsed,motion&&!paused&&!studies.active);
+    updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
-    if(worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1);
+    if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1);
     if(livingRoot.visible){world.update(scoreTime??elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,progress);updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     renderFrame();
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
@@ -449,7 +449,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
     project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
-      disposed=true;cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clearInput);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();
     },

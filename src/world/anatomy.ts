@@ -131,13 +131,18 @@ export function addHead(head:T.Object3D,m:HeadMaterials,options:HeadOptions={}){
   return face;
 }
 /** Small, never-synchronised glances and nods so a standing crowd reads as alive. */
-export function updateCharacterLife(time:number,motion=true){
-  if(!motion)return;
+function belongsTo(node:T.Object3D,root:T.Object3D){for(let p:T.Object3D|null=node;p;p=p.parent)if(p===root)return true;return false;}
+/** Release registrations before a realm is detached, so cached heads do not retain a disposed world. */
+export function releaseCharacterLife(root:T.Object3D){let removed=0;for(let i=lives.length-1;i>=0;i--)if(belongsTo(lives[i].node,root)){lives.splice(i,1);removed++;}return removed;}
+export function updateCharacterLife(time:number,motion=true,activeRoot?:T.Object3D){
+  if(!motion)return 0;let updated=0;
   for(let i=lives.length-1;i>=0;i--){
     const {node,seed}=lives[i];if(!node.parent){lives.splice(i,1);continue;}
+    if(activeRoot&&!belongsTo(node,activeRoot))continue;let visible=true;for(let p:T.Object3D|null=node;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;updated++;
     const glance=Math.sin(time*.23+seed*3.1)+.6*Math.sin(time*.61+seed*1.7);
     node.rotation.y=glance*.11;node.rotation.x=Math.sin(time*.37+seed*2.3)*.035+Math.max(0,Math.sin(time*.9+seed*5.0)-.93)*.5;node.rotation.z=Math.sin(time*.19+seed)*.025;
   }
+  return updated;
 }
 
 // ---- Body ---------------------------------------------------------------------------------
