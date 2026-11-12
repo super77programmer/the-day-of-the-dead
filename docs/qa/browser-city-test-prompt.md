@@ -2,9 +2,15 @@
 
 You are testing the latest Día de Muertos release, not editing it. Treat every observation as evidence, not a reason to declare the app perfect. Use the actual browser UI. Do not simulate completed steps by changing application state in JavaScript. Read-only DOM, performance diagnostics and native media currentTime inspection are useful. Do not clear a user's real saved progress; use a fresh/private profile for destructive reset tests.
 
-Site: https://the-day-of-the-dead-semester.ahmedramy-713.chatgpt.site
+Target: the **latest Netlify preview linked from [draft PR #6](https://github.com/super77programmer/the-day-of-the-dead/pull/6)**, matching its current head SHA. The ChatGPT production site may still serve version 30; do not use it to judge this unpublished refinement. Record the exact preview URL and build SHA before testing.
 
 Record the release/commit shown in the accompanying report and UTC test time. In DevTools Network, retain the document and JS asset names so the build can be identified. Record browser/version, OS, CPU/GPU, viewport, DPR, zoom, display refresh rate, power mode, graphics quality, cache state, extensions, and whether audio output can actually be heard. If unavailable, write “not observable.” Never infer FPS from mesh counts or claim audible playback from a moving progress bar.
+
+## New environment and camera acceptance
+
+Read `docs/qa/pr6-environment-refinement.md` for the affected code and CPU-only evidence. Compare screenshots of all 14 street/plaza house exteriors and all five Afterlife elevations/roofs from front and sides. Check tile seams, rafters/gables, shutters, glazing, plaster repetition, stone/Talavera trim, doorway petal carpets, and courtyard planting. Confirm no new details block doors, floors, staff or activity props. Check the actual guided plaza checkpoint over at least two complete parade laps; Catrina and the float must not clip or fill the immediate camera space. Inspect all character hats, flowers, clothes and foot contact. Check the far city and bridge from their intended viewpoints. Test 1440×900 and 390×844, with captured graphics quality, DPR and zoom. Return explicit Pass/Fail/Not tested per area, then rerender identical affected views after fixes.
+
+Cancel a crossing before the fade starts, during realm preparation, at takeoff and on the bridge. Repeat while the soundtrack is playing, paused and stopped. Escape must restore **free walking** at the Living memorial; a deliberate pause remains paused, and an already-playing La Bruja must retain its position when skipping to Arrival.
 
 ## First: reproduce the previous blockers
 

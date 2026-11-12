@@ -1,0 +1,43 @@
+{
+  "method": "CPU changed-face-transform inventory on the actual two authored scenes, at t=1/2; inactive scene hidden. Not a GPU or FPS measurement.",
+  "results": [
+    {
+      "checkout": "/workspace/reviews/day-of-the-dead-674902b",
+      "totalAfterlifeDrawObjects": 1428,
+      "initialVisibleAfterlifeDrawObjects": 1290,
+      "livingFaces": 156,
+      "afterlifeFaces": 30,
+      "frames": [
+        {
+          "activeRealm": "living",
+          "changedLivingHeads": 156,
+          "changedAfterlifeHeads": 30
+        },
+        {
+          "activeRealm": "afterlife",
+          "changedLivingHeads": 156,
+          "changedAfterlifeHeads": 30
+        }
+      ]
+    },
+    {
+      "checkout": "/workspace/sites/day-of-the-dead-latest",
+      "totalAfterlifeDrawObjects": 1455,
+      "initialVisibleAfterlifeDrawObjects": 1317,
+      "livingFaces": 156,
+      "afterlifeFaces": 30,
+      "frames": [
+        {
+          "activeRealm": "living",
+          "changedLivingHeads": 156,
+          "changedAfterlifeHeads": 0
+        },
+        {
+          "activeRealm": "afterlife",
+          "changedLivingHeads": 0,
+          "changedAfterlifeHeads": 30
+        }
+      ]
+    }
+  ]
+}
