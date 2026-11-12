@@ -14,7 +14,7 @@ import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid,line,mesh} from './objects';
 import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
-import {afterlifeDistricts,streetBenches} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters,streetBenches} from './afterlife-layout.mjs';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const town=createTownMaterials(p),wallMaterials:T.MeshStandardMaterial[]=[];
@@ -24,18 +24,18 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const flagGeo=new T.PlaneGeometry(.78,.98),cordMat=p.dark,ceiling=kit.plaster('#efe2cf');
  const shopColor:Record<string,string>={customs:'#c8553a',bakery:'#e0a23c','flower-shop':'#d8527a','alebrije-gallery':'#2f9c95',cafe:'#7a4fb0',market:'#e87f3a',cantina:'#b83d6a',workshop:'#3f6fc0','music-hall':'#a35cff','candle-maker':'#ffa02e'};
  const street=new T.Group();street.name='Calle de los Espíritus · walkable avenue';root.add(street);groups.push(street);
- box(street,paving,86.5,81.89,-118.25,33,.26,51.5);box(street,paving,68.5,81.88,-105.5,3,.26,5);
+ box(street,paving,86.5,81.89,-126.25,33,.26,67.5);box(street,paving,68.5,81.88,-105.5,3,.26,5);
  // A stone gutter line and gold inlay keep the long paving from reading as one flat sheet.
- for(const x of [81.3,90.7])box(street,kit.stone,x,82.013,-118.25,.5,.02,51.5);
- for(let z=-108;z>=-141;z-=3)box(street,p.gold,86,82.012,z,.12,.015,1.1);
- for(let z=-108;z>=-141;z-=4.5){kit.streetLamp(street,81.3,82.01,z,3.2,[1]);kit.streetLamp(street,90.7,82.01,z,3.2,[-1]);}
+ for(const x of [81.3,90.7])box(street,kit.stone,x,82.013,-126.25,.5,.02,67.5);
+ for(let z=-108;z>=-157;z-=3)box(street,p.gold,86,82.012,z,.12,.015,1.1);
+ for(let z=-108;z>=-157;z-=4.5){kit.streetLamp(street,81.3,82.01,z,3.2,[1]);kit.streetLamp(street,90.7,82.01,z,3.2,[-1]);}
  // Cut-paper banners on sagging cords, alternating with marigold swags.
- for(let z=-106;z>=-141;z-=4.5){
+ for(let z=-106;z>=-157;z-=4.5){
   const points=Array.from({length:11},(_,i)=>new T.Vector3(81.3+i*.94,86.3-Math.sin(i/10*Math.PI)*.62,z+.9));line(street,cordMat,points,.012);
   for(let i=1;i<10;i++)mesh(street,flagGeo,cutPaper[(i+Math.round(-z))%cutPaper.length],points[i].x,points[i].y-.5,points[i].z);
  }
  const swag:[number,number,number][]=[];
- for(let z=-110.5;z>=-141;z-=9)for(let i=0;i<=56;i++){const u=i/56;swag.push([81.3+u*9.4,85.3-Math.sin(u*Math.PI)*.95,z-1.3]);}
+ for(let z=-110.5;z>=-157;z-=9)for(let i=0;i<=56;i++){const u=i/56;swag.push([81.3+u*9.4,85.3-Math.sin(u*Math.PI)*.95,z-1.3]);}
  for(const [bx,bz] of streetBenches){
   const face=bx<86?1:-1;
   box(street,kit.wood,bx,82.47,bz,.5,.07,2.2);box(street,kit.wood,bx-face*.24,82.86,bz,.06,.5,2.2);for(const dz of [-.95,.95]){box(street,kit.iron,bx,82.23,bz+dz,.46,.44,.06);box(street,kit.iron,bx-face*.24,82.62,bz+dz,.05,.98,.06);}
@@ -58,7 +58,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  }
  {
   // Templo de la Memoria closes the far end of the avenue: twin bell towers, a tiled dome and a lit rose window.
-  const temple=new T.Group();temple.position.set(86,82,-142.9);street.add(temple);
+  const temple=new T.Group();temple.position.set(86,82,-160.9);street.add(temple);
   const lime=kit.plaster('#f3d7c6'),tile=kit.plaster('#e8b33c'),blue=kit.plaster('#2f8fa8');
   box(temple,lime,0,4.6,-2.1,9.2,9.2,4.2);box(temple,kit.stone,0,.55,.04,9.3,1.1,.1);
   kit.door(temple,0,0,.03,2.7,4.9);
@@ -83,20 +83,18 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   for(const x of [-1.9,1.9])kit.wallLamp(temple,x,3.2,.06,.5);
   sign(temple,'Templo de la Memoria',0,5.82,.72,5.2,.3);
   absorb(street,temple);
-  kit.rowHouse(street,{x:75.2,y:82,z:-142.9,width:9.4,height:8.6,depth:4,color:'#3f6fc0',variant:1});
-  kit.rowHouse(street,{x:97.3,y:82,z:-142.9,width:9.4,height:9.4,depth:4,color:'#b83d6a',variant:2});
+  kit.rowHouse(street,{x:75.2,y:82,z:-160.9,width:9.4,height:8.6,depth:4,color:'#3f6fc0',variant:1});
+  kit.rowHouse(street,{x:97.3,y:82,z:-160.9,width:9.4,height:9.4,depth:4,color:'#b83d6a',variant:2});
  }
  // A balustrade with lamps closes the open north end, where the skyline is the view.
  box(street,kit.stone,91.5,82.98,-92.75,19,.14,.34);box(street,kit.stone,91.5,82.1,-92.75,19,.2,.4);
  for(let x=82.2;x<=100.8;x+=.42)cylinder(street,kit.stone,x,82.55,-92.75,.07,.74);
  for(const x of [82,88.3,94.6,100.9]){box(street,kit.stone,x,82.62,-92.75,.44,1.24,.44);kit.lantern(street,x,83.55,-92.75,.2);}
  // Ground-level marigold planters and spirit lanterns along the street edge for a complete night-time feel.
- for(let z=-109;z>=-140;z-=6){
-   for(const x of [82,91]){
+ for(const [x,z] of afterlifePlanters){
      cylinder(street,p.terra,x,82.02,z,.34,.28);
      for(let k=0;k<4;k++)mesh(street,pomGeo,k%2?p.orange:p.yellow,x+Math.cos(k*1.7)*.2,82.35+Math.sin(k*2.3)*.03,z+Math.sin(k*1.7)*.2,.14,.14,.14);
      kit.lantern(street,x,83.3,z,.16);
-   }
  }
  for(const d of afterlifeDistricts){
   const g=new T.Group();g.name=d.name+' · open interior';g.position.set(d.x,82,d.z);root.add(g);groups.push(g);
@@ -126,7 +124,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   sign(g,d.name,0,3.74,4.22,4.6,.58);
   box(g,p.wood,0,.8,-1.8,4.8,.16,1.0);for(const x of [-2,2])box(g,p.dark,x,.38,-1.8,.12,.76,.7);
   for(let i=0;i<5;i++){candle(g,p,-1.8+i*.9,.9,-1.8,.28);}
-  const rig=createSpiritNeighbor(p,[p.teal,p.ochre,p.rose,p.paperTeal,p.cream][neighbors.length],neighbors.length),resident=rig.group;
+  const rig=createSpiritNeighbor(p,[p.teal,p.ochre,p.rose,p.paperTeal,p.cream][neighbors.length%5],neighbors.length),resident=rig.group;
   resident.name=d.name+' · neighbor';resident.position.set(-2.95,.025,-2.85);g.add(resident);
   const base=.25;resident.rotation.y=base;
   const attention=createResidentAttention([d.x-2.95,82.025,d.z-2.85],base,neighbors.length);
@@ -151,7 +149,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  petalCarpet(street,p.orange,2600,r=>[86+(r()+r()+r()-1.5)*1.5,82.03+r()*.02,-94-r()*48],431);
  petalCarpet(street,p.yellow,600,r=>[86+(r()+r()-1)*1.9,82.035+r()*.02,-94-r()*48],432);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
- const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-123:g.position.z),g===street?34:8)}));
+ const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:8)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
  for(let i=0;i<6;i++){const g=new T.Group();g.position.set(72+i*6,98,-116);box(g,i%2?p.teal:p.rose,0,0,0,1.8,1.4,1.6);box(g,p.gold,0,.85,0,2,.16,1.8);cylinder(g,p.dark,0,1.7,0,.04,1.6);gondolas.add(g);}batchRigid(gondolas);gondolas.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  const pedestrianMotion=createSpiritStreetMotion(),pedestrians=pedestrianMotion.agents.map((a,i)=>{const rig=createSpiritNeighbor(p,[p.ochre,p.teal,p.rose,p.paperTeal][i],i+5);rig.group.name='Spirit Street pedestrian '+(i+1);rig.group.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});root.add(rig.group);rig.group.position.set(a.x,82.025,a.z);return rig;});

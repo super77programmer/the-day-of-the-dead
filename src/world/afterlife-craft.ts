@@ -83,7 +83,7 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
  // Music hall: instruments on wall racks and a small stage.
  if(id==='music-hall'){
   const stage=name('Music hall · instruments and small stage');
-  box(stage,p.wood,0,.5,-3.2,6,.12,2);box(stage,p.wood,0,.6,-3.2,6,.06,2.2);
+  box(stage,p.wood,0,.5,-3.2,4,.12,2);box(stage,p.wood,0,.6,-3.2,4,.06,2.2);
   for(let i=0;i<3;i++){const x=-2+i*2;cylinder(stage,p.wood,x,2.2,-3.2,.04,2.2);ball(stage,p.ochre,x,2.3,-3.2,.25,.22,.22);box(stage,p.wood,x,3.5,-3.2,.08,1.8,.08);}
   for(const x of [-2.8,2.8]){for(let i=0;i<3;i++){box(g,p.wood,x,2.5+i*.6,3.4,.1,.2,.1);ball(g,[p.rose,p.teal,p.ochre][i],x,2.8+i*.6,3.4,.15,.1,.15);}}
   for(let i=0;i<6;i++){cylinder(g,p.cream,-2.5+i*.8,1.2,-1.8,.08,.12);}

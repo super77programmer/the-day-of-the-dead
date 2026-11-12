@@ -102,27 +102,35 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   // 2. Luminous Marigold Sky-Bridge soaring from (57.2, 38.0, -28) up to Arrival Terrace (58, 83.4, -96)
   const bridgeCount=140;
   const bridgeMat=own(new T.MeshStandardMaterial({color:'#ffa726',emissive:'#ff6f00',emissiveIntensity:.92,roughness:.42}));
-  const bridgePlanks=own(new T.InstancedMesh(boxGeo,bridgeMat,bridgeCount));
-  const bridgePosts=own(new T.InstancedMesh(cylGeo,p.gold,bridgeCount*2));
-  const bridgeOrbs=own(new T.InstancedMesh(sphereGeo,cityGlowMat,bridgeCount*2));
-  const bridgePetals=own(new T.InstancedMesh(sphereGeo,petalGlowMat,bridgeCount*4));
+  // Spatial chunks allow frustum culling to reject the distant ascent instead of
+  // submitting every bridge flower whenever any part of the bridge is in view.
+  const bridgeChunkSize=20;
+  const bridgeChunks=Array.from({length:bridgeCount/bridgeChunkSize},()=>{
+    const planks=own(new T.InstancedMesh(boxGeo,bridgeMat,bridgeChunkSize));
+    const posts=own(new T.InstancedMesh(cylGeo,p.gold,bridgeChunkSize*2));
+    const orbs=own(new T.InstancedMesh(sphereGeo,cityGlowMat,bridgeChunkSize*2));
+    const petals=own(new T.InstancedMesh(sphereGeo,petalGlowMat,bridgeChunkSize*4));
+    root.add(planks,posts,orbs,petals);
+    return {planks,posts,orbs,petals};
+  });
   const mat=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scl=new T.Vector3(),eul=new T.Euler();
   for(let i=0;i<bridgeCount;i++){
+    const {planks:bridgePlanks,posts:bridgePosts,orbs:bridgeOrbs,petals:bridgePetals}=bridgeChunks[Math.floor(i/bridgeChunkSize)],local=i%bridgeChunkSize;
     const u=i/(bridgeCount-1),pt=underworldBridgePoint(u),next=underworldBridgePoint(Math.min(1,u+1/(bridgeCount-1)));
     const deckY=pt.y-1.38;
     const dz=Math.max(.001,pt.z-next.z),dy=next.y-pt.y,dx=next.x-pt.x;
     const pitch=Math.atan2(dy,dz),yaw=Math.atan2(dx,dz);
     pos.set(pt.x,deckY,pt.z);eul.set(pitch,yaw,0,'YXZ');quat.setFromEuler(eul);scl.set(4.8,.22,.96);mat.compose(pos,quat,scl);
-    bridgePlanks.setMatrixAt(i,mat);
+    bridgePlanks.setMatrixAt(local,mat);
     for(let side=0;side<2;side++){
       const sx=pt.x+(side===0?-2.25:2.25);
-      pos.set(sx,deckY+.55,pt.z);eul.set(0,0,0);quat.setFromEuler(eul);scl.set(.09,1.1,.09);mat.compose(pos,quat,scl);bridgePosts.setMatrixAt(i*2+side,mat);
-      pos.set(sx,deckY+1.22,pt.z);scl.set(.20,.25,.20);mat.compose(pos,quat,scl);bridgeOrbs.setMatrixAt(i*2+side,mat);
-      pos.set(pt.x+(side===0?-1.92:1.92),deckY+.20,pt.z);scl.set(.34,.18,.38);mat.compose(pos,quat,scl);bridgePetals.setMatrixAt(i*4+side,mat);
-      pos.set(sx,deckY+.74,pt.z+.18);scl.set(.22,.22,.22);mat.compose(pos,quat,scl);bridgePetals.setMatrixAt(i*4+2+side,mat);
+      pos.set(sx,deckY+.55,pt.z);eul.set(0,0,0);quat.setFromEuler(eul);scl.set(.09,1.1,.09);mat.compose(pos,quat,scl);bridgePosts.setMatrixAt(local*2+side,mat);
+      pos.set(sx,deckY+1.22,pt.z);scl.set(.20,.25,.20);mat.compose(pos,quat,scl);bridgeOrbs.setMatrixAt(local*2+side,mat);
+      pos.set(pt.x+(side===0?-1.92:1.92),deckY+.20,pt.z);scl.set(.34,.18,.38);mat.compose(pos,quat,scl);bridgePetals.setMatrixAt(local*4+side,mat);
+      pos.set(sx,deckY+.74,pt.z+.18);scl.set(.22,.22,.22);mat.compose(pos,quat,scl);bridgePetals.setMatrixAt(local*4+2+side,mat);
     }
   }
-  root.add(bridgePlanks,bridgePosts,bridgeOrbs,bridgePetals);
+  for(const chunk of bridgeChunks)for(const part of Object.values(chunk))part.computeBoundingSphere();
 
   // Papel picado is cut paper: the same punched pattern as the living town, in the Afterlife's brighter colours.
   const cutPaperMap=own(paperTexture()),paperMats=['#ff5fa8','#ffab35','#3fe0d2','#b06cff'].map(color=>own(new T.MeshBasicMaterial({color,map:cutPaperMap,alphaTest:.45,side:T.DoubleSide,toneMapped:false})));
@@ -581,6 +589,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
+      // Mirror the renderer's per-chunk frustum decision in visibility so both
+      // CPU accounting and the renderer skip bridge sections outside the view.
+      for(const chunk of bridgeChunks)for(const part of Object.values(chunk)){
+        if(frustum){part.updateWorldMatrix(true,false);part.visible=frustum.intersectsObject(part);}
+        else part.visible=true;
+      }
       crowdLod.update(cameraPos,lodDetail,.55);
       activityProps.update(residentTime,motion);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
