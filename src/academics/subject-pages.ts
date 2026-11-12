@@ -3,9 +3,9 @@ import {storyParts,storyTitle,storyWordCount} from '../story-pages.mjs';
 import interviews from '../language-interviews.json';
 import {routeGraphSVG,routeFunctions} from './route-graph.mjs';
 import {skeletonSVG} from './skeleton-svg.mjs';
-import {sources,timeline,causeEffect,traditions,brochurePanels,storyElements,literaryDevices,frenchVocabulary,frenchGrammar,storyboard,cdSpec,bones,skeletonFunctions,movement,joints,boneChemistry,embalming} from './data.mjs';
+import {sources,timeline,causeEffect,traditions,brochurePanels,storyElements,literaryDevices,frenchVocabulary,frenchGrammar,germanVocabulary,germanGrammar,storyboard,cdSpec,bones,skeletonFunctions,movement,joints,boneChemistry,embalming} from './data.mjs';
 
-export type SubjectId='math'|'english'|'social'|'french'|'ict'|'science';
+export type SubjectId='math'|'english'|'social'|'french'|'german'|'ict'|'science';
 export type Subject={id:SubjectId;name:string;short:string;color:string;glyph:string;stop:string;study:string;place:string;placeNote:string;summary:string;downloads:[label:string,file:string,kind:string][];facts:string[]};
 
 /** Where each subject lives in the Academic 3D Journey, and what can be downloaded for it. */
@@ -22,6 +22,9 @@ export const subjects:Subject[]=[
  {id:'french',name:'French',short:'French',color:'#8f7bea',glyph:'«»',stop:'celebration',study:'production',place:'The celebration courtyard',placeNote:'A journalist is interviewing a visitor beside the stage.',summary:'A journalist interviews a tourist about le Jour des morts: full script, translation, vocabulary and storyboard.',
   downloads:[['Interview script, translation and storyboard','french-interview.pdf','PDF']],
   facts:['Eight turns, two roles: la journaliste and le touriste','Polite register: vous, je voudrais','Key advice: demander la permission']},
+ {id:'german',name:'German',short:'German',color:'#5fa86a',glyph:'†',stop:'celebration',study:'production',place:'The celebration courtyard',placeNote:'The German interview screen stands beside the French one.',summary:'Eine Journalistin interviewt einen Touristen über den Tag der Toten: Script, Übersetzung, Vokabeln und Storyboard.',
+  downloads:[['Interview script, translation and storyboard','german-interview.pdf','PDF']],
+  facts:['Acht Antworten, zwei Rollen: die Journalistin und der Tourist','Höfliche Anrede: Sie, ich würde','Wichtiger Hinweis: um Erlaubnis fragen']},
  {id:'ict',name:'ICT',short:'ICT',color:'#4fb3e8',glyph:'◧',stop:'preparation',study:'design',place:'The home being decorated',placeNote:'The print and design studio displays the finished game case.',summary:'The CD cover for our game, front and back, and the image-editing techniques used to build it.',
   downloads:[['CD cover, front (PNG, 300 ppi)','cd-front.png','PNG'],['CD cover, back (PNG, 300 ppi)','cd-back.png','PNG'],['Layered artwork for GIMP, front','cd-front.ora','ORA'],['Layered artwork for GIMP, back','cd-back.ora','ORA'],['Print proof with trim sizes','cd-proof.pdf','PDF']],
   facts:['Front 120 × 120 mm; back 150 × 118 mm; 300 ppi','Three images combined on separate layers','Title, logo, summary, sponsors, barcode, copyright']},
@@ -98,6 +101,14 @@ function frenchHTML(){return [
  section('french-video','The group’s video','<div class="rd-media-slot" data-french-video><video controls preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="subtitles" src="/project/interviews/fr.vtt" srclang="fr" label="Français"></video><p>This screen currently plays a practice read-through of the script. It is the place for the group’s final AI-generated animation: replace <code>public/project/interviews/fr.mp4</code> with the finished video and it will appear here and on the courtyard screen.</p></div><p class="rd-actions"><button class="hub-btn" data-visit-subject="french">Watch it in the celebration courtyard</button></p>'),
 ].join('');}
 
+function germanHTML(){const de=interviews.de;return [
+ section('german-about','The interview','<p>A German television journalist meets a tourist who has come to Mexico for den Tag der Toten. In eight short turns, the tourist explains what he hopes to learn, what he sees on the altars, what the celebration means to him, and what advice he would give.</p>'),
+ section('german-script','Script in German with English translation',`<div class="rd-dialogue"><div class="rd-turns">${de.turns.map((t:{role:string;text:string;translation:string})=>`<div class="rd-turn is-${t.role}"><span class="rd-role">${t.role==='reporter'?'Die Journalistin':'Der Tourist'}</span><p lang="de">${t.text}</p><p class="rd-en">${t.translation}</p></div>`).join('')}</div></div>`),
+ section('german-vocab','Vocabulary',`<div class="rd-vocab">${germanVocabulary.map((v:string[])=>`<div><span lang="de">${v[0]}</span><span>${v[1]}</span></div>`).join('')}</div>`),
+ section('german-grammar','Language points',defs(germanGrammar)),
+ section('german-video','The group’s video','<div class="rd-media-slot" data-german-video><video controls preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="subtitles" src="/project/interviews/de.vtt" srclang="de" label="Deutsch"></video><p class="source-note">This export has captions and animation. Record the dialogue with your own voice, or use a device screen recorder with microphone audio. Your group supplies all speech.</p></div>'),
+].join('');}
+
 /* ── ICT ── */
 export function cdViewerHTML(){return `<div class="rd-cd" data-cd><div class="rd-cd-stage"><img data-cd-img src="${file('cd-front.png')}" alt="Front cover of the Paths of Remembrance CD" loading="lazy"></div><div class="rd-cd-tools"><button class="hub-btn is-primary" data-cd-side="front" aria-pressed="true">Front</button><button class="hub-btn" data-cd-side="back" aria-pressed="false">Back</button><a class="hub-btn" data-cd-full href="${file('cd-front.png')}" target="_blank" rel="noreferrer">View full size</a></div></div>`;}
 function ictHTML(){const c=cdSpec;return [
@@ -129,7 +140,7 @@ function scienceHTML(){const e=embalming;return [
  section('science-link','Why skeletons belong in this project','<p>Calaveras and calacas, the smiling skulls and skeletons of Día de Muertos, show death as a familiar part of life. Knowing what a skeleton really is, and why it lasts when everything else is gone, explains why it became the symbol.</p><p class="rd-actions"><button class="hub-btn" data-visit-subject="science">Visit the movement pavilion</button></p>'),
 ].join('');}
 
-const builders:Record<SubjectId,()=>string>={math:mathHTML,english:englishHTML,social:socialHTML,french:frenchHTML,ict:ictHTML,science:scienceHTML};
+const builders:Record<SubjectId,()=>string>={math:mathHTML,english:englishHTML,social:socialHTML,french:frenchHTML,german:germanHTML,ict:ictHTML,science:scienceHTML};
 export function subjectBodyHTML(id:SubjectId){return builders[id]();}
 export function downloadsHTML(s:Subject){return `<ul class="rd-downloads">${s.downloads.map(([label,f,kind])=>`<li><a href="${file(f)}" download><span class="rd-kind">${kind}</span><span>${label}</span><span aria-hidden="true">↓</span></a></li>`).join('')}</ul>`;}
 export const bookletBones=bones;

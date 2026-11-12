@@ -429,11 +429,13 @@ function drawGame(){
   document.querySelector('#m-eq')!.textContent=curSeg.equation;
   document.querySelector('#m-dom')!.textContent=curSeg.domain;
   document.querySelector('#m-pos')!.textContent=`(${playerX.toFixed(2)}, ${py.toFixed(2)})`;
-  document.querySelector('#m-score')!.textContent=`${collected.size} / ${activeCoins.length}`;
+  /* Only marigolds on the active course count: toggling the bonus off drops its two extra coins. */
+  let got=0;activeCoins.forEach((_,i)=>{if(collected.has(collectibleXs.indexOf(activeCoins[i])))got++;});
+  document.querySelector('#m-score')!.textContent=`${got} / ${activeCoins.length}`;
   const winBox=document.querySelector<HTMLElement>('#math-win')!;
   const won=playerX>=maxX;
   winBox.hidden=!won;
-  if(won)document.querySelector('#math-win-score')!.textContent=`Marigolds: ${collected.size} / ${activeCoins.length}`;
+  if(won)document.querySelector('#math-win-score')!.textContent=`Marigolds: ${got} / ${activeCoins.length}`;
   const demo=document.querySelector<HTMLButtonElement>('#m-demo')!;demo.textContent=autoDemo?'Pause demo':playerX>0&&playerX<maxX?'Resume demo':'Auto-trace demo';demo.setAttribute('aria-pressed',String(autoDemo));
   renderTable(curSeg.id);
 }
@@ -455,11 +457,14 @@ function loop(now:number){
 }
 requestAnimationFrame(loop);
 
+const STEP=1.2;
 const holdBtn=(id:string,dir:number)=>{
   const el=document.querySelector<HTMLButtonElement>(id)!;
   el.onpointerdown=()=>{autoDemo=false;document.querySelector('#m-demo')!.setAttribute('aria-pressed','false');moveDir=dir;};
   const stop=()=>{if(moveDir===dir)moveDir=0;};
   el.onpointerup=stop;el.onpointerleave=stop;el.onpointercancel=stop;
+  /* A click or Enter/Space on a focused button takes one predictable step; holding still walks. */
+  el.onclick=()=>{autoDemo=false;document.querySelector('#m-demo')!.setAttribute('aria-pressed','false');playerX=Math.max(0,Math.min(maxDomain(),playerX+dir*STEP));};
 };
 holdBtn('#m-left',-1);holdBtn('#m-right',1);
 document.querySelector<HTMLButtonElement>('#m-demo')!.onclick=e=>{

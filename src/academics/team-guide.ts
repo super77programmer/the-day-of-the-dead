@@ -9,7 +9,8 @@ function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null'
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const clock=(s:number)=>`${s<0?'−':''}${Math.floor(Math.abs(s)/60)}:${String(Math.floor(Math.abs(s))%60).padStart(2,'0')}`;
 
-/* The timer lives outside the panel so it keeps running while the group previews a scene. */
+/* The timer lives outside the panel so it keeps running while the group previews a scene.
+   The presenter window owns it; the audience window follows broadcasts so both clocks agree. */
 const timer={running:false,startedAt:0,banked:0,sectionAt:0};
 const elapsed=()=>timer.banked+(timer.running?(performance.now()-timer.startedAt)/1000:0);
 const isPresenterWindow=new URLSearchParams(location.search).has('presenter');
@@ -24,24 +25,30 @@ const linesOf=(s:Section)=>state.lines[s.id]??s.script;
 
 async function preview(index:number){const s=guideSections[index],api=api_;if(isPresenterWindow){channel?.postMessage({type:'section',index,navigate:true});api?.host.announce('Sent to the main window.');return;}if(!api)return;api.close();await api.goToPlace({realm:s.target.realm as 'living'|'dead',id:s.target.id,name:s.scene});showHud();}
 function go(index:number,navigate:boolean){state.current=Math.max(0,Math.min(guideSections.length-1,index));timer.sectionAt=elapsed();save();channel?.postMessage({type:'section',index:state.current,navigate});}
-channel?.addEventListener('message',ev=>{const d=ev.data;if(d?.type==='section'&&typeof d.index==='number'){state=load();state.current=d.index;if(d.navigate&&!isPresenterWindow)void preview(d.index);else rerender?.();}});
+channel?.addEventListener('message',ev=>{const d=ev.data;if(d?.type==='timer'&&typeof d.banked==='number'){if(isPresenterWindow)return;timer.running=!!d.running;applyTimer({banked:d.banked,sectionAt:d.sectionAt});rerender?.();return;}if(d?.type==='section'&&typeof d.index==='number'){state=load();state.current=d.index;if(d.navigate&&!isPresenterWindow)void preview(d.index);else rerender?.();}});
 let rerender:(()=>void)|null=null;
 
 function showHud(){
  hud?.remove();hud=document.createElement('div');hud.className='guide-hud';hud.setAttribute('role','region');hud.setAttribute('aria-label','Presentation guide');document.body.append(hud);
  let open=false;
  const paint=()=>{if(!hud)return;const s=guideSections[state.current],next=guideSections[state.current+1],used=elapsed()-timer.sectionAt,left=secondsFor(s)-used;
-  hud.innerHTML=`<div class="gh-row"><button class="gh-time${left<0?' is-over':''}" data-gh="timer" aria-label="${timer.running?'Pause':'Start'} timer">${timer.running?'❚❚':'▶'} ${clock(elapsed())}</button><div class="gh-now"><b>${state.current+1}. ${esc(s.title)}</b><span>${esc(speaker(s))} · ${clock(left)} left</span></div><button class="hub-btn" data-gh="lines" aria-expanded="${open}">${open?'Hide lines':'Lines'}</button><button class="hub-btn is-primary" data-gh="next"${next?'':' disabled'}>Next →</button><button class="hub-btn is-quiet" data-gh="guide">Guide</button><button class="gh-x" data-gh="close" aria-label="Hide the presentation bar">×</button></div>${open?`<div class="gh-lines"><p>${esc(linesOf(s))}</p>${next?`<p class="gh-next">Next: ${esc(speaker(next))} · ${esc(next.scene)}</p>`:''}</div>`:''}`;};
+  hud.innerHTML=`<div class="gh-row"><button class="gh-time${left<0?' is-over':''}" data-gh="timer" aria-label="${timer.running?'Pause':'Start'} timer">${timer.running?'❚❚':'▶'} ${clock(elapsed())}</button><div class="gh-now"><b>${state.current+1}. ${esc(s.title)}</b><span>${esc(speaker(s))} · <span data-gh-left>${clock(left)}</span> left</span></div><button class="hub-btn" data-gh="lines" aria-expanded="${open}">${open?'Hide lines':'Lines'}</button><button class="hub-btn is-primary" data-gh="next"${next?'':' disabled'}>Next →</button><button class="hub-btn is-quiet" data-gh="guide">Guide</button><button class="gh-x" data-gh="close" aria-label="Hide the presentation bar">×</button></div>${open?`<div class="gh-lines"><p>${esc(linesOf(s))}</p>${next?`<p class="gh-next">Next: ${esc(speaker(next))} · ${esc(next.scene)}</p>`:''}</div>`:''}`;};
+  /* Tick text in place: never rebuild the controls while the teacher waits or reads. */
+  const tickHud=()=>{if(!hud)return;const used=elapsed()-timer.sectionAt,l=secondsFor(guideSections[state.current])-used;
+    const btn=hud.querySelector<HTMLElement>('.gh-time');if(btn){btn.classList.toggle('is-over',l<0);btn.innerHTML=`${timer.running?'❚❚':'▶'} ${clock(elapsed())}`;btn.setAttribute('aria-label',`${timer.running?'Pause':'Start'} timer`);}
+    const left=hud.querySelector<HTMLElement>('[data-gh-left]');if(left)left.textContent=clock(l);};
  hud.onclick=ev=>{const t=ev.target instanceof Element?ev.target.closest<HTMLElement>('[data-gh]'):null;if(!t)return;const a=t.dataset.gh;
   if(a==='timer')toggleTimer();else if(a==='lines')open=!open;else if(a==='close'){hideHud();return;}
   else if(a==='guide'){hideHud();void api_?.open({view:'guide'});return;}
   else if(a==='next'){const id=guideSections[state.current].id;if(!state.done.includes(id))state.done.push(id);go(state.current+1,false);void preview(state.current);return;}
   paint();};
- paint();clearInterval(hudTick);hudTick=window.setInterval(()=>{if(!hud?.querySelector('.gh-lines:hover'))paint();},1000);
+ paint();clearInterval(hudTick);hudTick=window.setInterval(()=>{if(hud?.querySelector('.gh-lines:hover'))return;tickHud();},1000);
 }
 function hideHud(){clearInterval(hudTick);hud?.remove();hud=null;}
-function toggleTimer(){if(timer.running){timer.banked=elapsed();timer.running=false;}else{timer.startedAt=performance.now();timer.running=true;}}
-function resetTimer(){timer.running=false;timer.banked=0;timer.sectionAt=0;}
+function toggleTimer(){if(timer.running){timer.banked=elapsed();timer.running=false;}else{timer.startedAt=performance.now();timer.running=true;}broadcastTimer();}
+function resetTimer(){timer.running=false;timer.banked=0;timer.sectionAt=0;broadcastTimer();}
+function broadcastTimer(){channel?.postMessage({type:'timer',running:timer.running,banked:timer.banked,sectionAt:timer.sectionAt});}
+function applyTimer(d:{banked:number;sectionAt:number}){timer.banked=d.banked;timer.sectionAt=d.sectionAt;timer.startedAt=timer.running?performance.now():0;}
 
 export function renderTeamGuide(root:HTMLElement,api:HubApi){
  api_=api;hideHud();state=load();

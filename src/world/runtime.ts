@@ -102,7 +102,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
   const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
   const projScreenMatrix=new T.Matrix4(),frustum=new T.Frustum(),worldCull:WorldCull={frustum,far:950,inRoom:false,detail:1};
-  const updateFrustum=()=>{camera.updateMatrixWorld();projScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projScreenMatrix);worldCull.far=camera.far;worldCull.inRoom=camera.far<40;worldCull.detail=profile.detail;};
+  const updateFrustum=()=>{camera.updateMatrixWorld();projScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projScreenMatrix);worldCull.far=camera.far;worldCull.inRoom=camera.far<40;worldCull.detail=profile.detail;worldCull.near=mode==='guided'?2.5:.55;};
   let dirty=true,lastRendered=0,renderFrames=0,lastFov=NaN,lastAspect=NaN,warmed=false,request=0;
   const renderedPosition=new T.Vector3(NaN,NaN,NaN),renderedRotation=new T.Quaternion();
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
@@ -401,6 +401,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       camera.fov=62;camera.updateProjectionMatrix();camera.lookAt(target);
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       scheduleTick();
+    },
+    /** QA only: stand anywhere and look anywhere in the realm that is currently shown. */
+    qaView(position:[number,number,number],look:[number,number,number]){
+      dirty=true;clearInput();if(!underworldExplore){mode='explore';host.dataset.mode=mode;}
+      camera.position.fromArray(position);target.fromArray(look);camera.lookAt(target);
+      camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);scheduleTick();
     },
     visitUnderworldPlace(destination:string='terrace'){
       dirty=true;clearInput();underworldExplore=true;

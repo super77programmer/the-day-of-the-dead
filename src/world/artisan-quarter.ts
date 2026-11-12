@@ -147,6 +147,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   buildPaintedPortrait(potteryHome,p,61.0,1.95,-38.36,0,.56,.72,0);
   buildPaintedPortrait(potteryHome,p,62.4,1.95,-38.36,4,.52,.66,0);
   lantern(potteryHome,60.4,2.82,-41.3);
+  lantern(potteryHome,58.4,2.72,-38.6);
+  lantern(potteryHome,63.5,2.72,-40.2);
+  lantern(potteryHome,57.62,2.62,-40.6);
 
   // =========================================================================
   // HOME 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO (x=62.6..68.8, z=-55.4..-46.8)
@@ -187,6 +190,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   buildPaintedPortrait(alebrijeHome,p,65.7,1.95,-55.24,1,.56,.72,0);
   buildPaintedPortrait(alebrijeHome,p,68.62,1.95,-53.5,3,.56,.72,-Math.PI/2);
   lantern(alebrijeHome,65.3,2.82,-51.1);
+  lantern(alebrijeHome,67.65,2.72,-51.1);
+  lantern(alebrijeHome,65.2,2.62,-47.85);
+  lantern(alebrijeHome,64.65,2.72,-52.1);
 
   // =========================================================================
   // HOME 3 (North Wing, facing South): CASA DEL LAUDERO Y MÚSICA (x=50.8..59.4, z=-63.4..-57.2)
@@ -229,6 +235,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   buildPaintedPortrait(luthierHome,p,55.1,1.95,-63.24,7,.56,.72,0);
   box(luthierHome,p.rose,55.1,.037,-60.1,3.2,.014,2.4);
   lantern(luthierHome,55.1,2.82,-60.3);
+  lantern(luthierHome,52.3,2.72,-62.2);
+  lantern(luthierHome,58.15,2.62,-60.6);
+  lantern(luthierHome,53.8,2.72,-63.16);
 
   // =========================================================================
   // EXTRA MUSICIANS, ARTISANS & CHILDREN (all grounded & clear of route!)

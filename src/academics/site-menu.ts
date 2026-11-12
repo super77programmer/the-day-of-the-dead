@@ -30,6 +30,7 @@ const subjectLinks:[id:string,name:string,place:string,glyph:string][]=[
  ['english','English Language Arts','The open home','❡'],
  ['social','Social Studies','The lantern market','✦'],
  ['french','French','The celebration courtyard','«»'],
+ ['german','German','The celebration courtyard','†'],
  ['ict','ICT','The design studio','◧'],
  ['science','Biology & Chemistry','The movement pavilion','☠'],
 ];
@@ -62,8 +63,12 @@ export function createSiteMenu(host:Host){
    <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
   </nav>`;
  }
- function openMenu(){render();menu.hidden=false;scrim.hidden=false;button.setAttribute('aria-expanded','true');document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
- function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;button.setAttribute('aria-expanded','false');document.body.classList.remove('site-menu-open');if(focus)button.focus({preventScroll:true});}
+ function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;button.setAttribute('aria-expanded','true');document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
+ let lastFocused:HTMLElement|null=null;
+ /** Keep keyboard focus inside the menu while it is open, and restore it on close. */
+ const trap=(ev:KeyboardEvent)=>{if(ev.key!=='Tab'||menu.hidden)return;const items=Array.from(menu.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(el=>!el.hasAttribute('disabled')&&el.offsetParent!==null);if(!items.length)return;const first=items[0],last=items[items.length-1];if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}};
+ document.addEventListener('keydown',trap,true);
+ function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;button.setAttribute('aria-expanded','false');document.body.classList.remove('site-menu-open');if(lastFocused&&!lastFocused.isConnected)lastFocused=null;if(focus)lastFocused?.focus({preventScroll:true})??button.focus({preventScroll:true});}
  button.onclick=()=>menu.hidden?openMenu():closeMenu();scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}

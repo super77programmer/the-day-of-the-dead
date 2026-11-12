@@ -1,5 +1,6 @@
 import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
+import {stepLegs} from './character-motion';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -13,7 +14,8 @@ import * as T from 'three';
 import {petalCarpet,pomScatter} from './flora';
 import {addSkull,pelvisGeo,torsoGeo,sleeveGeo,boneForearmGeo,boneHandGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo} from './anatomy';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {random} from './materials';
+import {random,paperTexture} from './materials';
+import {createFacadeMaterial} from './architecture';
 import type {Palette} from './materials';
 import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,mesh,sign,cloneGeometry} from './objects';
 import {createPortraitTexture} from './portraits';
@@ -122,7 +124,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   }
   root.add(bridgePlanks,bridgePosts,bridgeOrbs,bridgePetals);
 
-  const paperMats=[pinkGlowMat,petalGlowMat,tealGlowMat,cityGlowMat];
+  // Papel picado is cut paper: the same punched pattern as the living town, in the Afterlife's brighter colours.
+  const cutPaperMap=own(paperTexture()),paperMats=['#ff5fa8','#ffab35','#3fe0d2','#b06cff'].map(color=>own(new T.MeshBasicMaterial({color,map:cutPaperMap,alphaTest:.45,side:T.DoubleSide,toneMapped:false})));
+  const flagGeo=own(new T.PlaneGeometry(.86,1.06));
   const pathRings:T.Mesh[]=[];const pathGates:T.Group[]=[];
   for(const u of [.18,.38,.58,.78,.96]){
     const pt=underworldBridgePoint(u);
@@ -330,7 +334,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   for(let r=0;r<4;r++){
     const z=-4.5+r*3.8;
     for(let k=-5;k<=5;k++){
-      const fl=mesh(afterCanopy,planeGeo,paperMats[(Math.abs(k)+r)%4],k*1.5,5.05-(1-Math.abs(k)/6)*.35,z);
+      const fl=mesh(afterCanopy,flagGeo,paperMats[(Math.abs(k)+r)%4],k*1.5,5.05-(1-Math.abs(k)/6)*.35,z);
       afterFlags.push({mesh:fl,phase:r*.8+k*.4});
     }
   }
@@ -382,11 +386,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   });
 
   // 4 Dancing Plaza Calaveras
+  // Inward of the float's orbit so the swinging legs never touch its merged bounding box.
   const plazaCalaveras=[
-    {x:-2.6,z:2.8,col:p.pink,hat:false,phase:0},
-    {x:2.6,z:2.8,col:p.paperTeal,hat:true,phase:1.6},
-    {x:-2.15,z:-.3,col:p.ochre,hat:true,phase:3.1},
-    {x:2.15,z:-.3,col:p.purple,hat:false,phase:4.7},
+    {x:-2.2,z:2.6,col:p.pink,hat:false,phase:0},
+    {x:2.2,z:2.6,col:p.paperTeal,hat:true,phase:1.6},
+    {x:-1.8,z:-.3,col:p.ochre,hat:true,phase:3.1},
+    {x:1.8,z:-.3,col:p.purple,hat:false,phase:4.7},
   ].map(d=>{
     const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,.08,d.z);grandPlaza.add(c.g);
     return {c,baseX:d.x,baseZ:d.z,phase:d.phase};
@@ -435,30 +440,22 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   // Towers are shaded from a dark footing to a moonlit crown and vary in tint, so the skyline reads as
   // stacked plaster buildings with domes and spires instead of flat blocks.
   const towerGeo=own(new T.BoxGeometry(1,1,1));
-  {const tp=towerGeo.getAttribute('position'),tc=new Float32Array(tp.count*3);for(let i=0;i<tp.count;i++){const lift=tp.getY(i)>0?1:.34,face=Math.abs(tp.getZ(i))>.49&&tp.getZ(i)>0?1.08:tp.getX(i)>0?.9:.78;tc[i*3]=tc[i*3+1]=tc[i*3+2]=lift*face;}towerGeo.setAttribute('color',new T.BufferAttribute(tc,3));}
-  const towerMat=own(new T.MeshBasicMaterial({vertexColors:true})),crownMat=own(new T.MeshBasicMaterial({color:'#ffffff'}));
+  const towerMat=own(createFacadeMaterial({glow:1})),crownMat=own(new T.MeshBasicMaterial({color:'#ffffff'}));
   const towerTints=['#4a3384','#a8387c','#c9683a','#2a8c9c','#6a48b0','#d08a3e'].map(c=>new T.Color(c));
   const crownTints=['#ffb64a','#ff7fae','#63d6cf','#ffd98a'].map(c=>new T.Color(c));
   type Block={pos:[number,number,number];scl:[number,number,number];tint:T.Color};
   const towerList:Block[]=[],domeList:Block[]=[],spireList:Block[]=[];
-  const windowMats=['#ffcf7a','#ffa648','#ff8fb8','#8fe6dc'].map(color=>own(new T.MeshBasicMaterial({color})));
-  const windowBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
   for(let i=0;i<180;i++){
     const band=i%4,angle=(-0.9+i*0.031%1.8)*1.12;
     const radius=46+band*54+rng()*42;
     const cx=58+Math.sin(angle)*radius*1.22,cz=-126-Math.cos(angle)*radius;
     const baseY=32+band*12+rng()*10,w=6.5+rng()*9.5,d=6.5+rng()*9.5,h=18+band*12+rng()*34;
-    const tint=towerTints[Math.floor(rng()*towerTints.length)].clone().multiplyScalar(.27+rng()*.15),crown=crownTints[i%4].clone().multiplyScalar(.4+rng()*.2);
+    const tint=towerTints[Math.floor(rng()*towerTints.length)].clone().multiplyScalar(.36+rng()*.18),crown=crownTints[i%4].clone().multiplyScalar(.42+rng()*.2);
     towerList.push({pos:[cx,baseY+h/2,cz],scl:[w,h,d],tint},{pos:[cx,baseY+h+.3,cz],scl:[w*1.1,.7,d*1.1],tint:crown},{pos:[cx,baseY+h*.52,cz],scl:[w*1.04,.45,d*1.04],tint:crown},{pos:[cx,baseY+h+2.1,cz],scl:[w*.58,3.2,d*.58],tint});
     const top=baseY+h+3.7,cap=Math.min(w,d)*.58;
-    if(i%3===0)domeList.push({pos:[cx,top,cz],scl:[cap*.56,cap*.62,cap*.56],tint:crown});
+    if(i%3===0||band===0)domeList.push({pos:[cx,top,cz],scl:[cap*.56,cap*.62,cap*.56],tint:crown});
     else if(i%3===1)spireList.push({pos:[cx,top+cap*.9,cz],scl:[cap*.6,cap*1.8,cap*.6],tint:crown});
     else towerList.push({pos:[cx,top+1.2,cz],scl:[cap*.5,2.4,cap*.5],tint},{pos:[cx,top+2.6,cz],scl:[cap*.66,.4,cap*.66],tint:crown});
-    const rows=5+Math.floor(rng()*5),columns=w>11?5:4;
-    for(let r=0;r<rows;r++){
-      const wy=baseY+h*(.14+r*.82/rows),wb=(i+r)%4;
-      for(let c=0;c<columns;c++){if(rng()<.22)continue;windowBuckets[wb].push({pos:[cx+w*(-.36+c*.72/(columns-1)),wy,cz+d*.52],scl:[w*.075,Math.max(.5,h*.03),1]});}
-    }
   }
   const instanced=(geo:T.BufferGeometry,material:T.Material,list:Block[])=>{
     const im=own(new T.InstancedMesh(geo,material,Math.max(1,list.length)));
@@ -468,12 +465,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   instanced(towerGeo,towerMat,towerList);
   instanced(own(new T.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2)),crownMat,domeList);
   instanced(own(new T.ConeGeometry(1,1,8)),crownMat,spireList);
-  const paneGeo=own(new T.PlaneGeometry(1,1));
-  windowBuckets.forEach((list,i)=>{
-    const im=own(new T.InstancedMesh(paneGeo,windowMats[i],Math.max(1,list.length)));
-    list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);});
-    im.frustumCulled=false;metropolis.add(im);
-  });
 
   // Animated Cascadas de Cempasúchil (Marigold Waterfalls) flanking the horizon
   const waterfallCount=260,waterfallPos=new Float32Array(waterfallCount*3);
@@ -590,7 +581,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
-      crowdLod.update(cameraPos,lodDetail);
+      crowdLod.update(cameraPos,lodDetail,.55);
       activityProps.update(residentTime,motion);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       connections.update(time,cameraPos,horizonReveal);
@@ -658,6 +649,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         c.g.position.set(baseX+Math.sin(dt*.55)*.65,.08+Math.abs(Math.sin(dt))*.06,baseZ+Math.cos(dt*.55)*.65);
         c.g.rotation.y=dt*.55;c.torso.rotation.z=Math.sin(dt)*.09;c.head.rotation.y=Math.sin(dt*.7)*.18;
         c.arms[0].rotation.z=-.75+Math.sin(dt*.6)*.45;c.arms[1].rotation.z=.75-Math.sin(dt*.6)*.45;
+        // Feet step through the turn and the elbows carry the arms, so the dance is more than a slide.
+        stepLegs(c,dt*2,.26,1.2);c.elbows[0].rotation.x=-.5-Math.sin(dt*1.2)*.3;c.elbows[1].rotation.x=-.5+Math.sin(dt*1.2)*.3;c.head.rotation.z=-Math.sin(dt)*.06;
       });
       poseAfterlifeParade(time);
       afterlifeCitizens.forEach((cit,ci)=>{
@@ -667,8 +660,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         cit.c.head.rotation.y=look.headYaw*.82;cit.c.head.rotation.x=look.headPitch;
         cit.c.torso.rotation.z=Math.sin(dt*.8)*.018;cit.c.arms[0].rotation.x=-.28+Math.sin(dt*1.1)*.08;
         cit.c.arms[1].rotation.x=-.25-cit.greet*(1.05+Math.sin(time*5+ci)*.12);
+        cit.c.elbows[1].rotation.x=-.2-cit.greet*(.75+Math.sin(time*5+ci)*.25);cit.c.elbows[0].rotation.x=-.22+Math.sin(dt*1.1)*.06;cit.c.torso.rotation.y=Math.sin(dt*.45)*.05;
       });
-      afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});
+      afterFlags.forEach(f=>{f.mesh.rotation.z=Math.sin(time*1.5+f.phase)*.13;});towerMat.uniforms.time.value=time;
       if(!frustum||frustum.intersectsSphere(plazaPetalSphere)){fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;}
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       if(giantAlebrije.visible){

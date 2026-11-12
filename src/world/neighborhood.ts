@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stepLegs} from './character-motion';
 import {petalCarpet,pomScatter} from './flora';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hiddenByThreshold} from './threshold-occlusion.mjs';
@@ -28,7 +29,7 @@ import {createCrowdLod} from './crowd-lod';
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 /** `detail` scales distance-based level of detail: 1 is the default, lower values simplify sooner. */
-export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number};
+export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
@@ -215,7 +216,7 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('events',[-5.5,2.4,-44.4],'plaza','Open the community board');addHotspot('regions',[6,2.15,-43.4],'plaza','Traditions across Mexico');
   const regionBoard=sign(staticRoot,'MÉXICO\nMuchos lugares\nMuchas memorias',6,2.15,-43.5,1.8,1.4,-.2);for(const x of [-.7,.7])box(regionBoard,p.wood,x,-1.1,0,.07,1.4,.1);regionBoard.userData.solid='regional noticeboard';
   for(let i=0;i<8;i++){
-    const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);a.group.position.set((i%4-1.5)*.8,0,-42-Math.floor(i/4)*1.8);a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
+    const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);{const [ax,az]=([[-2.2,-42],[-1.2,-42],[1.2,-42],[2.2,-42],[-2.65,-43.8],[-.95,-44.6],[.95,-44.6],[2.65,-43.8]] as const)[i];a.group.position.set(ax,0,az);} // A clear aisle down the middle keeps the stage in view from the tour stop.a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
     if(i===0||i===3){const trumpet=cylinder(a.group,p.gold,.27,1.17,.37,.065,.4);trumpet.rotation.x=Math.PI/2;ball(a.group,p.gold,.27,1.17,.6,.13,.12,.035);a.arms[1].rotation.x=-.9;}
     if(i===4){cylinder(a.group,p.terra,0,1,.28,.21,.3);}
     if(i%2===1){const skirtFlare=cylinder(a.torso,p.pink,0,.44,0,.28,.46);skirtFlare.scale.set(.29,.46,.29);}
@@ -270,18 +271,19 @@ export function createNeighborhood(scene:T.Object3D) {
     marcher.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     livingParade.push({group:marcher.group,offset:m*Math.PI*.5+.35,kind:'marcher',actor:marcher});
   }
-  const poseLivingParade=(time:number)=>{
+  const poseLivingParade=(time:number,eye?:T.Vector3,clear=0)=>{
     livingParade.forEach((entry,idx)=>{
       const ang=entry.offset+time*.22,px=Math.sin(ang)*4.35,pz=-42.3+Math.cos(ang)*3.05;
       entry.group.position.set(px,entry.kind==='marcher'?Math.abs(Math.sin(time*3.2+idx))*.04:0,pz);
       entry.group.rotation.y=Math.atan2(Math.cos(ang)*4.35,-Math.sin(ang)*3.05);
+      // The parade circles through the spot where the guided camera stands; step out of frame rather than fill it.
+      entry.group.visible=!(eye&&clear>0&&Math.hypot(eye.x-px,eye.z-pz)<clear*(entry.kind==='marcher'?1:1.5));
       if(entry.kind==='mojiganga'&&entry.limbs){
         entry.group.rotation.z=Math.sin(time*2.2+idx)*.07;
         entry.limbs[0].rotation.z=-.35+Math.sin(time*3.0+idx)*.28;entry.limbs[1].rotation.z=.35-Math.sin(time*3.0+idx)*.28;
       }else if(entry.kind==='marcher'&&entry.actor){
         const step=Math.sin(time*3.2+idx);
-        entry.actor.legs[0].rotation.x=step*.32;entry.actor.legs[1].rotation.x=-step*.32;
-        entry.actor.knees[0].rotation.x=Math.max(0,-step)*.35;entry.actor.knees[1].rotation.x=Math.max(0,step)*.35;
+        stepLegs(entry.actor,time*3.2+idx,.32);
         entry.actor.torso.rotation.z=step*.04;entry.actor.head.rotation.y=Math.sin(time*1.2+idx)*.15;
         entry.actor.arms[0].rotation.x=-.45+Math.sin(time*4.5+idx)*.18;entry.actor.arms[1].rotation.x=-.55-Math.sin(time*4.5+idx)*.22;
       }
@@ -650,7 +652,7 @@ export function createNeighborhood(scene:T.Object3D) {
       }
       staticRoot.visible=true;dynamic.visible=true;
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
-      const detail=cull?.detail??1;crowdLod.update(cull?camera:undefined,detail);
+      const detail=cull?.detail??1;crowdLod.update(cull?camera:undefined,detail,cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
@@ -768,13 +770,12 @@ export function createNeighborhood(scene:T.Object3D) {
         plazaAlebrije.position.y=4.18+Math.sin(time*2.6)*.12;plazaAlebrije.rotation.y=Math.sin(time*1.1)*.22;
         plazaAlebrijeWings[0].rotation.z=-.25-Math.sin(time*9.5)*.38;
         plazaAlebrijeWings[1].rotation.z=.25+Math.sin(time*9.5)*.38;
-        poseLivingParade(time);
+        poseLivingParade(time,camera,(cull?.near??0)>1?3.1:0);
         actors.forEach((a,i)=>{
           const t=time*2.6+i*1.1,zapateado=Math.sin(t*2),faldeo=Math.sin(t*.55);
           a.torso.rotation.z=Math.sin(t*.65)*.08;a.torso.rotation.y=Math.cos(t*.5)*.16;
           a.head.rotation.y=Math.sin(t*.42)*.16;a.head.rotation.x=-.04+Math.sin(t)*.04;
-          a.legs[0].rotation.x=Math.sin(t)*.32+zapateado*.05;a.legs[1].rotation.x=-Math.sin(t)*.32-zapateado*.05;
-          a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.44;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.44;
+          stepLegs(a,t,.32,1.15);
           a.group.position.y=Math.abs(Math.sin(t))*.045;a.skirt.rotation.z=Math.sin(t+.7)*.14+faldeo*.06;
           if(i<8){
             const angle=i/8*Math.PI*2+time*.14;

@@ -101,6 +101,19 @@ export const frenchGrammar=[
  ['Écoutez, respectez, ne confondez pas','The imperative with <i>vous</i> gives advice. The negative wraps the verb: <i>ne … pas</i>.'],
  ['des soucis, des bougies, des portraits','<i>des</i> is the plural indefinite article (“some”).'],
 ];
+export const germanVocabulary=[
+ ['der Tag der Toten','the Day of the Dead'],['die Ofrenda / das Altaar','the offering / the altar'],['die Kerze','a candle'],
+ ['der Studierende','a marigold (Marigolds: Ringelblumen)'],['der Verstorbene / die Verstorbene','a person who has died'],['der Verwandte','a loved one, a relative'],
+ ['geehrt werden','to honour'],['die Erinnerung','memory'],['das Teilen','sharing'],['das Grab','a grave'],['der Friedhof','a cemetery'],
+ ['die Sitte','a custom'],['das Lieblingsessen','a favourite dish'],['um Erlaubnis fragen','to ask permission'],['das Brot der Toten','pan de muerto'],
+ ['das Zuckerfest','a sugar skull (Schädel aus Zucker)'],['der Einheimische','a local resident'],['die Journalistin','a journalist'],['der Tourist','a tourist'],
+];
+export const germanGrammar=[
+ ['Sie reisen … / Ich möchte …','The journalist uses the formal <i>Sie</i>. The tourist answers with <i>ich möchte</i> (“I would like”), polite without a conditional tense.'],
+ ['Was möchten Sie entdecken?','A question with the modal verb <i>möchten</i> and the infinitive at the end.'],
+ ['Hören Sie, respektieren Sie, verwechseln Sie nicht','The imperative with <i>Sie</i> gives advice. The negative wraps the verb: <i>nicht</i> after the conjugated verb.'],
+ ['die Ofrendas, die Kerzen, die Porträts','The plural of most feminine nouns adds <i>-n</i>: <i>die Kerze → die Kerzen</i>.'],
+];
 export const storyboard=[
  {image:'storyboard-1.jpg',shot:'Wide shot, slow push in',turns:[0],action:'The plaza at dusk. The journalist faces the camera, then turns towards the tourist. Title card: « Reportage : le Jour des morts ».',sound:'Plaza guitar, quiet crowd.'},
  {image:'storyboard-2.jpg',shot:'Medium two-shot',turns:[1],action:'The tourist answers warmly with open hands. Papel picado moves overhead.',sound:'Music dips under the voices.'},

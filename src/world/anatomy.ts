@@ -113,7 +113,8 @@ function faceGeo(look:FaceLook){
 
 export type HeadMaterials={skin:T.Material;hair:T.Material;paint?:T.Material};
 export type HeadOptions={style?:'crop'|'bun'|'long'|'braids'|'bob'|'none';variant?:number;feminine?:boolean;moustache?:boolean;elder?:boolean;smile?:number};
-const lives:{node:T.Object3D;seed:number}[]=[];
+const lives:{node:T.Object3D;seed:number;blink?:T.Object3D}[]=[];
+const blinkGeo=join([-1,1].map(side=>blob(.0285,.0225,.0125,side*.046,.0145,.1095,0,0,fine)));
 /**
  * Builds a head inside `head` and returns the inner group that carries the sculpt.
  * The inner group is what the idle "life" motion turns, so authored head animation on `head` is never overwritten.
@@ -127,7 +128,9 @@ export function addHead(head:T.Object3D,m:HeadMaterials,options:HeadOptions={}){
   const style=options.style??(feminine?(['bun','braids','long','bob'] as const)[variant%4]:'crop');
   if(style!=='none'){put(hairCap,m.hair);put(hairExtras[style],m.hair);}
   put(faceGeo({iris:['#5a3420','#3d2416','#6b4a2a','#2f2218'][variant%4],lip:m.paint?'#b23a55':feminine?['#b4525a','#a8463f','#c0616a'][variant%3]:'#9a5a4c',brow:options.elder?'#bdb7b0':'#2a1a18',smile:options.smile??.6,lashes:feminine,moustache:options.moustache,paint:!!m.paint,elder:options.elder}),detailMaterial);
-  lives.push({node:face,seed:lives.length*1.618+variant});
+  // Closed lids live in their own group so batching leaves them alone; they are shown only for the length of a blink.
+  const blink=new T.Group();blink.name='blink';blink.visible=false;blink.add(new T.Mesh(blinkGeo,m.paint??m.skin));face.add(blink);
+  lives.push({node:face,seed:lives.length*1.618+variant,blink});
   return face;
 }
 /** Small, never-synchronised glances and nods so a standing crowd reads as alive. */
@@ -137,7 +140,9 @@ export function releaseCharacterLife(root:T.Object3D){let removed=0;for(let i=li
 export function updateCharacterLife(time:number,motion=true,activeRoot?:T.Object3D){
   if(!motion)return 0;let updated=0;
   for(let i=lives.length-1;i>=0;i--){
-    const {node,seed}=lives[i];if(!node.parent){lives.splice(i,1);continue;}
+    const {node,seed,blink}=lives[i];if(!node.parent){lives.splice(i,1);continue;}
+    // Blinks come every few seconds at each person's own pace, with an occasional double blink.
+    if(blink){const beat=(time*(.21+(seed%1)*.09)+seed*.37)%1;blink.visible=beat<.028||(beat>.06&&beat<.08&&seed%3<1);}
     if(activeRoot&&!belongsTo(node,activeRoot))continue;let visible=true;for(let p:T.Object3D|null=node;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;updated++;
     const glance=Math.sin(time*.23+seed*3.1)+.6*Math.sin(time*.61+seed*1.7);
     node.rotation.y=glance*.11;node.rotation.x=Math.sin(time*.37+seed*2.3)*.035+Math.max(0,Math.sin(time*.9+seed*5.0)-.93)*.5;node.rotation.z=Math.sin(time*.19+seed)*.025;

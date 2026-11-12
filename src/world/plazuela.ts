@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stepLegs} from './character-motion';
 import type {Palette} from './materials';
 import {arch,ball,box,cylinder,line,mesh,sign} from './objects';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
@@ -282,7 +283,7 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
         rig.group.position.x=route.x+(route.axis==='x'?Math.sin(a)*route.reach:0);rig.group.position.z=route.z+(route.axis==='x'?0:Math.sin(a)*route.reach);
         rig.group.rotation.y=(route.axis==='x'?Math.PI/2:0)+Math.PI*(.5-.5*Math.tanh(velocity*7)/Math.tanh(7));
         rig.torso.position.y=-Math.abs(Math.sin(stride))*.008*strength;
-        for(let i=0;i<2;i++){rig.legs[i].rotation.x=Math.sin(stride+i*Math.PI)*.24*strength;rig.knees[i].rotation.x=Math.max(0,-Math.sin(stride+i*Math.PI))*.34*strength;}
+        stepLegs(rig,stride,.26*strength);
         person.collider.minZ=rig.group.position.z-.25;person.collider.maxZ=rig.group.position.z+.25;
         person.collider.minX=rig.group.position.x-.25;person.collider.maxX=rig.group.position.x+.25;
       }

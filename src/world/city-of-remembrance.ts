@@ -1,4 +1,5 @@
 import {softDot} from './glow';
+import {stepLegs,kneeFlex,elbowSwing} from './character-motion';
 import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
 import {createEverydayResident} from './everyday-resident';
@@ -205,6 +206,25 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   bench(street,37.7,-10.3,Math.PI,2.1);
   tree(street,32.6,-10.6,5.8,2,1);
   tree(street,40.7,-16.8,6.2,2.05,2);
+
+  // Street lamps along the living avenue — iron posts with glowing flame shades
+  function streetLamp(parent:T.Object3D,x:number,z:number,angle=0){
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;parent.add(g);
+    solid(cylinder(g,p.iron,0,2.4,0,.08,.12),'avenue street lamp post');
+    solid(box(g,p.iron,0,2.55,0,.22,.05,.22),'avenue street lamp arm');
+    lantern(g,0,2.7,0,.16);
+    lantern(g,0,2.7,0.22,.12);
+    solid(cylinder(g,p.stone,0,.04,0,.32,.10),'avenue street lamp base');
+  }
+  // Pairs flanking the avenue at regular intervals
+  for(const z of [-26.5,-19.8,-13,-6.2]){
+    streetLamp(street,30.2,z);
+    streetLamp(street,34.8,z);
+  }
+  for(const z of [-23,-16.3,-9.5]){
+    streetLamp(street,39.8,z);
+    streetLamp(street,42.2,z);
+  }
 
   // Four children play an original ring-and-stepping-stone courtyard game.
   const gameCenter=vec(35.7,.07,-16.4);
@@ -484,6 +504,15 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   bench(cemetery,46.6,-24.2,Math.PI/2,1.8);
   bench(cemetery,58.9,-26.7,0,2.1);
   bench(cemetery,49.1,-5.15,Math.PI,2.2);
+  // Wall-mounted cemetery lanterns at intervals along the boundary wall for all-night vigils
+  for(const [x,z] of [[45.2,-22],[45.2,-14],[52.5,-23.5],[52.5,-16],[60.5,-22.8],[60.5,-17]]){
+    lantern(cemetery,x,2.2,z+0.28,.15);
+  }
+  // Ground lanterns flanking each cemetery altar
+  for(const [ax,az] of [[49.4,-23.8],[55.7,-23.85]]){
+    lantern(cemetery,ax-1.1,1.2,az,.13);
+    lantern(cemetery,ax+1.1,1.2,az,.13);
+  }
   for(const [x,z] of [[45.6,-18],[45.6,-24.1],[52.1,-24.1],[61.4,-23.1],[61.4,-18.9],[57.3,-9.1],[62.7,-8.8]])pot(cemetery,x,z,.26);
 
   // Enterable Guitarist's Mausoleum ("Panteón del Cantor"), Coco-inspired grave home at x=62.4..68.9, z=-23.8..-18.2.
@@ -841,9 +870,9 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
         const stride=1-pState.greet;
         for(let i=0;i<2;i++){
           const step=Math.sin(wt*2.3+i*Math.PI)*.28*stride;
-          actor.legs[i].rotation.x=step;actor.knees[i].rotation.x=Math.max(0,-step)*1.2;
+          actor.legs[i].rotation.x=step;actor.knees[i].rotation.x=kneeFlex(wt*2.3+i*Math.PI,.28*stride);
           actor.arms[i].rotation.x=-step*.7-(i===1?pState.greet*1.15:0);
-          actor.elbows[i].rotation.x=-.14-(i===1?pState.greet*(.35+Math.sin(t*5.5)*.2):0);
+          actor.elbows[i].rotation.x=elbowSwing(wt*2.3+i*Math.PI,stride)-(i===1?pState.greet*(.35+Math.sin(t*5.5)*.2):0);
         }
       }else if(pose==='play'){
         const hop=Math.max(0,Math.sin(t*(2.4+pState.greet*.8)));
@@ -851,8 +880,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
         actor.torso.rotation.y=Math.sin(t*1.1)*.18;
         actor.arms[0].rotation.x=-.55+Math.sin(t*2.0)*.34;
         actor.arms[1].rotation.x=-.35+Math.cos(t*2.0)*.28-pState.greet*.75;
-        actor.legs[0].rotation.x=Math.sin(t*2.4)*.24;actor.legs[1].rotation.x=-Math.sin(t*2.4)*.24;
-        actor.knees[0].rotation.x=Math.max(0,-Math.sin(t*2.4))*.38;actor.knees[1].rotation.x=Math.max(0,Math.sin(t*2.4))*.38;
+        stepLegs(actor,t*2.4,.24);
       }else if(pose==='kneel'){
         actor.torso.rotation.x=T.MathUtils.lerp(.14+Math.sin(t*.65)*.045,.04,pState.greet);
         actor.arms[0].rotation.x=-.65+Math.sin(t*.8)*.09;actor.arms[1].rotation.x=-.65+Math.cos(t*.8)*.09;

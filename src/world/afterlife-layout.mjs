@@ -12,9 +12,12 @@ export const afterlifeExtraPlaces=[
  ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x-.3,83.75,d.z+.6],look:[d.x-1.1,83.1,d.z-2.6]})),
 ];
 export const afterlifeRooms=[[67,70,-108,-103],[70,103,-144,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
-const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
-export const afterlifePlanters=[[71.2,-110.2],[101.8,-139]];
-export const districtSolids=[...afterlifePlanters.map(([x,z])=>[x-.5,x+.5,z-.5,z+.5]),...roomSolids,...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
+/** Benches with planters along the lamp lines of the avenue: [x,z] of each bench centre. */
+export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
+// House fronts that close the avenue on three sides, the two piers of the entrance arch, and the benches.
+const streetSolids=[[70,70.9,-144,-108.6],[70,70.9,-102.4,-92.5],[101.1,103,-144,-92.5],[70,103,-144,-142.7],...streetBenches.map(([x,z])=>[x-.42,x+.42,z-1.75,z+1.75])];
+const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.3,d.x-3.3,d.z+3.8,d.z+4.75],[d.x+3.3,d.x+4.3,d.z+3.8,d.z+4.75],[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
+export const districtSolids=[...streetSolids,...roomSolids,...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
 const arrivalFrame=underworldEscortFrame(46);
