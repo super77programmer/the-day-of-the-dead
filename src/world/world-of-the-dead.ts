@@ -513,7 +513,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   fillWaterfalls(0);
   const wfGeo=own(new T.BufferGeometry());wfGeo.setAttribute('position',new T.BufferAttribute(waterfallPos,3).setUsage(T.DynamicDrawUsage));
   const waterfalls=new T.Points(wfGeo,own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffad3b',size:1.65,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
-  waterfalls.frustumCulled=false;metropolis.add(waterfalls);
+  waterfalls.name='Afterlife marigold waterfalls';waterfalls.frustumCulled=false;metropolis.add(waterfalls);
 
   const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.2);
   const giantAlebrije=giantSculpt.group;giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58,UNDERWORLD_Y+24,-128);metropolis.add(giantAlebrije);
@@ -523,7 +523,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const data=new Float32Array(dirs.length*3),geo=own(new T.BufferGeometry());
     geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
     const fMat=own(new T.PointsMaterial({color:['#ffd16e','#ff66ae','#54f0e0','#ffa238'][idx%4],...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:2.25,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false}));
-    const pts=new T.Points(geo,fMat);pts.position.fromArray(anchor);pts.frustumCulled=false;metropolis.add(pts);
+    const pts=new T.Points(geo,fMat);pts.name=`Afterlife firework ${idx+1}`;pts.position.fromArray(anchor);pts.frustumCulled=false;metropolis.add(pts);
     return {dirs,data,geo,mat:fMat,pts,sphere:new T.Sphere(new T.Vector3(anchor[0],anchor[1],anchor[2]),48)};
   });
   const ascentSphere=new T.Sphere(new T.Vector3(58,UNDERWORLD_Y*.55,-66),56);
@@ -648,6 +648,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         for(let i=0;i<sparkCount;i++){const s=sparkSeeds[i],rad=s.r*(.2+haloPhase*2.6);sparkData[i*3]=Math.cos(s.a+time*.6)*rad;sparkData[i*3+1]=s.y*haloPhase+.35;sparkData[i*3+2]=Math.sin(s.a+time*.6)*rad;}
         sparkGeo.attributes.position.needsUpdate=true;
       }else sparkMat.opacity=0;
+      // Visibility must follow the camera even when animation is disabled.
+      // Otherwise looking away and back can leave scenery missing until motion resumes.
+      waterfalls.visible=!frustum||frustum.intersectsSphere(wfSphere);
+      giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
+      for(const f of afterlifeFireworks)f.pts.visible=(!frustum||frustum.intersectsSphere(f.sphere))&&f.mat.opacity>.001;
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         underworldFlames.forEach(f=>{
