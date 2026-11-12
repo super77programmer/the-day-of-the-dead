@@ -2,7 +2,7 @@
 
 You are testing the latest Día de Muertos release, not editing it. Treat every observation as evidence, not a reason to declare the app perfect. Use the actual browser UI. Do not simulate completed steps by changing application state in JavaScript. Read-only DOM, performance diagnostics and native media currentTime inspection are useful. Do not clear a user's real saved progress; use a fresh/private profile for destructive reset tests.
 
-Target: the **latest Netlify preview linked from [draft PR #6](https://github.com/super77programmer/the-day-of-the-dead/pull/6)**, matching its current head SHA. The ChatGPT production site may still serve version 30; do not use it to judge this unpublished refinement. Record the exact preview URL and build SHA before testing.
+Target: the latest release on https://the-day-of-the-dead-semester.ahmedramy-713.chatgpt.site, matching the published source commit in the release record. A PR preview can also be tested, but record its exact commit separately. Record the exact URL and build SHA before testing.
 
 Record the release/commit shown in the accompanying report and UTC test time. In DevTools Network, retain the document and JS asset names so the build can be identified. Record browser/version, OS, CPU/GPU, viewport, DPR, zoom, display refresh rate, power mode, graphics quality, cache state, extensions, and whether audio output can actually be heard. If unavailable, write “not observable.” Never infer FPS from mesh counts or claim audible playback from a moving progress bar.
 
@@ -14,9 +14,9 @@ Cancel a crossing before the fade starts, during realm preparation, at takeoff a
 
 ## First: reproduce the previous blockers
 
-1. Fresh profile: no completed discoveries or story actions. Choose Afterlife from the entrance. Watch the entire crossing without seeking. On arrival, screenshot the elder, chapter card, HUD and title together. They must all agree on **Arrival Terrace, 1/10**. Abuela should remain there until you choose another stop or the optional escort. No automatic jump to concert/waterfalls.
+1. Fresh profile: no completed discoveries or story actions. Choose Afterlife from the entrance. Watch the entire crossing without seeking. On arrival, screenshot the elder, chapter card, HUD and title together. They must all agree on **Arrival Terrace, 1/15**. Abuela should remain there until you choose another stop or the optional escort. No automatic jump to concert/waterfalls.
 2. Repeat in a separate fresh profile using **Skip crossing** at early, middle and late points. It must be reachable without opening the music player, also at 1366×768 and 200% zoom. Both paths must yield the same safe Arrival viewpoint and first chapter.
-3. Guided sequence must be **terrace → overlook → concert → waterfalls → customs → spirit-street → bakery → flower-shop → alebrije-gallery → café**. Before each action, verify the chapter card/title/counter/scene/announcement agree. Complete all ten actions and use the final Return button. It must return to the actual Living World memorial with walking control. A replay starts at 1/10 while preserving discoveries. Jumping away via the route menu must close the old story card.
+3. Guided sequence must be **terrace → overlook → concert → waterfalls → customs → spirit-street → bakery → flower-shop → alebrije-gallery → café → market → cantina → workshop → music-hall → candle-maker**. Before each action, verify the chapter card/title/counter/scene/announcement agree. Complete all fifteen activities and use the final Return button. It must return to the actual Living World memorial with walking control. A replay starts at 1/15 while preserving discoveries. Jumping away via the route menu must close the old story card.
 4. Open `/game.html` (or `/game`, if the host supports that route). Initially, after Reset, and after toggling the cubic bonus, no victory overlay at x=0. Walk manually to x=24, then independently Auto-trace to x=24. Repeat with cubic to x=28 and 14/14 marigolds. Pause demo mid-path and resume. Victory appears only at the true endpoint. Photograph graph, position, controls and status together.
 
 ## Complete both worlds
@@ -43,7 +43,7 @@ Read-only inspect `#world.dataset.realm` and `.afterlifeBuilt`: before first cro
 
 ## Audio: listen as well as inspect
 
-Quiéreme mucho belongs to Living World, La Bruja to the Afterlife. In free exploration, movement remains under your control while the appropriate local recording plays. In the music tour, camera movement/crossing follows real media playback, including pause and seeks. After Arrival the ten-stop story is visitor-paced; La Bruja and music-reactive effects continue. Never call this visitor-paced section time-locked choreography.
+Quiéreme mucho belongs to Living World, La Bruja to the Afterlife. In free exploration, movement remains under your control while the appropriate local recording plays. In the music tour, camera movement/crossing follows real media playback, including pause and seeks. After Arrival the fifteen-stop story is visitor-paced; La Bruja and music-reactive effects continue. Never call this visitor-paced section time-locked choreography.
 
 Let both recordings play through once. Test Play/Pause, loading/retry states, seeking, playback rate, switching worlds, repeated entry, soundtrack close/reopen, restart, a modal drawer, and tab switching. No duplicate media owners, overlapping songs or accidental restart on background return. A deliberate world/song change may select the other track. Block autoplay in a fresh profile and confirm the visible Play/Retry control works after a gesture. Note actual currentTime before/after each operation and whether audio was heard. Test `/music.html` separately. Inspect required audio requests for failures; optional user-selected local media must remain optional.
 

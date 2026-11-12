@@ -1,3 +1,4 @@
+import {createCrossingClock} from '../crossing-clock.mjs';
 import {realmFrame} from './realm-state.mjs';
 import {createFarVista} from './far-vista';
 import {createRealmThreshold} from './realm-threshold';
@@ -151,7 +152,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const pointerup=(e:PointerEvent)=>{if(drag&&e.pointerId===drag.id)drag=null;};
   const exploreWheel=(e:WheelEvent)=>{if(interactionBlocked||studies.active||paused||(mode!=='explore'&&!underworldExplore))return;e.preventDefault();camera.fov=T.MathUtils.clamp(camera.fov+e.deltaY*.02,36,72);camera.updateProjectionMatrix();dirty=true;scheduleTick();};
   const lost=(e:Event)=>{e.preventDefault();paused=true;cancelTick();onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
-  const visibility=()=>{visible=!document.hidden;if(!visible){cancelTick();clearInput();studies.pauseWalk();}else{dirty=true;scheduleTick();}lantern?.timeline.paused(!visible||paused||!motion||scoreControlled);};
+  const visibility=()=>{visible=!document.hidden;crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());if(!visible){cancelTick();clearInput();studies.pauseWalk();}else{dirty=true;scheduleTick();}lantern?.timeline.paused(lanternFinale||!visible||paused||!motion||scoreControlled);};
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clearInput);document.addEventListener('visibilitychange',visibility);
   renderer.domElement.addEventListener('pointerdown',pointerdown);renderer.domElement.addEventListener('pointermove',pointermove);renderer.domElement.addEventListener('pointerup',pointerup);renderer.domElement.addEventListener('pointercancel',pointerup);renderer.domElement.addEventListener('lostpointercapture',pointerup);renderer.domElement.addEventListener('wheel',exploreWheel,{passive:false});renderer.domElement.addEventListener('webglcontextlost',lost);
   let onFrame:((camera:T.PerspectiveCamera)=>void)|undefined;
@@ -159,6 +160,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // While exploring, the visitor's lantern waits beside the path so it never hides Abuela; once given, she holds it.
   const parkLantern=()=>{if(!lantern)return;lantern.group.visible=escortProgress<=.02&&!lanternGiven;lantern.group.position.set(59.15,83.15,-102.3);lantern.group.scale.setScalar(.4);lantern.group.rotation.y=0;};
   let lanternFinale=false,finaleNotified=false,onFinaleComplete:(()=>void)|undefined;
+  let crossingClock:ReturnType<typeof createCrossingClock>|undefined;
   let escortProgress=0,escortAnimating=false;
   const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
   let statsTime=0,statsFrames=0;
@@ -244,6 +246,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(lantern&&!underworldExplore){
       if(Math.abs(progress-lanternProgress)>.015&&!lanternFinale){lantern.dispose();lantern=undefined;}
       else if(lanternFinale){
+        if(!scoreControlled&&crossingClock)lantern.timeline.time(crossingClock.sample(now),false);
         const frame=underworldArrivalFrame(lantern.state.seconds);
         escortProgress=frame.escort;
         worldOfTheDead.setVisible(true);
@@ -330,14 +333,14 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setPaused(value:boolean){
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
-      paused=value;dirty=true;clearInput();lantern?.timeline.paused(value||!motion||scoreControlled);
+      paused=value;crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;clearInput();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
       if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){world.update(scoreTime??elapsed,progress,false,memory,camera.position);updateLettering();}renderFrame();
       if(value){cancelTick();freeze.width=renderer.domElement.width;freeze.height=renderer.domElement.height;freeze.getContext('2d')!.drawImage(renderer.domElement,0,0);}
       else scheduleTick();
       freeze.hidden=!value;
     },
-    setMotion(value:boolean){dirty=true;motion=value;lantern?.timeline.paused(!value||paused||scoreControlled);scheduleTick();},
-    /** Saved activity state for all ten Afterlife stops; safe to call before the realm is built. */
+    setMotion(value:boolean){dirty=true;motion=value;crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());lantern?.timeline.paused(lanternFinale||!value||paused||scoreControlled);scheduleTick();},
+    /** Saved activity state for the Afterlife stops; safe to call before the realm is built. */
     setAfterlifeActivities(states:Record<string,Record<string,unknown>>){lanternGiven=states.terrace?.given===true;worldOfTheDead.setActivities(states);dirty=true;scheduleTick();},
     setRemembranceProgress(value:number){remembranceProgress=T.MathUtils.clamp(value,0,1);worldOfTheDead.setConnection(Math.max(remembranceProgress,memory?1:0));dirty=true;scheduleTick();},
     setMemory(value:boolean){dirty=true;memory=value;worldOfTheDead.setConnection(Math.max(remembranceProgress,value?1:0));scheduleTick();},
@@ -357,7 +360,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       const label=name||'Con amor';
       worldOfTheDead.setLanternName(label);
       finaleOrigin.copy(camera.position);camera.getWorldDirection(direction);finaleLook.copy(camera.position).addScaledVector(direction,8);
-      lantern=createLantern(scene,world.p,label,true,32);lanternProgress=progress;
+      lantern=createLantern(scene,world.p,label,true,32);lantern.timeline.pause();
+      crossingClock=createCrossingClock(32,performance.now(),visible&&!paused&&motion&&!scoreControlled);lanternProgress=progress;
       if(!motion){
         lantern.timeline.progress(1);escortProgress=0;const end=underworldArrivalFrame(32);
         lantern.group.visible=false;worldOfTheDead.setVisible(true);

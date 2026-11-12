@@ -1,6 +1,6 @@
 # The Day of the Dead
 
-> **Review branch:** UI, music-clock and adaptive-quality refinements are verified by automated checks but await the required browser playthrough. Production remains version 26.
+> **ChatGPT release:** The combined world, fifteen-stop Afterlife journey and Academic 3D Journey are prepared for the existing ChatGPT-hosted Site. See [release verification and limits](docs/qa/chatgpt-release.md).
 
 > **Bundled soundtrack:** Quiéreme mucho accompanies the Living World and La Bruja accompanies the World of the Dead, using the owner-supplied recordings hosted with the site. Free exploration keeps each world’s song; the tour follows actual playback through the portal and Afterlife. See [soundtrack integration](docs/local-media-integration.md).
 
@@ -18,7 +18,7 @@ npm run dev
 npm run verify
 ```
 
-The production build contains both `/` and `/game.html`. Netlify and Vercel configurations publish `dist`. The existing ChatGPT Site identity is in `.openai/hosting.json`.
+The production build contains `/`, `/game.html`, `/documents.html` and `/music.html`. Netlify and Vercel configurations publish `dist`. The existing ChatGPT Site identity is in `.openai/hosting.json`.
 
 ## Experience refinement
 
@@ -32,9 +32,9 @@ Thirty pedestrians follow collision-checked routines with brief greetings, conve
 
 Choose guided exploration, free exploration, or exploration with questions. The Living World has 28 guided stops, furnished homes, an upstairs Study & Craft Wing, craft workshops, concerts, a parade and a decorated cemetery. Questions are discovered near nine exhibits and can be answered in any subject order. No quiz completion gates movement.
 
-A continuous marigold stair starts in front of the final remembrance table at `(54.5,1.75,-8.1)`, climbs to the Sky Portal and joins the existing bridge. Walk up and return on the same path using WASD/arrows or touch controls. The lantern finale and direct destination controls remain available.
+The remembrance finale crosses the Sky Portal and marigold bridge into a separate Afterlife scene. Skip reaches the same Arrival Terrace checkpoint; Escape restores walking at the Living memorial. The cinematic uses active elapsed time so slow rendering does not stretch its duration. Pausing or backgrounding the visit pauses its clock. Direct destination controls remain available.
 
-The Afterlife retains its terrace, overlook, concert and waterfalls, and adds a welcome pavilion, an avenue, bakery, flower shop, alebrije gallery, café, market, cantina, mask workshop, music hall and candle maker. Open interiors, local neighbors, sky gondolas, a places map and fifteen optional discoveries make the district explorable. The city and supernatural imagery are explicitly fictional.
+The Afterlife retains its terrace, overlook, concert and waterfalls, and adds a welcome pavilion, an avenue, bakery, flower shop, alebrije gallery, café, market, cantina, mask workshop, music hall and candle maker. Open interiors, local neighbors, sky gondolas, a places map and fifteen activity stops make the district explorable. The city and supernatural imagery are explicitly fictional.
 
 ## School project
 
@@ -44,7 +44,7 @@ Save & restore exports a single JSON backup containing subject progress, discove
 
 ## Sound, accessibility and performance
 
-The ordered soundtrack is Quiéreme mucho followed by La Bruja. Free exploration starts music without linking movement to it. Tour follows actual YouTube playback time, including pause, buffering and seeks. Six original Web Audio tracks remain optional alternatives. The group supplies all narration; guide cards contain text only. See [music and portal verification](docs/music-world-remaster.md).
+The ordered soundtrack is Quiéreme mucho followed by La Bruja. Free exploration starts music without linking movement to it. Tour follows actual bundled media playback time, including pause, buffering and seeks. Six original Web Audio tracks remain optional alternatives. The group supplies all narration; guide cards contain text only. See [music and portal verification](docs/music-world-remaster.md).
 
 Read, reduced motion, mobile walking controls and automatic render quality remain supported. World geometry uses static batching, instancing, room/distance/frustum culling, bounded pixel work and shader prewarming. New districts use shared materials and do not add point lights or shadow casters. Geometry budgets and simulated routes do not establish real-device FPS. Distant residents draw as single baked meshes and quality settings scale scene detail; add `?stats` to the address for a live frame-rate and draw-call readout. Free walking eases in and out, and Shift hurries. See the [3D journey performance pass](docs/journey-performance.md).
 
