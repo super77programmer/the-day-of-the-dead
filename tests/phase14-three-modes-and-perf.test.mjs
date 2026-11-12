@@ -119,7 +119,8 @@ test('World of the Dead static batching keeps draw objects compact and disables 
     }
   });
 
-  assert.ok(drawObjs < 1200, `Expected < 1200 batched draw objects in focused World of the Dead, got ${drawObjs}`);
+  // Sculpted calavera figures carry a few more material batches each; in-view draws stay near 400–600.
+  assert.ok(drawObjs < 1320, `Expected < 1320 batched draw objects in focused World of the Dead, got ${drawObjs}`);
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
   for (const name of [
     'CalaveraThreshold',

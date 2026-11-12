@@ -235,7 +235,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const seatedHip=.62,seatForward=.26,thighPitch=-Math.acos((seatedHip-(.024+.425))/.4);
   const diners=seats.map((seat,i)=>{
     chair(room,p,seat.x,seat.z,seat.angle);
-    const actor=createEverydayResident(p,shirts[i],i);labelHouseholdContacts(actor,p);
+    const actor=createEverydayResident(p,shirts[i],i,{skirt:false});labelHouseholdContacts(actor,p);
     actor.group.name=`Seated family member ${i+1}`;
     actor.group.position.set(seat.x+Math.sin(seat.angle)*seatForward,seatedHip-.86,seat.z+Math.cos(seat.angle)*seatForward);
     actor.group.rotation.y=seat.angle;family.add(actor.group);
@@ -246,7 +246,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   });
 
   // One relative folds a paper decoration beside the pantry, clear of the pantry solid and doorway.
-  const relative=createEverydayResident(p,shirts[2],4);labelHouseholdContacts(relative,p);relative.group.name='Relative folding paper at pantry';
+  const relative=createEverydayResident(p,shirts[2],4,{skirt:false});labelHouseholdContacts(relative,p);relative.group.name='Relative folding paper at pantry';
   relative.group.position.set(-11.80,-.035,-13.06);relative.group.rotation.y=-Math.PI/2;family.add(relative.group);
   const paper=new T.Group();paper.name='Folded paper held by relative';paper.position.set(0,1.46,.38);relative.torso.add(paper);
   box(paper,p.orange,0,0,0,.30,.012,.22);

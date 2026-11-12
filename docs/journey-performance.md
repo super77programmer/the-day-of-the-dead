@@ -82,3 +82,30 @@ covers the proxy switch and hysteresis, the detail factor, the “g” outline, 
 copying and the walking model. Distant proxies were compared with full figures at
 4× zoom from the street stop: colours and silhouettes match, and dancers stand in
 their rest pose. No measurement was made on a physical phone, tablet or GPU.
+
+## Character, flower, skyline and lantern pass (2026-11-12)
+
+Measured in headless Chromium (SwiftShader) at 1280×720 unless noted. Frame rate cannot be measured in that
+environment, so only draw calls and triangles are listed. Budget: 1,200 draws in view.
+
+| View | Draws | Triangles |
+| --- | --- | --- |
+| Calle de las flores | 1,074 | 1.91M (before the petal mesh was cut from 20 to 8 triangles) |
+| Procession plaza | 891 | 0.92M |
+| Marigold crossing | 950 | 1.32M |
+| Lantern market | 938 | 1.76M |
+| Family table | 563 | 0.81M |
+| Cemetery of light | 415 | 0.66M |
+| Afterlife arrival terrace | 400 | 0.74M (before the window and petal cuts) |
+| Afterlife concert | 596 | 0.30M |
+| Phone 390×780: street / market / terrace | 525 / 476 / 244 | 1.13M / 0.98M / 0.57M |
+
+What keeps the cost down:
+
+- Sculpted heads, hands and clothes are shared cached geometries (`src/world/anatomy.ts`); each bone is still merged per material.
+- Painted face detail is left out of the distance proxy in `crowd-lod.ts`.
+- Sky lanterns are 84 instances in four draws plus one halo point cloud; the same sky is reused in the Afterlife.
+- Petal carpets are instanced 8-triangle petals without shadows; marigold blooms are one instanced mesh per colour (`src/world/flora.ts`).
+- The far hill villages, sky city and marigold bridge are four draws (`src/world/far-vista.ts`).
+- Afterlife skyline: towers, domes and spires are three instanced draws; windows are 2-triangle panes.
+- The World of the Dead static-object test budget moved from 1,200 to 1,320 objects in the whole scene, because each sculpted calavera has a few more material batches.

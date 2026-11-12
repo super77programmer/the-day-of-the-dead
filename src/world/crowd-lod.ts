@@ -54,6 +54,8 @@ function bake(root:T.Object3D,parts:T.Mesh[]){
     const g=mesh.geometry;scratchBox.copy(g.boundingBox!).applyMatrix4(mesh.matrixWorld).getSize(scratchSize);
     if(Math.max(scratchSize.x,scratchSize.y,scratchSize.z)<MIN_PART_SIZE)continue;
     const material=mesh.material as T.Material&{color:T.Color},glow=glowColor(material);
+    // Painted eyes, lips and teeth are a few pixels at this range and would bake as white: leave them out.
+    if(material.name==='Character fine detail')continue;
     const bucket=glow?buckets.glow:buckets.lit;
     bucket.parts.push({mesh,color:(glow??material.color).clone()});
     bucket.vertices+=g.attributes.position.count;bucket.indices+=g.index?g.index.count:g.attributes.position.count;

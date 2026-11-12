@@ -622,7 +622,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const shirt1=new T.MeshStandardMaterial({color:'#7d9f97',roughness:1});
   const shirt2=new T.MeshStandardMaterial({color:'#d6b88f',roughness:1});
   const children=[{z:-11.65,scale:.65,color:shirt1},{z:-12.79,scale:.7,color:shirt2}].map((seat,i)=>{
-    const actor=createEverydayResident(p,seat.color,i);labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;
+    const actor=createEverydayResident(p,seat.color,i,{skirt:false});labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;
     actor.group.position.set(-19.72,3.59+.425*seat.scale-.86*seat.scale,seat.z);
     actor.group.scale.setScalar(seat.scale);actor.group.rotation.y=-Math.PI/2;living.add(actor.group);
     actor.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;});

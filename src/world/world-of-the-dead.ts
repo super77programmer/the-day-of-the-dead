@@ -9,6 +9,8 @@ import {createMemoryConnections} from './memory-connections';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
 import * as T from 'three';
+import {petalCarpet,pomScatter} from './flora';
+import {addSkull,pelvisGeo,torsoGeo,sleeveGeo,boneForearmGeo,boneHandGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo} from './anatomy';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random} from './materials';
 import type {Palette} from './materials';
@@ -144,19 +146,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
 
   // Polished Painted Calavera Head & Sculpted Alebrije Builders
   function createPaintedSkullHead(accentMat:T.Material,headScale=1){
-    const h=new T.Group();h.scale.setScalar(headScale);
-    mesh(h,sphereGeo,skullMat,0,.02,0,.122,.132,.128);
-    box(h,skullMat,0,-.065,.032,.13,.095,.105);
-    mesh(h,sphereGeo,skullDarkMat,0,.048,.105,.044,.018,.012);
-    for(const side of [-1,1]){
-      mesh(h,sphereGeo,skullDarkMat,side*.045,.02,.108,.033,.031,.018);
-      mesh(h,sphereGeo,accentMat,side*.045,.02,.119,.014,.014,.008);
-      mesh(h,sphereGeo,pinkGlowMat,side*.078,-.022,.088,.020,.020,.010);
-    }
-    mesh(h,sphereGeo,skullDarkMat,0,-.016,.122,.015,.024,.012);
-    for(let i=-2;i<=2;i++)box(h,p.white,i*.020,-.075,.092,.015,.034,.016);
-    flower(h,p,0,.135,.04,.048,p.orange);
-    for(const side of [-1,1])flower(h,p,side*.075,.11,.02,.038,p.pink);
+    const h=new T.Group();h.scale.setScalar(headScale*1.22);
+    const face=addSkull(h,skullMat,accentMat);
+    flower(face,p,0,.150,.045,.046,p.orange);
+    for(const side of [-1,1])flower(face,p,side*.07,.128,.04,.036,p.pink);
     batchRigid(h);
     return h;
   }
@@ -190,22 +183,37 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   function calaveraActor(coat:T.Material,trim:T.Material,sombrero=true,accent:T.Material=cityGlowMat){
     const g=new T.Group();
     const torso=new T.Group();g.add(torso);
-    box(torso,coat,0,1.08,0,.42,.50,.26);box(torso,trim,0,1.10,.135,.13,.38,.025);
+    // Tailored festival clothes over a skeleton: shaped jacket or dress, bone forearms, finger bones and shoes.
+    const dress=!sombrero;
+    mesh(torso,torsoGeo(1.27,dress),coat,0,0,0,1.08,1,1.1);
+    for(let k=0;k<3;k++)cylinder(torso,skullMat,0,1.372+k*.03,0,.03,.022);
+    cylinder(torso,trim,0,.875,0,.11,.05).scale.x=.165;
+    if(dress){
+      mesh(torso,skirtGeo(.70,.36,.16,9),coat,0,.86,0);mesh(torso,skirtBandGeo(.70,.36,.90,.985,.16,9),trim,0,.86,0);mesh(torso,skirtBandGeo(.70,.36,.72,.78,.16,9),accent,0,.86,0);
+      mesh(torso,shawlGeo(1.27),accent,0,0,0,1.08,1,1.1);
+    }else{
+      mesh(torso,pelvisGeo,p.dark,0,.86,0,1.08,1,1.1);box(torso,p.cream,0,1.13,.108,.06,.30,.012);for(let i=0;i<4;i++)ball(torso,trim,0,1.01+i*.07,.117,.011);
+      for(const side of [-1,1]){const lapel=box(torso,trim,side*.055,1.21,.11,.016,.2,.012);lapel.rotation.z=-side*.22;}
+      for(const side of [-1,1])ball(torso,accent,side*.032,1.34,.075,.032,.02,.01);
+    }
     const head=createPaintedSkullHead(accent,1.0);head.position.set(0,1.49,0);torso.add(head);
-    if(sombrero){cylinder(head,p.dark,0,.13,0,.32,.035);cylinder(head,coat,0,.22,0,.14,.15);cylinder(head,p.gold,0,.16,0,.155,.025);}
+    if(sombrero){mesh(head,sombreroGeo,p.dark,0,.105,-.01);mesh(head,hatBandGeo,trim,0,.105,-.01);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ball(head,trim,Math.cos(a)*.31,.125,Math.sin(a)*.31-.01,.012);}}
     const arms:T.Group[]=[],elbows:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[];
     for(const side of [-1,1]){
       const arm=new T.Group();arm.position.set(side*.25,1.27,0);torso.add(arm);
-      box(arm,coat,0,-.13,0,.095,.26,.095);
+      mesh(arm,sleeveGeo,coat,0,0,0,1.1,1,1.1);cylinder(arm,trim,0,-.258,0,.06,.022);
       const elbow=new T.Group();elbow.position.set(0,-.26,0);arm.add(elbow);
-      box(elbow,coat,0,-.11,0,.082,.22,.082);ball(elbow,skullMat,0,-.24,0,.044,.044,.044);
+      mesh(elbow,boneForearmGeo,skullMat,0,0,0,1.1,.92,1.1);mesh(elbow,side<0?boneHandGeo.left:boneHandGeo.right,skullMat,0,-.215,0,1.3,1.3,1.3);
       arms.push(arm);elbows.push(elbow);
       const leg=new T.Group();leg.position.set(side*.10,.82,0);g.add(leg);
-      box(leg,p.dark,0,-.20,0,.115,.40,.115);
       const knee=new T.Group();knee.position.set(0,-.40,0);leg.add(knee);
-      box(knee,p.dark,0,-.20,0,.105,.40,.105);box(knee,p.iron,0,-.40,.03,.11,.06,.17);
+      if(dress){cylinder(leg,skullMat,0,-.2,0,.022,.4);ball(leg,skullMat,0,-.4,0,.03);cylinder(knee,skullMat,-.012,-.19,0,.016,.38);cylinder(knee,skullMat,.014,-.19,0,.012,.38);}
+      else{mesh(leg,trouserThighGeo,p.dark,0,0,0);mesh(knee,trouserShinGeo,p.dark,0,0,0,1,1.08,1);for(let i=0;i<4;i++)ball(knee,trim,side*.066,-.06-i*.08,0,.009);}
+      mesh(knee,shoeGeo,p.iron,0,-.43,0,1.05,1.05,1.05);
       legs.push(leg);knees.push(knee);
+      batchRigid(elbow);batchRigid(arm,new Set([elbow]));batchRigid(knee);batchRigid(leg,new Set([knee]));
     }
+    batchRigid(torso,new Set<T.Object3D>([head,...arms]));
     g.traverse(o=>{o.userData.npcPart=true;});
     return {g,torso,head,arms,elbows,legs,knees};
   }
@@ -215,6 +223,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   cylinder(terrace,obsidianMat,0,-.28,0,10.2,.56);
   cylinder(terrace,p.terra,0,.02,0,9.8,.08);
   cylinder(terrace,p.gold,0,.068,0,4.6,.024);
+  petalCarpet(terrace,p.orange,1900,r=>[(r()+r()+r()-1.5)*1.4,.10+r()*.03,(r()-.5)*19],321);
+  petalCarpet(terrace,p.yellow,600,r=>{const a=r()*Math.PI*2,d=4.2+r()*.5;return [Math.cos(a)*d,.10+r()*.03,Math.sin(a)*d];},322);
+  pomScatter(terrace,[p.orange,p.yellow],Array.from({length:72},(_,k)=>{const a=k/72*Math.PI*2;return [Math.cos(a)*4.62,.12,Math.sin(a)*4.62] as [number,number,number];}),.13);
   for(let i=0;i<16;i++){
     const a=i/16*Math.PI*2;if(Math.abs(Math.sin(a))<.42)continue;
     const rx=Math.cos(a)*9.6,rz=Math.sin(a)*9.6;
@@ -295,6 +306,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   box(grandPlaza,obsidianMat,0,-.24,11.0,6.6,.48,9.5);
   box(grandPlaza,petalGlowMat,0,.02,11.0,3.1,.04,9.6);
   for(const sx of [-3.1,3.1])for(const pz of [8.2,11.0,13.8]){cylinder(grandPlaza,p.gold,sx,.55,pz,.07,1.06);candle(grandPlaza,p,sx,1.12,pz,.24);}
+  // The promenade is a bed of loose glowing petals edged with blooms, not a flat strip.
+  petalCarpet(grandPlaza,p.orange,2000,r=>[(r()+r()+r()-1.5)*1.45,.075+r()*.03,6.2+r()*9.6],311);
+  petalCarpet(grandPlaza,p.yellow,700,r=>[(r()+r()-1)*1.5,.08+r()*.03,6.2+r()*9.6],312);
+  petalCarpet(grandPlaza,p.orange,1100,r=>[(r()+r()+r()-1.5)*1.3,.085+r()*.03,r()*6.2],313);
+  pomScatter(grandPlaza,[p.orange,p.yellow,p.pink],Array.from({length:96},(_,k)=>[(k%2?1:-1)*(1.62+(k%3)*.12),.11,6.2+(k>>1)*.2] as [number,number,number]),.12);
 
   // Grand Circular Plaza Deck & Colonnade
   cylinder(grandPlaza,obsidianMat,0,-.30,0,12.2,.60);
@@ -368,8 +384,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const plazaCalaveras=[
     {x:-2.6,z:2.8,col:p.pink,hat:false,phase:0},
     {x:2.6,z:2.8,col:p.paperTeal,hat:true,phase:1.6},
-    {x:-2.4,z:-.4,col:p.ochre,hat:true,phase:3.1},
-    {x:2.4,z:-.4,col:p.purple,hat:false,phase:4.7},
+    {x:-2.15,z:-.3,col:p.ochre,hat:true,phase:3.1},
+    {x:2.15,z:-.3,col:p.purple,hat:false,phase:4.7},
   ].map(d=>{
     const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,.08,d.z);grandPlaza.add(c.g);
     return {c,baseX:d.x,baseZ:d.z,phase:d.phase};
@@ -415,34 +431,45 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   poseAfterlifeParade(0);
 
   // 5. HORIZON WORLD OF THE DEAD SKYLINE, MARIGOLD FALLS, GIANT ALEBRIJE & FIREWORKS (centered cleanly around y=82)
-  const towerMats=[
-    own(new T.MeshBasicMaterial({color:'#23173c'})),
-    own(new T.MeshBasicMaterial({color:'#69214f'})),
-    own(new T.MeshBasicMaterial({color:'#9b4728'})),
-    own(new T.MeshBasicMaterial({color:'#195866'})),
-  ];
-  const cliffBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
-  const windowMats=['#bd9561','#ac7f48','#ae6e8f','#6eaaa5'].map(color=>own(new T.MeshBasicMaterial({color})));
+  // Towers are shaded from a dark footing to a moonlit crown and vary in tint, so the skyline reads as
+  // stacked plaster buildings with domes and spires instead of flat blocks.
+  const towerGeo=own(new T.BoxGeometry(1,1,1));
+  {const tp=towerGeo.getAttribute('position'),tc=new Float32Array(tp.count*3);for(let i=0;i<tp.count;i++){const lift=tp.getY(i)>0?1:.34,face=Math.abs(tp.getZ(i))>.49&&tp.getZ(i)>0?1.08:tp.getX(i)>0?.9:.78;tc[i*3]=tc[i*3+1]=tc[i*3+2]=lift*face;}towerGeo.setAttribute('color',new T.BufferAttribute(tc,3));}
+  const towerMat=own(new T.MeshBasicMaterial({vertexColors:true})),crownMat=own(new T.MeshBasicMaterial({color:'#ffffff'}));
+  const towerTints=['#4a3384','#a8387c','#c9683a','#2a8c9c','#6a48b0','#d08a3e'].map(c=>new T.Color(c));
+  const crownTints=['#ffb64a','#ff7fae','#63d6cf','#ffd98a'].map(c=>new T.Color(c));
+  type Block={pos:[number,number,number];scl:[number,number,number];tint:T.Color};
+  const towerList:Block[]=[],domeList:Block[]=[],spireList:Block[]=[];
+  const windowMats=['#ffcf7a','#ffa648','#ff8fb8','#8fe6dc'].map(color=>own(new T.MeshBasicMaterial({color})));
   const windowBuckets:{pos:[number,number,number];scl:[number,number,number]}[][]=[[],[],[],[]];
   for(let i=0;i<180;i++){
     const band=i%4,angle=(-0.9+i*0.031%1.8)*1.12;
     const radius=46+band*54+rng()*42;
     const cx=58+Math.sin(angle)*radius*1.22,cz=-126-Math.cos(angle)*radius;
     const baseY=32+band*12+rng()*10,w=6.5+rng()*9.5,d=6.5+rng()*9.5,h=18+band*12+rng()*34;
-    cliffBuckets[i%4].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d]},{pos:[cx,baseY+h+.3,cz],scl:[w*1.08,.6,d*1.08]},{pos:[cx,baseY+h+1.7,cz],scl:[w*.55,2.2,d*.55]});
-    const rows=3+Math.floor(rng()*4);
+    const tint=towerTints[Math.floor(rng()*towerTints.length)].clone().multiplyScalar(.27+rng()*.15),crown=crownTints[i%4].clone().multiplyScalar(.4+rng()*.2);
+    towerList.push({pos:[cx,baseY+h/2,cz],scl:[w,h,d],tint},{pos:[cx,baseY+h+.3,cz],scl:[w*1.1,.7,d*1.1],tint:crown},{pos:[cx,baseY+h*.52,cz],scl:[w*1.04,.45,d*1.04],tint:crown},{pos:[cx,baseY+h+2.1,cz],scl:[w*.58,3.2,d*.58],tint});
+    const top=baseY+h+3.7,cap=Math.min(w,d)*.58;
+    if(i%3===0)domeList.push({pos:[cx,top,cz],scl:[cap*.56,cap*.62,cap*.56],tint:crown});
+    else if(i%3===1)spireList.push({pos:[cx,top+cap*.9,cz],scl:[cap*.6,cap*1.8,cap*.6],tint:crown});
+    else towerList.push({pos:[cx,top+1.2,cz],scl:[cap*.5,2.4,cap*.5],tint},{pos:[cx,top+2.6,cz],scl:[cap*.66,.4,cap*.66],tint:crown});
+    const rows=5+Math.floor(rng()*5),columns=w>11?5:4;
     for(let r=0;r<rows;r++){
-      const wy=baseY+h*(.18+r*.20),wb=(i+r)%4;
-      for(const offset of [-.3,0,.3])windowBuckets[wb].push({pos:[cx+w*offset,wy,cz+d*.515],scl:[w*.10,Math.max(.4,h*.025),.25]});
+      const wy=baseY+h*(.14+r*.82/rows),wb=(i+r)%4;
+      for(let c=0;c<columns;c++){if(rng()<.22)continue;windowBuckets[wb].push({pos:[cx+w*(-.36+c*.72/(columns-1)),wy,cz+d*.52],scl:[w*.075,Math.max(.5,h*.03),1]});}
     }
   }
-  cliffBuckets.forEach((list,i)=>{
-    const im=own(new T.InstancedMesh(boxGeo,towerMats[i],Math.max(1,list.length)));
-    list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);});
-    im.frustumCulled=false;metropolis.add(im);
-  });
+  const instanced=(geo:T.BufferGeometry,material:T.Material,list:Block[])=>{
+    const im=own(new T.InstancedMesh(geo,material,Math.max(1,list.length)));
+    list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);im.setColorAt(idx,item.tint);});
+    im.count=list.length;im.frustumCulled=false;if(im.instanceColor)im.instanceColor.needsUpdate=true;metropolis.add(im);
+  };
+  instanced(towerGeo,towerMat,towerList);
+  instanced(own(new T.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2)),crownMat,domeList);
+  instanced(own(new T.ConeGeometry(1,1,8)),crownMat,spireList);
+  const paneGeo=own(new T.PlaneGeometry(1,1));
   windowBuckets.forEach((list,i)=>{
-    const im=own(new T.InstancedMesh(boxGeo,windowMats[i],Math.max(1,list.length)));
+    const im=own(new T.InstancedMesh(paneGeo,windowMats[i],Math.max(1,list.length)));
     list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);});
     im.frustumCulled=false;metropolis.add(im);
   });

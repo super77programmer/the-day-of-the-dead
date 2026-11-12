@@ -379,7 +379,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     pianist.elbows.forEach(e=>{e.rotation.x=-.62;});
     dynamicRoot.add(pianist.group);
 
-    parlorGuest=createEverydayResident(p,p.paperTeal,4);
+    parlorGuest=createEverydayResident(p,p.paperTeal,4,{skirt:false});
     parlorGuest.group.name='Relative relaxing in west hearth parlor';
     parlorGuest.group.position.set(-15.55,-.35,-20.3);
     parlorGuest.group.rotation.y=-Math.PI/2;

@@ -1,5 +1,7 @@
 import * as T from 'three';
+import {addHead,torsoGeo,neckGeo,sleeveGeo,cuffSleeveGeo,forearmGeo,handGeo,thighGeo,shinGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo,pelvisGeo} from './anatomy';
 import type {Palette} from './materials';
+import {pomGeo} from './flora';
 import {labelTexture} from './materials';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -55,7 +57,8 @@ export function flower(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=
 export function bouquet(parent:T.Object3D,p:Palette,x:number,y:number,z:number,r=.55) {
   cylinder(parent,p.terra,x,y+.18,z,r*.45,.36).userData.solid='flower pot';
   cylinder(parent,p.gold,x,y+.37,z,r*.49,.055);
-  for(let i=0;i<11;i++){const a=i*2.4,rr=Math.sqrt(i/11)*r;flower(parent,p,x+Math.cos(a)*rr,y+.65+Math.cos(i)*.13,z+Math.sin(a)*rr,.18+(i%3)*.03,i%4===0?p.pink:p.orange);}
+  // A full head of cempasúchil: ruffled poms packed into a dome, a few magenta cockscombs among them.
+  for(let i=0;i<19;i++){const a=i*2.4,rr=Math.sqrt(i/19)*r*1.05,size=r*(.30+(i%3)*.045);mesh(parent,pomGeo,i%6===0?p.pink:i%4===1?p.yellow:p.orange,x+Math.cos(a)*rr,y+.50+(1-rr/(r*1.05))*.30+Math.cos(i)*.03,z+Math.sin(a)*rr,size,size,size).rotation.set(Math.cos(a)*.5,i,Math.sin(a)*-.5);}
   for(let i=0;i<6;i++){const a=i*1.05;const m=mesh(parent,floralGeo,p.green,x+Math.cos(a)*r*.75,y+.42,z+Math.sin(a)*r*.6,.16,.35,.06);m.rotation.z=a;}
 }
 export function candle(parent:T.Object3D,p:Palette,x:number,y:number,z:number,h=.4) {
@@ -150,46 +153,47 @@ export function person(p:Palette,color:T.Material,hat=false,variant=0) {
   let cached=personMatCache.get(p);
   if(!cached){
     cached={
-      skins:['#b77954','#d3a079','#955e45','#c08b63'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.8})),
-      hairs:['#473127','#271a1a'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.95})),
+      skins:['#b77954','#d3a079','#955e45','#c08b63'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.72})),
+      hairs:['#3a261f','#1d1415'].map(c=>new T.MeshStandardMaterial({color:c,roughness:.62})),
     };
     personMatCache.set(p,cached);
   }
-  const skin=cached.skins[variant%4];
-  const hair=cached.hairs[variant%3?1:0];
-  const blouse=mesh(torso,personBlouseGeo,color,0,1.12,0);blouse.scale.z=.7;
-  ball(torso,color,0,1.31,0,.22,.11,.13);cylinder(torso,skin,0,1.41,0,.065,.14);
+  const skin=cached.skins[variant%4],hair=cached.hairs[variant%3?1:0],accent=variant%2?p.pink:p.paperTeal;
+  // Dancers are people in calavera face paint and festival dress: a sculpted head, tapered limbs, hands and shoes.
+  mesh(torso,torsoGeo(1.3,!hat),color,0,0,0);mesh(torso,neckGeo,skin,0,1.375,0);
   const head=new T.Group();head.position.y=1.63;torso.add(head);
-  ball(head,skin,0,0,0,.135,.19,.135);ball(head,hair,0,.055,-.027,.142,.16,.13);
-  // The dancers are people wearing calavera face paint: noses, eyes, lips and ears remain human.
-  ball(head,p.icing,0,-.015,.093,.115,.15,.057);
+  const face=addHead(head,{skin,hair,paint:p.icing},{feminine:!hat,variant,moustache:hat&&variant%2===0,smile:.8});
   for(const side of [-1,1]){
-    ball(head,skin,side*.139,-.01,0,.025,.049,.027);
-    ball(head,p.dark,side*.047,.015,.139,.036,.031,.012);ball(head,p.white,side*.047,.018,.15,.018,.012,.008);ball(head,p.wood,side*.047,.017,.157,.008,.009,.004);
-    line(head,hair,[new T.Vector3(side*.024,.071,.14),new T.Vector3(side*.053,.078,.137),new T.Vector3(side*.08,.063,.125)],.009);
-    flower(head,p,side*.079,-.06,.14,.026,variant%2?p.pink:p.paperTeal);
+    flower(face,p,side*.082,-.058,.104,.022,accent);
+    for(let k=0;k<3;k++)ball(face,accent,side*(.046+Math.cos(k*1.05+.5)*.044),.016+Math.sin(k*1.05+.5)*.046,.106,.0075,.0075,.004);
   }
-  ball(head,skin,0,-.02,.16,.026,.04,.035);ball(head,p.rose,0,-.098,.14,.034,.009,.01);
-  for(let i=0;i<7;i++)box(head,p.dark,(i-3)*.017,-.099,.15,.005,.018,.006);
-  cylinder(torso,p.gold,0,.91,0,.17,.075);
+  ball(face,accent,0,.088,.112,.012,.016,.006);
+  mesh(torso,cylGeo,p.gold,0,.905,0,.150,.062,.098);
   const skirt=new T.Group();skirt.position.y=.84;torso.add(skirt);
   if(!hat){
-    const dress=mesh(skirt,personDressGeo,color,0,-.34,0);dress.scale.z=.8;
-    for(const {y,geo} of personTrimGeos){const trim=mesh(skirt,geo,p.gold,0,y,0);trim.scale.z=.81;}
-    for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const pleat=ball(skirt,color,Math.sin(a)*.2,-.38,Math.cos(a)*.17,.065,.31,.035);pleat.rotation.z=Math.sin(a)*.22;}
-    for(const side of [-1,1]){ball(head,hair,side*.11,.08,-.09,.07,.09,.065);}
+    mesh(skirt,skirtGeo(.68,.37),color,0,0,0);
+    mesh(skirt,skirtBandGeo(.68,.37,.90,.985),p.gold,0,0,0);mesh(skirt,skirtBandGeo(.68,.37,.74,.80),accent,0,0,0);mesh(skirt,skirtBandGeo(.68,.37,.66,.69),p.gold,0,0,0);
+    if(variant%3===0)mesh(torso,shawlGeo(1.3),variant%2?p.purple:p.paperTeal,0,0,0);
+    else for(let i=0;i<5;i++)flower(torso,p,(i-2)*.05,1.275-Math.abs(i-2)*.012,.112-Math.abs(i-2)*.008,.03,i%2?p.pink:p.orange);
   }else{
-    for(const side of [-1,1]){box(torso,p.gold,side*.15,1.17,.115,.025,.28,.018);for(let i=0;i<3;i++)ball(torso,p.gold,side*.15,1.1+i*.06,.14,.014);}
+    mesh(torso,pelvisGeo,p.dark,0,.875,0);
+    // Charro jacket: short lapels, a line of gold buttons and a bow at the collar.
+    for(const side of [-1,1]){const lapel=box(torso,p.gold,side*.052,1.2,.097,.014,.19,.012);lapel.rotation.z=-side*.2;for(let i=0;i<3;i++)ball(torso,p.gold,side*.105,1.06+i*.07,.082-i*.004,.011);}
+    for(let i=0;i<4;i++)ball(torso,p.gold,0,1.0+i*.065,.099,.012);
+    ball(torso,accent,-.035,1.355,.062,.034,.022,.012);ball(torso,accent,.035,1.355,.062,.034,.022,.012);ball(torso,p.gold,0,1.355,.068,.012);
   }
-  for(let i=0;i<4;i++)flower(torso,p,(i-1.5)*.065,1.29,.14,.036,i%2?p.pink:p.orange);
   const arms:T.Object3D[]=[],legs:T.Object3D[]=[],elbows:T.Object3D[]=[],knees:T.Object3D[]=[];
   for(const side of [-1,1]){
-    const arm=new T.Group();arm.position.set(side*.21,1.3,0);torso.add(arm);mesh(arm,personArmGeo,color,0,-.12,0);
-    const elbow=new T.Group();elbow.position.y=-.255;arm.add(elbow);mesh(elbow,personForearmGeo,skin,0,-.12,0);ball(elbow,skin,0,-.27,.009,.041,.065,.027);ball(elbow,skin,side*.036,-.24,.02,.019,.035,.019);elbow.rotation.x=-.35;arm.rotation.z=side*.16;arms.push(arm);elbows.push(elbow);
-    const leg=new T.Group();leg.position.set(side*.092,.84,0);g.add(leg);mesh(leg,personThighGeo,hat?p.dark:skin,0,-.18,0);
-    const knee=new T.Group();knee.position.y=-.39;leg.add(knee);mesh(knee,personShinGeo,hat?p.dark:skin,0,-.17,0);ball(knee,p.wood,0,-.385,.035,.073,.055,.125);legs.push(leg);knees.push(knee);
+    const arm=new T.Group();arm.position.set(side*.21,1.3,0);torso.add(arm);mesh(arm,sleeveGeo,color,0,0,0);
+    const elbow=new T.Group();elbow.position.y=-.255;arm.add(elbow);
+    if(hat){mesh(elbow,cuffSleeveGeo,color,0,0,0);mesh(elbow,cylGeo,p.gold,0,-.215,0,.043,.02,.043);}else{mesh(elbow,forearmGeo,skin,0,0,0);mesh(arm,cylGeo,p.gold,0,-.262,0,.056,.022,.056);}
+    mesh(elbow,side<0?handGeo.left:handGeo.right,skin,0,-.232,0);elbow.rotation.x=-.35;arm.rotation.z=side*.16;arms.push(arm);elbows.push(elbow);
+    const leg=new T.Group();leg.position.set(side*.092,.84,0);g.add(leg);mesh(leg,hat?trouserThighGeo:thighGeo,hat?p.dark:skin,0,0,0);
+    const knee=new T.Group();knee.position.y=-.39;leg.add(knee);mesh(knee,hat?trouserShinGeo:shinGeo,hat?p.dark:skin,0,0,0);
+    if(hat)for(let i=0;i<4;i++)ball(knee,p.gold,side*.064,-.06-i*.075,0,.009);
+    mesh(knee,shoeGeo,hat?p.wood:p.dark,0,-.44,0);legs.push(leg);knees.push(knee);
   }
-  if(hat){cylinder(head,p.dark,0,.24,0,.29,.032);cylinder(head,p.dark,0,.31,0,.15,.15);cylinder(head,p.gold,0,.27,0,.157,.028);flower(head,p,.12,.3,.12,.065,p.pink);}
-  else for(let i=0;i<7;i++)flower(head,p,(i-3)*.044,.17+Math.sin(i*.5)*.04,.035,.055,i%2?p.pink:p.orange);
+  if(hat){mesh(face,sombreroGeo,p.dark,0,.105,-.01);mesh(face,hatBandGeo,p.gold,0,.105,-.01);flower(face,p,.13,.19,.11,.055,p.pink);}
+  else for(let i=0;i<7;i++)flower(face,p,(i-3)*.043,.168-Math.abs(i-3)*.017,.078-Math.abs(i-3)*.012,.05,i%2?p.pink:p.orange);
   batchRigid(g);return {group:g,torso,head,skirt,arms,legs,elbows,knees};
 }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {petalCarpet,pomScatter} from './flora';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
@@ -312,13 +313,21 @@ export function createNeighborhood(scene:T.Object3D) {
   chair(staticRoot,p,6.5,-55,Math.PI/2);chair(staticRoot,p,12.7,-55,-Math.PI/2);
   for(const z of [-50.5,-58.5])bouquet(staticRoot,p,9.7,.1,z,.55);
   // Petal paths follow the street, turn into the home, then return toward the garden.
-  const petalGeo=new T.SphereGeometry(1,5,3),petals=new T.InstancedMesh(petalGeo,p.orange,1500),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
-  for(let i=0;i<1500;i++){
-    let x=(rng()-.5)*1.5,z=-rng()*57;
-    if(i<350){x=-3-rng()*8.3;z=-21+(rng()-.5)*1.4;}
-    if(i>1250){x=56+(rng()-.5)*1.5;z=-10+rng()*5;}
-    v.set(x,.035+rng()*.025,z);q.setFromEuler(new T.Euler(rng()*.3,rng()*6.28,rng()*.2));sc.set(.04+rng()*.045,.012,.025+rng()*.025);matrix.compose(v,q,sc);petals.setMatrixAt(i,matrix);
-  }staticRoot.add(petals);
+  const petalGeo=new T.SphereGeometry(1,5,3),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
+  // A glowing carpet down the street, as in the key art: dense at the centre, thinning to the kerbs, then into the home and on to the garden.
+  petalCarpet(staticRoot,p.orange,5200,(r,i)=>{
+    const across=(r()+r()+r()-1.5)*1.25;let x=across,z=-r()*57;
+    if(i<900){x=-3-r()*8.3;z=-21+across*.75;}
+    if(i>4500){x=56+across;z=-10+r()*5;}
+    return [x,.034+r()*.03,z];
+  });
+  petalCarpet(staticRoot,p.yellow,1100,(r,i)=>{const across=(r()+r()-1)*1.5;return i<200?[-3-r()*8.3,.04+r()*.03,-21+across*.7]:[across,.04+r()*.03,-r()*57];},207);
+  {
+    // Blooms and low candles mark both edges of the path.
+    const blooms:[number,number,number][]=[],lights=new T.Group();lights.name='Petal path candles';staticRoot.add(lights);
+    for(let k=0;k<130;k++){const z=-1.2-k*.43,side=k%2?1:-1;blooms.push([side*(1.5+rng()*.28),.075,z+rng()*.2]);if(k%3===0)blooms.push([side*(1.72+rng()*.2),.07,z+.2]);if(k%9===4)candle(lights,p,side*1.95,0,z,.2+rng()*.12);}
+    pomScatter(staticRoot,[p.orange,p.yellow,p.orange],blooms,.105);batchRigid(lights);
+  }
   // Paper is cut through alpha, then gently catches the same breeze as the petals.
   const alpha=paperTexture(),paperColors=['#e63980','#edb133','#39afab','#9a59ba','#ee6647'];
   const paperMaterials=paperColors.map(color=>new T.MeshStandardMaterial({color,alphaMap:alpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));

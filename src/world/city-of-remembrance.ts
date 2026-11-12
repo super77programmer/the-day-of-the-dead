@@ -1,6 +1,8 @@
 import {softDot} from './glow';
 import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
+import {createEverydayResident} from './everyday-resident';
+import {sombreroGeo,hatBandGeo} from './anatomy';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
 import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign,cloneGeometry} from './objects';
@@ -669,46 +671,15 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
   function resident(color:T.Material,variant:number,child=false):Resident {
-    const group=new T.Group(),torso=new T.Group(),head=new T.Group();group.add(torso);head.position.y=1.53;torso.add(head);
-    const skin=skins[variant%4];
-    mesh(torso,limbGeo,color,0,1.1,0,.19,.45,.14);
-    mesh(torso,roundGeo,color,0,1.28,0,.22,.1,.145);
-    cylinder(torso,skin,0,1.37,0,.065,.12);
-    mesh(head,headGeo,skin,0,0,0,.133,.18,.13);
-    mesh(head,roundGeo,p.wood,0,.065,-.035,.138,.133,.12);
-    if(variant%3===0)mesh(head,roundGeo,p.wood,0,.06,-.145,.095,.1,.08);
-    for(const side of [-1,1]){
-      mesh(head,roundGeo,p.dark,side*.047,.015,.12,.014,.019,.008);
-      mesh(head,roundGeo,skin,side*.135,-.005,0,.021,.04,.022);
-      box(head,p.wood,side*.05,.057,.12,.045,.011,.012);
-    }
-    mesh(head,roundGeo,skin,0,-.025,.132,.024,.034,.022);
-    box(head,p.rose,0,-.085,.115,.043,.009,.012);
-    const arms:T.Group[]=[],elbows:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[];
-    for(const side of [-1,1]){
-      const arm=new T.Group();arm.position.set(side*.22,1.25,0);torso.add(arm);
-      mesh(arm,limbGeo,color,0,-.135,0,.062,.27,.062);
-      const elbow=new T.Group();elbow.position.y=-.27;arm.add(elbow);
-      mesh(elbow,limbGeo,skin,0,-.115,0,.045,.23,.045);
-      mesh(elbow,roundGeo,skin,0,-.258,.012,.045,.065,.03);arm.rotation.z=side*.12;elbow.rotation.x=-.14;
-      arms.push(arm);elbows.push(elbow);
-      const leg=new T.Group();leg.position.set(side*.095,.86,0);group.add(leg);
-      mesh(leg,limbGeo,variant%2?p.blue:p.wood,0,-.2,0,.075,.4,.075);
-      const knee=new T.Group();knee.position.y=-.4;leg.add(knee);
-      mesh(knee,limbGeo,variant%2?p.blue:p.wood,0,-.18,0,.06,.36,.06);
-      mesh(knee,roundGeo,p.dark,0,-.37,.05,.08,.055,.135);legs.push(leg);knees.push(knee);
-    }
+    // Townspeople share the sculpted anatomy used across both worlds.
+    const {group,torso,head,arms,elbows,legs,knees}=createEverydayResident(p,color,variant);
     if(variant%4===0&&!child){
-      cylinder(head,p.woodLight,0,.18,0,.26,.035);cylinder(head,p.woodLight,0,.24,0,.14,.12);
-      cylinder(head,p.terra,0,.19,0,.145,.035);
+      mesh(head,sombreroGeo,p.woodLight,0,.10,-.01,.92,.9,.92);mesh(head,hatBandGeo,p.terra,0,.10,-.01,.92,.9,.92);
     }
     if(variant%3===1){
-      box(torso,p.cream,0,1.09,.145,.3,.18,.025);
-      for(const side of [-1,1])box(torso,p.orange,side*.09,1.09,.16,.035,.14,.015);
-    }else if(variant%3===2){
-      // Traditional woven Mexican rebozo shawl draped over the shoulders.
-      mesh(torso,roundGeo,variant%2?p.rose:p.teal,0,1.27,0,.25,.09,.175);
-      box(torso,p.gold,0,1.07,.15,.09,.32,.022);
+      // Work apron with marigold-orange ties.
+      box(torso,p.cream,0,1.06,.103,.2,.24,.012);
+      for(const side of [-1,1])box(torso,p.orange,side*.07,1.19,.104,.02,.1,.012);
     }
     if(child)group.scale.setScalar(.68+(variant%2)*.04);
     rigidBatch(group);group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
