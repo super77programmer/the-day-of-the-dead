@@ -202,9 +202,11 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
         const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
+        // The avenue corridor connects the plaza to the terrace through the district row.
+        const onAvenue=nx>=64&&nx<=105&&nz>=-147&&nz<=-90;
         if(inAfterlifeDistrict(nx,nz)){
           if(!districtBlocked(nx,nz))camera.position.set(nx,UNDERWORLD_EYE_Y,nz);
-        }else if(onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+        }else if(onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
           camera.position.set(nx,tb.floorY,nz);
         }else if(nz<-115.5){
           camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);

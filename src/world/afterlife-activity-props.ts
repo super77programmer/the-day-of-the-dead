@@ -118,6 +118,32 @@ export function createAfterlifeActivityProps(root:T.Object3D,p:Palette){
  [[-.62,.2,.1,p.cream],[-.2,.28,-.12,p.icing],[.62,.22,.08,p.cream],[-.55,-.24,-.07,p.icing],[.55,-.22,.14,p.cream]].forEach(([x,y,r,m])=>{const n=box(boardRoot,m as T.Material,x as number,y as number,.045,.3,.24,.012);n.rotation.z=r as number;ball(boardRoot,p.gold,x as number,(y as number)+.09,.06,.018);});
  const note=part(boardRoot,'Visitor promise note');note.position.set(.05,-.02,.05);const noteMat=paint('#f6c453',.35);box(note,noteMat,0,0,0,.44,.36,.014);for(let i=0;i<3;i++)box(note,p.dark,0,.06-i*.07,.01,.3-i*.06,.014,.004);ball(note,p.pink,0,.14,.02,.026);const noteReveal=reveal(note);
 
+ // Market: a gift box that appears when a keepsake is chosen.
+ const marketShop=shop('market'),giftBox=part(marketShop,'Visitor market gift');giftBox.position.set(-.5,.9,-1.5);
+ box(giftBox,p.wood,0,0,0,.4,.3,.4);box(giftBox,p.rose,0,.15,0,.42,.05,.42);ball(giftBox,p.gold,0,.22,0,.06,.06,.06);
+ const giftReveal=reveal(giftBox);
+
+ // Cantina: a cup that appears when a drink is chosen.
+ const cantinaShop=shop('cantina'),cantinaCup=part(cantinaShop,'Visitor cantina cup');cantinaCup.position.set(-.5,.9,-1.5);
+ cylinder(cantinaCup,p.cream,0,.02,0,.12,.024);cylinder(cantinaCup,p.terra,0,.08,0,.07,.12);
+ const cantinaReveal=reveal(cantinaCup);
+
+ // Workshop: a painted mask that appears.
+ const workshopShop=shop('workshop'),mask=part(workshopShop,'Visitor painted mask');mask.position.set(-.5,1.2,-1.5);
+ ball(mask,p.cream,0,0,0,.25,.3,.2);ball(mask,p.dark,-.08,.05,.2,.03,.03,.03);ball(mask,p.dark,.08,.05,.2,.03,.03,.03);
+ const maskReveal=reveal(mask);
+
+ // Music hall: a strand of lanterns, one for each clap.
+ const musicStrand=part(props,'Music hall clap lanterns');
+ const musicLanterns=Array.from({length:BEATS},(_,i)=>{const g=part(musicStrand,'Music hall lantern '+(i+1));g.position.set(76+(i-(BEATS-1)/2)*1.5,86,-148);const body=cylinder(g,paperOff,0,0,0,.2,.45);return {g,body};});
+ for(let i=0;i<BEATS-1;i++){const a=musicLanterns[i].g.position,b=musicLanterns[i+1].g.position,cord=box(musicStrand,p.dark,(a.x+b.x)/2,(a.y+b.y)/2+.3,a.z,a.distanceTo(b),.018,.018);cord.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);}
+ let musicBeats=0;
+
+ // Candle maker: a candle that appears.
+ const candleShop=shop('candle-maker'),candle=part(candleShop,'Visitor candle');candle.position.set(-.5,1.0,-1.5);
+ cylinder(candle,p.cream,0,.3,0,.08,.3);ball(candle,p.flame,0,.5,0,.06,.08,.06);
+ const candleReveal=reveal(candle);
+
  // Each revealed piece is rigid, so its parts merge into one draw per material; only swapped or animated meshes stay separate.
  batchRigid(props,new Set<T.Object3D>([loaf,...flags,...steam,...beatLanterns.map(l=>l.body),...Object.values(petalPaths)]));
  props.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
@@ -137,10 +163,16 @@ export function createAfterlifeActivityProps(root:T.Object3D,p:Palette){
    const stems=list(states['flower-shop']?.stems),laid=states['flower-shop']?.laid===true;for(const [id,r] of Object.entries(blooms))set(r,stems.includes(id));for(const [id,m] of Object.entries(petalPaths))m.visible=laid&&stems.includes(id);
    const a=states['alebrije-gallery']??{},body=colors[String(a.body)]??bareWood,patternColor=colors[String(a.pattern)],feature=String(a.feature||'');bodyMat.color.copy(body.color);bodyMat.emissive.copy(body.color);bodyMat.emissiveIntensity=a.body?.12:0;pattern.visible=!!patternColor;const accent=patternColor??body;patternMat.color.copy(accent.color);patternMat.emissive.copy(accent.color);featureMat.color.copy(accent.color);featureMat.emissive.copy(accent.color);for(const [id,r] of Object.entries(featureReveal))set(r,feature===id);
    const drink=String(states.cafe?.drink||''),promise=String(states.cafe?.promise||'');set(cupReveal,!!drink);if(DRINK[drink])drinkMat.color.set(DRINK[drink]);drinkMat.emissive.set('#000000');set(noteReveal,!!promise);if(PROMISE[promise]){noteMat.color.set(PROMISE[promise]);noteMat.emissive.set(PROMISE[promise]);}
+   // New districts: market gift, cantina cup, workshop mask, music-hall lanterns, candle-maker candle.
+   set(giftReveal,!!states.market?.gift);
+   set(cantinaReveal,!!states.cantina?.drink);
+   set(maskReveal,!!states.workshop?.pattern);
+   const nextMusicBeats=Math.max(0,Math.min(BEATS,Number(states['music-hall']?.beats)||0));musicBeats=nextMusicBeats;musicLanterns.forEach((l,i)=>{l.body.material=i<musicBeats?paperOn:paperOff;});
+   set(candleReveal,!!states['candle-maker']?.candle);
    if(instant)this.update(lastTime,false,true);
   },
   /** Counts what is currently shown, for tests and QA. */
-  shown(){return reveals.filter(r=>r.target===1).length+beats+Object.values(petalPaths).filter(m=>m.visible).length;},
+  shown(){return reveals.filter(r=>r.target===1).length+beats+musicBeats+Object.values(petalPaths).filter(m=>m.visible).length;},
   update(time:number,motion:boolean,settle=false){
    const dt=settle||!motion?1:Math.min(.1,Math.max(0,time-lastTime));lastTime=time;
    for(const r of reveals){if(r.value===r.target)continue;r.value=settle||!motion?r.target:T.MathUtils.clamp(r.value+Math.sign(r.target-r.value)*dt*2.6,0,1);const s=r.value*r.value*(3-2*r.value);r.o.visible=s>.002;if(r.o===loaf){const shape=loaf.userData.shape as number[];loaf.scale.set(shape[0]*s,shape[1]*s,shape[2]*s);}else r.o.scale.setScalar(Math.max(.001,s));}

@@ -22,7 +22,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=256;const tc=tileCanvas.getContext('2d')!;tc.fillStyle='#45435a';tc.fillRect(0,0,256,256);for(let row=0;row<4;row++)for(let col=-1;col<4;col++){const x=col*85+(row%2)*42;tc.fillStyle=(row+col)%2?'#55526a':'#5d5770';tc.fillRect(x+2,row*64+2,81,60);tc.fillStyle='#bc9557';tc.fillRect(x+12,row*64+56,25,1);}const tileMap=new T.CanvasTexture(tileCanvas);tileMap.wrapS=tileMap.wrapT=T.RepeatWrapping;tileMap.repeat.set(14,20);tileMap.colorSpace=T.SRGBColorSpace;tileMap.anisotropy=4;const paving=new T.MeshStandardMaterial({color:'#c5bcc8',map:tileMap,roughness:.88});
  const kit=createArchitectureKit(p),paper=paperTexture(),cutPaper=['#ff4f9a','#35d0c4','#ffa02e','#a35cff','#ffe066'].map(color=>new T.MeshBasicMaterial({color,map:paper,alphaTest:.45,side:T.DoubleSide}));
  const flagGeo=new T.PlaneGeometry(.78,.98),cordMat=p.dark,ceiling=kit.plaster('#efe2cf');
- const shopColor:Record<string,string>={customs:'#c8553a',bakery:'#e0a23c','flower-shop':'#d8527a','alebrije-gallery':'#2f9c95',cafe:'#7a4fb0'};
+ const shopColor:Record<string,string>={customs:'#c8553a',bakery:'#e0a23c','flower-shop':'#d8527a','alebrije-gallery':'#2f9c95',cafe:'#7a4fb0',market:'#e87f3a',cantina:'#b83d6a',workshop:'#3f6fc0','music-hall':'#a35cff','candle-maker':'#ffa02e'};
  const street=new T.Group();street.name='Calle de los Espíritus · walkable avenue';root.add(street);groups.push(street);
  box(street,paving,86.5,81.89,-118.25,33,.26,51.5);box(street,paving,68.5,81.88,-105.5,3,.26,5);
  // A stone gutter line and gold inlay keep the long paving from reading as one flat sheet.
@@ -92,7 +92,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  for(const x of [82,88.3,94.6,100.9]){box(street,kit.stone,x,82.62,-92.75,.44,1.24,.44);kit.lantern(street,x,83.55,-92.75,.2);}
  // Ground-level marigold planters and spirit lanterns along the street edge for a complete night-time feel.
  for(let z=-109;z>=-140;z-=6){
-   for(const x of [83.5,89.6]){
+   for(const x of [82,91]){
      cylinder(street,p.terra,x,82.02,z,.34,.28);
      for(let k=0;k<4;k++)mesh(street,pomGeo,k%2?p.orange:p.yellow,x+Math.cos(k*1.7)*.2,82.35+Math.sin(k*2.3)*.03,z+Math.sin(k*1.7)*.2,.14,.14,.14);
      kit.lantern(street,x,83.3,z,.16);

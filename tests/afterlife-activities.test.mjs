@@ -8,8 +8,8 @@ const run=(id,inputs,state=afterlifeActivities[id].initial())=>inputs.reduce((s,
 
 test('every Afterlife stop has its own activity with a different kind of interaction',()=>{
  assert.deepEqual([...afterlifeActivityIds].sort(),afterlifeChapters.map(c=>c.id).sort());
- const titles=new Set(afterlifeActivityIds.map(id=>afterlifeActivities[id].title));assert.equal(titles.size,10);
- const verbs=new Set(afterlifeActivityIds.map(id=>walkthrough[id][0].split(':')[0]));assert.equal(verbs.size,10,'ten different first actions');
+const titles=new Set(afterlifeActivityIds.map(id=>afterlifeActivities[id].title));assert.equal(titles.size,15);
+const verbs=new Set(afterlifeActivityIds.map(id=>walkthrough[id][0].split(':')[0]));assert.equal(verbs.size,15,'fifteen different first actions');
  for(const id of afterlifeActivityIds){const a=afterlifeActivities[id],start=a.initial();assert.equal(a.done(start),false,id+' starts unfinished');assert.ok(a.view(start).prompt.length>50);assert.equal(a.reduce(start,'nonsense').state,start);assert.ok(a.done(run(id,walkthrough[id])),id+' finishes');assert.deepEqual(a.normalise(run(id,walkthrough[id])),run(id,walkthrough[id]));}
  assert.ok(afterlifeActivityIds.filter(id=>/candle/i.test(afterlifeActivities[id].title)).length===0);
 });
@@ -34,7 +34,7 @@ test('activity results are saved, repaired when damaged, and survive backup merg
  assert.equal(damaged.bakery.step,5);assert.equal(damaged.concert.beats,0);assert.equal(damaged.customs.keepsake,'');assert.equal(damaged['flower-shop'].laid,false);assert.equal(damaged.cafe.drink,'');assert.equal('extra' in damaged,false);
  assert.equal(normaliseAfterlifeJourney({version:1,completed:['terrace']}).activities.terrace.given,false,'older saves load');
  const snap=story=>normaliseBackup({application:'dia-de-muertos',version:1,data:{story}}),full=JSON.parse(storage.getItem(afterlifeJourneyKey));
- const merged=mergeBackups(snap(full),snap({version:1,completed:['terrace'],activities:{terrace:{given:true,name:'Tío'}}}));assert.equal(merged.data.story.completed.length,10);assert.equal(merged.data.story.activities.bakery.step,5);assert.equal(merged.data.story.activities.terrace.name,'Tío');
+ const merged=mergeBackups(snap(full),snap({version:1,completed:['terrace'],activities:{terrace:{given:true,name:'Tío'}}}));assert.equal(merged.data.story.completed.length,15);assert.equal(merged.data.story.activities.bakery.step,5);assert.equal(merged.data.story.activities.terrace.name,'Tío');
 });
 
 const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v=>({width:String(v).length*12})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});

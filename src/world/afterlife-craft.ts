@@ -52,4 +52,49 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   box(g,p.cream,-.65,.94,-1.7,.65,.05,.45);box(g,p.rose,-.65,.975,-1.7,.62,.01,.4);flower(g,p,-.6,1,-1.7,.13,p.orange);
   sign(g,'La misma fotografía · el mismo cariño',0,2.9,-3.81,5,.35);
  }
+ // Market: stacked pottery, woven mats and a fruit pyramid.
+ if(id==='market'){
+  const stall=name('Market stall · pottery, woven mats and fruit');
+  box(stall,p.wood,0,.9,-1.8,6.5,.18,1.8);
+  for(let row=0;row<3;row++)for(let i=0;i<7;i++){const x=-2.6+i*.75,col=[p.terra,p.ochre,p.teal][row%3];cylinder(stall,col,x,1.05+row*.32,-1.8,.16,.22);cylinder(stall,p.cream,x,1.18+row*.32,-1.8,.18,.03);}
+  for(const x of [-2.8,-1.4,0,1.4,2.8])bouquet(stall,p,x,1.55,-1.8,.45);
+  for(let i=0;i<6;i++)box(stall,i%2?p.ochre:p.rose,-2.5+i*.9,2.1,-3.4,.7,.3,.5);
+  sign(g,'Mercado de las Ofrendas · cada objeto viaja con su historia',0,2.9,-3.81,5,.35);
+ }
+ // Cantina: long counter, mugs and a hanging piñata.
+ if(id==='cantina'){
+  const bar=name('Cantina counter · mugs and a piñata');
+  box(bar,p.wood,0,.9,-1.8,5.5,.2,1.8);box(bar,p.dark,0,1.1,-1.8,5.6,.1,1.9);
+  for(let i=0;i<8;i++){cylinder(bar,p.cream,-2+i*.55,1.25,-1.8,.1,.14);cylinder(bar,p.gold,-2+i*.55,1.33,-1.8,.12,.02);}
+  for(const x of [-2.5,2.5]){cylinder(g,p.wood,x,3.5,3.2,.06,3.5);box(g,p.wood,x,3.6,3.2,.14,.14,5);}
+  for(let i=0;i<7;i++)box(g,i%2?p.rose:p.teal,-2.3+i*.7,3.65,3.2,.7,.12,2.3);
+  const pinata=name('Piñata de papel');mesh(pinata,new T.SphereGeometry(.4,12,10),p.paperTeal,-1,2.8,3.4,.4,.4,.4);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;mesh(pinata,new T.ConeGeometry(.08,.3,5),i%2?p.rose:p.yellow,Math.cos(a)*.35,2.8,3.4+Math.sin(a)*.35,.08,.3);}
+  sign(g,'Cantina de los Sueños · una copa por el camino',0,2.9,-3.81,5,.35);
+ }
+ // Workshop: mask-making bench, paint pots and drying masks.
+ if(id==='workshop'){
+  const bench=name('Mask-making workshop · paint and drying line');
+  box(bench,p.wood,0,.85,-1.8,5,.16,1.6);
+  for(let i=0;i<6;i++){const x=-2+i*.75;ball(bench,[p.rose,p.teal,p.ochre,p.purple][i%4],x,1.05,-1.8,.18,.12,.18);ball(bench,p.dark,x,1.12,-1.8,.2,.04,.04);}
+  for(let i=0;i<5;i++){const x=-1.6+i*.8;ball(bench,[p.rose,p.teal,p.ochre][i%3],x,1.05,-1.5,.2,.12,.15);}
+  for(let i=0;i<4;i++){const x=-2+i*1.3;box(bench,p.wood,x,2.5,3.2,.6,.1,.3);ball(bench,i%2?p.rose:p.teal,x,2.8,3.2,.22,.2,.22);}
+  sign(g,'Taller de Máscaras · cada rostro es una historia',0,2.9,-3.81,5,.35);
+ }
+ // Music hall: instruments on wall racks and a small stage.
+ if(id==='music-hall'){
+  const stage=name('Music hall · instruments and small stage');
+  box(stage,p.wood,0,.5,-3.2,6,.12,2);box(stage,p.wood,0,.6,-3.2,6,.06,2.2);
+  for(let i=0;i<3;i++){const x=-2+i*2;cylinder(stage,p.wood,x,2.2,-3.2,.04,2.2);ball(stage,p.ochre,x,2.3,-3.2,.25,.22,.22);box(stage,p.wood,x,3.5,-3.2,.08,1.8,.08);}
+  for(const x of [-2.8,2.8]){for(let i=0;i<3;i++){box(g,p.wood,x,2.5+i*.6,3.4,.1,.2,.1);ball(g,[p.rose,p.teal,p.ochre][i],x,2.8+i*.6,3.4,.15,.1,.15);}}
+  for(let i=0;i<6;i++){cylinder(g,p.cream,-2.5+i*.8,1.2,-1.8,.08,.12);}
+  sign(g,'Sala de los Acordes · la música no se deja',0,2.9,-3.81,5,.35);
+ }
+ // Candle maker: wax pots, wick racks and finished candles.
+ if(id==='candle-maker'){
+  const wax=name('Candle-making · wax pots and wick racks');
+  for(let i=0;i<5;i++){const x=-2+i*1;cylinder(wax,p.cream,x,.8,-1.8,.28,.4);ball(wax,p.ochre,x,1.0,-1.8,.22,.18,.18);ball(wax,p.flame,x,1.15,-1.8,.08,.06,.06);}
+  for(let i=0;i<6;i++){const x=-2.5+i*.9;cylinder(wax,p.cream,x,1.6+i*.05,-3.4,.1,.8);ball(wax,p.flame,x,2.4+i*.05,-3.4,.06,.05,.05);}
+  for(const x of [-2.5,2.5]){box(wax,p.wood,x,2.2,3.2,.1,.1,4);for(let i=0;i<4;i++)cylinder(wax,p.cream,x,2.3+i*.3,3.2+i*.5-.75,.06,.6);}
+  sign(g,'Fábrica de Velas · cada luz guía a alguien',0,2.9,-3.81,5,.35);
+ }
 }

@@ -4,13 +4,13 @@ import {afterlifeChapters,createAfterlifeJourney,afterlifeJourneyKey} from '../s
 import {normaliseBackup,mergeBackups,storeBackup} from '../src/journey-backup.mjs';
 const {createAfterlifeJourneyUI}=await import(await sourceURL(new URL('../src/afterlife-journey-ui.ts',import.meta.url).pathname));
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
-test('ten story stops preserve order, retain progress, and conclude by reconnecting with living people',()=>{
- const storage=memory(),model=createAfterlifeJourney(storage);assert.equal(afterlifeChapters.length,10);assert.equal(model.complete('overlook'),false);
+test('fifteen story stops preserve order, retain progress, and conclude by reconnecting with living people',()=>{
+ const storage=memory(),model=createAfterlifeJourney(storage);assert.equal(afterlifeChapters.length,15);assert.equal(model.complete('overlook'),false);
  for(const chapter of afterlifeChapters){assert.equal(model.next.id,chapter.id);assert.ok(chapter.text.length>200&&chapter.reflection.length>40&&chapter.reply.length>40);assert.ok(model.complete(chapter.id));assert.ok(model.complete(chapter.id));}
- assert.ok(model.finished);assert.equal(createAfterlifeJourney(storage).completed.length,10);assert.equal(model.complete('unknown'),false);assert.match(afterlifeChapters.at(-1).reply,/living/);
+ assert.ok(model.finished);assert.equal(createAfterlifeJourney(storage).completed.length,15);assert.equal(model.complete('unknown'),false);assert.match(afterlifeChapters.at(-1).reply,/living/);
  const snap=data=>normaliseBackup({application:'dia-de-muertos',version:1,data});
  storeBackup(storage,mergeBackups(snap({story:{version:1,completed:model.completed}}),snap({found:['story']})));
- assert.equal(createAfterlifeJourney(storage).completed.length,10);
+ assert.equal(createAfterlifeJourney(storage).completed.length,15);
  storage.setItem(afterlifeJourneyKey,'broken');assert.equal(createAfterlifeJourney(storage).completed.length,0);
 });
 test('each stop is finished by doing its own activity at the stop; Next unlocks per chapter and the last returns home',()=>{
@@ -24,6 +24,6 @@ test('each stop is finished by doing its own activity at the stop; Next unlocks 
   const controls=[...doc.querySelectorAll('[data-activity] [data-act]')].map(b=>b.dataset.act).join('|');assert.ok(!seen.has(controls),'activity controls are unique to '+chapter.id);seen.add(controls);
   const steps=walkthrough[chapter.id];steps.slice(0,-1).forEach(press);assert.equal(doc.querySelector('[data-story-next]').disabled,true,chapter.id+' needs every step');press(steps.at(-1));
   assert.equal(doc.querySelector('[data-story-next]').disabled,false);assert.ok(doc.querySelector('[data-story-response]').textContent.length>30);assert.ok(doc.querySelector('[data-activity-status]').textContent.length>10);doc.querySelector('[data-story-next]').click();}
- assert.deepEqual(visited,afterlifeChapters.map(c=>c.id));assert.equal(changes,33);assert.equal(returned,1);assert.equal(ui.open,false);assert.equal(doc.querySelector('audio,iframe'),null);
+ assert.deepEqual(visited,afterlifeChapters.map(c=>c.id));assert.equal(changes,45);assert.equal(returned,1);assert.equal(ui.open,false);assert.equal(doc.querySelector('audio,iframe'),null);
  ui.start();assert.equal(doc.querySelector('[data-activity-text]').value,'Abuela Rosa');doc.querySelector('[data-story-close]').click();assert.equal(doc.activeElement.id,'tour-play');dom.window.close();
 });

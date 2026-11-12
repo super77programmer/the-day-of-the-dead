@@ -5,19 +5,28 @@ export const afterlifeDistricts=[
  {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-118,color:'rose'},
  {id:'alebrije-gallery',name:'Galería de Alebrijes',x:96,z:-130,color:'teal'},
  {id:'cafe',name:'Café & Canto Nocturno',x:76,z:-136,color:'terra'},
+ // Coco-inspired additions: market, cantina, workshop, music hall, candle maker
+ {id:'market',name:'Mercado de las Ofrendas',x:96,z:-99,color:'ochre'},
+ {id:'cantina',name:'Cantina de los Sueños',x:76,z:-109,color:'purple'},
+ {id:'workshop',name:'Taller de Máscaras',x:96,z:-142,color:'teal'},
+ {id:'music-hall',name:'Sala de los Acordes',x:76,z:-148,color:'rose'},
+ {id:'candle-maker',name:'Fábrica de Velas',x:96,z:-154,color:'ochre'},
 ];
 export const afterlifeExtraPlaces=[
  {id:'spirit-street',name:'Calle de los Espíritus',position:[86,83.75,-117],look:[86,85,-138]},
  // Stand just inside each doorway: the host, the counter and what the visitor makes there are all in view.
  ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x-.3,83.75,d.z+.6],look:[d.x-1.1,83.1,d.z-2.6]})),
 ];
-export const afterlifeRooms=[[67,70,-108,-103],[70,103,-144,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
+export const afterlifeRooms=[[66,70,-110,-103],[66,103,-158,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
 /** Benches with planters along the lamp lines of the avenue: [x,z] of each bench centre. */
-export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
-// House fronts that close the avenue on three sides, the two piers of the entrance arch, and the benches.
-const streetSolids=[[70,70.9,-144,-108.6],[70,70.9,-102.4,-92.5],[101.1,103,-144,-92.5],[70,103,-144,-142.7],...streetBenches.map(([x,z])=>[x-.42,x+.42,z-1.75,z+1.75])];
-const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.3,d.x-3.3,d.z+3.8,d.z+4.75],[d.x+3.3,d.x+4.3,d.z+3.8,d.z+4.75],[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
-export const districtSolids=[...streetSolids,...roomSolids,...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
+export const streetBenches=[[76.5,-104.5],[81.3,-110.25],[81.3,-128.25],[86.5,-119.25],[90.7,-119.25],[90.7,-137.25],[96.5,-142.5],[96.5,-154.5],[86.5,-148.5]];
+/** Ground-level marigold planters along the street edge: [x,z] of each planter centre. */
+export const afterlifePlanters=[[82,-109],[91,-109],[82,-115],[91,-115],[82,-121],[91,-121],[82,-127],[91,-127],[82,-133],[91,-133],[82,-139],[91,-139]];
+// The avenue is open for walking: house fronts no longer enclose it.
+// Each district keeps solid side and back walls, but the front doorway is open.
+const streetSolids=[];
+const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8]]);
+export const districtSolids=[...streetSolids,...roomSolids,...afterlifePlanters.map(([x,z])=>[x-.34,x+.34,z-.28,z+.28]),...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
 const arrivalFrame=underworldEscortFrame(46);

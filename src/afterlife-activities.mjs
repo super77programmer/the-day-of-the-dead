@@ -144,6 +144,47 @@ export const afterlifeActivities={
   view:s=>({prompt:'Mateo sets a cup at your table. Choose what to drink, then pin one small promise to the café’s memory board. Only your choice is saved, in this browser.',groups:[group('Drink','drink',drinks,s.drink),...(s.drink?[group('My promise','promise',promises,s.promise)]:[])],status:s.drink&&s.promise?'Your promise is pinned to the memory board.':s.drink?'Now choose a promise.':''}),
   reduce(s,input){const [key,id]=input.split(':');if(key==='drink'&&pick(drinks,id))return {state:{...s,drink:id},message:pick(drinks,id).note};if(key==='promise'&&pick(promises,id)){if(!s.drink)return {state:s,message:'Choose a drink first.'};return {state:{...s,promise:id},message:'Pinned: '+pick(promises,id).label.toLowerCase()+'.'};}return {state:s,message:''};},
  },
+
+ market:{
+  title:'Choose a small gift',
+  initial:()=>({gift:''}),
+  normalise:raw=>({gift:pick(keepsakes,raw?.gift)?.id??''}),
+  done:s=>!!s.gift,
+  view:s=>({prompt:'Rosario offers small gifts from the market. Choose one to carry with you; it represents something you would like to remember.',groups:[group('Gift','gift',keepsakes,s.gift)],status:s.gift?pick(keepsakes,s.gift).label+' chosen.':''}),
+  reduce(s,input){const item=pick(keepsakes,input.slice(5));if(!input.startsWith('gift:')||!item)return {state:s,message:''};return {state:{gift:item.id},message:item.note};},
+ },
+ cantina:{
+  title:'Pick a drink for the road',
+  initial:()=>({drink:''}),
+  normalise:raw=>({drink:pick(drinks,raw?.drink)?.id??''}),
+  done:s=>!!s.drink,
+  view:s=>({prompt:'Joaquin pours a warm drink. Choose what sounds good for the road ahead.',groups:[group('Drink','pick',drinks,s.drink)],status:s.drink?pick(drinks,s.drink).label+' chosen.':''}),
+  reduce(s,input){const item=pick(drinks,input.slice(5));if(!input.startsWith('pick:')||!item)return {state:s,message:''};return {state:{drink:item.id},message:item.note};},
+ },
+ workshop:{
+  title:'Paint a mask pattern',
+  initial:()=>({pattern:''}),
+  normalise:raw=>({pattern:pick(paints,raw?.pattern)?.id??''}),
+  done:s=>!!s.pattern,
+  view:s=>({prompt:'Carmela lets you paint a pattern on a blank mask. Choose a colour for the first coat.',groups:[group('Pattern colour','pattern',paints,s.pattern)],status:s.pattern?pick(paints,s.pattern).label+' painted.':''}),
+  reduce(s,input){const [key,id]=input.split(':');if(key!=='pattern'||!pick(paints,id))return {state:s,message:''};return {state:{pattern:id},message:pick(paints,id).label+' painted on the mask.'};},
+ },
+ 'music-hall':{
+  title:'Listen and keep a beat',
+  initial:()=>({beats:0}),
+  normalise:raw=>({beats:Number.isInteger(raw?.beats)?Math.max(0,Math.min(BEATS,raw?.beats)):0}),
+  done:s=>s.beats>=BEATS,
+  view:s=>({prompt:'Sofia plays a song on the small stage. Clap along at your own pace; each clap lights a lantern.',groups:[{label:'',options:[{value:'clap',label:s.beats>=BEATS?'All eight lanterns are lit':'Clap',pressed:false,done:s.beats>=BEATS}]}],status:Math.min(s.beats,BEATS)+' of '+BEATS+' lanterns lit'}),
+  reduce(s,input){if(input!=='clap'||s.beats>=BEATS)return {state:s,message:''};const beats=s.beats+1;return {state:{beats},message:beats===BEATS?'Eight lanterns glow above the stage.':'Lantern '+beats+' lit.'};},
+ },
+ 'candle-maker':{
+  title:'Light a light for someone',
+  initial:()=>({candle:''}),
+  normalise:raw=>({candle:pick(found,raw?.candle)?.id??''}),
+  done:s=>!!s.candle,
+  view:s=>({prompt:'Amparo lets you choose what your candle represents. Pick one and she will light it for you.',groups:[group('Candle for','candle',found,s.candle)],status:s.candle?pick(found,s.candle).label+' lit.':''}),
+  reduce(s,input){const [key,id]=input.split(':');if(key!=='candle'||!pick(found,id))return {state:s,message:''};return {state:{candle:id},message:pick(found,id).note};},
+ },
 };
 export const afterlifeActivityIds=Object.keys(afterlifeActivities);
 /** Saved activity states for every stop, repaired so the world and the card can trust them. */
