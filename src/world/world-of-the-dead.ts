@@ -4,6 +4,7 @@ import {stepLegs} from './character-motion';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
+import {concertPosition,concertLook} from './afterlife-concert.mjs';
 import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
@@ -577,7 +578,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     root,
     terraceBounds:{x:58,z:-104,radius:9.8,floorY:UNDERWORLD_EYE_Y},
     plazaBounds:{x:58,z:-126,radius:11.2,floorY:UNDERWORLD_EYE_Y},
-    concertSpawn:{position:[58,UNDERWORLD_EYE_Y,-117.5] as [number,number,number],look:[58,UNDERWORLD_Y+2.5,-133.5] as [number,number,number]},
+    concertSpawn:{position:[...concertPosition] as [number,number,number],look:[...concertLook] as [number,number,number]},
     places,
     expandedPlaces:places,
     cityPlaces:places,

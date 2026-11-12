@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as THREE from 'three';
 import {blockedAt,journeyPose,stops} from '../src/world/journey.mjs';
 import {concertEmbedUrl,concertSongs,townConcerts} from '../src/music-scores.mjs';
+import {concertPosition,concertLook} from '../src/world/afterlife-concert.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
@@ -76,8 +77,8 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
   underworld.root.traverse(obj=>{if(obj.name==='Afterlife parade marcher')marchers++;});
   assert.equal(marchers,4,'4 Afterlife Calavera Parade marchers present');
 
-  assert.deepEqual(underworld.concertSpawn.position,[58,83.75,-117.5]);
-  assert.deepEqual(underworld.concertSpawn.look,[58,84.5,-133.5]);
+  assert.deepEqual(underworld.concertSpawn.position,concertPosition);
+  assert.deepEqual(underworld.concertSpawn.look,concertLook);
 
   underworld.setVisible(true);
   underworld.update(0,true,1,1,0,1);

@@ -1,4 +1,5 @@
 import {underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
+import {concertPosition,concertLook} from './afterlife-concert.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
@@ -33,7 +34,7 @@ const arrivalFrame=underworldEscortFrame(46);
 const afterlifeTourFrames=[
  [0,arrivalFrame.camera,arrivalFrame.look],
  [.18,arrivalFrame.camera,arrivalFrame.look],
- [.24,[58,83.75,-118],[58,85,-134]],
+ [.24,concertPosition,concertLook],
  [.30,[58,83.75,-105],[76,86,-99]],
  [.37,[86,83.75,-105],[76,84.5,-99]],
  [.44,[86,83.75,-111],[96,84,-112]],
@@ -43,7 +44,7 @@ const afterlifeTourFrames=[
  [.78,[86,83.75,-105],[58,85,-104]],
  [.85,[58,83.75,-105],[56,2,-5]],
  [.91,[58,83.75,-94.4],[56,2,-5]],
- [1,[58,83.75,-117.5],[58,84.5,-133.5]],
+ [1,concertPosition,concertLook],
 ];
 export function afterlifeTourPose(progress){
  const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
