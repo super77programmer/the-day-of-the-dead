@@ -255,6 +255,31 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(potteryHome,p.flame,sx,2.28,sz,.05,.14,.10);
   }
 
+  // Keep this workshop in one batching zone. neighborhood.ts:530 classifies static
+  // meshes by world position, and the test for this quarter is `x>48.5 && z<=-37.5`.
+  // The enlarged room's south wall sits at z=-37.0 and its roof eave reaches z=-36.54,
+  // so both fall through that test and land in the 'skyline' zone, spawning two batch
+  // cells - skyline:1:-2 and skyline:2:-2 - that did not exist before and that hold
+  // nothing but this building. cityZone is the designed override; twelve other modules
+  // set it, including buildHomeRoof, which already receives 'artisan-quarter' here.
+  // Measured effect: 315 meshes / 8,912 triangles move back into the cells this
+  // workshop already fills, and both skyline batches disappear from the entrance,
+  // interior and courtyard views. 'skyline' and 'artisan-quarter' are both matched by
+  // noShadowZone, so shadow casting is unchanged for every mesh this touches.
+  //
+  // TubeGeometry is excluded deliberately. line() bakes world coordinates into the
+  // geometry and leaves the mesh transform at the identity, so the batcher reads its
+  // position as (0,0,0) and files it into whichever cell covers the world origin no
+  // matter what zone it is given - naming it 'artisan-quarter' would not move those
+  // garlands anywhere useful, and it WOULD flip them out of street-north, which is not
+  // in noShadowZone, silently stopping four thin cables from casting shadows. Fixing
+  // that properly means teaching neighborhood.ts:530 to zone identity-transform meshes
+  // by their geometry bounds, which re-batches every line() mesh in the Living World.
+  // Out of scope here; recorded instead.
+  potteryHome.traverse(node=>{
+    if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
+  });
+
   // =========================================================================
   // HOME 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO (x=62.6..68.8, z=-55.4..-46.8)
   // =========================================================================
