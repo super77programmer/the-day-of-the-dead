@@ -15,6 +15,23 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # tests/project-requirements.test.mjs probes the two committed interview films with ffprobe to
+      # assert codec, 960x540, a 40-90 s duration and caption coverage. The ubuntu runner image ships
+      # MediaInfo but NOT ffmpeg (see actions/runner-images images/ubuntu/Ubuntu2404-Readme.md), so
+      # without this step `npm test` fails with `spawnSync ffprobe ENOENT` and `npm run verify` never
+      # reaches the build. Installing it explicitly also survives an `ubuntu-latest` image change.
+      - name: Install ffmpeg for the interview film assertions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Confirm the media probe the film test depends on
+        run: ffprobe -version | head -1
       - run: npm run check
+      # Deterministic world audits: the baked petal routes still match the current geometry, every
+      # destination is reachable, the pedestrians and shopkeepers agree with the collision model, and
+      # nothing drawn stands on walkable ground without a collider. tests/world-verification.test.mjs
+      # runs the same tools, so this step is a fast, targeted entry point rather than the only one.
+      - name: World audits
+        run: npm run audit:world
       - run: npm test
       - run: npm run build
