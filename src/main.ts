@@ -67,6 +67,7 @@ app.innerHTML=`
  <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
  <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><details class="escort-options"><summary>Companion</summary><div class="escort-actions"><button id="escort-follow" type="button">Follow Loved One</button><button id="escort-overlook" type="button">Memory window</button><button type="button" data-uw-jump="concert">Concert</button><button type="button" data-uw-jump="waterfalls">Falls</button><button id="escort-replay" type="button">Replay</button></div></details></div>
  <button id="interact-chip" hidden type="button"></button>
+ <button id="altar-objects" hidden type="button">Explore ofrenda objects</button>
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button><button id="hear-host" class="text-link" hidden aria-controls="host-story">Hear the host ${icon('book')}</button></section>
  <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
  <div id="hotspots" class="hotspots"></div>
@@ -104,7 +105,7 @@ let ending=false,tourPlaying=false,tourSpeed=1.8,manualUntil=0,programmaticScrol
 let directVisitTimer:number|undefined;
 let hotspotLayoutAt=0,hotspotPanels:DOMRect[]=[];
 const audioPosition=[0,1.75,0];
-function refreshHotspotLayout(){if(hotspotLayoutAt)return;hotspotLayoutAt=1;hotspotPanels=['.world-header','.chapter-caption','#host-story','#presenter-panel','#escort-tracker','#interact-chip','#farewell','#visit-dock','#dock-more','#visit-tools','#touch-controls','#concert-player','#project-hud','#world-study','#afterlife-journey'].flatMap(selector=>{const element=document.querySelector<HTMLElement>(selector);if(!element)return[];const rect=element.getBoundingClientRect();return rect.width&&rect.height&&getComputedStyle(element).visibility!=='hidden'?[rect]:[];});}
+function refreshHotspotLayout(){if(hotspotLayoutAt)return;hotspotLayoutAt=1;hotspotPanels=['.world-header','.chapter-caption','#host-story','#presenter-panel','#escort-tracker','#interact-chip','#altar-objects','#farewell','#visit-dock','#dock-more','#visit-tools','#touch-controls','#concert-player','#project-hud','#world-study','#afterlife-journey'].flatMap(selector=>{const element=document.querySelector<HTMLElement>(selector);if(!element)return[];const rect=element.getBoundingClientRect();return rect.width&&rect.height&&getComputedStyle(element).visibility!=='hidden'?[rect]:[];});}
 function hotspotSpaceAvailable(x:number,y:number,width:number){return !hotspotPanels.some(r=>x+width/2>r.left-8&&x-width/2<r.right+8&&y+20>r.top-8&&y-20<r.bottom+8);}
 let worldReady:Promise<boolean>|undefined,worldAvailable=false,worldFailed=false,worldEntryRequest=0;
 const presenterWindow=new URLSearchParams(location.search).has('presenter');if(presenterWindow)document.body.classList.add('presenter-window');
@@ -264,10 +265,13 @@ function contextAction():RoomAction|null{
  return null;
 }
 let contextActionAt=0;
+$('#altar-objects').onclick=()=>openDetail('bread');
 function syncContextAction(){
  const now=performance.now();if(now-contextActionAt<150)return;contextActionAt=now;
  const chip=$<HTMLButtonElement>('#interact-chip'),act=contextAction();
  const hide=!act||!worldAvailable;
+ const altar=$<HTMLButtonElement>('#altar-objects'),bread=world?.hotspots.find(h=>h.id==='bread'),showAltar=worldAvailable&&!!bread&&!!world&&world.camera.position.distanceTo(bread.position)<5&&!world.exploringUnderworld&&!readingMode&&!ending&&!dialog.open&&!checkpoint.open&&!world.studying;
+ if(altar.hidden===showAltar){altar.hidden=!showAltar;hotspotLayoutAt=0;}
  if(lastInteractHidden!==hide){lastInteractHidden=hide;chip.hidden=hide;hotspotLayoutAt=0;}
  if(!hide&&act&&lastInteractText!==act.label){lastInteractText=act.label;chip.textContent=act.label;}
 }
