@@ -137,9 +137,12 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   if(d.id==='cafe'){for(const x of [-1.8,1.8]){cylinder(g,p.wood,x,.8,1.2,.7,.12);cylinder(g,p.dark,x,.38,1.2,.08,.76);for(const z of [.1,2.3]){box(g,p.wood,x,.38,z,.65,.75,.65);box(g,p.wood,x,.85,z-.25,.65,.35,.10);}}}
   furnishAfterlife(g,p,d.id);detailAfterlifeArchitecture(g,p,d.id,false);
   batchStaticElevation(g,new Set([resident]));
-  // The threshold carpet stops short of anything the app blocks for a visitor. Most fronts have 1.3 m
-  // of clear street; the florist faces the cantina's back wall, so its alley is shallower and its
-  // petals end at the doorstep instead of inside that collision margin.
+  // The threshold carpet stops short of anything the app blocks for a visitor, so its petals never
+  // end inside a collision margin. The adaptive loop below is a guard, not something that currently
+  // fires: since the row pitch was evened to 10 m in afterlife-layout.mjs every front has at least
+  // 2.25 m of clear street, so all ten resolve to the full 1.3 m and no carpet is truncated. It stays
+  // so that narrowing a doorway again shortens that shop's carpet rather than pushing petals into a
+  // wall. tests/afterlife-scene-integrity.test.mjs pins the all-ten-at-1.3 m result.
   const openFront=(depth:number)=>{for(let x=-1.3;x<=1.3;x+=.13)if(districtBlocked(d.x+x,d.z+3.3+depth))return false;return true;};
   let threshold=1.3;while(threshold>.45&&!openFront(threshold))threshold-=.05;
   petalCarpet(g,p.orange,240,r=>[(r()-.5)*2.6,.045,3.3+r()*threshold],d.id.length*31);

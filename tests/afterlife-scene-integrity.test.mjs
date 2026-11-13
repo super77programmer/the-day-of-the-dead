@@ -154,3 +154,42 @@ test('every district group is drawn where the layout puts it, and no two share a
  }
  assert.equal(seen.size,afterlifeDistricts.length);
 });
+
+test('every doorway threshold carpet runs its full 1.3 m, so no shop is left with a truncated welcome',()=>{
+ // afterlife-districts.ts walks the carpet depth back from 1.3 m until the whole 2.6 m width in front
+ // of the door is clear of anything districtBlocked stops a visitor at. When the Floreria sat 0.8 m
+ // from the Cantina's back wall this loop fired for that one shop and its petals ended at the
+ // doorstep; the row now keeps a 10 m pitch, so no shop should need it. Replicating the loop here pins
+ // that, because a truncated carpet is invisible to every other check: the petals are still walkable,
+ // still clear of drawn geometry, and still 1,200 of them.
+ const openFront=(d,depth)=>{
+  for(let x=-1.3;x<=1.3;x+=0.13)if(districtBlocked(d.x+x,d.z+3.3+depth))return false;
+  return true;
+ };
+ const thresholds={};
+ for(const d of afterlifeDistricts){
+  let threshold=1.3;
+  while(threshold>0.45&&!openFront(d,threshold))threshold-=0.05;
+  thresholds[d.id]=+threshold.toFixed(2);
+  assert.equal(thresholds[d.id],1.3,
+   `${d.id}'s threshold carpet was truncated to ${thresholds[d.id]} m: something now blocks the street`
+   +` in front of its door, which also means its walkable approach has narrowed`);
+ }
+ assert.equal(Object.keys(thresholds).length,afterlifeDistricts.length);
+ // The clear street ahead of each door, measured the same way the trail audit measures an approach.
+ const clearAhead={};
+ for(const d of afterlifeDistricts){
+  let run=0;
+  for(let depth=0;depth<=6;depth+=0.05){
+   if(openFront(d,depth))run=+(depth+0.05).toFixed(2);else break;
+  }
+  clearAhead[d.id]=run;
+  assert.ok(run>=2.2,`${d.id} has only ${run} m of clear street in front of its door`);
+ }
+ // The two 2 m alleys are the tightest fronts; pin them so a future move cannot quietly reopen the
+ // slot the Floreria used to have.
+ assert.equal(clearAhead['flower-shop'],2.25,'the Floreria approach depth changed');
+ assert.equal(clearAhead['cantina'],2.25,'the Cantina approach depth changed');
+ assert.equal(clearAhead['flower-shop'],clearAhead['cantina'],
+  'the Floreria must measure exactly like the Cantina');
+});
