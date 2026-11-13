@@ -1,0 +1,680 @@
+{
+ "method": "CPU active-realm mesh inventory with frustum tests; dormant realm excluded; no sky/postprocessing/GPU timing; texture loads stubbed",
+ "viewport": [
+  1280,
+  720
+ ],
+ "fov": 58,
+ "note": "Afterlife views only, with per-subtree breakdown. Living-world views are unchanged by the current work and remain covered by the other snapshots in this directory.",
+ "results": [
+  {
+   "name": "afterlife-arrival",
+   "meshSubmissions": 575,
+   "triangles": 776691,
+   "geometries": 377,
+   "textures": 31,
+   "cameraFar": 950,
+   "profile": {
+    "source": [
+     {
+      "label": "world-of-the-dead.ts",
+      "meshes": 575,
+      "triangles": 776691
+     }
+    ],
+    "objectType": [
+     {
+      "label": "BufferGeometry",
+      "meshes": 358,
+      "triangles": 571691
+     },
+     {
+      "label": "SphereGeometry",
+      "meshes": 80,
+      "triangles": 4768
+     },
+     {
+      "label": "LatheGeometry",
+      "meshes": 42,
+      "triangles": 5016
+     },
+     {
+      "label": "CylinderGeometry",
+      "meshes": 39,
+      "triangles": 1872
+     },
+     {
+      "label": "InstancedMesh",
+      "meshes": 29,
+      "triangles": 190988
+     },
+     {
+      "label": "BoxGeometry",
+      "meshes": 18,
+      "triangles": 216
+     },
+     {
+      "label": "TorusGeometry",
+      "meshes": 6,
+      "triangles": 2112
+     },
+     {
+      "label": "PlaneGeometry",
+      "meshes": 2,
+      "triangles": 4
+     }
+    ],
+    "animation": [
+     {
+      "label": "animated or effect",
+      "meshes": 575,
+      "triangles": 776691
+     }
+    ],
+    "interior": [
+     {
+      "label": "exterior/mixed",
+      "meshes": 575,
+      "triangles": 776691
+     }
+    ],
+    "cullingZone": [
+     {
+      "label": "afterlife",
+      "meshes": 575,
+      "triangles": 776691
+     }
+    ],
+    "material": [
+     {
+      "label": "MeshStandardMaterial #e8b658 material-17",
+      "meshes": 80,
+      "triangles": 13880
+     },
+     {
+      "label": "MeshStandardMaterial #f8edd4 material-259",
+      "meshes": 40,
+      "triangles": 17616
+     },
+     {
+      "label": "MeshBasicMaterial #ffe29a material-31",
+      "meshes": 34,
+      "triangles": 8584
+     },
+     {
+      "label": "MeshStandardMaterial #291d29 material-14",
+      "meshes": 34,
+      "triangles": 12526
+     },
+     {
+      "label": "MeshStandardMaterial #f29821 material-21",
+      "meshes": 31,
+      "triangles": 185876
+     },
+     {
+      "label": "MeshStandardMaterial #ffc852 material-22",
+      "meshes": 23,
+      "triangles": 92736
+     },
+     {
+      "label": "MeshStandardMaterial #ffffff material-3",
+      "meshes": 23,
+      "triangles": 150676
+     },
+     {
+      "label": "MeshBasicMaterial #ffbe55 material-252",
+      "meshes": 21,
+      "triangles": 2964
+     }
+    ]
+   },
+   "contributors": [
+    {
+     "subtree": "0/41 Grand Afterlife Plaza",
+     "meshSubmissions": 167,
+     "triangles": 183728,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 1,
+     "materialGroups": 167,
+     "materials": 27
+    },
+    {
+     "subtree": "0/38 World of the Dead Arrival Terrace",
+     "meshSubmissions": 144,
+     "triangles": 86208,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 1,
+     "materialGroups": 144,
+     "materials": 24
+    },
+    {
+     "subtree": "0/42 Calle de los Esp\u00edritus \u00b7 walkable avenue",
+     "meshSubmissions": 36,
+     "triangles": 200414,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 36,
+     "materials": 31
+    },
+    {
+     "subtree": "0/50 Taller de M\u00e1scaras \u00b7 open interior",
+     "meshSubmissions": 30,
+     "triangles": 40187,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 30,
+     "materials": 29
+    },
+    {
+     "subtree": "0/45 Florer\u00eda Cempas\u00fachil \u00b7 open interior",
+     "meshSubmissions": 29,
+     "triangles": 62787,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 29,
+     "materials": 28
+    },
+    {
+     "subtree": "0/51 Sala de los Acordes \u00b7 open interior",
+     "meshSubmissions": 29,
+     "triangles": 36111,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 29,
+     "materials": 28
+    },
+    {
+     "subtree": "0/47 Caf\u00e9 & Canto Nocturno \u00b7 open interior",
+     "meshSubmissions": 28,
+     "triangles": 34097,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 28,
+     "materials": 27
+    },
+    {
+     "subtree": "0/52 F\u00e1brica de Velas \u00b7 open interior",
+     "meshSubmissions": 28,
+     "triangles": 34623,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 28,
+     "materials": 27
+    },
+    {
+     "subtree": "0/61 Visitor-made remembrance objects",
+     "meshSubmissions": 26,
+     "triangles": 2464,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 26,
+     "materials": 9
+    },
+    {
+     "subtree": "0/46 Galer\u00eda de Alebrijes \u00b7 open interior",
+     "meshSubmissions": 16,
+     "triangles": 27464,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 16,
+     "materials": 16
+    },
+    {
+     "subtree": "0/0 World of the Dead metropolis",
+     "meshSubmissions": 15,
+     "triangles": 28600,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 15,
+     "materials": 7
+    },
+    {
+     "subtree": "0/49 Cantina de los Sue\u00f1os \u00b7 open interior",
+     "meshSubmissions": 14,
+     "triangles": 21964,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 14,
+     "materials": 14
+    }
+   ]
+  },
+  {
+   "name": "afterlife-concert",
+   "meshSubmissions": 597,
+   "triangles": 532878,
+   "geometries": 324,
+   "textures": 18,
+   "cameraFar": 950,
+   "profile": {
+    "source": [
+     {
+      "label": "world-of-the-dead.ts",
+      "meshes": 597,
+      "triangles": 532878
+     }
+    ],
+    "objectType": [
+     {
+      "label": "BufferGeometry",
+      "meshes": 334,
+      "triangles": 360142
+     },
+     {
+      "label": "SphereGeometry",
+      "meshes": 95,
+      "triangles": 6644
+     },
+     {
+      "label": "LatheGeometry",
+      "meshes": 74,
+      "triangles": 8264
+     },
+     {
+      "label": "CylinderGeometry",
+      "meshes": 52,
+      "triangles": 2496
+     },
+     {
+      "label": "InstancedMesh",
+      "meshes": 20,
+      "triangles": 154428
+     },
+     {
+      "label": "BoxGeometry",
+      "meshes": 17,
+      "triangles": 204
+     },
+     {
+      "label": "TorusGeometry",
+      "meshes": 2,
+      "triangles": 672
+     },
+     {
+      "label": "PlaneGeometry",
+      "meshes": 2,
+      "triangles": 4
+     }
+    ],
+    "animation": [
+     {
+      "label": "animated or effect",
+      "meshes": 597,
+      "triangles": 532878
+     }
+    ],
+    "interior": [
+     {
+      "label": "exterior/mixed",
+      "meshes": 597,
+      "triangles": 532878
+     }
+    ],
+    "cullingZone": [
+     {
+      "label": "afterlife",
+      "meshes": 597,
+      "triangles": 532878
+     }
+    ],
+    "material": [
+     {
+      "label": "MeshStandardMaterial #e8b658 material-17",
+      "meshes": 127,
+      "triangles": 18536
+     },
+     {
+      "label": "MeshStandardMaterial #f8edd4 material-259",
+      "meshes": 65,
+      "triangles": 29892
+     },
+     {
+      "label": "MeshStandardMaterial #291d29 material-14",
+      "meshes": 58,
+      "triangles": 15234
+     },
+     {
+      "label": "MeshStandardMaterial #f29821 material-21",
+      "meshes": 28,
+      "triangles": 126128
+     },
+     {
+      "label": "MeshStandardMaterial #e83c78 material-23",
+      "meshes": 27,
+      "triangles": 35448
+     },
+     {
+      "label": "MeshBasicMaterial #ffbe55 material-252",
+      "meshes": 26,
+      "triangles": 3124
+     },
+     {
+      "label": "MeshStandardMaterial #ffc852 material-22",
+      "meshes": 25,
+      "triangles": 63072
+     },
+     {
+      "label": "MeshStandardMaterial #f8e4bd material-5",
+      "meshes": 24,
+      "triangles": 12108
+     }
+    ]
+   },
+   "contributors": [
+    {
+     "subtree": "0/41 Grand Afterlife Plaza",
+     "meshSubmissions": 432,
+     "triangles": 191024,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 1,
+     "materialGroups": 432,
+     "materials": 31
+    },
+    {
+     "subtree": "0/42 Calle de los Esp\u00edritus \u00b7 walkable avenue",
+     "meshSubmissions": 33,
+     "triangles": 200354,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 33,
+     "materials": 28
+    },
+    {
+     "subtree": "0/51 Sala de los Acordes \u00b7 open interior",
+     "meshSubmissions": 29,
+     "triangles": 36111,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 29,
+     "materials": 28
+    },
+    {
+     "subtree": "0/47 Caf\u00e9 & Canto Nocturno \u00b7 open interior",
+     "meshSubmissions": 26,
+     "triangles": 32165,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 26,
+     "materials": 26
+    },
+    {
+     "subtree": "0/52 F\u00e1brica de Velas \u00b7 open interior",
+     "meshSubmissions": 24,
+     "triangles": 32400,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 24,
+     "materials": 24
+    },
+    {
+     "subtree": "0/61 Visitor-made remembrance objects",
+     "meshSubmissions": 24,
+     "triangles": 2368,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 24,
+     "materials": 8
+    },
+    {
+     "subtree": "0/38 World of the Dead Arrival Terrace",
+     "meshSubmissions": 21,
+     "triangles": 9284,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 1,
+     "materialGroups": 21,
+     "materials": 12
+    },
+    {
+     "subtree": "0/0 World of the Dead metropolis",
+     "meshSubmissions": 7,
+     "triangles": 27552,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 7,
+     "materials": 5
+    },
+    {
+     "subtree": "0/60 Threads of remembrance \u00b7 Living World to Afterlife",
+     "meshSubmissions": 1,
+     "triangles": 1620,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 1,
+     "materials": 1
+    }
+   ]
+  },
+  {
+   "name": "afterlife-shop",
+   "meshSubmissions": 644,
+   "triangles": 722840,
+   "geometries": 383,
+   "textures": 27,
+   "cameraFar": 950,
+   "profile": {
+    "source": [
+     {
+      "label": "world-of-the-dead.ts",
+      "meshes": 644,
+      "triangles": 722840
+     }
+    ],
+    "objectType": [
+     {
+      "label": "BufferGeometry",
+      "meshes": 373,
+      "triangles": 514008
+     },
+     {
+      "label": "SphereGeometry",
+      "meshes": 99,
+      "triangles": 6728
+     },
+     {
+      "label": "LatheGeometry",
+      "meshes": 78,
+      "triangles": 9444
+     },
+     {
+      "label": "CylinderGeometry",
+      "meshes": 42,
+      "triangles": 1920
+     },
+     {
+      "label": "InstancedMesh",
+      "meshes": 28,
+      "triangles": 189068
+     },
+     {
+      "label": "BoxGeometry",
+      "meshes": 17,
+      "triangles": 204
+     },
+     {
+      "label": "TorusGeometry",
+      "meshes": 4,
+      "triangles": 1440
+     },
+     {
+      "label": "PlaneGeometry",
+      "meshes": 2,
+      "triangles": 4
+     }
+    ],
+    "animation": [
+     {
+      "label": "animated or effect",
+      "meshes": 644,
+      "triangles": 722840
+     }
+    ],
+    "interior": [
+     {
+      "label": "exterior/mixed",
+      "meshes": 644,
+      "triangles": 722840
+     }
+    ],
+    "cullingZone": [
+     {
+      "label": "afterlife",
+      "meshes": 644,
+      "triangles": 722840
+     }
+    ],
+    "material": [
+     {
+      "label": "MeshStandardMaterial #e8b658 material-17",
+      "meshes": 96,
+      "triangles": 14408
+     },
+     {
+      "label": "MeshStandardMaterial #291d29 material-14",
+      "meshes": 56,
+      "triangles": 13830
+     },
+     {
+      "label": "MeshStandardMaterial #f8edd4 material-259",
+      "meshes": 52,
+      "triangles": 22696
+     },
+     {
+      "label": "MeshBasicMaterial #ffe29a material-31",
+      "meshes": 34,
+      "triangles": 7108
+     },
+     {
+      "label": "MeshStandardMaterial #f8e4bd material-5",
+      "meshes": 34,
+      "triangles": 15816
+     },
+     {
+      "label": "MeshStandardMaterial #f29821 material-21",
+      "meshes": 31,
+      "triangles": 172252
+     },
+     {
+      "label": "MeshStandardMaterial #ffc852 material-22",
+      "meshes": 25,
+      "triangles": 85624
+     },
+     {
+      "label": "MeshBasicMaterial #ffbe55 material-252",
+      "meshes": 22,
+      "triangles": 2692
+     }
+    ]
+   },
+   "contributors": [
+    {
+     "subtree": "0/38 World of the Dead Arrival Terrace",
+     "meshSubmissions": 203,
+     "triangles": 101976,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 1,
+     "materialGroups": 203,
+     "materials": 27
+    },
+    {
+     "subtree": "0/41 Grand Afterlife Plaza",
+     "meshSubmissions": 165,
+     "triangles": 183728,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 1,
+     "materialGroups": 165,
+     "materials": 27
+    },
+    {
+     "subtree": "0/45 Florer\u00eda Cempas\u00fachil \u00b7 open interior",
+     "meshSubmissions": 50,
+     "triangles": 64911,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 50,
+     "materials": 30
+    },
+    {
+     "subtree": "0/49 Cantina de los Sue\u00f1os \u00b7 open interior",
+     "meshSubmissions": 50,
+     "triangles": 34407,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 50,
+     "materials": 29
+    },
+    {
+     "subtree": "0/43 Pabell\u00f3n de los Recuerdos \u00b7 open interior",
+     "meshSubmissions": 45,
+     "triangles": 25344,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 45,
+     "materials": 26
+    },
+    {
+     "subtree": "0/42 Calle de los Esp\u00edritus \u00b7 walkable avenue",
+     "meshSubmissions": 33,
+     "triangles": 198730,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 33,
+     "materials": 28
+    },
+    {
+     "subtree": "0/51 Sala de los Acordes \u00b7 open interior",
+     "meshSubmissions": 29,
+     "triangles": 36111,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 29,
+     "materials": 28
+    },
+    {
+     "subtree": "0/47 Caf\u00e9 & Canto Nocturno \u00b7 open interior",
+     "meshSubmissions": 28,
+     "triangles": 34097,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 28,
+     "materials": 27
+    },
+    {
+     "subtree": "0/61 Visitor-made remembrance objects",
+     "meshSubmissions": 16,
+     "triangles": 1968,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 16,
+     "materials": 5
+    },
+    {
+     "subtree": "0/0 World of the Dead metropolis",
+     "meshSubmissions": 9,
+     "triangles": 27576,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 9,
+     "materials": 6
+    },
+    {
+     "subtree": "0/53 Afterlife courtyard bougainvillea 1",
+     "meshSubmissions": 7,
+     "triangles": 10356,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 7,
+     "materials": 7
+    },
+    {
+     "subtree": "0/39 Afterlife Sky Overlook",
+     "meshSubmissions": 5,
+     "triangles": 1008,
+     "shadowCastingMeshes": 0,
+     "transparentMeshes": 0,
+     "materialGroups": 5,
+     "materials": 5
+    }
+   ]
+  }
+ ]
+}
