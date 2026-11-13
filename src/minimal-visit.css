@@ -27,3 +27,5 @@ body.checkpoint-transition #hotspots,body.checkpoint-transition #checkpoint-hud,
 #drawer summary{cursor:pointer;padding:15px 0;font-weight:600}
 #drawer .drawer-close{position:sticky;top:0;float:right;z-index:4;background:#211e30;color:#fff1d7;border-color:#5a4d7a}#drawer .drawer-close svg{stroke-width:2.2}
 .realm-veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,#241831,#110d20 75%);opacity:0;z-index:2}
+/* Keep the arrival subject visible in short, wide viewports while retaining a scrollable story. */
+@media(max-width:700px) and (orientation:landscape){#afterlife-journey{left:auto;right:12px;bottom:72px;width:min(280px,44vw);max-height:calc(100dvh - 148px);box-sizing:border-box}}
