@@ -1,9 +1,12 @@
 import * as T from 'three';
+import {stepLegs} from './character-motion';
+import {petalCarpet,pomScatter} from './flora';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
-import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign} from './objects';
+import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign,cloneGeometry} from './objects';
 import {buildFamilyHome} from './family-home';
-import {buildEntranceHome} from './entrance-home';
+import {buildEntranceHome,buildHomeRoof} from './entrance-home';
 import {buildCelebration} from './celebration';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
@@ -21,11 +24,13 @@ import {buildStreetNeighbors} from './street-neighbors';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
+import {createCrowdLod} from './crowd-lod';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean};
-export function createNeighborhood(scene:T.Scene) {
+/** `detail` scales distance-based level of detail: 1 is the default, lower values simplify sooner. */
+export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number};
+export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
@@ -55,9 +60,11 @@ export function createNeighborhood(scene:T.Scene) {
   const streetGround=box(staticRoot,p.stone,-3.35,-.13,-32,35.7,.25,60);
   const gardenFloor=box(staticRoot,p.floor,9,.012,-54,12,.025,12);gardenFloor.userData.floorHeight=0;
   for(const side of [-1,1]){box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);box(staticRoot,p.terra,side*3.2,.04,-18,.12,.08,32);}
+  const facadePaints=new Map<T.Material,T.MeshStandardMaterial>();
   function building(side:number,z:number,color:T.Material,height=6.5,width=5.8,distance=4.25) {
-    const g=new T.Group();g.position.set(side*distance,0,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;staticRoot.add(g);
-    solid(box(g,town.plaster,0,height/2,-1.7,width,height,3.4),'house');
+    const g=new T.Group();g.name='Living street house · '+side+' / '+z;g.position.set(side*distance,0,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;staticRoot.add(g);
+    let paint=facadePaints.get(color);if(!paint){paint=town.plaster.clone();paint.color.copy((color as T.MeshStandardMaterial).color).lerp(new T.Color('#ebd5b0'),.28);facadePaints.set(color,paint);}
+    solid(box(g,paint,0,height/2,-1.7,width,height,3.4),'house');
     box(g,p.terra,0,.42,.035,width,.84,.08);box(g,p.cream,0,3.16,.08,width,.12,.18);
     box(g,p.cream,0,height-.1,.06,width+.2,.24,.26);box(g,p.terra,0,height+.1,-1.7,width+.3,.18,3.7);
     box(g,p.dark,0,1.23,.035,1.35,2.46,.065);arch(g,p,0,0,.1,1.45,2.75);
@@ -76,7 +83,7 @@ export function createNeighborhood(scene:T.Scene) {
       box(g,p.iron,x,4.38,.8,1.4,.035,.04);
       bouquet(g,p,x-.5,3.8,.55,.28);
     }
-    for(let x=-width/2;x<width/2;x+=.24){const tile=cylinder(g,p.terra,x,height+.22,.05,.15,.6);tile.rotation.x=Math.PI/2;}
+    buildHomeRoof(g,p,0,-1.7,width+.45,3.9,height+.30,.52,'street-house-roof');
     box(g,p.iron,-1.1,2.6,.35,.03,.03,.65);
     // Open iron lantern cage around glowing warm pane instead of opaque black cube
     box(g,p.window,-1.1,2.23,.65,.18,.34,.18);
@@ -187,6 +194,7 @@ export function createNeighborhood(scene:T.Scene) {
   addHotspot('afterlife-alebrije',[58,85.6,-132.0],'underworld','Gran Alebrije Guardián');
   addHotspot('underworld-overlook',[51.8,83.9,-92.0],'underworld','Look Down · Living World Below');
   addHotspot('underworld-concert',[58,84.4,-128.0],'underworld','Grand Concert & Guitarist');
+  addHotspot('family-shoemaker',[-48.55,1.65,-21.775],'plazuela','Visit the family shoemaker');
   addHotspot('host-west-study',[-24.6,4.6,-12.2],'west-study','West Study · books & paper flowers');
   addHotspot('music-salon',[-6.0,1.5,-12.6],'music-salon','Villa music & reading salon');
   addHotspot('hearth-parlor',[-18.8,1.5,-20.5],'hearth-parlor','West hearth parlor');
@@ -209,7 +217,7 @@ export function createNeighborhood(scene:T.Scene) {
   addHotspot('events',[-5.5,2.4,-44.4],'plaza','Open the community board');addHotspot('regions',[6,2.15,-43.4],'plaza','Traditions across Mexico');
   const regionBoard=sign(staticRoot,'MÉXICO\nMuchos lugares\nMuchas memorias',6,2.15,-43.5,1.8,1.4,-.2);for(const x of [-.7,.7])box(regionBoard,p.wood,x,-1.1,0,.07,1.4,.1);regionBoard.userData.solid='regional noticeboard';
   for(let i=0;i<8;i++){
-    const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);a.group.position.set((i%4-1.5)*.8,0,-42-Math.floor(i/4)*1.8);a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
+    const a=person(p,[p.rose,p.teal,p.purple,p.ochre][i%4],i%3===0,i);{const [ax,az]=([[-2.2,-42],[-1.2,-42],[1.2,-42],[2.2,-42],[-2.65,-43.8],[-.95,-44.6],[.95,-44.6],[2.65,-43.8]] as const)[i];a.group.position.set(ax,0,az);} // A clear aisle down the middle keeps the stage in view from the tour stop.a.group.userData.phase=i*1.2;a.group.userData.baseZ=a.group.position.z;
     if(i===0||i===3){const trumpet=cylinder(a.group,p.gold,.27,1.17,.37,.065,.4);trumpet.rotation.x=Math.PI/2;ball(a.group,p.gold,.27,1.17,.6,.13,.12,.035);a.arms[1].rotation.x=-.9;}
     if(i===4){cylinder(a.group,p.terra,0,1,.28,.21,.3);}
     if(i%2===1){const skirtFlare=cylinder(a.torso,p.pink,0,.44,0,.28,.46);skirtFlare.scale.set(.29,.46,.29);}
@@ -218,6 +226,8 @@ export function createNeighborhood(scene:T.Scene) {
   for(const [dx,dz,rot,col] of [[-1.55,-43.45,.38,p.pink],[1.55,-43.45,-.38,p.paperTeal]] as const){
     const d=person(p,col,false,9);d.group.name='Plaza folklorico dancer';d.group.position.set(dx,0,dz);d.group.rotation.y=rot;
     cylinder(d.torso,p.gold,0,.44,0,.26,.46);for(let f=0;f<3;f++)flower(d.head,p,-.09+f*.09,.19,.04,.065);
+    // Flowers move with the head; merge their rigid petals without touching joint pivots.
+    batchRigid(d.head);
     plazaDyn.add(d.group);actors.push(d);
   }
   const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);
@@ -257,22 +267,24 @@ export function createNeighborhood(scene:T.Scene) {
       cylinder(marcher.arms[0],p.wood,0,-.12,.10,.02,1.5);
       box(marcher.arms[0],m===1?p.pink:p.paperTeal,.22,.46,.10,.44,.34,.025);
       flower(marcher.arms[0],p,0,.68,.10,.11,p.orange);
+      batchRigid(marcher.arms[0]);
     }
     marcher.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     livingParade.push({group:marcher.group,offset:m*Math.PI*.5+.35,kind:'marcher',actor:marcher});
   }
-  const poseLivingParade=(time:number)=>{
+  const poseLivingParade=(time:number,eye?:T.Vector3,clear=0)=>{
     livingParade.forEach((entry,idx)=>{
       const ang=entry.offset+time*.22,px=Math.sin(ang)*4.35,pz=-42.3+Math.cos(ang)*3.05;
       entry.group.position.set(px,entry.kind==='marcher'?Math.abs(Math.sin(time*3.2+idx))*.04:0,pz);
       entry.group.rotation.y=Math.atan2(Math.cos(ang)*4.35,-Math.sin(ang)*3.05);
+      // The parade circles through the spot where the guided camera stands; step out of frame rather than fill it.
+      entry.group.visible=!(eye&&clear>0&&Math.hypot(eye.x-px,eye.z-pz)<clear*(entry.kind==='marcher'?1:1.5));
       if(entry.kind==='mojiganga'&&entry.limbs){
         entry.group.rotation.z=Math.sin(time*2.2+idx)*.07;
         entry.limbs[0].rotation.z=-.35+Math.sin(time*3.0+idx)*.28;entry.limbs[1].rotation.z=.35-Math.sin(time*3.0+idx)*.28;
       }else if(entry.kind==='marcher'&&entry.actor){
         const step=Math.sin(time*3.2+idx);
-        entry.actor.legs[0].rotation.x=step*.32;entry.actor.legs[1].rotation.x=-step*.32;
-        entry.actor.knees[0].rotation.x=Math.max(0,-step)*.35;entry.actor.knees[1].rotation.x=Math.max(0,step)*.35;
+        stepLegs(entry.actor,time*3.2+idx,.32);
         entry.actor.torso.rotation.z=step*.04;entry.actor.head.rotation.y=Math.sin(time*1.2+idx)*.15;
         entry.actor.arms[0].rotation.x=-.45+Math.sin(time*4.5+idx)*.18;entry.actor.arms[1].rotation.x=-.55-Math.sin(time*4.5+idx)*.22;
       }
@@ -306,13 +318,21 @@ export function createNeighborhood(scene:T.Scene) {
   chair(staticRoot,p,6.5,-55,Math.PI/2);chair(staticRoot,p,12.7,-55,-Math.PI/2);
   for(const z of [-50.5,-58.5])bouquet(staticRoot,p,9.7,.1,z,.55);
   // Petal paths follow the street, turn into the home, then return toward the garden.
-  const petalGeo=new T.SphereGeometry(1,5,3),petals=new T.InstancedMesh(petalGeo,p.orange,1500),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
-  for(let i=0;i<1500;i++){
-    let x=(rng()-.5)*1.5,z=-rng()*57;
-    if(i<350){x=-3-rng()*8.3;z=-21+(rng()-.5)*1.4;}
-    if(i>1250){x=56+(rng()-.5)*1.5;z=-10+rng()*5;}
-    v.set(x,.035+rng()*.025,z);q.setFromEuler(new T.Euler(rng()*.3,rng()*6.28,rng()*.2));sc.set(.04+rng()*.045,.012,.025+rng()*.025);matrix.compose(v,q,sc);petals.setMatrixAt(i,matrix);
-  }staticRoot.add(petals);
+  const petalGeo=new T.SphereGeometry(1,5,3),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
+  // A glowing carpet down the street, as in the key art: dense at the centre, thinning to the kerbs, then into the home and on to the garden.
+  petalCarpet(staticRoot,p.orange,5200,(r,i)=>{
+    const across=(r()+r()+r()-1.5)*1.25;let x=across,z=-r()*57;
+    if(i<900){x=-3-r()*8.3;z=-21+across*.75;}
+    if(i>4500){x=56+across;z=-10+r()*5;}
+    return [x,.034+r()*.03,z];
+  });
+  petalCarpet(staticRoot,p.yellow,1100,(r,i)=>{const across=(r()+r()-1)*1.5;return i<200?[-3-r()*8.3,.04+r()*.03,-21+across*.7]:[across,.04+r()*.03,-r()*57];},207);
+  {
+    // Blooms and low candles mark both edges of the path.
+    const blooms:[number,number,number][]=[],lights=new T.Group();lights.name='Petal path candles';staticRoot.add(lights);
+    for(let k=0;k<130;k++){const z=-1.2-k*.43,side=k%2?1:-1;blooms.push([side*(1.5+rng()*.28),.075,z+rng()*.2]);if(k%3===0)blooms.push([side*(1.72+rng()*.2),.07,z+.2]);if(k%9===4)candle(lights,p,side*1.95,0,z,.2+rng()*.12);}
+    pomScatter(staticRoot,[p.orange,p.yellow,p.orange],blooms,.105);batchRigid(lights);
+  }
   // Paper is cut through alpha, then gently catches the same breeze as the petals.
   const alpha=paperTexture(),paperColors=['#e63980','#edb133','#39afab','#9a59ba','#ee6647'];
   const paperMaterials=paperColors.map(color=>new T.MeshStandardMaterial({color,alphaMap:alpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));
@@ -532,19 +552,44 @@ export function createNeighborhood(scene:T.Scene) {
       instances.push(batch);
     }else{
       const entry=batches.get(key)??{material,geos:[]};
-      for(const m of meshes){entry.geos.push(ensureIndexed(geometry.clone().applyMatrix4(m.matrixWorld)));}
+      for(const m of meshes){entry.geos.push(ensureIndexed(cloneGeometry(geometry).applyMatrix4(m.matrixWorld)));}
       batches.set(key,entry);
     }
   }
   staticRoot.clear();const introGround:T.Mesh[]=[];
   for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
+  // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
+  staticRoot.updateMatrixWorld(true);
+  staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
+  const SMALL_DETAIL_SIZE=.5,SMALL_DETAIL_RANGE=70;
   const staticEntries=staticRoot.children.map(o=>{
     let sphere:T.Sphere;
-    if(o instanceof T.InstancedMesh){o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;}
+    // Batches made only of petals, candles and similar small pieces stop drawing once they are a few pixels across.
+    let range=Infinity;
+    if(o instanceof T.InstancedMesh){
+      if(!o.boundingSphere)o.computeBoundingSphere();sphere=(o.boundingSphere??new T.Sphere()).clone();if(o.count===0)sphere.radius=0;
+      const unit=geoMaxDim(o.geometry),e=o.instanceMatrix.array;let largest=0;
+      for(let i=0;i<o.count&&largest<SMALL_DETAIL_SIZE;i++){const k=i*16;largest=Math.max(largest,unit*Math.sqrt(Math.max(e[k]*e[k]+e[k+1]*e[k+1]+e[k+2]*e[k+2],e[k+4]*e[k+4]+e[k+5]*e[k+5]+e[k+6]*e[k+6],e[k+8]*e[k+8]+e[k+9]*e[k+9]+e[k+10]*e[k+10])));}
+      // Lights read from across town at night, so glowing pieces and the far skyline always draw.
+      const m=o.material as T.MeshStandardMaterial,glows=Array.isArray(o.material)||!(m instanceof T.MeshStandardMaterial)||(m.emissiveIntensity>=.4&&m.emissive.getHex()!==0);
+      if(o.count>0&&largest<SMALL_DETAIL_SIZE&&!glows&&!o.name.startsWith('city-'))range=SMALL_DETAIL_RANGE;
+    }
     else{const m=o as T.Mesh;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
-    return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere};
+    return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere,range};
   });
+  const thresholdHidden:T.Object3D[]=[],thresholdSphere=new T.Sphere();
+  const deferBehindThreshold=(camera:T.Vector3)=>{
+    if(maskMat.opacity!==1||!thresholdMask.visible)return;
+    staticRoot.updateMatrixWorld(true);dynamic.updateMatrixWorld(true);
+    for(const root of [staticRoot,dynamic])root.traverseVisible(o=>{
+      if(!(o instanceof T.Mesh)||o===thresholdMask||o.castShadow||o.children.length>0)return;
+      if(o instanceof T.InstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();if(!o.boundingSphere)return;thresholdSphere.copy(o.boundingSphere);}
+      else {if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();if(!o.geometry.boundingSphere)return;thresholdSphere.copy(o.geometry.boundingSphere);}
+      thresholdSphere.applyMatrix4(o.matrixWorld);
+      if(hiddenByThreshold(thresholdSphere,camera,maskMat.opacity)){o.visible=false;thresholdHidden.push(o);}
+    });
+  };
   const livingWorldSphere=new T.Sphere(new T.Vector3(10,12,-24),135);
   const groupSphere=(g:T.Object3D,pad=5)=>{const b=new T.Box3().setFromObject(g);const s=b.isEmpty()?new T.Sphere(new T.Vector3(0,0,0),1):b.getBoundingSphere(new T.Sphere());s.radius+=pad;return s;};
   const streetWalkSphere=streetNeighbors.sphere.clone();streetWalkSphere.radius+=2;
@@ -584,6 +629,8 @@ export function createNeighborhood(scene:T.Scene) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
+  // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
+  const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
   return {p,hotspots,colliders,npcColliders,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     setPrewarm(active:boolean){
@@ -591,10 +638,11 @@ export function createNeighborhood(scene:T.Scene) {
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
       [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
-      haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);
+      haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
-    update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull) {
+    update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
+      thresholdHidden.splice(0).forEach(o=>{o.visible=true;});
       interactionBoost=Math.max(0,interactionBoost-.35);
       if(cull&&!cull.frustum.intersectsSphere(livingWorldSphere)){
         staticRoot.visible=false;dynamic.visible=false;
@@ -604,11 +652,13 @@ export function createNeighborhood(scene:T.Scene) {
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
+      const detail=cull?.detail??1;crowdLod.update(cull?camera:undefined,detail,cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
         const baseVis=!e.isCity||progress>=.157;
-        e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull)));
+        e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull,e.range*detail)));
       }
       for(const h of haloSprites)h.sp.visible=!cull||canSee(h.sphere,camera,cull,72);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
@@ -625,12 +675,12 @@ export function createNeighborhood(scene:T.Scene) {
       doors.update(camera);
       if(processionDyn.visible=!cull||canSee(processionSphere,camera,cull,74))procession.update(time,motion,camera);
       if(quarterDyn.visible=!cull||canSee(quarterSphere,camera,cull,46))quarter.update(time,motion,camera);
-      if(artisansDyn.visible=!cull||canSee(artisansSphere,camera,cull,42))artisans.update(time,motion,camera);
-      if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(time,motion,camera,cull);
-      if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(time,motion,camera);
+      if(artisansDyn.visible=!cull||canSee(artisansSphere,camera,cull,42))artisans.update(residentTime,motion,camera);
+      if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(residentTime,motion,camera,cull);
+      if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(residentTime,motion,camera);
       if(plazuelaDyn.visible=!cull||canSee(plazuelaSphere,camera,cull,44))plazuela.update(time,motion,camera);
-      if(streetNeighborsDyn.visible=!cull||canSee(streetWalkSphere,camera,cull,72))streetNeighbors.update(time,motion,camera);
-      if(eveningNeighborsDyn.visible=!cull||canSee(eveningWalkSphere,camera,cull,46))eveningNeighbors.update(time,motion,camera);
+      if(streetNeighborsDyn.visible=!cull||canSee(streetWalkSphere,camera,cull,72))streetNeighbors.update(residentTime,motion,camera);
+      if(eveningNeighborsDyn.visible=!cull||canSee(eveningWalkSphere,camera,cull,46))eveningNeighbors.update(residentTime,motion,camera);
       updateNpcSpaces();
       nightAtmosphere.setVisible(!cull||(progress>=.157&&!cull.inRoom&&camera.y<38));
       nightAtmosphere.update(time,motion);
@@ -640,6 +690,7 @@ export function createNeighborhood(scene:T.Scene) {
       const inEastHomes=camera.x>22&&camera.x<42&&camera.z>-14&&camera.z<18;
       const inCemetery=camera.x>42&&camera.z>-36&&camera.z<-2;
       const inTomb=camera.x>59&&camera.z>-25&&camera.z<-17;
+      const inCelebration=camera.x>-22&&camera.x<-8&&camera.z>-33&&camera.z<-23;
       const inPlaza=Math.abs(camera.x)<12&&camera.z<-31&&camera.z>-53;
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
       const inMarket=camera.x>14&&camera.z<-36&&camera.z>-64;
@@ -657,12 +708,16 @@ export function createNeighborhood(scene:T.Scene) {
       }else if(inPlaza){
         chancelLight.position.copy(chancelPosition);courtLight.position.copy(concertStagePosition);
         chancelLight.intensity=20+(motion?Math.sin(time*2.4)*2:0);courtLight.intensity=22+(motion?Math.cos(time*3.1)*2:0);
+      }else if(inCelebration){
+        // Reuse the existing practical lights rather than add shadow-casting lights.
+        chancelLight.position.set(-18.5,3.1,-27.5);courtLight.position.set(-12.5,3.0,-28.5);
+        chancelLight.intensity=32;courtLight.intensity=28;
       }else if(inPlazuela){
-        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.copy(plazuelaStreetPosition);
-        chancelLight.intensity=18+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=15;
+        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,3.3,-28);
+        chancelLight.intensity=28+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=26;
       }else if(inMarket){
         chancelLight.position.copy(marketStagePosition);courtLight.position.copy(canalBridgePosition);
-        chancelLight.intensity=19+(motion?Math.cos(time*2.5)*1.5:0);courtLight.intensity=16;
+        chancelLight.intensity=28+(motion?Math.cos(time*2.5)*1.5:0);courtLight.intensity=24;
       }else if(inArtisan){
         chancelLight.position.set(camera.x,2.55,camera.z);courtLight.position.set(54.5,2.35,6.5);
         chancelLight.intensity=18+interactionBoost*.4+(motion?Math.sin(time*3.1)*1.2:0);courtLight.intensity=14;
@@ -702,13 +757,13 @@ export function createNeighborhood(scene:T.Scene) {
       }
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.
-      if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(time,motion,camera);
-      if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(time,motion,camera);
-      if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(time,motion);
+      if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(residentTime,motion,camera);
+      if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(residentTime,motion,camera);
+      if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(residentTime,motion);
       if(partyDynamic.visible=!cull||canSee(partySphere,camera,cull,42))party.update(time,motion,camera);
       host.group.visible=!cull||canSee(hostSphere,camera,cull,72);
       plazaDyn.visible=!cull||canSee(plazaDynSphere,camera,cull,78);
-      if(!motion)return;
+      if(!motion){deferBehindThreshold(camera);return;}
       if(plazaDyn.visible){
         const pulse=time*2.8;
         singer.torso.rotation.z=Math.sin(pulse*.6)*.05;singer.torso.rotation.y=Math.sin(pulse*.45)*.14;
@@ -721,13 +776,12 @@ export function createNeighborhood(scene:T.Scene) {
         plazaAlebrije.position.y=4.18+Math.sin(time*2.6)*.12;plazaAlebrije.rotation.y=Math.sin(time*1.1)*.22;
         plazaAlebrijeWings[0].rotation.z=-.25-Math.sin(time*9.5)*.38;
         plazaAlebrijeWings[1].rotation.z=.25+Math.sin(time*9.5)*.38;
-        poseLivingParade(time);
+        poseLivingParade(time,camera,(cull?.near??0)>1?3.1:0);
         actors.forEach((a,i)=>{
           const t=time*2.6+i*1.1,zapateado=Math.sin(t*2),faldeo=Math.sin(t*.55);
           a.torso.rotation.z=Math.sin(t*.65)*.08;a.torso.rotation.y=Math.cos(t*.5)*.16;
           a.head.rotation.y=Math.sin(t*.42)*.16;a.head.rotation.x=-.04+Math.sin(t)*.04;
-          a.legs[0].rotation.x=Math.sin(t)*.32+zapateado*.05;a.legs[1].rotation.x=-Math.sin(t)*.32-zapateado*.05;
-          a.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.44;a.knees[1].rotation.x=Math.max(0,Math.sin(t))*.44;
+          stepLegs(a,t,.32,1.15);
           a.group.position.y=Math.abs(Math.sin(t))*.045;a.skirt.rotation.z=Math.sin(t+.7)*.14+faldeo*.06;
           if(i<8){
             const angle=i/8*Math.PI*2+time*.14;
@@ -773,6 +827,7 @@ export function createNeighborhood(scene:T.Scene) {
         host.arms[0].rotation.x=-.42+Math.sin(h)*.20;host.elbows[0].rotation.x=-.65+Math.cos(h)*.15;
         host.arms[1].rotation.x=-.28-Math.sin(h*.8)*.14;host.arms[1].rotation.z=.22+Math.sin(h*.7)*.10;
       }
+      deferBehindThreshold(camera);
     },
   };
 }

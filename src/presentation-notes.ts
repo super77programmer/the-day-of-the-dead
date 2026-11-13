@@ -85,7 +85,7 @@ export const presentationTopics:PresentationStop[]=[
   },
   {
     id:'member-4-3d-tour',
-    stopIds:['west-study','celebration','artisan-courtyard','pottery-studio','alebrije-workshop','luthier-home'],
+    stopIds:['west-study','celebration','artisan-courtyard'],
     speaker:'Presenter 4 · Task Tracker',
     role:'Interactive 3D Town, Lighting & WebAudio Tour',
     timing:'1:00–1:20',
@@ -114,11 +114,11 @@ export const presentationTopics:PresentationStop[]=[
     topic:'5 · Presenter 5',
     heading:'Print Design (300 ppi), Color Theory & US Cultural Brochure',
     leadQuestion:'How do digital pixel specs, complementary colors, and cultural history unite in our media?',
-    spokenScript:'“In ICT and Social Studies, we authored print-ready GIMP cover drafts at 300 ppi—1417 × 1417 pixels (120 × 120 mm) front and 1772 × 1394 pixels (150 × 118 mm) back—combining marigold orange and deep midnight blue as complementary contrast with pink accents. Our two-sided brochure traces how cross-border ties grew early US public traditions like Self Help Graphics (1973), Hollywood Forever (1999), UNESCO recognition (2008), and blended 2021 festivals.”',
+    spokenScript:'“In ICT and Social Studies, we authored print-ready GIMP cover drafts at 300 ppi—1417 × 1417 pixels (120 × 120 mm) front and 1772 × 1394 pixels (150 × 118 mm) back—combining marigold orange and deep midnight blue as complementary contrast with pink accents. Our two-sided brochure traces how cross-border ties grew early US public traditions like Self Help Graphics (1972), Hollywood Forever (about 2000), UNESCO recognition (2008), and blended 2021 festivals.”',
     talkingPoints:[
       'GIMP Print Math: 120 mm / 25.4 * 300 ppi ≈ 1417 px square front cover; 24-bit RGB holds 8 bits per channel (~16.7 million screen colors); print presses convert to CMYK.',
       'US Community Demographics: California and Texas lead in absolute Mexican-origin population, followed by sizable communities across Arizona, Illinois, and Colorado.',
-      'Brochure Milestones: 1973 Self Help Graphics (East LA), 1999 Hollywood Forever festival, 2008 UNESCO Intangible Cultural Heritage inscription, through 2021 community celebrations.',
+      'Brochure Milestones: 1972 Self Help Graphics (East LA) and Galería de la Raza, about 2000 Hollywood Forever festival, 2008 UNESCO Intangible Cultural Heritage inscription, through 2021 community celebrations.',
     ],
     qaPrompt:[
       {

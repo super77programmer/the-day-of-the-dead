@@ -105,7 +105,7 @@ test('Main UI exposes checkpoint HUD, seamless Living->Other World transition, a
   assert.ok(mainCode.includes('id="checkpoint-hud"'),'Visible #checkpoint-hud stepper exists');
   assert.ok(mainCode.includes('syncCheckpointHud'),'Checkpoint HUD sync helper wired');
   assert.ok(mainCode.includes('Math.abs(route.distanceAt(stop.progress)-travel.distance)>1.2'),'Checkpoint matching uses exact route meter distance (<1.2m)');
-  assert.ok(mainCode.includes("world!.startFinale(memory?.dedication??'',()=>{enterOtherWorld('concert',true);});"),'Finishing Living World enters World of the Dead');
+  assert.ok(mainCode.includes("world!.startFinale(memory?.dedication??'',()=>{afterlifeStoryUI.start(true);});"),'Finishing Living World enters World of the Dead');
   assert.ok(mainCode.includes('world.exploringUnderworld')&&mainCode.includes('heldTravel'),'Keyboard scroll-rail listener yields to World of the Dead walking');
   assert.ok(!mainCode.includes('Complete Song 1 Checkpoint'),'Removed legacy Song 1 checkpoint lockout wording');
   assert.ok(cssCode.includes('#checkpoint-hud'),'Checkpoint HUD styled cleanly above dock');

@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {FontLoader} from 'three/addons/loaders/FontLoader.js';
-import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
 import {mergeGroups} from 'three/addons/utils/BufferGeometryUtils.js';
 import typeface from './remembrance-font.json';
 import {letteringFrame} from './lettering-frame.mjs';
@@ -8,6 +7,21 @@ import {MEMORIAL} from './memorial-location.mjs';
 import {HOME_LAYOUT} from './home-layout.mjs';
 
 const font=new FontLoader().parse(typeface);
+/**
+ * Three's glyph parser decides which contours are holes by winding and a single containment pass, which
+ * mis-nests letters with two counters: the double-storey “g” lost its body and rendered as a dot.
+ * Rebuild the nesting from actual containment so every counter is cut from the right outline.
+ */
+export function letterShapes(text:string,size:number){
+  const contours=font.generateShapes(text,size).flatMap(shape=>[shape as T.Path,...shape.holes]).map(path=>({path,points:path.getPoints(4),depth:0,shape:undefined as T.Shape|undefined}));
+  const inside=(point:T.Vector2,polygon:T.Vector2[])=>{let hit=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if((a.y>point.y)!==(b.y>point.y)&&point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x)hit=!hit;}return hit;};
+  const containers=contours.map(c=>contours.filter(o=>o!==c&&o.points.length>2&&inside(c.points[0],o.points)));
+  contours.forEach((c,i)=>{c.depth=containers[i].length;});
+  const shapes:T.Shape[]=[];
+  contours.forEach(c=>{if(c.depth%2===0){c.shape=new T.Shape();c.shape.curves=c.path.curves;c.shape.currentPoint.copy(c.path.currentPoint);shapes.push(c.shape);}});
+  contours.forEach((c,i)=>{if(c.depth%2===1){const owner=containers[i].find(o=>o.depth===c.depth-1);const hole=new T.Path();hole.curves=c.path.curves;hole.currentPoint.copy(c.path.currentPoint);owner?.shape?.holes.push(hole);}});
+  return shapes;
+}
 type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
 const specs:LetterSpec[]=[
   {id:'street',english:'Welcome to the\nDay of the Dead.',spanish:'Bienvenidos al\nDía de Muertos.',position:[0,3.12,-16],rotation:0,width:5.2},
@@ -16,7 +30,7 @@ const specs:LetterSpec[]=[
   {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
   {id:'plazuela',english:'The life of the square.',spanish:'La vida de la plazuela.',position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
-  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.45,2.75,-44.65],rotation:.35,width:2.5},
+  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.45,2.75,-44.65],rotation:1.48,width:2.5},
   {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',english:'One last light.',spanish:'Una última luz.',position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
   {id:'crossing',english:'Follow the flowers.',spanish:'Sigue las flores.',position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},
@@ -40,7 +54,7 @@ export function createLettering(scene:T.Scene){
   const entries=specs.map(spec=>{
     const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;scene.add(group);
     const make=(text:string)=>{
-      const geometry=new TextGeometry(text,{font,size:.45,depth:.078,curveSegments:2,bevelEnabled:true,bevelSegments:1,bevelThickness:.008,bevelSize:.006});mergeGroups(geometry);geometry.computeBoundingBox();const size=new T.Vector3();geometry.boundingBox!.getSize(size);geometry.center();
+      const geometry=new T.ExtrudeGeometry(letterShapes(text,.45),{depth:.078,curveSegments:2,bevelEnabled:true,bevelSegments:1,bevelThickness:.008,bevelSize:.006});mergeGroups(geometry);geometry.computeBoundingBox();const size=new T.Vector3();geometry.boundingBox!.getSize(size);geometry.center();
       const front=new T.MeshStandardMaterial({color:'#fff0c8',emissive:'#b46a30',emissiveIntensity:.22,roughness:.48,transparent:true,opacity:0,depthWrite:false});
       const edge=new T.MeshStandardMaterial({color:'#a6602d',roughness:.4,metalness:.25,transparent:true,opacity:0,depthWrite:false});
       const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x};

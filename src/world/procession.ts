@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stepLegs} from './character-motion';
 import {ball,box,cylinder,person} from './objects';
 import type {Palette} from './materials';
 import {processionPose} from './celebration-motion.mjs';
@@ -13,7 +14,7 @@ export function buildWelcomeProcession(parent:T.Group,p:Palette){
   });
   const poseAt=(time:number)=>{
     people.forEach((a,i)=>{const pose=processionPose(time,i);a.group.position.set(pose.x,pose.y,pose.z);a.group.rotation.y=pose.yaw;
-      const step=Math.sin(time*3+i);a.legs[0].rotation.x=step*.27;a.legs[1].rotation.x=-step*.27;a.knees[0].rotation.x=Math.max(0,-step)*.23;a.knees[1].rotation.x=Math.max(0,step)*.23;a.torso.rotation.z=step*.025;a.head.rotation.y=Math.sin(time*.6+i)*.1;a.arms[1].rotation.x=-step*.2;
+      const step=Math.sin(time*3+i);stepLegs(a,time*3+i,.27);a.torso.rotation.z=step*.025;a.head.rotation.y=Math.sin(time*.6+i)*.1;a.arms[1].rotation.x=-step*.2;
     });
   };poseAt(0);
   return {update(time:number,motion:boolean,camera:T.Vector3){

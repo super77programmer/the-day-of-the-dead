@@ -1,8 +1,10 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
+import {createTownMaterials} from './town-materials';
 import {arch,ball,batchRigid,box,cylinder,line,mesh,person,sign} from './objects';
 
+import {stepLegs} from './character-motion';
 /** An original hillside market: the bridge and the court share the street's ground plane. */
 export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='Lantern Quarter architecture';staticRoot.add(district);
@@ -60,7 +62,11 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(parent,p.cream,x,y-h*.5-.12,z+.08,w+.35,.13,.36).userData.solid='window sill';
     if(balcony){box(parent,p.cream,x,y-h*.5-.19,z+.34,w+.58,.14,.75);railing(parent,x,y-h*.5-.14,z+.68,w+.58);flowerbox(parent,x,y-h*.5+.13,z+.76,w+.26);}
   }
-  function house(x:number,z:number,w:number,h:number,d:number,color:T.Material,rotation=0,variant=0) {
+  // Painted lime plaster: the town's plaster relief and wear under each house colour, instead of flat paint.
+  const town=createTownMaterials(p),plasterCache=new Map<T.Material,T.Material>();
+  const plastered=(paint:T.Material)=>{let wall=plasterCache.get(paint);if(!wall){const made=town.plaster.clone();made.color.copy((paint as T.MeshStandardMaterial).color).lerp(new T.Color('#ffffff'),.16);made.normalScale.set(.75,.75);made.roughness=.94;wall=made;plasterCache.set(paint,made);}return wall;};
+  function house(x:number,z:number,w:number,h:number,d:number,paint:T.Material,rotation=0,variant=0) {
+    const color=plastered(paint);
     const home=new T.Group();home.position.set(x,0,z);home.rotation.y=rotation;district.add(home);
     solid(box(home,color,0,h*.5,-d*.5,w,h,d),'lantern quarter house');
     box(home,p.terra,0,.32,.045,w,.64,.09);
@@ -328,8 +334,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       actor.group.rotation.y=baseAngle+Math.sin(t*.5)*.45;
       actor.torso.rotation.z=faldeo*.09;actor.torso.rotation.y=Math.cos(t*.6)*.16;
       actor.head.rotation.y=Math.sin(t*.4)*.15;actor.skirt.rotation.z=Math.sin(t+.5)*.14;
-      actor.legs[0].rotation.x=Math.sin(t)*.28;actor.legs[1].rotation.x=-Math.sin(t)*.28;
-      actor.knees[0].rotation.x=Math.max(0,-Math.sin(t))*.42;actor.knees[1].rotation.x=Math.max(0,Math.sin(t))*.42;
+      stepLegs(actor,t,.28,1.15);
       actor.arms[0].rotation.z=-.75+faldeo*.45;actor.arms[1].rotation.z=.75+faldeo*.45;
       actor.arms[0].rotation.x=-.35+Math.sin(t)*.3;actor.elbows[0].rotation.x=-.65+Math.cos(t)*.25;
       actor.elbows[1].rotation.x=-.65-Math.cos(t)*.25;

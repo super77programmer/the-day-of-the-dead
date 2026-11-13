@@ -1,0 +1,4121 @@
+{
+  "baselineCommit": "e966c818db083dd7eafd994ed8164387abce83fb",
+  "method": "CPU visible-mesh inventory with frustum tests; no sky/postprocessing/GPU timing; texture loads stubbed",
+  "viewport": [
+    1280,
+    720
+  ],
+  "fov": 58,
+  "before": {
+    "name": "arrival",
+    "meshSubmissions": 3050,
+    "triangles": 2235589,
+    "geometries": 1388,
+    "textures": 35,
+    "cameraFar": 950,
+    "profile": {
+      "source": [
+        {
+          "label": "neighborhood.ts static output (mixed source builders)",
+          "meshes": 799,
+          "triangles": 1635949
+        },
+        {
+          "label": "neighborhood.ts (plaza)",
+          "meshes": 558,
+          "triangles": 211956
+        },
+        {
+          "label": "celebration.ts",
+          "meshes": 376,
+          "triangles": 46534
+        },
+        {
+          "label": "lantern-quarter.ts",
+          "meshes": 363,
+          "triangles": 99696
+        },
+        {
+          "label": "city-of-remembrance.ts / living-homes.ts / remembrance-hosts.ts",
+          "meshes": 348,
+          "triangles": 16316
+        },
+        {
+          "label": "plazuela.ts",
+          "meshes": 139,
+          "triangles": 15008
+        },
+        {
+          "label": "procession.ts",
+          "meshes": 118,
+          "triangles": 36560
+        },
+        {
+          "label": "neighborhood.ts effects/threshold",
+          "meshes": 116,
+          "triangles": 73402
+        },
+        {
+          "label": "family-home.ts",
+          "meshes": 106,
+          "triangles": 13232
+        },
+        {
+          "label": "upper-home.ts",
+          "meshes": 77,
+          "triangles": 6608
+        },
+        {
+          "label": "entrance-home.ts",
+          "meshes": 38,
+          "triangles": 5328
+        },
+        {
+          "label": "street-neighbors.ts",
+          "meshes": 6,
+          "triangles": 25000
+        },
+        {
+          "label": "street-neighbors.ts / evening-walkers.mjs",
+          "meshes": 6,
+          "triangles": 50000
+        }
+      ],
+      "objectType": [
+        {
+          "label": "BufferGeometry",
+          "meshes": 1315,
+          "triangles": 640065
+        },
+        {
+          "label": "SphereGeometry",
+          "meshes": 460,
+          "triangles": 48500
+        },
+        {
+          "label": "InstancedMesh",
+          "meshes": 439,
+          "triangles": 1490580
+        },
+        {
+          "label": "CylinderGeometry",
+          "meshes": 428,
+          "triangles": 16012
+        },
+        {
+          "label": "CapsuleGeometry",
+          "meshes": 198,
+          "triangles": 32076
+        },
+        {
+          "label": "BoxGeometry",
+          "meshes": 139,
+          "triangles": 1668
+        },
+        {
+          "label": "PlaneGeometry",
+          "meshes": 37,
+          "triangles": 74
+        },
+        {
+          "label": "TubeGeometry",
+          "meshes": 25,
+          "triangles": 2160
+        },
+        {
+          "label": "TorusGeometry",
+          "meshes": 4,
+          "triangles": 496
+        },
+        {
+          "label": "ExtrudeGeometry",
+          "meshes": 3,
+          "triangles": 3768
+        },
+        {
+          "label": "ConeGeometry",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "ShapeGeometry",
+          "meshes": 1,
+          "triangles": 166
+        }
+      ],
+      "animation": [
+        {
+          "label": "animated or effect",
+          "meshes": 2251,
+          "triangles": 599640
+        },
+        {
+          "label": "static",
+          "meshes": 799,
+          "triangles": 1635949
+        }
+      ],
+      "interior": [
+        {
+          "label": "exterior/mixed",
+          "meshes": 2030,
+          "triangles": 574472
+        },
+        {
+          "label": "exterior/mixed architecture",
+          "meshes": 479,
+          "triangles": 1353362
+        },
+        {
+          "label": "interior/mixed architecture",
+          "meshes": 320,
+          "triangles": 282587
+        },
+        {
+          "label": "interior",
+          "meshes": 221,
+          "triangles": 25168
+        }
+      ],
+      "cullingZone": [
+        {
+          "label": "dynamic-9",
+          "meshes": 558,
+          "triangles": 211956
+        },
+        {
+          "label": "dynamic-31",
+          "meshes": 376,
+          "triangles": 46534
+        },
+        {
+          "label": "dynamic-4",
+          "meshes": 363,
+          "triangles": 99696
+        },
+        {
+          "label": "dynamic-5",
+          "meshes": 348,
+          "triangles": 16316
+        },
+        {
+          "label": "dynamic-2",
+          "meshes": 139,
+          "triangles": 15008
+        },
+        {
+          "label": "dynamic-3",
+          "meshes": 118,
+          "triangles": 36560
+        },
+        {
+          "label": "dynamic-30",
+          "meshes": 106,
+          "triangles": 13232
+        },
+        {
+          "label": "dynamic-32",
+          "meshes": 77,
+          "triangles": 6608
+        },
+        {
+          "label": "home",
+          "meshes": 66,
+          "triangles": 122310
+        },
+        {
+          "label": "upper-home",
+          "meshes": 55,
+          "triangles": 43866
+        },
+        {
+          "label": "family",
+          "meshes": 44,
+          "triangles": 36532
+        },
+        {
+          "label": "artisan-quarter:1:-2",
+          "meshes": 40,
+          "triangles": 67464
+        },
+        {
+          "label": "dynamic-8",
+          "meshes": 38,
+          "triangles": 5328
+        },
+        {
+          "label": "living-home-paper",
+          "meshes": 35,
+          "triangles": 16385
+        },
+        {
+          "label": "plazuela:-2:-2",
+          "meshes": 34,
+          "triangles": 169256
+        },
+        {
+          "label": "living-home-kitchen",
+          "meshes": 31,
+          "triangles": 12032
+        },
+        {
+          "label": "stair-hall",
+          "meshes": 31,
+          "triangles": 24452
+        },
+        {
+          "label": "plazuela:-2:-1",
+          "meshes": 30,
+          "triangles": 280686
+        },
+        {
+          "label": "living-home-portrait",
+          "meshes": 29,
+          "triangles": 15104
+        },
+        {
+          "label": "dynamic-11",
+          "meshes": 29,
+          "triangles": 11624
+        },
+        {
+          "label": "garden:0:-2",
+          "meshes": 28,
+          "triangles": 61884
+        },
+        {
+          "label": "plazuela:-1:-1",
+          "meshes": 28,
+          "triangles": 106034
+        },
+        {
+          "label": "celebration",
+          "meshes": 27,
+          "triangles": 27268
+        },
+        {
+          "label": "lantern-quarter:1:-2",
+          "meshes": 27,
+          "triangles": 61896
+        },
+        {
+          "label": "dynamic-33",
+          "meshes": 26,
+          "triangles": 328
+        },
+        {
+          "label": "plazuela:-1:-2",
+          "meshes": 25,
+          "triangles": 86964
+        },
+        {
+          "label": "street-north:-1:-1",
+          "meshes": 22,
+          "triangles": 39888
+        },
+        {
+          "label": "plazuela-street:-2:-2",
+          "meshes": 22,
+          "triangles": 16014
+        },
+        {
+          "label": "lantern-quarter:0:-2",
+          "meshes": 21,
+          "triangles": 26608
+        },
+        {
+          "label": "street-north:0:-1",
+          "meshes": 19,
+          "triangles": 65504
+        },
+        {
+          "label": "plaza:-1:-2",
+          "meshes": 19,
+          "triangles": 53788
+        },
+        {
+          "label": "plaza:0:-2",
+          "meshes": 19,
+          "triangles": 62524
+        },
+        {
+          "label": "crossing:0:-2",
+          "meshes": 18,
+          "triangles": 15504
+        },
+        {
+          "label": "street-south:0:-1",
+          "meshes": 17,
+          "triangles": 58720
+        },
+        {
+          "label": "street-south:-1:-1",
+          "meshes": 16,
+          "triangles": 29140
+        },
+        {
+          "label": "family-avenue:1:-1",
+          "meshes": 16,
+          "triangles": 8426
+        },
+        {
+          "label": "garden:-1:-2",
+          "meshes": 15,
+          "triangles": 35096
+        },
+        {
+          "label": "plazuela-street:-1:-2",
+          "meshes": 11,
+          "triangles": 5020
+        },
+        {
+          "label": "family-avenue:0:-1",
+          "meshes": 9,
+          "triangles": 3360
+        },
+        {
+          "label": "dynamic-28",
+          "meshes": 8,
+          "triangles": 41212
+        },
+        {
+          "label": "cemetery:1:-1",
+          "meshes": 7,
+          "triangles": 9780
+        },
+        {
+          "label": "artisan-quarter:2:-2",
+          "meshes": 6,
+          "triangles": 3328
+        },
+        {
+          "label": "dynamic-0",
+          "meshes": 6,
+          "triangles": 25000
+        },
+        {
+          "label": "dynamic-1",
+          "meshes": 6,
+          "triangles": 50000
+        },
+        {
+          "label": "street-south:0:-2",
+          "meshes": 5,
+          "triangles": 536
+        },
+        {
+          "label": "street-south:-1:-2",
+          "meshes": 5,
+          "triangles": 2076
+        },
+        {
+          "label": "street-north:0:0",
+          "meshes": 5,
+          "triangles": 8000
+        },
+        {
+          "label": "lantern-quarter:1:-3",
+          "meshes": 4,
+          "triangles": 1344
+        },
+        {
+          "label": "family-avenue:1:-2",
+          "meshes": 4,
+          "triangles": 120
+        },
+        {
+          "label": "cemetery:1:-2",
+          "meshes": 4,
+          "triangles": 3936
+        },
+        {
+          "label": "plazuela:0:0",
+          "meshes": 3,
+          "triangles": 25080
+        },
+        {
+          "label": "crossing:0:-3",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "",
+          "meshes": 1,
+          "triangles": 30000
+        },
+        {
+          "label": "dynamic-13",
+          "meshes": 1,
+          "triangles": 288
+        },
+        {
+          "label": "dynamic-14",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-15",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-16",
+          "meshes": 1,
+          "triangles": 288
+        },
+        {
+          "label": "dynamic-17",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-18",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-19",
+          "meshes": 1,
+          "triangles": 288
+        },
+        {
+          "label": "dynamic-20",
+          "meshes": 1,
+          "triangles": 468
+        },
+        {
+          "label": "dynamic-21",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-22",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-23",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-24",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-25",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-26",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-27",
+          "meshes": 1,
+          "triangles": 72
+        },
+        {
+          "label": "dynamic-29",
+          "meshes": 1,
+          "triangles": 166
+        },
+        {
+          "label": "dynamic-34",
+          "meshes": 1,
+          "triangles": 60
+        },
+        {
+          "label": "dynamic-36",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "dynamic-37",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-38",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-43",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-49",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "dynamic-50",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "dynamic-68",
+          "meshes": 1,
+          "triangles": 84
+        },
+        {
+          "label": "dynamic-70",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "dynamic-71",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-72",
+          "meshes": 1,
+          "triangles": 36
+        },
+        {
+          "label": "dynamic-73",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-74",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-75",
+          "meshes": 1,
+          "triangles": 2664
+        },
+        {
+          "label": "dynamic-76",
+          "meshes": 1,
+          "triangles": 180
+        },
+        {
+          "label": "dynamic-77",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-78",
+          "meshes": 1,
+          "triangles": 252
+        },
+        {
+          "label": "dynamic-79",
+          "meshes": 1,
+          "triangles": 252
+        },
+        {
+          "label": "dynamic-80",
+          "meshes": 1,
+          "triangles": 648
+        },
+        {
+          "label": "dynamic-82",
+          "meshes": 1,
+          "triangles": 504
+        },
+        {
+          "label": "dynamic-83",
+          "meshes": 1,
+          "triangles": 1512
+        },
+        {
+          "label": "dynamic-84",
+          "meshes": 1,
+          "triangles": 756
+        },
+        {
+          "label": "dynamic-85",
+          "meshes": 1,
+          "triangles": 108
+        },
+        {
+          "label": "dynamic-86",
+          "meshes": 1,
+          "triangles": 60
+        },
+        {
+          "label": "dynamic-87",
+          "meshes": 1,
+          "triangles": 756
+        },
+        {
+          "label": "dynamic-89",
+          "meshes": 1,
+          "triangles": 100
+        },
+        {
+          "label": "dynamic-90",
+          "meshes": 1,
+          "triangles": 40
+        },
+        {
+          "label": "dynamic-91",
+          "meshes": 1,
+          "triangles": 128
+        },
+        {
+          "label": "dynamic-92",
+          "meshes": 1,
+          "triangles": 800
+        },
+        {
+          "label": "dynamic-93",
+          "meshes": 1,
+          "triangles": 384
+        },
+        {
+          "label": "dynamic-94",
+          "meshes": 1,
+          "triangles": 504
+        },
+        {
+          "label": "dynamic-95",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-96",
+          "meshes": 1,
+          "triangles": 168
+        },
+        {
+          "label": "dynamic-98",
+          "meshes": 1,
+          "triangles": 2232
+        },
+        {
+          "label": "dynamic-103",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-104",
+          "meshes": 1,
+          "triangles": 96
+        },
+        {
+          "label": "dynamic-162",
+          "meshes": 1,
+          "triangles": 2000
+        }
+      ],
+      "material": [
+        {
+          "label": "MeshStandardMaterial #291d29 material-11",
+          "meshes": 297,
+          "triangles": 41520
+        },
+        {
+          "label": "MeshStandardMaterial #693e30 material-12",
+          "meshes": 282,
+          "triangles": 59128
+        },
+        {
+          "label": "MeshStandardMaterial #e8b658 material-14",
+          "meshes": 202,
+          "triangles": 61156
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-18",
+          "meshes": 198,
+          "triangles": 530996
+        },
+        {
+          "label": "MeshStandardMaterial #bf4f68 material-4",
+          "meshes": 143,
+          "triangles": 19496
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-20",
+          "meshes": 142,
+          "triangles": 276916
+        },
+        {
+          "label": "MeshStandardMaterial #ffc852 material-19",
+          "meshes": 130,
+          "triangles": 181016
+        },
+        {
+          "label": "MeshStandardMaterial #f8e4bd material-2",
+          "meshes": 121,
+          "triangles": 83996
+        },
+        {
+          "label": "MeshStandardMaterial #485b91 material-6",
+          "meshes": 115,
+          "triangles": 5204
+        },
+        {
+          "label": "MeshStandardMaterial #a34e34 material-7",
+          "meshes": 76,
+          "triangles": 47288
+        },
+        {
+          "label": "MeshStandardMaterial #fff0cc material-23",
+          "meshes": 75,
+          "triangles": 9764
+        },
+        {
+          "label": "MeshStandardMaterial #d3a079 material-103",
+          "meshes": 72,
+          "triangles": 12824
+        },
+        {
+          "label": "MeshStandardMaterial #292d36 material-15",
+          "meshes": 66,
+          "triangles": 35180
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-22",
+          "meshes": 61,
+          "triangles": 25372
+        },
+        {
+          "label": "MeshStandardMaterial #d18a41 material-3",
+          "meshes": 55,
+          "triangles": 13616
+        },
+        {
+          "label": "MeshStandardMaterial #c08b63 material-105",
+          "meshes": 52,
+          "triangles": 9352
+        },
+        {
+          "label": "MeshStandardMaterial #268e91 material-5",
+          "meshes": 51,
+          "triangles": 18400
+        },
+        {
+          "label": "MeshStandardMaterial #af7548 material-13",
+          "meshes": 41,
+          "triangles": 8940
+        },
+        {
+          "label": "MeshStandardMaterial #fae7c3 material-25",
+          "meshes": 41,
+          "triangles": 9268
+        },
+        {
+          "label": "MeshBasicMaterial #ffdc7e material-28",
+          "meshes": 41,
+          "triangles": 14060
+        },
+        {
+          "label": "MeshStandardMaterial #b77954 material-102",
+          "meshes": 40,
+          "triangles": 7408
+        },
+        {
+          "label": "MeshStandardMaterial #955e45 material-104",
+          "meshes": 40,
+          "triangles": 7292
+        },
+        {
+          "label": "MeshStandardMaterial #89583f material-89",
+          "meshes": 33,
+          "triangles": 9648
+        },
+        {
+          "label": "MeshStandardMaterial #96633d material-32",
+          "meshes": 32,
+          "triangles": 58736
+        },
+        {
+          "label": "MeshStandardMaterial #d3a079 material-90",
+          "meshes": 32,
+          "triangles": 8576
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-21",
+          "meshes": 31,
+          "triangles": 11482
+        },
+        {
+          "label": "MeshStandardMaterial #c18a61 material-88",
+          "meshes": 28,
+          "triangles": 7504
+        },
+        {
+          "label": "MeshStandardMaterial #6a8249 material-17",
+          "meshes": 27,
+          "triangles": 52308
+        },
+        {
+          "label": "MeshStandardMaterial #f0e8d7 material-36",
+          "meshes": 25,
+          "triangles": 7648
+        },
+        {
+          "label": "MeshStandardMaterial #292c28 material-40",
+          "meshes": 25,
+          "triangles": 28048
+        },
+        {
+          "label": "MeshStandardMaterial #536748 material-41",
+          "meshes": 24,
+          "triangles": 178520
+        },
+        {
+          "label": "MeshStandardMaterial #a66b49 material-87",
+          "meshes": 24,
+          "triangles": 6432
+        },
+        {
+          "label": "MeshStandardMaterial #f3be72 material-29",
+          "meshes": 22,
+          "triangles": 5760
+        },
+        {
+          "label": "MeshStandardMaterial #271a1a material-107",
+          "meshes": 19,
+          "triangles": 14892
+        },
+        {
+          "label": "MeshStandardMaterial #b5a58c material-38",
+          "meshes": 18,
+          "triangles": 16140
+        },
+        {
+          "label": "MeshStandardMaterial #8c3d32 material-37",
+          "meshes": 18,
+          "triangles": 9744
+        },
+        {
+          "label": "MeshStandardMaterial #d3a079 material-191",
+          "meshes": 17,
+          "triangles": 1760
+        },
+        {
+          "label": "MeshStandardMaterial #b77954 material-190",
+          "meshes": 16,
+          "triangles": 1696
+        },
+        {
+          "label": "MeshStandardMaterial #465e3c material-16",
+          "meshes": 15,
+          "triangles": 35364
+        },
+        {
+          "label": "MeshStandardMaterial #a92a60 material-26",
+          "meshes": 14,
+          "triangles": 1260
+        },
+        {
+          "label": "MeshStandardMaterial #473127 material-106",
+          "meshes": 14,
+          "triangles": 10416
+        },
+        {
+          "label": "MeshStandardMaterial #b66c31 material-24",
+          "meshes": 13,
+          "triangles": 9456
+        },
+        {
+          "label": "MeshStandardMaterial #9e5339 material-39",
+          "meshes": 12,
+          "triangles": 165192
+        },
+        {
+          "label": "MeshStandardMaterial #c08b63 material-193",
+          "meshes": 12,
+          "triangles": 1272
+        },
+        {
+          "label": "MeshStandardMaterial #955e45 material-192",
+          "meshes": 12,
+          "triangles": 1272
+        },
+        {
+          "label": "MeshStandardMaterial #9e9086 material-9",
+          "meshes": 11,
+          "triangles": 924
+        },
+        {
+          "label": "MeshStandardMaterial #b6a080 material-43",
+          "meshes": 9,
+          "triangles": 1896
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-144",
+          "meshes": 9,
+          "triangles": 18
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-146",
+          "meshes": 9,
+          "triangles": 18
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-147",
+          "meshes": 9,
+          "triangles": 18
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-145",
+          "meshes": 9,
+          "triangles": 18
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-33",
+          "meshes": 7,
+          "triangles": 132
+        },
+        {
+          "label": "MeshStandardMaterial #efe3cf material-31",
+          "meshes": 7,
+          "triangles": 1740
+        },
+        {
+          "label": "MeshStandardMaterial #4296a4 material-30",
+          "meshes": 7,
+          "triangles": 492
+        },
+        {
+          "label": "MeshStandardMaterial #ead09a material-27",
+          "meshes": 6,
+          "triangles": 2400
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-44",
+          "meshes": 6,
+          "triangles": 25000
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-45",
+          "meshes": 6,
+          "triangles": 50000
+        },
+        {
+          "label": "MeshStandardMaterial #aa9c85 material-127",
+          "meshes": 6,
+          "triangles": 432
+        },
+        {
+          "label": "MeshStandardMaterial #c1886d material-10",
+          "meshes": 5,
+          "triangles": 60
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-35",
+          "meshes": 5,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #c4baaa material-42",
+          "meshes": 5,
+          "triangles": 132
+        },
+        {
+          "label": "MeshStandardMaterial #c8a87c material-8",
+          "meshes": 4,
+          "triangles": 1032
+        },
+        {
+          "label": "MeshStandardMaterial #b1afa4 material-136",
+          "meshes": 4,
+          "triangles": 4876
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-131",
+          "meshes": 3,
+          "triangles": 2250
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-132",
+          "meshes": 3,
+          "triangles": 2250
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-133",
+          "meshes": 3,
+          "triangles": 2100
+        },
+        {
+          "label": "MeshStandardMaterial #e63980 material-111",
+          "meshes": 3,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #edb133 material-112",
+          "meshes": 3,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #39afab material-113",
+          "meshes": 3,
+          "triangles": 900
+        },
+        {
+          "label": "MeshStandardMaterial #9a59ba material-114",
+          "meshes": 3,
+          "triangles": 1008
+        },
+        {
+          "label": "MeshStandardMaterial #ee6647 material-115",
+          "meshes": 3,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #ad6f64 material-125",
+          "meshes": 3,
+          "triangles": 216
+        },
+        {
+          "label": "MeshStandardMaterial #5f7d77 material-126",
+          "meshes": 3,
+          "triangles": 216
+        },
+        {
+          "label": "MeshStandardMaterial #9c805e material-128",
+          "meshes": 3,
+          "triangles": 216
+        },
+        {
+          "label": "MeshStandardMaterial #d6b88f material-232",
+          "meshes": 3,
+          "triangles": 216
+        },
+        {
+          "label": "MeshBasicMaterial #38b6ff material-234",
+          "meshes": 3,
+          "triangles": 36
+        },
+        {
+          "label": "MeshStandardMaterial #692d4a material-235",
+          "meshes": 3,
+          "triangles": 216
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-130",
+          "meshes": 2,
+          "triangles": 1800
+        },
+        {
+          "label": "MeshStandardMaterial #29413f material-137",
+          "meshes": 2,
+          "triangles": 64
+        },
+        {
+          "label": "MeshStandardMaterial #252622 material-135",
+          "meshes": 2,
+          "triangles": 4328
+        },
+        {
+          "label": "MeshStandardMaterial #dcd5ae material-139",
+          "meshes": 2,
+          "triangles": 1008
+        },
+        {
+          "label": "MeshStandardMaterial #cceeff material-236",
+          "meshes": 2,
+          "triangles": 40
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-78",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-79",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-80",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-81",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-82",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-83",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-84",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-85",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-86",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-91",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-92",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-101",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-109",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-110",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #d8cbb0 material-140",
+          "meshes": 1,
+          "triangles": 1150
+        },
+        {
+          "label": "MeshStandardMaterial #873b31 material-138",
+          "meshes": 1,
+          "triangles": 1032
+        },
+        {
+          "label": "MeshStandardMaterial #35566a material-141",
+          "meshes": 1,
+          "triangles": 1232
+        },
+        {
+          "label": "MeshStandardMaterial #35526f material-142",
+          "meshes": 1,
+          "triangles": 216
+        },
+        {
+          "label": "MeshStandardMaterial #7e4e37 material-143",
+          "meshes": 1,
+          "triangles": 440
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-150",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-194",
+          "meshes": 1,
+          "triangles": 171
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-195",
+          "meshes": 1,
+          "triangles": 114
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-196",
+          "meshes": 1,
+          "triangles": 114
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-197",
+          "meshes": 1,
+          "triangles": 114
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-198",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-199",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-34",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-200",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-201",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-202",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-203",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-204",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-218",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-219",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-220",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-221",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-222",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-223",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-224",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-226",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-227",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-228",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-229",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-230",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-148",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-149",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-205",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshBasicMaterial #ffd382 material-108",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "MeshBasicMaterial #100f1b material-124",
+          "meshes": 1,
+          "triangles": 166
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-129",
+          "meshes": 1,
+          "triangles": 2
+        }
+      ]
+    },
+    "contributors": [
+      {
+        "subtree": "1/9 Group",
+        "meshSubmissions": 558,
+        "triangles": 211956,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 558,
+        "materials": 27
+      },
+      {
+        "subtree": "1/31 Group",
+        "meshSubmissions": 376,
+        "triangles": 46534,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 376,
+        "materials": 25
+      },
+      {
+        "subtree": "1/4 Group",
+        "meshSubmissions": 363,
+        "triangles": 99696,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 363,
+        "materials": 30
+      },
+      {
+        "subtree": "1/5 Group",
+        "meshSubmissions": 348,
+        "triangles": 16316,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 348,
+        "materials": 22
+      },
+      {
+        "subtree": "1/2 Group",
+        "meshSubmissions": 139,
+        "triangles": 15008,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 139,
+        "materials": 19
+      },
+      {
+        "subtree": "1/3 Group",
+        "meshSubmissions": 118,
+        "triangles": 36560,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 118,
+        "materials": 20
+      },
+      {
+        "subtree": "1/30 Group",
+        "meshSubmissions": 106,
+        "triangles": 13232,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 106,
+        "materials": 17
+      },
+      {
+        "subtree": "1/32 Group",
+        "meshSubmissions": 77,
+        "triangles": 6608,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 2,
+        "materialGroups": 77,
+        "materials": 17
+      },
+      {
+        "subtree": "0/home",
+        "meshSubmissions": 66,
+        "triangles": 122310,
+        "shadowCastingMeshes": 48,
+        "transparentMeshes": 1,
+        "materialGroups": 66,
+        "materials": 44
+      },
+      {
+        "subtree": "0/upper-home",
+        "meshSubmissions": 55,
+        "triangles": 43866,
+        "shadowCastingMeshes": 42,
+        "transparentMeshes": 1,
+        "materialGroups": 55,
+        "materials": 37
+      },
+      {
+        "subtree": "0/family",
+        "meshSubmissions": 44,
+        "triangles": 36532,
+        "shadowCastingMeshes": 27,
+        "transparentMeshes": 0,
+        "materialGroups": 44,
+        "materials": 33
+      },
+      {
+        "subtree": "0/artisan-quarter:1:-2",
+        "meshSubmissions": 40,
+        "triangles": 67464,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 40,
+        "materials": 29
+      },
+      {
+        "subtree": "1/8 Group",
+        "meshSubmissions": 38,
+        "triangles": 5328,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 38,
+        "materials": 10
+      },
+      {
+        "subtree": "0/living-home-paper",
+        "meshSubmissions": 35,
+        "triangles": 16385,
+        "shadowCastingMeshes": 27,
+        "transparentMeshes": 0,
+        "materialGroups": 35,
+        "materials": 28
+      },
+      {
+        "subtree": "0/plazuela:-2:-2",
+        "meshSubmissions": 34,
+        "triangles": 169256,
+        "shadowCastingMeshes": 22,
+        "transparentMeshes": 0,
+        "materialGroups": 34,
+        "materials": 25
+      },
+      {
+        "subtree": "0/living-home-kitchen",
+        "meshSubmissions": 31,
+        "triangles": 12032,
+        "shadowCastingMeshes": 22,
+        "transparentMeshes": 1,
+        "materialGroups": 31,
+        "materials": 23
+      },
+      {
+        "subtree": "0/stair-hall",
+        "meshSubmissions": 31,
+        "triangles": 24452,
+        "shadowCastingMeshes": 23,
+        "transparentMeshes": 1,
+        "materialGroups": 31,
+        "materials": 27
+      },
+      {
+        "subtree": "0/plazuela:-2:-1",
+        "meshSubmissions": 30,
+        "triangles": 280686,
+        "shadowCastingMeshes": 18,
+        "transparentMeshes": 0,
+        "materialGroups": 30,
+        "materials": 19
+      },
+      {
+        "subtree": "0/living-home-portrait",
+        "meshSubmissions": 29,
+        "triangles": 15104,
+        "shadowCastingMeshes": 22,
+        "transparentMeshes": 1,
+        "materialGroups": 29,
+        "materials": 26
+      },
+      {
+        "subtree": "1/11 Group",
+        "meshSubmissions": 29,
+        "triangles": 11624,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 29,
+        "materials": 13
+      },
+      {
+        "subtree": "0/garden:0:-2",
+        "meshSubmissions": 28,
+        "triangles": 61884,
+        "shadowCastingMeshes": 19,
+        "transparentMeshes": 0,
+        "materialGroups": 28,
+        "materials": 19
+      },
+      {
+        "subtree": "0/plazuela:-1:-1",
+        "meshSubmissions": 28,
+        "triangles": 106034,
+        "shadowCastingMeshes": 19,
+        "transparentMeshes": 0,
+        "materialGroups": 28,
+        "materials": 20
+      },
+      {
+        "subtree": "0/celebration",
+        "meshSubmissions": 27,
+        "triangles": 27268,
+        "shadowCastingMeshes": 18,
+        "transparentMeshes": 0,
+        "materialGroups": 27,
+        "materials": 20
+      },
+      {
+        "subtree": "0/lantern-quarter:1:-2",
+        "meshSubmissions": 27,
+        "triangles": 61896,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 27,
+        "materials": 20
+      },
+      {
+        "subtree": "1/33 The opening home doors",
+        "meshSubmissions": 26,
+        "triangles": 328,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 26,
+        "materials": 3
+      },
+      {
+        "subtree": "0/plazuela:-1:-2",
+        "meshSubmissions": 25,
+        "triangles": 86964,
+        "shadowCastingMeshes": 16,
+        "transparentMeshes": 0,
+        "materialGroups": 25,
+        "materials": 19
+      },
+      {
+        "subtree": "0/street-north:-1:-1",
+        "meshSubmissions": 22,
+        "triangles": 39888,
+        "shadowCastingMeshes": 15,
+        "transparentMeshes": 0,
+        "materialGroups": 22,
+        "materials": 15
+      },
+      {
+        "subtree": "0/plazuela-street:-2:-2",
+        "meshSubmissions": 22,
+        "triangles": 16014,
+        "shadowCastingMeshes": 21,
+        "transparentMeshes": 0,
+        "materialGroups": 22,
+        "materials": 19
+      },
+      {
+        "subtree": "0/lantern-quarter:0:-2",
+        "meshSubmissions": 21,
+        "triangles": 26608,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 21,
+        "materials": 14
+      },
+      {
+        "subtree": "0/street-north:0:-1",
+        "meshSubmissions": 19,
+        "triangles": 65504,
+        "shadowCastingMeshes": 14,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 16
+      },
+      {
+        "subtree": "0/plaza:-1:-2",
+        "meshSubmissions": 19,
+        "triangles": 53788,
+        "shadowCastingMeshes": 14,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 15
+      },
+      {
+        "subtree": "0/plaza:0:-2",
+        "meshSubmissions": 19,
+        "triangles": 62524,
+        "shadowCastingMeshes": 15,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 15
+      },
+      {
+        "subtree": "0/crossing:0:-2",
+        "meshSubmissions": 18,
+        "triangles": 15504,
+        "shadowCastingMeshes": 11,
+        "transparentMeshes": 1,
+        "materialGroups": 18,
+        "materials": 15
+      },
+      {
+        "subtree": "0/street-south:0:-1",
+        "meshSubmissions": 17,
+        "triangles": 58720,
+        "shadowCastingMeshes": 13,
+        "transparentMeshes": 0,
+        "materialGroups": 17,
+        "materials": 14
+      },
+      {
+        "subtree": "0/street-south:-1:-1",
+        "meshSubmissions": 16,
+        "triangles": 29140,
+        "shadowCastingMeshes": 12,
+        "transparentMeshes": 0,
+        "materialGroups": 16,
+        "materials": 13
+      },
+      {
+        "subtree": "0/family-avenue:1:-1",
+        "meshSubmissions": 16,
+        "triangles": 8426,
+        "shadowCastingMeshes": 12,
+        "transparentMeshes": 0,
+        "materialGroups": 16,
+        "materials": 12
+      },
+      {
+        "subtree": "0/garden:-1:-2",
+        "meshSubmissions": 15,
+        "triangles": 35096,
+        "shadowCastingMeshes": 12,
+        "transparentMeshes": 0,
+        "materialGroups": 15,
+        "materials": 12
+      },
+      {
+        "subtree": "0/plazuela-street:-1:-2",
+        "meshSubmissions": 11,
+        "triangles": 5020,
+        "shadowCastingMeshes": 11,
+        "transparentMeshes": 0,
+        "materialGroups": 11,
+        "materials": 10
+      },
+      {
+        "subtree": "0/family-avenue:0:-1",
+        "meshSubmissions": 9,
+        "triangles": 3360,
+        "shadowCastingMeshes": 5,
+        "transparentMeshes": 0,
+        "materialGroups": 9,
+        "materials": 8
+      },
+      {
+        "subtree": "1/28 CalaveraThreshold",
+        "meshSubmissions": 8,
+        "triangles": 41212,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 8,
+        "materials": 8
+      },
+      {
+        "subtree": "0/cemetery:1:-1",
+        "meshSubmissions": 7,
+        "triangles": 9780,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 7,
+        "materials": 6
+      },
+      {
+        "subtree": "0/artisan-quarter:2:-2",
+        "meshSubmissions": 6,
+        "triangles": 3328,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 6,
+        "materials": 6
+      },
+      {
+        "subtree": "1/0 Group",
+        "meshSubmissions": 6,
+        "triangles": 25000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 6,
+        "materials": 1
+      },
+      {
+        "subtree": "1/1 Group",
+        "meshSubmissions": 6,
+        "triangles": 50000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 6,
+        "materials": 1
+      },
+      {
+        "subtree": "0/street-south:0:-2",
+        "meshSubmissions": 5,
+        "triangles": 536,
+        "shadowCastingMeshes": 3,
+        "transparentMeshes": 0,
+        "materialGroups": 5,
+        "materials": 5
+      },
+      {
+        "subtree": "0/street-south:-1:-2",
+        "meshSubmissions": 5,
+        "triangles": 2076,
+        "shadowCastingMeshes": 3,
+        "transparentMeshes": 0,
+        "materialGroups": 5,
+        "materials": 5
+      },
+      {
+        "subtree": "0/street-north:0:0",
+        "meshSubmissions": 5,
+        "triangles": 8000,
+        "shadowCastingMeshes": 4,
+        "transparentMeshes": 0,
+        "materialGroups": 5,
+        "materials": 5
+      },
+      {
+        "subtree": "0/lantern-quarter:1:-3",
+        "meshSubmissions": 4,
+        "triangles": 1344,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 4,
+        "materials": 4
+      },
+      {
+        "subtree": "0/family-avenue:1:-2",
+        "meshSubmissions": 4,
+        "triangles": 120,
+        "shadowCastingMeshes": 4,
+        "transparentMeshes": 0,
+        "materialGroups": 4,
+        "materials": 4
+      },
+      {
+        "subtree": "0/cemetery:1:-2",
+        "meshSubmissions": 4,
+        "triangles": 3936,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 4,
+        "materials": 4
+      },
+      {
+        "subtree": "0/plazuela:0:0",
+        "meshSubmissions": 3,
+        "triangles": 25080,
+        "shadowCastingMeshes": 2,
+        "transparentMeshes": 0,
+        "materialGroups": 3,
+        "materials": 3
+      },
+      {
+        "subtree": "0/crossing:0:-3",
+        "meshSubmissions": 1,
+        "triangles": 24,
+        "shadowCastingMeshes": 1,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "0/858 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 30000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/13 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 288,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/14 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/15 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/16 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 288,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/17 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/18 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/19 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 288,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/20 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 468,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/21 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/22 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/23 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/24 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/25 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/26 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/27 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 72,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/29 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 166,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/34 Town flickering candle and lantern flames 1",
+        "meshSubmissions": 1,
+        "triangles": 60,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/36 Town flickering candle and lantern flames 3",
+        "meshSubmissions": 1,
+        "triangles": 12,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/37 Town flickering candle and lantern flames 4",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/38 Town flickering candle and lantern flames 5",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/43 Town flickering candle and lantern flames 10",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/49 Town flickering candle and lantern flames 16",
+        "meshSubmissions": 1,
+        "triangles": 12,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/50 Town flickering candle and lantern flames 17",
+        "meshSubmissions": 1,
+        "triangles": 24,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/68 Town flickering candle and lantern flames 35",
+        "meshSubmissions": 1,
+        "triangles": 84,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/70 Town flickering candle and lantern flames 37",
+        "meshSubmissions": 1,
+        "triangles": 24,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/71 Town flickering candle and lantern flames 38",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/72 Town flickering candle and lantern flames 39",
+        "meshSubmissions": 1,
+        "triangles": 36,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/73 Town flickering candle and lantern flames 40",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/74 Town flickering candle and lantern flames 41",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/75 Town flickering candle and lantern flames 42",
+        "meshSubmissions": 1,
+        "triangles": 2664,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/76 Town flickering candle and lantern flames 43",
+        "meshSubmissions": 1,
+        "triangles": 180,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/77 Town flickering candle and lantern flames 44",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/78 Town flickering candle and lantern flames 45",
+        "meshSubmissions": 1,
+        "triangles": 252,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/79 Town flickering candle and lantern flames 46",
+        "meshSubmissions": 1,
+        "triangles": 252,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/80 Town flickering candle and lantern flames 47",
+        "meshSubmissions": 1,
+        "triangles": 648,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/82 Town flickering candle and lantern flames 49",
+        "meshSubmissions": 1,
+        "triangles": 504,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/83 Town flickering candle and lantern flames 50",
+        "meshSubmissions": 1,
+        "triangles": 1512,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/84 Town flickering candle and lantern flames 51",
+        "meshSubmissions": 1,
+        "triangles": 756,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/85 Town flickering candle and lantern flames 52",
+        "meshSubmissions": 1,
+        "triangles": 108,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/86 Town flickering candle and lantern flames 53",
+        "meshSubmissions": 1,
+        "triangles": 60,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/87 Town flickering candle and lantern flames 54",
+        "meshSubmissions": 1,
+        "triangles": 756,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/89 Town flickering candle and lantern flames 56",
+        "meshSubmissions": 1,
+        "triangles": 100,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/90 Town flickering candle and lantern flames 57",
+        "meshSubmissions": 1,
+        "triangles": 40,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/91 Town flickering candle and lantern flames 58",
+        "meshSubmissions": 1,
+        "triangles": 128,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/92 Town flickering candle and lantern flames 59",
+        "meshSubmissions": 1,
+        "triangles": 800,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/93 Town flickering candle and lantern flames 60",
+        "meshSubmissions": 1,
+        "triangles": 384,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/94 Town flickering candle and lantern flames 61",
+        "meshSubmissions": 1,
+        "triangles": 504,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/95 Town flickering candle and lantern flames 62",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/96 Town flickering candle and lantern flames 63",
+        "meshSubmissions": 1,
+        "triangles": 168,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/98 Town flickering candle and lantern flames 65",
+        "meshSubmissions": 1,
+        "triangles": 2232,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/103 Town flickering candle and lantern flames 70",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/104 Town flickering candle and lantern flames 71",
+        "meshSubmissions": 1,
+        "triangles": 96,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/162 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 2000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      }
+    ]
+  },
+  "after": {
+    "name": "arrival",
+    "meshSubmissions": 1280,
+    "triangles": 1506671,
+    "geometries": 694,
+    "textures": 30,
+    "cameraFar": 950,
+    "profile": {
+      "source": [
+        {
+          "label": "neighborhood.ts static output (mixed source builders)",
+          "meshes": 614,
+          "triangles": 1162013
+        },
+        {
+          "label": "neighborhood.ts (plaza)",
+          "meshes": 539,
+          "triangles": 208240
+        },
+        {
+          "label": "neighborhood.ts effects/threshold",
+          "meshes": 70,
+          "triangles": 56726
+        },
+        {
+          "label": "city-of-remembrance.ts / living-homes.ts / remembrance-hosts.ts",
+          "meshes": 30,
+          "triangles": 1724
+        },
+        {
+          "label": "procession.ts",
+          "meshes": 15,
+          "triangles": 2968
+        },
+        {
+          "label": "street-neighbors.ts",
+          "meshes": 6,
+          "triangles": 25000
+        },
+        {
+          "label": "street-neighbors.ts / evening-walkers.mjs",
+          "meshes": 6,
+          "triangles": 50000
+        }
+      ],
+      "objectType": [
+        {
+          "label": "BufferGeometry",
+          "meshes": 656,
+          "triangles": 400153
+        },
+        {
+          "label": "InstancedMesh",
+          "meshes": 325,
+          "triangles": 1067804
+        },
+        {
+          "label": "CapsuleGeometry",
+          "meshes": 100,
+          "triangles": 16200
+        },
+        {
+          "label": "SphereGeometry",
+          "meshes": 82,
+          "triangles": 14272
+        },
+        {
+          "label": "CylinderGeometry",
+          "meshes": 70,
+          "triangles": 3280
+        },
+        {
+          "label": "BoxGeometry",
+          "meshes": 37,
+          "triangles": 444
+        },
+        {
+          "label": "TubeGeometry",
+          "meshes": 5,
+          "triangles": 560
+        },
+        {
+          "label": "ExtrudeGeometry",
+          "meshes": 3,
+          "triangles": 3768
+        },
+        {
+          "label": "ConeGeometry",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "ShapeGeometry",
+          "meshes": 1,
+          "triangles": 166
+        }
+      ],
+      "animation": [
+        {
+          "label": "animated or effect",
+          "meshes": 666,
+          "triangles": 344658
+        },
+        {
+          "label": "static",
+          "meshes": 614,
+          "triangles": 1162013
+        }
+      ],
+      "interior": [
+        {
+          "label": "exterior/mixed",
+          "meshes": 666,
+          "triangles": 344658
+        },
+        {
+          "label": "exterior/mixed architecture",
+          "meshes": 352,
+          "triangles": 965646
+        },
+        {
+          "label": "interior/mixed architecture",
+          "meshes": 262,
+          "triangles": 196367
+        }
+      ],
+      "cullingZone": [
+        {
+          "label": "dynamic-9",
+          "meshes": 539,
+          "triangles": 208240
+        },
+        {
+          "label": "home",
+          "meshes": 58,
+          "triangles": 74810
+        },
+        {
+          "label": "upper-home",
+          "meshes": 49,
+          "triangles": 38598
+        },
+        {
+          "label": "family",
+          "meshes": 34,
+          "triangles": 32168
+        },
+        {
+          "label": "dynamic-5",
+          "meshes": 30,
+          "triangles": 1724
+        },
+        {
+          "label": "stair-hall",
+          "meshes": 29,
+          "triangles": 24032
+        },
+        {
+          "label": "living-home-paper",
+          "meshes": 27,
+          "triangles": 6457
+        },
+        {
+          "label": "garden:0:-2",
+          "meshes": 26,
+          "triangles": 61044
+        },
+        {
+          "label": "dynamic-33",
+          "meshes": 26,
+          "triangles": 328
+        },
+        {
+          "label": "plazuela:-2:-1",
+          "meshes": 24,
+          "triangles": 255830
+        },
+        {
+          "label": "plazuela:-2:-2",
+          "meshes": 23,
+          "triangles": 75456
+        },
+        {
+          "label": "living-home-kitchen",
+          "meshes": 22,
+          "triangles": 7252
+        },
+        {
+          "label": "living-home-portrait",
+          "meshes": 22,
+          "triangles": 5944
+        },
+        {
+          "label": "celebration",
+          "meshes": 21,
+          "triangles": 21532
+        },
+        {
+          "label": "plazuela-street:-2:-2",
+          "meshes": 21,
+          "triangles": 15414
+        },
+        {
+          "label": "street-north:0:-1",
+          "meshes": 19,
+          "triangles": 65504
+        },
+        {
+          "label": "street-north:-1:-1",
+          "meshes": 19,
+          "triangles": 39168
+        },
+        {
+          "label": "plaza:-1:-2",
+          "meshes": 19,
+          "triangles": 53788
+        },
+        {
+          "label": "plaza:0:-2",
+          "meshes": 19,
+          "triangles": 62524
+        },
+        {
+          "label": "plazuela:-1:-1",
+          "meshes": 19,
+          "triangles": 37414
+        },
+        {
+          "label": "street-south:0:-1",
+          "meshes": 17,
+          "triangles": 58720
+        },
+        {
+          "label": "street-south:-1:-1",
+          "meshes": 16,
+          "triangles": 29140
+        },
+        {
+          "label": "plazuela:-1:-2",
+          "meshes": 16,
+          "triangles": 25372
+        },
+        {
+          "label": "garden:-1:-2",
+          "meshes": 15,
+          "triangles": 35096
+        },
+        {
+          "label": "dynamic-3",
+          "meshes": 15,
+          "triangles": 2968
+        },
+        {
+          "label": "crossing:0:-2",
+          "meshes": 14,
+          "triangles": 3152
+        },
+        {
+          "label": "lantern-quarter:1:-2",
+          "meshes": 13,
+          "triangles": 22380
+        },
+        {
+          "label": "family-avenue:1:-1",
+          "meshes": 12,
+          "triangles": 4496
+        },
+        {
+          "label": "plazuela-street:-1:-2",
+          "meshes": 11,
+          "triangles": 5020
+        },
+        {
+          "label": "lantern-quarter:0:-2",
+          "meshes": 11,
+          "triangles": 20920
+        },
+        {
+          "label": "dynamic-28",
+          "meshes": 8,
+          "triangles": 41212
+        },
+        {
+          "label": "cemetery:1:-1",
+          "meshes": 7,
+          "triangles": 9780
+        },
+        {
+          "label": "dynamic-0",
+          "meshes": 6,
+          "triangles": 25000
+        },
+        {
+          "label": "dynamic-1",
+          "meshes": 6,
+          "triangles": 50000
+        },
+        {
+          "label": "street-south:0:-2",
+          "meshes": 5,
+          "triangles": 536
+        },
+        {
+          "label": "street-north:0:0",
+          "meshes": 5,
+          "triangles": 8000
+        },
+        {
+          "label": "family-avenue:0:-1",
+          "meshes": 5,
+          "triangles": 2490
+        },
+        {
+          "label": "family-avenue:1:-2",
+          "meshes": 4,
+          "triangles": 120
+        },
+        {
+          "label": "street-south:-1:-2",
+          "meshes": 3,
+          "triangles": 156
+        },
+        {
+          "label": "plazuela:0:0",
+          "meshes": 3,
+          "triangles": 25080
+        },
+        {
+          "label": "cemetery:1:-2",
+          "meshes": 2,
+          "triangles": 1116
+        },
+        {
+          "label": "artisan-quarter:1:-2",
+          "meshes": 2,
+          "triangles": 3480
+        },
+        {
+          "label": "crossing:0:-3",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "",
+          "meshes": 1,
+          "triangles": 30000
+        },
+        {
+          "label": "dynamic-13",
+          "meshes": 1,
+          "triangles": 288
+        },
+        {
+          "label": "dynamic-14",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-15",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-16",
+          "meshes": 1,
+          "triangles": 288
+        },
+        {
+          "label": "dynamic-17",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-18",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-19",
+          "meshes": 1,
+          "triangles": 288
+        },
+        {
+          "label": "dynamic-20",
+          "meshes": 1,
+          "triangles": 468
+        },
+        {
+          "label": "dynamic-21",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-22",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-23",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-24",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-25",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-26",
+          "meshes": 1,
+          "triangles": 360
+        },
+        {
+          "label": "dynamic-27",
+          "meshes": 1,
+          "triangles": 72
+        },
+        {
+          "label": "dynamic-29",
+          "meshes": 1,
+          "triangles": 166
+        },
+        {
+          "label": "dynamic-34",
+          "meshes": 1,
+          "triangles": 60
+        },
+        {
+          "label": "dynamic-37",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-43",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-49",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "dynamic-70",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "dynamic-72",
+          "meshes": 1,
+          "triangles": 36
+        },
+        {
+          "label": "dynamic-73",
+          "meshes": 1,
+          "triangles": 144
+        },
+        {
+          "label": "dynamic-74",
+          "meshes": 1,
+          "triangles": 48
+        },
+        {
+          "label": "dynamic-75",
+          "meshes": 1,
+          "triangles": 2664
+        },
+        {
+          "label": "dynamic-77",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-78",
+          "meshes": 1,
+          "triangles": 252
+        },
+        {
+          "label": "dynamic-79",
+          "meshes": 1,
+          "triangles": 252
+        },
+        {
+          "label": "dynamic-80",
+          "meshes": 1,
+          "triangles": 648
+        },
+        {
+          "label": "dynamic-82",
+          "meshes": 1,
+          "triangles": 504
+        },
+        {
+          "label": "dynamic-83",
+          "meshes": 1,
+          "triangles": 1512
+        },
+        {
+          "label": "dynamic-84",
+          "meshes": 1,
+          "triangles": 756
+        },
+        {
+          "label": "dynamic-85",
+          "meshes": 1,
+          "triangles": 108
+        },
+        {
+          "label": "dynamic-87",
+          "meshes": 1,
+          "triangles": 756
+        },
+        {
+          "label": "dynamic-95",
+          "meshes": 1,
+          "triangles": 432
+        },
+        {
+          "label": "dynamic-162",
+          "meshes": 1,
+          "triangles": 2000
+        }
+      ],
+      "material": [
+        {
+          "label": "MeshStandardMaterial #693e30 material-12",
+          "meshes": 100,
+          "triangles": 33968
+        },
+        {
+          "label": "MeshStandardMaterial #e8b658 material-14",
+          "meshes": 99,
+          "triangles": 39608
+        },
+        {
+          "label": "MeshStandardMaterial #291d29 material-11",
+          "meshes": 68,
+          "triangles": 13860
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-20",
+          "meshes": 66,
+          "triangles": 169972
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-18",
+          "meshes": 64,
+          "triangles": 370264
+        },
+        {
+          "label": "MeshStandardMaterial #ffc852 material-19",
+          "meshes": 61,
+          "triangles": 107420
+        },
+        {
+          "label": "MeshStandardMaterial #f8e4bd material-2",
+          "meshes": 58,
+          "triangles": 71448
+        },
+        {
+          "label": "MeshStandardMaterial #a34e34 material-7",
+          "meshes": 51,
+          "triangles": 43420
+        },
+        {
+          "label": "MeshStandardMaterial #d3a079 material-103",
+          "meshes": 43,
+          "triangles": 7776
+        },
+        {
+          "label": "MeshStandardMaterial #bf4f68 material-4",
+          "meshes": 41,
+          "triangles": 7380
+        },
+        {
+          "label": "MeshStandardMaterial #292d36 material-15",
+          "meshes": 40,
+          "triangles": 31848
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-22",
+          "meshes": 36,
+          "triangles": 19368
+        },
+        {
+          "label": "MeshStandardMaterial #af7548 material-13",
+          "meshes": 33,
+          "triangles": 7928
+        },
+        {
+          "label": "MeshStandardMaterial #c08b63 material-105",
+          "meshes": 28,
+          "triangles": 5000
+        },
+        {
+          "label": "MeshStandardMaterial #d18a41 material-3",
+          "meshes": 27,
+          "triangles": 10244
+        },
+        {
+          "label": "MeshStandardMaterial #96633d material-32",
+          "meshes": 26,
+          "triangles": 56436
+        },
+        {
+          "label": "MeshStandardMaterial #268e91 material-5",
+          "meshes": 25,
+          "triangles": 12972
+        },
+        {
+          "label": "MeshStandardMaterial #955e45 material-104",
+          "meshes": 25,
+          "triangles": 4664
+        },
+        {
+          "label": "MeshStandardMaterial #fff0cc material-23",
+          "meshes": 24,
+          "triangles": 1576
+        },
+        {
+          "label": "MeshStandardMaterial #f0e8d7 material-36",
+          "meshes": 22,
+          "triangles": 6752
+        },
+        {
+          "label": "MeshStandardMaterial #f3be72 material-29",
+          "meshes": 21,
+          "triangles": 5664
+        },
+        {
+          "label": "MeshBasicMaterial #ffdc7e material-28",
+          "meshes": 20,
+          "triangles": 8808
+        },
+        {
+          "label": "MeshStandardMaterial #292c28 material-40",
+          "meshes": 19,
+          "triangles": 22544
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-21",
+          "meshes": 17,
+          "triangles": 7086
+        },
+        {
+          "label": "MeshStandardMaterial #fae7c3 material-25",
+          "meshes": 17,
+          "triangles": 4224
+        },
+        {
+          "label": "MeshStandardMaterial #b77954 material-102",
+          "meshes": 17,
+          "triangles": 3252
+        },
+        {
+          "label": "MeshStandardMaterial #b5a58c material-38",
+          "meshes": 16,
+          "triangles": 15588
+        },
+        {
+          "label": "MeshStandardMaterial #8c3d32 material-37",
+          "meshes": 15,
+          "triangles": 7956
+        },
+        {
+          "label": "MeshStandardMaterial #465e3c material-16",
+          "meshes": 12,
+          "triangles": 33624
+        },
+        {
+          "label": "MeshStandardMaterial #9e5339 material-39",
+          "meshes": 10,
+          "triangles": 162448
+        },
+        {
+          "label": "MeshStandardMaterial #a92a60 material-26",
+          "meshes": 10,
+          "triangles": 1212
+        },
+        {
+          "label": "MeshStandardMaterial #9e9086 material-9",
+          "meshes": 10,
+          "triangles": 732
+        },
+        {
+          "label": "MeshStandardMaterial #271a1a material-107",
+          "meshes": 10,
+          "triangles": 8448
+        },
+        {
+          "label": "MeshStandardMaterial #473127 material-106",
+          "meshes": 8,
+          "triangles": 5952
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-33",
+          "meshes": 6,
+          "triangles": 108
+        },
+        {
+          "label": "MeshStandardMaterial #efe3cf material-31",
+          "meshes": 6,
+          "triangles": 1716
+        },
+        {
+          "label": "MeshStandardMaterial #536748 material-41",
+          "meshes": 6,
+          "triangles": 83520
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-44",
+          "meshes": 6,
+          "triangles": 25000
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-45",
+          "meshes": 6,
+          "triangles": 50000
+        },
+        {
+          "label": "MeshStandardMaterial #b6a080 material-43",
+          "meshes": 5,
+          "triangles": 1080
+        },
+        {
+          "label": "MeshStandardMaterial #b1afa4 material-136",
+          "meshes": 4,
+          "triangles": 4876
+        },
+        {
+          "label": "MeshStandardMaterial #d3a079 material-191",
+          "meshes": 4,
+          "triangles": 424
+        },
+        {
+          "label": "MeshStandardMaterial #c1886d material-10",
+          "meshes": 3,
+          "triangles": 36
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-35",
+          "meshes": 3,
+          "triangles": 348
+        },
+        {
+          "label": "MeshStandardMaterial #485b91 material-6",
+          "meshes": 3,
+          "triangles": 144
+        },
+        {
+          "label": "MeshStandardMaterial #c8a87c material-8",
+          "meshes": 3,
+          "triangles": 948
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-131",
+          "meshes": 3,
+          "triangles": 2250
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-132",
+          "meshes": 3,
+          "triangles": 2250
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-133",
+          "meshes": 3,
+          "triangles": 2100
+        },
+        {
+          "label": "MeshStandardMaterial #ead09a material-27",
+          "meshes": 3,
+          "triangles": 1632
+        },
+        {
+          "label": "MeshStandardMaterial #e63980 material-111",
+          "meshes": 3,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #edb133 material-112",
+          "meshes": 3,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #39afab material-113",
+          "meshes": 3,
+          "triangles": 900
+        },
+        {
+          "label": "MeshStandardMaterial #9a59ba material-114",
+          "meshes": 3,
+          "triangles": 1008
+        },
+        {
+          "label": "MeshStandardMaterial #ee6647 material-115",
+          "meshes": 3,
+          "triangles": 792
+        },
+        {
+          "label": "MeshStandardMaterial #b66c31 material-24",
+          "meshes": 2,
+          "triangles": 2064
+        },
+        {
+          "label": "MeshStandardMaterial #c4baaa material-42",
+          "meshes": 2,
+          "triangles": 84
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-130",
+          "meshes": 2,
+          "triangles": 1800
+        },
+        {
+          "label": "MeshStandardMaterial #29413f material-137",
+          "meshes": 2,
+          "triangles": 64
+        },
+        {
+          "label": "MeshStandardMaterial #252622 material-135",
+          "meshes": 2,
+          "triangles": 4328
+        },
+        {
+          "label": "MeshStandardMaterial #dcd5ae material-139",
+          "meshes": 2,
+          "triangles": 1008
+        },
+        {
+          "label": "MeshStandardMaterial #b77954 material-190",
+          "meshes": 2,
+          "triangles": 296
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-78",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-79",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-80",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-81",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-82",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-83",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-84",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-85",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-86",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-91",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-92",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-101",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-109",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-110",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #6a8249 material-17",
+          "meshes": 1,
+          "triangles": 800
+        },
+        {
+          "label": "MeshStandardMaterial #d8cbb0 material-140",
+          "meshes": 1,
+          "triangles": 1150
+        },
+        {
+          "label": "MeshStandardMaterial #873b31 material-138",
+          "meshes": 1,
+          "triangles": 1032
+        },
+        {
+          "label": "MeshStandardMaterial #35566a material-141",
+          "meshes": 1,
+          "triangles": 1232
+        },
+        {
+          "label": "MeshStandardMaterial #89583f material-89",
+          "meshes": 1,
+          "triangles": 1072
+        },
+        {
+          "label": "MeshStandardMaterial #35526f material-142",
+          "meshes": 1,
+          "triangles": 216
+        },
+        {
+          "label": "MeshStandardMaterial #7e4e37 material-143",
+          "meshes": 1,
+          "triangles": 440
+        },
+        {
+          "label": "MeshStandardMaterial #4296a4 material-30",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #e83c78 material-194",
+          "meshes": 1,
+          "triangles": 171
+        },
+        {
+          "label": "MeshStandardMaterial #46b5a4 material-195",
+          "meshes": 1,
+          "triangles": 114
+        },
+        {
+          "label": "MeshStandardMaterial #f29821 material-196",
+          "meshes": 1,
+          "triangles": 114
+        },
+        {
+          "label": "MeshStandardMaterial #813f8b material-197",
+          "meshes": 1,
+          "triangles": 114
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-198",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-199",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-34",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-200",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-201",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-202",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-203",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshStandardMaterial #ffffff material-204",
+          "meshes": 1,
+          "triangles": 12
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-221",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-222",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-223",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-224",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-226",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-227",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-228",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-229",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffffff material-230",
+          "meshes": 1,
+          "triangles": 2
+        },
+        {
+          "label": "MeshBasicMaterial #ffd382 material-108",
+          "meshes": 1,
+          "triangles": 24
+        },
+        {
+          "label": "MeshBasicMaterial #100f1b material-124",
+          "meshes": 1,
+          "triangles": 166
+        }
+      ]
+    },
+    "contributors": [
+      {
+        "subtree": "1/9 Group",
+        "meshSubmissions": 539,
+        "triangles": 208240,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 539,
+        "materials": 26
+      },
+      {
+        "subtree": "0/home",
+        "meshSubmissions": 58,
+        "triangles": 74810,
+        "shadowCastingMeshes": 48,
+        "transparentMeshes": 0,
+        "materialGroups": 58,
+        "materials": 41
+      },
+      {
+        "subtree": "0/upper-home",
+        "meshSubmissions": 49,
+        "triangles": 38598,
+        "shadowCastingMeshes": 42,
+        "transparentMeshes": 0,
+        "materialGroups": 49,
+        "materials": 35
+      },
+      {
+        "subtree": "0/family",
+        "meshSubmissions": 34,
+        "triangles": 32168,
+        "shadowCastingMeshes": 27,
+        "transparentMeshes": 0,
+        "materialGroups": 34,
+        "materials": 28
+      },
+      {
+        "subtree": "1/5 Group",
+        "meshSubmissions": 30,
+        "triangles": 1724,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 30,
+        "materials": 13
+      },
+      {
+        "subtree": "0/stair-hall",
+        "meshSubmissions": 29,
+        "triangles": 24032,
+        "shadowCastingMeshes": 23,
+        "transparentMeshes": 0,
+        "materialGroups": 29,
+        "materials": 25
+      },
+      {
+        "subtree": "0/living-home-paper",
+        "meshSubmissions": 27,
+        "triangles": 6457,
+        "shadowCastingMeshes": 27,
+        "transparentMeshes": 0,
+        "materialGroups": 27,
+        "materials": 23
+      },
+      {
+        "subtree": "0/garden:0:-2",
+        "meshSubmissions": 26,
+        "triangles": 61044,
+        "shadowCastingMeshes": 19,
+        "transparentMeshes": 0,
+        "materialGroups": 26,
+        "materials": 19
+      },
+      {
+        "subtree": "1/33 The opening home doors",
+        "meshSubmissions": 26,
+        "triangles": 328,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 26,
+        "materials": 3
+      },
+      {
+        "subtree": "0/plazuela:-2:-1",
+        "meshSubmissions": 24,
+        "triangles": 255830,
+        "shadowCastingMeshes": 18,
+        "transparentMeshes": 0,
+        "materialGroups": 24,
+        "materials": 18
+      },
+      {
+        "subtree": "0/plazuela:-2:-2",
+        "meshSubmissions": 23,
+        "triangles": 75456,
+        "shadowCastingMeshes": 22,
+        "transparentMeshes": 0,
+        "materialGroups": 23,
+        "materials": 17
+      },
+      {
+        "subtree": "0/living-home-kitchen",
+        "meshSubmissions": 22,
+        "triangles": 7252,
+        "shadowCastingMeshes": 22,
+        "transparentMeshes": 0,
+        "materialGroups": 22,
+        "materials": 15
+      },
+      {
+        "subtree": "0/living-home-portrait",
+        "meshSubmissions": 22,
+        "triangles": 5944,
+        "shadowCastingMeshes": 22,
+        "transparentMeshes": 0,
+        "materialGroups": 22,
+        "materials": 19
+      },
+      {
+        "subtree": "0/celebration",
+        "meshSubmissions": 21,
+        "triangles": 21532,
+        "shadowCastingMeshes": 18,
+        "transparentMeshes": 0,
+        "materialGroups": 21,
+        "materials": 17
+      },
+      {
+        "subtree": "0/plazuela-street:-2:-2",
+        "meshSubmissions": 21,
+        "triangles": 15414,
+        "shadowCastingMeshes": 21,
+        "transparentMeshes": 0,
+        "materialGroups": 21,
+        "materials": 19
+      },
+      {
+        "subtree": "0/street-north:0:-1",
+        "meshSubmissions": 19,
+        "triangles": 65504,
+        "shadowCastingMeshes": 14,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 16
+      },
+      {
+        "subtree": "0/street-north:-1:-1",
+        "meshSubmissions": 19,
+        "triangles": 39168,
+        "shadowCastingMeshes": 15,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 15
+      },
+      {
+        "subtree": "0/plaza:-1:-2",
+        "meshSubmissions": 19,
+        "triangles": 53788,
+        "shadowCastingMeshes": 14,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 15
+      },
+      {
+        "subtree": "0/plaza:0:-2",
+        "meshSubmissions": 19,
+        "triangles": 62524,
+        "shadowCastingMeshes": 15,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 15
+      },
+      {
+        "subtree": "0/plazuela:-1:-1",
+        "meshSubmissions": 19,
+        "triangles": 37414,
+        "shadowCastingMeshes": 19,
+        "transparentMeshes": 0,
+        "materialGroups": 19,
+        "materials": 13
+      },
+      {
+        "subtree": "0/street-south:0:-1",
+        "meshSubmissions": 17,
+        "triangles": 58720,
+        "shadowCastingMeshes": 13,
+        "transparentMeshes": 0,
+        "materialGroups": 17,
+        "materials": 14
+      },
+      {
+        "subtree": "0/street-south:-1:-1",
+        "meshSubmissions": 16,
+        "triangles": 29140,
+        "shadowCastingMeshes": 12,
+        "transparentMeshes": 0,
+        "materialGroups": 16,
+        "materials": 13
+      },
+      {
+        "subtree": "0/plazuela:-1:-2",
+        "meshSubmissions": 16,
+        "triangles": 25372,
+        "shadowCastingMeshes": 16,
+        "transparentMeshes": 0,
+        "materialGroups": 16,
+        "materials": 11
+      },
+      {
+        "subtree": "0/garden:-1:-2",
+        "meshSubmissions": 15,
+        "triangles": 35096,
+        "shadowCastingMeshes": 12,
+        "transparentMeshes": 0,
+        "materialGroups": 15,
+        "materials": 12
+      },
+      {
+        "subtree": "1/3 Group",
+        "meshSubmissions": 15,
+        "triangles": 2968,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 15,
+        "materials": 10
+      },
+      {
+        "subtree": "0/crossing:0:-2",
+        "meshSubmissions": 14,
+        "triangles": 3152,
+        "shadowCastingMeshes": 11,
+        "transparentMeshes": 1,
+        "materialGroups": 14,
+        "materials": 12
+      },
+      {
+        "subtree": "0/lantern-quarter:1:-2",
+        "meshSubmissions": 13,
+        "triangles": 22380,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 13,
+        "materials": 11
+      },
+      {
+        "subtree": "0/family-avenue:1:-1",
+        "meshSubmissions": 12,
+        "triangles": 4496,
+        "shadowCastingMeshes": 12,
+        "transparentMeshes": 0,
+        "materialGroups": 12,
+        "materials": 10
+      },
+      {
+        "subtree": "0/plazuela-street:-1:-2",
+        "meshSubmissions": 11,
+        "triangles": 5020,
+        "shadowCastingMeshes": 11,
+        "transparentMeshes": 0,
+        "materialGroups": 11,
+        "materials": 10
+      },
+      {
+        "subtree": "0/lantern-quarter:0:-2",
+        "meshSubmissions": 11,
+        "triangles": 20920,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 11,
+        "materials": 10
+      },
+      {
+        "subtree": "1/28 CalaveraThreshold",
+        "meshSubmissions": 8,
+        "triangles": 41212,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 8,
+        "materials": 8
+      },
+      {
+        "subtree": "0/cemetery:1:-1",
+        "meshSubmissions": 7,
+        "triangles": 9780,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 7,
+        "materials": 6
+      },
+      {
+        "subtree": "1/0 Group",
+        "meshSubmissions": 6,
+        "triangles": 25000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 6,
+        "materials": 1
+      },
+      {
+        "subtree": "1/1 Group",
+        "meshSubmissions": 6,
+        "triangles": 50000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 6,
+        "materials": 1
+      },
+      {
+        "subtree": "0/street-south:0:-2",
+        "meshSubmissions": 5,
+        "triangles": 536,
+        "shadowCastingMeshes": 3,
+        "transparentMeshes": 0,
+        "materialGroups": 5,
+        "materials": 5
+      },
+      {
+        "subtree": "0/street-north:0:0",
+        "meshSubmissions": 5,
+        "triangles": 8000,
+        "shadowCastingMeshes": 4,
+        "transparentMeshes": 0,
+        "materialGroups": 5,
+        "materials": 5
+      },
+      {
+        "subtree": "0/family-avenue:0:-1",
+        "meshSubmissions": 5,
+        "triangles": 2490,
+        "shadowCastingMeshes": 5,
+        "transparentMeshes": 0,
+        "materialGroups": 5,
+        "materials": 5
+      },
+      {
+        "subtree": "0/family-avenue:1:-2",
+        "meshSubmissions": 4,
+        "triangles": 120,
+        "shadowCastingMeshes": 4,
+        "transparentMeshes": 0,
+        "materialGroups": 4,
+        "materials": 4
+      },
+      {
+        "subtree": "0/street-south:-1:-2",
+        "meshSubmissions": 3,
+        "triangles": 156,
+        "shadowCastingMeshes": 3,
+        "transparentMeshes": 0,
+        "materialGroups": 3,
+        "materials": 3
+      },
+      {
+        "subtree": "0/plazuela:0:0",
+        "meshSubmissions": 3,
+        "triangles": 25080,
+        "shadowCastingMeshes": 2,
+        "transparentMeshes": 0,
+        "materialGroups": 3,
+        "materials": 3
+      },
+      {
+        "subtree": "0/cemetery:1:-2",
+        "meshSubmissions": 2,
+        "triangles": 1116,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 2,
+        "materials": 2
+      },
+      {
+        "subtree": "0/artisan-quarter:1:-2",
+        "meshSubmissions": 2,
+        "triangles": 3480,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 2,
+        "materials": 2
+      },
+      {
+        "subtree": "0/crossing:0:-3",
+        "meshSubmissions": 1,
+        "triangles": 24,
+        "shadowCastingMeshes": 1,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "0/858 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 30000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/13 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 288,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/14 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/15 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/16 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 288,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/17 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/18 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/19 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 288,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/20 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 468,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/21 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/22 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/23 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/24 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/25 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/26 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 360,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/27 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 72,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/29 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 166,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/34 Town flickering candle and lantern flames 1",
+        "meshSubmissions": 1,
+        "triangles": 60,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/37 Town flickering candle and lantern flames 4",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/43 Town flickering candle and lantern flames 10",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/49 Town flickering candle and lantern flames 16",
+        "meshSubmissions": 1,
+        "triangles": 12,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/70 Town flickering candle and lantern flames 37",
+        "meshSubmissions": 1,
+        "triangles": 24,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/72 Town flickering candle and lantern flames 39",
+        "meshSubmissions": 1,
+        "triangles": 36,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/73 Town flickering candle and lantern flames 40",
+        "meshSubmissions": 1,
+        "triangles": 144,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/74 Town flickering candle and lantern flames 41",
+        "meshSubmissions": 1,
+        "triangles": 48,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/75 Town flickering candle and lantern flames 42",
+        "meshSubmissions": 1,
+        "triangles": 2664,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/77 Town flickering candle and lantern flames 44",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/78 Town flickering candle and lantern flames 45",
+        "meshSubmissions": 1,
+        "triangles": 252,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/79 Town flickering candle and lantern flames 46",
+        "meshSubmissions": 1,
+        "triangles": 252,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/80 Town flickering candle and lantern flames 47",
+        "meshSubmissions": 1,
+        "triangles": 648,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/82 Town flickering candle and lantern flames 49",
+        "meshSubmissions": 1,
+        "triangles": 504,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/83 Town flickering candle and lantern flames 50",
+        "meshSubmissions": 1,
+        "triangles": 1512,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/84 Town flickering candle and lantern flames 51",
+        "meshSubmissions": 1,
+        "triangles": 756,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/85 Town flickering candle and lantern flames 52",
+        "meshSubmissions": 1,
+        "triangles": 108,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/87 Town flickering candle and lantern flames 54",
+        "meshSubmissions": 1,
+        "triangles": 756,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/95 Town flickering candle and lantern flames 62",
+        "meshSubmissions": 1,
+        "triangles": 432,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      },
+      {
+        "subtree": "1/162 Mesh",
+        "meshSubmissions": 1,
+        "triangles": 2000,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 1,
+        "materials": 1
+      }
+    ]
+  }
+}

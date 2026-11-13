@@ -622,7 +622,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const shirt1=new T.MeshStandardMaterial({color:'#7d9f97',roughness:1});
   const shirt2=new T.MeshStandardMaterial({color:'#d6b88f',roughness:1});
   const children=[{z:-11.65,scale:.65,color:shirt1},{z:-12.79,scale:.7,color:shirt2}].map((seat,i)=>{
-    const actor=createEverydayResident(p,seat.color,i);labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;
+    const actor=createEverydayResident(p,seat.color,i,{skirt:false});labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;
     actor.group.position.set(-19.72,3.59+.425*seat.scale-.86*seat.scale,seat.z);
     actor.group.scale.setScalar(seat.scale);actor.group.rotation.y=-Math.PI/2;living.add(actor.group);
     actor.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;});
@@ -647,6 +647,12 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     const grips=[-1,1].map((side,index)=>{const grip=new T.Object3D();grip.name=(index===0?'Left':'Right')+' controller grip contact';grip.position.set(side*.205,.015,.022);controller.add(grip);return grip;});
     return {actor,controller,grips};
   });
+
+  // A family member works at the craft table in the room beyond the playroom.
+  const crafter=createEverydayResident(p,p.paperTeal,5,{skirt:false});
+  crafter.group.name='Family member working at the study craft table';
+  crafter.group.position.set(-25.10,upper,-12.2);crafter.group.rotation.y=-Math.PI/2;living.add(crafter.group);
+  crafter.arms.forEach(arm=>{arm.rotation.x=-.8;});crafter.elbows.forEach(elbow=>{elbow.rotation.x=-.65;});
 
   const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
   const tearMat=new T.MeshStandardMaterial({color:'#cceeff',roughness:.12,metalness:.1,transparent:true,opacity:.9});
@@ -700,6 +706,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
       poseChildren(t);
+      crafter.head.rotation.x=.14+Math.sin(t*1.1)*.04;
+      crafter.arms[1].rotation.x=-.8+Math.sin(t*2.4)*.10;
       if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){
         const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
       }

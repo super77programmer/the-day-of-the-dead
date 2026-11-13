@@ -25,7 +25,7 @@ export function createConcertPlayer(options:Options){
   element.addEventListener('error',()=>{if(!active())return;pendingPlay=false;clock(-1);options.status('This recording could not play. Choose a supported MP4 (H.264/AAC), WebM or audio file in Soundtrack files.');});
   poll=window.setInterval(()=>{if(active()){clock();response?.sample();}},100);element.load();
  }
- function play(wanted=index,restart=false){if(disposed)return;const next=wanted===1?1:0,changed=next!==index;index=next;pendingPlay=true;options.track(index);if(media&&!changed){if(restart){endedOnce=false;media.currentTime=0;clock();}void attemptPlay(revision);}else void load(restart);}
+ function play(wanted=index,restart=false){if(disposed)return;const next=wanted===1?1:0,changed=next!==index;index=next;pendingPlay=true;options.track(index);if(media&&!changed&&!media.error){if(restart){endedOnce=false;media.currentTime=0;clock();}void attemptPlay(revision);}else void load(restart);}
  function pause(){pendingPlay=false;media?.pause();clock(2);}
  const unsubscribe=library.onChange(changed=>{if(changed===index&&(media||pendingPlay))void load(true);});
  const visibility=()=>{if(document.hidden){resumeOnVisible=!!media&&!media.paused;if(resumeOnVisible)pause();}else if(resumeOnVisible){resumeOnVisible=false;play(index);}};

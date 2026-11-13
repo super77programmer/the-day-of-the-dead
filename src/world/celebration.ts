@@ -1,6 +1,7 @@
 import * as T from 'three';
+import {stepLegs} from './character-motion';
 import type {Palette} from './materials';
-import {ball,box,cylinder,line,mesh} from './objects';
+import {ball,batchRigid,box,cylinder,line,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
 import {createPortraitTexture} from './portraits';
@@ -172,9 +173,9 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     box(rig.torso,p.cream,0,1.15,.13,.13,.30,.025);
     box(rig.torso,p.rose,0,1.25,.148,.09,.045,.02);
     if(goldTrim)for(const sx of [-.14,.14])for(const yy of [1.02,1.12,1.22])ball(rig.torso,p.gold,sx,yy,.14,.016);
-    cylinder(rig.head,p.dark,0,.13,0,.31,.03);
-    cylinder(rig.head,p.dark,0,.21,0,.13,.14);
-    cylinder(rig.head,p.gold,0,.155,0,.145,.022);
+    cylinder(rig.head,p.dark,0,.158,-.01,.31,.03);
+    cylinder(rig.head,p.dark,0,.238,-.01,.135,.14);
+    cylinder(rig.head,p.gold,0,.183,-.01,.142,.022);
   };
   [guitar,violin,trumpeter,accordionist,bassist].forEach(b=>dressMariachi(b,true));
   const toastCup=new T.Group();toastCup.name='Family toast cup';family[3].torso.add(toastCup);cup(toastCup,0,0,0);
@@ -199,7 +200,7 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     ball(elder.head,p.cream,side*.12,-.10,-.02,.042,.085,.042);
     ball(elder.head,p.pink,side*.12,-.16,.01,.026,.018,.026);
   }
-  ball(elder.head,p.cream,0,.07,-.02,.145,.135,.135); // Silver hair crown
+  ball(elder.head,p.cream,0,.092,-.03,.136,.112,.128); // Silver hair crown
   const keepsakePhoto=new T.Group();keepsakePhoto.name='Elder keepsake family portrait';keepsakePhoto.position.set(0,.98,.36);elder.torso.add(keepsakePhoto);
   box(keepsakePhoto,p.gold,0,0,0,.24,.28,.022);
   mesh(keepsakePhoto,new T.PlaneGeometry(.19,.24),new T.MeshBasicMaterial({map:createPortraitTexture(4)}),0,0,.014);
@@ -222,6 +223,9 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const passedBread=new T.Group();passedBread.name='Plate of bread being passed';family[2].torso.add(passedBread);plate(passedBread,0,0,0,.105);bread(passedBread,0,.015,0,.075);
   const heldFlower=new T.Group();heldFlower.name='Marigold being arranged';flowers.torso.add(heldFlower);
   line(heldFlower,p.leaf,[v(0,0,0),v(0,.18,0)],.008);bloom(heldFlower,0,.19,0,.075);
+  // Props remain separate from hands and animated joints. Each small rigid group
+  // keeps its own bounds, so batching cannot join opposite sides of the patio.
+  for(const prop of [toastCup,trumpetHorn,accordion,guitarron,keepsakePhoto,instrument,fiddle,bow,passedBread,heldFlower])batchRigid(prop);
 
   // Two-bone reaches keep hands on the food and instruments instead of waving through them.
   const down=v(0,-1,0),direction=new T.Vector3(),pole=new T.Vector3(),bend=new T.Vector3(),elbowPoint=new T.Vector3(),distal=new T.Vector3(),upper=new T.Vector3();
@@ -269,8 +273,7 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
       rig.torso.rotation.z=dir*sway*.075;rig.torso.rotation.y=Math.sin(waltz*.5+i*.3)*.14;
       rig.head.rotation.y=-turn*.6+Math.sin(time*.8+i)*.08;rig.head.rotation.x=-.03+Math.sin(waltz)*.03;
       reach(rig,0,-.29,1.18+sway*.045,.34);reach(rig,1,.26,1.24-sway*.045,.38);
-      rig.legs[0].rotation.x=Math.sin(waltz)*.18;rig.legs[1].rotation.x=-Math.sin(waltz)*.18;
-      rig.knees[0].rotation.x=Math.max(0,-Math.sin(waltz))*.24;rig.knees[1].rotation.x=Math.max(0,Math.sin(waltz))*.24;
+      stepLegs(rig,waltz,.18);
     });
   }
   pose(0);dynamic.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});

@@ -1,73 +1,35 @@
-/** Original fictional short story, divided into readable exhibit pages. */
-export const storyPages=[
- {
-  "title": "The photograph · 01",
-  "text": "By the time Elena found the photograph, the first candle had already been placed on the family table. She was twelve, old enough to carry the basket of marigolds without spilling it, but not old enough to stop worrying about doing everything incorrectly.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 02",
-  "text": "The photograph showed her grandfather beside a bicycle with one bent wheel. He was laughing. On the back, her grandmother had written a name and a year. Elena had seen formal portraits of him before, but never this ordinary, happy moment.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 03",
-  "text": "“Shall I put it on the ofrenda?” she asked. “Please,” her grandmother said. “And when you return, I will tell you why the wheel was bent.”",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 04",
-  "text": "Outside, their fictional town was preparing for November’s remembrance. Paper decorations moved above the square. At a neighbour’s doorway, people folded flowers while a child carried water inside. Elena knew that families observed these days in different ways.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 05",
-  "text": "Her family placed photographs, favourite food, water and flowers on an offering table. Their neighbours also visited the cemetery. Nobody had to remember in exactly the same way.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 06",
-  "text": "She took the longer route because the bridge lane was quieter. In her school notebook, she had drawn six paths: three straight lines and three arches. “Every part has a place to begin and end,” her teacher had said. Elena had not expected that sentence to feel useful outside mathematics.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 07",
-  "text": "At the first arch, a gust caught the paper wrapper around the photograph. Elena pressed it to her chest. Below the bridge, water passed beneath the stonework. She waited for the wind to settle rather than rushing.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 08",
-  "text": "At the square she stopped beside a flower seller and asked what the marigolds meant in that family’s offering. “A welcome,” the woman answered. “Colour, scent, and someone we have not forgotten.”",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 09",
-  "text": "Elena tucked three fallen paper marigolds into her basket. They were decorations from the workshop, not magical keys. She could bring them home and help repair the garland.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 10",
-  "text": "Then the wind returned. The photograph slipped against the basket’s edge. For one frightened moment Elena thought it had fallen through the slats. She put the basket down, knelt beside it, and looked carefully. The picture was caught inside the lining, bent at one corner but safe.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 11",
-  "text": "She wanted to cry with relief. Instead she laughed, a small startled sound like the laugh she imagined in the photograph. She had nearly turned remembering her grandfather into a test she could fail. Perhaps care meant slowing down enough to notice what was already there.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 12",
-  "text": "At home, her grandmother did not ask whether the corner was perfect. She helped Elena stand the photograph between a glass of water and a small plate of bread. They moved the paper flowers away from the candle and sat together.",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 13",
-  "text": "“The bicycle belonged to his brother,” her grandmother began. “He had promised he could mend it.” “Could he?” Elena asked. “Eventually. But first he made it worse.”",
-  "visual": "portrait"
- },
- {
-  "title": "The photograph · 14",
-  "text": "They laughed together. Around them the offering held familiar things, but the story made the photograph feel newly alive in Elena’s imagination. She had carried it across six paths. What mattered was not reaching the table first. It was being ready to listen when she arrived.",
-  "visual": "portrait"
- }
+/**
+ * "The Lantern on the Marigold Bridge" — the group's original short story.
+ * It follows the same journey the player walks in the 3D world: the Living town,
+ * the marigold bridge, the Arrival Terrace, the acts of remembrance and the return.
+ * One entry is one paragraph of the story and one page of the in-world book.
+ */
+export const storyTitle='The Lantern on the Marigold Bridge';
+const parts=[
+ ['The empty frame','On the second night of November, the whole town smelled of marigolds and warm bread, and Lucía could not make herself look at the family ofrenda. Every shelf was ready: candles, water, salt, sugar skulls, a plate of tamales. Only the frame in the middle stood empty.'],
+ ['The empty frame','“You choose her photograph,” Mamá had said that morning. “You knew your abuela best.” Lucía was fifteen, and it was the first Día de Muertos since Abuela Rosa had died. She had looked through the box of pictures four times and closed it four times.'],
+ ['The empty frame','In every formal portrait Abuela looked serious, like a stranger in a good dress. That was not the woman who sang while she kneaded dough and laughed at her own jokes. Lucía was afraid that if she chose the wrong picture, she would begin to remember the wrong person.'],
+ ['Through the town','So she left the frame empty and walked out into the street. Papel picado fluttered above her in pink, orange and violet. Neighbours carried armfuls of cempasúchil, and from the open doors of the houses came guitar music and the smell of copal smoke.'],
+ ['Through the town','In the plaza a band was tuning up beside the fountain. At the market, a woman selling candles pressed a small paper lantern into Lucía’s hands. “For whoever you are missing,” she said, and would not take a coin for it. Lucía carried it past the bakery and up the cemetery road.'],
+ ['Through the town','The cemetery glowed. Families sat beside graves covered in petals, sharing food and telling stories as if the people they loved were only late for supper. Lucía found the memorial garden at the far wall, sat down on the low stone step, and lit her lantern.'],
+ ['The bridge','The flame did not flicker. Instead it leaned, slowly, towards the garden gate. Beyond the gate, where there had only ever been a dry riverbed, a path of marigold petals was rising into the dark, arching like a bridge made of orange light.'],
+ ['The bridge','Lucía knew the old saying: the scent and colour of the flowers help the dead find the way home. Nobody had ever told her the path might also carry the living the other way. Her heart was loud in her ears. She stepped onto the petals, and they held.'],
+ ['The bridge','The bridge climbed and dipped, straight in some places and curved in others, and the town’s music faded behind her until a different music took its place. At the far end stood a terrace hung with lanterns, and a small figure waiting with both hands held out.'],
+ ['The Arrival Terrace','“You took your time, mija,” said Abuela Rosa. She looked exactly as she had on ordinary days: apron, silver braid, flour on one sleeve. Lucía could not speak. She simply held out the paper lantern, and her grandmother took it as though she had been expecting it.'],
+ ['The Arrival Terrace','“I couldn’t choose your photograph,” Lucía said at last. “I’m frightened of forgetting what you were really like.” Abuela nodded slowly. “Then don’t stand here being frightened. Walk with me. Remembering is not something you keep in a frame. It is something you do.”'],
+ ['Acts of remembrance','From the overlook, Abuela showed her the Living town far below, each window a tiny flame. “Look for the signs of care,” she said. Lucía found them one by one: a photograph on a table, a row of candles, a grave swept clean. Somebody down there was thinking of someone up here.'],
+ ['Acts of remembrance','In the plaza of the dead a band was playing, and Lucía clapped the beat until lanterns lit around the square. On Spirit Street she cut papel picado and hung it across the road. Beside a portrait in the remembrance pavilion she placed a keepsake, the way her family would at home.'],
+ ['Acts of remembrance','At the bakery, a baker named Elena let her shape one loaf of pan de muerto. Lucía’s hands knew the work before her head did: knead, round, cross the little bones of dough on top. “She taught you well,” Elena said, and Lucía realised that she had.'],
+ ['Acts of remembrance','Marisol, the flower seller, helped her gather a bouquet and lay a path of petals. Inés handed her an unpainted alebrije, and Lucía gave it wings and bright spots. In the café, Mateo set down two cups of hot chocolate, and Abuela finally told the story Lucía had never heard.'],
+ ['The story of the bicycle','“There is a photograph of me at sixteen,” Abuela said, “standing next to a bicycle with a bent wheel. It was my friend Carmen’s, or rather the bicycle belonged to her brother. I had promised I could ride it down the church steps.” She grinned. “I could not.”'],
+ ['The story of the bicycle','Lucía laughed so suddenly that she spilled her chocolate. She knew that picture. It was at the bottom of the box: a girl with scraped knees, laughing at the camera, not serious at all. She had passed over it four times because it did not look like a portrait.'],
+ ['The promise','“That one,” Abuela said gently, reading her face. “Not because it is perfect. Because there is a story in it, and you will have to tell it.” The lanterns over the café were growing pale. Somewhere far below, the first bell of morning was ringing.'],
+ ['The promise','“I’ll tell it every year,” Lucía promised. “The bicycle, the bread, the songs. All of it.” Abuela kissed her forehead and placed the paper lantern back in her hands. “Then I will always know the way,” she said. “Go home, mija. Your mother is waiting.”'],
+ ['Home','The marigold bridge carried her back as the sky turned grey and gold. When Lucía opened her eyes she was sitting on the stone step in the memorial garden with a cold lantern in her lap, and petals in her hair that she did not remember picking up.'],
+ ['Home','At home she went straight to the box, found the photograph of the laughing girl and the bent bicycle, and set it in the empty frame. Beside it she placed a small round loaf. Mamá looked at the picture for a long moment. “I’ve never seen that one,” she said.'],
+ ['Home','“Sit down,” said Lucía, lighting the candle. “I’ll tell you why the wheel was bent.” Outside, the last petals of the path lifted in the morning wind. Inside, two people laughed at an old story, and the frame in the middle of the ofrenda was no longer empty.'],
 ];
+const visual={'The empty frame':'portrait','Through the town':'portrait','The bridge':'route','The Arrival Terrace':'portrait','Acts of remembrance':'portrait','The story of the bicycle':'portrait','The promise':'portrait','Home':'portrait'};
+export const storyParts=parts.map(([chapter,text])=>({chapter,text}));
+export const storyPages=parts.map(([chapter,text],i)=>({title:`${chapter} · ${String(i+1).padStart(2,'0')}`,text,visual:visual[chapter]}));
+export const storyWordCount=parts.reduce((n,[,t])=>n+t.trim().split(/\s+/).length,0);

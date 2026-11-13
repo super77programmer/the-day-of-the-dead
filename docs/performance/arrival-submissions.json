@@ -1,0 +1,249 @@
+{
+  "method": "CPU visible-mesh inventory with frustum tests; no sky/postprocessing/GPU timing; texture loads stubbed",
+  "baselineCommit": "ee86ec734744b66e948d3c677a46aa3811915ddc",
+  "viewport": [
+    1280,
+    720
+  ],
+  "fov": 58,
+  "before": {
+    "arrival": {
+      "name": "arrival",
+      "meshSubmissions": 3212,
+      "triangles": 2235589,
+      "geometries": 1387,
+      "textures": 35,
+      "cameraFar": 950
+    },
+    "largestSubtrees": [
+      {
+        "subtree": "1/9 Group",
+        "meshSubmissions": 690,
+        "triangles": 211956,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialPasses": 690,
+        "materials": 27
+      },
+      {
+        "subtree": "1/31 Group",
+        "meshSubmissions": 406,
+        "triangles": 46534,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 406,
+        "materials": 25
+      },
+      {
+        "subtree": "1/4 Group",
+        "meshSubmissions": 363,
+        "triangles": 99696,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 363,
+        "materials": 30
+      },
+      {
+        "subtree": "1/5 Group",
+        "meshSubmissions": 348,
+        "triangles": 16316,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 348,
+        "materials": 22
+      },
+      {
+        "subtree": "1/2 Group",
+        "meshSubmissions": 139,
+        "triangles": 15008,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 139,
+        "materials": 19
+      },
+      {
+        "subtree": "1/3 Group",
+        "meshSubmissions": 118,
+        "triangles": 36560,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 118,
+        "materials": 20
+      },
+      {
+        "subtree": "1/30 Group",
+        "meshSubmissions": 106,
+        "triangles": 13232,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 106,
+        "materials": 17
+      },
+      {
+        "subtree": "1/32 Group",
+        "meshSubmissions": 77,
+        "triangles": 6608,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 2,
+        "materialPasses": 77,
+        "materials": 17
+      },
+      {
+        "subtree": "1/8 Group",
+        "meshSubmissions": 38,
+        "triangles": 5328,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 38,
+        "materials": 10
+      },
+      {
+        "subtree": "1/11 Group",
+        "meshSubmissions": 29,
+        "triangles": 11624,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 29,
+        "materials": 13
+      },
+      {
+        "subtree": "1/33 The opening home doors",
+        "meshSubmissions": 26,
+        "triangles": 328,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 26,
+        "materials": 3
+      },
+      {
+        "subtree": "1/28 CalaveraThreshold",
+        "meshSubmissions": 8,
+        "triangles": 41212,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialPasses": 8,
+        "materials": 8
+      }
+    ]
+  },
+  "after": {
+    "arrival": {
+      "name": "arrival",
+      "meshSubmissions": 3050,
+      "triangles": 2235589,
+      "geometries": 1388,
+      "textures": 35,
+      "cameraFar": 950
+    },
+    "largestSubtrees": [
+      {
+        "subtree": "1/9 Group",
+        "meshSubmissions": 558,
+        "triangles": 211956,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 558,
+        "materials": 27
+      },
+      {
+        "subtree": "1/31 Group",
+        "meshSubmissions": 376,
+        "triangles": 46534,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 376,
+        "materials": 25
+      },
+      {
+        "subtree": "1/4 Group",
+        "meshSubmissions": 363,
+        "triangles": 99696,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 363,
+        "materials": 30
+      },
+      {
+        "subtree": "1/5 Group",
+        "meshSubmissions": 348,
+        "triangles": 16316,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 348,
+        "materials": 22
+      },
+      {
+        "subtree": "1/2 Group",
+        "meshSubmissions": 139,
+        "triangles": 15008,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 139,
+        "materials": 19
+      },
+      {
+        "subtree": "1/3 Group",
+        "meshSubmissions": 118,
+        "triangles": 36560,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 118,
+        "materials": 20
+      },
+      {
+        "subtree": "1/30 Group",
+        "meshSubmissions": 106,
+        "triangles": 13232,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 0,
+        "materialGroups": 106,
+        "materials": 17
+      },
+      {
+        "subtree": "1/32 Group",
+        "meshSubmissions": 77,
+        "triangles": 6608,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 2,
+        "materialGroups": 77,
+        "materials": 17
+      },
+      {
+        "subtree": "0/home",
+        "meshSubmissions": 66,
+        "triangles": 122310,
+        "shadowCastingMeshes": 48,
+        "transparentMeshes": 1,
+        "materialGroups": 66,
+        "materials": 44
+      },
+      {
+        "subtree": "0/upper-home",
+        "meshSubmissions": 55,
+        "triangles": 43866,
+        "shadowCastingMeshes": 42,
+        "transparentMeshes": 1,
+        "materialGroups": 55,
+        "materials": 37
+      },
+      {
+        "subtree": "0/family",
+        "meshSubmissions": 44,
+        "triangles": 36532,
+        "shadowCastingMeshes": 27,
+        "transparentMeshes": 0,
+        "materialGroups": 44,
+        "materials": 33
+      },
+      {
+        "subtree": "0/artisan-quarter:1:-2",
+        "meshSubmissions": 40,
+        "triangles": 67464,
+        "shadowCastingMeshes": 0,
+        "transparentMeshes": 1,
+        "materialGroups": 40,
+        "materials": 29
+      }
+    ]
+  }
+}

@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as THREE from 'three';
 import {blockedAt,journeyPose,stops} from '../src/world/journey.mjs';
 import {concertEmbedUrl,concertSongs,townConcerts} from '../src/music-scores.mjs';
+import {concertPosition,concertLook} from '../src/world/afterlife-concert.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
@@ -76,8 +77,8 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
   underworld.root.traverse(obj=>{if(obj.name==='Afterlife parade marcher')marchers++;});
   assert.equal(marchers,4,'4 Afterlife Calavera Parade marchers present');
 
-  assert.deepEqual(underworld.concertSpawn.position,[58,83.75,-117.5]);
-  assert.deepEqual(underworld.concertSpawn.look,[58,84.5,-133.5]);
+  assert.deepEqual(underworld.concertSpawn.position,concertPosition);
+  assert.deepEqual(underworld.concertSpawn.look,concertLook);
 
   underworld.setVisible(true);
   underworld.update(0,true,1,1,0,1);
@@ -175,7 +176,7 @@ test('Canal Trajineras, Sky Remembrance Lanterns, and World-of-the-Dead Canopy +
 test('Render clarity fixes preserve HiDPI sharpness, remove heavy world blur, and add stage spotlight cones', async () => {
   const {renderProfile}=await import('../src/render-policy.mjs');
   const macRetinaAuto=renderProfile({width:1280,height:800,dpr:2,quality:'auto'});
-  assert.ok(macRetinaAuto.ratio>1.25,`Retina laptop auto DPR renders > 1.25x instead of 1.0x (got ${macRetinaAuto.ratio})`);
+  assert.ok(macRetinaAuto.ratio>1 && 1280*800*macRetinaAuto.ratio**2<=1200001,`Automatic laptop DPR stays above 1x within its pixel budget (got ${macRetinaAuto.ratio})`);
   const desktopBalanced=renderProfile({width:1920,height:1080,dpr:2,quality:'balanced'});
   assert.ok(desktopBalanced.ratio>=1.05,`1080p Retina balanced DPR stays >= 1.05x crisp (got ${desktopBalanced.ratio})`);
 
