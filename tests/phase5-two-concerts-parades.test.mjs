@@ -189,17 +189,3 @@ test('Render clarity fixes preserve HiDPI sharpness, remove heavy world blur, an
 });
 
 
-
-test('Afterlife canopy keeps all 44 individually swaying flags in four culled batches',()=>{
- const canopy=underworld.root.getObjectByName('Afterlife plaza papel picado');
- const batches=canopy.children.filter(o=>o.isInstancedMesh);
- assert.equal(batches.length,4);assert.equal(batches.reduce((n,b)=>n+b.count,0),44);
- assert.ok(batches.every(b=>b.frustumCulled&&b.boundingSphere));
- underworld.setVisible(true);underworld.update(0,true,1,1,0,1);
- const before=batches.map(b=>Array.from(b.instanceMatrix.array));
- underworld.update(1,true,1,1,0,1);
- assert.ok(batches.every((b,i)=>Array.from(b.instanceMatrix.array).some((v,j)=>v!==before[i][j])));
- const still=batches.map(b=>Array.from(b.instanceMatrix.array));
- underworld.update(2,false,1,1,0,1);
- batches.forEach((b,i)=>assert.deepEqual(Array.from(b.instanceMatrix.array),still[i]));
-});

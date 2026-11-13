@@ -3,7 +3,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0}={}){
  const limited=saveData||memory<=4||cores<=4;
  const mode=['auto','balanced','high','low'].includes(quality)?quality:'auto';
- let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.70:1.25;
+ let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:1.25;
  let pixels=mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:(coarse||limited?900000:1200000);
  if(mode==='auto'){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited)cap=Math.min(cap,1.1);}
  // Scales the distances at which crowds and small decorations simplify (1 = default).
