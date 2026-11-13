@@ -145,9 +145,17 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  batchRigid(street);
  // Instanced flowers and petals join the street after batching, so they stay instanced.
  pomScatter(street,[p.orange,p.yellow],swag,.1,411);
- // Loose petals down the middle of the avenue, thickest on the centre line.
- petalCarpet(street,p.orange,2600,r=>[86+(r()+r()+r()-1.5)*1.5,82.03+r()*.02,-94-r()*48],431);
- petalCarpet(street,p.yellow,600,r=>[86+(r()+r()-1)*1.9,82.035+r()*.02,-94-r()*48],432);
+ // Continue the wayfinding carpet to the farthest doors, not just the first half of the street.
+ petalCarpet(street,p.orange,3200,r=>[86+(r()+r()+r()-1.5)*1.5,82.03+r()*.02,-94-r()*63],431);
+ petalCarpet(street,p.yellow,750,r=>[86+(r()+r()-1)*1.9,82.035+r()*.02,-94-r()*63],432);
+ // Each short branch ends at the open front, joining its existing doorway petals.
+ // These are visual trails, not collision objects or an assertion of a mandatory route.
+ const doorTrails=new T.Group();doorTrails.name='Marigold trails to open doors';street.add(doorTrails);
+ const petalsPerDoor=120;
+ petalCarpet(doorTrails,p.orange,afterlifeDistricts.length*petalsPerDoor,(r,i)=>{
+  const d=afterlifeDistricts[Math.floor(i/petalsPerDoor)],t=r();
+  return [86+(d.x-86)*t,82.045+r()*.02,d.z+4.35+(r()+r()-1)*.7];
+ },433);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:8)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
