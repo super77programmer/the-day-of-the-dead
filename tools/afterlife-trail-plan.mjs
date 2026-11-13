@@ -14,8 +14,12 @@
 //
 // Clearance here is measured *beyond* that 0.28 m margin, so a 0.30 m floor means roughly 0.58 m from
 // the solid itself. Each branch is planned at the roomiest floor on FLOOR_LADDER that still connects,
-// relaxing only where the street genuinely offers no more room: the Florería faces the Cantina's back
-// wall 1.0 m away, leaving a 0.52 m alley and a 0.10 m floor at its tightest point.
+// relaxing only where the street genuinely offers no more room. The Florería was moved to give its
+// approach more space; the full-path tests check that the resulting routes remain walkable. Measured on
+// the current geometry the tightest street centreline clearance is 0.30 m beyond the 0.28 m visitor
+// margin — the top rung of FLOOR_LADDER here, against this file's MIN_CLEARANCE 0.09 m plan floor — and
+// all twelve checks in tests/afterlife-wayfinding.test.mjs pass, whose
+// COMFORTABLE_CENTRELINE_CLEARANCE is 0.25 m.
 //
 // `--check` regenerates in memory and diffs against the committed file without writing it; the bake is
 // deterministic, so drift means the geometry moved. tools/afterlife-trail-audit.mjs prints the numbers

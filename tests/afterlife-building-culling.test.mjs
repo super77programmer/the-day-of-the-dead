@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {afterlifeDistricts} from '../src/world/afterlife-layout.mjs';
+import {afterlifeFlightDuration,afterlifeFlightPose} from '../src/world/afterlife-flight.mjs';
 
 test('Afterlife shop culling bounds contain their complete built geometry',async()=>{
  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v=>({width:String(v).length*12})},
@@ -22,6 +23,11 @@ test('Afterlife shop culling bounds contain their complete built geometry',async
   assert.ok(sphere,`missing culling sphere for ${d.id}`);
   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])
    assert.ok(sphere.containsPoint(new T.Vector3(x,y,z)),`${d.id} geometry extends outside its culling sphere`);
+  bounds.expandByScalar(1);
+  for(let frame=0;frame<=700;frame++){
+   const position=new T.Vector3(...afterlifeFlightPose(afterlifeFlightDuration*frame/700).position);
+   assert.equal(bounds.containsPoint(position),false,`flight enters the ${d.id} building at ${frame/10} seconds`);
+  }
  }
  world.dispose();
 });

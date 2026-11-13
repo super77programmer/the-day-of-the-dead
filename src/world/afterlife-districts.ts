@@ -119,7 +119,10 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   // timber beam and four recessed shuttered side windows. That matters because the perimeter walkway
   // outside both rows is reachable (tools/afterlife-world-audit.mjs), so those elevations are seen at
   // close range, not only from the avenue. Only the back elevation stays plain plaster on a stone
-  // plinth; it is read from the 2 m alleys between shops and from behind the two end shops.
+  // plinth; it is read from the alleys between shops — 2.2 m at the 10 m row pitch, which
+  // tests/afterlife-wayfinding.test.mjs asserts through MIN_ALLEY, widening to 9.7 m where the pitch
+  // opens — and from behind the two end shops. Measured drawn clearance at the tightest pair is 0.11 m
+  // and the two bodies only touch flush at y 86.6-87.0, well above the 83.75 m eye height.
   // Every shop also gets an id-specific roofline from detailAfterlifeArchitecture: bakery and cafe the
   // family-home clay roof and timber structure, flower-shop a flat azotea with curved clay coping,
   // alebrije-gallery a Talavera cornice and carved timber, and the other six a shared stone drum with

@@ -8,6 +8,17 @@ import * as T from 'three';
 export function createFlameHalos(root:T.Object3D,flame:T.Material,options:{max?:number;size?:number}={}){
   const max=options.max??2600,cell=.3,seen=new Map<string,{x:number;y:number;z:number;n:number;top:number}>();
   const v=new T.Vector3(),m=new T.Matrix4();
+  const bounds=new T.Box3(),size=new T.Vector3(),center=new T.Vector3();
+  // A small individual flame should have one halo at its transformed center,
+  // even when its vertices happen to straddle the spatial deduplication grid.
+  const takeSmall=(geo:T.BufferGeometry,matrix:T.Matrix4)=>{
+    if(!geo.boundingBox)geo.computeBoundingBox();if(!geo.boundingBox)return false;
+    bounds.copy(geo.boundingBox).applyMatrix4(matrix);bounds.getSize(size);
+    const top=Math.max(size.x,size.y,size.z);if(top>.55)return false;
+    bounds.getCenter(center);const key=`${Math.round(center.x/cell)},${Math.round(center.y/cell)},${Math.round(center.z/cell)}`;
+    if(!seen.has(key))seen.set(key,{x:center.x,y:center.y,z:center.z,n:1,top});
+    return true;
+  };
   const shown=(o:T.Object3D)=>{for(let n:T.Object3D|null=o;n&&n!==root.parent;n=n.parent)if(!n.visible)return false;return true;};
   const take=(geo:T.BufferGeometry,matrix:T.Matrix4,start=0,count=Infinity)=>{
     const pos=geo.getAttribute('position');if(!pos)return;const index=geo.getIndex();
@@ -22,10 +33,12 @@ export function createFlameHalos(root:T.Object3D,flame:T.Material,options:{max?:
   root.updateMatrixWorld(true);
   root.traverse(o=>{
     if(!(o instanceof T.Mesh)||!shown(o))return;
+    // Decorative glowing rings share the flame material but are not flames.
+    if(o.geometry.type==='RingGeometry')return;
     const mats=Array.isArray(o.material)?o.material:[o.material];if(!mats.includes(flame))return;
     const geometry=o.geometry as T.BufferGeometry,ranges:[number,number][]=Array.isArray(o.material)?geometry.groups.filter(g=>mats[g.materialIndex??0]===flame).map(g=>[g.start,g.count]):[[0,Infinity]];
-    if(o instanceof T.InstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);ranges.forEach(([s,c])=>take(o.geometry,m,s,c));}}
-    else ranges.forEach(([s,c])=>take(o.geometry,o.matrixWorld,s,c));
+    if(o instanceof T.InstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);if(Array.isArray(o.material)||!takeSmall(o.geometry,m))ranges.forEach(([s,c])=>take(o.geometry,m,s,c));}}
+    else if(Array.isArray(o.material)||!takeSmall(o.geometry,o.matrixWorld))ranges.forEach(([s,c])=>take(o.geometry,o.matrixWorld,s,c));
   });
   const flames=[...seen.values()].slice(0,max),positions=new Float32Array(flames.length*3),seeds=new Float32Array(flames.length),sizes=new Float32Array(flames.length);
   flames.forEach((f,i)=>{positions.set([f.x,f.y,f.z],i*3);seeds[i]=(i*12.9898)%6.283;sizes[i]=(options.size??1)*T.MathUtils.clamp(.55+f.top*2.2,.6,1.9);});
