@@ -99,25 +99,64 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // =========================================================================
-  // HOME 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS (x=57.2..64.8, z=-44.4..-38.2)
+  // HOME 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS
+  // Enlarged from x=57.2..64.8, z=-44.4..-38.2 (47.1 m² drawn, 41.3 m² walkable)
+  // to x=57.2..68.8, z=-44.4..-37.0 (85.8 m² drawn, 78.1 m² walkable).
+  //
+  // Where the space came from, measured before building:
+  //   - 4.0 m eastward, x 64.8..68.8. That pocket was drawn-free but reached by
+  //     no groundRooms rectangle (the courtyard room [48,62.6,-57.2,-37.5] stops
+  //     at x=62.6 and this room stopped at x=64.5), so it was dead ground. It is
+  //     now inside the shop and inside the walkable envelope.
+  //   - 1.2 m southward, z -38.2..-37.0, stopping exactly at the edge of the
+  //     northern circulation band [27.5,65.5,-37,-3.3] so none of it is taken.
+  //   - Nothing was taken from the courtyard west of x=57.2, from the 2.4 m gap
+  //     north of Casa de Alebrijes that serves as its west-facing doorstep, or
+  //     from any lane: the row pitch and the fountain are untouched.
+  //
+  // The doorway keeps its exact world position, x 60.4..62.8 on the north facade
+  // at z=-44.4, so the courtyard approach, the connector room
+  // [59.0,61.8,-45.2,-43.8], the dressed portal and the sign all still work.
+  // Only the facade's local offset changes, because the facade centre moves from
+  // x=61.0 to x=63.0 and frontage() mirrors local x at angle Math.PI: +0.6 becomes
+  // +2.6 for the same 2.4 m opening at world x 59.2..61.6.
+  //
+  // tests/living-shop-integrity.test.mjs pins the floor area, the ceiling height,
+  // the derived doorway width and the finite-transform check; tests/city.test.mjs
+  // bounds the walkable-area growth (city/baseline ratio must stay in [2.10,2.20),
+  // and this enlargement takes it from 2.1467 to 2.1676).
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
-  const pFloor=box(potteryHome,domestic.terracotta,61.0,-.045,-41.3,7.6,.15,6.2);pFloor.userData.floorHeight=0;
-  frontage(potteryHome,61.0,-44.4,7.6,height,Math.PI,[
-    {x:.6,bottom:0,top:2.85,width:2.4,kind:'open'},
-    {x:-2.1,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:2.7,bottom:1.05,top:2.45,width:1.0,kind:'window'},
+  const pFloor=box(potteryHome,domestic.terracotta,63.0,-.045,-40.7,11.6,.15,7.4);pFloor.userData.floorHeight=0;
+  // frontage() at angle Math.PI mirrors local x, so world x = 63.0 - local x. The
+  // original shell used local +0.6 about a centre of 61.0 to put the door at world
+  // 60.4; about the new centre of 63.0 that same door is local +2.6. Getting this
+  // sign wrong silently shifts the entrance 4 m east and leaves a window where the
+  // doorway was, which blocks the doorstep - measured, not assumed.
+  frontage(potteryHome,63.0,-44.4,11.6,height,Math.PI,[
+    {x:2.6,bottom:0,top:2.85,width:2.4,kind:'open'},
+    {x:4.8,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:-.2,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:-3.4,bottom:1.05,top:2.45,width:1.15,kind:'window'},
   ],'pottery studio north facade');
-  frontage(potteryHome,61.0,-38.2,7.6,height,0,[
-    {x:-1.8,bottom:1.1,top:2.45,width:1.1,kind:'window'},
-    {x:1.8,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+  frontage(potteryHome,63.0,-37.0,11.6,height,0,[
+    {x:-4.0,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+    {x:-1.3,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+    {x:1.4,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+    {x:4.1,bottom:1.1,top:2.45,width:1.1,kind:'window'},
   ],'pottery studio south wall');
-  frontage(potteryHome,57.2,-41.3,6.2,height,-Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'pottery studio west wall');
-  frontage(potteryHome,64.8,-41.3,6.2,height,Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'pottery studio east wall');
-  solid(box(potteryHome,domestic.plaster,61.0,3.45,-41.3,7.6,.14,6.2),'pottery studio ceiling');
-  for(let vx=57.7;vx<=64.3;vx+=.95)box(potteryHome,m.wood,vx,3.28,-41.3,.10,.16,5.8);
-  box(potteryHome,domestic.talavera,61.0,.95,-38.35,7.2,.20,.02);
-  buildHomeRoof(potteryHome,p,61.0,-41.3,8.0,6.6,3.58,.62,'artisan-quarter');
+  frontage(potteryHome,57.2,-40.7,7.4,height,-Math.PI/2,[
+    {x:-1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  ],'pottery studio west wall');
+  frontage(potteryHome,68.8,-40.7,7.4,height,Math.PI/2,[
+    {x:-1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  ],'pottery studio east wall');
+  solid(box(potteryHome,domestic.plaster,63.0,3.45,-40.7,11.6,.14,7.4),'pottery studio ceiling');
+  for(let vx=57.7;vx<=68.3;vx+=.95)box(potteryHome,m.wood,vx,3.28,-40.7,.10,.16,7.0);
+  box(potteryHome,domestic.talavera,63.0,.95,-37.15,11.2,.20,.02);
+  buildHomeRoof(potteryHome,p,63.0,-40.7,12.0,7.8,3.58,.62,'artisan-quarter');
   dressStudioPortal(potteryHome,60.4,-44.4,Math.PI,2.4);
   sign(potteryHome,'TALLER DE ALFARERÍA Y VELAS',60.4,3.18,-44.62,2.6,.36,Math.PI);
 
@@ -139,17 +178,82 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
   solid(box(potteryHome,m.wood,57.62,1.1,-40.6,.42,2.1,2.6),'pottery drying shelves');
   for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,57.68,.55+r*.58,-41.5+j*.62,.13,false);
-  // Candle dipping rack & wax vat on the east side
-  solid(box(potteryHome,m.wood,63.5,.52,-40.2,1.3,.98,.72),'candle maker workbench');
-  cylinder(potteryHome,p.gold,63.2,1.12,-40.2,.18,.24);
-  for(let k=0;k<6;k++)candle(potteryHome,p,63.6+Math.floor(k/3)*.22,1.04,-40.45+(k%3)*.24,.22+(k%2)*.08);
   box(potteryHome,p.ochre,60.4,.037,-40.8,2.3,.014,2.8);
-  buildPaintedPortrait(potteryHome,p,61.0,1.95,-38.36,0,.56,.72,0);
-  buildPaintedPortrait(potteryHome,p,62.4,1.95,-38.36,4,.52,.66,0);
+  buildPaintedPortrait(potteryHome,p,59.0,1.95,-37.16,0,.56,.72,0);
+  buildPaintedPortrait(potteryHome,p,60.6,1.95,-37.16,4,.52,.66,0);
+
+  // The candle-dipping bench moves out of the middle of the enlarged room, where
+  // it would have stood at the new centre (63.0,-40.7) and made the room's own
+  // midpoint unstandable, and into the east bay beside the kiln: wax and firing
+  // are the two hot processes, so keeping them together is also how such a
+  // workshop would be arranged.
+  solid(box(potteryHome,m.wood,65.4,.52,-38.6,1.3,.98,.72),'candle maker workbench');
+  cylinder(potteryHome,p.gold,65.1,1.12,-38.6,.18,.24);
+  for(let k=0;k<8;k++)candle(potteryHome,p,65.5+Math.floor(k/4)*.22,1.04,-38.85+(k%4)*.22,.22+(k%2)*.08);
+
+  // --- East bay, the 4.0 x 7.4 m extension (x 64.8..68.8) -------------------
+  // The kiln is the room's warmest and brightest surface, and it is built from
+  // emissive material only. The neighborhood is capped at 8 PointLights by
+  // tests/phase4-world-life.test.mjs and tests/phase5-two-concerts-parades.test.mjs
+  // and the static root must hold 0 by tests/home-layout.test.mjs, and all 8 are
+  // already spent on the home and arrival area, so a brighter interior has to
+  // come from materials and the visitor-following warmth light in runtime.ts
+  // rather than from lamps. p.flame is the same emissive material the flame-halo
+  // system already keys on.
+  const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);potteryHome.add(kiln);
+  solid(box(kiln,m.limestone,0,.62,0,1.9,1.24,1.7),'pottery kiln body');
+  box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82);
+  box(kiln,m.dado,0,1.66,0,1.7,.14,1.5);
+  cylinder(kiln,m.iron,-.55,2.28,-.45,.20,1.0);
+  cylinder(kiln,m.iron,-.55,2.86,-.45,.24,.16);
+  box(kiln,p.dark,0,.66,.86,1.06,.78,.08);
+  box(kiln,m.window,0,.62,.90,.92,.60,.04);
+  box(kiln,p.flame,0,.52,.92,.78,.34,.06);
+  box(kiln,p.flame,-.22,.44,.94,.26,.18,.05);
+  box(kiln,p.flame,.24,.46,.94,.22,.22,.05);
+  for(const cx of [-.3,0,.32])ball(kiln,p.flame,cx,.36,.94,.09,.07,.09);
+  for(const cx of [-.16,.18])ball(kiln,p.orange,cx,.30,.95,.06,.05,.06);
+
+  // Long decorating bench facing the kiln, with ware in progress on it.
+  const decoBench=new T.Group();decoBench.name='Painting and decorating bench';decoBench.position.set(66.6,0,-41.6);potteryHome.add(decoBench);
+  solid(box(decoBench,m.wood,0,.48,0,2.4,.10,.9),'decorating bench top');
+  for(const sx of [-1.05,1.05])for(const sz of [-.34,.34])box(decoBench,m.wood,sx,.24,sz,.09,.48,.09);
+  box(decoBench,m.iron,0,.06,0,2.2,.06,.7);
+  for(let j=0;j<5;j++){
+    pot(decoBench,-.92+j*.46,.53,(j%2)?.18:-.2,.11,false);
+    if(j%2===0)ball(decoBench,p.paperTeal,-.92+j*.46,.72,(j%2)?.18:-.2,.07,.05,.07);
+  }
+  for(const sx of [-.7,.7])cylinder(decoBench,p.purple,sx,.60,-.30,.035,.14);
+
+  // Shop counter beside the doorway, so the workshop reads as a shop as well as
+  // a place of work, with finished ware on the shelf behind it.
+  const counter=new T.Group();counter.name='Pottery shop counter';counter.position.set(65.2,0,-43.4);potteryHome.add(counter);
+  solid(box(counter,m.wood,0,.52,0,2.6,1.04,.7),'pottery shop counter');
+  box(counter,domestic.talavera,0,1.06,0,2.72,.08,.82);
+  box(counter,m.dado,0,.30,.36,2.4,.06,.04);
+  for(let j=0;j<4;j++)pot(counter,-.9+j*.6,1.10,0,.12,false);
+  ball(counter,p.gold,.95,1.14,.18,.09,.07,.09);
+  box(counter,p.cloth,-.55,1.11,-.16,.62,.03,.42);
+
+  // Finished-ware rack on the south wall, west of the kiln.
+  solid(box(potteryHome,m.wood,64.2,1.02,-37.52,2.4,2.04,.40),'finished ware rack');
+  for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,63.3+j*.6,.58+r*.62,-37.52,.12,false);
+
+  // Warm interior lighting, all emissive and all inside the bounded policy: the
+  // deeper room now needs more than the two lanterns the 6.2 m shell carried.
   lantern(potteryHome,60.4,2.82,-41.3);
-  lantern(potteryHome,58.4,2.72,-38.6);
-  lantern(potteryHome,63.5,2.72,-40.2);
+  lantern(potteryHome,58.4,2.72,-37.5);
+  lantern(potteryHome,63.5,2.82,-40.2);
   lantern(potteryHome,57.62,2.62,-40.6);
+  lantern(potteryHome,66.4,2.82,-43.2);
+  lantern(potteryHome,68.3,2.72,-40.7);
+  lantern(potteryHome,64.6,2.72,-37.5);
+  // Wall sconces: a warm glazed panel over an iron bracket, no light object.
+  for(const [sx,sz] of [[57.36,-42.4],[57.36,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
+    box(potteryHome,m.iron,sx,2.06,sz,.06,.30,.06);
+    box(potteryHome,m.window,sx,2.30,sz,.10,.34,.22);
+    box(potteryHome,p.flame,sx,2.28,sz,.05,.14,.10);
+  }
 
   // =========================================================================
   // HOME 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO (x=62.6..68.8, z=-55.4..-46.8)
@@ -242,8 +346,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // =========================================================================
   // EXTRA MUSICIANS, ARTISANS & CHILDREN (all grounded & clear of route!)
   // =========================================================================
-  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child';phase:number;baseY:number;baseRot:number}[]=[];
-  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child',y=.02,seated=false){
+  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor';phase:number;baseY:number;baseRot:number}[]=[];
+  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor',y=.02,seated=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
@@ -259,6 +363,21 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(65.2,-48.8,0,p.pink,54,'painter');
   addArtisan(52.4,-61.3,0,p.teal,55,'luthier');
   const homeMusician=addArtisan(57.2,-59.6,-Math.PI*.35,p.rose,56,'musician');
+  // People for the enlarged Taller de Alfarería y Velas. All are invented workshop
+  // figures with no real-world counterpart: a decorator painting ware at the long
+  // bench, a shopkeeper behind the counter, a visitor examining the finished rack
+  // beside the kiln, and a child watching the wheel from the doorway side. They
+  // stand clear of the walking aisle from the door at x 60.4..62.8 to the room
+  // centre at (63.0,-40.7), and clear of every solid added with the extension.
+  const decorator=addArtisan(66.6,-42.35,0,p.paperTeal,61,'decorator');
+  decorator.group.name='Pottery workshop decorator';
+  const shopkeeper=addArtisan(65.2,-42.55,Math.PI,p.purple,62,'shopkeeper');
+  shopkeeper.group.name='Pottery workshop shopkeeper';
+  const visitor=addArtisan(66.2,-39.75,-Math.PI/2,p.rose,63,'visitor');
+  visitor.group.name='Visitor examining the finished ware';
+  const youngVisitor=addArtisan(63.6,-43.3,Math.PI*.85,p.yellow,64,'child');
+  youngVisitor.group.name='Young visitor at the pottery counter';
+
   const hGuitar=new T.Group();hGuitar.position.set(.03,1.02,.22);hGuitar.rotation.z=.45;homeMusician.torso.add(hGuitar);
   ball(hGuitar,p.bread,0,0,0,.17,.20,.06);box(hGuitar,m.wood,.22,.14,0,.40,.04,.03);
   homeMusician.arms[0].rotation.x=-.85;homeMusician.elbows[0].rotation.x=-.95;

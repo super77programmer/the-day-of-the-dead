@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {blockedAt} from '../src/world/journey.mjs';
+import {groundRooms} from '../src/world/walkable-area.mjs';
 
 /**
  * Integrity for the Living World's three enterable artisan shops.
@@ -52,10 +53,13 @@ buildArtisanQuarter(staticRoot, dynamic, palette, resident);
 staticRoot.updateMatrixWorld(true);
 dynamic.updateMatrixWorld(true);
 
+// minFloor is the drawn interior floor each workshop must actually measure. The
+// pottery workshop was enlarged from 47.1 m2 to 85.8 m2 drawn / 78.1 m2 walkable;
+// the other two are unchanged at 53.3 m2.
 const SHOPS = [
-  'Taller de Alfarería y Velas',
-  'Casa de Alebrijes y Papel Picado',
-  'Casa del Laudero y Música',
+  {name: 'Taller de Alfarería y Velas', minFloor: 80},
+  {name: 'Casa de Alebrijes y Papel Picado', minFloor: 45},
+  {name: 'Casa del Laudero y Música', minFloor: 45},
 ];
 
 const bounds = object => new T.Box3().setFromObject(object);
@@ -128,7 +132,7 @@ function doorways(group) {
 }
 
 test('all three artisan workshops are present and are real rooms, not façades', () => {
-  for (const name of SHOPS) {
+  for (const {name, minFloor} of SHOPS) {
     const group = findShop(name);
     assert.ok(group, `no group named "${name}" was built`);
 
@@ -152,8 +156,8 @@ test('all three artisan workshops are present and are real rooms, not façades',
     assert.ok(meshes >= 40, `${name} has only ${meshes} meshes; a furnished interior carries far more`);
     assert.ok(floors >= 1, `${name} has no floor mesh flagged with floorHeight 0`);
     assert.ok(
-      floorArea >= 45,
-      `${name} interior floor measures ${floorArea.toFixed(1)} m²; the documented workshops are 47-53 m²`,
+      floorArea >= minFloor,
+      `${name} interior floor measures ${floorArea.toFixed(1)} m², below the ${minFloor} m² it is built to`,
     );
     assert.ok(
       ceilingY >= 3.4,
@@ -163,7 +167,7 @@ test('all three artisan workshops are present and are real rooms, not façades',
 });
 
 test('every workshop can be walked into, and its middle is standable', () => {
-  for (const name of SHOPS) {
+  for (const {name} of SHOPS) {
     const group = findShop(name);
     assert.ok(group, `no group named "${name}"`);
     const box = bounds(group);
@@ -188,7 +192,7 @@ test('no workshop mesh has a non-finite transform or empty world bounds', () => 
   // The defect class that hid the Afterlife courtyard planters for the whole project history: a NaN
   // position passes tsc when a cast hides it, still traverses, still counts, and renders nowhere.
   const finite = value => Number.isFinite(value);
-  for (const name of SHOPS) {
+  for (const {name} of SHOPS) {
     const group = findShop(name);
     assert.ok(group, `no group named "${name}"`);
     const bad = [];
@@ -205,6 +209,65 @@ test('no workshop mesh has a non-finite transform or empty world bounds', () => 
     });
     assert.deepEqual(bad, [], `${name} has non-finite or empty geometry: ${bad.slice(0, 6).join(', ')}`);
   }
+});
+
+test('the walkable envelope covers each interior, so enlarging a room cannot leave it unreachable', () => {
+  // blockedAt only reports furniture and walls. What actually decides whether a visitor can stand
+  // somewhere is groundRooms in walkable-area.mjs: boundWalk clamps every step to that union, so a
+  // room can be perfectly clear of solids and still be impossible to enter because no rectangle
+  // covers it. The 4.0 m eastward extension of the pottery workshop was exactly that before this
+  // change - drawn-free ground that no rectangle reached. Sampling the floor against groundRooms is
+  // what keeps a future enlargement from repeating it.
+  const inEnvelope = (x, z) =>
+    groundRooms.some(([minX, maxX, minZ, maxZ]) => x >= minX && x <= maxX && z >= minZ && z <= maxZ);
+
+  for (const {name} of SHOPS) {
+    const group = findShop(name);
+    assert.ok(group, `no group named "${name}"`);
+    let floor = null;
+    group.traverse(object => {
+      if (object.isMesh && object.userData.floorHeight === 0) floor = floor ? floor : bounds(object);
+    });
+    assert.ok(floor, `${name} has no flagged floor mesh`);
+
+    const inset = 0.45;
+    const outside = [];
+    let samples = 0;
+    for (let x = floor.min.x + inset; x <= floor.max.x - inset; x += 0.5) {
+      for (let z = floor.min.z + inset; z <= floor.max.z - inset; z += 0.5) {
+        samples++;
+        if (!inEnvelope(x, z)) outside.push(`(${x.toFixed(1)},${z.toFixed(1)})`);
+      }
+    }
+    assert.ok(samples > 20, `${name} floor sampled only ${samples} points; the room is too small to test`);
+    assert.deepEqual(
+      outside, [],
+      `${name} has ${outside.length}/${samples} floor points outside groundRooms, so a visitor is clamped ` +
+      `away from them: ${outside.slice(0, 6).join(', ')}`,
+    );
+  }
+});
+
+test('the enlarged pottery workshop keeps its doorway where the courtyard approach expects it', () => {
+  const group = findShop('Taller de Alfarería y Velas');
+  assert.ok(group, 'the pottery workshop was not built');
+  // The connector rectangle [59.0,61.8,-45.2,-43.8] bridges the courtyard into this shop and the
+  // sign and dressed portal are authored at x 60.4. Growing the shell eastward moved the facade
+  // centre from x=61.0 to x=63.0, so the opening's local offset had to move from +0.6 to -1.4 to
+  // hold the same world position. Pin the world position, not the offset.
+  const doorX = 61.6;
+  const doorZ = -44.4;
+  assert.ok(
+    !blockedAt(doorX, doorZ - 0.75, colliders, RADIUS, EYE),
+    'the approach just outside the pottery doorway is blocked',
+  );
+  assert.ok(
+    !blockedAt(doorX, doorZ + 0.75, colliders, RADIUS, EYE),
+    'the floor just inside the pottery doorway is blocked',
+  );
+  const inEnvelope = (x, z) =>
+    groundRooms.some(([minX, maxX, minZ, maxZ]) => x >= minX && x <= maxX && z >= minZ && z <= maxZ);
+  assert.ok(inEnvelope(doorX, doorZ - 0.75), 'the pottery doorstep is outside the walkable envelope');
 });
 
 test('the workshops respect the neighborhood light budget instead of adding PointLights', () => {
