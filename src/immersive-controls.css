@@ -205,6 +205,7 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 #sky-flight-controls[hidden]{display:none}#sky-flight-controls button{min-height:44px;margin:6px 6px 0 0;padding:7px 10px;border:1px solid #dec79870;border-radius:8px}#sky-flight-controls p{margin:6px 0 0;font-size:12px}#sky-flight-controls button:focus-visible{outline:2px solid #e0c48f;outline-offset:2px}
 
 #sky-flight-start{min-height:44px}
+#sky-flight-message{flex-basis:100%;margin:4px 0 0;color:#ffe9c4;font-size:13px;line-height:1.4}
 /* The author-level flex layout must not override the hidden attribute during flight. */
 #touch-controls[hidden]{display:none!important}
 
