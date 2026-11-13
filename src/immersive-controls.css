@@ -195,3 +195,8 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 @media(max-width:380px){#concert-player.concert-dock-player.minimized{width:166px}.concert-player-bar{gap:3px;padding-inline:7px}.concert-player-bar>span{max-width:80px}}
 
 .intro-actions>button{display:grid;justify-items:center;gap:4px}.entry-label{display:flex;align-items:center;gap:8px}.entry-description{display:block;max-width:34ch;font:400 12px/1.35 "Source Sans 3",sans-serif;letter-spacing:0;opacity:.72}.intro-actions .primary-button{padding:12px 22px}.intro-actions .text-link{padding:6px 10px}
+
+#altar-objects{position:fixed;left:14px;bottom:calc(102px + env(safe-area-inset-bottom));z-index:7;min-height:44px;padding:6px 14px;border-radius:20px;border:1px solid #dec79870;background:#211a27f2;color:#f0dfbc;font:600 13px "Source Sans 3",sans-serif;pointer-events:auto;cursor:pointer}
+#altar-objects[hidden]{display:none}
+#altar-objects:focus-visible{outline:2px solid #e0c48f;outline-offset:3px}
+@media(max-width:700px){body.exploring:not(.underworld-exploring) #interact-chip{bottom:calc(180px + env(safe-area-inset-bottom))}body.exploring #altar-objects{bottom:calc(225px + env(safe-area-inset-bottom))}}
