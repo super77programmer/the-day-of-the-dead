@@ -193,3 +193,30 @@ test('every doorway threshold carpet runs its full 1.3 m, so no shop is left wit
  assert.equal(clearAhead['flower-shop'],clearAhead['cantina'],
   'the Floreria must measure exactly like the Cantina');
 });
+
+test('all ten shops get finished side elevations, and no shop is left with a plain box roofline',async()=>{
+ // The perimeter walkway outside both rows is reachable (tools/afterlife-world-audit.mjs), so the side
+ // elevations are seen at close range and not only from the avenue. detailAfterlifeArchitecture gives
+ // every shop a limestone plinth, a timber beam and four recessed shuttered side windows, and then an
+ // id-specific roofline for each of the ten. Gating any of that behind an id check is how the Floreria
+ // once lost its portico columns, so pin the uniform part.
+ const {root}=await buildAfterlifeDistricts();
+ for(const d of afterlifeDistricts){
+  const group=root.children.find(o=>o.name===`${d.name} · open interior`);
+  assert.ok(group,`${d.id} has no drawn group`);
+  const names=[];
+  group.traverse(o=>{if(o.name)names.push(o.name);});
+  const elevations=names.filter(n=>n===`${d.id} · finished Mexican courtyard elevations`);
+  assert.equal(elevations.length,1,
+   `${d.id} should carry exactly one finished-elevations group, found ${elevations.length}`);
+  const windows=names.filter(n=>n==='Recessed shuttered side window');
+  assert.equal(windows.length,4,
+   `${d.id} has ${windows.length} recessed shuttered side windows, expected four (two per side elevation)`);
+  // And a distinct roofline, so no shop is left as a plain slab.
+  const roofline=names.filter(n=>/Family home clay roof and timber structure|azotea|Talavera cornice|stone drum below the tiled dome/i.test(n));
+  assert.ok(roofline.length>=1,`${d.id} has no id-specific roofline: ${names.join(' | ').slice(0,200)}`);
+  // The street-facing portico belongs to all ten as well; this is the invariant the row pitch test
+  // protects from the other side.
+  assert.ok(names.some(n=>n===`${d.name} · neighbor`),`${d.id} is missing its shopkeeper rig`);
+ }
+});

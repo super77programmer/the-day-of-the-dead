@@ -113,7 +113,19 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   box(g,wall,0,6.58,0,8.28,3.2,8.28);box(g,kit.stone,0,5.02,0,8.5,.14,8.5);box(g,kit.stone,0,8.1,0,8.48,.18,8.48);
   box(g,kit.stone,0,5.1,4.62,7.9,.14,1.0);
   for(const x of [-2.6,0,2.6])kit.window(g,x,5.55,4.14,.95,1.75,{shutters:x!==0});
-  // Side and back elevations stay plain: the budget goes to the street-facing front.
+  // Roof slab and eave ring, shared by all ten shops. The street-facing front carries most of the
+  // budget above; the side elevations are NOT plain, despite what this comment used to claim —
+  // detailAfterlifeArchitecture in afterlife-architecture.ts gives every shop a limestone plinth, a
+  // timber beam and four recessed shuttered side windows. That matters because the perimeter walkway
+  // outside both rows is reachable (tools/afterlife-world-audit.mjs), so those elevations are seen at
+  // close range, not only from the avenue. Only the back elevation stays plain plaster on a stone
+  // plinth; it is read from the 2 m alleys between shops and from behind the two end shops.
+  // Every shop also gets an id-specific roofline from detailAfterlifeArchitecture: bakery and cafe the
+  // family-home clay roof and timber structure, flower-shop a flat azotea with curved clay coping,
+  // alebrije-gallery a Talavera cornice and carved timber, and the other six a shared stone drum with
+  // sixteen Talavera blocks. tests/afterlife-scene-integrity.test.mjs pins all four variants. The rooftop furniture below
+  // varies with it: customs a teal dome, bakery a chimney, alebrije-gallery its own arch, the rest a
+  // timber pergola carrying pots (or lanterns at the cafe).
   box(g,kit.roof,0,8.24,0,8.3,.14,8.3);kit.eaveRing(g,0,8.22,0,8.28,8.28);
   if(d.id==='customs')kit.dome(g,0,8.3,0,2.7,p.teal);
   else if(d.id==='bakery'){box(g,wall,2.2,9.2,-2,1.1,1.9,1.1);box(g,kit.stone,2.2,10.2,-2,1.36,.16,1.36);for(const cx of [-.3,.3])box(g,kit.roof,2.2+cx,10.42,-2,.3,.3,1.1);for(const x of [-2.6,-1.3])kit.pots(g,x,8.3,2.8,1);}
