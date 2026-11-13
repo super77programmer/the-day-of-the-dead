@@ -249,25 +249,54 @@ test('the walkable envelope covers each interior, so enlarging a room cannot lea
 });
 
 test('the enlarged pottery workshop keeps its doorway where the courtyard approach expects it', () => {
-  const group = findShop('Taller de Alfarería y Velas');
-  assert.ok(group, 'the pottery workshop was not built');
-  // The connector rectangle [59.0,61.8,-45.2,-43.8] bridges the courtyard into this shop and the
-  // sign and dressed portal are authored at x 60.4. Growing the shell eastward moved the facade
-  // centre from x=61.0 to x=63.0, so the opening's local offset had to move from +0.6 to -1.4 to
-  // hold the same world position. Pin the world position, not the offset.
-  const doorX = 61.6;
-  const doorZ = -44.4;
-  assert.ok(
-    !blockedAt(doorX, doorZ - 0.75, colliders, RADIUS, EYE),
-    'the approach just outside the pottery doorway is blocked',
-  );
-  assert.ok(
-    !blockedAt(doorX, doorZ + 0.75, colliders, RADIUS, EYE),
-    'the floor just inside the pottery doorway is blocked',
-  );
+  assert.ok(findShop('Taller de Alfarería y Velas'), 'the pottery workshop was not built');
+  const DOOR_Z = -44.4;
+  // Measured, not restated. Growing the shell eastward moved the facade centre from x=61.0 to
+  // x=63.0, and frontage() mirrors local x at angle Math.PI, so the opening's local offset had
+  // to move from +0.6 to +2.6 to hold the same world position. Deriving the opening from the
+  // collision model keeps that true if the shell is resized or re-oriented again.
+  //
+  // This used to sample a single x of 61.6 at z +/- 0.75 and call that "the doorway". x=61.6 is
+  // the east jamb: it is blocked at the wall plane, and both samples the test took (z -45.15 and
+  // -43.65) are open ground either side of the wall, so the assertions passed no matter where the
+  // door actually was. Scan the wall plane instead and pin what the scan finds.
+  // Scan only the facade's own span, x 57.2..68.8, inset by 0.4 m at each end. Outside that span
+  // a walker is standing in open ground or against a corner wall, and the direct quarter build has
+  // no neighbouring geometry to block it, so the scan finds spurious "gaps" that are not doorways.
+  const wallPlaneRuns = [];
+  let run = [];
+  for (let x = 57.6; x <= 68.4; x += 0.02) {
+    if (!blockedAt(x, DOOR_Z, colliders, RADIUS, EYE)) run.push(x);
+    else if (run.length) {wallPlaneRuns.push([run[0], run[run.length - 1]]); run = [];}
+  }
+  if (run.length) wallPlaneRuns.push([run[0], run[run.length - 1]]);
+  const openings = wallPlaneRuns.filter(([lo, hi]) => hi - lo > 0.4);
+  assert.equal(openings.length, 1,
+    `expected exactly one passable gap in the north facade, found ${openings.length}: ${JSON.stringify(openings.map(o => [+o[0].toFixed(2), +o[1].toFixed(2)]))}`);
+  const [gapLo, gapHi] = openings[0];
+  const centre = (gapLo + gapHi) / 2;
+  assert.ok(Math.abs(centre - 60.4) < 0.05,
+    `the doorway centre moved to x=${centre.toFixed(2)}; the courtyard approach, connector room, dressed portal and sign are all authored at x=60.4`);
+  const passable = gapHi - gapLo;
+  assert.ok(passable > 1.5 && passable < 2.2,
+    `the passable doorway width is ${passable.toFixed(2)} m for a ${RADIUS} m walker; the drawn opening is 2.4 m between jambs`);
+
+  // A visitor walking north through the opening must not be stopped anywhere along it.
+  for (let z = -45.6; z <= -43.2; z += 0.1) {
+    assert.ok(!blockedAt(60.4, z, colliders, RADIUS, EYE),
+      `the doorway centre line is blocked at (60.4,${z.toFixed(2)})`);
+  }
+  // The jambs must still be jambs: if this ever passes, the opening has been widened into the
+  // wall or the facade has been mirrored again.
+  assert.ok(blockedAt(61.6, DOOR_Z, colliders, RADIUS, EYE),
+    'the east jamb at x=61.6 is passable, so the facade opening is no longer where it was measured');
+  assert.ok(blockedAt(59.2, DOOR_Z, colliders, RADIUS, EYE),
+    'the west jamb at x=59.2 is passable, so the facade opening is no longer where it was measured');
+
   const inEnvelope = (x, z) =>
     groundRooms.some(([minX, maxX, minZ, maxZ]) => x >= minX && x <= maxX && z >= minZ && z <= maxZ);
-  assert.ok(inEnvelope(doorX, doorZ - 0.75), 'the pottery doorstep is outside the walkable envelope');
+  assert.ok(inEnvelope(60.4, DOOR_Z - 0.75), 'the pottery doorstep is outside the walkable envelope');
+  assert.ok(inEnvelope(60.4, DOOR_Z + 0.75), 'the floor just inside the pottery doorway is outside the walkable envelope');
 });
 
 test('the workshops respect the neighborhood light budget instead of adding PointLights', () => {
