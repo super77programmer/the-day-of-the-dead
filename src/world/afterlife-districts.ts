@@ -149,7 +149,9 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  petalCarpet(street,p.orange,2600,r=>[86+(r()+r()+r()-1.5)*1.5,82.03+r()*.02,-94-r()*48],431);
  petalCarpet(street,p.yellow,600,r=>[86+(r()+r()-1)*1.9,82.035+r()*.02,-94-r()*48],432);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
- const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:8)}));
+ // The tallest shop facades extend over 13 units from their visibility center.
+ // Include their roofs and ornaments so they do not pop out at the view edge.
+ const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:15)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
  for(let i=0;i<6;i++){const g=new T.Group();g.position.set(72+i*6,98,-116);box(g,i%2?p.teal:p.rose,0,0,0,1.8,1.4,1.6);box(g,p.gold,0,.85,0,2,.16,1.8);cylinder(g,p.dark,0,1.7,0,.04,1.6);gondolas.add(g);}batchRigid(gondolas);gondolas.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  const pedestrianMotion=createSpiritStreetMotion(),pedestrians=pedestrianMotion.agents.map((a,i)=>{const rig=createSpiritNeighbor(p,[p.ochre,p.teal,p.rose,p.paperTeal][i],i+5);rig.group.name='Spirit Street pedestrian '+(i+1);rig.group.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});root.add(rig.group);rig.group.position.set(a.x,82.025,a.z);return rig;});
