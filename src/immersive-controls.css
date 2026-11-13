@@ -207,3 +207,6 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 #sky-flight-start{min-height:44px}
 /* The author-level flex layout must not override the hidden attribute during flight. */
 #touch-controls[hidden]{display:none!important}
+
+/* Keep open visit and story panels above the soundtrack controls. */
+body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey:not([hidden])) #concert-player{z-index:1}
