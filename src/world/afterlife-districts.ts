@@ -14,7 +14,8 @@ import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid,line,mesh} from './objects';
 import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
-import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked} from './afterlife-layout.mjs';
+import {doorTrailPetals,doorTrailPetal} from './afterlife-trail-routes.mjs';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const town=createTownMaterials(p),wallMaterials:T.MeshStandardMaterial[]=[];
@@ -104,12 +105,24 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   // Ceiling on timber vigas, then a whole upper storey so each shop is a house on the street, not a kiosk.
   box(g,ceiling,0,4.8,0,8.6,.35,8.6);for(let i=-3;i<=3;i++)box(g,kit.wood,i*1.15,4.56,0,.17,.2,7.7);
   mesh(g,archWallGeo(8.28,4.64,6.6,4.25,.3),wall,0,0,3.86);mesh(g,archFrameGeo(6.6,4.25,.22,.12),kit.stone,0,0,4.14);
+  // Portico columns flank the arch opening of every shop, the Florería included. Their 0.54 m bases
+  // stand 0.5 m proud of the facade, so the row's 10 m pitch in afterlife-layout.mjs is what keeps a
+  // walkable lane in front of each door; tools/afterlife-trail-audit.mjs measures that lane.
   for(const x of [-3.72,3.72])kit.column(g,x,0,4.5,4.62,.2);
   box(g,kit.stone,0,4.72,4.5,8.5,.2,.5);
   box(g,wall,0,6.58,0,8.28,3.2,8.28);box(g,kit.stone,0,5.02,0,8.5,.14,8.5);box(g,kit.stone,0,8.1,0,8.48,.18,8.48);
   box(g,kit.stone,0,5.1,4.62,7.9,.14,1.0);
   for(const x of [-2.6,0,2.6])kit.window(g,x,5.55,4.14,.95,1.75,{shutters:x!==0});
-  // Side and back elevations stay plain: the budget goes to the street-facing front.
+  // Roof slab and eave ring, shared by all ten shops. The street-facing front carries most of the
+  // budget above; the side elevations are NOT plain, despite what this comment used to claim —
+  // detailAfterlifeArchitecture in afterlife-architecture.ts gives every shop a limestone plinth, a
+  // timber beam and four recessed shuttered side windows. That matters because the perimeter walkway
+  // outside both rows is reachable (tools/afterlife-world-audit.mjs), so those elevations are seen at
+  // close range, not only from the avenue. Only the back elevation stays plain plaster on a stone
+  // plinth; it is read from the alleys between shops and from behind the two end shops.
+  // The rooftop furniture below
+  // varies with it: customs a teal dome, bakery a chimney, alebrije-gallery its own arch, the rest a
+  // timber pergola carrying pots (or lanterns at the cafe).
   box(g,kit.roof,0,8.24,0,8.3,.14,8.3);kit.eaveRing(g,0,8.22,0,8.28,8.28);
   if(d.id==='customs')kit.dome(g,0,8.3,0,2.7,p.teal);
   else if(d.id==='bakery'){box(g,wall,2.2,9.2,-2,1.1,1.9,1.1);box(g,kit.stone,2.2,10.2,-2,1.36,.16,1.36);for(const cx of [-.3,.3])box(g,kit.roof,2.2+cx,10.42,-2,.3,.3,1.1);for(const x of [-2.6,-1.3])kit.pots(g,x,8.3,2.8,1);}
@@ -133,10 +146,22 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   if(d.id==='cafe'){for(const x of [-1.8,1.8]){cylinder(g,p.wood,x,.8,1.2,.7,.12);cylinder(g,p.dark,x,.38,1.2,.08,.76);for(const z of [.1,2.3]){box(g,p.wood,x,.38,z,.65,.75,.65);box(g,p.wood,x,.85,z-.25,.65,.35,.10);}}}
   furnishAfterlife(g,p,d.id);detailAfterlifeArchitecture(g,p,d.id,false);
   batchStaticElevation(g,new Set([resident]));
-  petalCarpet(g,p.orange,240,r=>[(r()-.5)*2.6,.045,3.3+r()*1.3],d.id.length*31);
+  // The threshold carpet stops short of anything the app blocks for a visitor, so its petals never
+  // end inside a collision margin. The adaptive loop below is a guard, not something that currently
+  // fires: since the row pitch was evened to 10 m in afterlife-layout.mjs every front has at least
+  // 2.25 m of clear street, so all ten resolve to the full 1.3 m and no carpet is truncated. It stays
+  // so that narrowing a doorway again shortens that shop's carpet rather than pushing petals into a
+  // wall. The wayfinding tests check the resulting carpets.
+  const openFront=(depth:number)=>{for(let x=-1.3;x<=1.3;x+=.13)if(districtBlocked(d.x+x,d.z+3.3+depth))return false;return true;};
+  let threshold=1.3;while(threshold>.45&&!openFront(threshold))threshold-=.05;
+  petalCarpet(g,p.orange,240,r=>[(r()-.5)*2.6,.045,3.3+r()*threshold],d.id.length*31);
  }
- // Afterlife courtyard bougainvillea planters at the street corners (replaces afterlifePlanters)
- for(const [i,[x,z]] of afterlifeCourtyardPlanters.entries()){
+ // Afterlife courtyard bougainvillea planters at the two outer street corners. Their positions live
+ // in afterlife-layout.mjs beside their colliders, so the drawn pot and the solid pot cannot drift.
+ // `.entries()` already supplies the index: the old form listed `[[0,[x,z]],[1,[x,z]]]` and then cast
+ // with `as number[]`, so x became the index and z became the whole pair. `position.set` stored the
+ // array as NaN, every world matrix went NaN, and both planters silently rendered nowhere.
+ for(const [i,[x,z]]of afterlifeCourtyardPlanters.entries()){
   const planter=new T.Group();planter.name='Afterlife courtyard bougainvillea '+(i+1);planter.position.set(x,82,z);root.add(planter);groups.push(planter);
   cylinder(planter,p.terra,0,.32,0,.5,.64);cylinder(planter,p.cream,0,.63,0,.52,.09);cylinder(planter,p.dark,0,.69,0,.44,.015);cylinder(planter,p.wood,0,1.45,0,.10,1.6);
   for(let branch=0;branch<7;branch++){const angle=branch*2.4,reach=.45+(branch%2)*.18,xx=Math.cos(angle)*reach,zz=Math.sin(angle)*reach,y=2.4+(branch%3)*.38;const b=cylinder(planter,p.wood,xx*.5,2.0,zz*.5,.035,.95);b.rotation.z=-xx*.6;b.rotation.x=zz*.6;ball(planter,p.leaf,xx,y,zz,.5,.4,.45);for(let k=0;k<3;k++)flower(planter,p,xx+(k-1)*.18,y+.14,zz+.34,.09,p.pink);}
@@ -145,9 +170,15 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  batchRigid(street);
  // Instanced flowers and petals join the street after batching, so they stay instanced.
  pomScatter(street,[p.orange,p.yellow],swag,.1,411);
- // Loose petals down the middle of the avenue, thickest on the centre line.
- petalCarpet(street,p.orange,2600,r=>[86+(r()+r()+r()-1.5)*1.5,82.03+r()*.02,-94-r()*48],431);
- petalCarpet(street,p.yellow,600,r=>[86+(r()+r()-1)*1.9,82.035+r()*.02,-94-r()*48],432);
+ // Continue the wayfinding carpet to the farthest doors, not just the first half of the street.
+ petalCarpet(street,p.orange,3200,r=>[86+(r()+r()+r()-1.5)*1.5,82.03+r()*.02,-94-r()*63],431);
+ petalCarpet(street,p.yellow,750,r=>[86+(r()+r()-1)*1.9,82.035+r()*.02,-94-r()*63],432);
+ // Each branch follows a planned route from the centreline to its own open front, going around the
+ // benches, planters, lamp posts, portico columns and wall corners instead of through them. Baked by
+ // tools/afterlife-trail-plan.mjs against the real geometry plus the visitor's 0.28 m collision margin.
+ // Still one instanced draw, still not a collider and not an assertion of a mandatory route.
+ const doorTrails=new T.Group();doorTrails.name='Marigold trails to open doors';street.add(doorTrails);
+ petalCarpet(doorTrails,p.orange,doorTrailPetals.length,(rng,i)=>doorTrailPetal(rng,i) as [number,number,number],433);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  // The tallest shop facades extend over 13 units from their visibility center.
  // Include their roofs and ornaments so they do not pop out at the view edge.

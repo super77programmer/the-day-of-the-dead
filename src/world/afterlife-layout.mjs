@@ -3,7 +3,10 @@ import {concertPosition,concertLook} from './afterlife-concert.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
- {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-118,color:'rose'},
+ // Front-to-front spacing matters: each shop's portico column bases stand 0.5 m proud of its facade,
+ // so a row pitched at 10 m leaves a 2 m alley and a walkable doorstep, while 9 m left the Florería a
+ // 0.8 m slot that its own columns sealed. tests/afterlife-wayfinding.test.mjs asserts the spacing.
+ {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-119,color:'rose'},
  {id:'alebrije-gallery',name:'Galería de Alebrijes',x:96,z:-130,color:'teal'},
  {id:'cafe',name:'Café & Canto Nocturno',x:76,z:-136,color:'terra'},
  // Coco-inspired additions: market, cantina, workshop, music hall, candle maker
@@ -23,7 +26,14 @@ export const afterlifeRooms=[[67,70,-108,-103],[70,103,-160,-92.5],...afterlifeD
 export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
 /** Ground-level marigold planters along the street edge: [x,z] of each planter centre. */
 export const afterlifePlanters=[[82,-109],[91,-109],[82,-115],[91,-115],[82,-121],[91,-121],[82,-127],[91,-127],[82,-133],[91,-133],[82,-139],[91,-139]];
-/** Bougainvillea pots at the avenue corners; shared by geometry and collision. */
+/**
+ * Tall bougainvillea planters at the two outer corners of the avenue: [x,z] of each pot centre.
+ * These are separate from `afterlifePlanters`, which are knee-high marigold pots along the lamp
+ * lines. Both corners sit in the perimeter walkway outside the shop rows (the avenue room spans
+ * x 70..103 while the rows occupy x 72..80 and 92..100), so each pot is a collider over its own
+ * 0.5 m radius; otherwise a visitor walks straight through the trunk. The colliders are deliberately
+ * the pot only, not the 2 m blossom canopy overhead, so the walkway stays passable either side.
+ */
 export const afterlifeCourtyardPlanters=[[71.2,-110.2],[101.8,-139]];
 // The avenue is open for walking: house fronts no longer enclose it.
 // Each district keeps solid side and back walls, but the front doorway is open.
@@ -40,7 +50,7 @@ const afterlifeTourFrames=[
  [.30,[58,83.75,-105],[76,86,-99]],
  [.37,[86,83.75,-105],[76,84.5,-99]],
  [.44,[86,83.75,-111],[96,84,-112]],
- [.51,[86,83.75,-117],[76,84,-118]],
+ [.51,[86,83.75,-118],[76,84,-119]],
  [.60,[86,83.75,-129],[96,84,-130]],
  [.68,[86,83.75,-136],[76,84,-136]],
  [.78,[86,83.75,-105],[58,85,-104]],
