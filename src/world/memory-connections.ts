@@ -2,7 +2,7 @@ import * as T from 'three';
 /** Memory threads connect the overlook vignette to the independently rendered city. */
 export function createMemoryConnections(root:T.Group){
  const group=new T.Group();group.name='Threads of remembrance · Living World to Afterlife';root.add(group);
- const anchors=[{from:[56,83.8,-90.7],to:[58,82.8,-104]},{from:[58,83.8,-90.7],to:[76,83,-99]},{from:[60,83.8,-90.7],to:[76,83,-118]}];
+ const anchors=[{from:[56,83.8,-90.7],to:[58,82.8,-104]},{from:[58,83.8,-90.7],to:[76,83,-99]},{from:[60,83.8,-90.7],to:[76,83,-119]}];
  const paths=anchors.map((a,i)=>new T.CatmullRomCurve3([new T.Vector3(...a.from),new T.Vector3(a.from[0]+(a.to[0]-a.from[0])*.5,89+i*2,a.from[2]-22),new T.Vector3(...a.to)]));
  const material=new T.LineBasicMaterial({color:'#ffd593',transparent:true,opacity:.18,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});
  const groundMaterial=new T.MeshBasicMaterial({color:'#ffd38a',transparent:true,opacity:.18,depthWrite:false,toneMapped:false});const ringGeo=new T.TorusGeometry(1.4,.025,4,48),rings=anchors.map(a=>{const ring=new T.Mesh(ringGeo,groundMaterial);ring.rotation.x=-Math.PI/2;ring.position.set(a.to[0],82.06,a.to[2]);group.add(ring);return ring;});

@@ -105,13 +105,10 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   // Ceiling on timber vigas, then a whole upper storey so each shop is a house on the street, not a kiosk.
   box(g,ceiling,0,4.8,0,8.6,.35,8.6);for(let i=-3;i<=3;i++)box(g,kit.wood,i*1.15,4.56,0,.17,.2,7.7);
   mesh(g,archWallGeo(8.28,4.64,6.6,4.25,.3),wall,0,0,3.86);mesh(g,archFrameGeo(6.6,4.25,.22,.12),kit.stone,0,0,4.14);
-  // Portico columns flank the arch opening, except at the florist. The Cantina and the Florería are
-  // 1.0 m apart, and after the 0.28 m player margin on each wall only a 0.24 m band at z=-113.72..-113.48
-  // is walkable across x=79.52..80.48: a 0.54 m column base filled it completely, so the only route to
-  // that doorway ran straight through the column (which has no collider). Its pergola front stays open;
-  // the balcony slab cantilevers, as the florist's azotea already does. Measured with
-  // tools/afterlife-trail-audit.mjs, which rasterises the real geometry at petal height.
-  if(d.id!=='flower-shop')for(const x of [-3.72,3.72])kit.column(g,x,0,4.5,4.62,.2);
+  // Portico columns flank the arch opening of every shop, the Florería included. Their 0.54 m bases
+  // stand 0.5 m proud of the facade, so the row's 10 m pitch in afterlife-layout.mjs is what keeps a
+  // walkable lane in front of each door; tools/afterlife-trail-audit.mjs measures that lane.
+  for(const x of [-3.72,3.72])kit.column(g,x,0,4.5,4.62,.2);
   box(g,kit.stone,0,4.72,4.5,8.5,.2,.5);
   box(g,wall,0,6.58,0,8.28,3.2,8.28);box(g,kit.stone,0,5.02,0,8.5,.14,8.5);box(g,kit.stone,0,8.1,0,8.48,.18,8.48);
   box(g,kit.stone,0,5.1,4.62,7.9,.14,1.0);

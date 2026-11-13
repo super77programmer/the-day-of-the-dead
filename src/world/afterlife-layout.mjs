@@ -3,7 +3,10 @@ import {concertPosition,concertLook} from './afterlife-concert.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
- {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-118,color:'rose'},
+ // Front-to-front spacing matters: each shop's portico column bases stand 0.5 m proud of its facade,
+ // so a row pitched at 10 m leaves a 2 m alley and a walkable doorstep, while 9 m left the Florería a
+ // 0.8 m slot that its own columns sealed. tests/afterlife-wayfinding.test.mjs asserts the spacing.
+ {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-119,color:'rose'},
  {id:'alebrije-gallery',name:'Galería de Alebrijes',x:96,z:-130,color:'teal'},
  {id:'cafe',name:'Café & Canto Nocturno',x:76,z:-136,color:'terra'},
  // Coco-inspired additions: market, cantina, workshop, music hall, candle maker
@@ -38,7 +41,7 @@ const afterlifeTourFrames=[
  [.30,[58,83.75,-105],[76,86,-99]],
  [.37,[86,83.75,-105],[76,84.5,-99]],
  [.44,[86,83.75,-111],[96,84,-112]],
- [.51,[86,83.75,-117],[76,84,-118]],
+ [.51,[86,83.75,-118],[76,84,-119]],
  [.60,[86,83.75,-129],[96,84,-130]],
  [.68,[86,83.75,-136],[76,84,-136]],
  [.78,[86,83.75,-105],[58,85,-104]],

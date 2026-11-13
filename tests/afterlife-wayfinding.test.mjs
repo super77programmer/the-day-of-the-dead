@@ -10,13 +10,18 @@ const PETALS_PER_DOOR=120;
 const PETAL_RADIUS=0.06;
 /** A petal must clear the runtime margin and never sit inside drawn stonework, timber or iron. */
 const PETAL_CLEARANCE=0.07;
-/** The tightest centreline the plan allows; the florist's 0.85 m front alley is the binding case. */
+/** The tightest centreline the plan allows at the bottom of its floor ladder. */
 const MIN_CENTRELINE_CLEARANCE=0.09;
+/** What the street actually achieves now that every front has a real alley: see the passage test. */
+const COMFORTABLE_CENTRELINE_CLEARANCE=0.25;
 /** runtime.ts caps one walking step at 0.2 m and refuses any move `districtBlocked` rejects. */
 const WALK_STEP=0.2;
+/** Measured minimums for a doorway a visitor can genuinely walk into. All ten currently exceed them. */
+const MIN_APPROACH_DEPTH=1.5,MIN_CROSSING_LANE=0.6,MIN_LANE_CLEARANCE=0.3,MIN_ROW_PITCH=10,MIN_ALLEY=2;
 
 const {root,world}=await buildAfterlifeDistricts();
-const field=await avenueOccupancy({root});
+// x reaches past both portico column lines (72.28 and 99.72) so every front can be measured alike.
+const field=await avenueOccupancy({root,corridor:{x0:71.4,x1:100.6,z0:-159.5,z1:-92.6}});
 const clearance=makeClearance(field);
 const street=root.getObjectByName('Calle de los Espíritus · walkable avenue');
 const trailGroup=street.getObjectByName('Marigold trails to open doors');
@@ -191,23 +196,90 @@ test('the reported bench crossing is gone: no branch runs through a bench, plant
  assert.equal(afterlifePlanters.length,12);
 });
 
-test('the baked plan records the tolerances it was generated with, and the florist alley stays the only tight one',()=>{
+test('the baked plan records the tolerances it was generated with, and no branch is left squeezing',()=>{
  assert.equal(doorTrailPlan.parameters.cell,0.1);
  assert.equal(doorTrailPlan.parameters.petalRadius,PETAL_RADIUS);
  assert.equal(doorTrailPlan.parameters.minClearance,MIN_CENTRELINE_CLEARANCE);
  assert.equal(doorTrailPlan.parameters.petalsPerDoor,PETALS_PER_DOOR);
  assert.match(doorTrailPlan.method,/districtBlocked/);
  assert.match(doorTrailPlan.method,/petal band/);
- const tight=doorTrailRoutes.filter(route=>{
-  let worst=Infinity;
-  for(let i=1;i<route.path.length;i++){
-   const [ax,az]=route.path[i-1],[bx,bz]=route.path[i],samples=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/0.05));
-   for(let s=0;s<=samples;s++)worst=Math.min(worst,clearance(ax+(bx-ax)*s/samples,az+(bz-az)*s/samples));
+ const tight=doorTrailRoutes.map(route=>[route.id,worstCentrelineClearance(route)]).filter(([,w])=>w<COMFORTABLE_CENTRELINE_CLEARANCE);
+ assert.deepEqual(tight,[],
+  `every branch should clear ${COMFORTABLE_CENTRELINE_CLEARANCE} m beyond the visitor margin, tight: ${JSON.stringify(tight)}`);
+});
+
+/** Tightest clearance along a baked polyline, sampled at 5 cm. */
+function worstCentrelineClearance(route){
+ let worst=Infinity;
+ for(let i=1;i<route.path.length;i++){
+  const [ax,az]=route.path[i-1],[bx,bz]=route.path[i],samples=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/0.05));
+  for(let s=0;s<=samples;s++)worst=Math.min(worst,clearance(ax+(bx-ax)*s/samples,az+(bz-az)*s/samples));
+ }
+ return worst;
+}
+/** Length of the contiguous free run (runtime rule and drawn geometry) north of `z0` at `x`. */
+function runNorth(x,z0,free){let z=z0;while(z<z0+6&&free(x,z))z+=0.05;return Math.round((z-z0)*100)/100;}
+/** Widest contiguous free run inside the 4 m in front of a door, and its best clearance. */
+function widestRun(x,z0,free){
+ let best=0,run=0,at=z0,bestClearance=0;
+ for(let z=z0;z<z0+4;z+=0.05){
+  if(free(x,z)){run+=0.05;if(run>best){best=run;at=z-run/2;}bestClearance=Math.max(bestClearance,clearance(x,z));}
+  else run=0;
+ }
+ return {best:Math.round(best*100)/100,at,bestClearance};
+}
+const freeEverywhere=(x,z)=>!districtBlocked(x,z)&&!field.isOccupied(x,z);
+
+test('every doorway has a convincingly walkable approach, not a slot between two walls',()=>{
+ const rows=[];
+ for(const d of afterlifeDistricts){
+  const front=d.z+4;
+  // Depth a visitor can stand in straight ahead of the door, clear of both the collision rule and
+  // anything actually drawn at petal height.
+  const approach=runNorth(d.x,front,freeEverywhere);
+  // The trail reaches every door from the avenue centreline at x=86, so it crosses the avenue-facing
+  // portico column: that lane has to be wide enough to walk through, not just to squeeze a petal down.
+  const colX=d.x<86?d.x+3.72:d.x-3.72;
+  const lane=widestRun(colX,front,freeEverywhere);
+  rows.push({id:d.id,front,approach,colX,lane:lane.best,laneClearance:Math.round(lane.bestClearance*1000)/1000});
+  assert.ok(approach>=MIN_APPROACH_DEPTH,
+   `${d.id}: only ${approach} m of walkable depth in front of the door at z=${front} (need ${MIN_APPROACH_DEPTH} m)`);
+  assert.ok(lane.best>=MIN_CROSSING_LANE,
+   `${d.id}: the lane past its portico column at x=${colX} is ${lane.best} m wide (need ${MIN_CROSSING_LANE} m)`);
+  assert.ok(lane.bestClearance>=MIN_LANE_CLEARANCE,
+   `${d.id}: that lane only clears ${lane.bestClearance.toFixed(3)} m beyond the visitor margin (need ${MIN_LANE_CLEARANCE} m)`);
+ }
+ // The Florería was the defect this test exists for: a 1.0 m pitch left 0.8 m between wall faces and
+ // 0.2 m of drawn-free slot, with no lane past its own columns at all. It now matches the Cantina, the
+ // other 10 m-pitched pair on the same row, so the fix is a regular street rather than a special case.
+ const florist=rows.find(r=>r.id==='flower-shop'),cantina=rows.find(r=>r.id==='cantina');
+ assert.deepEqual([florist.approach,florist.lane,florist.laneClearance],[cantina.approach,cantina.lane,cantina.laneClearance],
+  `the florist should match the cantina's 10 m-pitched approach: ${JSON.stringify(rows.filter(r=>r.id==='flower-shop'||r.id==='cantina'))}`);
+ console.log(rows.map(r=>`${r.id}: approach ${r.approach} m, lane ${r.lane} m @x=${r.colX}, clearance ${r.laneClearance} m`).join('\n'));
+});
+
+test('the shop row keeps an even pitch so a portico can never seal a doorway again',()=>{
+ for(const side of [76,96]){
+  const row=afterlifeDistricts.filter(d=>d.x===side).sort((a,b)=>b.z-a.z);
+  for(let i=1;i<row.length;i++){
+   const north=row[i-1],south=row[i],pitch=Math.abs(south.z-north.z),alley=(north.z-4)-(south.z+4);
+   assert.ok(pitch>=MIN_ROW_PITCH,
+    `${north.id} and ${south.id} are pitched ${pitch} m apart; below ${MIN_ROW_PITCH} m their porticos crowd the alley`);
+   assert.ok(alley>=MIN_ALLEY,
+    `only ${alley} m of alley between the ${south.id} front and the ${north.id} back (need ${MIN_ALLEY} m)`);
   }
-  return worst<0.2;
- }).map(route=>route.id);
- assert.deepEqual(tight,['flower-shop'],
-  `only the florist's 1.0 m front alley should force a sub-0.2 m clearance, got ${tight.join(', ')||'none'}`);
+ }
+});
+
+test('all ten shops keep the same portico: no doorway is left unfinished to make a route fit',()=>{
+ for(const d of afterlifeDistricts){
+  for(const side of [-3.72,3.72]){
+   const x=d.x+side,z=d.z+4.5;
+   // The column base is 0.54 m square and 0.22 m tall, so it reaches the petal band and must rasterise.
+   assert.ok(field.isOccupied(x,z),
+    `${d.id} is missing its ${side<0?'west':'east'} portico column at (${x},${z}) — a route was bought with architecture`);
+  }
+ }
 });
 
 test('the trails travel with the avenue: one group under the street, culled and disposed with it',()=>{
