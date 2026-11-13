@@ -4,7 +4,7 @@ import {stepLegs} from './character-motion';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
-import {concertPosition,concertLook} from './afterlife-concert.mjs';
+import {concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
 import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
@@ -416,7 +416,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {c,baseX:d.x,baseZ:d.z,phase:d.phase};
   });
 
-  // Grand Afterlife Calavera Parade circling outer Plaza cleanly (radius 7.2 x 5.4 around 0, 1.4)
+  // The parade moves in side lanes, leaving the central stage sightline open from the concert viewpoint.
   const afterlifeParade:{g:T.Group;offset:number;kind:'float'|'mojiganga'|'marcher';actor?:ReturnType<typeof calaveraActor>;limbs?:T.Group[]}[]=[];
   const aFloat=new T.Group();aFloat.name='Afterlife marigold parade float';grandPlaza.add(aFloat);
   box(aFloat,obsidianMat,0,.42,0,1.45,.24,2.2);box(aFloat,petalGlowMat,0,.58,0,1.52,.10,2.28);
@@ -446,9 +446,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   afterlifeParade.forEach((entry,i)=>{entry.offset=i*Math.PI*2/afterlifeParade.length;});
   const poseAfterlifeParade=(time:number)=>{
     afterlifeParade.forEach((entry,idx)=>{
-      const ang=entry.offset+time*.24,px=Math.sin(ang)*7.2,pz=1.4+Math.cos(ang)*5.4;
-      entry.g.position.set(px,entry.kind==='marcher'?Math.abs(Math.sin(time*3.2+idx))*.05:.06,pz);
-      entry.g.rotation.y=Math.atan2(Math.cos(ang)*7.2,-Math.sin(ang)*5.4);
+      const pose=concertParadePose(time,idx,afterlifeParade.length);
+      entry.g.position.set(pose.x,entry.kind==='marcher'?Math.abs(Math.sin(time*3.2+idx))*.05:.06,pose.z);
+      entry.g.rotation.y=pose.rotation;
       if(entry.kind==='mojiganga'&&entry.limbs){entry.g.rotation.z=Math.sin(time*2.2+idx)*.07;entry.limbs[0].rotation.z=-.38+Math.sin(time*3.0+idx)*.28;entry.limbs[1].rotation.z=.38-Math.sin(time*3.0+idx)*.28;}
       else if(entry.kind==='marcher'&&entry.actor){entry.actor.torso.rotation.z=Math.sin(time*3.2+idx)*.05;entry.actor.head.rotation.y=Math.sin(time*1.3+idx)*.18;entry.actor.arms[0].rotation.x=-.45+Math.sin(time*4.4+idx)*.20;entry.actor.arms[1].rotation.x=-.55-Math.sin(time*4.4+idx)*.22;}
     });
