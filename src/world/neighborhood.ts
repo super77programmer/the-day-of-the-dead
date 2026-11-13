@@ -14,6 +14,7 @@ import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
 import {buildArtisanQuarter} from './artisan-quarter';
+import {buildMemorialMarket} from './memorial-market';
 import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
@@ -35,8 +36,8 @@ export function createNeighborhood(scene:T.Object3D) {
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
   const streetNeighborsDyn=new T.Group(),eveningNeighborsDyn=new T.Group(),plazuelaDyn=new T.Group(),processionDyn=new T.Group();
-  const quarterDyn=new T.Group(),cityDyn=new T.Group(),artisansDyn=new T.Group(),eveningDyn=new T.Group(),entranceDyn=new T.Group(),plazaDyn=new T.Group();
-  dynamic.add(streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,plazaDyn);
+  const quarterDyn=new T.Group(),cityDyn=new T.Group(),artisansDyn=new T.Group(),marketDyn=new T.Group(),eveningDyn=new T.Group(),entranceDyn=new T.Group(),plazaDyn=new T.Group();
+  dynamic.add(streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,marketDyn,eveningDyn,entranceDyn,plazaDyn);
   const streetNeighbors=buildStreetNeighbors(streetNeighborsDyn,p);
   const eveningNeighbors=buildStreetNeighbors(eveningNeighborsDyn,p,eveningWalkers);
   const nightAtmosphere=createNightAtmosphere(dynamic);
@@ -380,6 +381,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const quarter=buildLanternQuarter(staticRoot,quarterDyn,p);
   const city=buildCityOfRemembrance(staticRoot,cityDyn,p);
   const artisans=buildArtisanQuarter(staticRoot,artisansDyn,p,city.resident);
+  const memorialMarket=buildMemorialMarket(staticRoot,marketDyn,p,city.resident);
   const eveningResidents=buildEveningResidents(eveningDyn,p,city.resident);
   addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
   addHotspot('pottery-studio',[60.4,1.6,-41.3],'pottery-studio','Taller de Alfarería y Velas');
@@ -599,6 +601,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const quarterSphere=groupSphere(quarterDyn,5);
   const citySphere=groupSphere(cityDyn,5);
   const artisansSphere=groupSphere(artisansDyn,5);
+  const memorialMarketSphere=groupSphere(marketDyn,5);
   const eveningDynSphere=groupSphere(eveningDyn,5);
   const entranceSphere=groupSphere(entranceDyn,3);
   const familySphere=groupSphere(familyDynamic,3);
@@ -676,6 +679,7 @@ export function createNeighborhood(scene:T.Object3D) {
       if(processionDyn.visible=!cull||canSee(processionSphere,camera,cull,74))procession.update(time,motion,camera);
       if(quarterDyn.visible=!cull||canSee(quarterSphere,camera,cull,46))quarter.update(time,motion,camera);
       if(artisansDyn.visible=!cull||canSee(artisansSphere,camera,cull,42))artisans.update(residentTime,motion,camera);
+      if(marketDyn.visible=!cull||canSee(memorialMarketSphere,camera,cull,44))memorialMarket.update(residentTime,motion,camera);
       if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(residentTime,motion,camera,cull);
       if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(residentTime,motion,camera);
       if(plazuelaDyn.visible=!cull||canSee(plazuelaSphere,camera,cull,44))plazuela.update(time,motion,camera);
