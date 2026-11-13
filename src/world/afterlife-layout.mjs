@@ -26,11 +26,20 @@ export const afterlifeRooms=[[67,70,-108,-103],[70,103,-160,-92.5],...afterlifeD
 export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
 /** Ground-level marigold planters along the street edge: [x,z] of each planter centre. */
 export const afterlifePlanters=[[82,-109],[91,-109],[82,-115],[91,-115],[82,-121],[91,-121],[82,-127],[91,-127],[82,-133],[91,-133],[82,-139],[91,-139]];
+/**
+ * Tall bougainvillea planters at the two outer corners of the avenue: [x,z] of each pot centre.
+ * These are separate from `afterlifePlanters`, which are knee-high marigold pots along the lamp
+ * lines. Both corners sit in the perimeter walkway outside the shop rows (the avenue room spans
+ * x 70..103 while the rows occupy x 72..80 and 92..100), so each pot is a collider over its own
+ * 0.5 m radius; otherwise a visitor walks straight through the trunk. The colliders are deliberately
+ * the pot only, not the 2 m blossom canopy overhead, so the walkway stays passable either side.
+ */
+export const afterlifeCourtyardPlanters=[[71.2,-110.2],[101.8,-139]];
 // The avenue is open for walking: house fronts no longer enclose it.
 // Each district keeps solid side and back walls, but the front doorway is open.
 const streetSolids=streetBenches.map(([x,z])=>[x-.42,x+.42,z-1.75,z+1.75]);
 const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
-export const districtSolids=[...streetSolids,...roomSolids,...afterlifePlanters.map(([x,z])=>[x-.34,x+.34,z-.28,z+.28]),...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
+export const districtSolids=[...streetSolids,...roomSolids,...afterlifePlanters.map(([x,z])=>[x-.34,x+.34,z-.28,z+.28]),...afterlifeCourtyardPlanters.map(([x,z])=>[x-.5,x+.5,z-.5,z+.5]),...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
 const arrivalFrame=underworldEscortFrame(46);
