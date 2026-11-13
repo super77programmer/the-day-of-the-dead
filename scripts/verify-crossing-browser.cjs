@@ -11,7 +11,7 @@ for(const kind of ['skip','escape','reduce','score','hub-pause']){
   await p.evaluate(()=>document.querySelector('#score-play').click());await sleep(1500);steps.push(await snap('score-paused'));await sleep(3500);steps.push(await snap('score-paused-later'));await p.evaluate(()=>document.querySelector('#score-play').click());await sleep(4000);steps.push(await snap('score-resumed'));await p.evaluate(()=>document.querySelector('#skip-finale').click());await sleep(3000);steps.push(await snap('score-skipped'));
  }else{
   await p.evaluate(()=>document.querySelector('#finish-journey').click());
-  if(kind==='reduce'){await p.waitForFunction(()=>!document.querySelector('#afterlife-journey').hidden,null,{timeout:120000});steps.push(await snap('reduced-arrival'));}
+  if(kind==='reduce'){await p.waitForFunction(()=>!document.querySelector('#afterlife-journey').hidden && document.querySelector('#world').dataset.realm==='afterlife',null,{timeout:120000});steps.push(await snap('reduced-arrival'));}
   else {await p.waitForFunction(()=>document.querySelector('#world').dataset.finale!==undefined,null,{timeout:120000});steps.push(await snap('crossing'));
    if(kind==='skip'){await p.evaluate(()=>document.querySelector('#skip-finale').click());await sleep(3000);steps.push(await snap('skipped'));}
    if(kind==='escape'){await p.keyboard.press('Escape');await sleep(3000);steps.push(await snap('escaped'));}
