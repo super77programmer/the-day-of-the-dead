@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {visibleHotspotIndices} from '../src/hotspot-layout.mjs';
+import {visibleHotspotIndices,hotspotInViewingArea} from '../src/hotspot-layout.mjs';
+
+test('concert plaza labels do not show through Spirit Street buildings',()=>{
+ for(const id of ['concert-afterlife','underworld-concert','afterlife-alebrije']){
+  assert.equal(hotspotInViewingArea(id,true,75.7),false,`${id} must not appear at the florist`);
+  assert.equal(hotspotInViewingArea(id,true,58),true,`${id} remains available at the concert viewpoint`);
+ }
+ assert.equal(hotspotInViewingArea('marigold-waterfalls',true,75.7),true);
+ assert.equal(hotspotInViewingArea('concert-afterlife',false,75.7),true);
+});
 
 test('overlapping hotspot labels keep the nearest available button and show distant non-overlapping labels',()=>{
  const selected=visibleHotspotIndices([
