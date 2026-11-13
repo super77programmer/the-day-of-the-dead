@@ -14,7 +14,7 @@ import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid,line,mesh} from './objects';
 import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
-import {afterlifeDistricts,afterlifePlanters,streetBenches} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches} from './afterlife-layout.mjs';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const town=createTownMaterials(p),wallMaterials:T.MeshStandardMaterial[]=[];
@@ -136,7 +136,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   petalCarpet(g,p.orange,240,r=>[(r()-.5)*2.6,.045,3.3+r()*1.3],d.id.length*31);
  }
  // Afterlife courtyard bougainvillea planters at the street corners (replaces afterlifePlanters)
- for(const [i,entry]of [[0,[71.2,-110.2]],[1,[101.8,-139]]].entries()){const [x,z]=entry as number[];
+ for(const [i,[x,z]] of afterlifeCourtyardPlanters.entries()){
   const planter=new T.Group();planter.name='Afterlife courtyard bougainvillea '+(i+1);planter.position.set(x,82,z);root.add(planter);groups.push(planter);
   cylinder(planter,p.terra,0,.32,0,.5,.64);cylinder(planter,p.cream,0,.63,0,.52,.09);cylinder(planter,p.dark,0,.69,0,.44,.015);cylinder(planter,p.wood,0,1.45,0,.10,1.6);
   for(let branch=0;branch<7;branch++){const angle=branch*2.4,reach=.45+(branch%2)*.18,xx=Math.cos(angle)*reach,zz=Math.sin(angle)*reach,y=2.4+(branch%3)*.38;const b=cylinder(planter,p.wood,xx*.5,2.0,zz*.5,.035,.95);b.rotation.z=-xx*.6;b.rotation.x=zz*.6;ball(planter,p.leaf,xx,y,zz,.5,.4,.45);for(let k=0;k<3;k++)flower(planter,p,xx+(k-1)*.18,y+.14,zz+.34,.09,p.pink);}
