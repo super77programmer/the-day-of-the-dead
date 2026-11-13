@@ -1,11 +1,10 @@
 import * as T from 'three';
 import {random} from './materials';
 import {terrainHeight} from './terrain.mjs';
-import {createFacadeMaterial} from './architecture';
 
 /**
  * The far view from the living town, after the project's key art: hillside villages picked out in
- * candle-light, and a marigold bridge climbing to a glowing city in the sky. Four draw calls, no shadows.
+ * candle-light and a marigold bridge used during the crossing.
  */
 export function createFarVista(parent:T.Object3D){
   const root=new T.Group();root.name='Distant hill villages and the sky city';parent.add(root);
@@ -21,36 +20,9 @@ export function createFarVista(parent:T.Object3D){
   }
   const villageLightCount=lights.length;
   const skyCity=new T.Group();skyCity.name='Afterlife distant city and bridge';skyCity.visible=false;root.add(skyCity);
-  // The sky city: a hill of storeyed, lit houses rising in tiers to a domed summit, as in the key art.
-  // One instanced draw for every house front (windows are drawn by the façade material), one each for domes and spires.
-  const city=new T.Vector3(64,128,-430),reach=96;
-  const facade=createFacadeMaterial({fog:false,glow:1.7,haze:'#ff8a3c',hazeAmount:.2}),crownMat=new T.MeshBasicMaterial({color:'#ffffff',fog:false});
-  const houseCount=230,towers=new T.InstancedMesh(new T.BoxGeometry(1,1,1),facade,houseCount*2),domes=new T.InstancedMesh(new T.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2),crownMat,houseCount),spires=new T.InstancedMesh(new T.ConeGeometry(1,1,8),crownMat,houseCount);
-  const paints=['#c85a8a','#e0963c','#3a9aa6','#7a56c2','#d8643c','#4a72c8','#e6b04a'].map(c=>new T.Color(c)),crowns=['#ffc45a','#ff8fb8','#6fe0d6','#ffe2a0'].map(c=>new T.Color(c)),dusk=new T.Color('#3a2a7a');
+  // Keep the crossing bridge without the floating city in the Living World sky.
+  const city=new T.Vector3(64,128,-430);
   const m=new T.Matrix4(),q=new T.Quaternion(),s=new T.Vector3(),p=new T.Vector3(),tint=new T.Color();
-  let boxes=0,domeCount=0,spireCount=0;
-  for(let i=0;i<houseCount;i++){
-    const a=rng()*Math.PI*2,r=Math.pow(rng(),.62)*reach,tier=1-r/reach,depth=Math.sin(a)*r*.55;
-    const w=7+rng()*9,h=(16+tier*46)*(.6+rng()*.7),x=city.x+Math.cos(a)*r,z=city.z+depth,base=city.y-22+tier*tier*58+tier*14;
-    // Houses at the back are cooler and dimmer than those in front: aerial perspective inside the city itself.
-    const near=T.MathUtils.clamp(.5+depth/(reach*1.1),0,1);
-    tint.copy(paints[Math.floor(rng()*paints.length)]).multiplyScalar(.5+rng()*.2).lerp(dusk,.55*(1-near));
-    p.set(x,base+h/2,z);s.set(w,h,w*.9);m.compose(p,q,s);towers.setMatrixAt(boxes,m);towers.setColorAt(boxes++,tint);
-    tint.copy(crowns[i%4]).multiplyScalar(.5+near*.3);
-    p.set(x,base+h+.6,z);s.set(w*1.12,1.2,w);m.compose(p,q,s);towers.setMatrixAt(boxes,m);towers.setColorAt(boxes++,tint);
-    if(i%3===0){p.set(x,base+h+1.2,z);s.set(w*.46,w*.5,w*.46);m.compose(p,q,s);domes.setMatrixAt(domeCount,m);domes.setColorAt(domeCount++,tint);}
-    else if(i%3===1){const sh=w*1.5+tier*16;p.set(x,base+h+1.2+sh/2,z);s.set(w*.34,sh,w*.34);m.compose(p,q,s);spires.setMatrixAt(spireCount,m);spires.setColorAt(spireCount++,tint);}
-    for(let k=0;k<3;k++){lights.push(x+(rng()-.5)*w,base+h+1+rng()*3,z+w*.5);const c=warm[Math.floor(rng()*warm.length)];tints.push(c.r,c.g,c.b);}
-  }
-  towers.count=boxes;domes.count=domeCount;spires.count=spireCount;
-  for(const batch of [towers,domes,spires]){batch.frustumCulled=false;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;skyCity.add(batch);}
-  // A warm bloom of light behind and beneath the city separates it from the night sky and gives it scale.
-  const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=256;const hc=haloCanvas.getContext('2d')!;
-  const gradient=hc.createRadialGradient(128,128,0,128,128,128);gradient.addColorStop(0,'rgba(255,196,110,.95)');gradient.addColorStop(.3,'rgba(255,128,70,.5)');gradient.addColorStop(.62,'rgba(214,70,150,.2)');gradient.addColorStop(1,'rgba(120,60,200,0)');hc.fillStyle=gradient;hc.fillRect(0,0,256,256);
-  const haloMap=new T.CanvasTexture(haloCanvas);haloMap.colorSpace=T.SRGBColorSpace;
-  const haloMat=new T.MeshBasicMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,opacity:.55}),haloGeo=new T.PlaneGeometry(1,1);
-  const halo=new T.Mesh(haloGeo,haloMat);halo.position.set(city.x,city.y+26,city.z-70);halo.scale.set(520,300,1);halo.renderOrder=-1;skyCity.add(halo);
-  const mist=new T.Mesh(haloGeo,haloMat);mist.position.set(city.x,city.y-26,city.z+62);mist.scale.set(380,70,1);skyCity.add(mist);
   // The marigold bridge: a glowing causeway from the hills behind the town up to the city gate, with arches along it.
   const start=new T.Vector3(57,terrainHeight(57,-150)+2,-150);
   const curve=new T.CatmullRomCurve3([start,new T.Vector3(58,start.y+10,-196),new T.Vector3(60,54,-262),new T.Vector3(62,88,-330),new T.Vector3(64,city.y-10,city.z+58)]);
@@ -82,6 +54,6 @@ export function createFarVista(parent:T.Object3D){
     fragmentShader:'varying vec3 tint;varying float twinkle;void main(){vec2 c=gl_PointCoord-.5;float a=exp(-dot(c,c)*14.0)*twinkle;if(a<.02)discard;gl_FragColor=vec4(tint*a,a);}'});
   const points=new T.Points(geometry,material);points.name='Distant candle-lit windows';points.frustumCulled=false;root.add(points);
   const skyPoints=new T.Points(skyGeometry,material);skyPoints.name='Afterlife distant lights';skyPoints.frustumCulled=false;skyCity.add(skyPoints);
-  return {root,setCrossing(active:boolean){skyCity.visible=active;},update(time:number,height:number){material.uniforms.time.value=time;material.uniforms.scale.value=height*.9;facade.uniforms.time.value=time;},
-    dispose(){root.removeFromParent();geometry.dispose();skyGeometry.dispose();material.dispose();ribbon.dispose();bridgeMat.dispose();facade.dispose();crownMat.dispose();haloMap.dispose();haloMat.dispose();haloGeo.dispose();archGeo.dispose();(arches.material as T.Material).dispose();for(const batch of [towers,domes,spires])batch.geometry.dispose();}};
+  return {root,setCrossing(active:boolean){skyCity.visible=active;},update(time:number,height:number){material.uniforms.time.value=time;material.uniforms.scale.value=height*.9;},
+    dispose(){root.removeFromParent();geometry.dispose();skyGeometry.dispose();material.dispose();ribbon.dispose();bridgeMat.dispose();archGeo.dispose();(arches.material as T.Material).dispose();}};
 }
