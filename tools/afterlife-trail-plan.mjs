@@ -167,7 +167,6 @@ for(const d of afterlifeDistricts){
 const payload={
  _meta:{
   generatedBy:'node tools/afterlife-trail-plan.mjs',
-  generatedAt:new Date().toISOString().slice(0,10),
   method:`A* at ${CELL} m over the avenue corridor, occupancy = districtBlocked (runtime, 0.28 m player margin) unioned with every triangle drawn inside the petal band ${PETAL_BAND.join('..')}; cost = length x (1 + ${HUG_PENALTY} * hug below ${PREF_CLEARANCE} m clearance); string-pulled, then ${PETALS} petals per door with lateral jitter capped by local clearance.`,
   parameters:{cell:CELL,minClearance:MIN_CLEARANCE,petalRadius:PETAL_RADIUS,prefClearance:PREF_CLEARANCE,hugPenalty:HUG_PENALTY,petalsPerDoor:PETALS,seed:SEED,centrelineTransform:[CENTRELINE_X,CENTRELINE_TOLERANCE],doorReach:DOOR_REACH,floorLadder:FLOOR_LADDER},
  },
