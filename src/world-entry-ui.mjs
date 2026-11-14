@@ -1,0 +1,9 @@
+export const worldEntrySelector='[data-jump],[data-underworld-place],[data-night-place],[data-afterlife-map],[data-follow-escort],[data-visit-living-concert],[data-complete-checkpoint],#menu-other-world,#menu-afterlife-overlook,#menu-afterlife-concert,#menu-project,#menu-tour,#quality';
+export function disableWorldDestinations(root,message){
+ for(const button of root.querySelectorAll(worldEntrySelector)){button.disabled=true;button.title=message;}
+}
+export function restoreDrawerFocus(previous,document){
+ const visible=el=>el&&el.isConnected&&!el.hasAttribute('disabled')&&!el.closest('[hidden],dialog:not([open])')&&el.getClientRects().length>0;
+ const target=[previous,document.getElementById('site-menu-button'),document.getElementById('menu-button')].find(visible);
+ target?.focus({preventScroll:true});
+}

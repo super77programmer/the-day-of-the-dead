@@ -1,7 +1,10 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'node:path';
+import {execFileSync} from 'node:child_process';
+let buildId='unavailable';try{buildId=execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{}
 
 export default defineConfig({
+  define:{__APP_BUILD__:JSON.stringify(buildId)},
   server:{
     host:true,
     allowedHosts:true,
