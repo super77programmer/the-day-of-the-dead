@@ -412,3 +412,114 @@ test('every shaded flame stays inside its fitting at the maximum flicker excursi
   assert.ok(tightest > 0,
     `the tightest flame-to-fitting clearance is exactly zero, so a flame face is coincident with its glass`);
 });
+
+test('nothing drawn crosses the store entrance', () => {
+  // The entrance test above proves the doorway is clear in the COLLISION model, by scanning
+  // `colliders`. This one proves it is clear in the DRAWN geometry too. The two came apart:
+  // the west-wall talavera dado was a single 17.6 m band centred on cz, so it ran straight
+  // across the 3.2 m opening at waist height (y 0.095..1.145). Decoration carries no solid(),
+  // so boundWalk, the interior route and the outdoor lane all walked through it and passed,
+  // while AI 2's render of 465eb3c showed a tiled strip across the doorway: 36.8% of the clear
+  // opening rectangle was filled with tile. Splitting the band around the opening brings it
+  // to 0%.
+  //
+  // The rectangle is DERIVED, not restated, so this follows the door if it is ever moved. Note
+  // which derivation: the collider scan gives the width a WALKER clears, which is about half a
+  // metre narrower than the drawn opening because blockedAt inflates every surface by the 0.24 m
+  // body radius. Testing only the walker width left a 0.30 m margin on each side where
+  // decoration could cross the doorway visibly and still pass - proven by mutation, extending
+  // each half of the split band 0.15 m into the opening was not caught. So the z limits come
+  // from the inner faces of the two stone jambs that actually frame the drawn opening.
+  const WALL_X = 73.0;
+  let lo = null;
+  let hi = null;
+  {
+    let run = [];
+    const runs = [];
+    for (let z = -57.6; z <= -40.4; z += 0.02) {
+      if (!blockedAt(WALL_X, z, colliders, RADIUS, EYE)) run.push(z);
+      else if (run.length) {runs.push([run[0], run[run.length - 1]]); run = [];}
+    }
+    if (run.length) runs.push([run[0], run[run.length - 1]]);
+    const openings = runs.filter(([a, b]) => b - a > 0.6);
+    assert.equal(openings.length, 1, `expected one entrance to test, found ${openings.length}`);
+    [lo, hi] = openings[0];
+  }
+  assert.ok(hi - lo > 2.0, `the clear opening is only ${(hi - lo).toFixed(2)} m; nothing to test`);
+
+  const boxes = [];
+  staticRoot.traverse(object => {
+    if (!(object instanceof T.Mesh)) return;
+    const bounds = new T.Box3().setFromObject(object);
+    if (bounds.isEmpty()) return;
+    boxes.push({object, bounds});
+  });
+  const atWall = ({bounds}) => bounds.min.x < WALL_X + 0.5 && bounds.max.x > WALL_X - 0.5;
+
+  // The jambs framing the opening: the two solid stone reveals immediately outside the walker's
+  // clear run. Their inner faces are the drawn edges of the doorway.
+  const jambs = boxes.filter(({object, bounds}) => atWall({bounds})
+    && object.userData.solid === 'town opening stone jamb');
+  assert.ok(jambs.length >= 2, `found ${jambs.length} stone jambs at the west wall; expected the two framing the entrance`);
+  const northSide = jambs.filter(j => j.bounds.max.z <= lo + 0.35)
+    .sort((a, b) => b.bounds.max.z - a.bounds.max.z)[0];
+  const southSide = jambs.filter(j => j.bounds.min.z >= hi - 0.35)
+    .sort((a, b) => a.bounds.min.z - b.bounds.min.z)[0];
+  assert.ok(northSide && southSide, 'could not identify both jambs bracketing the entrance');
+  const zLo = northSide.bounds.max.z;
+  const zHi = southSide.bounds.min.z;
+  assert.ok(zHi - zLo > hi - lo,
+    `the drawn opening (${(zHi - zLo).toFixed(2)} m) came out narrower than the walker's clear run (${(hi - lo).toFixed(2)} m), so the jamb derivation is wrong`);
+
+  // Only meshes reaching the doorway in x, and overlapping it in z, can cross it.
+  const near = boxes.filter(({bounds}) => atWall({bounds}) && bounds.max.z > zLo && bounds.min.z < zHi);
+  assert.ok(near.length > 5, `only ${near.length} meshes near the doorway; the scan would be vacuous`);
+
+  // Head clearance and foot level, i.e. the drawn top and bottom of the opening. Both have to be
+  // derived from geometry that CANNOT itself be an intrusion, or the test argues with itself: an
+  // ankle-high strip laid across the doorway qualifies as "the highest surface underfoot" and
+  // raises footLevel above its own top, so sampling starts above the very thing being tested and
+  // reports the doorway clear. Proven by mutation. Same at the top - a band hung across the
+  // opening at 1.90 m qualifies as "the lowest surface overhead" and lowers headClearance onto
+  // its own underside.
+  //
+  // So: a floor is something you can stand on, which means it has to extend more than 2 m across
+  // the doorway in x (the slab is 16 m; a decorative strip is 0.03 m). A lintel is structure, so
+  // it has to carry a solid() (the west facade lintel does; decoration does not).
+  const spanning = near.filter(({bounds}) => bounds.min.z <= zLo + 0.05 && bounds.max.z >= zHi - 0.05);
+  const lintels = spanning.filter(({object, bounds}) => bounds.min.y > 1.5 && object.userData.solid);
+  const floors = spanning.filter(({bounds}) => bounds.max.y < 0.5 && bounds.max.x - bounds.min.x > 2.0);
+  assert.ok(lintels.length, 'nothing drawn spans the opening overhead, so there is no lintel to test against');
+  assert.ok(floors.length, 'nothing drawn spans the opening underfoot, so there is no floor to test against');
+  const headClearance = Math.min(...lintels.map(({bounds}) => bounds.min.y));
+  const footLevel = Math.max(...floors.map(({bounds}) => bounds.max.y));
+  assert.ok(headClearance - footLevel > 2.0,
+    `the opening is only ${(headClearance - footLevel).toFixed(2)} m tall`);
+
+  // Sample the rectangle a visitor both walks through and looks through, inset from the jambs,
+  // the floor and the lintel so the surfaces that BOUND the opening are not counted as crossing it.
+  const crossings = new Map();
+  let samples = 0;
+  let blocked = 0;
+  for (let z = zLo + 0.02; z <= zHi - 0.02; z += 0.05) {
+    for (let y = footLevel + 0.03; y <= headClearance - 0.05; y += 0.05) {
+      samples++;
+      for (const {object, bounds} of near) {
+        if (z > bounds.min.z && z < bounds.max.z && y > bounds.min.y && y < bounds.max.y) {
+          blocked++;
+          const label = object.name || object.userData.solid
+            || `unlabelled ${object.geometry.type} y ${bounds.min.y.toFixed(2)}..${bounds.max.y.toFixed(2)}`
+               + ` z ${bounds.min.z.toFixed(2)}..${bounds.max.z.toFixed(2)}`;
+          crossings.set(label, (crossings.get(label) || 0) + 1);
+          break;
+        }
+      }
+    }
+  }
+  assert.ok(samples > 500, `only ${samples} samples of the doorway; the scan would be vacuous`);
+  assert.equal(blocked, 0,
+    `${blocked} of ${samples} points (${(100 * blocked / samples).toFixed(1)}%) of the clear doorway`
+    + ` rectangle z ${zLo.toFixed(2)}..${zHi.toFixed(2)}, y ${footLevel.toFixed(2)}..${headClearance.toFixed(2)}`
+    + ` are inside drawn geometry, so a visitor sees it crossing the entrance:`
+    + ` ${[...crossings.entries()].map(([k, v]) => `${k} (${v} points)`).join('; ')}`);
+});
