@@ -236,25 +236,49 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // walkable envelope or any route moves. The fire, pane and mouth recess all rotate
   // rigidly with the group, so glow attachment is preserved by construction.
   //
-  // One measured cost: the fire stands 0.178 m proud of the body face (deliberately,
-  // see the containment test), so facing it into the room puts 7 of those 1237
-  // standable samples - a single row at z=-39.7, x 66.8..68.0, i.e. 0.57% of the floor
-  // and off the doorway-to-centre aisle - close enough that a visitor hugging the
-  // kiln front would clip the embers at shin height. Accepted: 0% to 74.8% visibility
-  // for a 0.57% clip band that no tested route enters.
+  // The fire stands 0.178 m proud of the body face (deliberately, see the containment test),
+  // so turning the mouth into the room put 7 of the 1237 standable samples - one row at
+  // z=-39.7, x 66.8..68.0 - inside that protrusion: a visitor could stand in the fire at shin
+  // height. That is removed below by making the flames solid, not accepted.
+  //
+  // Checking it properly then found a second, older intersection that has nothing to do with
+  // the rotation: the plaster cornice is 2.02 x 1.82 m over a 1.9 x 1.7 m body, so it
+  // overhangs by 0.06 m on every side at y 1.21..1.63 - chest height - and it was not solid
+  // either. Four samples down the kiln's west side, at x=66.2, could stand inside it. The
+  // cornice is masonry, so it is made solid as well.
+  //
+  // Together: 1237 -> 1226 standable interior samples (7 for the fire, 4 for the cornice,
+  // 0.89% of the floor grid), 266 -> 275 colliders, and 0 samples anywhere in the room can
+  // reach anything that protrudes from the kiln, at maximum flicker, with 0.263 m to spare.
+  // The sightline is untouched: still 74.8% of the floor can see the fire.
   const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);kiln.rotation.y=Math.PI;potteryHome.add(kiln);
   solid(box(kiln,m.limestone,0,.62,0,1.9,1.24,1.7),'pottery kiln body');
-  box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82);
+  // Solid: it overhangs the body by 0.06 m all round at chest height, so without a collider a
+  // visitor walking past the kiln's side stood inside it. See the note above the group.
+  solid(box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82),'pottery kiln cornice');
   box(kiln,m.dado,0,1.66,0,1.7,.14,1.5);
   cylinder(kiln,m.iron,-.55,2.28,-.45,.20,1.0);
   cylinder(kiln,m.iron,-.55,2.86,-.45,.24,.16);
   box(kiln,p.dark,0,.66,.86,1.06,.78,.08);
   box(kiln,m.window,0,.62,.90,.92,.60,.04);
-  box(kiln,p.flame,0,.52,.92,.78,.34,.06);
-  box(kiln,p.flame,-.22,.44,.94,.26,.18,.05);
-  box(kiln,p.flame,.24,.46,.94,.22,.22,.05);
-  for(const cx of [-.3,0,.32])ball(kiln,p.flame,cx,.36,.94,.09,.07,.09);
-  for(const cx of [-.16,.18])ball(kiln,p.orange,cx,.30,.95,.06,.05,.06);
+  // The fire is SOLID. It was not, and that is the whole of the clipping problem: the kiln body
+  // has a collider, the flames did not, so the 0.178 m the fire stands proud of the body face was
+  // walkable floor. Turning the mouth into the room (see above) put 7 standable samples - one row
+  // at z=-39.7, x 66.8..68.0 - inside that protrusion, i.e. a visitor could stand in the fire at
+  // shin height. Making the flames solid removes the band instead of accepting it: those same 7
+  // samples become correctly non-walkable and nothing else changes, because the samples either
+  // side of them were already blocked by the body. You cannot walk into a kiln mouth, and the
+  // collision model now says so.
+  // The two p.orange balls sit inside the p.flame envelope in x and z, so they are solid too for
+  // the same reason - they are part of the same fire - but the flame boxes alone would already
+  // cover them. Reverting only part of this set does not restore the clipping, which is worth
+  // knowing when reading a mutation result: with just the cornice unsolid 4 samples clip, with
+  // just the main slab unsolid none do, and with all of it unsolid 11 do.
+  solid(box(kiln,p.flame,0,.52,.92,.78,.34,.06),'pottery kiln fire');
+  solid(box(kiln,p.flame,-.22,.44,.94,.26,.18,.05),'pottery kiln fire');
+  solid(box(kiln,p.flame,.24,.46,.94,.22,.22,.05),'pottery kiln fire');
+  for(const cx of [-.3,0,.32])solid(ball(kiln,p.flame,cx,.36,.94,.09,.07,.09),'pottery kiln fire');
+  for(const cx of [-.16,.18])solid(ball(kiln,p.orange,cx,.30,.95,.06,.05,.06),'pottery kiln fire');
 
   // Long decorating bench facing the kiln, with ware in progress on it.
   const decoBench=new T.Group();decoBench.name='Painting and decorating bench';decoBench.position.set(66.6,0,-41.6);potteryHome.add(decoBench);

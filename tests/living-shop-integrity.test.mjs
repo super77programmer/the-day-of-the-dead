@@ -633,3 +633,100 @@ test('a visitor standing in the pottery workshop can actually see the kiln fire'
     assert.ok(sees(at), `the kiln fire is not visible from ${where} at (${at.x},${at.z})`);
   }
 });
+
+test("nothing that protrudes from the kiln mouth stands on floor a visitor can walk", () => {
+  // Turning the kiln to face the room put its fire - which stands 0.178 m proud of the body
+  // face on purpose, so the mouth reads as fire rather than a dark hole - over floor that the
+  // collision model called walkable, because the kiln BODY has a collider and the flames did
+  // not. Seven samples, one row at z=-39.7 x 66.8..68.0, could stand inside the fire at shin
+  // height. The flames are solid now, so those seven are correctly not walkable: 1237 -> 1230
+  // standable samples, and the sightline is untouched.
+  //
+  // This asserts the OUTCOME rather than "the flames carry userData.solid", so it also catches
+  // anything added to the mouth later - a poker, a log, a glowing vent - and it does not depend
+  // on recognising the fire by palette identity, which is how glow checks have been fooled
+  // before. The fire is defined geometrically: whatever sticks out of the kiln past its own
+  // body, along the direction the mouth faces.
+  let kiln = null;
+  staticRoot.traverse(object => {
+    if (object.name === 'Pottery kiln with a glowing mouth' && !kiln) kiln = object;
+  });
+  assert.ok(kiln, 'the kiln group was not built');
+
+  let body = null;
+  kiln.traverse(object => {
+    if (object.userData.solid === 'pottery kiln body') body = new T.Box3().setFromObject(object);
+  });
+  assert.ok(body, 'the kiln body collider was not found');
+
+  const outward = new T.Vector3(0, 0, 1).applyQuaternion(kiln.getWorldQuaternion(new T.Quaternion()));
+  // How far a box reaches along the mouth direction: centre dot n plus half-extents weighted
+  // by |n|. Works for any orientation of the group, which matters because the mouth direction
+  // is a property of the transform, not of world +z.
+  const frontOf = bounds => {
+    const centre = bounds.getCenter(new T.Vector3());
+    const half = bounds.getSize(new T.Vector3()).multiplyScalar(0.5);
+    return centre.dot(outward)
+      + half.x * Math.abs(outward.x) + half.y * Math.abs(outward.y) + half.z * Math.abs(outward.z);
+  };
+  const bodyFront = frontOf(body);
+
+  // Everything in the kiln that protrudes past the body face, grown to its worst flicker frame
+  // using the same world-scale classification neighborhood.ts uses: a candle grows 9% across
+  // and 18% up, anything else 3% and 5%.
+  const bounds = new T.Box3();
+  const protruding = [];
+  kiln.traverse(object => {
+    if (!(object instanceof T.Mesh)) return;
+    bounds.setFromObject(object);
+    if (bounds.isEmpty()) return;
+    if (frontOf(bounds) <= bodyFront + 0.001) return;
+    const scale = object.getWorldScale(new T.Vector3());
+    const isCandle = scale.y < 0.20 && scale.x < 0.13;
+    const ampXZ = isCandle ? 0.09 : 0.03;
+    const centre = bounds.getCenter(new T.Vector3());
+    const half = bounds.getSize(new T.Vector3()).multiplyScalar(0.5);
+    protruding.push({
+      // An unnamed protrusion is the diagnosis in itself: it means the mesh carries no
+      // solid(), which is exactly why the floor beside it was walkable.
+      label: object.userData.solid
+        || `${object.geometry.type} with NO collider`,
+      cx: centre.x, cz: centre.z,
+      hx: half.x * (1 + ampXZ), hz: half.z * (1 + ampXZ),
+    });
+  });
+  assert.ok(protruding.length >= 5,
+    `only ${protruding.length} meshes protrude from the kiln mouth; expected the fire, its pane and its recess, so the definition has drifted and this test would be vacuous`);
+
+  // Walk the interior floor the same way the rest of this suite does, and ask of every
+  // standable sample whether the visitor's 0.24 m body reaches anything that sticks out.
+  let clipped = 0;
+  let standable = 0;
+  let closest = Infinity;
+  const offenders = [];
+  for (let x = 57.8; x <= 68.2; x += 0.2) {
+    for (let z = -43.9; z <= -37.6; z += 0.2) {
+      if (blockedAt(x, z, colliders, RADIUS, EYE)) continue;
+      standable++;
+      for (const part of protruding) {
+        const dx = Math.abs(x - part.cx) - part.hx;
+        const dz = Math.abs(z - part.cz) - part.hz;
+        closest = Math.min(closest, Math.max(dx, dz));
+        if (dx < RADIUS && dz < RADIUS) {
+          clipped++;
+          if (offenders.length < 4) offenders.push(`(${x.toFixed(1)},${z.toFixed(1)}) reaches ${part.label}`);
+          break;
+        }
+      }
+    }
+  }
+  assert.ok(standable > 1000, `only ${standable} standable samples; the floor scan would be vacuous`);
+  assert.equal(clipped, 0,
+    `${clipped} of ${standable} standable samples in the pottery workshop can reach geometry`
+    + ` protruding from the kiln at maximum flicker, so a visitor's body intersects the kiln:`
+    + ` ${offenders.join('; ')}`);
+  // Recorded, not asserted as a hard floor: the tightest clearance measured when this was
+  // written is 0.364 m, comfortably beyond the 0.24 m body radius.
+  assert.ok(closest > 0,
+    `the tightest standable sample sits ${closest.toFixed(3)} m from the protruding kiln mouth, i.e. inside it`);
+});
