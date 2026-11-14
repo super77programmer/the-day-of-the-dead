@@ -5,6 +5,7 @@ import {box,cylinder,mesh,cloneGeometry,ensureIndexed} from './objects';
 import {buildHomeRoof} from './entrance-home';
 import {createTownMaterials} from './town-materials';
 import {createDomesticSurfaces} from './domestic-surfaces';
+import {isSpiritStreetPrototype} from './spirit-street-facades';
 /** Finished elevations around open, walkable interiors; all details stay inside existing wall buffers. */
 export function detailAfterlifeArchitecture(g:T.Group,p:Palette,id:string,batch=true){
  const town=createTownMaterials(p),domestic=createDomesticSurfaces(p),details=new T.Group();details.name=id+' · finished Mexican courtyard elevations';g.add(details);
@@ -31,7 +32,8 @@ export function detailAfterlifeArchitecture(g:T.Group,p:Palette,id:string,batch=
  }else if(id==='alebrije-gallery'){
   const cornice=new T.Group();cornice.name='Gallery · Talavera cornice and carved timber';details.add(cornice);
   box(cornice,domestic.talavera,0,5.17,3.83,7.4,.28,.07);for(const x of [-3.3,-2.2,-1.1,0,1.1,2.2,3.3])box(cornice,town.wood,x,4.82,3.5,.14,.22,1.1);
- }else{
+ }else if(!isSpiritStreetPrototype(id)){
+  // The prototype shops have no dome, and this drum would sit unseen inside their upper storey.
   const drum=new T.Group();drum.name='Remembrance pavilion · stone drum below the tiled dome';details.add(drum);
   const ring=mesh(drum,new T.TorusGeometry(2.43,.10,5,36),town.limestone,0,5.03,0);ring.rotation.x=Math.PI/2;
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(drum,domestic.talavera,Math.cos(a)*2.35,5.18,Math.sin(a)*2.35,.22,.24,.22);}
