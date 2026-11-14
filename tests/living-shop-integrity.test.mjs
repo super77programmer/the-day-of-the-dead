@@ -342,11 +342,20 @@ test("the kiln's fire stays inside its mouth, and is not posed as a candle", () 
   });
   assert.ok(kiln, 'the kiln group was not built');
   const bb = new T.Box3();
+  // Every box below is measured in the KILN's own frame, not the world's. The mouth is a
+  // thin slab and the fire slabs are thin too, so comparing them axis-aligned in world space
+  // only happens to work while the group faces +/-z: with the mouth turned to face west this
+  // same test reported the fire "escaping its mouth sideways by 141.2 mm" when nothing had
+  // moved relative to the kiln at all. In local space the comparison is exact for any
+  // orientation, and local +z IS the outward direction of the mouth, so no projection onto a
+  // world normal is needed either.
+  kiln.updateWorldMatrix(true, true);
+  const toLocal = new T.Matrix4().copy(kiln.matrixWorld).invert();
   const mouths = [];
   const fire = [];
   kiln.traverse(object => {
     if (!(object instanceof T.Mesh)) return;
-    bb.setFromObject(object);
+    bb.setFromObject(object).applyMatrix4(toLocal);
     const material = Array.isArray(object.material) ? object.material[0] : object.material;
     if (material === palette.dark) mouths.push(bb.clone());
     else if (material === palette.flame) fire.push({
@@ -377,7 +386,7 @@ test("the kiln's fire stays inside its mouth, and is not posed as a candle", () 
     // scale and must stay steady: a lift and a tilt on a 0.79 m slab would read as the whole
     // fire flapping in a draught. The small embers may pulse - they are embers.
     if (isCandle && Math.max(f.scale.x, f.scale.y, f.scale.z) >= 0.20) {
-      flapping.push(`(${f.centre.x.toFixed(2)},${f.centre.y.toFixed(2)},${f.centre.z.toFixed(2)}) scale ${f.scale.y.toFixed(3)}`);
+      flapping.push(`(kiln-local ${f.centre.x.toFixed(2)},${f.centre.y.toFixed(2)},${f.centre.z.toFixed(2)}) scale ${f.scale.y.toFixed(3)}`);
     }
     const ampY = isCandle ? 0.18 : 0.05;
     const ampXZ = isCandle ? 0.09 : 0.03;
@@ -401,6 +410,9 @@ test("the kiln's fire stays inside its mouth, and is not posed as a candle", () 
     worstY = Math.min(worstY,
       c.y + lift - hy - aperture.min.y,
       aperture.max.y - (c.y + lift + hy));
+    // c.z and aperture.max.z are both in the kiln's frame, and local +z is straight out of
+    // the mouth, so this is the fire's forward reach minus the mouth plane - independent of
+    // which way the group is turned in the world.
     const proud = c.z + hz - aperture.max.z;
     leastProud = Math.min(leastProud, proud);
     mostProud = Math.max(mostProud, proud);
@@ -527,4 +539,97 @@ test('the decorator and the shopkeeper work the surfaces they stand at, without 
     'the shopkeeper moved, which would change the colliders and the walking aisle this suite pins');
   assert.equal(decorator.rotation.y, startedAt.decoratorTurn, 'the decorator turned');
   assert.equal(shopkeeper.rotation.y, startedAt.shopkeeperTurn, 'the shopkeeper turned');
+});
+
+test('a visitor standing in the pottery workshop can actually see the kiln fire', () => {
+  // AI 2's rendered review of the enlargement found the kiln mouth invisible from the
+  // entrance and from sampled central views. It was: the mouth faced world +z, i.e. the
+  // south wall, with 0.43 m of plaster in front of it, and the kiln's own limestone body
+  // stood between every viewer in the room and the flame. Raycasting over the standable
+  // floor put visibility at 0 of 416 points. The group is now rotated PI so the mouth
+  // faces north into the room.
+  //
+  // Nothing here restates that rotation. The invariants are the ones that matter if the
+  // kiln is ever repositioned: there has to be open room in front of the mouth, and a
+  // visitor standing where visitors actually stand has to be able to see the fire.
+  let kiln = null;
+  staticRoot.traverse(object => {
+    if (object.name === 'Pottery kiln with a glowing mouth' && !kiln) kiln = object;
+  });
+  assert.ok(kiln, 'the kiln group was not built');
+  const box3 = new T.Box3();
+  const fire = [];
+  kiln.traverse(object => {
+    if (!(object instanceof T.Mesh)) return;
+    const material = Array.isArray(object.material) ? object.material[0] : object.material;
+    if (material === palette.flame) { box3.setFromObject(object); fire.push(box3.getCenter(new T.Vector3())); }
+  });
+  assert.ok(fire.length >= 5, `expected the kiln's fire slabs and embers, found ${fire.length}`);
+  const normal = new T.Vector3(0, 0, 1).applyQuaternion(kiln.getWorldQuaternion(new T.Quaternion()));
+  const centre = fire.reduce((a, p) => a.add(p), new T.Vector3()).multiplyScalar(1 / fire.length);
+
+  // Occluders are every static mesh EXCEPT the kiln's own fire, glazed pane and dark mouth
+  // recess - those are what you look at or through. The kiln's limestone body, plaster and
+  // dado DO occlude, which is the whole of the original defect: excluding the entire kiln
+  // group, as a first draft of this test did, lets rays pass through the body and reports
+  // the fire as visible from behind.
+  const occluders = [];
+  staticRoot.traverse(object => {
+    if (!(object instanceof T.Mesh)) return;
+    const material = Array.isArray(object.material) ? object.material[0] : object.material;
+    let inKiln = false;
+    for (let node = object; node; node = node.parent) if (node === kiln) inKiln = true;
+    if (inKiln && (material === palette.flame || material === palette.window || material === palette.dark)) return;
+    // Only the room itself can occlude a sightline that starts and ends inside it, and the
+    // quarter holds thousands of meshes; filtering to the room bounds keeps this fast.
+    box3.setFromObject(object);
+    if (box3.max.x < 56.5 || box3.min.x > 69.5 || box3.max.z < -45.5 || box3.min.z > -36.5) return;
+    occluders.push(object);
+  });
+  assert.ok(occluders.length > 50, `only ${occluders.length} occluders inside the room; the sightline test would be vacuous`);
+
+  const ray = new T.Raycaster();
+  const sees = viewer => {
+    // Only viewers on the side the mouth faces can see into it; the rest see the kiln's back.
+    if (new T.Vector3().subVectors(viewer, centre).dot(normal) <= 0) return false;
+    for (const point of fire) {
+      const dir = new T.Vector3().subVectors(point, viewer);
+      const distance = dir.length();
+      dir.normalize();
+      ray.set(viewer, dir);
+      ray.far = distance - 0.03;
+      if (!ray.intersectObjects(occluders, false).length) return true;
+    }
+    return false;
+  };
+
+  // There must be open room in front of the mouth, not a wall 0.43 m away.
+  ray.set(centre, normal.clone());
+  ray.far = 12;
+  const ahead = ray.intersectObjects(occluders, false);
+  const openDistance = ahead.length ? ahead[0].distance : Infinity;
+  assert.ok(openDistance > 1.5,
+    `only ${openDistance.toFixed(2)} m of open room in front of the kiln mouth; it is facing a wall or a bench again`);
+
+  const EYE = 1.62;
+  let visible = 0;
+  let sampled = 0;
+  for (let x = 57.8; x <= 68.2; x += 0.4) {
+    for (let z = -43.9; z <= -37.6; z += 0.4) {
+      sampled++;
+      if (sees(new T.Vector3(x, EYE, z))) visible++;
+    }
+  }
+  const fraction = visible / sampled;
+  assert.ok(fraction >= 0.60,
+    `only ${(fraction * 100).toFixed(1)}% of the workshop floor (${visible}/${sampled}) can see the kiln fire; facing it north into the room gives 74.8%, south into the wall gives 0.0% and west into the candle bench gives 56.7%`);
+
+  // The two viewpoints AI 2 named, plus the decorator's own bench.
+  for (const [where, at] of [
+    ['the doorway', new T.Vector3(60.4, EYE, -44.0)],
+    ['the room centre', new T.Vector3(63.0, EYE, -40.7)],
+    ['the decorating bench', new T.Vector3(66.0, EYE, -42.4)],
+  ]) {
+    assert.ok(sees(at), `the kiln fire is not visible from ${where} at (${at.x},${at.z})`);
+  }
 });

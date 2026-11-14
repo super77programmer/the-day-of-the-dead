@@ -214,7 +214,35 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // come from materials and the visitor-following warmth light in runtime.ts
   // rather than from lamps. p.flame is the same emissive material the flame-halo
   // system already keys on.
-  const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);potteryHome.add(kiln);
+  // The mouth faces NORTH, into the room. It was authored facing local +z, which is
+  // world +z, i.e. SOUTH - straight at the south wall, with only 0.43 m between the
+  // fire and the plaster. AI 2's rendered review found the mouth invisible from the
+  // entrance and from sampled central views, and raycasting agrees exactly: 0 of 416
+  // standable interior points could see the fire, because the kiln's own limestone
+  // body stood between every viewer in the room and the flame.
+  //
+  // Rotating the group by PI is the cheapest correct fix, and it was chosen by
+  // measurement over the alternatives:
+  //   y=0     (south, as authored) 0.43 m of open room in front,  0.0% of floor sees it
+  //   y=PI    (north)              4.83 m of open room in front, 74.8% of floor sees it
+  //   y=-PI/2 (west)               0.41 m - it would face the candle-dipping bench at
+  //                                x 64.75..66.05, i.e. a wax process 0.41 m from an
+  //                                open fire, and only 56.7% of the floor sees it
+  //   y=+PI/2 (east)               0.33 m, into the east wall,     0.0% of floor sees it
+  // The body is 1.9 x 1.24 x 1.7 m centred on the group origin, so it is symmetric in
+  // both x and z and its world AABB - the only solid() this group contributes - is
+  // UNCHANGED by the rotation: 266 colliders, byte-identical, and the standable
+  // interior is the same 1237 samples either way. Nothing about clearance, the
+  // walkable envelope or any route moves. The fire, pane and mouth recess all rotate
+  // rigidly with the group, so glow attachment is preserved by construction.
+  //
+  // One measured cost: the fire stands 0.178 m proud of the body face (deliberately,
+  // see the containment test), so facing it into the room puts 7 of those 1237
+  // standable samples - a single row at z=-39.7, x 66.8..68.0, i.e. 0.57% of the floor
+  // and off the doorway-to-centre aisle - close enough that a visitor hugging the
+  // kiln front would clip the embers at shin height. Accepted: 0% to 74.8% visibility
+  // for a 0.57% clip band that no tested route enters.
+  const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);kiln.rotation.y=Math.PI;potteryHome.add(kiln);
   solid(box(kiln,m.limestone,0,.62,0,1.9,1.24,1.7),'pottery kiln body');
   box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82);
   box(kiln,m.dado,0,1.66,0,1.7,.14,1.5);
