@@ -15,11 +15,7 @@
 // Clearance here is measured *beyond* that 0.28 m margin, so a 0.30 m floor means roughly 0.58 m from
 // the solid itself. Each branch is planned at the roomiest floor on FLOOR_LADDER that still connects,
 // relaxing only where the street genuinely offers no more room. The Florería was moved to give its
-// approach more space; the full-path tests check that the resulting routes remain walkable. Measured on
-// the current geometry the tightest street centreline clearance is 0.30 m beyond the 0.28 m visitor
-// margin — the top rung of FLOOR_LADDER here, against this file's MIN_CLEARANCE 0.09 m plan floor — and
-// all twelve checks in tests/afterlife-wayfinding.test.mjs pass, whose
-// COMFORTABLE_CENTRELINE_CLEARANCE is 0.25 m.
+// approach more space; the full-path tests check that the resulting routes remain walkable.
 //
 // `--check` regenerates in memory and diffs against the committed file without writing it; the bake is
 // deterministic, so drift means the geometry moved. tools/afterlife-trail-audit.mjs prints the numbers
@@ -171,7 +167,6 @@ for(const d of afterlifeDistricts){
 const payload={
  _meta:{
   generatedBy:'node tools/afterlife-trail-plan.mjs',
-  generatedAt:new Date().toISOString().slice(0,10),
   method:`A* at ${CELL} m over the avenue corridor, occupancy = districtBlocked (runtime, 0.28 m player margin) unioned with every triangle drawn inside the petal band ${PETAL_BAND.join('..')}; cost = length x (1 + ${HUG_PENALTY} * hug below ${PREF_CLEARANCE} m clearance); string-pulled, then ${PETALS} petals per door with lateral jitter capped by local clearance.`,
   parameters:{cell:CELL,minClearance:MIN_CLEARANCE,petalRadius:PETAL_RADIUS,prefClearance:PREF_CLEARANCE,hugPenalty:HUG_PENALTY,petalsPerDoor:PETALS,seed:SEED,centrelineTransform:[CENTRELINE_X,CENTRELINE_TOLERANCE],doorReach:DOOR_REACH,floorLadder:FLOOR_LADDER},
  },

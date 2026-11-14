@@ -6,6 +6,7 @@ import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {blockedAt, boundWalk} from '../src/world/journey.mjs';
 import {groundRooms, cityGroundRooms, footprintArea} from '../src/world/walkable-area.mjs';
+import {nightPlaces} from '../src/world/night-locations.mjs';
 
 /**
  * Integrity for the Mercado de Recuerdos, the remembrance store east of the artisan quarter.
@@ -64,6 +65,16 @@ staticRoot.traverse(object => {
 const market = (() => {let found = null; staticRoot.traverse(o => {if (o.name === 'Mercado de Recuerdos') found = o;}); return found;})();
 const inEnvelope = (x, z) =>
   groundRooms.some(([minX, maxX, minZ, maxZ]) => x >= minX && x <= maxX && z >= minZ && z <= maxZ);
+
+test('the Places menu opens the remembrance store at a clear walking position', () => {
+  const place=nightPlaces.find(p=>p.id==='memorial-market');
+  assert.ok(place,'the store must be listed among the directly visitable interiors');
+  const [x,y,z]=place.position;
+  assert.equal(y,EYE);
+  assert.ok(inEnvelope(x,z));
+  assert.equal(blockedAt(x,z,colliders,RADIUS,y),false);
+  assert.ok(place.look[0]>x,'the entrance view should face into the store');
+});
 
 test('the remembrance store is a real room of the size the layout claims', () => {
   assert.ok(market, 'Mercado de Recuerdos was not built');

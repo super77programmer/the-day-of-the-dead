@@ -119,14 +119,8 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   // timber beam and four recessed shuttered side windows. That matters because the perimeter walkway
   // outside both rows is reachable (tools/afterlife-world-audit.mjs), so those elevations are seen at
   // close range, not only from the avenue. Only the back elevation stays plain plaster on a stone
-  // plinth; it is read from the alleys between shops — 2.2 m at the 10 m row pitch, which
-  // tests/afterlife-wayfinding.test.mjs asserts through MIN_ALLEY, widening to 9.7 m where the pitch
-  // opens — and from behind the two end shops. Measured drawn clearance at the tightest pair is 0.11 m
-  // and the two bodies only touch flush at y 86.6-87.0, well above the 83.75 m eye height.
-  // Every shop also gets an id-specific roofline from detailAfterlifeArchitecture: bakery and cafe the
-  // family-home clay roof and timber structure, flower-shop a flat azotea with curved clay coping,
-  // alebrije-gallery a Talavera cornice and carved timber, and the other six a shared stone drum with
-  // sixteen Talavera blocks. tests/afterlife-scene-integrity.test.mjs pins all four variants. The rooftop furniture below
+  // plinth; it is read from the alleys between shops and from behind the two end shops.
+  // The rooftop furniture below
   // varies with it: customs a teal dome, bakery a chimney, alebrije-gallery its own arch, the rest a
   // timber pergola carrying pots (or lanterns at the cafe).
   box(g,kit.roof,0,8.24,0,8.3,.14,8.3);kit.eaveRing(g,0,8.22,0,8.28,8.28);
@@ -157,7 +151,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   // fires: since the row pitch was evened to 10 m in afterlife-layout.mjs every front has at least
   // 2.25 m of clear street, so all ten resolve to the full 1.3 m and no carpet is truncated. It stays
   // so that narrowing a doorway again shortens that shop's carpet rather than pushing petals into a
-  // wall. tests/afterlife-scene-integrity.test.mjs pins the all-ten-at-1.3 m result.
+  // wall. The wayfinding tests check the resulting carpets.
   const openFront=(depth:number)=>{for(let x=-1.3;x<=1.3;x+=.13)if(districtBlocked(d.x+x,d.z+3.3+depth))return false;return true;};
   let threshold=1.3;while(threshold>.45&&!openFront(threshold))threshold-=.05;
   petalCarpet(g,p.orange,240,r=>[(r()-.5)*2.6,.045,3.3+r()*threshold],d.id.length*31);

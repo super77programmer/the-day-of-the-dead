@@ -5,7 +5,7 @@
 // moving a bench, planter, lamp or wall fails the suite instead of silently leaving a petal inside it.
 
 /** How the routes were planned: the tolerances the tests quote back. */
-export const doorTrailPlan={"generatedBy":"node tools/afterlife-trail-plan.mjs","generatedAt":"2026-11-13","method":"A* at 0.1 m over the avenue corridor, occupancy = districtBlocked (runtime, 0.28 m player margin) unioned with every triangle drawn inside the petal band 82.025..82.085; cost = length x (1 + 2.2 * hug below 0.55 m clearance); string-pulled, then 120 petals per door with lateral jitter capped by local clearance.","parameters":{"cell":0.1,"minClearance":0.09,"petalRadius":0.06,"prefClearance":0.55,"hugPenalty":2.2,"petalsPerDoor":120,"seed":4331,"centrelineTransform":[86,0.05],"doorReach":4,"floorLadder":[0.3,0.24,0.18,0.12,0.09]}};
+export const doorTrailPlan={"generatedBy":"node tools/afterlife-trail-plan.mjs","method":"A* at 0.1 m over the avenue corridor, occupancy = districtBlocked (runtime, 0.28 m player margin) unioned with every triangle drawn inside the petal band 82.025..82.085; cost = length x (1 + 2.2 * hug below 0.55 m clearance); string-pulled, then 120 petals per door with lateral jitter capped by local clearance.","parameters":{"cell":0.1,"minClearance":0.09,"petalRadius":0.06,"prefClearance":0.55,"hugPenalty":2.2,"petalsPerDoor":120,"seed":4331,"centrelineTransform":[86,0.05],"doorReach":4,"floorLadder":[0.3,0.24,0.18,0.12,0.09]}};
 
 /** One route per open doorway, in `afterlifeDistricts` order. */
 export const doorTrailRoutes=[

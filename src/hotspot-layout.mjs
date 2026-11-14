@@ -1,4 +1,12 @@
 /** Keep projected hotspot buttons apart, preferring focus and then nearer objects. */
+/** Keep plaza labels on the plaza side of the wall separating it from Spirit Street.
+ * Projection alone cannot tell that the wall hides the stage from the shop interiors. */
+export function hotspotInViewingArea(id, exploringAfterlife, cameraX){
+ if(!exploringAfterlife)return true;
+ if(id==='concert-afterlife'||id==='underworld-concert'||id==='afterlife-alebrije')return cameraX<70;
+ return true;
+}
+
 export function visibleHotspotIndices(candidates, gap=8){
  const accepted=[],visible=new Set();
  const ordered=candidates.map((value,index)=>({...value,index})).filter(c=>c.eligible)
