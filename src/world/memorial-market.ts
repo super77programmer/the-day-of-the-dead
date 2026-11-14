@@ -111,7 +111,25 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Talavera dado round the room, at the height a hand reaches.
   box(market,domestic.talavera,cx,.62,-57.86,roomW-.4,1.05,.03);
   box(market,domestic.talavera,cx,.62,-40.14,roomW-.4,1.05,.03);
-  box(market,domestic.talavera,73.14,.62,cz,.03,1.05,roomD-.4);
+  // The WEST dado is split around the 3.2 m entrance; the other three stay single bands.
+  // It used to be one 17.6 m strip centred on cz, so it ran straight across the doorway
+  // opening at waist height (y 0.095..1.145): 36.8% of the clear doorway rectangle was
+  // filled with tile. Because a dado is decoration and carries no solid(), it never
+  // affected the collision route - which is exactly why every navigation test passed while
+  // AI 2's render of 465eb3c showed a tiled strip across the entrance, and a visitor
+  // walked straight through it.
+  //
+  // Each half now stops flush with the opening edge at cz +/- 1.6 m, so 7.2 + 7.2 = 14.4 m
+  // of band remains: the original 17.6 m minus the 3.2 m of door. The jambs, the lintel,
+  // the sign and the papel picado rail all sit either outside the clear width or above
+  // 2.90 m, so nothing else crosses the passage. Measured: the dado does not intersect any
+  // of the 16 glazed panels (0 intersections), so the window walls need no splitting - the
+  // band there stands proud of the wall's inner face and reads as a sill, which is how a
+  // dado below a window sill should look.
+  const dadoRun=(roomD-.4)/2-1.6;   // 7.2 m of band either side of the opening
+  const dadoOffset=1.6+dadoRun/2;   // its centre sits 5.2 m off cz
+  box(market,domestic.talavera,73.14,.62,cz-dadoOffset,.03,1.05,dadoRun);
+  box(market,domestic.talavera,73.14,.62,cz+dadoOffset,.03,1.05,dadoRun);
   box(market,domestic.talavera,88.86,.62,cz,.03,1.05,roomD-.4);
 
   buildHomeRoof(market,p,cx,cz,roomW+.6,roomD+.6,3.58,.62,'artisan-quarter');
