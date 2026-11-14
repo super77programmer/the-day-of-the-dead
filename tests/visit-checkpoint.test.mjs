@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {normaliseVisit,readVisit,writeVisit,checkpointForPosition,visitKey} from '../src/visit-checkpoint.mjs';
+import {normaliseVisit,readVisit,writeVisit,checkpointForPosition,directPlaceForCheckpoint,visitKey} from '../src/visit-checkpoint.mjs';
 import {normaliseBackup,mergeBackups,storeBackup} from '../src/journey-backup.mjs';
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
 test('restore accepts only named checkpoints and discards coordinates, flights and playback',()=>{
@@ -22,4 +22,45 @@ test('visit round trips and backups preserve existing activities and discoveries
 
 test('retired workshop checkpoints resume at the artisan courtyard without losing the visit',()=>{
  for(const id of ['pottery-studio','alebrije-workshop','luthier-home']){const v=normaliseVisit({version:1,world:'living',checkpoint:id,discovered:['living:'+id]});assert.equal(v.checkpoint,'artisan-courtyard');assert.deepEqual(v.discovered,['living:artisan-courtyard']);}
+});
+
+test('direct interior destinations are optional, validated and distinct from guided checkpoints',()=>{
+ const legacy={version:1,world:'living',checkpoint:'artisan-courtyard',discovered:['living:artisan-courtyard']};
+ const market=normaliseVisit({...legacy,directPlace:'memorial-market',discovered:['living:memorial-market','living:missing-room']});
+ assert.equal(market.checkpoint,'artisan-courtyard','the guided return checkpoint stays available');
+ assert.equal(market.directPlace,'memorial-market');
+ assert.deepEqual(market.discovered,['living:memorial-market']);
+ assert.equal('directPlace' in normaliseVisit(legacy),false,'legacy saves do not acquire a new destination');
+ for(const directPlace of ['missing-room','__proto__',{id:'memorial-market'},null]){
+  assert.equal('directPlace' in normaliseVisit({...legacy,directPlace}),false);
+ }
+ const afterlife=normaliseVisit({...legacy,world:'afterlife',checkpoint:'bakery',directPlace:'memorial-market'});
+ assert.equal(afterlife.checkpoint,'bakery');assert.equal('directPlace' in afterlife,false);
+ const guidedTomb=normaliseVisit({...legacy,checkpoint:'tomb'});
+ const directTomb=normaliseVisit({...legacy,checkpoint:'tomb',directPlace:'tomb'});
+ assert.equal(guidedTomb.checkpoint,'tomb');assert.equal('directPlace' in guidedTomb,false);
+ assert.equal(directTomb.directPlace,'tomb','the optional field disambiguates direct and guided tomb visits');
+});
+
+test('direct interior saves survive storage and backup merging without replacing the guided fallback',()=>{
+ const storage=memory(),visit={version:1,world:'living',checkpoint:'artisan-courtyard',directPlace:'memorial-market',discovered:['living:memorial-market']};
+ assert.equal(writeVisit(storage,visit),true);
+ assert.equal(readVisit(storage).directPlace,'memorial-market');
+ const snap=data=>normaliseBackup({application:'dia-de-muertos',version:1,data});
+ const restored=mergeBackups(snap({}),snap({visit,found:['story']}));
+ storeBackup(storage,restored);
+ assert.equal(readVisit(storage).directPlace,'memorial-market');
+ assert.equal(readVisit(storage).checkpoint,'artisan-courtyard');
+ assert.equal(writeVisit(storage,{...readVisit(storage),directPlace:undefined}),true);
+ assert.equal('directPlace' in readVisit(storage),false,'returning to the guided route clears the direct destination');
+ const combined=mergeBackups(snap({visit}),snap({visit:{version:1,world:'afterlife',checkpoint:'cafe',discovered:['afterlife:cafe']}}));
+ assert.equal(combined.data.visit.directPlace,'memorial-market','merging discoveries preserves the current visit');
+ assert.deepEqual(combined.data.visit.discovered,['living:memorial-market','afterlife:cafe']);
+});
+
+test('direct visits yield to a different nearby route checkpoint but retain their interior destination',()=>{
+ assert.equal(directPlaceForCheckpoint('memorial-market',null),'memorial-market','the far interior stays resumable');
+ assert.equal(directPlaceForCheckpoint('memorial-market','artisan-courtyard'),undefined,'walking out to a guided stop replaces the market');
+ assert.equal(directPlaceForCheckpoint('tomb','tomb'),'tomb','overlapping tomb IDs do not erase the explicit direct visit');
+ assert.equal(directPlaceForCheckpoint('missing-room',null),undefined);
 });

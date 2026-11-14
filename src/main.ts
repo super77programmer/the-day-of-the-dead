@@ -3,7 +3,7 @@ import {createCrossingAudioPause} from './crossing-audio-pause.mjs';
 import {createAfterlifeJourney,afterlifeStopOrder} from './afterlife-journey.mjs';
 import {createSiteMenu,readSavedMode,saveMode,type SiteMode} from './academics/site-menu';
 import {createAfterlifeJourneyUI} from './afterlife-journey-ui';
-import {readVisit,writeVisit,checkpointForPosition} from './visit-checkpoint.mjs';
+import {readVisit,writeVisit,checkpointForPosition,directPlaceForCheckpoint} from './visit-checkpoint.mjs';
 import {nearbyShopkeeper} from './world/npc-proximity.mjs';
 import {npcConversationHTML,bindNpcConversation} from './npc-conversation-ui';
 import {npcConversation} from './npc-conversations.mjs';
@@ -138,14 +138,16 @@ const afterlifeStory=createAfterlifeJourney(storage);
 const afterlifeStoryUI=createAfterlifeJourneyUI({mount:experience,model:afterlifeStory,visit:id=>enterOtherWorld(id as UnderworldDest,false,true),near:id=>{if(!world?.exploringUnderworld)return false;if(npcConversation(id))return nearbyShopkeeper(world.camera.position)===id;const p=world.underworldPlaces.find(p=>p.id===id);return !!p&&Math.abs(world.camera.position.y-p.position[1])<.65&&Math.hypot(world.camera.position.x-p.position[0],world.camera.position.y-p.position[1],world.camera.position.z-p.position[2])<4.5;},changed:()=>syncAfterlifeActivities(),returnHome:()=>jumpTo('garden',false,()=>setExplore(true))});
 
 if(savedVisit){quality=savedVisit.settings.quality;ambient=savedVisit.settings.motion&&!reduced.matches;}
-function persistVisit(){
- if(!world||performance.now()-visitSaveAt<2000)return;visitSaveAt=performance.now();
+function persistVisit(force=false){
+ if(!world||!force&&performance.now()-visitSaveAt<2000)return;visitSaveAt=performance.now();
  if(!exploring&&!world.exploringUnderworld||world.isReleasing||world.skyFlightActive||world.studying||scoreTourEnabled||tourPlaying||ending||dialog.open)return;
  const places=world.exploringUnderworld?world.underworldPlaces:stops.filter(s=>s.id!=='threshold').map(s=>({id:s.id,position:journeyPose(s.progress).position}));
- const id=checkpointForPosition(world.camera.position,places);if(!id)return;
  const realm=world.exploringUnderworld?'afterlife':'living';
- const discovered=[...new Set([...(savedVisit?.discovered||[]),realm+':'+id])];
- const value={version:1,world:realm,checkpoint:id,settings:{quality,motion:ambient,challenges:studyGameMode},discovered};
+ const nearbyCheckpoint=checkpointForPosition(world.camera.position,places);
+ const directPlace=realm==='living'?directPlaceForCheckpoint(experience.dataset.nightPlace,nearbyCheckpoint):undefined;
+ const id=directPlace?currentChapter:nearbyCheckpoint;if(!id)return;
+ const discovered=[...new Set([...(savedVisit?.discovered||[]),realm+':'+(directPlace??id)])];
+ const value={version:1,world:realm,checkpoint:id,...(directPlace?{directPlace}:{}),settings:{quality,motion:ambient,challenges:studyGameMode},discovered};
  if(writeVisit(storage,value))savedVisit=readVisit(storage);
 }
 let clueQuestion='';
@@ -198,8 +200,8 @@ const underworldShort:Record<UnderworldDest,string>={
 /** Short stop names for the HUD: the stop number stays visible at classroom distance. */
 const stopShort:Record<string,string>={threshold:'Town Entrance',street:'Lantern Street',home:'Family Home',musicSalon:'Music Salon',hearthParlor:'Hearth Parlor',family:'Family Room',playroom:'Playroom',westStudy:'West Study',overlook:'Garden Overlook',celebration:'Celebration',plazuela:'Plazuela',everydayStreet:'Everyday Street',plaza:'Procession Plaza',crossing:'Crossing',market:'Lantern Market',artisanCourtyard:'Artisan Courtyard',potteryStudio:'Pottery Studio',alebrijeWorkshop:'Alebrije Workshop',luthierHome:'Luthier Home',workshop:'Workshop',kitchen:'Kitchen',preparation:'Preparation',avenue:'Avenue',cemetery:'Cemetery',tomb:'Guitarist Tomb',tombs:'Tombs',graves:'Graves',garden:'Garden'};
 const shortName=(id:string)=>stopShort[id]??id;
-const resumeVisit=document.createElement('button');resumeVisit.id='resume-visit';resumeVisit.className='text-link';resumeVisit.textContent=`Continue · ${savedVisit?.world==='afterlife'?underworldShort[savedVisit.checkpoint as UnderworldDest]:shortName(savedVisit?.checkpoint??'')}`;resumeVisit.hidden=!savedVisit;resumeVisit.disabled=true;document.querySelector('.intro-actions')!.append(resumeVisit);
-resumeVisit.onclick=()=>{if(!world||!savedVisit)return;const visit=savedVisit;detachMusicTour();pauseTour();userStoppedSoundtrack=true;stopConcertMusic();setStudyGameMode(visit.settings.challenges);quality=visit.settings.quality;ambient=visit.settings.motion&&!reduced.matches;world.setQuality(quality);world.setMotion(ambient);$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';if(visit.world==='afterlife')enterOtherWorld(visit.checkpoint as UnderworldDest);else jumpTo(visit.checkpoint,false,()=>setExplore(true));};
+const resumeVisit=document.createElement('button');resumeVisit.id='resume-visit';resumeVisit.className='text-link';resumeVisit.textContent=`Continue · ${savedVisit?.directPlace?nightPlaces.find(p=>p.id===savedVisit?.directPlace)?.title:savedVisit?.world==='afterlife'?underworldShort[savedVisit.checkpoint as UnderworldDest]:shortName(savedVisit?.checkpoint??'')}`;resumeVisit.hidden=!savedVisit;resumeVisit.disabled=true;document.querySelector('.intro-actions')!.append(resumeVisit);
+resumeVisit.onclick=()=>{if(!world||!savedVisit)return;const visit=savedVisit;detachMusicTour();pauseTour();userStoppedSoundtrack=true;stopConcertMusic();setStudyGameMode(visit.settings.challenges);quality=visit.settings.quality;ambient=visit.settings.motion&&!reduced.matches;world.setQuality(quality);world.setMotion(ambient);$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';if(visit.world==='afterlife')enterOtherWorld(visit.checkpoint as UnderworldDest);else if(visit.directPlace){jumpTo(visit.checkpoint,false);void visitNightPlace(visit.directPlace);}else jumpTo(visit.checkpoint,false,()=>setExplore(true));};
 let underworldDest:UnderworldDest='terrace';
 let presenterOpen=false,presenterTopicId='';
 function renderPresenterPanel(){
@@ -305,7 +307,7 @@ function syncCheckpointHud(){
  next.disabled=false;next.setAttribute('aria-label',stop.id==='garden'?'Cross into the World of the Dead':'Next checkpoint');
 }
 let walkedPlaceAt=0,walkedPlaceSignature='';
-function updateWalkedPlace(){const now=performance.now();if(now-walkedPlaceAt<100)return;walkedPlaceAt=now;if(!world||world.studying||fieldQuestions.active||dialog.open)return;if(world.exploringUnderworld){if(!document.body.classList.contains('underworld-exploring')){document.body.classList.add('underworld-exploring');$('#touch-controls').hidden=false;$('#exit-underworld').hidden=false;inputObserver?.disable();syncOtherWorldButton();syncWorldSoundtrack(true);}const nearest=world.underworldPlaces.map(p=>({p,d:Math.hypot(world!.camera.position.x-p.position[0],world!.camera.position.y-p.position[1],world!.camera.position.z-p.position[2])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<5&&!afterlifeStoryUI.open&&!scoreTourEnabled)underworldDest=nearest.p.id as UnderworldDest;const signature='afterlife:'+underworldDest;if(signature!==walkedPlaceSignature){walkedPlaceSignature=signature;$('#hear-host').hidden=false;$('#hear-host').textContent='Read about this place';$('#chapter-title').textContent=underworldLabels[underworldDest];$('#chapter-description').textContent=hostStories[underworldStoryId()]?.en||'';syncCheckpointHud();}}else if(exploring||document.body.classList.contains('underworld-exploring')){if(document.body.classList.contains('underworld-exploring')){document.body.classList.remove('underworld-exploring');$('#exit-underworld').hidden=true;setExplore(true);syncOtherWorldButton();syncWorldSoundtrack(false);}let best='',distance=6;for(const stop of stops){const p=journeyPose(stop.progress).position,d=Math.hypot(world.camera.position.x-p[0],world.camera.position.y-p[1],world.camera.position.z-p[2]);if(d<distance){distance=d;best=stop.id;}}if(best&&best!==currentChapter){currentChapter=best;$('#chapter-title').textContent=stops.find(p=>p.id===best)!.name;$('#chapter-description').textContent=hostStories[best]?.en||'';$('#hear-host').hidden=!hostStories[best];$('#hear-host').textContent='Read about this place';syncCheckpointHud();}}}
+function updateWalkedPlace(){const now=performance.now();if(now-walkedPlaceAt<100)return;walkedPlaceAt=now;if(!world||world.studying||fieldQuestions.active||dialog.open)return;if(world.exploringUnderworld){if(!document.body.classList.contains('underworld-exploring')){document.body.classList.add('underworld-exploring');$('#touch-controls').hidden=false;$('#exit-underworld').hidden=false;inputObserver?.disable();syncOtherWorldButton();syncWorldSoundtrack(true);}const nearest=world.underworldPlaces.map(p=>({p,d:Math.hypot(world!.camera.position.x-p.position[0],world!.camera.position.y-p.position[1],world!.camera.position.z-p.position[2])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<5&&!afterlifeStoryUI.open&&!scoreTourEnabled)underworldDest=nearest.p.id as UnderworldDest;const signature='afterlife:'+underworldDest;if(signature!==walkedPlaceSignature){walkedPlaceSignature=signature;$('#hear-host').hidden=false;$('#hear-host').textContent='Read about this place';$('#chapter-title').textContent=underworldLabels[underworldDest];$('#chapter-description').textContent=hostStories[underworldStoryId()]?.en||'';syncCheckpointHud();}}else if(exploring||document.body.classList.contains('underworld-exploring')){if(document.body.classList.contains('underworld-exploring')){document.body.classList.remove('underworld-exploring');$('#exit-underworld').hidden=true;setExplore(true);syncOtherWorldButton();syncWorldSoundtrack(false);}let best='',distance=6;for(const stop of stops){const p=journeyPose(stop.progress).position,d=Math.hypot(world.camera.position.x-p[0],world.camera.position.y-p[1],world.camera.position.z-p[2]);if(d<distance){distance=d;best=stop.id;}}const leftDirect=!!best&&!!experience.dataset.nightPlace&&!directPlaceForCheckpoint(experience.dataset.nightPlace,best);if(leftDirect)delete experience.dataset.nightPlace;if(best&&(best!==currentChapter||leftDirect)){currentChapter=best;if(leftDirect)$('#place-name').textContent=stops.find(p=>p.id===best)!.name;$('#chapter-title').textContent=stops.find(p=>p.id===best)!.name;$('#chapter-description').textContent=hostStories[best]?.en||'';$('#hear-host').hidden=!hostStories[best];$('#hear-host').textContent='Read about this place';syncCheckpointHud();}}}
 function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!ending;const tour=$('#tour-play');if(!scoreTourEnabled){tour.textContent=inDead?'Afterlife journey':'Tour';tour.setAttribute('aria-label',inDead?'Continue the World of the Dead journey':'Start the town tour');}const btn=$('#other-world-button');btn.setAttribute('aria-pressed',String(inDead));btn.textContent=inDead?'← Living':'✨ Afterlife';btn.setAttribute('aria-label',inDead?'Return to the Living World':'Cross to the World of the Dead');}
 function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,keepStory=false){
  if(!keepStory)afterlifeStoryUI.close();
@@ -514,14 +516,14 @@ async function visitNightPlace(id:string){
  if(id==='tomb'&&currentChapter!=='tomb')jumpTo('tomb',false);
  else if(progress<.215)jumpTo('street',false);
  setExplore(true);
- if(!world?.visitPlace(id)){announce('This place could not be opened. Choose another place or keep exploring.');return;}experience.dataset.nightPlace=id;$('#place-name').textContent=place.title;
+ if(!world?.visitPlace(id)){setExplore(false);syncChapter(true);announce('This place could not be opened. You are back on the town route. Choose another place or explore from here.');return;}experience.dataset.nightPlace=id;$('#place-name').textContent=place.title;
  $('#explore').hidden=false;syncOtherWorldButton();syncCheckpointHud();syncEscortTracker();syncWorldSoundtrack(false);
  $('#chapter-title').textContent=place.title;$('#chapter-description').textContent=place.description;
- $('#chapter-action').hidden=true;$('#hear-host').hidden=true;announce(place.title+'. '+place.description);
+ $('#chapter-action').hidden=true;$('#hear-host').hidden=true;persistVisit(true);announce(place.title+'. '+place.description);
 }
 function setExplore(value:boolean){
  if(value){detachMusicTour();if(concertIndex!==null&&!userStoppedSoundtrack)concertPlayer.resume();}
- if(!value&&experience.dataset.nightPlace){delete experience.dataset.nightPlace;syncChapter(true);}
+ if(!value&&experience.dataset.nightPlace){delete experience.dataset.nightPlace;if(savedVisit?.directPlace)persistVisitCheckpoint(currentChapter,'living');syncChapter(true);}
  hotspotLayoutAt=0;clearTouch();pauseTour();heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(value&&progress<.215)jumpTo('street',false);stopTravel();exploring=value;experience.dataset.mode=value?'explore':'guided';world?.setMode(value?'explore':'guided');if(value)inputObserver?.disable();else if(!readingMode)inputObserver?.enable();
@@ -681,7 +683,7 @@ function cancelCrossing(){
  announce('Crossing cancelled. You are at the Living World memorial. Use WASD or arrows to walk.');
 }
 function exitEnding(){crossingRequest++;ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;document.body.classList.remove('underworld-exploring');hotspotLayoutAt=0;syncEscortTracker();world?.cancelFinale();if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);}
-function persistVisitCheckpoint(id:string,realm:'living'|'afterlife'){const value=savedVisit??{version:1,world:'living',checkpoint:'street',discovered:[]};if(writeVisit(storage,{...value,world:realm,checkpoint:id}))savedVisit=readVisit(storage);}
+function persistVisitCheckpoint(id:string,realm:'living'|'afterlife'){const value=savedVisit??{version:1,world:'living',checkpoint:'street',discovered:[]};if(writeVisit(storage,{...value,world:realm,checkpoint:id,directPlace:undefined}))savedVisit=readVisit(storage);}
 function finishJourney(){
  persistVisitCheckpoint('garden','living');
  detachMusicTour();syncWorldSoundtrack(true);
