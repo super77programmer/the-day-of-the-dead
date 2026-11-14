@@ -1,0 +1,35 @@
+{
+  "method": "Actual moving parade mesh bounds over one full lap, against the named guided plaza checkpoint; conservative AABBs, no rendered image/FPS measurement.",
+  "results": [
+    {
+      "checkout": "/workspace/reviews/day-of-the-dead-674902b",
+      "figures": 7,
+      "samples": 145,
+      "camera": [
+        0.4,
+        1.75,
+        -38
+      ],
+      "minimumBodyEnvelopeDistance": 0.1498315051752428,
+      "at": {
+        "actor": "Living town mojiganga Catrina",
+        "time": 20.031619824025825
+      }
+    },
+    {
+      "checkout": "/workspace/sites/day-of-the-dead-latest",
+      "figures": 7,
+      "samples": 145,
+      "camera": [
+        0.4,
+        1.75,
+        -36.6
+      ],
+      "minimumBodyEnvelopeDistance": 1.5457041921914298,
+      "at": {
+        "actor": "Living town mojiganga Catrina",
+        "time": 20.229952693570638
+      }
+    }
+  ]
+}

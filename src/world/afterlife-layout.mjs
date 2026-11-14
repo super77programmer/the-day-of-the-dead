@@ -1,46 +1,62 @@
-import {underworldBridgePoint,underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
+import {underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
+import {concertPosition,concertLook} from './afterlife-concert.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
- {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-118,color:'rose'},
+ // Front-to-front spacing matters: each shop's portico column bases stand 0.5 m proud of its facade,
+ // so a row pitched at 10 m leaves a 2 m alley and a walkable doorstep, while 9 m left the Florería a
+ // 0.8 m slot that its own columns sealed. tests/afterlife-wayfinding.test.mjs asserts the spacing.
+ {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-119,color:'rose'},
  {id:'alebrije-gallery',name:'Galería de Alebrijes',x:96,z:-130,color:'teal'},
  {id:'cafe',name:'Café & Canto Nocturno',x:76,z:-136,color:'terra'},
+ // Coco-inspired additions: market, cantina, workshop, music hall, candle maker
+ {id:'market',name:'Mercado de las Ofrendas',x:96,z:-99,color:'ochre'},
+ {id:'cantina',name:'Cantina de los Sueños',x:76,z:-109,color:'purple'},
+ {id:'workshop',name:'Taller de Máscaras',x:96,z:-142,color:'teal'},
+ {id:'music-hall',name:'Sala de los Acordes',x:76,z:-148,color:'rose'},
+ {id:'candle-maker',name:'Fábrica de Velas',x:96,z:-154,color:'ochre'},
 ];
 export const afterlifeExtraPlaces=[
  {id:'spirit-street',name:'Calle de los Espíritus',position:[86,83.75,-117],look:[86,85,-138]},
- ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x,83.75,d.z+2],look:[d.x,84.4,d.z-2]})),
+ // Stand just inside each doorway: the host, the counter and what the visitor makes there are all in view.
+ ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x-.3,83.75,d.z+.6],look:[d.x-1.1,83.1,d.z-2.6]})),
 ];
-export const afterlifeRooms=[[67,70,-108,-103],[70,103,-144,-95],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
-export const districtSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
-/** A petal stair winds upward to the existing portal, then follows its exact bridge curve. */
-export const skyWalkNodes=Array.from({length:221},(_,i)=>{const t=i/220,a=t*Math.PI*8,envelope=Math.sin(Math.PI*t);return [54.5+2.7*t+4.3*Math.sin(a)*envelope,1.75+36.6*t,-8.1-19.9*t+4.3*(Math.cos(a)-1)*envelope];}).concat(Array.from({length:140},(_,i)=>{const p=underworldBridgePoint((i+1)/140);return[p.x,p.y+.35,p.z];}));
-export function resolveSkyWalk(next,current){
- let best=null,score=Infinity;
- for(let i=1;i<skyWalkNodes.length;i++){
-  const a=skyWalkNodes[i-1],b=skyWalkNodes[i],dx=b[0]-a[0],dz=b[2]-a[2],length=dx*dx+dz*dz;
-  const t=Math.max(0,Math.min(1,((next[0]-a[0])*dx+(next[2]-a[2])*dz)/(length||1))),x=a[0]+dx*t,z=a[2]+dz*t,y=a[1]+(b[1]-a[1])*t;
-  const d=Math.hypot(next[0]-x,next[2]-z),dy=Math.abs(current[1]-y),s=d+dy*.02;
-  if(d<1.36&&dy<1.0&&s<score){best=[next[0],y,next[2]];score=s;}
- }
- return best;
-}
+export const afterlifeRooms=[[67,70,-108,-103],[70,103,-160,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
+/** Benches with planters along the lamp lines of the avenue: [x,z] of each bench centre. */
+export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
+/** Ground-level marigold planters along the street edge: [x,z] of each planter centre. */
+export const afterlifePlanters=[[82,-109],[91,-109],[82,-115],[91,-115],[82,-121],[91,-121],[82,-127],[91,-127],[82,-133],[91,-133],[82,-139],[91,-139]];
+/**
+ * Tall bougainvillea planters at the two outer corners of the avenue: [x,z] of each pot centre.
+ * These are separate from `afterlifePlanters`, which are knee-high marigold pots along the lamp
+ * lines. Both corners sit in the perimeter walkway outside the shop rows (the avenue room spans
+ * x 70..103 while the rows occupy x 72..80 and 92..100), so each pot is a collider over its own
+ * 0.5 m radius; otherwise a visitor walks straight through the trunk. The colliders are deliberately
+ * the pot only, not the 2 m blossom canopy overhead, so the walkway stays passable either side.
+ */
+export const afterlifeCourtyardPlanters=[[71.2,-110.2],[101.8,-139]];
+// The avenue is open for walking: house fronts no longer enclose it.
+// Each district keeps solid side and back walls, but the front doorway is open.
+const streetSolids=streetBenches.map(([x,z])=>[x-.42,x+.42,z-1.75,z+1.75]);
+const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
+export const districtSolids=[...streetSolids,...roomSolids,...afterlifePlanters.map(([x,z])=>[x-.34,x+.34,z-.28,z+.28]),...afterlifeCourtyardPlanters.map(([x,z])=>[x-.5,x+.5,z-.5,z+.5]),...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
 const arrivalFrame=underworldEscortFrame(46);
 const afterlifeTourFrames=[
  [0,arrivalFrame.camera,arrivalFrame.look],
  [.18,arrivalFrame.camera,arrivalFrame.look],
- [.24,[58,83.75,-118],[58,85,-134]],
+ [.24,concertPosition,concertLook],
  [.30,[58,83.75,-105],[76,86,-99]],
  [.37,[86,83.75,-105],[76,84.5,-99]],
  [.44,[86,83.75,-111],[96,84,-112]],
- [.51,[86,83.75,-117],[76,84,-118]],
+ [.51,[86,83.75,-118],[76,84,-119]],
  [.60,[86,83.75,-129],[96,84,-130]],
  [.68,[86,83.75,-136],[76,84,-136]],
  [.78,[86,83.75,-105],[58,85,-104]],
  [.85,[58,83.75,-105],[56,2,-5]],
  [.91,[58,83.75,-94.4],[56,2,-5]],
- [1,[58,83.75,-117.5],[58,84.5,-133.5]],
+ [1,concertPosition,concertLook],
 ];
 export function afterlifeTourPose(progress){
  const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
@@ -54,4 +70,4 @@ export function afterlifeTourPose(progress){
 }
 
 /** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
-export function escortFollowPose(progress){const walk=underworldRecipientWalk(progress);return {position:[walk.x-1.6,83.75,Math.min(-97,walk.z+4.2)],look:[walk.x,83.6,walk.z-2.2]};}
+export function escortFollowPose(progress){const walk=underworldRecipientWalk(progress);return {position:[walk.x-1.6,83.75,Math.max(-117.5,Math.min(-97,walk.z+4.2))],look:[walk.x,83.6,walk.z-2.2]};}

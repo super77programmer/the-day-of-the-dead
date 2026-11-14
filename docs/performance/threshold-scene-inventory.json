@@ -1,0 +1,90 @@
+{
+  "method": "CPU visible-mesh inventory with frustum tests; no sky/postprocessing/GPU timing; texture loads stubbed",
+  "viewport": [
+    1280,
+    720
+  ],
+  "fov": 58,
+  "results": [
+    {
+      "name": "arrival",
+      "meshSubmissions": 1280,
+      "triangles": 1506671,
+      "geometries": 694,
+      "textures": 30,
+      "cameraFar": 950
+    },
+    {
+      "name": "street",
+      "meshSubmissions": 2045,
+      "triangles": 1784101,
+      "geometries": 930,
+      "textures": 30,
+      "cameraFar": 950
+    },
+    {
+      "name": "family-home",
+      "meshSubmissions": 631,
+      "triangles": 698804,
+      "geometries": 255,
+      "textures": 25,
+      "cameraFar": 950
+    },
+    {
+      "name": "living-concert",
+      "meshSubmissions": 772,
+      "triangles": 746104,
+      "geometries": 382,
+      "textures": 20,
+      "cameraFar": 950
+    },
+    {
+      "name": "cemetery",
+      "meshSubmissions": 932,
+      "triangles": 865006,
+      "geometries": 431,
+      "textures": 33,
+      "cameraFar": 950
+    },
+    {
+      "name": "tomb",
+      "meshSubmissions": 167,
+      "triangles": 456004,
+      "geometries": 94,
+      "textures": 12,
+      "cameraFar": 22
+    },
+    {
+      "name": "portal",
+      "meshSubmissions": 853,
+      "triangles": 527926,
+      "geometries": 309,
+      "textures": 23,
+      "cameraFar": 950
+    },
+    {
+      "name": "afterlife-arrival",
+      "meshSubmissions": 720,
+      "triangles": 402796,
+      "geometries": 258,
+      "textures": 24,
+      "cameraFar": 950
+    },
+    {
+      "name": "afterlife-concert",
+      "meshSubmissions": 461,
+      "triangles": 182174,
+      "geometries": 166,
+      "textures": 19,
+      "cameraFar": 950
+    },
+    {
+      "name": "afterlife-shop",
+      "meshSubmissions": 803,
+      "triangles": 470432,
+      "geometries": 289,
+      "textures": 27,
+      "cameraFar": 950
+    }
+  ]
+}

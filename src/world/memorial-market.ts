@@ -1,0 +1,439 @@
+import * as T from 'three';
+import type {Palette} from './materials';
+import {paperTexture} from './materials';
+import {ball,box,candle,cylinder,line,mesh,sign} from './objects';
+import {createTownBuilder} from './town-houses';
+import {createDomesticSurfaces} from './domestic-surfaces';
+import {buildPaintedPortrait} from './portraits';
+import {buildHomeRoof} from './entrance-home';
+
+type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
+
+/**
+ * Mercado de Recuerdos — the remembrance store (x 73.0..89.0, z -58.0..-40.0).
+ *
+ * A shop, deliberately NOT a craft workshop. The Barrio de los Artesanos makes
+ * things; this place sells what a family needs for an ofrenda and, more than
+ * that, lets people look at photographs of the dead and prepare an altar. Four
+ * things were asked for and all four are here: a cashier, a queue, visitors
+ * looking at and printing photographs of loved ones, and people preparing an
+ * altar.
+ *
+ * WHY HERE, measured before building
+ *
+ * The site was chosen over the alternative south of the quarter on four counts:
+ *   - Neighbouring buildings. This footprint, x 73..89 by z -58..-40, sampled
+ *     4,745 points at head height and found 100.0% clear, with nothing drawn in
+ *     it but the terrain. The southern candidate was only 79.4% clear over a
+ *     larger area and contains fourteen city-street-block meshes from y 0 to
+ *     7.01 plus a city-courtyards obstacle at y 1.78..3.52, which is exactly
+ *     head height. Building there would have meant demolishing or wrapping
+ *     around existing buildings.
+ *   - Connected walking routes. A corridor scan found x >= 69.5 clear at every
+ *     z from -36 to -58, and a fully clear 1 m band at z -35.5..-36.0 running
+ *     east from the northern circulation band. Those two facts give a lane from
+ *     the band, past the artisan quarter's east wall, to this door without
+ *     crossing any building. The Lantern Market band west of x=48 is untouched,
+ *     so its circulation stays exactly as open as it was.
+ *   - Terrain. walkingEyeHeight returns a flat 1.75 everywhere off the stairs,
+ *     so ground undulation cannot affect movement; it is a visual concern only,
+ *     and this site sits on the same city-landscape surface as the quarter.
+ *   - Performance. x 73..89 and z -58..-40 both fall inside 32 m cell 2:-2, and
+ *     the zone test x>48.5 && z<=-37.5 classifies it as 'artisan-quarter', so
+ *     every mesh merges into batch cells the quarter already fills instead of
+ *     creating new ones. 'artisan-quarter' is in noShadowZone, so none of it
+ *     casts shadows. The lane is left undrawn on purpose: at z -36.45..-35.45
+ *     the zone test falls through to 'skyline', and drawing there would spawn
+ *     skyline batch cells for a strip of bare ground.
+ *
+ * The walkable rectangles this building needs are declared in
+ * src/world/walkable-area.mjs and pinned by tests/living-shop-integrity.test.mjs.
+ *
+ * Every person here is invented, with no real-world counterpart, and every
+ * photograph is procedurally generated. Nobody named is a real mourner and no
+ * face is a real one.
+ */
+export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette,makeResident:ResidentFactory){
+  const market=new T.Group();market.name='Mercado de Recuerdos';staticRoot.add(market);
+  const living=new T.Group();living.name='Memorial market visitors';dynamic.add(living);
+  const {m,solid,frontage,bloom,pot,lantern}=createTownBuilder(market,p);
+  const domestic=createDomesticSurfaces(p);
+  const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
+  const height=3.45;
+
+  // Room centre and the drawn shell. 16.0 x 18.0 m outside, 288 m2 of floor.
+  const cx=81.0,cz=-49.0,roomW=16.0,roomD=18.0;
+
+  const floor=box(market,domestic.terracotta,cx,-.045,cz,roomW,.15,roomD);floor.userData.floorHeight=0;
+  // Paving inlay down the main aisle so the route from the door reads as a path.
+  box(market,domestic.talavera,81.0,.035,-49.0,15.0,.012,2.6);
+  box(market,domestic.talavera,80.5,.035,-49.0,1.6,.012,17.0);
+
+  // Walls. frontage() sets facade.rotation.y = angle, so local x maps to world
+  // differently on each face; the mapping used here is the one the alebrije home
+  // already relies on, and the entrance is placed at local x = 0 on the west
+  // face so no mirroring sign can move it:
+  //   west  x=73.0, angle -PI/2, extent 18.0 -> local +x is world +z
+  //   east  x=89.0, angle +PI/2, extent 18.0 -> local +x is world -z
+  //   north z=-58.0, angle  PI,  extent 16.0 -> local +x is world -x
+  //   south z=-40.0, angle  0,   extent 16.0 -> local +x is world +x
+  // The main entrance is 3.2 m wide and centred on world z = -49.0, which is
+  // where the east lane meets the walkable rectangle.
+  frontage(market,73.0,cz,roomD,height,-Math.PI/2,[
+    {x:0,bottom:0,top:2.95,width:3.2,kind:'open'},
+    {x:-3.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:3.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-6.9,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:6.9,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+  ],'memorial market west facade');
+  frontage(market,89.0,cz,roomD,height,Math.PI/2,[
+    {x:-4.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:4.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-7.4,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:7.4,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+  ],'memorial market east wall');
+  frontage(market,cx,-58.0,roomW,height,Math.PI,[
+    {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+  ],'memorial market north wall');
+  frontage(market,cx,-40.0,roomW,height,0,[
+    {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+  ],'memorial market south wall');
+
+  solid(box(market,domestic.plaster,cx,3.45,cz,roomW,.14,roomD),'memorial market ceiling');
+  for(let vz=-57.2;vz<=-40.8;vz+=1.02)box(market,m.wood,cx,3.28,vz,roomW-.5,.16,.11);
+  for(let vx=74.2;vx<=87.8;vx+=1.7)box(market,m.wood,vx,3.36,cz,.12,.10,roomD-.5);
+  // Talavera dado round the room, at the height a hand reaches.
+  box(market,domestic.talavera,cx,.62,-57.86,roomW-.4,1.05,.03);
+  box(market,domestic.talavera,cx,.62,-40.14,roomW-.4,1.05,.03);
+  // The WEST dado is split around the 3.2 m entrance; the other three stay single bands.
+  // It used to be one 17.6 m strip centred on cz, so it ran straight across the doorway
+  // opening at waist height (y 0.095..1.145): 36.8% of the clear doorway rectangle was
+  // filled with tile. Because a dado is decoration and carries no solid(), it never
+  // affected the collision route - which is exactly why every navigation test passed while
+  // AI 2's render of 465eb3c showed a tiled strip across the entrance, and a visitor
+  // walked straight through it.
+  //
+  // Each half now stops flush with the opening edge at cz +/- 1.6 m, so 7.2 + 7.2 = 14.4 m
+  // of band remains: the original 17.6 m minus the 3.2 m of door. The jambs, the lintel,
+  // the sign and the papel picado rail all sit either outside the clear width or above
+  // 2.90 m, so nothing else crosses the passage. Measured: the dado does not intersect any
+  // of the 16 glazed panels (0 intersections), so the window walls need no splitting - the
+  // band there stands proud of the wall's inner face and reads as a sill, which is how a
+  // dado below a window sill should look.
+  const dadoRun=(roomD-.4)/2-1.6;   // 7.2 m of band either side of the opening
+  const dadoOffset=1.6+dadoRun/2;   // its centre sits 5.2 m off cz
+  box(market,domestic.talavera,73.14,.62,cz-dadoOffset,.03,1.05,dadoRun);
+  box(market,domestic.talavera,73.14,.62,cz+dadoOffset,.03,1.05,dadoRun);
+  box(market,domestic.talavera,88.86,.62,cz,.03,1.05,roomD-.4);
+
+  buildHomeRoof(market,p,cx,cz,roomW+.6,roomD+.6,3.58,.62,'artisan-quarter');
+  sign(market,'MERCADO DE RECUERDOS\nFotografías · Velas · Ofrendas',72.84,3.24,cz,3.4,.62,-Math.PI/2);
+
+  // Entrance dressed from inside and out: papel picado over the lintel and two
+  // lanterns, so the doorway is legible from the lane at night. Emissive only.
+  const paperAlpha=paperTexture();paperAlpha.colorSpace=T.SRGBColorSpace;
+  const paperMats=[p.pink,p.paperTeal,p.orange,p.purple].map(src=>new T.MeshStandardMaterial({color:src.color,map:paperAlpha,alphaTest:.45,side:T.DoubleSide,roughness:.9}));
+  const paperGeo=new T.PlaneGeometry(.46,.58);
+  const flags:{mesh:T.Mesh;baseRotZ:number;phase:number}[]=[];
+  for(const row of [0,1]){
+    const z0=-50.9+row*3.8,x0=72.5,x1=76.5,y=3.05-row*.12;
+    line(market,m.iron,[v(x0,y,z0),v((x0+x1)/2,y-.16,z0),v(x1,y,z0)],.014);
+    for(let i=0;i<7;i++){
+      const t=(i+.5)/7,fx=x0+(x1-x0)*t,fy=y-.16-Math.sin(t*Math.PI)*.16-.30;
+      const fm=mesh(market,paperGeo,paperMats[(i+row)%4],fx,fy,z0,.46,.58,.01);
+      fm.rotation.y=-Math.PI/2;fm.rotation.z=(i%2?.10:-.10);
+      flags.push({mesh:fm,baseRotZ:fm.rotation.z,phase:i*.7+row*2.1});
+    }
+  }
+  lantern(market,72.7,2.62,-51.6);lantern(market,72.7,2.62,-46.4);
+  for(const [lx,lz] of [[73.4,-52.4],[73.4,-45.6]])pot(market,lx,0,lz,.24);
+
+  // ---------------------------------------------------------------------------
+  // NORTH HALF (z -57.6..-50.6): photographs of loved ones, viewed and printed.
+  // ---------------------------------------------------------------------------
+  const photoHall=new T.Group();photoHall.name='Photograph room';market.add(photoHall);
+
+  // Two long viewing tables, either side of the cross aisle, with framed
+  // photographs propped on easels so a visitor can stand and look at them.
+  for(const tz of [-56.2,-52.6]){
+    solid(box(photoHall,m.wood,85.2,.78,tz,5.6,.09,1.5),'photograph viewing table');
+    for(const lx of [82.8,87.6])for(const lz of [tz-.58,tz+.58])box(photoHall,m.wood,lx,.38,lz,.09,.74,.09);
+    box(photoHall,p.woodLight,85.2,.845,tz,5.4,.02,1.34);
+    for(let i=0;i<6;i++){
+      const fx=82.9+i*.92,fz=tz+(i%2?.42:-.42);
+      box(photoHall,p.cream,fx,.90,fz,.34,.26,.02);
+      box(photoHall,p.dark,fx,.90,fz+.012,.30,.22,.012);
+    }
+  }
+  // Framed portraits on the north wall: procedurally painted, invented faces.
+  for(let i=0;i<5;i++)buildPaintedPortrait(photoHall,p,75.4+i*1.55,1.86,-57.82,i+11,.52,.66,0);
+  for(let i=0;i<4;i++)buildPaintedPortrait(photoHall,p,88.82,1.86,-56.4+i*1.6,i+21,.52,.66,-Math.PI/2);
+
+  // Printing bench against the west wall: a press, a tray of developer, a stack
+  // of blank paper and a warm lamp. Nothing here is a light object.
+  const printBench=new T.Group();printBench.name='Photograph printing bench';photoHall.add(printBench);
+  solid(box(printBench,m.wood,75.6,.86,-54.4,3.4,.10,1.3),'photograph printing bench');
+  for(const lx of [74.3,76.9])for(const lz of [-54.95,-53.85])box(printBench,m.wood,lx,.42,lz,.10,.84,.10);
+  box(printBench,m.iron,75.0,1.14,-54.4,.86,.46,.62);
+  box(printBench,m.iron,75.0,1.42,-54.4,.94,.10,.70);
+  cylinder(printBench,p.dark,75.0,1.52,-54.4,.05,.14);
+  box(printBench,p.dark,76.3,.94,-54.5,.72,.06,.52);
+  box(printBench,m.window,76.3,.985,-54.5,.66,.02,.46);
+  for(let i=0;i<5;i++)box(printBench,p.cream,74.4+i*.06,.93,-53.95,.34,.02,.44);
+  // A warm emissive lamp over the bench, and a tray of prints in the dark corner.
+  box(printBench,m.iron,75.6,2.42,-54.4,.05,.62,.05);
+  mesh(printBench,new T.SphereGeometry(.17,10,8),m.window,75.6,2.06,-54.4);
+  ball(printBench,p.flame,75.6,2.02,-54.4,.09,.12,.09);
+  box(printBench,m.iron,73.9,.30,-56.9,.9,.22,.7);
+  for(let i=0;i<4;i++)box(printBench,p.cream,73.9,.42+i*.012,-56.9+i*.05,.40,.012,.30);
+
+  // Drying line of fresh prints, strung across the north bay at head height plus.
+  for(const row of [0,1]){
+    const lz=-57.0+row*3.0;
+    line(photoHall,m.iron,[v(81.9,2.44,lz),v(85.2,2.36,lz),v(88.4,2.44,lz)],.012);
+    for(let i=0;i<8;i++){
+      const fx=82.2+i*.78;
+      box(photoHall,p.cream,fx,2.20,lz,.36,.28,.012);
+      box(photoHall,p.dark,fx,2.19,lz+.008,.30,.22,.008);
+      box(photoHall,m.iron,fx,2.36,lz,.02,.06,.02);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // SOUTH-WEST (x 73.4..79.4, z -47.6..-40.4): the cashier and the queue.
+  // ---------------------------------------------------------------------------
+  const till=new T.Group();till.name='Market cashier counter';market.add(till);
+  solid(box(till,m.wood,76.4,.52,-45.4,3.6,1.04,.86),'market cashier counter');
+  box(till,p.woodLight,76.4,1.06,-45.4,3.7,.08,.94);
+  box(till,domestic.talavera,76.4,.62,-45.84,3.5,.62,.03);
+  // Till, ledger, wrapped parcels and a small bowl of coins on the counter.
+  box(till,m.iron,75.2,1.20,-45.4,.54,.24,.40);
+  box(till,p.dark,75.2,1.34,-45.4,.46,.04,.30);
+  box(till,p.cream,76.1,1.12,-45.35,.42,.02,.30);
+  box(till,p.dark,76.1,1.135,-45.35,.30,.012,.02);
+  for(let i=0;i<3;i++){
+    box(till,p.ochre,77.0+i*.34,1.16,-45.45,.30,.14,.34);
+    box(till,p.rose,77.0+i*.34,1.245,-45.45,.32,.02,.06);
+  }
+  ball(till,p.gold,77.9,1.14,-45.05,.13,.05,.13);
+  // Stock shelving on the west wall, NOT behind the cashier. Behind the counter the
+  // shelf's south face at z=-46.30 and the counter's north face at z=-45.83 leave a
+  // 0.47 m gap, and a walker of radius 0.24 occupies 0.48 m: the cashier would have
+  // been walled in. On the west wall it leaves the 1.6 m behind the counter open, and
+  // the 1.2 m gap east of the counter (x 78.2..79.4) still lets a visitor walk round
+  // to the queue.
+  solid(box(till,m.wood,73.72,1.10,-45.0,.52,.08,4.0),'cashier stock shelf');
+  solid(box(till,m.wood,73.72,1.86,-45.0,.52,.08,4.0),'cashier stock shelf upper');
+  for(const lz of [-46.9,-43.1])box(till,m.wood,73.72,1.48,lz,.50,.86,.09);
+  for(let i=0;i<7;i++){
+    const sz=-46.6+i*.55,sy=i%2?1.18:1.94;
+    candle(till,p,73.72,sy,sz,.34);
+    if(i%3===0)box(till,p.paperTeal,73.72,sy+.10,sz+.20,.24,.20,.20);
+  }
+
+  // Queue: stanchions and a rope defining the line, kept clear of the main aisle
+  // (z -50.4..-47.6) and of the cross aisle (x 79.4..81.6).
+  const queue=new T.Group();queue.name='Cashier queue line';market.add(queue);
+  for(const [sx,sz] of [[74.6,-44.2],[78.2,-44.2],[74.6,-40.9],[78.2,-40.9]] as [number,number][]){
+    cylinder(queue,m.iron,sx,.52,sz,.045,1.04);
+    ball(queue,p.gold,sx,1.08,sz,.07,.07,.07);
+    cylinder(queue,m.iron,sx,.04,sz,.15,.08);
+  }
+  for(const [z0,z1] of [[-44.2,-40.9]] as [number,number][]){
+    line(queue,p.rose,[v(74.6,.92,z0),v(74.6,.86,(z0+z1)/2),v(74.6,.92,z1)],.016);
+    line(queue,p.rose,[v(78.2,.92,z0),v(78.2,.86,(z0+z1)/2),v(78.2,.92,z1)],.016);
+  }
+  // Floor marks showing where to stand, so the queue reads as a queue.
+  for(let i=0;i<4;i++)box(queue,p.ochre,76.4,.038,-43.4+i*.86,.52,.012,.10);
+  box(queue,p.cream,76.4,2.30,-41.2,.02,.42,.02);
+  sign(queue,'FORME SU FILA\nPor favor espere aquí',76.4,2.02,-41.2,1.0,.30,0);
+
+  // ---------------------------------------------------------------------------
+  // SOUTH-EAST (x 81.6..88.6, z -47.6..-40.4): an altar being prepared.
+  // ---------------------------------------------------------------------------
+  const altarBay=new T.Group();altarBay.name='Altar preparation';market.add(altarBay);
+
+  // Three tiers, partly dressed: the top tier is still bare timber so it reads as
+  // work in progress rather than a finished exhibit.
+  solid(box(altarBay,m.wood,85.2,.30,-41.6,5.6,.60,1.5),'altar first tier');
+  solid(box(altarBay,m.wood,85.2,.86,-42.2,4.2,.52,1.2),'altar second tier');
+  solid(box(altarBay,m.wood,85.2,1.36,-42.8,2.8,.48,.9),'altar third tier');
+  box(altarBay,p.purple,85.2,.62,-41.6,5.7,.04,1.56);
+  box(altarBay,p.rose,85.2,1.14,-42.2,4.3,.04,1.26);
+  // Marigolds and candles on the two dressed tiers; the top tier stays bare.
+  for(let i=0;i<9;i++){
+    const bx=83.2+i*.5;
+    bloom(altarBay,bx,.68,-41.4,.13,i%3===0?p.yellow:p.orange);
+    if(i%2===0)candle(altarBay,p,bx,.66,-41.9,.30);
+  }
+  for(let i=0;i<6;i++){
+    const bx=83.6+i*.62;
+    bloom(altarBay,bx,1.20,-42.1,.12,i%2?p.orange:p.yellow);
+    if(i%2===1)candle(altarBay,p,bx,1.18,-42.5,.26);
+  }
+  for(const [bx,bz] of [[84.2,-42.9],[85.2,-42.9],[86.2,-42.9]])candle(altarBay,p,bx,1.60,bz,.36);
+  // A framed photograph at the centre of the altar, which is what the altar is for.
+  buildPaintedPortrait(altarBay,p,85.2,1.98,-43.1,31,.62,.78,0);
+  // Bread, salt and a jug of water on the first tier.
+  for(let i=0;i<4;i++)ball(altarBay,p.bread,83.4+i*.42,.70,-41.0,.15,.09,.15);
+  box(altarBay,p.cream,86.9,.68,-41.0,.20,.10,.20);
+  cylinder(altarBay,m.window,87.5,.80,-41.0,.11,.34);
+  cylinder(altarBay,p.gold,87.5,.98,-41.0,.12,.04);
+
+  // Crates of stock waiting to be carried over, and bundles of papel picado.
+  for(const [bx,bz,r] of [[82.4,-45.4,0],[83.2,-46.2,.4],[82.2,-46.9,-.3]] as [number,number,number][]){
+    const crate=new T.Group();crate.position.set(bx,0,bz);crate.rotation.y=r;altarBay.add(crate);
+    solid(box(crate,m.wood,0,.34,0,.86,.68,.66),'crate of candles and marigolds');
+    for(const s of [-1,1])box(crate,p.woodLight,s*.44,.34,0,.04,.70,.68);
+    box(crate,p.woodLight,0,.66,0,.88,.06,.68);
+    for(let i=0;i<5;i++){
+      bloom(crate,-.28+i*.14,.74+(i%2)*.05,-.10+((i*37)%5)*.06,.10,i%2?p.orange:p.yellow);
+      if(i%2)candle(crate,p,.02+i*.09,.72,.16,.24);
+    }
+  }
+  for(let i=0;i<4;i++){
+    const bx=86.6+i*.44;
+    box(altarBay,paperMats[i%4],bx,.20,-46.4,.34,.40,.02);
+    box(altarBay,m.wood,bx,.42,-46.4,.36,.03,.05);
+  }
+  // A workbench with a half-assembled tier and tools, so the bay reads as work.
+  solid(box(altarBay,m.wood,87.4,.78,-44.2,2.4,.09,1.1),'altar preparation bench');
+  for(const lx of [86.5,88.3])for(const lz of [-44.65,-43.75])box(altarBay,m.wood,lx,.38,lz,.09,.74,.09);
+  box(altarBay,p.woodLight,87.0,.86,-44.2,1.1,.08,.70);
+  box(altarBay,m.iron,87.9,.86,-44.3,.42,.05,.05);
+  box(altarBay,m.iron,88.2,.86,-43.9,.05,.05,.40);
+  for(let i=0;i<3;i++)box(altarBay,p.paperTeal,86.7+i*.18,.92,-44.0,.16,.02,.44);
+  lantern(altarBay,88.6,2.62,-44.2);
+
+  // ---------------------------------------------------------------------------
+  // Lighting: emissive material only. tests/phase4-world-life.test.mjs and
+  // tests/phase5-two-concerts-parades.test.mjs cap the neighborhood at 8
+  // PointLights and tests/home-layout.test.mjs requires 0 in the static root, and
+  // all 8 are already spent on the home and arrival area. So an 18 m room is lit
+  // with lanterns, sconces and candle flame, never with a light object.
+  // ---------------------------------------------------------------------------
+  for(const [lx,lz] of [[76.0,-56.6],[81.0,-56.6],[86.6,-56.6],[76.0,-42.4],[81.0,-42.4],[86.6,-47.6],[76.0,-49.0],[86.6,-49.0]] as [number,number][])
+    lantern(market,lx,2.86,lz);
+  for(const [sx,sz,rot] of [[73.2,-53.6,Math.PI/2],[73.2,-44.8,Math.PI/2],[88.8,-53.6,-Math.PI/2],[88.8,-44.8,-Math.PI/2],[78.0,-57.8,0],[84.0,-57.8,0],[78.0,-40.2,Math.PI],[84.0,-40.2,Math.PI]] as [number,number,number][]){
+    const sconce=new T.Group();sconce.position.set(sx,0,sz);sconce.rotation.y=rot;market.add(sconce);
+    box(sconce,m.iron,0,2.06,.06,.06,.30,.06);
+    box(sconce,m.window,0,2.30,.10,.10,.34,.22);
+    // Concentric with the glass at local z=+0.10, matching the workshop's sconces.
+    // It was authored at z=+0.05, i.e. 5 cm toward the wall, which left the flame
+    // flush against the glass's rear inner face; neighborhood.ts poseFlames grows a
+    // candle-classified flame 26.1 percent and lifts it 0.0201 m, and at that
+    // maximum excursion the flame broke the rear face by 0.2 mm. Measured, not
+    // assumed: centred, the tightest clearance to any glass face is 0.0498 m.
+    box(sconce,p.flame,0,2.28,.10,.05,.14,.10);
+  }
+  // Candles along the main aisle and on the photograph tables: warmth without watts.
+  // Just outside the 2.6 m talavera inlay that marks the main aisle, so nobody has to
+  // step over a flame. Candles are not solid() and so are not colliders, but a candle
+  // in the middle of a walking path still reads as an obstacle.
+  for(const [kx,kz] of [[79.0,-51.2],[83.0,-51.2],[87.0,-51.2],[79.0,-46.8],[83.0,-46.8],[87.0,-46.8]] as [number,number][])
+    candle(market,p,kx,.04,kz,.42);
+
+  // ---------------------------------------------------------------------------
+  // People. All invented, none a real-world counterpart. Placed clear of the main
+  // aisle (z -50.4..-47.6), the cross aisle (x 79.4..81.6) and the 0.8 m
+  // perimeter, and clear of every solid above.
+  // ---------------------------------------------------------------------------
+  // Rig facing, derived from the pottery workshop's shopkeeper, who stands south of that
+  // counter at angle Math.PI in order to face it: rotation 0 faces +z (south, toward the
+  // larger z), rotation Math.PI faces -z (north). Every angle below is chosen so the figure
+  // faces the thing they are working at. This is a deduction from existing code, not
+  // something anyone has seen rendered.
+  type Role='cashier'|'shopper'|'printer'|'mourner'|'preparer'|'child';
+  const actors:{rig:ReturnType<ResidentFactory>;role:Role;phase:number;baseY:number;baseRot:number}[]=[];
+  function addVisitor(x:number,z:number,angle:number,color:T.Material,variant:number,role:Role,child=false){
+    const rig=makeResident(color,variant,child);
+    rig.group.name=`Memorial market ${role}`;
+    rig.group.position.set(x,0,z);rig.group.rotation.y=angle;living.add(rig.group);
+    actors.push({rig,role,phase:variant*1.7,baseY:0,baseRot:angle});
+    return rig;
+  }
+
+  // The cashier, behind the counter facing the queue.
+  const cashier=addVisitor(76.4,-46.6,0,p.purple,71,'cashier');
+  cashier.arms[0].rotation.x=-.55;cashier.elbows[0].rotation.x=-.70;
+  // The queue, four deep, facing the cashier. Spacing 0.86 m matches the floor
+  // marks so the line reads as a line rather than a crowd.
+  addVisitor(76.4,-43.4,Math.PI,p.teal,72,'shopper');
+  addVisitor(76.4,-42.5,Math.PI,p.rose,73,'shopper');
+  const queuedChild=addVisitor(75.9,-41.7,Math.PI,p.yellow,74,'child',true);
+  queuedChild.arms[1].rotation.x=-1.15;
+  addVisitor(76.5,-40.9,Math.PI*.94,p.cream,75,'shopper');
+  // Two visitors at the photograph tables, and one waiting at the printer.
+  const viewer=addVisitor(84.4,-55.4,Math.PI,p.paperTeal,76,'mourner'); // faces the table at z=-56.2
+  viewer.arms[0].rotation.x=-.95;viewer.elbows[0].rotation.x=-1.05;
+  const viewer2=addVisitor(86.6,-52.0,Math.PI,p.orange,77,'mourner'); // faces the table at z=-52.6
+  viewer2.head.rotation.y=.42;
+  const printer=addVisitor(75.6,-53.4,Math.PI,p.ochre,78,'printer'); // faces the bench at z=-54.4
+  printer.arms[1].rotation.x=-1.25;printer.elbows[1].rotation.x=-.85;
+  // Two people preparing the altar and a child handing up marigolds.
+  const preparer=addVisitor(85.2,-40.6,Math.PI,p.pink,79,'preparer');
+  preparer.arms[0].rotation.x=-1.35;preparer.elbows[0].rotation.x=-.55;
+  const preparer2=addVisitor(83.0,-44.6,Math.PI,p.teal,80,'preparer'); // faces the bench at z=-44.2
+  preparer2.arms[1].rotation.x=-1.05;
+  const altarChild=addVisitor(86.8,-40.8,Math.PI,p.gold,81,'child',true); // faces the altar at z=-41.6
+  altarChild.arms[0].rotation.x=-1.45;
+  // One visitor walking the main aisle east, so the room is not static.
+  const walker=addVisitor(80.4,-49.0,Math.PI/2,p.rose,82,'shopper');
+
+  // Keep this building inside the batch cells the artisan quarter already fills.
+  // See the note in artisan-quarter.ts: the zone test is x>48.5 && z<=-37.5 and
+  // this shell satisfies it, but the roof eave and the south wall's outer face
+  // are worth stating explicitly rather than leaving to a position test.
+  market.traverse(node=>{
+    if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
+  });
+
+  const center=v(cx,1.5,cz);
+  return {
+    update(time:number,motion:boolean,camera:T.Vector3){
+      if(!motion||camera.distanceToSquared(center)>82*82)return;
+      flags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.3+f.phase)*.09;});
+      for(const a of actors){
+        const t=time*2.0+a.phase;
+        if(a.role==='child'){
+          a.rig.group.position.y=a.baseY+Math.max(0,Math.sin(t*1.5))*.055;
+          a.rig.arms[0].rotation.x=-.35+Math.sin(t*1.5)*.55;
+          a.rig.arms[1].rotation.x=-.35+Math.sin(t*1.5+Math.PI)*.55;
+        }else if(a.role==='cashier'){
+          // Stamp and wrap: a small repeated motion at the till.
+          a.rig.arms[0].rotation.x=-.55+Math.sin(t*1.9)*.22;
+          a.rig.elbows[0].rotation.x=-.70+Math.sin(t*1.9+.6)*.18;
+          a.rig.head.rotation.y=Math.sin(t*.42)*.16;
+        }else if(a.role==='printer'){
+          a.rig.arms[1].rotation.x=-1.25+Math.sin(t*1.5)*.16;
+          a.rig.elbows[1].rotation.x=-.85+Math.sin(t*1.5+.5)*.20;
+          a.rig.head.rotation.x=-.18+Math.sin(t*.8)*.05;
+        }else if(a.role==='mourner'){
+          // Looking at a photograph: slow, small, mostly still.
+          a.rig.head.rotation.y=Math.sin(t*.28)*.10;
+          a.rig.head.rotation.x=-.10+Math.sin(t*.36)*.035;
+          a.rig.group.position.y=a.baseY+Math.sin(t*.6)*.006;
+        }else if(a.role==='preparer'){
+          a.rig.arms[0].rotation.x=-1.10+Math.sin(t*1.25)*.30;
+          a.rig.arms[1].rotation.x=-1.10+Math.sin(t*1.25+Math.PI)*.30;
+          a.rig.elbows[0].rotation.x=-.60+Math.sin(t*1.25+.4)*.22;
+          a.rig.elbows[1].rotation.x=-.60+Math.sin(t*1.25+.4)*.22;
+        }else{
+          // Shoppers in the queue shift their weight; the aisle walker sways.
+          a.rig.group.rotation.y=a.baseRot+Math.sin(t*.45)*.055;
+          a.rig.arms[0].rotation.x=Math.sin(t*.9)*.10;
+          a.rig.arms[1].rotation.x=Math.sin(t*.9+Math.PI)*.10;
+        }
+      }
+      // The aisle walker paces east and west without ever leaving the aisle.
+      walker.group.position.x=80.4+Math.sin(time*.24)*2.2;
+      walker.group.rotation.y=Math.cos(time*.24)>0?Math.PI/2:-Math.PI/2;
+    },
+  };
+}

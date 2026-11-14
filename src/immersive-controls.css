@@ -163,3 +163,51 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 #concert-audio{display:block;width:100%;height:54px;margin:8px 0;color-scheme:dark}
 
 .npc-conversation{padding:18px;border:1px solid #b4965a66;border-radius:16px;background:#e8b8550d;margin:20px 0}.npc-conversation h3{margin:4px 0 10px}.npc-conversation [lang=es]{font-style:italic;opacity:.82}.npc-topics{display:flex;flex-wrap:wrap;gap:10px}.npc-topics [aria-pressed=true]{border-color:#e8b855;background:#e8b85518}
+
+/* Quiet navigation: the world stays visible; secondary tools live in the menu. */
+#visit-dock{border-color:#d7bc882b;background:#18141de0;box-shadow:0 6px 22px #0004;padding:4px 6px}
+#visit-dock #cp-prev,#visit-dock #cp-next{display:none}
+#checkpoint-hud{border-right-color:#d7bc8826}
+#visit-dock #cp-label{color:#e8ddc8;font-weight:400;max-width:min(210px,30vw)}
+#visit-dock button[aria-pressed=true]{background:#e4c692;color:#201a22}
+#dock-more{border-color:#d7bc8833;background:#18141de0}
+#experience[data-touring=true] .intro-actions{display:none}
+.intro-actions{gap:12px}.intro-actions .primary-button{background:#e4c692;color:#211a24;border:1px solid #e4c692;border-radius:28px;min-width:210px;box-shadow:0 5px 28px #0002}
+.intro-actions .quiet-button,.intro-actions .text-link{font-size:14px;letter-spacing:.015em;min-height:38px;opacity:.88}
+.intro-actions .quiet-button{border:1px solid #e6d0a542;border-radius:24px;padding:8px 18px}
+#concert-player.concert-dock-player{left:auto;right:64px;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;border-color:#d7bc8833;background:#18141de8;border-radius:18px;width:300px}
+#concert-player.concert-dock-player.minimized{min-width:0;width:222px}
+#concert-player.minimized #score-status,#concert-player.minimized .score-controls,#concert-player.minimized #concert-next,#concert-player.minimized #concert-youtube-link,#concert-player.minimized #concert-player-close{display:none}
+.concert-player-bar{padding:7px 10px;min-height:36px;box-sizing:border-box}.concert-player-bar>span{color:#eee0c7;font-weight:400}
+.concert-player-bar button{border:0;background:transparent;min-height:28px;font-size:12px}.concert-player-bar button:hover{background:#e4c692;color:#211a24}
+.score-controls{gap:6px;padding:8px 12px 12px}.score-controls button{border-color:#e4c69240;background:transparent;color:#eee0c7;border-radius:16px;font-size:12px;min-height:36px}
+#score-status{font-size:12px;color:#d7c9b5;line-height:1.45;margin:10px 12px}
+#escort-tracker{font-weight:400;border-color:#d7bc8833;background:#18141de0;max-width:min(390px,calc(100vw - 28px));padding:7px 12px;border-radius:18px}
+.escort-options summary{cursor:pointer;color:#d8bf93;font-size:12px;list-style:none;padding:4px 8px}.escort-options summary::-webkit-details-marker{display:none}
+.escort-options[open] .escort-actions{position:absolute;left:0;bottom:calc(100% + 8px);width:230px;padding:12px;background:#211a29f5;border:1px solid #d7bc8833;border-radius:14px;box-shadow:0 10px 30px #0005}
+#interact-chip{border-color:#dec79870;background:#211a27e8;color:#f0dfbc;font-weight:400;min-height:36px;padding-inline:16px}
+@media(max-width:1120px){#concert-player.concert-dock-player{right:14px;bottom:calc(62px + env(safe-area-inset-bottom))}}
+@media(max-width:700px){#visit-dock #cp-label{max-width:30vw;font-size:12px;padding-inline:5px}#visit-dock button{padding-inline:9px}#concert-player.concert-dock-player.minimized{width:200px}.concert-player-bar{min-height:34px;font-size:11px}#escort-tracker{bottom:calc(104px + env(safe-area-inset-bottom));max-width:calc(100vw - 28px)}body.underworld-exploring #interact-chip{bottom:calc(151px + env(safe-area-inset-bottom))}}
+
+#visit-tools #escort-tracker{position:static;max-width:none;box-shadow:none;margin:12px 0 0;background:transparent;border-color:#d7bc8826}
+#visit-tools .escort-options[open] .escort-actions{position:static;width:auto;box-sizing:border-box;margin-top:8px}
+@media(max-width:700px){#experience #touch-controls{left:14px;right:auto;bottom:calc(64px + env(safe-area-inset-bottom))}body.underworld-exploring #interact-chip{bottom:calc(180px + env(safe-area-inset-bottom))}}
+@media(max-width:380px){#concert-player.concert-dock-player.minimized{width:166px}.concert-player-bar{gap:3px;padding-inline:7px}.concert-player-bar>span{max-width:80px}}
+
+.intro-actions>button{display:grid;justify-items:center;gap:4px}.entry-label{display:flex;align-items:center;gap:8px}.entry-description{display:block;max-width:34ch;font:400 12px/1.35 "Source Sans 3",sans-serif;letter-spacing:0;opacity:.72}.intro-actions .primary-button{padding:12px 22px}.intro-actions .text-link{padding:6px 10px}
+
+#altar-objects{position:fixed;left:14px;bottom:calc(102px + env(safe-area-inset-bottom));z-index:7;min-height:44px;padding:6px 14px;border-radius:20px;border:1px solid #dec79870;background:#211a27f2;color:#f0dfbc;font:600 13px "Source Sans 3",sans-serif;pointer-events:auto;cursor:pointer}
+#altar-objects[hidden]{display:none}
+#altar-objects:focus-visible{outline:2px solid #e0c48f;outline-offset:3px}
+@media(max-width:700px){body.exploring:not(.underworld-exploring) #interact-chip{bottom:calc(180px + env(safe-area-inset-bottom))}body.exploring #altar-objects{bottom:calc(225px + env(safe-area-inset-bottom))}}
+
+#sky-flight-controls{position:fixed;right:14px;top:calc(76px + env(safe-area-inset-top));z-index:8;width:min(280px,calc(100vw - 28px));padding:12px;border:1px solid #dec79870;border-radius:12px;background:#211a27f2;color:#f0dfbc;font:14px/1.4 "Source Sans 3",sans-serif;pointer-events:auto;box-shadow:0 8px 24px #0006}
+#sky-flight-controls[hidden]{display:none}#sky-flight-controls button{min-height:44px;margin:6px 6px 0 0;padding:7px 10px;border:1px solid #dec79870;border-radius:8px}#sky-flight-controls p{margin:6px 0 0;font-size:12px}#sky-flight-controls button:focus-visible{outline:2px solid #e0c48f;outline-offset:2px}
+
+#sky-flight-start{min-height:44px}
+#sky-flight-message{flex-basis:100%;margin:4px 0 0;color:#ffe9c4;font-size:13px;line-height:1.4}
+/* The author-level flex layout must not override the hidden attribute during flight. */
+#touch-controls[hidden]{display:none!important}
+
+/* Keep open visit and story panels above the soundtrack controls. */
+body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey:not([hidden])) #concert-player{z-index:1}

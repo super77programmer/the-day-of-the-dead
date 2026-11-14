@@ -6,6 +6,8 @@ import {createTownBuilder} from './town-houses';
 import {createTownMaterials} from './town-materials';
 import {buildPaintedPortrait} from './portraits';
 import {createEverydayResident} from './everyday-resident';
+import {createHouseholdLife} from './household-life';
+import {createResidentAttention} from './npc-behavior.mjs';
 
 /** A complete tiled roof, with the curved courses in two modest shared meshes. */
 export function buildHomeRoof(parent:T.Group,p:Palette,x:number,z:number,width:number,depth:number,eave:number,rise:number,zone:string){
@@ -101,7 +103,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   box(room,m.wood,-7.8,3.08,-20.85,.24,.22,7.6);
 
   // Talavera wainscot, warm sconces, window curtains & papel picado across the entrance hall
-  for(const [cx,cz,w,d] of [[-8.2,-25.16,8.6,.016],[-5.85,-16.94,3.8,.016]] as const){
+  for(const [cx,cz,w,d] of [[-8.2,-25.16,8.6,.016],[-7.35,-16.94,.6,.016],[-4.35,-16.94,.6,.016]] as const){
     box(room,domestic.talavera,cx,.96,cz,w,.22,d);
     box(room,p.terra,cx,.84,cz,w+.02,.04,d+.008);
     box(room,p.gold,cx,1.08,cz,w+.02,.03,d+.008);
@@ -369,7 +371,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   if(dynamicRoot){
     const pScale=.80;
     pianist=createEverydayResident(p,p.rose,7);
-    pianist.group.name='Girl playing piano in music salon';
+    pianist.group.name='Girl playing piano in music salon';pianist.group.userData.householdGreetingRole='music';pianist.group.userData.floorHeight=0;pianist.group.userData.householdSeated=true;
     pianist.group.scale.setScalar(pScale);
     pianist.group.position.set(-6.70,.46-.84*pScale,-13.2);
     pianist.group.rotation.y=-Math.PI/2;
@@ -379,8 +381,8 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     pianist.elbows.forEach(e=>{e.rotation.x=-.62;});
     dynamicRoot.add(pianist.group);
 
-    parlorGuest=createEverydayResident(p,p.paperTeal,4);
-    parlorGuest.group.name='Relative relaxing in west hearth parlor';
+    parlorGuest=createEverydayResident(p,p.paperTeal,4,{skirt:false});
+    parlorGuest.group.name='Relative relaxing in west hearth parlor';parlorGuest.group.userData.householdGreetingRole='conversation';parlorGuest.group.userData.floorHeight=0;parlorGuest.group.userData.householdSeated=true;
     parlorGuest.group.position.set(-15.55,-.35,-20.3);
     parlorGuest.group.rotation.y=-Math.PI/2;
     parlorGuest.legs.forEach(l=>{l.rotation.x=-1.43;});
@@ -392,15 +394,33 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     dynamicRoot.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   }
 
+  const houseLife=dynamicRoot?createHouseholdLife(dynamicRoot,p,[
+    {name:'Foyer relative sharing a story',x:-6.9,z:-24.57,floor:0,yaw:0,role:'conversation',variant:21,seat:.56},
+    {name:'Foyer relative reading a keepsake',x:-5.9,z:-24.57,floor:0,yaw:0,role:'reading',variant:22,seat:.56},
+    {name:'Foyer visitor enjoying the gathering',x:-9.15,z:-24.1,floor:0,yaw:0,role:'conversation',variant:23,seat:.50},
+    {name:'Parlor relative in conversation west',x:-20.2,z:-18.05,floor:0,yaw:Math.PI,role:'conversation',variant:24,seat:.50},
+    {name:'Parlor relative in conversation east',x:-18.9,z:-18.05,floor:0,yaw:Math.PI,role:'conversation',variant:25,seat:.50},
+    {name:'Parlor relative reading a family book',x:-20.1,z:-22.55,floor:0,yaw:0,role:'reading',variant:26,seat:.50},
+  ]):undefined;
+  // Additional seats sit at the room edges, clear of the measured through-routes.
+  for(const [x,z,yaw] of [[-9.15,-24.1,0],[-20.2,-18.05,Math.PI],[-18.9,-18.05,Math.PI],[-20.1,-22.55,0]]){
+    const chair=new T.Group();chair.position.set(x,0,z);chair.rotation.y=yaw;room.add(chair);
+    solid(box(chair,m.wood,0,.45,0,.62,.10,.62),'household gathering chair');
+    for(const xx of [-.25,.25])for(const zz of [-.25,.25])box(chair,m.wood,xx,.20,zz,.06,.40,.06);
+    box(chair,m.wood,0,.77,-.27,.62,.54,.07);
+  }
   const salonCenter=new T.Vector3(-12,1.5,-16.5);
   room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='home';});
+  const pianistAttention=createResidentAttention([-6.7,0,-13.2],-Math.PI/2,7),parlorAttention=createResidentAttention([-15.55,0,-20.3],-Math.PI/2,4);let lastGreetingTime=0;
   return {
     update(time:number,motion:boolean,camera?:T.Vector3){
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(salonCenter)>42*42))return;
+      const greetingDt=Math.max(0,Math.min(.08,time-lastGreetingTime));lastGreetingTime=time;
+      houseLife?.update(time,motion,camera);
       if(pianist){
         const beat=time*4.6;
         pianist.torso.rotation.z=Math.sin(time*1.8)*.045;
-        pianist.head.rotation.y=Math.sin(time*1.3)*.12;
+        pianist.head.rotation.y=camera?pianistAttention.update(greetingDt,camera).headYaw:Math.sin(time*1.3)*.12;
         pianist.head.rotation.x=.08+Math.sin(time*2.2)*.035;
         pianist.arms[0].rotation.x=-.92+Math.sin(beat)*.08;
         pianist.arms[1].rotation.x=-.92+Math.cos(beat*.9)*.08;
@@ -410,7 +430,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
         pianist.elbows[1].rotation.x=-.58-Math.abs(Math.cos(beat*1.3))*.16;
       }
       if(parlorGuest){
-        parlorGuest.head.rotation.y=Math.sin(time*.85)*.14;
+        const greeting=camera?parlorAttention.update(greetingDt,camera):null;parlorGuest.head.rotation.y=greeting?.headYaw??Math.sin(time*.85)*.14;parlorGuest.arms[0].rotation.x=-.45-(greeting?.wave??0)*.7;
         parlorGuest.torso.rotation.z=Math.sin(time*.6)*.025;
       }
     }

@@ -93,7 +93,7 @@ app.innerHTML=`
       </div>
       <div class="math-stage">
         <canvas id="math-canvas" width="840" height="430" aria-label="Interactive math coordinate game canvas"></canvas>
-        <div id="math-win" class="math-win" hidden>
+        <div id="math-win" class="math-win" role="status" hidden>
           <span>✨ Gateway Reached! Your lantern completed every continuous equation seamlessly.</span>
           <span id="math-win-score"></span>
         </div>
@@ -109,7 +109,7 @@ app.innerHTML=`
         <div class="math-btn-group">
           <button id="m-left" type="button" class="btn-quiet">← Walk Back (A / ←)</button>
           <button id="m-right" type="button" class="btn-primary">Walk Forward (D / →) →</button>
-          <button id="m-demo" type="button" class="btn-quiet" aria-pressed="false">▶ Auto-Trace Demo (Video Recording)</button>
+          <button id="m-demo" type="button" class="btn-quiet" aria-pressed="false">Auto-trace demo</button>
           <button id="m-cubic" type="button" class="btn-quiet" aria-pressed="false">✨ Add Bonus Cubic Bridge</button>
           <button id="m-reset" type="button" class="btn-quiet">Reset</button>
         </div>
@@ -133,10 +133,10 @@ app.innerHTML=`
         <h2>Step 1 · Group Short Story Elements</h2>
         <p style="color:var(--muted)">An original narrative linking the playable journey to the family remembrance theme.</p>
         <ul>
-          <li><strong>Characters:</strong> Elena (carrying a keepsake photograph and marigold lantern), Abuela Elena (the family storyteller), and community market neighbors.</li>
+          <li><strong>Characters:</strong> Lucía (15, who cannot choose a photograph for the ofrenda), Abuela Rosa (her grandmother, waiting beyond the bridge), Mamá, and the shopkeepers Elena, Marisol, Inés and Mateo.</li>
           <li><strong>Setting:</strong> A candlelit Mexican neighborhood on November 1–2 leading across a glowing Marigold Bridge into the World of the Dead.</li>
-          <li><strong>Point of View:</strong> Third-person limited, following Elena’s thoughts as she searches carefully rather than rushing.</li>
-          <li><strong>Climax &amp; Resolution:</strong> When wind catches the wrapping and she fears the portrait is lost, pausing calmly reveals it nestled inside her flower basket—restoring her grandmother’s memory of the old family bicycle story.</li>
+          <li><strong>Point of View:</strong> Third-person limited, staying inside Lucía’s thoughts only.</li>
+          <li><strong>Climax &amp; Resolution:</strong> In the café beyond the bridge, Abuela tells the story of the bent bicycle and Lucía recognises the photograph she kept passing over. She goes home, fills the empty frame and retells the story to her mother.</li>
         </ul>
         <div class="file-row">
           <a class="file-chip" href="./project/story.pdf" target="_blank" rel="noopener">Read Full Story PDF ↗</a>
@@ -149,7 +149,7 @@ app.innerHTML=`
         <p style="color:var(--muted)">Cultural blending, US celebration timeline through 2021, and community traditions.</p>
         <ul class="timeline-list">
           <li><strong>Pre-1970s Roots:</strong> Indigenous Mesoamerican remembrance &amp; Catholic traditions thrive across Mexico and borderlands families.</li>
-          <li><strong>1973 · Public Art Milestone:</strong> Chicano artists at Self Help Graphics (Los Angeles) bring community altars and workshops to wider public visibility.</li>
+          <li><strong>1972 · Early public arts events:</strong> Chicano artists at Self Help Graphics (Los Angeles) and Galería de la Raza (San Francisco) bring remembrance and community art to wider public visibility.</li>
           <li><strong>1999 · Cemetery Festivals:</strong> Large public music &amp; altar gatherings (such as Hollywood Forever) expand across California, Texas, Arizona, Illinois, and Colorado.</li>
           <li><strong>2008 · UNESCO Recognition:</strong> Mexico’s Indigenous Festivity Dedicated to the Dead is inscribed as Intangible Cultural Heritage.</li>
           <li><strong>2020–2021 · Adapted Blending:</strong> Hybrid outdoor altars, bilingual community festivals, and virtual remembrances keep generations connected.</li>
@@ -429,11 +429,14 @@ function drawGame(){
   document.querySelector('#m-eq')!.textContent=curSeg.equation;
   document.querySelector('#m-dom')!.textContent=curSeg.domain;
   document.querySelector('#m-pos')!.textContent=`(${playerX.toFixed(2)}, ${py.toFixed(2)})`;
-  document.querySelector('#m-score')!.textContent=`${collected.size} / ${activeCoins.length}`;
+  /* Only marigolds on the active course count: toggling the bonus off drops its two extra coins. */
+  let got=0;activeCoins.forEach((_,i)=>{if(collected.has(collectibleXs.indexOf(activeCoins[i])))got++;});
+  document.querySelector('#m-score')!.textContent=`${got} / ${activeCoins.length}`;
   const winBox=document.querySelector<HTMLElement>('#math-win')!;
-  const won=playerX>=maxX-0.05;
+  const won=playerX>=maxX;
   winBox.hidden=!won;
-  if(won)document.querySelector('#math-win-score')!.textContent=`Marigolds: ${collected.size} / ${activeCoins.length}`;
+  if(won)document.querySelector('#math-win-score')!.textContent=`Marigolds: ${got} / ${activeCoins.length}`;
+  const demo=document.querySelector<HTMLButtonElement>('#m-demo')!;demo.textContent=autoDemo?'Pause demo':playerX>0&&playerX<maxX?'Resume demo':'Auto-trace demo';demo.setAttribute('aria-pressed',String(autoDemo));
   renderTable(curSeg.id);
 }
 
@@ -454,11 +457,14 @@ function loop(now:number){
 }
 requestAnimationFrame(loop);
 
+const STEP=1.2;
 const holdBtn=(id:string,dir:number)=>{
   const el=document.querySelector<HTMLButtonElement>(id)!;
   el.onpointerdown=()=>{autoDemo=false;document.querySelector('#m-demo')!.setAttribute('aria-pressed','false');moveDir=dir;};
   const stop=()=>{if(moveDir===dir)moveDir=0;};
   el.onpointerup=stop;el.onpointerleave=stop;el.onpointercancel=stop;
+  /* A click or Enter/Space on a focused button takes one predictable step; holding still walks. */
+  el.onclick=()=>{autoDemo=false;document.querySelector('#m-demo')!.setAttribute('aria-pressed','false');playerX=Math.max(0,Math.min(maxDomain(),playerX+dir*STEP));};
 };
 holdBtn('#m-left',-1);holdBtn('#m-right',1);
 document.querySelector<HTMLButtonElement>('#m-demo')!.onclick=e=>{

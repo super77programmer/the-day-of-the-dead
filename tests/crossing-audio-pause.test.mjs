@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createCrossingAudioPause} from '../src/crossing-audio-pause.mjs';
+function setup(state=1){const clock={index:1,state,time:42};let plays=0;const player={clock,pause(){clock.state=2;},resume(){plays++;clock.state=1;}};return {clock,control:createCrossingAudioPause(player),get plays(){return plays;}};}
+test('a presentation pause holds and resumes the same playing crossing soundtrack',()=>{const t=setup();t.control.hold(true);assert.equal(t.clock.state,2);assert.equal(t.clock.time,42);t.control.release(true);assert.equal(t.clock.state,1);assert.equal(t.clock.time,42);assert.equal(t.plays,1);});
+test('a deliberate pause, inactive crossing or replaced track is never restarted',()=>{for(const state of [0,2,-1]){const t=setup(state);t.control.hold(true);t.control.release(true);assert.equal(t.plays,0);}const a=setup();a.control.hold(true);a.clock.index=0;a.control.release(true);assert.equal(a.plays,0);const b=setup();b.control.hold(true);b.control.release(false);assert.equal(b.plays,0);const c=setup();c.control.hold(false);c.control.release(true);assert.equal(c.plays,0);});

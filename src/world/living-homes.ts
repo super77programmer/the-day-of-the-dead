@@ -418,7 +418,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   }
   for(let i=0;i<5;i++)vase(cart,-.48+i*.24,.99,0,.095,i%2?p.terra:p.teal);
   for(const zz of [-.28,.28])line(cart,p.wood,[v(-.5,.7,zz),v(-1.01,.95,zz)],.035);
-  actor(3,37.85,-18.35,Math.PI/2,p.ochre,28,'carry');
+  actor(3,37.77,-18.35,Math.PI/2,p.ochre,28,'carry');
   actor(3,40.68,-18.20,-Math.PI/2,p.cream,29,'flowers');
   // A pair in front of the northern house tie a new string, with a basket of flowers.
   line(street,p.wood,[v(32.8,2.5,-7.5),v(34.5,2.27,-7.65),v(36.6,2.5,-7.5)],.014);

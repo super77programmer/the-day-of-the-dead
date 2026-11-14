@@ -87,7 +87,7 @@ test('Tomb, Tomb 4 side altars, SE cemetery tree clearance, and World of the Dea
 
   // Verify World of the Dead exported places and properly anchored welcoming citizens
   const placeIds=underworld.places.slice(0,4).map(p=>p.id);
-  assert.deepEqual(placeIds,['terrace','overlook','concert','waterfalls']);
+  assert.deepEqual(placeIds,['terrace','concert','overlook','waterfalls']);
   const welcomers=[];
   scene.traverse(o=>{if(o.name==='Afterlife welcoming citizen')welcomers.push(o);});
   assert.ok(welcomers.length>=6,'Afterlife welcoming citizens present');
@@ -105,7 +105,7 @@ test('Main UI exposes checkpoint HUD, seamless Living->Other World transition, a
   assert.ok(mainCode.includes('id="checkpoint-hud"'),'Visible #checkpoint-hud stepper exists');
   assert.ok(mainCode.includes('syncCheckpointHud'),'Checkpoint HUD sync helper wired');
   assert.ok(mainCode.includes('Math.abs(route.distanceAt(stop.progress)-travel.distance)>1.2'),'Checkpoint matching uses exact route meter distance (<1.2m)');
-  assert.ok(mainCode.includes("world!.startFinale(memory?.dedication??'',()=>{enterOtherWorld('concert',true);});"),'Finishing Living World enters World of the Dead');
+  assert.ok(mainCode.includes("world!.startFinale(memory?.dedication??'',()=>{afterlifeStoryUI.start(true);});"),'Finishing Living World enters World of the Dead');
   assert.ok(mainCode.includes('world.exploringUnderworld')&&mainCode.includes('heldTravel'),'Keyboard scroll-rail listener yields to World of the Dead walking');
   assert.ok(!mainCode.includes('Complete Song 1 Checkpoint'),'Removed legacy Song 1 checkpoint lockout wording');
   assert.ok(cssCode.includes('#checkpoint-hud'),'Checkpoint HUD styled cleanly above dock');

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<image version="0.0.3" w="1417" h="1417" xres="300" yres="300">
+ <stack>
+  <layer name="Logo and strapline" src="data/layer6.png" x="0" y="0" opacity="1.0" visibility="visible" composite-op="svg:src-over"/>
+  <layer name="Title text" src="data/layer5.png" x="0" y="0" opacity="1.0" visibility="visible" composite-op="svg:src-over"/>
+  <layer name="Emblem: sugar skull" src="data/layer4.png" x="0" y="0" opacity="1.0" visibility="visible" composite-op="svg:src-over"/>
+  <layer name="Gradient mask" src="data/layer3.png" x="0" y="0" opacity="1.0" visibility="visible" composite-op="svg:src-over"/>
+  <layer name="Painting: marigold bridge" src="data/layer2.png" x="0" y="0" opacity="1.0" visibility="visible" composite-op="svg:src-over"/>
+  <layer name="Background" src="data/layer1.png" x="0" y="0" opacity="1.0" visibility="visible" composite-op="svg:src-over"/>
+ </stack>
+</image>

@@ -99,25 +99,78 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // =========================================================================
-  // HOME 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS (x=57.2..64.8, z=-44.4..-38.2)
+  // HOME 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS
+  // Enlarged from x=57.2..64.8, z=-44.4..-38.2 (47.1 m² drawn, 41.3 m² walkable)
+  // to x=57.2..68.8, z=-44.4..-37.0 (85.8 m² drawn, 78.1 m² walkable).
+  //
+  // Where the space came from, measured before building:
+  //   - 4.0 m eastward, x 64.8..68.8. That pocket was drawn-free but reached by
+  //     no groundRooms rectangle (the courtyard room [48,62.6,-57.2,-37.5] stops
+  //     at x=62.6 and this room stopped at x=64.5), so it was dead ground. It is
+  //     now inside the shop and inside the walkable envelope.
+  //   - 1.2 m southward, z -38.2..-37.0, stopping exactly at the edge of the
+  //     northern circulation band [27.5,65.5,-37,-3.3] so none of it is taken.
+  //   - Nothing was taken from the courtyard west of x=57.2, from the 2.4 m gap
+  //     north of Casa de Alebrijes that serves as its west-facing doorstep, or
+  //     from any lane: the row pitch and the fountain are untouched.
+  //
+  // The doorway keeps its exact world position on the north facade at z=-44.4:
+  // the two stone jambs are measured at x 59.15..59.25 and x 61.55..61.65, so the
+  // drawn opening spans x 59.2..61.6 and is CENTRED on x=60.40. (An earlier draft
+  // of this comment gave the span as "x 60.4..62.8", treating the centre as the
+  // west edge; that contradicted the correct span quoted four lines below and put
+  // the door 1.2 m east of where it is drawn. tests/living-shop-integrity.test.mjs
+  // now scans the wall plane for the opening instead of restating an offset, and
+  // reports centre 60.40 +/- 0.05 with a 1.5..2.2 m passable width.) The courtyard
+  // approach, the connector room [59.0,61.8,-45.2,-43.8], the dressed portal and
+  // the sign - all authored at x=60.4, i.e. the centre - therefore all still work.
+  // A 0.24 m-radius walker gets 1.80 m of clear run, x 59.50..61.30.
+  // Only the facade's local offset changes, because the facade centre moves from
+  // x=61.0 to x=63.0 and frontage() mirrors local x at angle Math.PI: +0.6 becomes
+  // +2.6 for the same 2.4 m opening at world x 59.2..61.6.
+  //
+  // tests/living-shop-integrity.test.mjs pins the floor area, the ceiling height,
+  // the derived doorway width and the finite-transform check.
+  //
+  // tests/city.test.mjs used to bound the walkable growth with a window
+  // (city/baseline in [2.10,2.20)); this enlargement took that ratio from 2.1467
+  // to 2.1684, i.e. cityGroundRooms 3,165.28 m2 over a 1,459.76 m2 baseline. The
+  // window has since been REPLACED, because a 0.10-ratio window tolerates 146 m2
+  // of unexplained drift: the test now itemises every rect and pins the intended
+  // total to +/-1 m2, with a documented <2.55 sprawl guard. With the Mercado de
+  // Recuerdos added, cityGroundRooms is 3,517.04 m2 and the ratio 2.4093.
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
-  const pFloor=box(potteryHome,domestic.terracotta,61.0,-.045,-41.3,7.6,.15,6.2);pFloor.userData.floorHeight=0;
-  frontage(potteryHome,61.0,-44.4,7.6,height,Math.PI,[
-    {x:.6,bottom:0,top:2.85,width:2.4,kind:'open'},
-    {x:-2.1,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:2.7,bottom:1.05,top:2.45,width:1.0,kind:'window'},
+  const pFloor=box(potteryHome,domestic.terracotta,63.0,-.045,-40.7,11.6,.15,7.4);pFloor.userData.floorHeight=0;
+  // frontage() at angle Math.PI mirrors local x, so world x = 63.0 - local x. The
+  // original shell used local +0.6 about a centre of 61.0 to put the door at world
+  // 60.4; about the new centre of 63.0 that same door is local +2.6. Getting this
+  // sign wrong silently shifts the entrance 4 m east and leaves a window where the
+  // doorway was, which blocks the doorstep - measured, not assumed.
+  frontage(potteryHome,63.0,-44.4,11.6,height,Math.PI,[
+    {x:2.6,bottom:0,top:2.85,width:2.4,kind:'open'},
+    {x:4.8,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:-.2,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:-3.4,bottom:1.05,top:2.45,width:1.15,kind:'window'},
   ],'pottery studio north facade');
-  frontage(potteryHome,61.0,-38.2,7.6,height,0,[
-    {x:-1.8,bottom:1.1,top:2.45,width:1.1,kind:'window'},
-    {x:1.8,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+  frontage(potteryHome,63.0,-37.0,11.6,height,0,[
+    {x:-4.0,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+    {x:-1.3,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+    {x:1.4,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+    {x:4.1,bottom:1.1,top:2.45,width:1.1,kind:'window'},
   ],'pottery studio south wall');
-  frontage(potteryHome,57.2,-41.3,6.2,height,-Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'pottery studio west wall');
-  frontage(potteryHome,64.8,-41.3,6.2,height,Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'pottery studio east wall');
-  solid(box(potteryHome,domestic.plaster,61.0,3.45,-41.3,7.6,.14,6.2),'pottery studio ceiling');
-  for(let vx=57.7;vx<=64.3;vx+=.95)box(potteryHome,m.wood,vx,3.28,-41.3,.10,.16,5.8);
-  box(potteryHome,domestic.talavera,61.0,.95,-38.35,7.2,.20,.02);
-  buildHomeRoof(potteryHome,p,61.0,-41.3,8.0,6.6,3.58,.62,'artisan-quarter');
+  frontage(potteryHome,57.2,-40.7,7.4,height,-Math.PI/2,[
+    {x:-1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  ],'pottery studio west wall');
+  frontage(potteryHome,68.8,-40.7,7.4,height,Math.PI/2,[
+    {x:-1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  ],'pottery studio east wall');
+  solid(box(potteryHome,domestic.plaster,63.0,3.45,-40.7,11.6,.14,7.4),'pottery studio ceiling');
+  for(let vx=57.7;vx<=68.3;vx+=.95)box(potteryHome,m.wood,vx,3.28,-40.7,.10,.16,7.0);
+  box(potteryHome,domestic.talavera,63.0,.95,-37.15,11.2,.20,.02);
+  buildHomeRoof(potteryHome,p,63.0,-40.7,12.0,7.8,3.58,.62,'artisan-quarter');
   dressStudioPortal(potteryHome,60.4,-44.4,Math.PI,2.4);
   sign(potteryHome,'TALLER DE ALFARERÍA Y VELAS',60.4,3.18,-44.62,2.6,.36,Math.PI);
 
@@ -139,14 +192,159 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
   solid(box(potteryHome,m.wood,57.62,1.1,-40.6,.42,2.1,2.6),'pottery drying shelves');
   for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,57.68,.55+r*.58,-41.5+j*.62,.13,false);
-  // Candle dipping rack & wax vat on the east side
-  solid(box(potteryHome,m.wood,63.5,.52,-40.2,1.3,.98,.72),'candle maker workbench');
-  cylinder(potteryHome,p.gold,63.2,1.12,-40.2,.18,.24);
-  for(let k=0;k<6;k++)candle(potteryHome,p,63.6+Math.floor(k/3)*.22,1.04,-40.45+(k%3)*.24,.22+(k%2)*.08);
   box(potteryHome,p.ochre,60.4,.037,-40.8,2.3,.014,2.8);
-  buildPaintedPortrait(potteryHome,p,61.0,1.95,-38.36,0,.56,.72,0);
-  buildPaintedPortrait(potteryHome,p,62.4,1.95,-38.36,4,.52,.66,0);
+  buildPaintedPortrait(potteryHome,p,59.0,1.95,-37.16,0,.56,.72,0);
+  buildPaintedPortrait(potteryHome,p,60.6,1.95,-37.16,4,.52,.66,0);
+
+  // The candle-dipping bench moves out of the middle of the enlarged room, where
+  // it would have stood at the new centre (63.0,-40.7) and made the room's own
+  // midpoint unstandable, and into the east bay beside the kiln: wax and firing
+  // are the two hot processes, so keeping them together is also how such a
+  // workshop would be arranged.
+  solid(box(potteryHome,m.wood,65.4,.52,-38.6,1.3,.98,.72),'candle maker workbench');
+  cylinder(potteryHome,p.gold,65.1,1.12,-38.6,.18,.24);
+  for(let k=0;k<8;k++)candle(potteryHome,p,65.5+Math.floor(k/4)*.22,1.04,-38.85+(k%4)*.22,.22+(k%2)*.08);
+
+  // --- East bay, the 4.0 x 7.4 m extension (x 64.8..68.8) -------------------
+  // The kiln is the room's warmest and brightest surface, and it is built from
+  // emissive material only. The neighborhood is capped at 8 PointLights by
+  // tests/phase4-world-life.test.mjs and tests/phase5-two-concerts-parades.test.mjs
+  // and the static root must hold 0 by tests/home-layout.test.mjs, and all 8 are
+  // already spent on the home and arrival area, so a brighter interior has to
+  // come from materials and the visitor-following warmth light in runtime.ts
+  // rather than from lamps. p.flame is the same emissive material the flame-halo
+  // system already keys on.
+  // The mouth faces NORTH, into the room. It was authored facing local +z, which is
+  // world +z, i.e. SOUTH - straight at the south wall, with only 0.43 m between the
+  // fire and the plaster. AI 2's rendered review found the mouth invisible from the
+  // entrance and from sampled central views, and raycasting agrees exactly: 0 of 416
+  // standable interior points could see the fire, because the kiln's own limestone
+  // body stood between every viewer in the room and the flame.
+  //
+  // Rotating the group by PI is the cheapest correct fix, and it was chosen by
+  // measurement over the alternatives:
+  //   y=0     (south, as authored) 0.43 m of open room in front,  0.0% of floor sees it
+  //   y=PI    (north)              4.83 m of open room in front, 74.8% of floor sees it
+  //   y=-PI/2 (west)               0.41 m - it would face the candle-dipping bench at
+  //                                x 64.75..66.05, i.e. a wax process 0.41 m from an
+  //                                open fire, and only 56.7% of the floor sees it
+  //   y=+PI/2 (east)               0.33 m, into the east wall,     0.0% of floor sees it
+  // The body is 1.9 x 1.24 x 1.7 m centred on the group origin, so it is symmetric in
+  // both x and z and its world AABB - the only solid() this group contributes - is
+  // UNCHANGED by the rotation: 266 colliders, byte-identical, and the standable
+  // interior is the same 1237 samples either way. Nothing about clearance, the
+  // walkable envelope or any route moves. The fire, pane and mouth recess all rotate
+  // rigidly with the group, so glow attachment is preserved by construction.
+  //
+  // The fire stands 0.178 m proud of the body face (deliberately, see the containment test),
+  // so turning the mouth into the room put 7 of the 1237 standable samples - one row at
+  // z=-39.7, x 66.8..68.0 - inside that protrusion: a visitor could stand in the fire at shin
+  // height. That is removed below by making the flames solid, not accepted.
+  //
+  // Checking it properly then found a second, older intersection that has nothing to do with
+  // the rotation: the plaster cornice is 2.02 x 1.82 m over a 1.9 x 1.7 m body, so it
+  // overhangs by 0.06 m on every side at y 1.21..1.63 - chest height - and it was not solid
+  // either. Four samples down the kiln's west side, at x=66.2, could stand inside it. The
+  // cornice is masonry, so it is made solid as well.
+  //
+  // Together: 1237 -> 1226 standable interior samples (7 for the fire, 4 for the cornice,
+  // 0.89% of the floor grid), 266 -> 275 colliders, and 0 samples anywhere in the room can
+  // reach anything that protrudes from the kiln, at maximum flicker, with 0.263 m to spare.
+  // The sightline is untouched: still 74.8% of the floor can see the fire.
+  const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);kiln.rotation.y=Math.PI;potteryHome.add(kiln);
+  solid(box(kiln,m.limestone,0,.62,0,1.9,1.24,1.7),'pottery kiln body');
+  // Solid: it overhangs the body by 0.06 m all round at chest height, so without a collider a
+  // visitor walking past the kiln's side stood inside it. See the note above the group.
+  solid(box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82),'pottery kiln cornice');
+  box(kiln,m.dado,0,1.66,0,1.7,.14,1.5);
+  cylinder(kiln,m.iron,-.55,2.28,-.45,.20,1.0);
+  cylinder(kiln,m.iron,-.55,2.86,-.45,.24,.16);
+  box(kiln,p.dark,0,.66,.86,1.06,.78,.08);
+  box(kiln,m.window,0,.62,.90,.92,.60,.04);
+  // The fire is SOLID. It was not, and that is the whole of the clipping problem: the kiln body
+  // has a collider, the flames did not, so the 0.178 m the fire stands proud of the body face was
+  // walkable floor. Turning the mouth into the room (see above) put 7 standable samples - one row
+  // at z=-39.7, x 66.8..68.0 - inside that protrusion, i.e. a visitor could stand in the fire at
+  // shin height. Making the flames solid removes the band instead of accepting it: those same 7
+  // samples become correctly non-walkable and nothing else changes, because the samples either
+  // side of them were already blocked by the body. You cannot walk into a kiln mouth, and the
+  // collision model now says so.
+  // The two p.orange balls sit inside the p.flame envelope in x and z, so they are solid too for
+  // the same reason - they are part of the same fire - but the flame boxes alone would already
+  // cover them. Reverting only part of this set does not restore the clipping, which is worth
+  // knowing when reading a mutation result: with just the cornice unsolid 4 samples clip, with
+  // just the main slab unsolid none do, and with all of it unsolid 11 do.
+  solid(box(kiln,p.flame,0,.52,.92,.78,.34,.06),'pottery kiln fire');
+  solid(box(kiln,p.flame,-.22,.44,.94,.26,.18,.05),'pottery kiln fire');
+  solid(box(kiln,p.flame,.24,.46,.94,.22,.22,.05),'pottery kiln fire');
+  for(const cx of [-.3,0,.32])solid(ball(kiln,p.flame,cx,.36,.94,.09,.07,.09),'pottery kiln fire');
+  for(const cx of [-.16,.18])solid(ball(kiln,p.orange,cx,.30,.95,.06,.05,.06),'pottery kiln fire');
+
+  // Long decorating bench facing the kiln, with ware in progress on it.
+  const decoBench=new T.Group();decoBench.name='Painting and decorating bench';decoBench.position.set(66.6,0,-41.6);potteryHome.add(decoBench);
+  solid(box(decoBench,m.wood,0,.48,0,2.4,.10,.9),'decorating bench top');
+  for(const sx of [-1.05,1.05])for(const sz of [-.34,.34])box(decoBench,m.wood,sx,.24,sz,.09,.48,.09);
+  box(decoBench,m.iron,0,.06,0,2.2,.06,.7);
+  for(let j=0;j<5;j++){
+    pot(decoBench,-.92+j*.46,.53,(j%2)?.18:-.2,.11,false);
+    if(j%2===0)ball(decoBench,p.paperTeal,-.92+j*.46,.72,(j%2)?.18:-.2,.07,.05,.07);
+  }
+  for(const sx of [-.7,.7])cylinder(decoBench,p.purple,sx,.60,-.30,.035,.14);
+
+  // Shop counter beside the doorway, so the workshop reads as a shop as well as
+  // a place of work, with finished ware on the shelf behind it.
+  const counter=new T.Group();counter.name='Pottery shop counter';counter.position.set(65.2,0,-43.4);potteryHome.add(counter);
+  solid(box(counter,m.wood,0,.52,0,2.6,1.04,.7),'pottery shop counter');
+  box(counter,domestic.talavera,0,1.06,0,2.72,.08,.82);
+  box(counter,m.dado,0,.30,.36,2.4,.06,.04);
+  for(let j=0;j<4;j++)pot(counter,-.9+j*.6,1.10,0,.12,false);
+  ball(counter,p.gold,.95,1.14,.18,.09,.07,.09);
+  box(counter,p.cloth,-.55,1.11,-.16,.62,.03,.42);
+
+  // Finished-ware rack on the south wall, west of the kiln.
+  solid(box(potteryHome,m.wood,64.2,1.02,-37.52,2.4,2.04,.40),'finished ware rack');
+  for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,63.3+j*.6,.58+r*.62,-37.52,.12,false);
+
+  // Warm interior lighting, all emissive and all inside the bounded policy: the
+  // deeper room now needs more than the two lanterns the 6.2 m shell carried.
   lantern(potteryHome,60.4,2.82,-41.3);
+  lantern(potteryHome,58.4,2.72,-37.5);
+  lantern(potteryHome,63.5,2.82,-40.2);
+  lantern(potteryHome,57.62,2.62,-40.6);
+  lantern(potteryHome,66.4,2.82,-43.2);
+  lantern(potteryHome,68.3,2.72,-40.7);
+  lantern(potteryHome,64.6,2.72,-37.5);
+  // Wall sconces: a warm glazed panel over an iron bracket, no light object.
+  for(const [sx,sz] of [[57.36,-42.4],[57.36,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
+    box(potteryHome,m.iron,sx,2.06,sz,.06,.30,.06);
+    box(potteryHome,m.window,sx,2.30,sz,.10,.34,.22);
+    box(potteryHome,p.flame,sx,2.28,sz,.05,.14,.10);
+  }
+
+  // Keep this workshop in one batching zone. neighborhood.ts:530 classifies static
+  // meshes by world position, and the test for this quarter is `x>48.5 && z<=-37.5`.
+  // The enlarged room's south wall sits at z=-37.0 and its roof eave reaches z=-36.54,
+  // so both fall through that test and land in the 'skyline' zone, spawning two batch
+  // cells - skyline:1:-2 and skyline:2:-2 - that did not exist before and that hold
+  // nothing but this building. cityZone is the designed override; twelve other modules
+  // set it, including buildHomeRoof, which already receives 'artisan-quarter' here.
+  // Measured effect: 315 meshes / 8,912 triangles move back into the cells this
+  // workshop already fills, and both skyline batches disappear from the entrance,
+  // interior and courtyard views. 'skyline' and 'artisan-quarter' are both matched by
+  // noShadowZone, so shadow casting is unchanged for every mesh this touches.
+  //
+  // TubeGeometry is excluded deliberately. line() bakes world coordinates into the
+  // geometry and leaves the mesh transform at the identity, so the batcher reads its
+  // position as (0,0,0) and files it into whichever cell covers the world origin no
+  // matter what zone it is given - naming it 'artisan-quarter' would not move those
+  // garlands anywhere useful, and it WOULD flip them out of street-north, which is not
+  // in noShadowZone, silently stopping four thin cables from casting shadows. Fixing
+  // that properly means teaching neighborhood.ts:530 to zone identity-transform meshes
+  // by their geometry bounds, which re-batches every line() mesh in the Living World.
+  // Out of scope here; recorded instead.
+  potteryHome.traverse(node=>{
+    if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
+  });
 
   // =========================================================================
   // HOME 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO (x=62.6..68.8, z=-55.4..-46.8)
@@ -187,6 +385,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   buildPaintedPortrait(alebrijeHome,p,65.7,1.95,-55.24,1,.56,.72,0);
   buildPaintedPortrait(alebrijeHome,p,68.62,1.95,-53.5,3,.56,.72,-Math.PI/2);
   lantern(alebrijeHome,65.3,2.82,-51.1);
+  lantern(alebrijeHome,67.65,2.72,-51.1);
+  lantern(alebrijeHome,65.2,2.62,-47.85);
+  lantern(alebrijeHome,64.65,2.72,-52.1);
 
   // =========================================================================
   // HOME 3 (North Wing, facing South): CASA DEL LAUDERO Y MÚSICA (x=50.8..59.4, z=-63.4..-57.2)
@@ -229,12 +430,15 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   buildPaintedPortrait(luthierHome,p,55.1,1.95,-63.24,7,.56,.72,0);
   box(luthierHome,p.rose,55.1,.037,-60.1,3.2,.014,2.4);
   lantern(luthierHome,55.1,2.82,-60.3);
+  lantern(luthierHome,52.3,2.72,-62.2);
+  lantern(luthierHome,58.15,2.62,-60.6);
+  lantern(luthierHome,53.8,2.72,-63.16);
 
   // =========================================================================
   // EXTRA MUSICIANS, ARTISANS & CHILDREN (all grounded & clear of route!)
   // =========================================================================
-  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child';phase:number;baseY:number;baseRot:number}[]=[];
-  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child',y=.02,seated=false){
+  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor';phase:number;baseY:number;baseRot:number}[]=[];
+  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor',y=.02,seated=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
@@ -250,6 +454,28 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(65.2,-48.8,0,p.pink,54,'painter');
   addArtisan(52.4,-61.3,0,p.teal,55,'luthier');
   const homeMusician=addArtisan(57.2,-59.6,-Math.PI*.35,p.rose,56,'musician');
+  // People for the enlarged Taller de Alfarería y Velas. All are invented workshop
+  // figures with no real-world counterpart: a decorator painting ware at the long
+  // bench, a shopkeeper behind the counter, a visitor examining the finished rack
+  // beside the kiln, and a child watching the wheel from the doorway side. They
+  // stand clear of the walking aisle, which runs from the door CENTRE (60.40,
+  // -44.4) - the opening spans x 59.2..61.6, not "60.4..62.8" as an earlier draft
+  // of this comment claimed - to the room centre at (63.0,-40.7). Measured east of
+  // that aisle centreline: the child by 2.43 m, the shopkeeper by 3.50 m and the
+  // decorator by 4.76 m; the visitor at (66.2,-39.75) is south-east of the room
+  // centre, past where the aisle ends. All four are also clear of every solid added
+  // with the extension, and none is a collider, so the interior walking asserted by
+  // tests/living-shop-integrity.test.mjs ("every workshop can be walked into, and
+  // its middle is standable") and the walkable bounds are unaffected by them.
+  const decorator=addArtisan(66.6,-42.35,0,p.paperTeal,61,'decorator');
+  decorator.group.name='Pottery workshop decorator';
+  const shopkeeper=addArtisan(65.2,-42.55,Math.PI,p.purple,62,'shopkeeper');
+  shopkeeper.group.name='Pottery workshop shopkeeper';
+  const visitor=addArtisan(66.2,-39.75,-Math.PI/2,p.rose,63,'visitor');
+  visitor.group.name='Visitor examining the finished ware';
+  const youngVisitor=addArtisan(63.6,-43.3,Math.PI*.85,p.yellow,64,'child');
+  youngVisitor.group.name='Young visitor at the pottery counter';
+
   const hGuitar=new T.Group();hGuitar.position.set(.03,1.02,.22);hGuitar.rotation.z=.45;homeMusician.torso.add(hGuitar);
   ball(hGuitar,p.bread,0,0,0,.17,.20,.06);box(hGuitar,m.wood,.22,.14,0,.40,.04,.03);
   homeMusician.arms[0].rotation.x=-.85;homeMusician.elbows[0].rotation.x=-.95;
@@ -291,7 +517,61 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.arms[0].rotation.x=-.78;a.rig.arms[1].rotation.x=-.78;
           a.rig.elbows[0].rotation.x=-.65+Math.sin(t*2.2)*.06;a.rig.elbows[1].rotation.x=-.65-Math.sin(t*2.2)*.06;
           a.rig.legs[1].rotation.x=-1.45+Math.sin(time*5.6)*.14;
+        }else if(a.role==='decorator'){
+          // Painting the ware on the decorating bench. These angles were solved
+          // numerically against the real rig kinematics - shoulder at world y 1.27,
+          // upper arm 0.27 m plus forearm 0.232 m, so 0.502 m of total reach - and
+          // then re-measured on the built rig: the brush hand lands on the rim of
+          // the centred bench pot at (66.599,0.729,-41.799), 1.5 mm from target, and
+          // the steadying hand on that pot's west face at (66.481,0.661,-41.797),
+          // 12.5 mm from target. Standing upright the decorator could not reach the
+          // bench at all (the pot rim is 0.87 m from its shoulder), so the torso
+          // leans; the lean is what makes the contact real rather than decorative.
+          // The actor's position never changes - only the torso leans and the hands
+          // work - so no collider, walkable bound or aisle clearance is affected.
+          const stroke=Math.sin(t*1.15);
+          a.rig.torso.rotation.x=.48+stroke*.018;
+          a.rig.torso.rotation.z=.12;
+          a.rig.head.rotation.x=.34;a.rig.head.rotation.y=Math.sin(t*.29)*.06;
+          // The brush hand: small deliberate strokes along the rim, never leaving it.
+          a.rig.arms[1].rotation.x=.14+stroke*.045;
+          a.rig.arms[1].rotation.z=-.32;
+          a.rig.elbows[1].rotation.x=-1.15+Math.sin(t*1.15+.7)*.055;
+          // The steadying hand: holds the ware, so it barely moves at all.
+          a.rig.arms[0].rotation.x=-.45+Math.sin(t*.31)*.02;
+          a.rig.arms[0].rotation.z=.41;
+          a.rig.elbows[0].rotation.x=.03;
+        }else if(a.role==='shopkeeper'){
+          // Tending the shop counter. Solved the same way and re-measured: standing
+          // upright with no lean at all, both hands rest on the talavera lip at
+          // (65.420,1.111,-43.000) and (64.980,1.110,-43.002) - 0.6 mm and 1.7 mm
+          // from target - 0.28 m clear of the four pots standing deeper at z=-43.40.
+          // The counter is 1.04 m high with a lip to 1.10 m, and the shoulder is at
+          // 1.27 m, so this is a genuine rest, not a hover. One hand lifts clear of
+          // the lip on a slow envelope and returns; the head glances toward the
+          // doorway, which lies at local +x for this -z-facing rig (rotation.y
+          // positive turns the face that way).
+          const reach=Math.max(0,Math.sin(t*.42));
+          a.rig.torso.rotation.x=reach*.05;
+          a.rig.torso.rotation.z=Math.sin(t*.3)*.03;
+          a.rig.head.rotation.x=reach*.10;
+          a.rig.head.rotation.y=Math.max(0,Math.sin(t*.25))*.35;
+          // The hand that stays on the lip, holding the counter while the other works.
+          a.rig.arms[0].rotation.x=-.94;a.rig.arms[0].rotation.z=0;a.rig.elbows[0].rotation.x=-.63;
+          // The working hand: lifts 0.31 m clear of the counter as though raising a
+          // wrapped parcel, then returns to the lip. Measured over the whole
+          // interpolation: 0 samples inside any counter pot, lip or body box, and a
+          // closest approach to the pots of 0.2743 m. (An earlier version raised
+          // arm.x while bending elbow.x by nearly the same amount, and the two
+          // rotations cancelled into a 37 mm shuffle - the lift is measured, not
+          // assumed.) At full lift the hand is at (64.980,1.420,-42.877): above the
+          // shoulder at 1.27 m, below the head at 1.55 m, 0.415 m clear of the head
+          // and 0.23 m clear of the torso, so nothing intersects.
+          a.rig.arms[1].rotation.x=-.95-reach*.35;a.rig.arms[1].rotation.z=0;
+          a.rig.elbows[1].rotation.x=-.61-reach*.94;
         }else{
+          // Painter, luthier and visitor: no single work surface to solve a contact
+          // pose against, so they keep the general attentive sway.
           a.rig.torso.rotation.x=.12+Math.sin(t*.6)*.035;
           a.rig.head.rotation.y=Math.sin(t*.5)*.14;
           a.rig.arms[0].rotation.x=-.72+Math.sin(t)*.14;

@@ -12,7 +12,7 @@ const memory=()=>{const data=new Map();return {getItem:key=>data.get(key)||null,
 test('the seven screenshot steps and end product link to actual town activities and files',()=>{
  assert.deepEqual(requirementSteps.map(step=>step.step),['1','2','3','4','5','6','7','End product']);
  for(const step of requirementSteps){assert.ok(exhibits.some(ex=>ex.id===step.station));assert.ok(step.checks.length>=4);for(const [,file] of step.files)assert.ok(fs.existsSync(new URL('../public/project/'+file,import.meta.url)),file);}
- assert.equal(historyMilestones[0].year,'1973');assert.equal(historyMilestones.at(-1).year,'2021');assert.ok(historyMilestones.every(item=>item.source.startsWith('https://')));
+ assert.equal(historyMilestones[0].year,'1972');assert.equal(historyMilestones.at(-1).year,'2021');assert.ok(historyMilestones.every(item=>item.source.startsWith('https://')));
  assert.ok(exhibits.find(ex=>ex.id==='production').pages.some(page=>page.title.includes('French & German')));
  assert.ok(!JSON.stringify(exhibits).includes('remain deferred'));
 });

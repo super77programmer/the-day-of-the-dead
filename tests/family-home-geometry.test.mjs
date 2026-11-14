@@ -103,7 +103,7 @@ test('house windows occupy actual openings instead of being pasted over a solid 
 
 test('original children, their held controllers and TV survive, with a frozen update contract',context=>{
   for(const name of ['Seated child 1 with controller','Seated child 2 with controller','Child 1 held game controller','Child 2 held game controller'])assert.ok(dynamic.getObjectByName(name),name);
-  assert.ok(fixed.getObjectByName('Original co-op kite game on TV'));
+  assert.ok(fixed.getObjectByName('Original sunset driving game on TV'));
   const before=dynamic.toJSON().object;
   family.update(40,false);upper.update(40,false);
   assert.deepEqual(dynamic.toJSON().object,before,'ambient motion off freezes the household');

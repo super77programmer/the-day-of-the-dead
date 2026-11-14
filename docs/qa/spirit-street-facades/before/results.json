@@ -1,0 +1,173 @@
+{
+  "origin": "http://127.0.0.1:5180/",
+  "viewport": [
+    1280,
+    720
+  ],
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "renderProfile": "auto",
+  "note": "software rasteriser: draw calls and triangles are real, frame time is not representative and was not recorded",
+  "results": [
+    {
+      "view": "cantina-avenue",
+      "position": [
+        86.5,
+        83.75,
+        -104.5
+      ],
+      "look": [
+        78,
+        86.6,
+        -109.5
+      ],
+      "drawCalls": 483,
+      "triangles": 772594,
+      "realm": "afterlife"
+    },
+    {
+      "view": "cantina-side",
+      "position": [
+        85.2,
+        83.75,
+        -109
+      ],
+      "look": [
+        80,
+        86.1,
+        -109
+      ],
+      "drawCalls": 383,
+      "triangles": 724985,
+      "realm": "afterlife"
+    },
+    {
+      "view": "cantina-front",
+      "position": [
+        82.6,
+        83.75,
+        -103.7
+      ],
+      "look": [
+        76,
+        85.6,
+        -104.7
+      ],
+      "drawCalls": 385,
+      "triangles": 722733,
+      "realm": "afterlife"
+    },
+    {
+      "view": "cantina-roof",
+      "position": [
+        88,
+        93.5,
+        -100
+      ],
+      "look": [
+        76,
+        88.5,
+        -109
+      ],
+      "drawCalls": 482,
+      "triangles": 789421,
+      "realm": "afterlife"
+    },
+    {
+      "view": "workshop-avenue",
+      "position": [
+        85.5,
+        83.75,
+        -137.5
+      ],
+      "look": [
+        94,
+        86.6,
+        -142.5
+      ],
+      "drawCalls": 170,
+      "triangles": 374328,
+      "realm": "afterlife"
+    },
+    {
+      "view": "workshop-side",
+      "position": [
+        86.8,
+        83.75,
+        -142
+      ],
+      "look": [
+        92,
+        86.1,
+        -142
+      ],
+      "drawCalls": 158,
+      "triangles": 367768,
+      "realm": "afterlife"
+    },
+    {
+      "view": "workshop-front",
+      "position": [
+        89.4,
+        83.75,
+        -136.7
+      ],
+      "look": [
+        96,
+        85.6,
+        -137.7
+      ],
+      "drawCalls": 140,
+      "triangles": 356892,
+      "realm": "afterlife"
+    },
+    {
+      "view": "workshop-roof",
+      "position": [
+        84,
+        93.5,
+        -133
+      ],
+      "look": [
+        96,
+        88.5,
+        -142
+      ],
+      "drawCalls": 179,
+      "triangles": 378272,
+      "realm": "afterlife"
+    },
+    {
+      "view": "street-south",
+      "position": [
+        86,
+        83.75,
+        -117
+      ],
+      "look": [
+        86,
+        85,
+        -138
+      ],
+      "drawCalls": 335,
+      "triangles": 532909,
+      "realm": "afterlife"
+    },
+    {
+      "view": "street-north",
+      "position": [
+        86,
+        83.75,
+        -128
+      ],
+      "look": [
+        86,
+        86,
+        -100
+      ],
+      "drawCalls": 441,
+      "triangles": 759979,
+      "realm": "afterlife"
+    }
+  ],
+  "pageErrors": []
+}

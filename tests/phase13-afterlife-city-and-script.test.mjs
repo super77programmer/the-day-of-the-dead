@@ -63,8 +63,8 @@ test('Focused Afterlife layout has zero coplanar floor overlaps across terrace a
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
   const scene=new THREE.Scene();
   const wotd=createWorldOfTheDead(scene,createPalette());
-  assert.equal(wotd.places.length,10,'World of the Dead retains four landmarks and adds six district destinations');
-  assert.deepEqual(wotd.places.slice(0,4).map(p=>p.id),['terrace','overlook','concert','waterfalls']);
+  assert.equal(wotd.places.length,15,'World of the Dead retains four landmarks and adds eleven district destinations');
+  assert.deepEqual(wotd.places.slice(0,4).map(p=>p.id),['terrace','concert','overlook','waterfalls']);
 
   wotd.setVisible(true);
   wotd.update(2.5,true,1,1,0,1,new THREE.Vector3(58,83.75,-104));

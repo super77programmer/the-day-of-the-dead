@@ -3,7 +3,15 @@
 import {HOME_LAYOUT} from './home-layout.mjs';
 import {eveningGroundRooms} from './night-locations.mjs';
 export const baselineGroundRooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,-4.1,-24.7,-18],[-12.7,-11.7,-19.2,-17.4],[-20.4,-12.7,-23.1,-17.3],[-7.5,-4.1,-16.8,-9.2],[-11.7,-9,-18.3,-15.8],[-12.7,-8.3,-16.4,-8.3],[-14.2,-12.5,-15.8,-13.6],[-17.55,-13,-16.4,-14.2],[-15.15,-13.3,-14.3,-8.1],[-10.5,-7.2,-35,-30.5],[-21.3,-8.1,-32.1,-24.1],[-8.5,8.5,-50,-34],[3,13.7,-59,-48],[13,28.5,-52.7,-50.3],[27.5,48,-63,-37]];
-export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3],[48,62.6,-57.2,-37.5],[57.5,64.5,-44.4,-38.5],[62.6,68.5,-55.1,-47.1],[51.1,59.1,-63.1,-57.2]];
+// Mercado de Recuerdos, the remembrance store east of the artisan quarter, and the lane
+// that reaches it. Both were sited by measurement, not by eye: the store's footprint
+// x 73.0..89.0 by z -58.0..-40.0 sampled 100.0% clear at head height over 4,745 points
+// with nothing drawn in it but terrain, and a corridor scan found x >= 69.5 clear at every
+// z from -36 to -58. The lane stops at x=69.6 because x 68..69 is the east wall of the
+// pottery workshop and of Casa de Alebrijes, and it stops at z=-35.6 because that is where
+// the link below picks it up. Neither rectangle touches the Lantern Market band
+// [27.5,48,-63,-37], which is baseline ground, so that market's circulation is unchanged.
+export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3],[48,62.6,-57.2,-37.5],[57.5,68.5,-44.4,-37.3],[62.6,68.5,-55.1,-47.1],[51.1,59.1,-63.1,-57.2],[73.4,88.6,-57.6,-40.4],[69.6,74.4,-58.0,-35.6]];
 export const groundRooms=[
   ...cityGroundRooms,
   ...eveningGroundRooms,
@@ -14,6 +22,13 @@ export const groundRooms=[
   [59.0,61.8,-45.2,-43.8],
   [62.0,63.2,-52.2,-50.0],
   [53.8,56.4,-57.8,-56.6],
+  // Doorway-scale connector joining the northern circulation band to the store's east lane.
+  // It sits with the other connectors rather than in cityGroundRooms for the same reason the
+  // pottery workshop's 2.80 x 1.40 m doorstep does: it is a threshold, not a room. It is only
+  // 1.0 m deep because a corridor scan found z -35.5..-36.0 clear across x 63..76 while
+  // z -36.5 is blocked by the pottery workshop's south wall piers and window sills, and
+  // z -35.0 is blocked west of x=66.
+  [64.0,71.0,-36.45,-35.45],
   ...HOME_LAYOUT.centers.map(z=>[HOME_LAYOUT.innerWest,HOME_LAYOUT.innerEast,z-HOME_LAYOUT.innerHalfDepth,z+HOME_LAYOUT.innerHalfDepth]),
 ];
 /** Exact rectangle union area, counting overlapping doorways only once. */

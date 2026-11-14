@@ -34,7 +34,7 @@ test('storyPages breaks at clean sentence boundaries without mid-sentence orphan
     assert.match(page.text.trim(), /^[A-Z“]/, `Page "${page.title}" starts at a sentence boundary`);
     assert.match(page.text.trim(), /[.?!]”*$/, `Page "${page.title}" ends cleanly at punctuation`);
   }
-  assert.ok(storyPages.some((p) => p.text.includes('bicycle belonged to his brother')));
+  assert.ok(storyPages.some((p) => p.text.includes('bicycle belonged to her brother')));
 });
 
 test('all six musicTracks expose consistent mood/voice metadata and valid scheduled scores', () => {

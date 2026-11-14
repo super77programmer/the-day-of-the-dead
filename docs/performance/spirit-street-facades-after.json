@@ -1,0 +1,630 @@
+{
+  "method": "CPU mesh inventory with the app's own frustum and distance tests; texture loads stubbed; no renderer, no GPU timing, no visual check",
+  "fov": 62,
+  "aspect": "16:9",
+  "walkingHeadHeight": 2.2,
+  "buildings": [
+    {
+      "id": "customs",
+      "name": "Pabellón de los Recuerdos",
+      "meshSubmissions": 50,
+      "triangles": 27569,
+      "materials": 30,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          13.349
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.106
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 11.349,
+        "farthestBoxCorner": 13.333,
+        "cornerMargin": 1.667
+      }
+    },
+    {
+      "id": "bakery",
+      "name": "Panadería del Más Allá",
+      "meshSubmissions": 51,
+      "triangles": 35603,
+      "materials": 28,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          10.57
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.106
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.326,
+        "farthestBoxCorner": 11.064,
+        "cornerMargin": 3.936
+      }
+    },
+    {
+      "id": "flower-shop",
+      "name": "Florería Cempasúchil",
+      "meshSubmissions": 50,
+      "triangles": 64911,
+      "materials": 30,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          10.61
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.106
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.957,
+        "farthestBoxCorner": 11.095,
+        "cornerMargin": 3.905
+      }
+    },
+    {
+      "id": "alebrije-gallery",
+      "name": "Galería de Alebrijes",
+      "meshSubmissions": 48,
+      "triangles": 35455,
+      "materials": 27,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          11.4
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.197
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 10.354,
+        "farthestBoxCorner": 11.718,
+        "cornerMargin": 3.282
+      }
+    },
+    {
+      "id": "cafe",
+      "name": "Café & Canto Nocturno",
+      "meshSubmissions": 50,
+      "triangles": 36221,
+      "materials": 28,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          10.61
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.187
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.957,
+        "farthestBoxCorner": 11.095,
+        "cornerMargin": 3.905
+      }
+    },
+    {
+      "id": "market",
+      "name": "Mercado de las Ofrendas",
+      "meshSubmissions": 50,
+      "triangles": 51303,
+      "materials": 28,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          10.61
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.2
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.957,
+        "farthestBoxCorner": 11.095,
+        "cornerMargin": 3.905
+      }
+    },
+    {
+      "id": "cantina",
+      "name": "Cantina de los Sueños",
+      "meshSubmissions": 49,
+      "triangles": 30846,
+      "materials": 28,
+      "bounds": {
+        "x": [
+          -4.682,
+          5.162
+        ],
+        "y": [
+          0,
+          9.93
+        ],
+        "z": [
+          -4.51,
+          5.7
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.106
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.204,
+        "farthestBoxCorner": 11.046,
+        "cornerMargin": 3.954
+      }
+    },
+    {
+      "id": "workshop",
+      "name": "Taller de Máscaras",
+      "meshSubmissions": 51,
+      "triangles": 40235,
+      "materials": 28,
+      "bounds": {
+        "x": [
+          -4.747,
+          4.396
+        ],
+        "y": [
+          0,
+          12.4
+        ],
+        "z": [
+          -4.396,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.106
+        ],
+        "z": [
+          -4.205,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 11.26,
+        "farthestBoxCorner": 12.535,
+        "cornerMargin": 2.465
+      }
+    },
+    {
+      "id": "music-hall",
+      "name": "Sala de los Acordes",
+      "meshSubmissions": 49,
+      "triangles": 38235,
+      "materials": 29,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          10.61
+        ],
+        "z": [
+          -4.748,
+          5.14
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.171
+        ],
+        "z": [
+          -4.3,
+          4.77
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.957,
+        "farthestBoxCorner": 11.095,
+        "cornerMargin": 3.905
+      }
+    },
+    {
+      "id": "candle-maker",
+      "name": "Fábrica de Velas",
+      "meshSubmissions": 45,
+      "triangles": 36747,
+      "materials": 27,
+      "bounds": {
+        "x": [
+          -4.748,
+          4.748
+        ],
+        "y": [
+          0,
+          10.61
+        ],
+        "z": [
+          -4.748,
+          5.2
+        ]
+      },
+      "belowWalkingHead": {
+        "x": [
+          -4.218,
+          4.218
+        ],
+        "y": [
+          0,
+          2.15
+        ],
+        "z": [
+          -4.205,
+          5.2
+        ]
+      },
+      "culling": {
+        "sphereRadius": 15,
+        "farthestVertex": 9.957,
+        "farthestBoxCorner": 11.123,
+        "cornerMargin": 3.877
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "spirit-street checkpoint",
+      "position": [
+        86,
+        83.75,
+        -117
+      ],
+      "look": [
+        86,
+        85,
+        -138
+      ],
+      "meshSubmissions": 348,
+      "triangles": 500519,
+      "materials": 69,
+      "visibleShops": {
+        "Florería Cempasúchil": {
+          "meshSubmissions": 11,
+          "triangles": 47284
+        },
+        "Galería de Alebrijes": {
+          "meshSubmissions": 48,
+          "triangles": 35455
+        },
+        "Café & Canto Nocturno": {
+          "meshSubmissions": 50,
+          "triangles": 36221
+        },
+        "Taller de Máscaras": {
+          "meshSubmissions": 51,
+          "triangles": 40235
+        },
+        "Sala de los Acordes": {
+          "meshSubmissions": 29,
+          "triangles": 36111
+        },
+        "Fábrica de Velas": {
+          "meshSubmissions": 28,
+          "triangles": 34623
+        }
+      }
+    },
+    {
+      "name": "cantina from the avenue",
+      "position": [
+        86,
+        83.75,
+        -106.5
+      ],
+      "look": [
+        78,
+        86.2,
+        -109.5
+      ],
+      "meshSubmissions": 568,
+      "triangles": 723254,
+      "materials": 82,
+      "visibleShops": {
+        "Pabellón de los Recuerdos": {
+          "meshSubmissions": 42,
+          "triangles": 22764
+        },
+        "Florería Cempasúchil": {
+          "meshSubmissions": 50,
+          "triangles": 64911
+        },
+        "Café & Canto Nocturno": {
+          "meshSubmissions": 25,
+          "triangles": 33293
+        },
+        "Cantina de los Sueños": {
+          "meshSubmissions": 49,
+          "triangles": 30846
+        },
+        "Sala de los Acordes": {
+          "meshSubmissions": 4,
+          "triangles": 3868
+        }
+      }
+    },
+    {
+      "name": "workshop from the avenue",
+      "position": [
+        86,
+        83.75,
+        -139.5
+      ],
+      "look": [
+        94,
+        86.2,
+        -142.5
+      ],
+      "meshSubmissions": 138,
+      "triangles": 332588,
+      "materials": 51,
+      "visibleShops": {
+        "Galería de Alebrijes": {
+          "meshSubmissions": 15,
+          "triangles": 23312
+        },
+        "Taller de Máscaras": {
+          "meshSubmissions": 51,
+          "triangles": 40235
+        },
+        "Fábrica de Velas": {
+          "meshSubmissions": 28,
+          "triangles": 30755
+        }
+      }
+    },
+    {
+      "name": "avenue looking north",
+      "position": [
+        86,
+        83.75,
+        -152
+      ],
+      "look": [
+        86,
+        85.2,
+        -120
+      ],
+      "meshSubmissions": 651,
+      "triangles": 1015706,
+      "materials": 96,
+      "visibleShops": {
+        "Pabellón de los Recuerdos": {
+          "meshSubmissions": 30,
+          "triangles": 25445
+        },
+        "Panadería del Más Allá": {
+          "meshSubmissions": 29,
+          "triangles": 33479
+        },
+        "Florería Cempasúchil": {
+          "meshSubmissions": 29,
+          "triangles": 62787
+        },
+        "Galería de Alebrijes": {
+          "meshSubmissions": 48,
+          "triangles": 35455
+        },
+        "Café & Canto Nocturno": {
+          "meshSubmissions": 50,
+          "triangles": 36221
+        },
+        "Mercado de las Ofrendas": {
+          "meshSubmissions": 29,
+          "triangles": 49179
+        },
+        "Cantina de los Sueños": {
+          "meshSubmissions": 29,
+          "triangles": 28722
+        },
+        "Taller de Máscaras": {
+          "meshSubmissions": 50,
+          "triangles": 39983
+        },
+        "Sala de los Acordes": {
+          "meshSubmissions": 24,
+          "triangles": 28803
+        }
+      }
+    },
+    {
+      "name": "arrival terrace",
+      "position": [
+        58,
+        83.75,
+        -98
+      ],
+      "look": [
+        58,
+        85,
+        -110
+      ],
+      "meshSubmissions": 538,
+      "triangles": 787937,
+      "materials": 93,
+      "visibleShops": {
+        "Florería Cempasúchil": {
+          "meshSubmissions": 29,
+          "triangles": 62787
+        },
+        "Galería de Alebrijes": {
+          "meshSubmissions": 22,
+          "triangles": 30316
+        },
+        "Café & Canto Nocturno": {
+          "meshSubmissions": 28,
+          "triangles": 34097
+        },
+        "Cantina de los Sueños": {
+          "meshSubmissions": 19,
+          "triangles": 10470
+        },
+        "Taller de Máscaras": {
+          "meshSubmissions": 29,
+          "triangles": 38111
+        },
+        "Sala de los Acordes": {
+          "meshSubmissions": 29,
+          "triangles": 36111
+        },
+        "Fábrica de Velas": {
+          "meshSubmissions": 28,
+          "triangles": 34623
+        }
+      }
+    }
+  ]
+}

@@ -6,8 +6,29 @@ import {journeyPose,stops,resolveWalk,adjacentStop} from '../src/world/journey.m
 test('supported ground exploration bounds increase by at least 110 percent',()=>{
   const before=footprintArea(baselineGroundRooms),after=footprintArea(groundRooms);
   assert.ok(Math.abs(before-1459.755)<.001);
-  assert.ok(footprintArea(cityGroundRooms)/before>=2.10&&footprintArea(cityGroundRooms)/before<2.20);
-  assert.ok(after>footprintArea(cityGroundRooms),'new interiors add supported ground');
+  // Itemised, not windowed. The old assertion was `ratio >= 2.10 && ratio < 2.20`. The lower
+  // bound is what this test's name asks for - growth of at least 110 percent. The upper bound
+  // was an undocumented sprawl proxy, and a 0.10-ratio window tolerates 146 m2 of unexplained
+  // drift, which is a weaker guard than naming the intended total. So the intended layout is
+  // now pinned to +/-1 m2 and any rect added, moved or resized by accident fails here:
+  //   baseline town                                     1,459.76 m2   ratio 1.0000
+  //   City of Remembrance, artisan quarter, cemetery    1,705.52 m2   ratio 2.1684
+  //   Mercado de Recuerdos store floor                    261.44 m2
+  //   east lane from the circulation band to its door     107.52 m2
+  //   less the 17.20 m2 where lane and store overlap      -17.20 m2
+  //   -------------------------------------------------------------
+  //   cityGroundRooms                                   3,517.04 m2   ratio 2.4093
+  // The 7.00 m2 connector joining the band to that lane is a threshold, not a room, so it
+  // lives in groundRooms with the other connectors - exactly as the pottery workshop's
+  // 2.80 x 1.40 m doorstep does - and is not part of the figure above.
+  // The 2.55 ceiling below is a real sprawl guard, kept deliberately: it is 4.6 percent above
+  // the itemised total, so it still fails on unbounded growth while not being the reason this
+  // test was edited.
+  const city=footprintArea(cityGroundRooms);
+  assert.ok(Math.abs(city-3517.04)<1.0,`cityGroundRooms covers ${city.toFixed(2)} m2, expected 3517.04 m2`);
+  assert.ok(city/before>=2.10,'the city must still add at least 110 percent to the baseline town');
+  assert.ok(city/before<2.55,'sprawl guard: walkable city ground must stay under 2.55x the baseline town');
+  assert.ok(after>city,'new interiors add supported ground');
   assert.equal(footprintArea([[0,2,0,2],[1,3,0,2]]),6,'overlap is counted once');
 });
 test('city and cemetery are reachable through the market lane and their real route',()=>{

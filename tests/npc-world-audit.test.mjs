@@ -19,3 +19,4 @@ test('all living pedestrians remain clear of the complete town geometry and one 
  const stuck=crowd.agents.filter(a=>a.distance<3);assert.deepEqual(stuck.map(a=>({id:a.id,distance:a.distance})),[],'every route must support meaningful errands');
  assert.equal(world.npcAgents.length,30);world.dispose?.();
 });
+test('ordinary pedestrians keep moving when the performance clock is paused',()=>{const world=createNeighborhood(new T.Scene()),a=world.npcAgents.find(a=>a.id==='west-1'),camera=new T.Vector3(-40,1.75,-30);for(let tick=1;tick<=80;tick++)world.update(30,.9,true,false,camera,undefined,tick*.05);assert.ok(a.distance>1,'resident simulation must advance independently of a held music timestamp');});

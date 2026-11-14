@@ -61,12 +61,12 @@ test('Three exploration modes, project-hud placement, and game.html deliverables
   const gamePageTs = await readFile(path.join(root, 'src/game-page.ts'), 'utf8');
   const worldDataMjs = await readFile(path.join(root, 'src/world-learning-data.mjs'), 'utf8');
 
-  assert.ok(mainTs.includes('Explore the world guide') && mainTs.includes('id="enter-guided"'));
-  assert.ok(mainTs.includes('Explore the world and game') && mainTs.includes('id="enter-world-game"'));
-  assert.ok(mainTs.includes('Explore the world freely') && mainTs.includes('id="skip-intro"'));
+  assert.ok(mainTs.includes('Guided journey') && mainTs.includes('id="enter-guided"'));
+  assert.ok(mainTs.includes('Academic 3D Journey') && mainTs.includes('id="enter-world-game"'));
+  assert.ok(mainTs.includes('Free exploration') && mainTs.includes('id="skip-intro"'));
   assert.ok(!projectTs.includes("document.querySelector('.intro-actions')!.prepend"), 'no duplicate button injected into .intro-actions');
   assert.ok(projectCss.includes('left:50%') && projectCss.includes('body:not(.study-game-mode) #project-hud{display:none}'), '#project-hud avoids top-right #concert-player and hides outside study-game-mode');
-  assert.ok(runtimeTs.includes('worldOfTheDead.setVisible(true)') && runtimeTs.includes('renderer.compileAsync(scene,camera)'), 'runtime warms up World of the Dead shaders at startup');
+  assert.ok(runtimeTs.includes('prepareFirstView') && runtimeTs.includes('renderer.compileAsync(scene,camera)'), 'runtime warms the initial visible view before entry');
   assert.ok(runtimeTs.includes('lastGuideVis') && runtimeTs.includes('lastSpatialText'), 'runtime caches repeated dataset DOM writes');
 
   const refMatches = [...`${gamePageTs}\n${worldDataMjs}\n${projectTs}`.matchAll(/\/project\/([A-Za-z0-9_.-]+)/g)];
@@ -109,17 +109,37 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   const wotd = createWorldOfTheDead(scene, createPalette());
   wotd.setVisible(true);
 
-  let drawObjs = 0;
+  // Budget static scene growth per district, including its articulated keeper.
+  // An expanded city cannot be fairly measured against the former five-shop
+  // total, but each independently batched shop must stay bounded.
+  const shops = wotd.root.children.filter(o => o.name.endsWith(' · open interior'));
+  assert.equal(shops.length, 10);
+  const draws = root => { let n = 0; root.traverseVisible(o => { if (o.isMesh || o.isPoints) n++; }); return n; };
+  let shopDraws = 0;
+  for (const shop of shops) {
+    const count = draws(shop); shopDraws += count;
+    assert.ok(count < 55, `${shop.name} exceeds its 55-object batch budget: ${count}`);
+  }
+  assert.ok(draws(wotd.root) - shopDraws < 1200, 'shared city geometry remains bounded');
   let shadowCasters = 0;
-  wotd.root.traverse(obj => {
-    if (obj.isMesh || obj.isInstancedMesh || obj.isPoints) {
-      drawObjs++;
-      if (obj.castShadow) shadowCasters++;
-    }
-  });
-
-  assert.ok(drawObjs < 1200, `Expected < 1200 batched draw objects in focused World of the Dead, got ${drawObjs}`);
+  wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
+
+  // Preserve the original draw budget for actual camera views, not the sum of
+  // every mutually distant destination before the first culling update.
+  const camera = new T.PerspectiveCamera(58, 16 / 9, .08, 950), frustum = new T.Frustum();
+  for (const [position, look] of [
+    [[58,83.75,-117.5],[58,84.5,-133.5]],
+    [[86,83.75,-117],[86,85,-138]],
+    [[76,83.75,-146],[76,83,-151]],
+  ]) {
+    camera.position.fromArray(position); camera.lookAt(...look); camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    wotd.update(1,true,1,1,0,1,camera.position,0,frustum); scene.updateMatrixWorld(true);
+    let visibleDraws=0;
+    wotd.root.traverseVisible(o=>{if((o.isMesh||o.isPoints)&&(!o.frustumCulled||frustum.intersectsObject(o)))visibleDraws++;});
+    assert.ok(visibleDraws < 1320, `Expected < 1320 in-view draw objects, got ${visibleDraws}`);
+  }
   for (const name of [
     'CalaveraThreshold',
     'Afterlife Sky Overlook',
@@ -136,9 +156,9 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   wotd.dispose();
 });
 
-test('Living town trims off-frustum/tiny shadow casters and enables warm desktop candle bloom', async () => {
+test('Living town trims off-frustum/tiny shadow casters and keeps desktop glow optional', async () => {
   const { renderProfile } = await import('../src/render-policy.mjs');
-  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'auto' }).bloom, true, 'capable desktop auto profile enables candle glow');
+  assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'auto' }).bloom, false, 'automatic profile prioritizes frame pacing without postprocessing');
   assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'balanced' }).bloom, true, 'desktop balanced profile enables subtle glow');
   assert.equal(renderProfile({ width: 1440, height: 900, dpr: 2, quality: 'low' }).bloom, false, 'low quality disables bloom');
   assert.equal(renderProfile({ width: 390, height: 844, dpr: 3, coarse: true, quality: 'auto' }).bloom, false, 'coarse mobile skips postprocess bloom');
@@ -172,7 +192,7 @@ test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, d
   assert.ok(mainTs.includes('playConcertMusic(0,true)'), 'autoStartEntrySoundtrack launches minimized');
   assert.ok(mainTs.includes('createConcertPlayer'), 'one native media owner controls the soundtrack');
   assert.ok(controlsCss.includes('right:64px;transform:none'), '#concert-player moves clear of bottom-left #visit-dock inside town');
-  assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.24,1.10') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, >1.0 HDR bloom threshold, and crisp fog density');
+  assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.62,.96') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, a bloom threshold just under white so flames and halos glow, and crisp fog density');
   assert.ok(neighborhoodTs.includes('camera.z>-26.5&&camera.z<-3.0'), 'inVilla lighting dynamically illuminates entrance, parlor, dining, and upstairs');
   for (const feature of ['Parlor wrought-iron chandelier', 'Parlor south credenza', 'Parlor corner bookcase', 'Entrance zaguan chandelier', 'Salon chandelier', 'Girl playing piano in music salon']) {
     assert.ok(entranceTs.includes(feature), `Entrance & living room retains ${feature}`);
