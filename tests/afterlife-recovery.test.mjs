@@ -5,7 +5,9 @@ const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8'),runt
 // Execute the actual getter and controller without constructing a WebGL context.
 const getter=runtime.match(/get isReleasing\(\)\{([^}]+)\}/)[1];
 const releasing=new Function('lantern','underworldExplore',getter);
-const body=main.slice(main.indexOf('function persistVisit(){'),main.indexOf("let clueQuestion='';"));
+const persistStart=main.indexOf('function persistVisit(');
+assert.ok(persistStart>=0,'the recovery check must execute the current save controller');
+const body=main.slice(persistStart,main.indexOf("let clueQuestion='';"));
 const capture=new Function('world','storage','checkpointForPosition','readVisit','writeVisit','scoreTourEnabled',`let visitSaveAt=0,savedVisit=null,exploring=false,tourPlaying=false,ending=false,dialog={open:false},performance={now:()=>3000},quality='auto',ambient=true,studyGameMode=false;${body};persistVisit();return readVisit(storage);`);
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};};
 test('retained welcome lantern does not block saving after the player gains Afterlife control',()=>{
