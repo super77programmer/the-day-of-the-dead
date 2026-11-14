@@ -8,3 +8,10 @@ test('nearby conversations select a nearby resident without crossing a wall or f
  assert.equal(nearbyLivingNeighbor(visitor,people,[],.5),null);
  assert.deepEqual(nearbyLivingNeighbor(visitor,people,[]),first);
 });
+test('upstairs household conversations use their own floor and activity',()=>{
+ const people=[{id:'card-player',x:1,z:0,floor:3.3,height:1.25,eyeY:4.4,role:'cards'}];
+ assert.equal(nearbyLivingNeighbor(visitor,people,[]),null);
+ const upstairs={x:0,y:5.05,z:0},hello=nearbyLivingNeighbor(upstairs,people,[]);
+ assert.equal(hello.id,'card-player');assert.match(hello.answer,/cards/);
+ assert.equal(nearbyLivingNeighbor(upstairs,people,[{minX:.4,maxX:.6,minY:3.3,maxY:6,minZ:-3,maxZ:3}]),null);
+});

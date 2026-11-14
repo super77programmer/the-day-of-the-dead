@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,box,cylinder,flower,mesh,batchRigid} from './objects';
 import {afterlifeDistricts} from './afterlife-layout.mjs';
+import {memoryWindowPosition} from './memory-window-layout.mjs';
 import {BEATS} from '../afterlife-activities.mjs';
 
 type States=Record<string,Record<string,unknown>>;
@@ -45,7 +46,7 @@ export function createAfterlifeActivityProps(root:T.Object3D,p:Palette){
 
  const petalGeo=new T.SphereGeometry(1,7,5);owned.push(petalGeo);
  // Memory window: the three signs of care light up as they are found.
- const windowRoot=part(props,'Memory window · found signs of care');windowRoot.position.set(58,82,-90.7);windowRoot.rotation.y=Math.PI;
+ const windowRoot=part(props,'Memory window · found signs of care');windowRoot.position.fromArray(memoryWindowPosition);windowRoot.rotation.y=Math.PI;
  const photo=part(windowRoot,'Found photograph');for(const [x,y,w,h] of [[0,.29,.56,.05],[0,-.29,.56,.05],[-.255,0,.05,.58],[.255,0,.05,.58]])box(photo,amber,-1.8+x,2.14+y,-.2,w,h,.09);ball(photo,halo,-1.8,2.14,-.1,.5,.55,.06);
  const candles=part(windowRoot,'Found candles');for(const x of [-.6,.6]){ball(candles,amber,-1.8+x,2.15,.08,.075,.14,.075);ball(candles,halo,-1.8+x,2.13,.08,.26);}
  const grave=part(windowRoot,'Found decorated grave');for(let i=0;i<3;i++){const x=1.6-.75+i*.8;for(let k=0;k<4;k++)flower(grave,p,x-.18+k*.12,1.44,.12+(k%2)*.16,.075,k%2?p.orange:p.pink);ball(grave,amber,x,1.72,.24,.06,.12,.06);ball(grave,halo,x,1.6,.15,.42,.3,.4);}

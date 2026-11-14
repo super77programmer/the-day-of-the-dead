@@ -29,11 +29,23 @@ test('each stop is finished by doing its own activity at the stop; Next unlocks 
 });
 
 test('a new dedication is editable and requires an explicit lantern handoff without losing other progress',()=>{
- const storage=memory(),model=createAfterlifeJourney(storage);model.act('terrace','give:Old name');model.complete('overlook');
+ const storage=memory(),model=createAfterlifeJourney(storage);model.act('terrace','give:Old name');model.complete('concert');model.complete('overlook');
  model.beginLantern('New name');assert.equal(model.activity('terrace').text.value,'New name');assert.equal(model.activity('terrace').done,false);assert.ok(!model.completed.includes('terrace'));assert.ok(model.completed.includes('overlook'));
  const restored=createAfterlifeJourney(storage);assert.equal(restored.activity('terrace').text.value,'New name');
  const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>');globalThis.document=dom.window.document;
  const ui=createAfterlifeJourneyUI({mount:document.querySelector('main'),model:restored,visit:()=>{},near:()=>true,changed:()=>{},returnHome:()=>{}});ui.start(true);
  const input=document.querySelector('[data-activity-text]');assert.equal(input.value,'New name');input.value='Changed name';document.querySelector('[data-act="give"]').click();assert.equal(restored.activities.terrace.name,'Changed name');assert.equal(restored.activity('terrace').done,true);
  assert.equal(document.querySelector('[data-activity-text]').disabled,false);document.querySelector('[data-activity-text]').value='Another name';document.querySelector('[data-act="give"]').click();assert.equal(restored.activities.terrace.name,'Another name');dom.window.close();
+});
+
+test('the lantern handoff offers a walk to the theatre before the next story card',()=>{
+ const model=createAfterlifeJourney(memory()),visited=[];let followed=0;
+ const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>');globalThis.document=dom.window.document;
+ const ui=createAfterlifeJourneyUI({mount:document.querySelector('main'),model,visit:id=>visited.push(id),near:()=>true,changed:()=>{},followTheatre:()=>followed++,returnHome:()=>{}});
+ ui.start(true);document.querySelector('[data-act="give"]').click();
+ assert.equal(model.next.id,'concert');
+ assert.match(document.querySelector('[data-story-next]').textContent,/Follow the lantern/);
+ document.querySelector('[data-story-next]').click();
+ assert.equal(followed,1);assert.equal(ui.open,false);assert.deepEqual(visited,['terrace']);
+ dom.window.close();
 });

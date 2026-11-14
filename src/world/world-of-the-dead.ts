@@ -1,6 +1,7 @@
 import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
+import {theatreDancePose} from './theatre-performance.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -160,12 +161,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const streamPts=new T.Points(streamGeo,streamMat);streamPts.frustumCulled=false;root.add(streamPts);
 
   // Polished Painted Calavera Head & Sculpted Alebrije Builders
-  function createPaintedSkullHead(accentMat:T.Material,headScale=1){
+  function createPaintedSkullHead(accentMat:T.Material,headScale=1,articulated=false){
     const h=new T.Group();h.scale.setScalar(headScale*1.22);
-    const face=addSkull(h,skullMat,accentMat);
+    const face=addSkull(h,skullMat,accentMat),jaw=face.children[1];if(articulated)jaw.name="Performance jaw";
     flower(face,p,0,.150,.045,.046,p.orange);
     for(const side of [-1,1])flower(face,p,side*.07,.128,.04,.036,p.pink);
-    batchRigid(h);
+    batchRigid(h,articulated?new Set([jaw]):undefined);
     return h;
   }
 
@@ -195,23 +196,24 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {group:al,wings,tail};
   }
 
-  function calaveraActor(coat:T.Material,trim:T.Material,sombrero=true,accent:T.Material=cityGlowMat){
+  function calaveraActor(coat:T.Material,trim:T.Material,sombrero=true,accent:T.Material=cityGlowMat,singing=false){
     const g=new T.Group();
     const torso=new T.Group();g.add(torso);
     // Tailored festival clothes over a skeleton: shaped jacket or dress, bone forearms, finger bones and shoes.
-    const dress=!sombrero;
+    const dress=!sombrero,skirt=dress?new T.Group():undefined;
     mesh(torso,torsoGeo(1.27,dress),coat,0,0,0,1.08,1,1.1);
     for(let k=0;k<3;k++)cylinder(torso,skullMat,0,1.372+k*.03,0,.03,.022);
     cylinder(torso,trim,0,.875,0,.11,.05).scale.x=.165;
     if(dress){
-      mesh(torso,skirtGeo(.70,.36,.16,9),coat,0,.86,0);mesh(torso,skirtBandGeo(.70,.36,.90,.985,.16,9),trim,0,.86,0);mesh(torso,skirtBandGeo(.70,.36,.72,.78,.16,9),accent,0,.86,0);
+      skirt!.name="Festival dress · flowing skirt";skirt!.position.y=.86;torso.add(skirt!);
+      mesh(skirt!,skirtGeo(.70,.36,.16,12),coat,0,0,0);mesh(skirt!,skirtBandGeo(.70,.36,.90,.985,.16,12),trim,0,0,0);mesh(skirt!,skirtBandGeo(.70,.36,.72,.78,.16,12),accent,0,0,0);
       mesh(torso,shawlGeo(1.27),accent,0,0,0,1.08,1,1.1);
     }else{
       mesh(torso,pelvisGeo,p.dark,0,.86,0,1.08,1,1.1);box(torso,p.cream,0,1.13,.108,.06,.30,.012);for(let i=0;i<4;i++)ball(torso,trim,0,1.01+i*.07,.117,.011);
       for(const side of [-1,1]){const lapel=box(torso,trim,side*.055,1.21,.11,.016,.2,.012);lapel.rotation.z=-side*.22;}
       for(const side of [-1,1])ball(torso,accent,side*.032,1.34,.075,.032,.02,.01);
     }
-    const head=createPaintedSkullHead(accent,1.0);head.position.set(0,1.49,0);torso.add(head);
+    const head=createPaintedSkullHead(accent,1.0,singing);head.position.set(0,1.49,0);torso.add(head);
     if(sombrero){mesh(head,sombreroGeo,p.dark,0,.105,-.01);mesh(head,hatBandGeo,trim,0,.105,-.01);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ball(head,trim,Math.cos(a)*.31,.125,Math.sin(a)*.31-.01,.012);}}
     const arms:T.Group[]=[],elbows:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[];
     for(const side of [-1,1]){
@@ -228,9 +230,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       legs.push(leg);knees.push(knee);
       batchRigid(elbow);batchRigid(arm,new Set([elbow]));batchRigid(knee);batchRigid(leg,new Set([knee]));
     }
-    batchRigid(torso,new Set<T.Object3D>([head,...arms]));
+    batchRigid(torso,new Set<T.Object3D>([head,...arms,...(skirt?[skirt]:[])]));
     g.traverse(o=>{o.userData.npcPart=true;});
-    return {g,torso,head,arms,elbows,legs,knees};
+    return {g,torso,head,arms,elbows,legs,knees,skirt,jaw:head.getObjectByName("Performance jaw")};
   }
 
   // 3. ARRIVAL TERRACE (y=82, z=-104) + SKY OVERLOOK BALCONY (z=-95.2)
@@ -242,7 +244,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   petalCarpet(terrace,p.yellow,600,r=>{const a=r()*Math.PI*2,d=4.2+r()*.5;return [Math.cos(a)*d,.10+r()*.03,Math.sin(a)*d];},322);
   pomScatter(terrace,[p.orange,p.yellow],Array.from({length:72},(_,k)=>{const a=k/72*Math.PI*2;return [Math.cos(a)*4.62,.12,Math.sin(a)*4.62] as [number,number,number];}),.13);
   for(let i=0;i<16;i++){
-    const a=i/16*Math.PI*2;if(Math.abs(Math.sin(a))<.42)continue;
+    const a=i/16*Math.PI*2;if(Math.abs(Math.sin(a))<.42||(Math.sin(a)>.9&&Math.abs(Math.cos(a))<.3))continue;
     const rx=Math.cos(a)*9.6,rz=Math.sin(a)*9.6;
     cylinder(terrace,p.cream,rx,1.95,rz,.26,3.9);cylinder(terrace,p.gold,rx,3.92,rz,.36,.16);
     candle(terrace,p,rx*.92,.06,rz*.92,.36);flower(terrace,p,rx*.86,.16,rz*.86,.18,i%2?p.orange:p.pink);
@@ -375,13 +377,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   box(grandPlaza,obsidianMat,0,.38,-7.6,8.4,.76,4.2);box(grandPlaza,p.gold,0,.78,-7.6,8.6,.08,4.35);
   arch(grandPlaza,p,0,.78,-9.2,6.4,5.0);
   for(let i=0;i<=20;i++){const a=i/20*Math.PI;flower(grandPlaza,p,Math.cos(a)*3.2,3.9+Math.sin(a)*1.9,-9.05,.20,i%3===0?p.pink:p.orange);}
-  sign(grandPlaza,'PLAZA DE LOS ANCESTROS\nGran Concierto',0,5.25,-8.9,3.8,.56);
+  sign(grandPlaza,'TEATRO DE LOS RECUERDOS\nPlaza de los Ancestros',0,5.25,-8.9,3.8,.56);
   const afterSpotBeam=new T.Mesh(own(new T.ConeGeometry(2.1,5.2,24,1,true)),own(new T.MeshBasicMaterial({color:'#ffcf86',transparent:true,opacity:.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.02,-7.1);grandPlaza.add(afterSpotBeam);
   const theatre=createAfterlifeTheatre(grandPlaza,p);
 
   // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
-  const afterlifeCrooner=calaveraActor(p.rose,p.gold,false,pinkGlowMat);
+  const afterlifeCrooner=calaveraActor(p.rose,p.gold,false,pinkGlowMat,true);
   afterlifeCrooner.g.name='Afterlife plaza singer';afterlifeCrooner.g.position.set(0,.82,-7.1);grandPlaza.add(afterlifeCrooner.g);
   cylinder(afterlifeCrooner.torso,p.rose,0,.52,0,.34,.66);
   cylinder(grandPlaza,p.gold,0,1.52,-6.45,.02,1.4);ball(grandPlaza,p.cream,0,2.24,-6.45,.045);
@@ -679,19 +681,22 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       const pPulse=time*2.5;
       afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
       afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
-      afterlifeCrooner.arms[0].rotation.x=-.85+Math.sin(pPulse)*.24;afterlifeCrooner.arms[1].rotation.x=-.55+Math.cos(pPulse*.9)*.28;
+      if(afterlifeCrooner.jaw){afterlifeCrooner.jaw.position.y=-.012-(.5+.5*Math.sin(time*8.1))*(.012+musicEnergy*.016);afterlifeCrooner.jaw.rotation.x=(.5+.5*Math.sin(time*8.1))*.08;}
+      afterlifeCrooner.arms[0].rotation.x=-.72+Math.sin(pPulse*.5)*.12;afterlifeCrooner.elbows[0].rotation.x=-.64;afterlifeCrooner.arms[1].rotation.x=-.50+Math.cos(pPulse*.45)*.18;afterlifeCrooner.elbows[1].rotation.x=-.48+Math.sin(pPulse*.45)*.10;if(afterlifeCrooner.skirt)afterlifeCrooner.skirt.rotation.z=Math.sin(pPulse*.6-.4)*.025;
       leadGuitarist.torso.rotation.z=Math.sin(pPulse*.7)*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(time*8.5)*.22;
       afterlifeBand.forEach((b,bi)=>{
         b.m.torso.rotation.z=Math.sin(pPulse*.8+bi)*.05;b.m.head.rotation.x=Math.sin(pPulse*1.4+bi)*.06;
         b.m.arms[0].rotation.x=-.85+Math.sin(time*3.2+bi)*.12;b.m.arms[1].rotation.x=-.78+Math.cos(time*5.2+bi)*.20;
       });
       plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
-        const dt=time*2.3+phase;
-        c.g.position.set(baseX+Math.sin(dt*.55)*.65,.08+Math.abs(Math.sin(dt))*.06,baseZ+Math.cos(dt*.55)*.65);
-        c.g.rotation.y=dt*.55;c.torso.rotation.z=Math.sin(dt)*.09;c.head.rotation.y=Math.sin(dt*.7)*.18;
-        c.arms[0].rotation.z=-.75+Math.sin(dt*.6)*.45;c.arms[1].rotation.z=.75-Math.sin(dt*.6)*.45;
-        // Feet step through the turn and the elbows carry the arms, so the dance is more than a slide.
-        stepLegs(c,dt*2,.26,1.2);c.elbows[0].rotation.x=-.5-Math.sin(dt*1.2)*.3;c.elbows[1].rotation.x=-.5+Math.sin(dt*1.2)*.3;c.head.rotation.z=-Math.sin(dt)*.06;
+        const pose=theatreDancePose(time,phase);
+        c.g.position.set(baseX+pose.dx,.08+pose.rise,baseZ+pose.dz);
+        c.g.rotation.y=pose.yaw;c.torso.rotation.z=pose.sway;c.head.rotation.y=pose.head;
+        c.arms[0].rotation.z=pose.leftArm;c.arms[1].rotation.z=pose.rightArm;
+        c.arms[0].rotation.x=-.24;c.arms[1].rotation.x=-.24;
+        c.elbows[0].rotation.x=pose.elbow;c.elbows[1].rotation.x=pose.elbow;
+        stepLegs(c,pose.step,.14,.7);
+        if(c.skirt){c.skirt.rotation.z=pose.skirt;c.skirt.rotation.y=-pose.yaw*.32;}
       });
       poseAfterlifeParade(time);
       afterlifeCitizens.forEach((cit,ci)=>{

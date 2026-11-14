@@ -56,13 +56,25 @@ export function underworldFinaleFrame(seconds){
   const crossLookX=58-portalAim*1.0;
   const crossLookY=ly+.55+bridgeU*1.1+portalAim*Math.min(3.8,Math.max(0,37.8-ly)*.12);
   const crossLookZ=lz-11-bridgeU*15;
-  const lookX=crossLookX*(1-orbit)+58*orbit;
-  const lookY=crossLookY*(1-orbit)+(UNDERWORLD_Y+2.55)*orbit;
-  const lookZ=crossLookZ*(1-orbit)+(-108.0)*orbit;
+  let lookX=crossLookX*(1-orbit)+58*orbit;
+  let lookY=crossLookY*(1-orbit)+(UNDERWORLD_Y+2.55)*orbit;
+  let lookZ=crossLookZ*(1-orbit)+(-108.0)*orbit;
+  let cameraY=ly+camLagY;
+  // Follow the deck underneath the camera rather than the lantern farther uphill.
+  // Sharing the lantern's height while trailing behind made the camera cross gate crowns.
+  const bridgeView=smooth(clamp((s-9.5)/1.5,0,1))*(1-arrive);
+  const cameraU=clamp((-28-(lz+camLagZ))/68,0,1);
+  cameraY-=Math.max(0,cameraY-(underworldBridgePoint(cameraU).y+.35))*bridgeView;
+  // Keep the view just ahead of the lantern and above the rising deck, instead of
+  // aiming horizontally through bridge planks tens of metres farther uphill.
+  const nearLookZ=lz-1,nearLookU=clamp((-28-nearLookZ)/68,0,1);
+  lookX+=(lx-lookX)*bridgeView;
+  lookY+=(Math.max(ly,underworldBridgePoint(nearLookU).y)+.65-lookY)*bridgeView;
+  lookZ+=(nearLookZ-lookZ)*bridgeView;
   return {
     seconds:s,
     lantern:[lx,ly,lz],
-    camera:[lx+camLagX,ly+camLagY,lz+camLagZ],
+    camera:[lx+camLagX,cameraY,lz+camLagZ],
     look:[lookX,lookY,lookZ],
     follow,
     crossing:bridgeU,

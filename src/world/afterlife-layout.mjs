@@ -70,4 +70,4 @@ export function afterlifeTourPose(progress){
 }
 
 /** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
-export function escortFollowPose(progress){const walk=underworldRecipientWalk(progress);return {position:[walk.x-1.6,83.75,Math.min(-97,walk.z+4.2)],look:[walk.x,83.6,walk.z-2.2]};}
+export function escortFollowPose(progress){const walk=underworldRecipientWalk(progress);return {position:[walk.x-1.6,83.75,Math.max(-117.5,Math.min(-97,walk.z+4.2))],look:[walk.x,83.6,walk.z-2.2]};}

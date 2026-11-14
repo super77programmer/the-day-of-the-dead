@@ -5,6 +5,7 @@ import {createDomesticSurfaces} from './domestic-surfaces';
 import {createTownBuilder} from './town-houses';
 import {buildHomeRoof} from './entrance-home';
 import {createEverydayResident} from './everyday-resident';
+import {createHouseholdLife} from './household-life';
 import {labelHouseholdContacts,reachHouseholdHand} from './family-home';
 import {buildPaintedPortrait} from './portraits';
 
@@ -300,12 +301,12 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   box(media,p.paperTeal,-.75,.91,0,.47,.022,.30);
   cylinder(media,p.iron,-.36,.96,0,.02,.32);box(media,p.dark,-.36,1.12,0,.18,.04,.06);
 
-  // 65" Widescreen TV playing GTA VI / DDE 6
+  // Original stylized driving demo on the household television
   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=216;
   const context=canvas.getContext('2d');
   const gameTexture=new T.CanvasTexture(canvas);gameTexture.colorSpace=T.SRGBColorSpace;
   gameTexture.minFilter=T.LinearFilter;gameTexture.magFilter=T.LinearFilter;gameTexture.generateMipmaps=false;
-  const television=new T.Group();television.name='Original co-op kite game on TV';television.position.set(-22.65,5.04,-12.35);television.rotation.y=Math.PI/2;playroom.add(television);
+  const television=new T.Group();television.name='Original sunset driving game on TV';television.position.set(-22.65,5.04,-12.35);television.rotation.y=Math.PI/2;playroom.add(television);
   solid(box(television,p.iron,0,0,0,2.76,1.61,.13),'playroom television');
   box(television,p.dark,0,0,.074,2.65,1.5,.025);
   mesh(television,new T.PlaneGeometry(2.53,1.423),new T.MeshBasicMaterial({map:gameTexture,toneMapped:false}),0,.012,.09);
@@ -350,11 +351,11 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     c.strokeStyle='#ff63c3';c.lineWidth=2;c.strokeRect(10,8,162,36);
     c.fillStyle='#ffffff';c.font='bold 20px sans-serif';c.fillText('DDE',18,33);
     c.fillStyle='#ff59ba';c.font='bold 22px sans-serif';c.fillText('6',64,33);
-    c.fillStyle='#56f0ff';c.font='bold 10px sans-serif';c.fillText('GTA VI · LEONIDA',84,29);
+    c.fillStyle='#56f0ff';c.font='bold 10px sans-serif';c.fillText('SUNSET DRIVE',84,29);
     c.fillStyle='rgba(15,24,38,0.84)';c.fillRect(14,162,48,42);
     c.strokeStyle='#52f0d6';c.lineWidth=2;c.strokeRect(14,162,48,42);
     c.fillStyle='#ff6ac6';c.beginPath();c.arc(38,183,4,0,Math.PI*2);c.fill();
-    c.fillStyle='#fae6bd';c.font='bold 10px sans-serif';c.fillText('VICE BEACH · 2P',276,24);
+    c.fillStyle='#fae6bd';c.font='bold 10px sans-serif';c.fillText('ORIGINAL DEMO',276,24);
     gameTexture.needsUpdate=true;
   };
   drawGame(0);
@@ -622,7 +623,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const shirt1=new T.MeshStandardMaterial({color:'#7d9f97',roughness:1});
   const shirt2=new T.MeshStandardMaterial({color:'#d6b88f',roughness:1});
   const children=[{z:-11.65,scale:.65,color:shirt1},{z:-12.79,scale:.7,color:shirt2}].map((seat,i)=>{
-    const actor=createEverydayResident(p,seat.color,i,{skirt:false});labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;
+    const actor=createEverydayResident(p,seat.color,i,{skirt:false});labelHouseholdContacts(actor,p);actor.group.name=`Seated child ${i+1} with controller`;actor.group.userData.householdGreetingRole="game";actor.group.userData.floorHeight=upper;actor.group.userData.householdSeated=true;
     actor.group.position.set(-19.72,3.59+.425*seat.scale-.86*seat.scale,seat.z);
     actor.group.scale.setScalar(seat.scale);actor.group.rotation.y=-Math.PI/2;living.add(actor.group);
     actor.legs.forEach(leg=>{leg.rotation.x=-Math.PI/2;});
@@ -650,14 +651,14 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   // A family member works at the craft table in the room beyond the playroom.
   const crafter=createEverydayResident(p,p.paperTeal,5,{skirt:false});
-  crafter.group.name='Family member working at the study craft table';
+  crafter.group.name='Family member working at the study craft table';crafter.group.userData.householdGreetingRole='conversation';crafter.group.userData.floorHeight=upper;
   crafter.group.position.set(-25.10,upper,-12.2);crafter.group.rotation.y=-Math.PI/2;living.add(crafter.group);
   crafter.arms.forEach(arm=>{arm.rotation.x=-.8;});crafter.elbows.forEach(elbow=>{elbow.rotation.x=-.65;});
 
   const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
   const tearMat=new T.MeshStandardMaterial({color:'#cceeff',roughness:.12,metalness:.1,transparent:true,opacity:.9});
   const woman=createEverydayResident(p,mourningColor,1);labelHouseholdContacts(woman,p);
-  woman.group.name='Woman crying at mother portrait';
+  woman.group.name='Woman crying at mother portrait';woman.group.userData.householdGreetingRole='quiet';woman.group.userData.floorHeight=upper;woman.group.userData.householdSeated=true;
   const womanScale=.95;
   woman.group.position.set(-11.82+Math.sin(.697)*.03,upper+.024-.435*womanScale,-13.72+Math.cos(.697)*.03);
   woman.group.scale.setScalar(womanScale);woman.group.rotation.y=.697;living.add(woman.group);
@@ -693,6 +694,21 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   };
   poseChildren(0);
 
+  // Friends share cards in the lounge while two relatives prepare at a vanity in the adjacent west wing.
+  const household=createHouseholdLife(living,p,[
+    {name:'Upstairs friend holding playing cards west',x:-10.95,z:-8.75,floor:upper,yaw:Math.PI,role:'cards',variant:31,seat:.59},
+    {name:'Upstairs friend holding playing cards east',x:-9.85,z:-8.75,floor:upper,yaw:Math.PI,role:'cards',variant:32,seat:.59},
+    {name:'Woman preparing at the west-wing vanity',x:-25.85,z:-10.0,floor:upper,yaw:-Math.PI/2,role:'makeup',variant:34,seat:.47},
+    {name:'Woman chatting beside the vanity',x:-24.8,z:-10.85,floor:upper,yaw:-Math.PI/2,role:'conversation',variant:36},
+  ]);
+  const vanity=new T.Group();vanity.name='West-wing makeup vanity';vanity.position.set(-26.55,upper,-10);playroom.add(vanity);
+  solid(box(vanity,m.wood,0,.74,0,.55,.10,1.30),'west-wing vanity table');
+  for(const xx of [-.20,.20])for(const zz of [-.52,.52])box(vanity,m.wood,xx,.35,zz,.06,.70,.06);
+  box(vanity,m.wood,-.22,1.35,0,.06,.92,1.10);box(vanity,p.water,-.18,1.35,0,.016,.80,.96);
+  for(const zz of [-.36,0,.36]){cylinder(vanity,p.rose,0,.87,zz,.045,.18);cylinder(vanity,p.gold,0,.97,zz,.047,.03);}
+  solid(box(playroom,m.wood,-25.85,upper+.44,-10,.44,.06,.44),'west-wing vanity stool');
+  for(const xx of [-26.02,-25.68])for(const zz of [-10.17,-9.83])box(playroom,m.wood,xx,upper+.21,zz,.045,.42,.045);
+  for(const [x,z] of [[-10.8,-10.14],[-10.4,-10.25],[-10.1,-10.0]]){box(lounge,p.cream,x,upper+.42,z,.11,.008,.16);box(lounge,p.rose,x,upper+.426,z,.025,.004,.035);}
   hall.updateMatrixWorld(true);
   const batchPosition=new T.Vector3();
   hall.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=object.getWorldPosition(batchPosition).y>3.12?'upper-home':'stair-hall';});
@@ -705,6 +721,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     update(time:number,motion:boolean,camera?:T.Vector3) {
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
+      household.update(t,motion,camera);
       poseChildren(t);
       crafter.head.rotation.x=.14+Math.sin(t*1.1)*.04;
       crafter.arms[1].rotation.x=-.8+Math.sin(t*2.4)*.10;

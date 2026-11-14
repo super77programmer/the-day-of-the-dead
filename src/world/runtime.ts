@@ -144,6 +144,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();}});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
+  let escortFollowing=false;
   let underworldExplore=false,interactionBlocked=false,scoreControlled=false;let scoreTime:number|null=null,musicEnergy=0,smoothMusicEnergy=0;
   // A small original spirit guide leads the optional aerial circuit.
   const flightGuide=new T.Group();flightGuide.name='Flying spirit guide';flightGuide.visible=false;
@@ -157,12 +158,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const flightRunning=()=>!!skyFlight&&!skyFlight.paused&&visible&&!paused&&motion;
   const stopSkyFlight=(restore=true)=>{if(!skyFlight)return;const saved=skyFlight;skyFlight=undefined;flightGuide.visible=false;clearInput();if(restore&&underworldExplore){camera.position.copy(saved.position);camera.quaternion.copy(saved.rotation);camera.fov=saved.fov;camera.updateProjectionMatrix();camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}delete host.dataset.skyFlight;delete host.dataset.skyFlightProgress;dirty=true;scheduleTick();};
 
-  const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Shift')running=true;const key=walkingKey(e.key);if(key){onExploreInput?.();e.preventDefault();keys.add(key);}};
+  const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Shift')running=true;const key=walkingKey(e.key);if(key){escortFollowing=false;onExploreInput?.();e.preventDefault();keys.add(key);}};
   const keyup=(e:KeyboardEvent)=>{if(e.key==='Shift')running=false;const key=walkingKey(e.key);if(key)keys.delete(key);};
   const gait=createGait();let running=false;
-  const clearInput=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;running=false;gait.forward=gait.strafe=0;};
+  const clearInput=()=>{escortFollowing=false;keys.clear();touch.forward=touch.turn=0;drag=null;running=false;gait.forward=gait.strafe=0;};
   const pointerdown=(e:PointerEvent)=>{if(interactionBlocked||studies.active||paused||(mode!=='explore'&&!underworldExplore)||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}};
-  const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;if(e.clientX!==drag.x||e.clientY!==drag.y)onExploreInput?.();yaw-=(e.clientX-drag.x)*.0044;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.0034,-.78,.72);drag.x=e.clientX;drag.y=e.clientY;};
+  const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;if(e.clientX!==drag.x||e.clientY!==drag.y){escortFollowing=false;onExploreInput?.();}yaw-=(e.clientX-drag.x)*.0044;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.0034,-.78,.72);drag.x=e.clientX;drag.y=e.clientY;};
   const pointerup=(e:PointerEvent)=>{if(drag&&e.pointerId===drag.id)drag=null;};
   const exploreWheel=(e:WheelEvent)=>{if(interactionBlocked||studies.active||paused||(mode!=='explore'&&!underworldExplore))return;e.preventDefault();camera.fov=T.MathUtils.clamp(camera.fov+e.deltaY*.02,36,72);camera.updateProjectionMatrix();dirty=true;scheduleTick();};
   const lost=(e:Event)=>{e.preventDefault();paused=true;cancelTick();onError('The 3D view paused. Reload to restore it, or continue with the reading view.');};
@@ -193,6 +194,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         escortProgress=Math.min(1,escortProgress+dt/24);
         if(escortProgress>=1)escortAnimating=false;
       }
+      if(escortFollowing&&motion){const pose=escortFollowPose(escortProgress);camera.position.fromArray(pose.position);target.fromArray(pose.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);if(!escortAnimating)escortFollowing=false;}
       if(skyFlight){
         const seconds=skyFlight.clock.sample(now);
         if(seconds>=afterlifeFlightDuration){stopSkyFlight();}
@@ -332,7 +334,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();},
     clearInput,
     hotspots:world.hotspots,
-    nearbyLivingNeighbor(){return nearbyLivingNeighbor(camera.position,world.npcAgents,world.colliders);},
+    nearbyLivingNeighbor(){return nearbyLivingNeighbor(camera.position,[...world.npcAgents,...world.householdNeighbors],world.colliders);},
     get studying(){return studies.active;},
     get studyMode(){return studies.enabled;},
     setStudyMode(value:boolean){studies.setEnabled(value);dirty=true;scheduleTick();},
@@ -420,6 +422,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       const walk=underworldRecipientWalk(escortProgress);
       return {progress:escortProgress,stage:walk.stage,arrived:walk.arrived,position:worldOfTheDead.recipientWorldPosition()};
     },
+    get followingEscort(){return escortFollowing;},
     replayEscort(){
       stopSkyFlight();dirty=true;escortProgress=.02;escortAnimating=true;
       worldOfTheDead.setVisible(true);
@@ -429,7 +432,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     followEscort(){
       stopSkyFlight();if(!underworldExplore)return;
-      dirty=true;const pose=escortFollowPose(escortProgress);
+      dirty=true;escortFollowing=escortAnimating;const pose=escortFollowPose(escortProgress);
       camera.position.fromArray(pose.position);
       target.fromArray(pose.look);
       camera.fov=62;camera.updateProjectionMatrix();camera.lookAt(target);
@@ -483,7 +486,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     cancelFinale(){stopSkyFlight(false);crossingClock=undefined;dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
     setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
-    setTouch(forward:number,turn:number){if(forward||turn)onExploreInput?.();touch.forward=forward;touch.turn=turn;},
+    setTouch(forward:number,turn:number){if(forward||turn){escortFollowing=false;onExploreInput?.();}touch.forward=forward;touch.turn=turn;},
     onExploreInput(callback:()=>void){onExploreInput=callback;},
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},

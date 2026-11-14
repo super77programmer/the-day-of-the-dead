@@ -434,7 +434,10 @@ export function createNeighborhood(scene:T.Object3D) {
   streetNeighbors.setObstacles(npcGeometry);eveningNeighbors.setObstacles(npcGeometry);
   const pedestrianAgents=[...streetNeighbors.agents,...eveningNeighbors.agents];
   const pedestrianSpaces=pedestrianAgents.map(a=>({minX:a.x-a.radius,maxX:a.x+a.radius,minZ:a.z-a.radius,maxZ:a.z+a.radius,minY:.035,maxY:a.height+.035,name:'moving resident '+a.id}));
-  const npcColliders=[...city.personalSpaces,...pedestrianSpaces];
+  const householdNeighbors:{id:string;x:number;z:number;floor:number;height:number;eyeY:number;role:string}[]=[];
+  dynamic.updateMatrixWorld(true);dynamic.traverse(node=>{if(!node.userData.householdRole&&!node.userData.householdGreetingRole)return;const at=node.getWorldPosition(new T.Vector3()),floor=Number(node.userData.floorHeight)||0,seated=!!node.userData.householdSeated;householdNeighbors.push({id:node.name,x:at.x,z:at.z,floor,height:seated?1.25:1.65,eyeY:floor+(seated?1.10:1.5),role:node.userData.householdRole??node.userData.householdGreetingRole});});
+  const householdSpaces=householdNeighbors.map(a=>({minX:a.x-.28,maxX:a.x+.28,minZ:a.z-.28,maxZ:a.z+.28,minY:a.floor+.02,maxY:a.floor+a.height,name:'household resident '+a.id}));
+  const npcColliders=[...city.personalSpaces,...pedestrianSpaces,...householdSpaces];
   const updateNpcSpaces=()=>pedestrianAgents.forEach((a,i)=>{const s=pedestrianSpaces[i];s.minX=a.x-a.radius;s.maxX=a.x+a.radius;s.minZ=a.z-a.radius;s.maxZ=a.z+a.radius;});
   // Extract every flame/bulb mesh (p.flame) from staticRoot into animated InstancedMesh batches so ALL 300+ candles & lanterns flicker without static-batch freeze or extra shadow cost.
   type FlameEntry={pos:T.Vector3;quat:T.Quaternion;scl:T.Vector3;phase:number;isCandle:boolean};
@@ -636,7 +639,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
