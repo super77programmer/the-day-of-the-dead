@@ -327,3 +327,204 @@ test('the workshops respect the neighborhood light budget instead of adding Poin
   });
   assert.equal(staticLights, 0, `the quarter put ${staticLights} PointLights in static geometry`);
 });
+
+test("the kiln's fire stays inside its mouth, and is not posed as a candle", () => {
+  // The kiln is the room's brightest surface and it is built from emissive material rather
+  // than from a lamp, so "is the glow attached to its visible source?" is a geometry
+  // question here. The fire is deliberately PROUD of the aperture plane: an emissive slab
+  // set back behind the glazed pane reads as a dark hole with a bright rim, which is the
+  // opposite of a kiln at work. But it must stay inside the mouth in the two axes that
+  // decide whether the fire looks like it belongs to the kiln or like a decal floating on
+  // the wall beside it.
+  let kiln = null;
+  staticRoot.traverse(object => {
+    if (object.name === 'Pottery kiln with a glowing mouth' && !kiln) kiln = object;
+  });
+  assert.ok(kiln, 'the kiln group was not built');
+  const bb = new T.Box3();
+  const mouths = [];
+  const fire = [];
+  kiln.traverse(object => {
+    if (!(object instanceof T.Mesh)) return;
+    bb.setFromObject(object);
+    const material = Array.isArray(object.material) ? object.material[0] : object.material;
+    if (material === palette.dark) mouths.push(bb.clone());
+    else if (material === palette.flame) fire.push({
+      box: bb.clone(),
+      centre: bb.getCenter(new T.Vector3()),
+      size: bb.getSize(new T.Vector3()),
+      scale: object.getWorldScale(new T.Vector3()),
+    });
+  });
+  assert.equal(mouths.length, 1, `${mouths.length} dark recesses in the kiln; expected exactly one mouth aperture`);
+  assert.ok(fire.length >= 5, `expected the kiln's fire slabs and embers, found ${fire.length}`);
+  const aperture = mouths[0];
+  let worstX = Infinity;
+  let worstY = Infinity;
+  let leastProud = Infinity;
+  let mostProud = -Infinity;
+  const flapping = [];
+  const pulsing = [];
+  for (const f of fire) {
+    // neighborhood.ts poseFlames classifies by WORLD SCALE, not by drawn size, and gives a
+    // candle a 26.1 percent vertical growth plus a lift of 0.55 of that growth and a 0.065
+    // rad tilt; everything else gets a steady 5 percent. Getting this distinction wrong is
+    // easy and silent: the three embers here are drawn 0.186 m across but their world scale
+    // is 0.09, so the real code DOES treat them as candles.
+    const isCandle = f.scale.y < 0.20 && f.scale.x < 0.13;
+    if (isCandle) pulsing.push(f);
+    // The three fire slabs that make up the visible mouth glow are 0.216-0.788 m in world
+    // scale and must stay steady: a lift and a tilt on a 0.79 m slab would read as the whole
+    // fire flapping in a draught. The small embers may pulse - they are embers.
+    if (isCandle && Math.max(f.scale.x, f.scale.y, f.scale.z) >= 0.20) {
+      flapping.push(`(${f.centre.x.toFixed(2)},${f.centre.y.toFixed(2)},${f.centre.z.toFixed(2)}) scale ${f.scale.y.toFixed(3)}`);
+    }
+    const ampY = isCandle ? 0.18 : 0.05;
+    const ampXZ = isCandle ? 0.09 : 0.03;
+    // Same worst-frame box as tests/memorial-market.test.mjs uses, so both glow tests bound
+    // the excursion identically: grown half-extents, plus the candle lift, plus the extra
+    // horizontal reach a tilt gives a tall flame. Each axis takes only its own growth -
+    // feeding the x growth into the z extent silently hides a fire that has been set back
+    // behind the glass, which is precisely the regression this test exists to catch.
+    const sx = f.size.x * (1 + ampXZ);
+    const sy = f.size.y * (1 + ampY + ampY * 0.45);
+    const sz = f.size.z * (1 + ampXZ * 0.7);
+    const lift = isCandle ? (sy - f.size.y) * 0.55 : 0;
+    const tilt = isCandle ? 0.065 : 0;
+    const hx = sx / 2 * Math.cos(tilt) + sy / 2 * Math.sin(tilt);
+    const hy = sy / 2 * Math.cos(tilt) + Math.max(sx, sz) / 2 * Math.sin(tilt);
+    const hz = sz / 2 * Math.cos(tilt) + sy / 2 * Math.sin(tilt);
+    const c = f.centre;
+    worstX = Math.min(worstX,
+      c.x - hx - aperture.min.x,
+      aperture.max.x - (c.x + hx));
+    worstY = Math.min(worstY,
+      c.y + lift - hy - aperture.min.y,
+      aperture.max.y - (c.y + lift + hy));
+    const proud = c.z + hz - aperture.max.z;
+    leastProud = Math.min(leastProud, proud);
+    mostProud = Math.max(mostProud, proud);
+  }
+  assert.equal(flapping.length, 0,
+    `${flapping.length} large kiln flames are small enough in world scale to be posed as candles, so the fire would flap and lift: ${flapping.join(', ')}`);
+  assert.equal(pulsing.length, 3,
+    `${pulsing.length} kiln flames are candle-classified; the three base embers are expected to pulse, and anything else means the fire's classification changed`);
+  assert.ok(worstX >= 0, `the kiln fire escapes its mouth sideways by ${(-worstX * 1000).toFixed(1)} mm at maximum flicker`);
+  assert.ok(worstY >= 0, `the kiln fire escapes its mouth vertically by ${(-worstY * 1000).toFixed(1)} mm at maximum flicker`);
+  assert.ok(leastProud > 0,
+    `the kiln fire no longer stands proud of the mouth plane (least ${leastProud.toFixed(4)} m), so it would be hidden behind the glazed pane and the kiln would read as a dark hole`);
+  assert.ok(mostProud < 0.20,
+    `the kiln fire stands ${mostProud.toFixed(4)} m proud of the mouth, far enough to read as floating in front of the kiln face`);
+});
+
+test('the decorator and the shopkeeper work the surfaces they stand at, without moving', () => {
+  // Both figures came in with the enlargement, and both used to fall through to the generic
+  // arm-swing branch of update(), so they gestured at nothing while standing in front of a
+  // bench and a counter. Their poses are now solved against the real rig kinematics - the
+  // shoulder sits at world y 1.27 and the arm is 0.27 m upper plus 0.232 m forearm, so
+  // 0.502 m of reach - which is why the decorator has to lean: standing upright it cannot
+  // reach the bench at all, the pot rim being 0.87 m from its shoulder.
+  //
+  // These two stand beside a walking aisle that other tests pin, so the last assertion is
+  // the important one: the actors must not translate or turn. Only their joints move, which
+  // is what keeps every collider, walkable bound and route in this suite untouched.
+  const root = new T.Group();
+  const dyn = new T.Group();
+  const quarter = buildArtisanQuarter(root, dyn, palette, resident);
+  root.updateMatrixWorld(true);
+  dyn.updateMatrixWorld(true);
+  const byName = name => {
+    let found = null;
+    dyn.traverse(object => { if (object.name === name && !found) found = object; });
+    return found;
+  };
+  const decorator = byName('Pottery workshop decorator');
+  const shopkeeper = byName('Pottery workshop shopkeeper');
+  assert.ok(decorator && shopkeeper, 'the decorator or the shopkeeper rig was not built');
+  const handsOf = group => {
+    const out = [];
+    // A hand is the only mesh parented to an elbow at the forearm's full length.
+    group.traverse(object => {
+      if (object instanceof T.Mesh && Math.abs(object.position.y + 0.232) < 1e-6) out.push(object);
+    });
+    return out;
+  };
+  const decoratorHands = handsOf(decorator);
+  const shopkeeperHands = handsOf(shopkeeper);
+  assert.equal(decoratorHands.length, 2, `the decorator has ${decoratorHands.length} hands`);
+  assert.equal(shopkeeperHands.length, 2, `the shopkeeper has ${shopkeeperHands.length} hands`);
+
+  const startedAt = {
+    decorator: decorator.position.clone(),
+    shopkeeper: shopkeeper.position.clone(),
+    decoratorTurn: decorator.rotation.y,
+    shopkeeperTurn: shopkeeper.rotation.y,
+  };
+  // The centred pot on the decorating bench, and the counter's talavera lip.
+  const pot = new T.Box3(new T.Vector3(66.49, 0.53, -41.91), new T.Vector3(66.71, 0.712, -41.69));
+  const lip = new T.Box3(new T.Vector3(63.84, 1.02, -43.81), new T.Vector3(66.56, 1.10, -42.99));
+  const solids = [];
+  const bb = new T.Box3();
+  root.traverse(object => {
+    if (!(object instanceof T.Mesh) || !object.userData || !object.userData.solid) return;
+    bb.setFromObject(object);
+    const centre = bb.getCenter(new T.Vector3());
+    if (centre.x > 63 && centre.x < 68 && centre.z > -44.5 && centre.z < -41) solids.push(bb.clone());
+  });
+  assert.ok(solids.length >= 3,
+    `expected the bench top, the counter and the ware beside these figures, found ${solids.length} solids`);
+
+  const gap = (point, box) => Math.max(
+    box.min.x - point.x, point.x - box.max.x,
+    box.min.y - point.y, point.y - box.max.y,
+    box.min.z - point.z, point.z - box.max.z, 0);
+  const camera = new T.Vector3(64, 1.7, -41);
+  let brushWorst = 0;
+  let steadyLoosest = -Infinity;
+  let steadyTightest = Infinity;
+  let liftPeak = -Infinity;
+  let restWorst = -Infinity;
+  let penetrating = 0;
+  const FRAMES = 1200;
+  for (let i = 0; i < FRAMES; i++) {
+    quarter.update(i * 0.05, true, camera);
+    dyn.updateMatrixWorld(true);
+    const d = decoratorHands.map(hand => hand.getWorldPosition(new T.Vector3()));
+    const brush = d[0].x > d[1].x ? 0 : 1;
+    brushWorst = Math.max(brushWorst, gap(d[brush], pot));
+    // The steadying hand holds the ware's west flank, so it should sit just off it: far
+    // enough not to intersect, close enough to read as holding rather than waving.
+    const steady = pot.min.x - d[1 - brush].x;
+    steadyTightest = Math.min(steadyTightest, steady);
+    steadyLoosest = Math.max(steadyLoosest, steady);
+    const s = shopkeeperHands.map(hand => hand.getWorldPosition(new T.Vector3()));
+    const working = s[0].y > s[1].y ? 0 : 1;
+    liftPeak = Math.max(liftPeak, s[working].y - lip.max.y);
+    restWorst = Math.max(restWorst, s[1 - working].y - lip.max.y);
+    for (const hand of [...d, ...s]) for (const box of solids) if (box.containsPoint(hand)) penetrating++;
+  }
+  assert.ok(brushWorst <= 0.05,
+    `the decorator's brush hand drifts ${(brushWorst * 1000).toFixed(1)} mm from the ware it is painting`);
+  assert.ok(steadyTightest >= 0,
+    `the decorator's steadying hand goes ${(-steadyTightest * 1000).toFixed(1)} mm inside the ware it holds`);
+  assert.ok(steadyLoosest <= 0.03,
+    `the decorator's steadying hand lets go of the ware by ${(steadyLoosest * 1000).toFixed(1)} mm`);
+  // The authored gesture clears the lip by 307 mm, measured over the sweep. The threshold
+  // is set below that with room to spare but well above a shuffle: the first version of this
+  // gesture raised arm.x while bending elbow.x by nearly the same amount and the two
+  // rotations cancelled into 37 mm of movement, and scaling the lift down to a fifth of its
+  // authored size gives 199 mm, which still reads as fidgeting rather than as lifting a
+  // parcel. Anything under 250 mm is therefore rejected.
+  assert.ok(liftPeak >= 0.25,
+    `the shopkeeper's working hand only clears the counter by ${(liftPeak * 1000).toFixed(1)} mm, which reads as a shuffle rather than a gesture`);
+  assert.ok(restWorst <= 0.025,
+    `the shopkeeper's resting hand floats ${(restWorst * 1000).toFixed(1)} mm above the counter lip instead of resting on it`);
+  assert.equal(penetrating, 0,
+    `${penetrating} hand positions inside a solid over ${FRAMES} frames: a hand passes through the bench, the counter or the ware`);
+  assert.equal(decorator.position.distanceTo(startedAt.decorator), 0,
+    'the decorator moved, which would change the colliders and the walking aisle this suite pins');
+  assert.equal(shopkeeper.position.distanceTo(startedAt.shopkeeper), 0,
+    'the shopkeeper moved, which would change the colliders and the walking aisle this suite pins');
+  assert.equal(decorator.rotation.y, startedAt.decoratorTurn, 'the decorator turned');
+  assert.equal(shopkeeper.rotation.y, startedAt.shopkeeperTurn, 'the shopkeeper turned');
+});

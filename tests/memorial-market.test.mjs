@@ -316,3 +316,99 @@ test('the store and its lane are declared in the movement bounds, and the Lanter
   assert.ok(Math.abs(footprintArea(cityGroundRooms) - 3517.04) < 1.0,
     `cityGroundRooms is ${footprintArea(cityGroundRooms).toFixed(2)} m2, expected 3517.04 m2`);
 });
+
+test('every shaded flame stays inside its fitting at the maximum flicker excursion', () => {
+  // The store is lit by emissive material alone - no light object is permitted here, and
+  // the test above asserts that - so the glow IS the lighting. A flame that drifts out of
+  // its lantern or sconce therefore reads as a bright speck floating in the room rather
+  // than as a lit fitting, and that is exactly the "glow detached from its source" failure
+  // this pins. neighborhood.ts extracts every p.flame mesh into animated InstancedMesh
+  // batches and poseFlames then grows, tilts and LIFTS them every frame, so the resting
+  // geometry is not the whole story: the worst frame is. This transcribes that pose and
+  // asserts containment at its maximum, which is stricter than any single frame the
+  // renderer will actually show (the three oscillators only occasionally align).
+  const boxes = [];
+  const bb = new T.Box3();
+  staticRoot.traverse(object => {
+    if (!(object instanceof T.Mesh)) return;
+    bb.setFromObject(object);
+    const material = Array.isArray(object.material) ? object.material[0] : object.material;
+    const emissive = material && material.emissive
+      ? material.emissive.r + material.emissive.g + material.emissive.b : 0;
+    boxes.push({
+      box: bb.clone(),
+      centre: bb.getCenter(new T.Vector3()),
+      size: bb.getSize(new T.Vector3()),
+      emissive,
+      flame: material === palette.flame,
+    });
+  });
+  const flames = boxes.filter(b => b.flame);
+  assert.ok(flames.length >= 40,
+    `expected the store's aisle candles, lanterns, sconces and bench lamp, found ${flames.length} flames`);
+
+  // A shade is a SMALL emissive box the flame already sits inside. The 16 wall panes are
+  // emissive too (town-materials' window glass glows rather than transmitting, which is
+  // how this store is lit without spending a PointLight), but they are 1.1-1.3 m across,
+  // so the 0.45 m ceiling keeps them out and pairs each flame with its actual fitting
+  // instead of with a window it merely happens to stand behind.
+  const shades = boxes.filter(b => !b.flame && b.emissive > 0.05
+    && b.size.x <= 0.45 && b.size.y <= 0.45 && b.size.z <= 0.45);
+  const shaded = [];
+  for (const flame of flames) {
+    const holding = shades.filter(shade => shade.box.containsPoint(flame.centre));
+    if (!holding.length) continue;
+    holding.sort((a, b) =>
+      a.box.getSize(new T.Vector3()).length() - b.box.getSize(new T.Vector3()).length());
+    shaded.push({flame, shade: holding[0]});
+  }
+  // 11 lanterns + 8 wall sconces + the printing bench's lamp globe. Asserted so that this
+  // test cannot pass by quietly failing to pair anything at all.
+  assert.ok(shaded.length >= 18,
+    `${shaded.length} flames were paired with a fitting; the store draws 11 lanterns, 8 sconces and 1 lamp globe`);
+
+  let breaches = 0;
+  let tightest = Infinity;
+  const worst = [];
+  for (const {flame, shade} of shaded) {
+    // Transcribed from poseFlames in neighborhood.ts. A flame this small is classified as
+    // a candle (world scale y < 0.20 and x < 0.13), so it grows 18 percent vertically plus
+    // a further 45 percent of that, 9 percent horizontally, tilts up to 0.065 rad, and is
+    // lifted by 0.55 of its vertical growth. That lift is what pushed the sconce flames
+    // through the rear face of their glass while they were authored 5 cm off centre.
+    const s = flame.size;
+    const candle = s.y < 0.20 && s.x < 0.13;
+    const ampY = candle ? 0.18 : 0.05;
+    const ampXZ = candle ? 0.09 : 0.03;
+    const sy = s.y * (1 + ampY + ampY * 0.45);
+    const sx = s.x * (1 + ampXZ);
+    const sz = s.z * (1 + ampXZ * 0.7);
+    const lift = candle ? (sy - s.y) * 0.55 : 0;
+    const tilt = candle ? 0.065 : 0;
+    const hx = sx / 2 * Math.cos(tilt) + sy / 2 * Math.sin(tilt);
+    const hz = sz / 2 * Math.cos(tilt) + sy / 2 * Math.sin(tilt);
+    const hy = sy / 2 * Math.cos(tilt) + Math.max(sx, sz) / 2 * Math.sin(tilt);
+    const c = flame.centre;
+    const grown = new T.Box3(
+      new T.Vector3(c.x - hx, c.y - hy + lift, c.z - hz),
+      new T.Vector3(c.x + hx, c.y + hy + lift, c.z + hz),
+    );
+    const b = shade.box;
+    const clearance = Math.min(
+      b.max.x - grown.max.x, grown.min.x - b.min.x,
+      b.max.y - grown.max.y, grown.min.y - b.min.y,
+      b.max.z - grown.max.z, grown.min.z - b.min.z,
+    );
+    tightest = Math.min(tightest, clearance);
+    if (clearance < 0) {
+      breaches++;
+      worst.push(`(${c.x.toFixed(2)},${c.y.toFixed(2)},${c.z.toFixed(2)}) by ${(-clearance * 1000).toFixed(2)} mm`);
+    }
+  }
+  assert.equal(breaches, 0,
+    `${breaches} flames leave their fitting at maximum flicker: ${worst.slice(0, 6).join(', ')}`);
+  // Reported because the margin is genuinely small by design - a flame that rattled around
+  // its lantern would look wrong, and one welded to the glass would look dead.
+  assert.ok(tightest > 0,
+    `the tightest flame-to-fitting clearance is exactly zero, so a flame face is coincident with its glass`);
+});

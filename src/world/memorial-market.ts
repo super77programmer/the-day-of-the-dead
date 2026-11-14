@@ -306,7 +306,13 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const sconce=new T.Group();sconce.position.set(sx,0,sz);sconce.rotation.y=rot;market.add(sconce);
     box(sconce,m.iron,0,2.06,.06,.06,.30,.06);
     box(sconce,m.window,0,2.30,.10,.10,.34,.22);
-    box(sconce,p.flame,0,2.28,.05,.05,.14,.10);
+    // Concentric with the glass at local z=+0.10, matching the workshop's sconces.
+    // It was authored at z=+0.05, i.e. 5 cm toward the wall, which left the flame
+    // flush against the glass's rear inner face; neighborhood.ts poseFlames grows a
+    // candle-classified flame 26.1 percent and lifts it 0.0201 m, and at that
+    // maximum excursion the flame broke the rear face by 0.2 mm. Measured, not
+    // assumed: centred, the tightest clearance to any glass face is 0.0498 m.
+    box(sconce,p.flame,0,2.28,.10,.05,.14,.10);
   }
   // Candles along the main aisle and on the photograph tables: warmth without watts.
   // Just outside the 2.6 m talavera inlay that marks the main aisle, so nobody has to

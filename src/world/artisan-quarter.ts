@@ -114,17 +114,31 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   //     north of Casa de Alebrijes that serves as its west-facing doorstep, or
   //     from any lane: the row pitch and the fountain are untouched.
   //
-  // The doorway keeps its exact world position, x 60.4..62.8 on the north facade
-  // at z=-44.4, so the courtyard approach, the connector room
-  // [59.0,61.8,-45.2,-43.8], the dressed portal and the sign all still work.
+  // The doorway keeps its exact world position on the north facade at z=-44.4:
+  // the two stone jambs are measured at x 59.15..59.25 and x 61.55..61.65, so the
+  // drawn opening spans x 59.2..61.6 and is CENTRED on x=60.40. (An earlier draft
+  // of this comment gave the span as "x 60.4..62.8", treating the centre as the
+  // west edge; that contradicted the correct span quoted four lines below and put
+  // the door 1.2 m east of where it is drawn. tests/living-shop-integrity.test.mjs
+  // now scans the wall plane for the opening instead of restating an offset, and
+  // reports centre 60.40 +/- 0.05 with a 1.5..2.2 m passable width.) The courtyard
+  // approach, the connector room [59.0,61.8,-45.2,-43.8], the dressed portal and
+  // the sign - all authored at x=60.4, i.e. the centre - therefore all still work.
+  // A 0.24 m-radius walker gets 1.80 m of clear run, x 59.50..61.30.
   // Only the facade's local offset changes, because the facade centre moves from
   // x=61.0 to x=63.0 and frontage() mirrors local x at angle Math.PI: +0.6 becomes
   // +2.6 for the same 2.4 m opening at world x 59.2..61.6.
   //
   // tests/living-shop-integrity.test.mjs pins the floor area, the ceiling height,
-  // the derived doorway width and the finite-transform check; tests/city.test.mjs
-  // bounds the walkable-area growth (city/baseline ratio must stay in [2.10,2.20),
-  // and this enlargement takes it from 2.1467 to 2.1676).
+  // the derived doorway width and the finite-transform check.
+  //
+  // tests/city.test.mjs used to bound the walkable growth with a window
+  // (city/baseline in [2.10,2.20)); this enlargement took that ratio from 2.1467
+  // to 2.1684, i.e. cityGroundRooms 3,165.28 m2 over a 1,459.76 m2 baseline. The
+  // window has since been REPLACED, because a 0.10-ratio window tolerates 146 m2
+  // of unexplained drift: the test now itemises every rect and pins the intended
+  // total to +/-1 m2, with a documented <2.55 sprawl guard. With the Mercado de
+  // Recuerdos added, cityGroundRooms is 3,517.04 m2 and the ratio 2.4093.
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
   const pFloor=box(potteryHome,domestic.terracotta,63.0,-.045,-40.7,11.6,.15,7.4);pFloor.userData.floorHeight=0;
@@ -392,8 +406,15 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // figures with no real-world counterpart: a decorator painting ware at the long
   // bench, a shopkeeper behind the counter, a visitor examining the finished rack
   // beside the kiln, and a child watching the wheel from the doorway side. They
-  // stand clear of the walking aisle from the door at x 60.4..62.8 to the room
-  // centre at (63.0,-40.7), and clear of every solid added with the extension.
+  // stand clear of the walking aisle, which runs from the door CENTRE (60.40,
+  // -44.4) - the opening spans x 59.2..61.6, not "60.4..62.8" as an earlier draft
+  // of this comment claimed - to the room centre at (63.0,-40.7). Measured east of
+  // that aisle centreline: the child by 2.43 m, the shopkeeper by 3.50 m and the
+  // decorator by 4.76 m; the visitor at (66.2,-39.75) is south-east of the room
+  // centre, past where the aisle ends. All four are also clear of every solid added
+  // with the extension, and none is a collider, so the interior walking asserted by
+  // tests/living-shop-integrity.test.mjs ("every workshop can be walked into, and
+  // its middle is standable") and the walkable bounds are unaffected by them.
   const decorator=addArtisan(66.6,-42.35,0,p.paperTeal,61,'decorator');
   decorator.group.name='Pottery workshop decorator';
   const shopkeeper=addArtisan(65.2,-42.55,Math.PI,p.purple,62,'shopkeeper');
@@ -444,7 +465,61 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.arms[0].rotation.x=-.78;a.rig.arms[1].rotation.x=-.78;
           a.rig.elbows[0].rotation.x=-.65+Math.sin(t*2.2)*.06;a.rig.elbows[1].rotation.x=-.65-Math.sin(t*2.2)*.06;
           a.rig.legs[1].rotation.x=-1.45+Math.sin(time*5.6)*.14;
+        }else if(a.role==='decorator'){
+          // Painting the ware on the decorating bench. These angles were solved
+          // numerically against the real rig kinematics - shoulder at world y 1.27,
+          // upper arm 0.27 m plus forearm 0.232 m, so 0.502 m of total reach - and
+          // then re-measured on the built rig: the brush hand lands on the rim of
+          // the centred bench pot at (66.599,0.729,-41.799), 1.5 mm from target, and
+          // the steadying hand on that pot's west face at (66.481,0.661,-41.797),
+          // 12.5 mm from target. Standing upright the decorator could not reach the
+          // bench at all (the pot rim is 0.87 m from its shoulder), so the torso
+          // leans; the lean is what makes the contact real rather than decorative.
+          // The actor's position never changes - only the torso leans and the hands
+          // work - so no collider, walkable bound or aisle clearance is affected.
+          const stroke=Math.sin(t*1.15);
+          a.rig.torso.rotation.x=.48+stroke*.018;
+          a.rig.torso.rotation.z=.12;
+          a.rig.head.rotation.x=.34;a.rig.head.rotation.y=Math.sin(t*.29)*.06;
+          // The brush hand: small deliberate strokes along the rim, never leaving it.
+          a.rig.arms[1].rotation.x=.14+stroke*.045;
+          a.rig.arms[1].rotation.z=-.32;
+          a.rig.elbows[1].rotation.x=-1.15+Math.sin(t*1.15+.7)*.055;
+          // The steadying hand: holds the ware, so it barely moves at all.
+          a.rig.arms[0].rotation.x=-.45+Math.sin(t*.31)*.02;
+          a.rig.arms[0].rotation.z=.41;
+          a.rig.elbows[0].rotation.x=.03;
+        }else if(a.role==='shopkeeper'){
+          // Tending the shop counter. Solved the same way and re-measured: standing
+          // upright with no lean at all, both hands rest on the talavera lip at
+          // (65.420,1.111,-43.000) and (64.980,1.110,-43.002) - 0.6 mm and 1.7 mm
+          // from target - 0.28 m clear of the four pots standing deeper at z=-43.40.
+          // The counter is 1.04 m high with a lip to 1.10 m, and the shoulder is at
+          // 1.27 m, so this is a genuine rest, not a hover. One hand lifts clear of
+          // the lip on a slow envelope and returns; the head glances toward the
+          // doorway, which lies at local +x for this -z-facing rig (rotation.y
+          // positive turns the face that way).
+          const reach=Math.max(0,Math.sin(t*.42));
+          a.rig.torso.rotation.x=reach*.05;
+          a.rig.torso.rotation.z=Math.sin(t*.3)*.03;
+          a.rig.head.rotation.x=reach*.10;
+          a.rig.head.rotation.y=Math.max(0,Math.sin(t*.25))*.35;
+          // The hand that stays on the lip, holding the counter while the other works.
+          a.rig.arms[0].rotation.x=-.94;a.rig.arms[0].rotation.z=0;a.rig.elbows[0].rotation.x=-.63;
+          // The working hand: lifts 0.31 m clear of the counter as though raising a
+          // wrapped parcel, then returns to the lip. Measured over the whole
+          // interpolation: 0 samples inside any counter pot, lip or body box, and a
+          // closest approach to the pots of 0.2743 m. (An earlier version raised
+          // arm.x while bending elbow.x by nearly the same amount, and the two
+          // rotations cancelled into a 37 mm shuffle - the lift is measured, not
+          // assumed.) At full lift the hand is at (64.980,1.420,-42.877): above the
+          // shoulder at 1.27 m, below the head at 1.55 m, 0.415 m clear of the head
+          // and 0.23 m clear of the torso, so nothing intersects.
+          a.rig.arms[1].rotation.x=-.95-reach*.35;a.rig.arms[1].rotation.z=0;
+          a.rig.elbows[1].rotation.x=-.61-reach*.94;
         }else{
+          // Painter, luthier and visitor: no single work surface to solve a contact
+          // pose against, so they keep the general attentive sway.
           a.rig.torso.rotation.x=.12+Math.sin(t*.6)*.035;
           a.rig.head.rotation.y=Math.sin(t*.5)*.14;
           a.rig.arms[0].rotation.x=-.72+Math.sin(t)*.14;
