@@ -1,3 +1,4 @@
+import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
 import {nearbyLivingNeighbor} from './living-neighbor-dialogue.mjs';
@@ -182,6 +183,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let escortClock:ReturnType<typeof createEscortClock>|undefined;
   const escortRunning=()=>escortAnimating&&underworldExplore&&visible&&!paused&&motion&&!studies.active;
   const stopEscortWalk=()=>{escortClock=undefined;escortAnimating=false;escortFollowing=false;};
+  const theatreBounds=createTheatreViewBounds();
   const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
   let statsTime=0,statsFrames=0;
   // `?stats` shows a live readout for checking real devices: frame rate, draw calls, triangles and the active quality.
@@ -495,6 +497,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     onExploreInput(callback:()=>void){onExploreInput=callback;},
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
+    theatreViewBounds(){return underworldExplore?theatreBounds(camera,host.clientWidth,host.clientHeight):[];},
     project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
       disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);

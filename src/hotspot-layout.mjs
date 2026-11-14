@@ -20,7 +20,7 @@ export function visibleHotspotIndices(candidates, gap=8){
 }
 
 /** Place visible labels near their projected objects without covering controls or each other.
- * Positions are viewport-relative, and displacement is bounded to keep the association clear. */
+ * Positions are viewport-relative. Prefer nearby slots, then edges of protected content. */
 export function placeHotspots(candidates, viewport, obstacles=[], gap=8, reposition=true){
  const placements=new Map(),accepted=[];
  const ordered=candidates.map((value,index)=>({...value,index})).filter(c=>c.eligible)
@@ -32,6 +32,12 @@ export function placeHotspots(candidates, viewport, obstacles=[], gap=8, reposit
   const offsets=[[0,0],[0,-(h+gap)],[0,h+gap],[-(w+gap),0],[w+gap,0],
    [0,-2*(h+gap)],[0,2*(h+gap)],[-(w+gap),-(h+gap)],[w+gap,-(h+gap)],[-(w+gap),h+gap],[w+gap,h+gap]];
   if(!reposition)offsets.length=1;
+  else for(const r of obstacles){
+   // A performance can be taller than two label rows on a portrait screen.
+   // Offer its actual edges instead of hiding a focused button for lack of a slot.
+   offsets.push([0,r.top-gap-1-h/2-c.y],[0,r.bottom+gap+1+h/2-c.y],
+    [r.left-gap-1-w/2-c.x,0],[r.right+gap+1+w/2-c.x,0]);
+  }
   if(w+2*margin>viewport.width||h+2*margin>viewport.height)continue;
   for(const [dx,dy] of offsets){
    const x=Math.max(margin+w/2,Math.min(viewport.width-margin-w/2,c.x+dx));
