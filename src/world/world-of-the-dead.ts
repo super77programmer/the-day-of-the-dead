@@ -9,6 +9,7 @@ import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
+import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
 import * as T from 'three';
@@ -376,7 +377,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   for(let i=0;i<=20;i++){const a=i/20*Math.PI;flower(grandPlaza,p,Math.cos(a)*3.2,3.9+Math.sin(a)*1.9,-9.05,.20,i%3===0?p.pink:p.orange);}
   sign(grandPlaza,'PLAZA DE LOS ANCESTROS\nGran Concierto',0,5.25,-8.9,3.8,.56);
   const afterSpotBeam=new T.Mesh(own(new T.ConeGeometry(2.1,5.2,24,1,true)),own(new T.MeshBasicMaterial({color:'#ffcf86',transparent:true,opacity:.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
-  afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.2,-7.1);afterSpotBeam.rotation.x=-.14;grandPlaza.add(afterSpotBeam);
+  afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.02,-7.1);grandPlaza.add(afterSpotBeam);
+  const theatre=createAfterlifeTheatre(grandPlaza,p);
 
   // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
   const afterlifeCrooner=calaveraActor(p.rose,p.gold,false,pinkGlowMat);
@@ -576,7 +578,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const districts=createAfterlifeDistricts(root,p);
   const connections=createMemoryConnections(root);
   const places=afterlifePlaces;
-  const actorSpaces=[{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
+  const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.

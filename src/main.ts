@@ -508,11 +508,14 @@ async function visitNightPlace(id:string){
  if(!world&&!await prepareWorld())return;
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();
  if(readingMode)toggleRead(false,false);
+ afterlifeStoryUI.close();
+ if(ending)exitEnding();else if(world?.exploringUnderworld)exitUnderworldExplore(false);
  pauseTour();cancelHostStory();
  if(id==='tomb'&&currentChapter!=='tomb')jumpTo('tomb',false);
  else if(progress<.215)jumpTo('street',false);
  setExplore(true);
  if(!world?.visitPlace(id)){announce('This place could not be opened. Choose another place or keep exploring.');return;}experience.dataset.nightPlace=id;$('#place-name').textContent=place.title;
+ $('#explore').hidden=false;syncOtherWorldButton();syncCheckpointHud();syncEscortTracker();syncWorldSoundtrack(false);
  $('#chapter-title').textContent=place.title;$('#chapter-description').textContent=place.description;
  $('#chapter-action').hidden=true;$('#hear-host').hidden=true;announce(place.title+'. '+place.description);
 }

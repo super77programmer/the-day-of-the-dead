@@ -354,6 +354,7 @@ export function createNeighborhood(scene:T.Object3D) {
       const source=allForMat.filter(f=>(f.position.x<-4.2?'H':f.position.z<-26?'N':'S')===zone);
       if(!source.length)continue;
       const batch=new T.InstancedMesh(new T.PlaneGeometry(1,1,3,6),material,source.length);
+      batch.name=`Town papel picado ${zone}`;
       const box3=new T.Box3();
       source.forEach((f,i)=>{const dimensions=(f.geometry as T.PlaneGeometry).parameters;f.scale.set(dimensions.width,dimensions.height,1);f.updateMatrix();batch.setMatrixAt(i,f.matrix);box3.expandByPoint(f.position);dynamic.remove(f);f.geometry.dispose();});
       const sphere=box3.getBoundingSphere(new T.Sphere());sphere.radius+=1.5;
@@ -807,7 +808,11 @@ export function createNeighborhood(scene:T.Object3D) {
       }
       const deepRearHome=camera.x<-13.2&&camera.x>-27.5&&camera.z>-16.8&&camera.z<-7;
       if(!deepRearHome){
-        const visFlags=flagBatches.some(fb=>fb.batch.visible=!cull||canSee(fb.sphere,camera,cull,74));
+        let visFlags=false;
+        for(const fb of flagBatches){
+          fb.batch.visible=!cull||canSee(fb.sphere,camera,cull,74);
+          visFlags=fb.batch.visible||visFlags;
+        }
         if(visFlags){
           flags.forEach((f,i)=>{f.rotation.x=Math.sin(time*1.35+i*.62)*.11;f.rotation.y=Math.sin(time*.7+i)*.05;});
           flagBatches.forEach(({batch,source})=>{if(!batch.visible)return;source.forEach((f,i)=>{f.updateMatrix();batch.setMatrixAt(i,f.matrix);});batch.instanceMatrix.needsUpdate=true;});
