@@ -49,3 +49,18 @@ test('the lantern handoff offers a walk to the theatre before the next story car
  assert.equal(followed,1);assert.equal(ui.open,false);assert.deepEqual(visited,['terrace']);
  dom.window.close();
 });
+
+test('explicit theatre arrival keeps repeat and completed journeys at the concert without resetting progress',()=>{
+ for(const completed of [['terrace','concert'],afterlifeChapters.map(c=>c.id)]){
+  const storage=memory();storage.setItem(afterlifeJourneyKey,JSON.stringify({version:1,completed}));
+  const model=createAfterlifeJourney(storage),before=model.completed,visited=[];
+  const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>');globalThis.document=dom.window.document;
+  const ui=createAfterlifeJourneyUI({mount:document.querySelector('main'),model,visit:id=>visited.push(id),near:()=>true,changed:()=>{},returnHome:()=>{}});
+  ui.start(true);
+  assert.equal(ui.startAt('concert'),true);
+  assert.equal(ui.stop,'concert');assert.equal(ui.open,true);assert.equal(visited.at(-1),'concert');
+  assert.deepEqual(model.completed,before,'showing a completed concert does not clear any saved discovery');
+  const oldVisits=visited.length;assert.equal(ui.startAt('missing-place'),false);assert.equal(ui.stop,'concert');assert.equal(visited.length,oldVisits);
+  dom.window.close();
+ }
+});
