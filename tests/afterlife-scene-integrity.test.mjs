@@ -124,7 +124,11 @@ test('the perimeter walkway outside both shop rows stays passable, and stops at 
  assert.equal(widestLane(100.2,103,-130),0.6,'the east walkway beside the Galería changed');
  // Each walkway runs the whole length of its row of houses without a break.
  assert.ok(longestRun(71.2,-142.7,-108.8)>=33.5,'the west perimeter walkway is no longer continuous');
- assert.ok(longestRun(100.8,-142.7,-92.5)>=49.5,'the east perimeter walkway is no longer continuous');
+ // The east walkway is deliberately interrupted by the base of the bell tower (z -107..-104), which
+ // closes the cross street; a visitor passes it through the open cross street just to the west.
+ assert.ok(longestRun(100.8,-142.7,-107.6)>=34.5,'the east perimeter walkway south of the bell tower is no longer continuous');
+ assert.ok(longestRun(100.8,-103.4,-93.4)>=9.5,'the east perimeter walkway north of the bell tower is no longer continuous');
+ assert.ok(longestRun(100.2,-108.2,-103.6)>=4.5,'there is no way round the foot of the bell tower');
  // Nobody stands inside a house, inside the masonry of the entrance arch, or behind a house front.
  for(const [x,z,what] of [[70.3,-125,'a west row house'],[70.3,-97,'the north-west row house'],[102.6,-120,'an east row house'],[101.6,-139,'an east row house'],[70.45,-108.2,'the south pier of the entrance arch'],[70.45,-102.8,'the north pier of the entrance arch']])
   assert.equal(afterlifeWalkable(x,z),false,`a visitor can stand inside ${what} at (${x},${z})`);
@@ -137,8 +141,8 @@ test('the perimeter walkway outside both shop rows stays passable, and stops at 
   for(const [dx,dz] of [[-.9,0],[.9,0],[0,-.9],[0,.9]])
    assert.ok(afterlifeWalkable(x+dx,z+dz),`no way past the planter at (${x},${z}) on side (${dx},${dz}): ${afterlifeRegion(x+dx,z+dz)}`);
  }
- // The avenue centreline and the pedestrian lanes must never be touched by a corner planter.
- for(const x of [83.5,86,88.5])for(let z=-159;z<=-93;z+=0.5)
+ // The avenue centreline and the pedestrian lanes must never be touched by a corner planter. The lanes end at the solid north balustrade (its margin starts at z -93.23).
+ for(const x of [83.5,86,88.5])for(let z=-159;z<=-93.5;z+=0.5)
   assert.equal(districtBlocked(x,z),false,`a planter collider reached the lane at (${x},${z})`);
 });
 
@@ -191,12 +195,11 @@ test('every doorway threshold carpet runs its full 1.3 m, so no shop is left wit
   clearAhead[d.id]=run;
   assert.ok(run>=2.2,`${d.id} has only ${run} m of clear street in front of its door`);
  }
- // The two 2 m alleys are the tightest fronts; pin them so a future move cannot quietly reopen the
+ // The 2 m alleys are the tightest fronts; pin the Floreria's so a future move cannot quietly reopen the
  // slot the Floreria used to have.
  assert.equal(clearAhead['flower-shop'],2.25,'the Floreria approach depth changed');
- assert.equal(clearAhead['cantina'],2.25,'the Cantina approach depth changed');
- assert.equal(clearAhead['flower-shop'],clearAhead['cantina'],
-  'the Floreria must measure exactly like the Cantina');
+ // The Cantina no longer faces an alley: it fronts the cross street the entrance arch opens onto.
+ assert.equal(clearAhead['cantina'],6.05,'the Cantina approach depth changed');
 });
 
 test('all ten shops get finished side elevations, and no shop is left with a plain box roofline',async()=>{

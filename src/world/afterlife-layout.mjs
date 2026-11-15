@@ -2,16 +2,19 @@ import {underworldEscortFrame,underworldRecipientWalk} from './celebration-motio
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
- {id:'bakery',name:'Panadería del Más Allá',x:96,z:-112,color:'ochre'},
+ {id:'bakery',name:'Panadería del Más Allá',x:96,z:-113,color:'ochre'},
  // Front-to-front spacing matters: each shop's portico column bases stand 0.5 m proud of its facade,
  // so a row pitched at 10 m leaves a 2 m alley and a walkable doorstep, while 9 m left the Florería a
  // 0.8 m slot that its own columns sealed. tests/afterlife-wayfinding.test.mjs asserts the spacing.
- {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-119,color:'rose'},
+ {id:'flower-shop',name:'Florería Cempasúchil',x:76,z:-123,color:'rose'},
  {id:'alebrije-gallery',name:'Galería de Alebrijes',x:96,z:-130,color:'teal'},
  {id:'cafe',name:'Café & Canto Nocturno',x:76,z:-136,color:'terra'},
  // Coco-inspired additions: market, cantina, workshop, music hall, candle maker
  {id:'market',name:'Mercado de las Ofrendas',x:96,z:-99,color:'ochre'},
- {id:'cantina',name:'Cantina de los Sueños',x:76,z:-109,color:'purple'},
+ // The Cantina stands 4 m south of where it used to (z -109), and the Florería moved with it. At -109
+ // its side wall stood 1.5 m behind the entrance arch and filled 60% of the opening; now the arch
+ // opens onto `crossStreet`, a clear 5.2 m way that runs to the bell tower on the east side.
+ {id:'cantina',name:'Cantina de los Sueños',x:76,z:-113,color:'purple'},
  {id:'workshop',name:'Taller de Máscaras',x:96,z:-142,color:'teal'},
  {id:'music-hall',name:'Sala de los Acordes',x:76,z:-148,color:'rose'},
  {id:'candle-maker',name:'Fábrica de Velas',x:96,z:-154,color:'ochre'},
@@ -21,6 +24,14 @@ export const afterlifeExtraPlaces=[
  // Stand just inside each doorway: the host, the counter and what the visitor makes there are all in view.
  ...afterlifeDistricts.map(d=>({id:d.id,name:d.name,position:[d.x-.3,83.75,d.z+.6],look:[d.x-1.1,83.1,d.z-2.6]})),
 ];
+/**
+ * Paseo de las Campanas: the cross street that the entrance arch opens onto, as [x0,x1,z0,z1].
+ * It runs from the arch (x 70.45) past the avenue centreline (x 86) to the bell tower that closes the
+ * view on the east side. Nothing may be built in it; tests/afterlife-remaster.test.mjs walks it.
+ */
+export const crossStreet=[70.8,100.6,-108.2,-103.4];
+/** Torre de las Campanas: the landmark at the east end of the cross street. `front` is its west face. */
+export const bellTower={x:102.3,z:-105.5,front:100.9,width:3,height:13};
 export const afterlifeRooms=[[67,70,-108,-103],[70,103,-160,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
 /** Benches with planters along the lamp lines of the avenue: [x,z] of each bench centre. */
 export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
@@ -43,11 +54,15 @@ export const afterlifeCourtyardPlanters=[[71.2,-156.2],[101.9,-147.6]];
  * x 101.4 on the east. Without these a visitor walked 0.6 m into the west houses and 1.6 m into the
  * east ones, where the walls are seen from behind and vanish. The entrance arch is 0.7 m of masonry
  * either side of a 4.2 m opening. afterlife-districts.ts draws all of these from the same numbers.
- * The north balustrade is deliberately not here: the two northern doorway trails were planned up to
- * it, and making it solid moves their petals by up to 0.23 m.
+ * The north balustrade and the bell tower's projecting base are solid too; the doorway trails were
+ * re-baked with them in place.
  */
 export const avenueFacades={westFront:70.6,eastFront:101.4,westRows:[[-142.7,-108.8],[-102.2,-92.5]],eastRow:[-142.7,-92.5],gate:{x:70.45,z:-105.5,width:6.6,opening:4.2,depth:.7}};
+/** North balustrade of the avenue (z -92.75, x 82..100.9). It is drawn 0.4 m deep and is solid. */
+export const northBalustrade=[81.8,101.1,-92.95,-92.55];
 export const avenueEdgeSolids=[
+ northBalustrade,
+ [bellTower.front,avenueFacades.eastFront,bellTower.z-bellTower.width/2,bellTower.z+bellTower.width/2],
  ...avenueFacades.westRows.map(([from,to])=>[avenueFacades.westFront-2.2,avenueFacades.westFront,from,to]),
  [avenueFacades.eastFront,avenueFacades.eastFront+4.6,...avenueFacades.eastRow],
  ...[-1,1].map(side=>{const g=avenueFacades.gate,inner=g.z+side*g.opening/2,outer=g.z+side*g.width/2;return [g.x-g.depth/2,g.x+g.depth/2,Math.min(inner,outer),Math.max(inner,outer)];}),
@@ -66,8 +81,8 @@ const afterlifeTourFrames=[
  [.24,concertPosition,concertLook],
  [.30,[58,83.75,-105],[76,86,-99]],
  [.37,[86,83.75,-105],[76,84.5,-99]],
- [.44,[86,83.75,-111],[96,84,-112]],
- [.51,[86,83.75,-118],[76,84,-119]],
+ [.44,[86,83.75,-112],[96,84,-113]],
+ [.51,[86,83.75,-122],[76,84,-123]],
  [.60,[86,83.75,-129],[96,84,-130]],
  [.68,[86,83.75,-136],[76,84,-136]],
  [.78,[86,83.75,-105],[58,85,-104]],

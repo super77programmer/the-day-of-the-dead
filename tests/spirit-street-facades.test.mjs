@@ -43,7 +43,7 @@ test('exactly the Cantina and the mask workshop carry prototype elevations',()=>
 });
 
 test('prototype shops keep their doorway, their colliders and the shared walking-height envelope',()=>{
- assert.deepEqual(doorTrailRoutes.find(r=>r.id==='cantina').door,[76,-104.65]);
+ assert.deepEqual(doorTrailRoutes.find(r=>r.id==='cantina').door,[76,-108.65]);
  assert.deepEqual(doorTrailRoutes.find(r=>r.id==='workshop').door,[96,-137.65]);
  // The market is an untouched shop with the same shell and no extra props outside its walls.
  const reference=surveys.market.vertices.filter(v=>v.y<2.2);

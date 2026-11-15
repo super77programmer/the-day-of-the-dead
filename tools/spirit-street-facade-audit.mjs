@@ -50,7 +50,7 @@ districts.dispose();
 const scene=new T.Scene(),dead=createWorldOfTheDead(scene,createPalette()),camera=new T.PerspectiveCamera(62,16/9,.08,950),frustum=new T.Frustum(),matrix=new T.Matrix4();
 const views=[
  ['spirit-street checkpoint',[86,83.75,-117],[86,85,-138]],
- ['cantina from the avenue',[86,83.75,-106.5],[78,86.2,-109.5]],
+ ['cantina from the avenue',[86,83.75,-110.5],[78,86.2,-113.5]],
  ['workshop from the avenue',[86,83.75,-139.5],[94,86.2,-142.5]],
  ['avenue looking north',[86,83.75,-152],[86,85.2,-120]],
  ['arrival terrace',[58,83.75,-98],[58,85,-110]],
