@@ -14,7 +14,7 @@ import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid,line,mesh} from './objects';
 import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
-import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked,avenueFacades} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked,avenueFacades,crossStreet,bellTower} from './afterlife-layout.mjs';
 import {doorTrailPetals,doorTrailPetal} from './afterlife-trail-routes.mjs';
 import {isSpiritStreetPrototype,buildSpiritStreetPrototype} from './spirit-street-facades';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
@@ -88,6 +88,41 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   absorb(street,temple);
   kit.rowHouse(street,{x:75.2,y:82,z:-160.9,width:9.4,height:8.6,depth:4,color:'#3f6fc0',variant:1});
   kit.rowHouse(street,{x:97.3,y:82,z:-160.9,width:9.4,height:9.4,depth:4,color:'#b83d6a',variant:2});
+ }
+ {
+  // Paseo de las Campanas: the cross street the entrance arch opens onto. A gold inlay and paper
+  // banners lead the eye from the terrace, through the arch, to the bell tower on the east side.
+  const midZ=(crossStreet[2]+crossStreet[3])/2;
+  for(let x=72;x<=99;x+=3)if(Math.abs(x-86)>4)box(street,p.gold,x,82.012,midZ,1.1,.015,.12);
+  for(const x of [74.2,77.8,94.2,97.8]){
+   // Each cord is tied to a wall bracket on the shop behind it at both ends.
+   const z0=-103.34,z1=x<86?-108.72:-107.72,points=Array.from({length:9},(_,i)=>new T.Vector3(x,86.1-Math.sin(i/8*Math.PI)*.45,z0+(z1-z0)*i/8));
+   line(street,cordMat,points,.012);for(const z of [z0,z1])box(street,kit.iron,x,86.1,z,.08,.08,.16);
+   for(let i=1;i<8;i++){const flag=mesh(street,flagGeo,cutPaper[(i+Math.round(x))%cutPaper.length],points[i].x,points[i].y-.5,points[i].z,.72);flag.rotation.y=Math.PI/2;}
+  }
+  const tower=new T.Group();tower.name='Torre de las Campanas · bell tower';tower.position.set(bellTower.front+1,82,bellTower.z);tower.rotation.y=-Math.PI/2;street.add(tower);
+  const lime=kit.plaster('#f1dcc0'),tile=kit.plaster('#e8b33c'),W=bellTower.width,H=bellTower.height;
+  box(tower,lime,0,H/2,-.4,W,H,2.8);box(tower,kit.stone,0,.55,1.03,W+.1,1.1,.1);
+  for(const y of [4.4,7.6,10.4,H])box(tower,kit.stone,0,y,-.4,W+.3,.2,3.1);
+  for(const x of [-W/2,W/2])box(tower,kit.stone,x,H/2,1,.22,H,.22);
+  kit.door(tower,0,0,1.02,1.3,2.7);for(const x of [-1.05,1.05])kit.wallLamp(tower,x,2.6,1.02,.4);
+  kit.window(tower,0,5.9,1.01,.8,1.5,{shutters:true});
+  sign(tower,'Torre de las Campanas',0,3.75,1.06,2.6,.42);
+  // Clock: a lit face in a stone ring, with hands set at ten past ten.
+  mesh(tower,ringGeo,kit.stone,0,9,1.02,.95,.95,.5);mesh(tower,new T.CircleGeometry(.84,24),p.window,0,9,1.06);
+  for(const [angle,length] of [[-1.05,.48],[1.05,.68]]){const hand=box(tower,p.dark,-Math.sin(angle)*length/2,9+Math.cos(angle)*length/2,1.09,.06,length,.02);hand.rotation.z=angle;}
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;box(tower,p.dark,Math.sin(a)*.72,9+Math.cos(a)*.72,1.08,.05,.05,.02);}
+  // Belfry: an open arch on the street side with the bell hung from a timber yoke.
+  mesh(tower,archFrameGeo(1.3,2,.16,.2),kit.stone,0,10.6,.98);mesh(tower,archPanelGeo(1.3,2),p.dark,0,10.6,1.03);
+  box(tower,kit.wood,0,12.25,1.12,1.2,.1,.1);cylinder(tower,kit.iron,0,12.05,1.12,.02,.4);ball(tower,p.gold,0,11.7,1.12,.34,.4,.34);
+  kit.dome(tower,0,H+.1,-.4,1.45,tile);
+  for(let i=0;i<=20;i++){const a=i/20*Math.PI;mesh(tower,pomGeo,i%4===0?p.pink:i%2?p.yellow:p.orange,Math.cos(a)*.9,1.6+Math.sin(a)*1.45,1.1,.13,.13,.13);}
+  absorb(street,tower);
+  // Parapets close the two open paving edges at the south corners, where the floor used to end in air.
+  for(const [x,from,to] of [[69.84,-159.6,-142.9],[103.16,-159.6,-142.9]] as const){
+   box(street,kit.stone,x,82.5,(from+to)/2,.3,1,to-from);box(street,kit.stone,x,83.04,(from+to)/2,.44,.1,to-from+.1);
+   for(let z=from+1.2;z<to;z+=5.1){box(street,kit.stone,x,82.75,z,.46,1.5,.46);kit.lantern(street,x,83.82,z,.2);}
+  }
  }
  // A balustrade with lamps closes the open north end, where the skyline is the view.
  box(street,kit.stone,91.5,82.98,-92.75,19,.14,.34);box(street,kit.stone,91.5,82.1,-92.75,19,.2,.4);

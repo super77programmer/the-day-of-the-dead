@@ -12,6 +12,8 @@ import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
+import {createOperaExterior} from './opera-exterior';
+import {operaExterior,operaOrigin} from './opera-layout.mjs';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
 import * as T from 'three';
@@ -39,7 +41,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const disposables:{dispose():void}[]=[boxGeo,sphereGeo,cylGeo,planeGeo];
   const own=<D extends {dispose():void}>(d:D):D=>{disposables.push(d);return d;};
 
-  const terraceLight=new T.PointLight('#ffbe66',0,115,1.2);terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);root.add(terraceLight);
+  const terraceLight=new T.PointLight('#ffbe66',0,115,1.2);/* carried by the marquee lantern over the opera door */terraceLight.position.set(operaOrigin[0]+operaExterior.marqueeLantern[0],operaOrigin[1]+operaExterior.marqueeLantern[1],operaOrigin[2]+operaExterior.marqueeLantern[2]+.5);root.add(terraceLight);
   let sparkMap:T.CanvasTexture|undefined;
   if(typeof document!=='undefined'){
     const sc=document.createElement('canvas');sc.width=sc.height=64;const sctx=sc.getContext('2d');
@@ -216,7 +218,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   petalCarpet(terrace,p.yellow,600,r=>{const a=r()*Math.PI*2,d=4.2+r()*.5;return [Math.cos(a)*d,.10+r()*.03,Math.sin(a)*d];},322);
   pomScatter(terrace,[p.orange,p.yellow],Array.from({length:72},(_,k)=>{const a=k/72*Math.PI*2;return [Math.cos(a)*4.62,.12,Math.sin(a)*4.62] as [number,number,number];}),.13);
   for(let i=0;i<16;i++){
-    const a=i/16*Math.PI*2;if(Math.abs(Math.sin(a))<.42||(Math.sin(a)>.9&&Math.abs(Math.cos(a))<.3))continue;
+    // No column due south either: that one stood on the processional axis, 0.9 m in front of the opera door.
+    const a=i/16*Math.PI*2;if(Math.abs(Math.sin(a))<.42||(Math.abs(Math.sin(a))>.9&&Math.abs(Math.cos(a))<.3))continue;
     const rx=Math.cos(a)*9.6,rz=Math.sin(a)*9.6;
     cylinder(terrace,p.cream,rx,1.95,rz,.26,3.9);cylinder(terrace,p.gold,rx,3.92,rz,.36,.16);
     candle(terrace,p,rx*.92,.06,rz*.92,.36);flower(terrace,p,rx*.86,.16,rz*.86,.18,i%2?p.orange:p.pink);
@@ -363,6 +366,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.22,-7.1);grandPlaza.add(afterSpotBeam);
   for(const x of [-4.8,4.8]){const beam=mesh(grandPlaza,own(new T.ConeGeometry(1.35,5,16,1,true)),own(new T.MeshBasicMaterial({color:x<0?'#eec2ff':'#ffd195',transparent:true,opacity:.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})),x,3.30,-7.1);beam.name='Opera side stage light beam';}
   const theatre=createAfterlifeTheatre(grandPlaza,p);
+  createOperaExterior(grandPlaza,p);
 
   // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
   const afterlifeCrooner=calaveraActor(p.rose,p.gold,false,pinkGlowMat,true);

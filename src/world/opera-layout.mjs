@@ -17,3 +17,10 @@ export const operaWallSolids=[
  [9.84,10.16,-11.5,11.5],[-10,10,-11.66,-11.34],
  [-10,-2.2,11.18,11.5],[2.2,10,11.18,11.5],
 ];
+
+/**
+ * Exterior of the Gran Teatro, in the same local coordinates. The front (north) wall is at z 11.5.
+ * `marqueeLantern` is the fixture that carries the warm light over the approach; `maxHeight` is the
+ * ceiling for everything built on the roof, which the companion flight passes over.
+ */
+export const operaExterior={front:11.5,halfWidth:10,wallTop:9.6,maxHeight:12.5,columns:[-6.7,-3.7,3.7,6.7],columnZ:12.0,marqueeLantern:[0,5.15,12.35]};

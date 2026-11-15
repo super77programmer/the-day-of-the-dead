@@ -250,11 +250,13 @@ test('every doorway has a convincingly walkable approach, not a slot between two
    `${d.id}: that lane only clears ${lane.bestClearance.toFixed(3)} m beyond the visitor margin (need ${MIN_LANE_CLEARANCE} m)`);
  }
  // The Florería was the defect this test exists for: a 1.0 m pitch left 0.8 m between wall faces and
- // 0.2 m of drawn-free slot, with no lane past its own columns at all. It now matches the Cantina, the
- // other 10 m-pitched pair on the same row, so the fix is a regular street rather than a special case.
+ // 0.2 m of drawn-free slot, with no lane past its own columns at all. It is pinned at what a 10 m
+ // pitch gives. The Cantina used to be its twin; it now fronts the open cross street instead, so it
+ // must measure strictly better than an alley front.
  const florist=rows.find(r=>r.id==='flower-shop'),cantina=rows.find(r=>r.id==='cantina');
- assert.deepEqual([florist.approach,florist.lane,florist.laneClearance],[cantina.approach,cantina.lane,cantina.laneClearance],
-  `the florist should match the cantina's 10 m-pitched approach: ${JSON.stringify(rows.filter(r=>r.id==='flower-shop'||r.id==='cantina'))}`);
+ assert.deepEqual([florist.approach,florist.lane,florist.laneClearance],[1.55,.65,.4],
+  `the florist's 10 m-pitched approach changed: ${JSON.stringify(florist)}`);
+ assert.ok(cantina.approach>=5&&cantina.lane>=3,`the cantina should front the open cross street: ${JSON.stringify(cantina)}`);
  console.log(rows.map(r=>`${r.id}: approach ${r.approach} m, lane ${r.lane} m @x=${r.colX}, clearance ${r.laneClearance} m`).join('\n'));
 });
 
