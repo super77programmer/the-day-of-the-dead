@@ -1,7 +1,7 @@
 import {Vector3} from 'three';
 // Performer envelope, including the dancers along the front of the raised stage.
 const corners=[];
-for(const x of [53.5,62.5])for(const y of [82.65,86.9])for(const z of [-135,-130])corners.push(new Vector3(x,y,z));
+for(const x of [50.6,65.4])for(const y of [82.65,86.9])for(const z of [-136.5,-130])corners.push(new Vector3(x,y,z));
 /** Reserve the visible performance, not a fixed center-screen patch, as the visitor looks around. */
 export function createTheatreViewBounds(){
  const projected=new Vector3();

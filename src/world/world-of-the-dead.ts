@@ -10,6 +10,7 @@ import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
+import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
@@ -229,6 +230,19 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const overlook=new T.Group();overlook.name='Afterlife Sky Overlook';overlook.position.set(58,UNDERWORLD_Y,-95.2);root.add(overlook);
   box(overlook,obsidianMat,0,-.15,0,17.2,.30,3.2);
   box(overlook,p.terra,0,.02,0,16.8,.05,2.9);
+  // Keep the full rectangle the walking rules expose continuously floored. The terrace is a circle,
+  // so its edges leave triangular gaps beneath the rectangular overlook; the north edge also needs
+  // its own paving after the distant bridge was removed. These measured fillers meet the existing
+  // balcony and El Mirador surfaces without moving either authored route or changing collisions.
+  for(const [x0,x1,z0,z1] of [
+    [49.40,51.15,-99.10,-96.80],
+    [64.85,66.60,-99.10,-96.80],
+    [54.95,66.60,-93.75,-93.25],
+  ] as [number,number,number,number][]){
+    const lx0=x0-58,lx1=x1-58,lz0=z0+95.2,lz1=z1+95.2;
+    box(overlook,obsidianMat,(lx0+lx1)/2,-.16,(lz0+lz1)/2,lx1-lx0,.30,lz1-lz0);
+    box(overlook,p.terra,(lx0+lx1)/2,.0225,(lz0+lz1)/2,lx1-lx0,.045,lz1-lz0);
+  }
   for(const sx of [-8.2,-4.6,4.6,8.2]){
     cylinder(overlook,p.gold,sx,.55,1.38,.09,1.06);candle(overlook,p,sx,1.12,1.38,.24);
   }
@@ -288,7 +302,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {c,wx:cfg.wx,wz:cfg.wz,baseRot:cfg.rot,phase:cfg.phase,greet:0,attention:createResidentAttention([cfg.wx,UNDERWORLD_Y+.08,cfg.wz],cfg.rot,cfg.phase)};
   });
 
-  // 4. SHORT MARIGOLD PROMENADE -> PLAZA DE LOS ANCESTROS CONCERT & BAND (58, 82, -126)
+  // 4. MARIGOLD APPROACH -> ENCLOSED TEATRO DE LOS RECUERDOS AND ITS OUTDOOR PROCESSION COURT
   const grandPlaza=new T.Group();grandPlaza.name='Grand Afterlife Plaza';grandPlaza.position.set(58,UNDERWORLD_Y,-126);root.add(grandPlaza);
   // Connecting marigold bridge-promenade from Arrival Terrace (z=-111) into Plaza (z=-117)
   box(grandPlaza,obsidianMat,0,-.24,11.0,6.6,.48,9.5);
@@ -300,22 +314,18 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   petalCarpet(grandPlaza,p.orange,1100,r=>[(r()+r()+r()-1.5)*1.3,.085+r()*.03,r()*6.2],313);
   pomScatter(grandPlaza,[p.orange,p.yellow,p.pink],Array.from({length:96},(_,k)=>[(k%2?1:-1)*(1.62+(k%3)*.12),.11,6.2+(k>>1)*.2] as [number,number,number]),.12);
 
-  // Grand Circular Plaza Deck & Colonnade
-  cylinder(grandPlaza,obsidianMat,0,-.30,0,12.2,.60);
-  cylinder(grandPlaza,p.terra,0,.02,0,11.5,.09);
-  cylinder(grandPlaza,p.gold,0,.072,0,5.2,.024);
-  for(let i=0;i<16;i++){
-    const a=i/16*Math.PI*2;if(Math.sin(a)>.82&&Math.abs(Math.cos(a))<.45)continue;
-    const rx=Math.cos(a)*11.2,rz=Math.sin(a)*11.2;
-    cylinder(grandPlaza,p.cream,rx,2.1,rz,.25,4.2);cylinder(grandPlaza,p.gold,rx,4.25,rz,.36,.16);
-    candle(grandPlaza,p,rx*.92,.07,rz*.92,.35);
-    flower(grandPlaza,p,rx*.86,.16,rz*.86,.18,i%3===0?p.pink:p.orange);
-  }
+  // The opera house is a supported enclosed hall, with an outdoor procession court to its west.
+  box(grandPlaza,obsidianMat,0,-.30,0,20.8,.60,23.8);
+  box(grandPlaza,obsidianMat,-22.5,-.30,0,25,.60,16);
+  box(grandPlaza,p.terra,-22.5,.02,0,25,.09,16);
+  // Parapets edge the outdoor court; the east side meets the theatre's side door.
+  for(const z of [-7.8,7.8])box(grandPlaza,p.stone,-22.5,.5,z,25,1,.24);
+  box(grandPlaza,p.stone,-34.8,.5,0,.24,1,16);
   // Plaza Canopy Papel Picado Banners & Floating Marigold Petals
   const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
   const flagRows=paperMats.map(()=>[] as {x:number;y:number;z:number;phase:number}[]);
   for(let r=0;r<4;r++)for(let k=-5;k<=5;k++){
-    flagRows[(Math.abs(k)+r)%4].push({x:k*1.5,y:5.05-(1-Math.abs(k)/6)*.35,z:-4.5+r*3.8,phase:r*.8+k*.4});
+    flagRows[(Math.abs(k)+r)%4].push({x:k*1.5,y:5.05-(1-Math.abs(k)/6)*.35,z:12.2+r*1.0,phase:r*.8+k*.4});
   }
   const flagPose=new T.Object3D();
   const flagBatches=flagRows.map((flags,i)=>{
@@ -336,7 +346,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const fillPlazaPetals=(t:number)=>{
     for(let i=0;i<plazaPetalCount;i++){
       const s=plazaPetalSeeds[i];
-      plazaPetalPos[i*3]=Math.cos(s.a+t*.25)*s.r;plazaPetalPos[i*3+1]=.4+((s.y-t*s.sp)%5.4+5.4)%5.4;plazaPetalPos[i*3+2]=Math.sin(s.a+t*.25)*s.r;
+      plazaPetalPos[i*3]=Math.cos(s.a+t*.25)*Math.min(s.r,6.2);plazaPetalPos[i*3+1]=2.2+((s.y-t*s.sp)%4+4)%4;plazaPetalPos[i*3+2]=-7+Math.sin(s.a+t*.25)*2.5;
     }
   };
   fillPlazaPetals(0);
@@ -345,17 +355,18 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   plazaPetals.name='Afterlife plaza petals';plazaPetals.frustumCulled=false;grandPlaza.add(plazaPetals);
 
   // Elevated Concert Stage (North side of Plaza, z = -7.6)
-  box(grandPlaza,obsidianMat,0,.38,-7.6,8.4,.76,4.2);box(grandPlaza,p.gold,0,.78,-7.6,8.6,.08,4.35);
+  box(grandPlaza,obsidianMat,0,.38,-7.2,14,.76,5.6);box(grandPlaza,p.gold,0,.78,-7.2,14,.08,5.6);
   arch(grandPlaza,p,0,.78,-9.2,6.4,5.0);
   for(let i=0;i<=20;i++){const a=i/20*Math.PI;flower(grandPlaza,p,Math.cos(a)*3.2,3.9+Math.sin(a)*1.9,-9.05,.20,i%3===0?p.pink:p.orange);}
   sign(grandPlaza,'TEATRO DE LOS RECUERDOS\nPlaza de los Ancestros',0,5.25,-8.9,3.8,.56);
   const afterSpotBeam=new T.Mesh(own(new T.ConeGeometry(2.1,5.2,24,1,true)),own(new T.MeshBasicMaterial({color:'#ffcf86',transparent:true,opacity:.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
-  afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.02,-7.1);grandPlaza.add(afterSpotBeam);
+  afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.22,-7.1);grandPlaza.add(afterSpotBeam);
+  for(const x of [-4.8,4.8]){const beam=mesh(grandPlaza,own(new T.ConeGeometry(1.35,5,16,1,true)),own(new T.MeshBasicMaterial({color:x<0?'#eec2ff':'#ffd195',transparent:true,opacity:.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})),x,3.30,-7.1);beam.name='Opera side stage light beam';}
   const theatre=createAfterlifeTheatre(grandPlaza,p);
 
   // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
   const afterlifeCrooner=calaveraActor(p.rose,p.gold,false,pinkGlowMat,true);
-  afterlifeCrooner.g.name='Afterlife plaza singer';afterlifeCrooner.g.position.set(0,.82,-7.1);grandPlaza.add(afterlifeCrooner.g);
+  afterlifeCrooner.g.name='Afterlife opera singer';afterlifeCrooner.g.position.set(0,.82,-7.1);grandPlaza.add(afterlifeCrooner.g);
   cylinder(afterlifeCrooner.torso,p.rose,0,.52,0,.34,.66);
   cylinder(grandPlaza,p.gold,0,1.52,-6.45,.02,1.4);ball(grandPlaza,p.cream,0,2.24,-6.45,.045);
 
@@ -379,15 +390,24 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {m,inst:b.inst};
   });
 
+  const pianist=calaveraActor(p.dark,p.gold,true);
+  pianist.g.name='Opera pianist';pianist.g.position.set(5,.82,-6.4);pianist.g.rotation.y=Math.PI;
+  pianist.torso.position.y=-.36;
+  for(const arm of pianist.arms)arm.rotation.x=-1.4;
+  for(const elbow of pianist.elbows)elbow.rotation.x=-.5;
+  for(const leg of pianist.legs){leg.position.y-=.36;leg.rotation.x=-Math.PI/2;}
+  for(const knee of pianist.knees)knee.rotation.x=Math.PI/2;
+  grandPlaza.add(pianist.g);
+
   // 4 Dancing Plaza Calaveras
   // Inward of the float's orbit so the swinging legs never touch its merged bounding box.
   const plazaCalaveras=[
-    {x:-2.2,z:2.6,col:p.pink,hat:false,phase:0},
-    {x:2.2,z:2.6,col:p.paperTeal,hat:true,phase:1.6},
-    {x:-1.8,z:-.3,col:p.ochre,hat:true,phase:3.1},
-    {x:1.8,z:-.3,col:p.purple,hat:false,phase:4.7},
+    {x:-3.2,z:-4.9,col:p.pink,hat:false,phase:0},
+    {x:3.2,z:-4.9,col:p.paperTeal,hat:false,phase:1.6},
+    {x:-1.05,z:-4.9,col:p.ochre,hat:true,phase:3.1},
+    {x:1.05,z:-4.9,col:p.purple,hat:false,phase:4.7},
   ].map(d=>{
-    const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,.08,d.z);grandPlaza.add(c.g);
+    const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,.82,d.z);grandPlaza.add(c.g);
     return {c,baseX:d.x,baseZ:d.z,phase:d.phase};
   });
 
@@ -511,7 +531,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const skipStatic=new Set<T.Object3D>([
     portalCrest,outerPortalRing,innerPortalRing,portalVeil,portalGlowDisc,
     recipient,burstHalo,afterCanopy,afterSpotBeam,
-    afterlifeCrooner.g,leadGuitarist.g,...afterlifeBand.map(b=>b.m.g),
+    afterlifeCrooner.g,leadGuitarist.g,pianist.g,...afterlifeBand.map(b=>b.m.g),
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
     overlook,terrace,grandPlaza,portalGate,...pathGates,
@@ -563,20 +583,24 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     root,
     terraceBounds:{x:58,z:-104,radius:9.8,floorY:UNDERWORLD_EYE_Y},
     plazaBounds:{x:58,z:-126,radius:11.2,floorY:UNDERWORLD_EYE_Y},
+    theatreFloor:operaFloorWorld,
+    theatreSupport:operaSupportWorld,
+    theatreCourt:operaCourtWorld,
+    theatreSolids:[...operaWallSolids,operaStage,[-35,-10,-7.92,-7.68],[-35,-10,7.68,7.92],[-34.92,-34.68,-8,8]].map(operaWorldRect),
     concertSpawn:{position:[...concertPosition] as [number,number,number],look:[...concertLook] as [number,number,number]},
     places,
     expandedPlaces:places,
     cityPlaces:places,
     setMusicEnergy(value:number){musicEnergy=value;connections.setMusicEnergy(value);},
     setConnection(value:number){connections.setEnergy(value);},
-    setLanternName(name:string){drawCarriedName(name);},
+    setLanternName(name:string){drawCarriedName(name);recipient.userData.dedication=name;},
     setEscortProgress(value:number){activeEscortProgress=value;},
     npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return [...personalSpaces,...districts.spaces()];},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
     setDetail(value:number){lodDetail=value;},
     /** Show every stop's saved activity state: the lantern in Abuela's hands, the loaf, the banners and the rest. */
-    setActivities(states:Record<string,Record<string,unknown>>){const terrace=states.terrace??{};lanternGiven=terrace.given===true;if(lanternGiven&&typeof terrace.name==='string'&&terrace.name)drawCarriedName(terrace.name);activityProps.apply(states);},
+    setActivities(states:Record<string,Record<string,unknown>>){const terrace=states.terrace??{};lanternGiven=terrace.given===true;if(lanternGiven&&typeof terrace.name==='string'&&terrace.name){drawCarriedName(terrace.name);recipient.userData.dedication=terrace.name;}activityProps.apply(states);},
     get lanternGiven(){return lanternGiven;},
     setPrewarm(active:boolean){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;
@@ -595,13 +619,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
         const walk=underworldRecipientWalk(escortProgress);
+        elder.setSeated(walk.arrived);
         recipient.position.set(walk.x-58,(walk.y-UNDERWORLD_Y)+(motion&&!walk.arrived?Math.abs(Math.sin(time*5.2))*.035:0),walk.z+104);
         recipient.rotation.y=walk.yaw;carriedLantern.visible=true;
-        carriedLantern.position.set(0,1.18+(motion?Math.sin(time*3.2)*.03:0),.50);
+        carriedLantern.scale.setScalar(.8);carriedLantern.position.set(0,(walk.arrived?.92:1.18)+(motion?Math.sin(time*3.2)*.02:0),.50);
         for(let side=0;side<2;side++){rArms[side].rotation.x=-.92;rArms[side].rotation.z=(side===0?-1:1)*.06;rElbows[side].rotation.x=-.68;}
         head.rotation.x=walk.arrived?-.06+Math.sin(time*2)*.04:0;
         torso.rotation.z=walk.arrived?Math.sin(time*2.2)*.045:Math.sin(time*5.2)*.03;
       }else{
+        elder.setSeated(false);
         recipient.position.set(0,.06,.8);recipient.rotation.y=0;
         // Once the visitor hands over the lantern she keeps it in both hands, here on the terrace.
         givenEase=motion?T.MathUtils.clamp(givenEase+(lanternGiven?1:-1)*npcDt*1.6,0,1):lanternGiven?1:0;const held=givenEase*givenEase*(3-2*givenEase);
@@ -644,6 +670,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
       }else waterfalls.visible=false;
       const pPulse=time*2.5;
+      pianist.torso.rotation.z=Math.sin(time*1.6)*.02;pianist.head.rotation.x=.15+Math.sin(time*2)*.025;
+      pianist.arms.forEach((arm,i)=>{arm.rotation.x=-1.4+Math.sin(time*5+i)*.035;pianist.elbows[i].rotation.x=-.5+Math.sin(time*7+i)*.06;});
       afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
       afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
       if(afterlifeCrooner.jaw){afterlifeCrooner.jaw.position.y=-.012-(.5+.5*Math.sin(time*8.1))*(.012+musicEnergy*.016);afterlifeCrooner.jaw.rotation.x=(.5+.5*Math.sin(time*8.1))*.08;}
@@ -655,7 +683,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       });
       plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
         const pose=theatreDancePose(time,phase);
-        c.g.position.set(baseX+pose.dx,.08+pose.rise,baseZ+pose.dz);
+        c.g.position.set(baseX+pose.dx,.82+pose.rise,baseZ+pose.dz);
         c.g.rotation.y=pose.yaw;c.torso.rotation.z=pose.sway;c.head.rotation.y=pose.head;
         c.arms[0].rotation.z=pose.leftArm;c.arms[1].rotation.z=pose.rightArm;
         c.arms[0].rotation.x=-.24;c.arms[1].rotation.x=-.24;
@@ -691,6 +719,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){releaseCharacterLife(root);activityProps.dispose();elder.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){releaseCharacterLife(root);activityProps.dispose();elder.dispose();theatre.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

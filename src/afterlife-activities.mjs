@@ -65,12 +65,12 @@ const cleanName=value=>String(value??'').replace(/[\u0000-\u001f<>]/g,'').trim()
 /** `reduce` returns the next state and a spoken message; it never throws on unknown input. */
 export const afterlifeActivities={
  terrace:{
-  title:'Hand Abuela your lantern',
+  title:'Give the lantern to your remembered companion',
   initial:()=>({given:false,name:''}),
   normalise:raw=>({given:raw?.given===true,name:cleanName(raw?.name)}),
   done:s=>s.given,
-  view:s=>({prompt:'Your lantern crossed the bridge with you. Confirm or change the dedication before giving it to Abuela; it stays in this browser.',text:{label:'This lantern is for (optional)',value:s.name,submit:s.given?'Update dedication':'Give the lantern',key:'give'},groups:[],status:s.given?'Abuela holds your lantern'+(s.name?' for '+s.name:'')+'.':''}),
-  reduce(s,input){if(!input.startsWith('give:'))return {state:s,message:''};const name=cleanName(input.slice(5));return {state:{given:true,name},message:'Abuela takes the lantern in both hands'+(name?' and reads the name: '+name+'.':'.')};},
+  view:s=>({prompt:(s.name?s.name+' is the person your lantern was written for. ':'Your remembered companion has found the light. ')+'Confirm the dedication, then give them the lantern. You will go to the opera house together.',text:{label:'This lantern is for (optional)',value:s.name,submit:s.given?'Update dedication':'Give the lantern',key:'give'},groups:[],status:s.given?(s.name||'Your companion')+' holds the lantern. Your seats at the opera house are waiting.':''}),
+  reduce(s,input){if(!input.startsWith('give:'))return {state:s,message:''};const name=cleanName(input.slice(5));return {state:{given:true,name},message:(name||'Your remembered companion')+' receives the lantern. Follow them through the city; you will watch the performance together.'};},
  },
  overlook:{
   title:'Find three signs of care',
@@ -85,7 +85,7 @@ export const afterlifeActivities={
   initial:()=>({beats:0}),
   normalise:raw=>({beats:Number.isInteger(raw?.beats)?Math.max(0,Math.min(BEATS,raw.beats)):0}),
   done:s=>s.beats>=BEATS,
-  view:s=>({prompt:'Clap along at your own pace. Each clap lights a lantern over the plaza; there is no wrong rhythm.',groups:[{label:'',options:[{value:'beat',label:s.beats>=BEATS?'All eight lanterns are lit':'Clap',pressed:false,done:s.beats>=BEATS}]}],status:Math.min(s.beats,BEATS)+' of '+BEATS+' lanterns lit'}),
+  view:s=>({prompt:'Settle into the opera house beside your companion. Watch the pianist, guitarists, singer and dancers; join the applause whenever you wish.',groups:[{label:'',options:[{value:'beat',label:s.beats>=BEATS?'All eight lanterns are lit':'Clap',pressed:false,done:s.beats>=BEATS}]}],status:Math.min(s.beats,BEATS)+' of '+BEATS+' lanterns lit'}),
   reduce(s,input){if(input!=='beat'||s.beats>=BEATS)return {state:s,message:''};const beats=s.beats+1;return {state:{beats},message:beats===BEATS?'Eight lanterns glow above the dancers.':'Lantern '+beats+' lit.'};},
  },
  waterfalls:{

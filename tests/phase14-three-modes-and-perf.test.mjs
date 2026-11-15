@@ -146,7 +146,7 @@ test('World of the Dead static batching keeps draw objects compact and disables 
     'World of the Dead Arrival Terrace',
     'Grand Afterlife Plaza',
     'Gran Alebrije Guardián',
-    'Afterlife plaza singer',
+    'Afterlife opera singer',
     'Afterlife lead guitarist',
     'Afterlife mariachi musician',
     'Afterlife marigold parade float',
@@ -193,6 +193,8 @@ test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, d
   assert.ok(mainTs.includes('createConcertPlayer'), 'one native media owner controls the soundtrack');
   assert.ok(controlsCss.includes('right:64px;transform:none'), '#concert-player moves clear of bottom-left #visit-dock inside town');
   assert.ok(runtimeTs.includes('samples:msaaSamples') && runtimeTs.includes('.62,.96') && runtimeTs.includes('.0038'), 'runtime uses MSAA composer, a bloom threshold just under white so flames and halos glow, and crisp fog density');
+  assert.ok(runtimeTs.includes('probeGraphicsBackend')&&runtimeTs.includes('contextAntialias(graphicsBackend)')&&runtimeTs.includes('host.dataset.antialias'),
+    'the runtime skips MSAA only after positively identifying a software renderer and exposes the decision for verification');
   assert.ok(neighborhoodTs.includes('camera.z>-26.5&&camera.z<-3.0'), 'inVilla lighting dynamically illuminates entrance, parlor, dining, and upstairs');
   for (const feature of ['Parlor wrought-iron chandelier', 'Parlor south credenza', 'Parlor corner bookcase', 'Entrance zaguan chandelier', 'Salon chandelier', 'Girl playing piano in music salon']) {
     assert.ok(entranceTs.includes(feature), `Entrance & living room retains ${feature}`);

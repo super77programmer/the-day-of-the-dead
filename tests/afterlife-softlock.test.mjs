@@ -161,7 +161,11 @@ test('every story stop has a pose the visitor can stand on and walk away from',(
   const [x,y,z]=place.position;
   assert.ok(afterlifeWalkable(x,z),
    `${id} drops the visitor at (${x},${z}), which is ${afterlifeRegion(x,z)} — not standable ground`);
-  assert.ok(Math.abs(y-83.75)<0.01,`${id} poses the visitor at height ${y}, not the Afterlife eye height`);
+  // The opera checkpoint is intentionally a seated view (1.35 m above the hall floor).
+  // Walking input stands the visitor back up to the shared 83.75 m eye line.
+  const expectedEyeHeight=id==='concert'?83.35:83.75;
+  assert.ok(Math.abs(y-expectedEyeHeight)<0.01,
+   `${id} poses the visitor at height ${y}, expected ${expectedEyeHeight}${id==='concert'?' for the reserved opera seat':' for the Afterlife eye height'}`);
   // A pose with no walkable neighbour would trap the visitor the moment they try to move.
   let exits=0;
   for(const [dx,dz] of [[0.2,0],[-0.2,0],[0,0.2],[0,-0.2]])if(afterlifeWalkable(x+dx,z+dz))exits++;

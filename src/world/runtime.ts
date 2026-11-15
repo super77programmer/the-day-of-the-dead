@@ -1,4 +1,5 @@
 import {createRendererWithDiagnostics} from './renderer-diagnostics.mjs';
+import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
@@ -44,7 +45,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
   const frameGate=createFrameGate(),budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
-  const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}));
+  // A CPU software rasteriser pays the MSAA resolve cost every frame. Keep the normal 4x
+  // edge sampling on real or unidentified GPUs, and skip it only for a positively identified
+  // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
+  const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
+  const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
+  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -227,11 +233,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         };
         // Solid obstacles inside the focused World of the Dead (moving recipient, terrace altar, concert stage).
         if(camera.position.y>82)for(const person of worldOfTheDead.npcSpaces()){
+          if(Math.abs(person.y-camera.position.y)>2.2)continue;
           const dx=nx-person.x,dz=nz-person.z,distance=Math.hypot(dx,dz),space=person.radius+.30;
           if(distance<space){const directionX=distance>.001?dx/distance:1,directionZ=distance>.001?dz/distance:0;nx=person.x+directionX*space;nz=person.z+directionZ*space;}
         }
         pushOutAABB(60.97,64.23,-107.6,-105.6);
-        pushOutAABB(53.4,62.6,-136.2,-131.2);
+        for(const [x0,x1,z0,z1] of worldOfTheDead.theatreSolids)pushOutAABB(x0-.30,x1+.30,z0-.30,z1+.30);
+        const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>nx>=x0+.3&&nx<=x1-.3&&nz>=z0+.3&&nz<=z1-.3);
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
         const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
@@ -239,7 +247,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const onAvenue=nx>=64&&nx<=70&&nz>=-108&&nz<=-103;
         if(inAfterlifeDistrict(nx,nz)){
           if(!districtBlocked(nx,nz))camera.position.set(nx,UNDERWORLD_EYE_Y,nz);
-        }else if(onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+        }else if(onTheatre||onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
           camera.position.set(nx,tb.floorY,nz);
         }else if(nz<-115.5){
           camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);

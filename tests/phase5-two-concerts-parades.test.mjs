@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {blockedAt,journeyPose,stops} from '../src/world/journey.mjs';
 import {concertEmbedUrl,concertSongs,townConcerts} from '../src/music-scores.mjs';
 import {concertPosition,concertLook} from '../src/world/afterlife-concert.mjs';
+import {operaCourt} from '../src/world/opera-layout.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
@@ -63,8 +64,8 @@ test('Living Town Plaza hosts a full animated Parade clear of all colliders and 
   assert.equal(floatObj.position.distanceTo(p1),0,'Living Town Parade freezes cleanly when motion=false');
 });
 
-test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an Afterlife Calavera Parade', () => {
-  const afterSinger=underworld.root.getObjectByName('Afterlife plaza singer');
+test('the opera house hosts a singer, band and indoor audience beside the outdoor procession court', () => {
+  const afterSinger=underworld.root.getObjectByName('Afterlife opera singer');
   const afterFloat=underworld.root.getObjectByName('Afterlife marigold parade float');
   const afterCatrina=underworld.root.getObjectByName('Afterlife mojiganga Catrina');
   const afterCatrin=underworld.root.getObjectByName('Afterlife mojiganga Catrín');
@@ -85,14 +86,18 @@ test('World of the Dead hosts a second Singer on PLAZA DE LOS ANCESTROS and an A
   const f0=afterFloat.position.clone();
   underworld.update(1.8,true,1,1,0,1);
   const f1=afterFloat.position.clone();
-  assert.ok(f0.distanceTo(f1)>0.8,'Afterlife Calavera Parade circles Grand Afterlife Plaza when motion=true');
+  assert.ok(f0.distanceTo(f1)>0.8,'Afterlife Calavera Parade moves on the outdoor procession court when motion=true');
 
-  // Verify the entire parade path stays safely inside Grand Afterlife Plaza (radius 11.2m around 0,0) and south of stage (z > -6.1).
+  // The parade now circles on the enclosed opera house's outdoor procession court,
+  // outside the stalls and stage sightline. Keep its full body inside the court.
   for(let t=0;t<16;t++){
     underworld.update(t*.9,true,1,1,0,1);
     const localPos=afterFloat.position;
-    assert.ok(localPos.z>-6.0,`Afterlife float stays south of stage (${localPos.z.toFixed(2)})`);
-    assert.ok(Math.hypot(localPos.x,localPos.z)<underworld.plazaBounds.radius,`Afterlife float stays inside Grand Plaza (${Math.hypot(localPos.x,localPos.z).toFixed(2)})`);
+    const halfWidth=1.35;
+    assert.ok(localPos.x-halfWidth>operaCourt[0]+.3&&localPos.x+halfWidth<operaCourt[1]-.3,
+      `Afterlife float stays inside the procession court's side walls (${localPos.x.toFixed(2)})`);
+    assert.ok(localPos.z-halfWidth>operaCourt[2]+.3&&localPos.z+halfWidth<operaCourt[3]-.3,
+      `Afterlife float stays inside the procession court's north and south walls (${localPos.z.toFixed(2)})`);
   }
 
   const frozenPos=afterFloat.position.clone();

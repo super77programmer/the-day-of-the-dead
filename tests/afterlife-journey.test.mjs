@@ -44,7 +44,7 @@ test('the lantern handoff offers a walk to the theatre before the next story car
  const ui=createAfterlifeJourneyUI({mount:document.querySelector('main'),model,visit:id=>visited.push(id),near:()=>true,changed:()=>{},followTheatre:()=>followed++,returnHome:()=>{}});
  ui.start(true);document.querySelector('[data-act="give"]').click();
  assert.equal(model.next.id,'concert');
- assert.match(document.querySelector('[data-story-next]').textContent,/Follow the lantern/);
+ assert.match(document.querySelector('[data-story-next]').textContent,/opera house together/);
  document.querySelector('[data-story-next]').click();
  assert.equal(followed,1);assert.equal(ui.open,false);assert.deepEqual(visited,['terrace']);
  dom.window.close();
