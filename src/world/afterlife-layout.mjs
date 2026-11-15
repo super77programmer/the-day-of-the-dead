@@ -1,8 +1,6 @@
 import {underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
 import {processionAtDistance,processionAtProgress,processionProgressAtWaypoint} from './afterlife-procession.mjs';
-/** How far behind her the visitor is carried, in metres. */
-const FOLLOW_BACK=3.2;
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-113,color:'ochre'},
@@ -104,29 +102,50 @@ export function afterlifeTourPose(progress){
  return {position,look:[position[0]+8*Math.sin(yaw)*Math.cos(pitch),position[1]+8*Math.sin(pitch),position[2]-8*Math.cos(yaw)*Math.cos(pitch)]};
 }
 
-/** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
+/**
+ * Where the visitor is carried while following the lantern recipient.
+ *
+ * The camera stands on the procession route itself, a fixed distance behind her, rather than behind
+ * her along her instantaneous heading or along a chord. Every alternative measured worse:
+ *
+ * A camera pinned to her heading swings out through a 2xFOLLOW_BACK circle wherever she turns. At the
+ * cross-street turnaround she reverses 180 degrees and that put the camera inside the market's
+ * district furniture for 32 of 1001 sampled progress steps.
+ *
+ * Aiming it at a chord of the last few metres of route fixed the furniture, but it still overshot at
+ * corners, and blending toward the fixed reserved-seat position while she was walking toward it made
+ * the camera overtake her and pass through her body - measured 0.032 m apart at p=0.9603.
+ *
+ * Standing on the route behind her removes all three problems at once. The camera's path is her path
+ * traversed a few seconds later, so it is continuous by construction and moves at her own walking
+ * speed instead of swinging; because every point of that path is on ground the runtime accepts, the
+ * camera cannot be carried off the floor or into a building; and it cannot overtake her, since the
+ * offset is measured along the route she has not yet walked. The distance tapers from FOLLOW_BACK on
+ * the open street to AISLE_BACK inside the opera, where 3.2 m behind her would still be outside the
+ * north door looking at a wall, and the camera settles into the reserved-seat view only once she has
+ * reached the end of the aisle and turned into her seat.
+ */
+const FOLLOW_BACK=3.2;
+const AISLE_BACK=1.2;
+const FOLLOW_EYE=83.75;
 export function escortFollowPose(progress){
  const walk=underworldRecipientWalk(progress);
- // Settle into the reserved seat from the promenade onward, so the visitor is carried in behind her
- // and through the opera's north door rather than cut to the seat.
- const seatStart=processionProgressAtWaypoint(17);
- const t=Math.max(0,Math.min(1,(progress-seatStart)/(1-seatStart))),seat=t*t*(3-2*t);
- // Stand 3.2 m behind her along her own heading. The procession walks east, west and south, so a fixed
- // compass offset would put the visitor inside a shop front for most of it; at yaw=PI this is exactly
- // the old [58, 83.75, walk.z+3.2]. Looking 2.2 m ahead of her blends to the stage as the seat takes
- // over, and at seat=1 both reduce to concertPosition and concertLook exactly.
- // Take the following direction from the chord of the last 3.2 m of the route, not from her
- // instantaneous heading. At the turnaround on the cross street she reverses 180 degrees, and a
- // camera pinned to her heading swings out through a 6.4 m circle - which put it inside the market's
- // district furniture for 32 of 1001 sampled progress steps. The chord keeps the camera on the side
- // it came from until she has actually walked away.
  const at=processionAtProgress(progress);
- const behind=processionAtDistance(Math.max(0,at.distance-FOLLOW_BACK));
- let bx=walk.x-behind.x,bz=walk.z-behind.z;
- const bl=Math.hypot(bx,bz);
- if(bl<1e-6){bx=Math.sin(walk.yaw);bz=Math.cos(walk.yaw);}else{bx/=bl;bz/=bl;}
+ const smoothstep=u=>u*u*(3-2*u);
+ const taperStart=processionProgressAtWaypoint(17);   // the promenade mouth
+ const seatStart=processionProgressAtWaypoint(19);    // the end of the central aisle
+ const taper=smoothstep(Math.max(0,Math.min(1,(progress-taperStart)/(seatStart-taperStart))));
+ const back=FOLLOW_BACK+(AISLE_BACK-FOLLOW_BACK)*taper;
+ const seat=smoothstep(Math.max(0,Math.min(1,(progress-seatStart)/(1-seatStart))));
+ // Before she has walked FOLLOW_BACK metres the lag runs off the start of the route, so the camera is
+ // placed that much further back along the reverse of the route's opening heading. Clamping to the
+ // route start instead put the camera exactly on top of her at p=0.
+ const behind=at.distance>=back?processionAtDistance(at.distance-back):(d=>{
+  const yaw=processionAtDistance(0).yaw;
+  return {x:d.x-Math.sin(yaw)*(back-at.distance),z:d.z-Math.cos(yaw)*(back-at.distance)};
+ })(processionAtDistance(0));
  const fx=Math.sin(walk.yaw),fz=Math.cos(walk.yaw);
- const follow=[walk.x-bx*FOLLOW_BACK,83.75,walk.z-bz*FOLLOW_BACK];
+ const follow=[behind.x,FOLLOW_EYE+(concertPosition[1]-FOLLOW_EYE)*seat,behind.z];
  const ahead=[walk.x+fx*2.2,84.5,walk.z+fz*2.2];
  return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:ahead.map((v,i)=>v+(concertLook[i]-v)*seat)};
 }

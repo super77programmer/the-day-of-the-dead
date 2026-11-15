@@ -183,28 +183,34 @@ test('the final approach uses the central aisle and ends exactly in the reserved
 });
 
 test('the visitor is carried behind her and settles exactly into the reserved-seat view', () => {
-  let inside = 0;
-  const sliver = [];
+  // The camera stands on the route a fixed distance behind her, so it travels her own already-tested
+  // path and needs no tolerance at all. That is a change from the heading-relative version it
+  // replaced, which swung out through a 2xFOLLOW_BACK circle wherever she turned: at the cross-street
+  // turnaround, where she reverses 180 degrees, a heading-pinned camera landed inside the market's
+  // district furniture for 32 of 1001 samples, and a chord-pinned one still left walkable ground for
+  // 2-3 samples in a hairline corner near (66.95,-108.01). Both are gone; the budget is now zero.
+  let offWalkable = 0, minGap = Infinity, peakStep = 0, previous = null;
+  const step = PROCESSION_LENGTH / 4000;
   for (let i = 0; i <= 4000; i++) {
-    const p = i / 4000, [x, , z] = escortFollowPose(p).position;
+    const p = i / 4000, pose = escortFollowPose(p), walk = underworldRecipientWalk(p);
+    const [x, , z] = pose.position;
+    assert.ok([...pose.position, ...pose.look].every(Number.isFinite), `non-finite follow pose at p=${p}`);
     const region = afterlifeRegion(x, z);
     // The failure that matters is the camera inside a building or a shop's furniture.
     assert.ok(!/interior|furniture/.test(region),
       `at p=${p.toFixed(4)} the following camera is inside ${region} at (${x.toFixed(2)},${z.toFixed(2)})`);
-    if (!afterlifeWalkable(x, z)) {
-      inside++;
-      sliver.push([x, z]);
-      // Off the walkable predicate is only acceptable over floor that is actually drawn: the terrace
-      // obsidian base runs to r=10.2 while the walkable disc stops at 9.8 (world-of-the-dead.ts:214).
-      assert.ok(Math.hypot(x - TERRACE_BOUNDS.x, z - TERRACE_BOUNDS.z) <= 10.2,
-        `at p=${p.toFixed(4)} the camera is at (${x.toFixed(2)},${z.toFixed(2)}) with no drawn floor beneath`);
-    }
+    if (!afterlifeWalkable(x, z)) offWalkable++;
+    // It must not overtake her into her own body either. Blending toward the fixed reserved-seat
+    // position while she was still walking toward it did exactly that: 0.032 m apart at p=0.9603.
+    minGap = Math.min(minGap, Math.hypot(x - walk.x, z - walk.z));
+    if (previous) peakStep = Math.max(peakStep, Math.hypot(x - previous[0], z - previous[1]));
+    previous = [x, z];
   }
-  // Measured, not asserted away: the walkable model has a hairline corner where the terrace disc
-  // (r<=9.8) and the avenue link (z>=-108) both just miss, near (66.95,-108.01). The camera crosses it
-  // for a few thousandths of the walk, by under a centimetre, over drawn floor. Kept as a budget so a
-  // route or camera change that widens it into something visible still fails.
-  assert.ok(inside <= 8, `the following camera leaves walkable ground at ${inside} of 4001 samples`);
+  assert.equal(offWalkable, 0, `the following camera leaves walkable ground at ${offWalkable} of 4001 samples`);
+  assert.ok(minGap > 0.55,
+    `the following camera clips the companion: closest approach ${minGap.toFixed(3)} m against her 0.55 m body radius`);
+  assert.ok(peakStep < step * 2,
+    `the following camera moves ${peakStep.toFixed(4)} m per sample against her ${step.toFixed(4)} m - it is swinging, not following`);
   assert.deepEqual(escortFollowPose(1).position, concertPosition, 'the visitor must end in the reserved-seat view');
   assert.deepEqual(escortFollowPose(1).look, concertLook, 'the visitor must end looking at the stage');
 });
