@@ -300,7 +300,9 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   const sFloor=box(salon,domestic.terracotta,-5.825,-.065,-12.85,3.95,.13,7.9);sFloor.userData.floorHeight=0;
   const sArchThreshold=box(salon,m.limestone,-5.85,-.024,-16.80,2.25,.05,.44);sArchThreshold.userData.floorHeight=0;
   // Borders Dining room east wall at x = -7.92; east street facade at x = -3.85 has tall arched iron windows looking out to Calle de las Flores!
-  frontage(salon,-3.85,-12.85,7.9,height,-Math.PI/2,[
+  // The salon is west of this street facade: its exterior trim must face east.
+  // The symmetric window offsets preserve both openings when the frontage turns.
+  frontage(salon,-3.85,-12.85,7.9,height,Math.PI/2,[
     {x:-1.9,bottom:.92,top:2.55,width:1.45,kind:'window'},
     {x:1.9,bottom:.92,top:2.55,width:1.45,kind:'window'},
   ],'villa music salon east wall');
