@@ -75,3 +75,36 @@ The world reports `data-graphics-backend` (`software`, `hardware` or `unknown`) 
 multisampling only on a positively identified CPU rasteriser, where the resolve cost is paid on
 every frame; hardware and unidentified backends keep multisampling exactly as before. Resolution,
 geometry, scenery and detail distances are untouched by that decision.
+
+## Drawing-buffer reallocation (v49 follow-up)
+
+The largest main-thread cost measured on the integrated v49 build was not JavaScript scene
+work: it was `WebGLRenderer.setSize`. Steady-state CPU traces at seven viewpoints attributed
+4.9-10.7 s of self time to it, while the rest of the application logic stayed in single-digit
+milliseconds. Assigning `canvas.width`/`canvas.height` reallocates the WebGL drawing buffer,
+and Three.js does not skip that assignment when the value is unchanged.
+
+The old resize path reallocated twice per adaptive-tier change, because `setPixelRatio()`
+already forwards to `setSize()` internally and the caller then called `setSize()` again. It
+also reallocated on every ResizeObserver callback even when the host size had not changed.
+`src/world/surface-size.mjs` now applies ratio and size only when they actually differ, which
+halves the assignments per quality change and removes no-op resizes. The resulting surface,
+resolution and quality policy are unchanged; `tests/surface-size.test.mjs` asserts the counts.
+
+Reproduce with `node tools/resize-stall-probe.mjs --url <preview> --out <json>`. It patches the
+canvas dimension setters before app code runs, then drives the public quality control through
+a fixed script and reports assignment counts, synchronous stall time, the settled tier/ratio,
+and a correctness check at 390x844, 640x480 and 1280x720.
+
+Measured on ANGLE/SwiftShader, 1280x720, `auto`, identical script (counts are canvas dimension
+assignments, so two assignments equal one logical resize): startup 6 -> 2, forty seconds of
+ordinary viewing 4 -> 2, six quality re-applies 14 -> 2, four quality changes 16 -> 8. Both
+builds settled at the same tier 1 / ratio 0.884, and all three viewports produced a drawing
+buffer matching host size times pixel ratio with matching CSS size.
+
+**Still unfixed:** one genuine resolution change still costs seconds on a CPU rasteriser. That
+is the remaining cause of the freeze when adaptive quality steps down in a dense scene.
+Seeding the budget one tier lower for software renderers was tried and rejected: it did not
+remove the stall and it settled at ratio 0.778 instead of 0.884, so it lowered visual quality.
+Any further work here must keep the settled resolution intact. These numbers are software
+rasterisation only; no hardware GPU or physical phone was available.

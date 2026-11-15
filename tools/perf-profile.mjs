@@ -24,6 +24,7 @@
  *   PERF_WARMUP_MS  settle time after arriving     (default: 8000)
  *   PERF_LABEL      label recorded in each result  (default: run)
  *   PERF_NO_MSAA    '1' to force context antialias off (DIAGNOSTIC ABLATION ONLY)
+ *   PERF_SHADOWS    off | basic | pcf | soft  shadow filter override (DIAGNOSTIC ABLATION ONLY)
  *   PERF_WIDTH / PERF_HEIGHT  viewport (default 1280x720)
  */
 import fs from 'node:fs';
@@ -31,6 +32,9 @@ import path from 'node:path';
 import {chromium} from 'playwright-core';
 import {afterlifeFlightPose,afterlifeFlightDuration} from '../src/world/afterlife-flight.mjs';
 import {concertPosition,concertLook} from '../src/world/afterlife-concert.mjs';
+import {nightPlaces} from '../src/world/night-locations.mjs';
+
+const nightPlace=id=>{const place=nightPlaces.find(p=>p.id===id);if(!place)throw new Error(`Unknown night place ${id}`);return place;};
 
 const arg=(name,fallback)=>{const i=process.argv.indexOf(`--${name}`);return i>=0?process.argv[i+1]:fallback;};
 const env=(name,fallback)=>process.env[name]??fallback;
@@ -50,6 +54,7 @@ const SETTINGS=Object.freeze({
   minFrames:num('PERF_MIN_FRAMES',8),
   maxExtraMs:num('PERF_MAX_EXTRA_MS',45000),
   noMsaa:env('PERF_NO_MSAA','0')==='1',
+  shadows:env('PERF_SHADOWS',''),
 });
 
 /** Fixed viewpoints. Living poses use the shared town metre grid; Afterlife
@@ -58,7 +63,13 @@ export const POSES={
   'living-market':{position:[37.8,1.75,-43.2],look:[37.8,2,-38],fov:59,progress:.925,realm:'living'},
   'living-house':{position:[-10.5,1.75,-13.8],look:[-10.5,1.35,-10.5],fov:58,progress:.54,realm:'living'},
   'afterlife-city':{position:[86,83.75,-117],look:[86,85,-138],fov:62,progress:1,realm:'afterlife',place:'spirit-street'},
-  'afterlife-theatre':{position:concertPosition,look:concertLook,fov:62,progress:1,realm:'afterlife',place:'concert'},
+  // The remembrance store interior, reached through the app's own night-place table.
+  'living-store':{position:nightPlace('memorial-market').position,look:nightPlace('memorial-market').look,fov:60,progress:.925,realm:'living',night:'memorial-market'},
+  'living-musicians-home':{position:nightPlace('music-home').position,look:nightPlace('music-home').look,fov:60,progress:.54,realm:'living',night:'music-home'},
+  // Seated in the opera stalls beside the reserved companion seat: the audience view of the stage.
+  'opera-audience':{position:concertPosition,look:concertLook,fov:62,progress:1,realm:'afterlife',place:'concert'},
+  // Close to the stage apron, where performers must stay readable: worst-case character fill.
+  'opera-stage':{position:[58,83.4,-128.6],look:[58,83.9,-133.6],fov:62,progress:1,realm:'afterlife',place:'concert'},
   'afterlife-flight':{position:[58,93,-97],look:[58,83,-104],fov:62,progress:1,realm:'afterlife',place:'concert',flight:true},
 };
 const requested=env('PERF_SCENES',Object.keys(POSES).join(',')).split(',').map(s=>s.trim()).filter(Boolean);
@@ -167,14 +178,16 @@ return {renderer:r?.[0]||null,scenes:s.map(x=>x[0]),profile:p?.[0]||null,budget:
       const vars=result.result.value;
       const {scriptSource}=await cdp.send('Debugger.getScriptSource',{scriptId:frame.location.scriptId});
       const match=scriptSource.match(/getWorldDirection\(([$\w]+)\)[;,]([$\w]+)=Math\.atan2\(-\1\.x,-\1\.z\),([$\w]+)=Math\.asin\(\1\.y\)/);
-      if(!vars.renderer||!vars.profile||!match)throw new Error(`Missing closure bindings: ${JSON.stringify(vars)} pose=${!!match}`);
+      // `profile` is a nicety for the snapshot; the authoritative quality/ratio/tier values
+      // are also published on #world. Do not fail capture when minification hides it.
+      if(!vars.renderer||!match)throw new Error(`Missing closure bindings: ${JSON.stringify(vars)} pose=${!!match}`);
       const accessor=`const scenes=[${vars.scenes.join(',')}];
 const active=()=>{const realm=document.querySelector('#world').dataset.realm;
 return realm==='afterlife'?(scenes.find(s=>s.name==='World of the Dead realm')||scenes[0])
 :(scenes.find(s=>s.children.some(c=>c.name==='Living World realm'))||scenes.find(s=>s.name!=='World of the Dead realm')||scenes[0]);};
 window.__profileWorld=this;
 window.__profileSnapshot=()=>({renderer:{memory:{...${vars.renderer}.info.memory},render:{...${vars.renderer}.info.render},programs:${vars.renderer}.info.programs?.length||0},
-profile:{...${vars.profile}},tier:${vars.budget?`${vars.budget}.tier`:'null'},
+profile:{...(${vars.profile||'null'}||{})},tier:${vars.budget?`${vars.budget}.tier`:'null'},
 camera:{position:this.camera.position.toArray(),quaternion:this.camera.quaternion.toArray(),fov:this.camera.fov,far:this.camera.far},
 canvas:[${vars.renderer}.domElement.width,${vars.renderer}.domElement.height],
 host:{...document.querySelector('#world').dataset},scenes:scenes.map(s=>({name:s.name,visible:s.visible,children:s.children.length}))});
@@ -183,6 +196,9 @@ const dx=look[0]-position[0],dy=look[1]-position[1],dz=look[2]-position[2];
 ${match[2]}=Math.atan2(-dx,-dz);${match[3]}=Math.asin(dy/Math.hypot(dx,dy,dz));
 this.camera.fov=fov;this.camera.updateProjectionMatrix();this.setMotion(true);};
 window.__profileRenderImage=()=>{${vars.renderer}.render(active(),this.camera);return document.querySelector('#world canvas').toDataURL('image/png');};
+window.__profileLights=()=>{const scene=active(),counts={};let shadowLights=0;
+scene.traverseVisible(o=>{if(!o.isLight)return;counts[o.type]=(counts[o.type]||0)+1;if(o.castShadow)shadowLights++;});
+return {counts,shadowLights,shadowMapEnabled:${vars.renderer}.shadowMap.enabled,shadowMapType:${vars.renderer}.shadowMap.type,shadowAutoUpdate:${vars.renderer}.shadowMap.autoUpdate};};
 window.__profileInventory=()=>{const scene=active(),rows=new Map();scene.updateMatrixWorld(true);
 scene.traverseVisible(o=>{if(!(o.isMesh||o.isPoints||o.isLine))return;
 let root=o;while(root.parent&&root.parent!==scene)root=root.parent;const key=root.name||root.type;
@@ -193,6 +209,13 @@ if(o.isInstancedMesh)r.instanced++;const mats=Array.isArray(o.material)?o.materi
 if(mats.some(m=>m?.transparent))r.transparent++;if(o.castShadow)r.shadowCasters++;rows.set(key,r);});
 return {scene:scene.name,rows:[...rows.values()].sort((a,b)=>b.triangles-a.triangles)};};
 window.__profileReset=()=>{window.__profileFrames.length=0;window.__profileLongTasks.length=0;};
+window.__profileShadowState=()=>({enabled:${vars.renderer}.shadowMap.enabled,type:${vars.renderer}.shadowMap.type});
+window.__profileShadows=mode=>{const r=${vars.renderer};const T=r.shadowMap;
+if(mode==='off'){T.enabled=false;return {enabled:T.enabled,type:T.type};}
+const types={basic:0,pcf:1,soft:2};if(mode in types){T.enabled=true;T.type=types[mode];}
+r.shadowMap.needsUpdate=true;const sc=[${vars.scenes.join(',')}];
+for(const s of sc)s.traverse(o=>{if(o.isMesh&&o.material){const m=Array.isArray(o.material)?o.material:[o.material];for(const x of m)x.needsUpdate=true;}});
+return {enabled:T.enabled,type:T.type};};
 'captured'`;
       const installed=await cdp.send('Debugger.evaluateOnCallFrame',{callFrameId:frame.callFrameId,expression:accessor,returnByValue:true});
       if(installed.exceptionDetails)throw new Error(JSON.stringify(installed.exceptionDetails));
@@ -317,10 +340,11 @@ for(const scene of requested){
       document.querySelector('#concert-player-close')?.click();
       const w=window.__profileWorld;
       if(p.realm==='afterlife')w.visitUnderworldPlace(p.place||'concert');
-      else{document.querySelector('#skip-intro')?.click();w.setMode('explore');}
+      else{document.querySelector('#skip-intro')?.click();w.setMode('explore');if(p.night)w.visitPlace(p.night);}
       w.setProgress(p.progress);
       window.__profileSetPose(p.position,p.look,p.fov);
     },pose);
+    if(SETTINGS.shadows)result.shadowOverride=await page.evaluate(mode=>window.__profileShadows(mode),SETTINGS.shadows);
     await page.waitForFunction(()=>window.__profileFrames.some(f=>f.t>=window.__profileVisitMark),null,{timeout:180000,polling:250});
     result.firstFrame=await page.evaluate(()=>{
       const f=window.__profileFrames.find(f=>f.t>=window.__profileVisitMark);
@@ -329,9 +353,18 @@ for(const scene of requested){
     if(!pose.flight)await page.evaluate(p=>{
       window.__profileDriver=()=>{window.__profileWorld.setProgress(p.progress);window.__profileSetPose(p.position,p.look,p.fov);};
     },pose);
+    // Adaptive tiering can re-enable shadows on resize; re-apply only when the state actually
+    // drifts, never per frame, so material recompiles cannot contaminate the measurement.
+    if(SETTINGS.shadows&&!pose.flight)await page.evaluate(mode=>{
+      const want={enabled:mode!=='off',type:{basic:0,pcf:1,soft:2}[mode]};
+      const apply=window.__profileDriver;
+      window.__profileDriver=()=>{apply();const now=window.__profileShadowState();
+        if(now.enabled!==want.enabled||(want.type!==undefined&&now.type!==want.type))window.__profileShadows(mode);};
+    },SETTINGS.shadows);
     await page.waitForTimeout(SETTINGS.warmupMs);
     result.beforeSample=await memory(cdp,true);
     result.snapshotBefore=await page.evaluate(()=>window.__profileSnapshot());
+    result.lights=await page.evaluate(()=>window.__profileLights());
     if(!pose.flight){
       result.poseVerified=await page.evaluate(p=>{
         const c=window.__profileSnapshot().camera.position;
