@@ -1,4 +1,5 @@
 import {createRendererWithDiagnostics} from './renderer-diagnostics.mjs';
+import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
@@ -44,7 +45,11 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
   const frameGate=createFrameGate(),budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
-  const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}));
+  // A CPU rasteriser pays for multisampling on every frame; measured ~2x frame time on
+  // SwiftShader at identical resolution and geometry. Hardware and unknown backends keep MSAA.
+  const graphicsBackend=probeGraphicsBackend();const antialias=contextAntialias(graphicsBackend);
+  const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
+  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;

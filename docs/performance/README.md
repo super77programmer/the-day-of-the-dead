@@ -40,3 +40,38 @@ The runtime draw counter now resets once around the entire composed frame, prese
 ## Current follow-up
 
 [Arrival deferral and checkpoint restoration](arrival-deferral-and-restoration.md) records the next pass: Arrival 3,050 → 1,280 meshes, unchanged other sampled views, complete ranked profiles, safe named visits and validation limits. Earlier tables above remain historical baselines.
+
+## Real-browser frame profiling
+
+`tools/perf-profile.mjs` measures the built app in a real Chromium through Playwright, at five
+representative viewpoints: `living-market`, `living-house`, `afterlife-city`, `afterlife-theatre`
+and `afterlife-flight`. It records startup readiness, per-frame intervals, draw calls, triangles,
+geometries, textures, shader programs, JS heap, DOM counters, Linux per-process CPU/PSS, and
+startup plus steady-state `.cpuprofile` traces. Every run asserts the requested camera pose and
+saves a PNG, so a drifted viewpoint cannot be reported as a valid sample.
+
+```
+npm run build
+node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4175 --strictPort
+PERF_CHROMIUM=/path/to/chromium PERF_LABEL=before \
+  node tools/perf-profile.mjs --url http://127.0.0.1:4175/ --out artifacts/perf/before
+```
+
+Useful environment knobs: `PERF_SCENES`, `PERF_QUALITY` (`auto` default in the app, `low` in the
+harness), `PERF_SAMPLE_MS`, `PERF_WARMUP_MS`, `PERF_MIN_FRAMES`, `PERF_WIDTH`/`PERF_HEIGHT`, and
+`PERF_NO_MSAA=1` for a context-multisampling ablation. `PERF_NO_MSAA` is diagnostic only; it
+overrides the context attribute and is not a shipping quality setting.
+
+Read `sample.renderedFps` (rendered frames divided by wall time) before `frameInterval.p50`.
+On a saturated renderer, frames arrive in bursts: a multi-second stall is often followed by a
+~100 ms callback, so the median can look healthy while throughput is a fraction of a frame per
+second. Compare `renderer` (the unmasked backend string) and `hardware` first — a SwiftShader
+or llvmpipe run is CPU rasterisation, not a phone or a hardware GPU, and its absolute numbers
+must never be quoted as device frame rates. Adaptive `auto` quality also changes tier during a
+run, so paired before/after comparisons are cleanest at a fixed `PERF_QUALITY`.
+
+The world reports `data-graphics-backend` (`software`, `hardware` or `unknown`) and
+`data-antialias` on `#world`. `src/world/graphics-capability.mjs` skips default-framebuffer
+multisampling only on a positively identified CPU rasteriser, where the resolve cost is paid on
+every frame; hardware and unidentified backends keep multisampling exactly as before. Resolution,
+geometry, scenery and detail distances are untouched by that decision.
