@@ -29,17 +29,34 @@ export const afterlifePlanters=[[82,-109],[91,-109],[82,-115],[91,-115],[82,-121
 /**
  * Tall bougainvillea planters at the two outer corners of the avenue: [x,z] of each pot centre.
  * These are separate from `afterlifePlanters`, which are knee-high marigold pots along the lamp
- * lines. Both corners sit in the perimeter walkway outside the shop rows (the avenue room spans
- * x 70..103 while the rows occupy x 72..80 and 92..100), so each pot is a collider over its own
+ * lines. Both stand in open paving beyond the south end of a row of houses (the rows stop at
+ * z -142.7), outside the shop rows that occupy x 72..80 and 92..100. They used to stand further
+ * north, where the east one was inside a house front and the west one filled the 0.6 m walkway
+ * between a house front and the Cantina. Each pot is a collider over its own
  * 0.5 m radius; otherwise a visitor walks straight through the trunk. The colliders are deliberately
  * the pot only, not the 2 m blossom canopy overhead, so the walkway stays passable either side.
  */
-export const afterlifeCourtyardPlanters=[[71.2,-110.2],[101.8,-139]];
+export const afterlifeCourtyardPlanters=[[71.2,-156.2],[101.9,-147.6]];
+/**
+ * What closes the avenue on its long sides, as [x0,x1,z0,z1]. The avenue room is a plain rectangle
+ * (x 70..103), but the row houses stand inside it: their street fronts are at x 70.6 on the west and
+ * x 101.4 on the east. Without these a visitor walked 0.6 m into the west houses and 1.6 m into the
+ * east ones, where the walls are seen from behind and vanish. The entrance arch is 0.7 m of masonry
+ * either side of a 4.2 m opening. afterlife-districts.ts draws all of these from the same numbers.
+ * The north balustrade is deliberately not here: the two northern doorway trails were planned up to
+ * it, and making it solid moves their petals by up to 0.23 m.
+ */
+export const avenueFacades={westFront:70.6,eastFront:101.4,westRows:[[-142.7,-108.8],[-102.2,-92.5]],eastRow:[-142.7,-92.5],gate:{x:70.45,z:-105.5,width:6.6,opening:4.2,depth:.7}};
+export const avenueEdgeSolids=[
+ ...avenueFacades.westRows.map(([from,to])=>[avenueFacades.westFront-2.2,avenueFacades.westFront,from,to]),
+ [avenueFacades.eastFront,avenueFacades.eastFront+4.6,...avenueFacades.eastRow],
+ ...[-1,1].map(side=>{const g=avenueFacades.gate,inner=g.z+side*g.opening/2,outer=g.z+side*g.width/2;return [g.x-g.depth/2,g.x+g.depth/2,Math.min(inner,outer),Math.max(inner,outer)];}),
+];
 // The avenue is open for walking: house fronts no longer enclose it.
 // Each district keeps solid side and back walls, but the front doorway is open.
 const streetSolids=streetBenches.map(([x,z])=>[x-.42,x+.42,z-1.75,z+1.75]);
 const roomSolids=afterlifeDistricts.flatMap(d=>[[d.x-4.2,d.x-3.8,d.z-4,d.z+4],[d.x+3.8,d.x+4.2,d.z-4,d.z+4],[d.x-4,d.x+4,d.z-4.2,d.z-3.8],[d.x-2.5,d.x+2.5,d.z-2.35,d.z-1.25],[d.x-3.35,d.x-2.55,d.z-3.25,d.z-2.45]]);
-export const districtSolids=[...streetSolids,...roomSolids,...afterlifePlanters.map(([x,z])=>[x-.34,x+.34,z-.28,z+.28]),...afterlifeCourtyardPlanters.map(([x,z])=>[x-.5,x+.5,z-.5,z+.5]),...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
+export const districtSolids=[...streetSolids,...roomSolids,...avenueEdgeSolids,...afterlifePlanters.map(([x,z])=>[x-.34,x+.34,z-.28,z+.28]),...afterlifeCourtyardPlanters.map(([x,z])=>[x-.5,x+.5,z-.5,z+.5]),...[-1.8,1.8].flatMap(x=>[[76+x-.7,76+x+.7,-135.5,-134.1],...[.1,2.3].map(z=>[76+x-.325,76+x+.325,-136+z-.325,-136+z+.325])])];
 export function inAfterlifeDistrict(x,z){return afterlifeRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]);}
 export function districtBlocked(x,z){return districtSolids.some(r=>x>r[0]-.28&&x<r[1]+.28&&z>r[2]-.28&&z<r[3]+.28);}
 const arrivalFrame=underworldEscortFrame(46);
@@ -70,4 +87,8 @@ export function afterlifeTourPose(progress){
 }
 
 /** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
-export function escortFollowPose(progress){const walk=underworldRecipientWalk(progress);return {position:[walk.x-1.6,83.75,Math.max(-117.5,Math.min(-97,walk.z+4.2))],look:[walk.x,83.6,walk.z-2.2]};}
+export function escortFollowPose(progress){
+ const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);
+ const follow=[58,83.75,Math.min(-97,walk.z+3.2)];
+ return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5,walk.z-2.2+(-133.5-(walk.z-2.2))*seat]};
+}

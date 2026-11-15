@@ -1,49 +1,182 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder} from './objects';
+import {ball,box,cylinder,line,mesh} from './objects';
+import {archFrameGeo,archWallGeo} from './architecture';
+import {operaWallSolids} from './opera-layout.mjs';
 
-/** Seated side galleries leave the promenade and the central stage view open.
- * Shared scene materials let the plaza merge these pieces into its static batches. */
+export type TheatreSolid={x0:number;x1:number;z0:number;z1:number;bottom:number;top:number;name:string};
+type Seat={x:number;y:number;z:number;yaw:number;reserved?:boolean};
+
+/** Enclosed opera house: a central aisle joins the city entrance to the stalls,
+ * two horseshoe galleries overlook the orchestra, and the stage remains open.
+ * Coordinates are local to the plaza at [58,82,-126]. */
 export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
- const group=new T.Group();group.name='Teatro de los Recuerdos · audience and lighting';plaza.add(group);
- const spaces:{g:T.Group;radius:number}[]=[];
- const colors=[p.teal,p.rose,p.ochre,p.purple];
- for(const side of [-1,1])for(let row=0;row<4;row++){
-  const seat=new T.Group();seat.name=`Theatre seated guest ${side<0?'west':'east'} ${row+1}`;
-  seat.position.set(side*3.2,.08,-3.8+row*1.8);seat.rotation.y=Math.PI;group.add(seat);
-  box(seat,p.wood,0,.43,0,.78,.10,.66);
-  for(const x of [-.30,.30])for(const z of [-.24,.24])box(seat,p.wood,x,.21,z,.055,.42,.055);
-  box(seat,p.wood,0,.77,-.27,.76,.46,.07);
-  const color=colors[(row+(side>0?1:0))%colors.length];
-  cylinder(seat,color,0,.78,0,.21,.52);
-  ball(seat,p.cream,0,1.23,.015,.155,.18,.135);
-  box(seat,p.cream,0,1.10,.10,.20,.09,.10);
-  for(const x of [-.06,.06])ball(seat,p.dark,x,1.25,.128,.038,.044,.018);
-  ball(seat,p.dark,0,1.18,.146,.021,.026,.012);
-  for(const x of [-.07,0,.07])box(seat,p.white,x,1.095,.157,.035,.045,.015);
-  for(const sideX of [-1,1]){
-   cylinder(seat,color,sideX*.24,.77,.08,.065,.33);
-   ball(seat,p.cream,sideX*.18,.58,.20,.055,.045,.06);
-   box(seat,color,sideX*.12,.49,.20,.16,.15,.38);
-   cylinder(seat,p.dark,sideX*.12,.26,.34,.065,.39);
-   box(seat,p.dark,sideX*.12,.065,.40,.18,.12,.30);
+ const group=new T.Group();group.name='Teatro de los Recuerdos · indoor opera house';plaza.add(group);
+ const spaces:{g:T.Group;radius:number}[]=[],solids:TheatreSolid[]=[];
+ const ownedGeometry:T.BufferGeometry[]=[],ownedMaterials:T.Material[]=[];
+ const ownGeo=<G extends T.BufferGeometry>(g:G)=>{ownedGeometry.push(g);return g;};
+ const ownMat=<M extends T.Material>(m:M)=>{ownedMaterials.push(m);return m;};
+ const velvet=ownMat(new T.MeshStandardMaterial({color:'#7c1836',roughness:.94}));
+ const ebony=ownMat(new T.MeshStandardMaterial({color:'#211821',roughness:.24,metalness:.16}));
+ const carpet=ownMat(new T.MeshStandardMaterial({color:'#521e35',roughness:1}));
+ const gilding=p.gold;
+ const cube=ownGeo(new T.BoxGeometry(1,1,1)),round=ownGeo(new T.SphereGeometry(1,6,4)),tube=ownGeo(new T.CylinderGeometry(1,1,1,6));
+ const solid=(name:string,x:number,y:number,z:number,w:number,h:number,d:number,material:T.Material)=>{
+  const object=box(group,material,x,y,z,w,h,d);object.name=name;
+  solids.push({name,x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,bottom:y-h/2,top:y+h/2});return object;
+ };
+ const obstacle=(name:string,x:number,z:number,radius:number)=>{const g=new T.Group();g.name=name;g.position.set(x,0,z);group.add(g);spaces.push({g,radius});return g;};
+
+ // Closed exterior shell and a real arched entrance at the end of the promenade.
+ // The rectangular support is returned below so movement never treats the
+ // auditorium corners as unsupported circular plaza paving.
+ const floor=box(group,p.wood,0,-.015,0,20,.16,23);floor.name='Opera house supported rectangular floor';
+ for(const [lo,hi] of [[-11.5,5.4],[7.8,11.5]])solid('Opera west exterior wall',-10,4.8,(lo+hi)/2,.32,9.6,hi-lo,p.cream);
+ const sideDoor=mesh(group,archWallGeo(2.4,9.6,2.4,3.3,.32),p.cream,-10.16,0,6.6);sideDoor.rotation.y=Math.PI/2;sideDoor.name='Opera side exit arched crown';
+ solids.push({name:'Opera side exit crown',x0:-10.16,x1:-9.84,z0:5.4,z1:7.8,bottom:3.3,top:9.6});
+ const sideFrame=mesh(group,archFrameGeo(2.4,3.3,.16,.12),gilding,-10.18,0,6.6);sideFrame.rotation.y=-Math.PI/2;
+ solid('Opera east exterior wall',10,4.8,0,.32,9.6,23,p.cream);
+ solid('Opera stage back wall',0,4.8,-11.5,20,9.6,.32,p.cream);
+ const entrance=mesh(group,archWallGeo(20,9.6,4.4,3.5,.32),p.cream,0,0,11.18);entrance.name='Opera arched entrance wall';
+ for(const x of [-6.1,6.1])solids.push({name:'Opera entrance side wall',x0:x-3.9,x1:x+3.9,z0:11.18,z1:11.5,bottom:0,top:9.6});
+ solids.push({name:'Opera entrance crown',x0:-2.2,x1:2.2,z0:11.18,z1:11.5,bottom:3.5,top:9.6});
+ const threshold=box(group,p.stone,0,.075,11.05,4.4,.05,1);threshold.name='Opera entrance flush threshold';
+ mesh(group,archFrameGeo(4.4,3.5,.21,.12),gilding,0,0,11.51);
+ const ceiling=box(group,p.cream,0,9.72,0,20.3,.22,23.3);ceiling.name='Opera enclosed coffered ceiling';
+ box(group,carpet,0,.079,3.6,2.35,.018,14.7).name='Opera central carpet aisle';
+ // Door lintel ornament sits above the opening, not across the entry.
+ for(const x of [-1.9,-.95,0,.95,1.9])ball(group,gilding,x,4.05,11.55,.12,.12,.07);
+ for(const side of [-1,1]){
+  const panels=side<0?[[-11.2,5.4],[7.8,11.2]]:[[-11.2,11.2]];
+  for(const [lo,hi] of panels){box(group,velvet,side*9.8,1.6,(lo+hi)/2,.035,2.5,hi-lo);box(group,gilding,side*9.75,2.91,(lo+hi)/2,.055,.10,hi-lo);}
+  for(const z of (side<0?[-9,-4,1,10]:[-9,-4,1,6,10])){
+   box(group,p.stone,side*9.65,4.4,z,.28,8.8,.35);
+   box(group,gilding,side*9.64,8.82,z,.48,.22,.55);
   }
-  spaces.push({g:seat,radius:.60});
  }
- // A physical source and supporting posts for the existing stage beam.
+ for(const z of [-8,-2,4,10]){
+  const rib=mesh(group,ownGeo(new T.TorusGeometry(9.7,.065,4,36,Math.PI)),gilding,0,6.1,z);rib.scale.y=.37;rib.name='Opera ceiling barrel-vault rib';
+ }
+ for(const x of [-6,-3,0,3,6])box(group,p.wood,x,9.52,0,.08,.12,22.8);
+ for(const z of [-9,-6,-3,0,3,6,9])box(group,p.wood,0,9.52,z,19.7,.12,.08);
+
+ // 120 stalls seats, plus 52 seats in two horseshoe galleries. The inner
+ // bank starts at |x|=1.8, preserving a 2.4m clear central aisle.
+ const seats:Seat[]=[];
+ for(const side of [-1,1])for(let row=0;row<10;row++)for(let column=0;column<6;column++){
+  const x=side*(1.8+column*1.04),z=-2.04+row*1.08,reserved=side===-1&&row===8&&column===0;
+  seats.push({x,y:.08,z,yaw:0,reserved});
+  if(!reserved)obstacle(`Theatre stalls chair ${side}:${row}:${column}`,x,z,.58);
+ }
+ const reservedSeat={position:[-1.8,.08,6.6] as [number,number,number],look:[0,2.4,-7.3] as [number,number,number]};
+ const balconyLevels=[3.5,6.2];
+ for(const [tier,y] of balconyLevels.entries()){
+  for(const side of [-1,1]){
+   const deck=box(group,p.wood,side*8.65,y-.11,1.3,2.35,.22,16.3);deck.name=`Opera ${tier+1} side gallery floor`;
+   box(group,velvet,side*7.44,y+.38,1.3,.16,.76,16.3);
+   box(group,gilding,side*7.41,y+.83,1.3,.20,.10,16.3);
+   for(let z=-6.4;z<=9;z+=1.1)cylinder(group,gilding,side*7.39,y+.38,z,.035,.76);
+   for(let row=0;row<7;row++){
+    const z=-3.5+row*1.7,x=side*8.75;
+    seats.push({x,y,z,yaw:Math.atan2(x,7.6+z)});
+   }
+  }
+  box(group,p.wood,0,y-.11,9.75,17.6,.22,2.6).name=`Opera ${tier+1} rear gallery floor`;
+  box(group,velvet,0,y+.38,8.39,14.9,.76,.16);
+  box(group,gilding,0,y+.83,8.35,15,.10,.20);
+  for(const side of [-1,1])for(let col=0;col<6;col++)seats.push({x:side*(1.8+col*1.04),y,z:9.65,yaw:0});
+ }
+ // Architecture supports stand behind the stalls and never narrow the aisle.
+ for(const side of [-1,1])for(const z of [-5.8,1.3,8.4]){
+  cylinder(group,p.cream,side*9.5,3.15,z,.13,6.3);
+  obstacle('Opera gallery support',side*9.5,z,.22);
+ }
+ const poses=(x:number,y:number,z:number,sx:number,sy:number,sz:number)=>({x,y,z,sx,sy,sz});
+ function batch(name:string,geo:T.BufferGeometry,material:T.Material,part:ReturnType<typeof poses>,subset=seats){
+  const b=new T.InstancedMesh(geo,material,subset.length);b.name=name;group.add(b);const pose=new T.Object3D();
+  subset.forEach((s,i)=>{pose.position.set(s.x,s.y,s.z);pose.rotation.set(0,s.yaw,0);pose.scale.set(1,1,1);pose.updateMatrix();
+   const local=new T.Matrix4().makeScale(part.sx,part.sy,part.sz);local.setPosition(part.x,part.y,part.z);b.setMatrixAt(i,new T.Matrix4().multiplyMatrices(pose.matrix,local));});
+  b.computeBoundingSphere();b.castShadow=false;b.receiveShadow=false;return b;
+ }
+ batch('Opera velvet seat cushions',cube,velvet,poses(0,.43,0,.78,.15,.68));
+ batch('Opera velvet seat backs',cube,velvet,poses(0,.85,.28,.78,.76,.12));
+ for(const side of [-1,1]){
+  batch('Opera gilded armrests',cube,gilding,poses(side*.43,.64,0,.07,.10,.66));
+  batch('Opera chair feet',cube,p.wood,poses(side*.30,.22,.12,.09,.44,.42));
+ }
+ const guests=seats.filter(s=>!s.reserved),costumes=[p.teal,p.rose,p.ochre,p.purple];
+ for(let color=0;color<costumes.length;color++)batch('Opera seated audience costumes '+color,tube,costumes[color],poses(0,.85,-.015,.205,.56,.16),guests.filter((_,i)=>i%costumes.length===color));
+ batch('Opera seated audience skulls',round,p.cream,poses(0,1.28,-.025,.15,.18,.14),guests);
+ batch('Opera seated audience jaws',cube,p.cream,poses(0,1.14,-.055,.21,.11,.18),guests);
+ for(const side of [-1,1]){
+  batch('Opera audience eyes',cube,p.dark,poses(side*.055,1.30,-.155,.068,.082,.024),guests);
+  batch('Opera audience sleeves',cube,p.dark,poses(side*.235,.81,-.015,.134,.36,.134),guests);
+  batch('Opera audience hands',round,p.cream,poses(side*.23,.66,-.19,.052,.046,.06),guests);
+  batch('Opera audience seated thighs',cube,p.dark,poses(side*.12,.54,-.15,.16,.15,.41),guests);
+  batch('Opera audience shins',cube,p.dark,poses(side*.12,.30,-.32,.13,.42,.13),guests);
+  batch('Opera audience shoes',cube,p.dark,poses(side*.12,.10,-.39,.17,.13,.29),guests);
+ }
+ group.userData.seatCount=seats.length;group.userData.audienceCount=guests.length;
+
+ // A broad gilt proscenium and drawn-back velvet wings frame the whole company.
+ const stageFrame=mesh(group,archFrameGeo(14,7.2,.25,.24),gilding,0,.80,-4.2);stageFrame.name='Opera gilded proscenium arch';
+ for(const side of [-1,1]){
+  for(let fold=0;fold<6;fold++)cylinder(group,velvet,side*(6.55+fold*.17),3.65,-4.55,.18,5.7);
+  box(group,gilding,side*7.1,1.05,-4.45,1.4,.10,.22);
+ }
+ box(group,velvet,0,7.28,-4.45,13.5,.80,.24).name='Opera raised crimson stage valance';
+ for(let x=-6.4;x<=6.4;x+=.35)ball(group,gilding,x,6.87,-4.27,.09,.055,.055);
+ box(group,velvet,0,3.42,-10.5,13.3,5.2,.15).name='Opera closed crimson stage backdrop';
+ const crest=mesh(group,ownGeo(new T.TorusGeometry(1.05,.09,5,24)),gilding,0,4.35,-10.37);crest.name='Opera stage sun medallion';
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const ray=box(group,gilding,Math.cos(a)*1.38,4.35+Math.sin(a)*1.38,-10.36,.12,.48,.08);ray.rotation.z=a-Math.PI/2;}
+
+ // Physical lamp housings sit on a supported bar above the stage.
  const rig=new T.Group();rig.name='Theatre supported stage lighting';group.add(rig);
- for(const x of [-4.8,4.8]){
-  const post=new T.Group();post.name='Theatre lighting support';post.position.set(x,0,-7.1);rig.add(post);
-  box(post,p.stone,0,.13,0,.58,.26,.58);
-  cylinder(post,p.iron,0,3.0,0,.075,6.0);
-  spaces.push({g:post,radius:.42});
+ for(const x of [-6.9,6.9]){
+  cylinder(rig,p.iron,x,3.1,-7.1,.07,6.2);
+  box(rig,p.stone,x,.13,-7.1,.48,.26,.48);obstacle('Theatre lighting support',x,-7.1,.35);
  }
- box(rig,p.iron,0,6.0,-7.1,9.75,.16,.20);
- for(const x of [-2.8,0,2.8]){
-  const lamp=new T.Group();lamp.name='Theatre downward stage lamp';lamp.position.set(x,5.80,-7.1);rig.add(lamp);
-  box(lamp,p.iron,0,.12,0,.08,.20,.08);
-  cylinder(lamp,p.dark,0,-.05,0,.23,.24);
-  cylinder(lamp,p.window,0,-.18,0,.18,.025);
+ box(rig,p.iron,0,6.2,-7.1,13.95,.16,.20);
+ for(const x of [-4.8,-2.4,0,2.4,4.8]){
+  const lamp=new T.Group();lamp.name='Theatre downward stage lamp';lamp.position.set(x,5.99,-7.1);rig.add(lamp);
+  box(lamp,p.iron,0,.12,0,.08,.20,.08);cylinder(lamp,p.dark,0,-.05,0,.23,.24);cylinder(lamp,p.window,0,-.18,0,.18,.025);
  }
- return {group,spaces};
+ // Chandelier chain reaches the ceiling; its lowest crystals clear every view.
+ const chandelier=new T.Group();chandelier.name='Opera suspended chandelier';chandelier.position.set(0,8.15,2.3);group.add(chandelier);
+ cylinder(chandelier,p.iron,0,.72,0,.025,1.44);cylinder(chandelier,gilding,0,-.05,0,.22,.25);
+ for(let i=0;i<10;i++){
+  const a=i/10*Math.PI*2,x=Math.cos(a)*1.22,z=Math.sin(a)*1.22;
+  line(chandelier,gilding,[new T.Vector3(0,0,0),new T.Vector3(x*.6,-.43,z*.6),new T.Vector3(x,-.18,z)],.035);
+  cylinder(chandelier,p.window,x,-.05,z,.09,.27);ball(chandelier,p.flame,x,.11,z,.045,.075,.045);
+  const crystal=mesh(chandelier,ownGeo(new T.OctahedronGeometry(.12,0)),p.cream,x,-.44,z);crystal.scale.y=1.5;
+ }
+
+ // Grand piano with raised lid, individual keys, pedals and a bench for the animated pianist.
+ const piano=new T.Group();piano.name='Opera concert grand piano';piano.position.set(5.05,.82,-8.0);group.add(piano);
+ const outline=new T.Shape();outline.moveTo(-.94,1.0);outline.lineTo(.94,1.0);outline.lineTo(.94,-.10);outline.bezierCurveTo(.94,-1.35,-.15,-1.75,-.78,-.85);outline.lineTo(-.94,1.0);
+ const body=mesh(piano,ownGeo(new T.ExtrudeGeometry(outline,{depth:.22,bevelEnabled:false,curveSegments:12})),ebony,0,.78,0);body.rotation.x=Math.PI/2;
+ const lid=new T.Group();lid.name='Opera grand piano raised lid';lid.position.set(-.94,1.02,0);lid.rotation.z=.42;piano.add(lid);
+ const lidMesh=mesh(lid,ownGeo(new T.ShapeGeometry(outline,12)),ebony,.94,0,0);lidMesh.rotation.x=Math.PI/2;
+ line(piano,gilding,[new T.Vector3(.68,.99,.65),new T.Vector3(.65,1.65,.65)],.018);
+ box(piano,ebony,0,.86,1.02,1.98,.18,.33);
+ for(let i=0;i<28;i++){
+  box(piano,p.cream,-.88+i*.065,.965,1.06,.060,.045,.31);
+  if(![2,6].includes(i%7))box(piano,ebony,-.846+i*.065,1.005,.985,.035,.035,.18);
+ }
+ for(const [x,z] of [[-.76,.75],[.76,.75],[.18,-.94]]){cylinder(piano,ebony,x,.39,z,.07,.78);ball(piano,gilding,x,.06,z,.09,.055,.09);}
+ for(const x of [-.13,0,.13])box(piano,gilding,x,.12,.9,.055,.06,.28);
+ box(group,ebony,5.05,1.31,-6.35,1.1,.14,.48).name='Opera piano bench';
+ for(const x of [4.65,5.45])for(const z of [-6.5,-6.2])box(group,ebony,x,1.03,z,.07,.42,.07);
+ // A guitar rack in the opposite stage wing keeps the concert's instruments legible.
+ const guitars=new T.Group();guitars.name='Opera stage guitar stands';guitars.position.set(-5.25,.82,-8.25);group.add(guitars);
+ for(const x of [-.48,.48]){
+  const instrument=new T.Group();instrument.position.x=x;instrument.rotation.z=x<0?-.09:.09;guitars.add(instrument);
+  ball(instrument,p.woodLight,0,.50,0,.24,.31,.075);ball(instrument,p.woodLight,0,.80,0,.18,.21,.065);
+  ball(instrument,p.dark,0,.70,.067,.07,.07,.012);box(instrument,p.wood,0,1.23,0,.09,.74,.055);box(instrument,p.wood,0,1.65,0,.16,.20,.06);
+  for(const sx of [-.025,0,.025])box(instrument,gilding,sx,1.05,.048,.004,1.08,.004);
+  cylinder(instrument,p.iron,0,.24,-.10,.022,.48);box(instrument,p.iron,0,.035,-.10,.42,.035,.30);
+ }
+ group.userData.groundWallSolids=operaWallSolids;
+ return {group,spaces,solids,seats,reservedSeat,floorBounds:{x0:-9.8,x1:9.8,z0:-11.2,z1:11.2},
+  dispose(){ownedGeometry.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());}};
 }

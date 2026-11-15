@@ -33,3 +33,6 @@ body.checkpoint-transition #hotspots,body.checkpoint-transition #checkpoint-hud,
 @media (max-height:500px) and (min-width:560px) {
  #afterlife-journey{left:auto;right:12px;top:68px;bottom:112px;width:min(240px,38vw);max-height:none;box-sizing:border-box}
 }
+
+/* A direct route to the main performance, visible before starting either tour. */
+#experience .intro-actions #intro-theatre{flex-basis:100%;color:#f4d08e;border-top:1px solid #ead9b523;border-radius:0 0 10px 10px}

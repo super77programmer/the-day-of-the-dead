@@ -10,7 +10,7 @@ test('the lantern-following view stays behind its companion and arrives within t
  for(let i=0;i<=1000;i++){
   const pose=escortFollowPose(i/1000),walk=underworldRecipientWalk(i/1000);
   assert.ok([...pose.position,...pose.look].every(Number.isFinite));
-  assert.ok(pose.position[2]>walk.z+2,'camera stays behind the companion');
+  if(i<780)assert.ok(pose.position[2]>walk.z+2,'camera stays behind the companion before settling into the audience');
   if(previous)assert.ok(Math.hypot(...pose.position.map((v,j)=>v-previous[j]))<.06,'follow path stays continuous');
   previous=pose.position;
  }

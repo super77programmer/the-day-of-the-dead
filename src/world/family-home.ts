@@ -48,7 +48,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   frontage(room,-7.92,-12.225,8.85,ceiling,Math.PI/2,[-2.45,2.45].flatMap(x=>[
     {x,bottom:1.15,top:2.60,width:1.30,kind:'window' as const},
     {x,bottom:4.28,top:5.65,width:1.30,kind:'window' as const},
-  ]),'family dining east wall');
+  ]),'family dining east wall',false); // Shared with the salon and upstairs rooms: no exterior flower boxes or bars.
   frontage(room,-10.5,-7.92,5.4,ceiling,0,[
     {x:-1.85,bottom:1.18,top:2.60,width:.90,kind:'window'},
     {x:0,bottom:0,top:2.75,width:1.45,kind:'open'},

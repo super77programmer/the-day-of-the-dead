@@ -2,64 +2,95 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {concertParadePose} from '../src/world/afterlife-concert.mjs';
+import {operaWallSolids} from '../src/world/opera-layout.mjs';
 
 const {createAfterlifeTheatre}=await import(await sourceURL(new URL('../src/world/afterlife-theatre.ts',import.meta.url).pathname));
-const colors=['wood','stone','iron','window','teal','rose','ochre','purple','cream','white','dark'];
+const colors=['wood','woodLight','stone','iron','window','flame','teal','rose','ochre','purple','cream','white','dark','gold'];
 const p=Object.fromEntries(colors.map(color=>[color,new T.MeshStandardMaterial()]));
 const plaza=new T.Group(),theatre=createAfterlifeTheatre(plaza,p);
 plaza.updateMatrixWorld(true);
+const meshes=[];theatre.group.traverse(o=>{if(o.isMesh)meshes.push(o);});
+const ray=new T.Raycaster();
+function clear(from,to,description){
+ const direction=to.clone().sub(from);ray.set(from,direction.clone().normalize());ray.near=.025;ray.far=direction.length()-.025;
+ const hits=ray.intersectObjects(meshes,false);
+ assert.equal(hits.length,0,description+(hits[0]?' hits '+hits[0].object.name+' at '+hits[0].point.toArray():''));
+}
 
-test('the seated side galleries preserve the central walking lane and fit the supported deck',()=>{
- const seats=theatre.spaces.filter(s=>s.g.name.startsWith('Theatre seated guest'));
- assert.equal(seats.length,8);
+test('the opera house encloses its stalls and two galleries around a clear central aisle',()=>{
+ assert.equal(theatre.seats.length,172);
+ assert.equal(theatre.seats.filter(s=>s.y<1).length,120);
+ assert.deepEqual([...new Set(theatre.seats.filter(s=>s.y>1).map(s=>s.y))],[3.5,6.2]);
+ assert.ok(theatre.group.getObjectByName('Opera enclosed coffered ceiling'));
+ assert.ok(theatre.group.getObjectByName('Opera arched entrance wall'));
+ assert.ok(theatre.group.getObjectByName('Opera stage back wall'));
  for(const {g,radius} of theatre.spaces){
-  assert.ok(Math.abs(g.position.x)-radius>2.5,'the central promenade stays open');
-  assert.ok(Math.hypot(g.position.x,g.position.z)+radius<11.2,'obstacle stays on the plaza deck');
+  assert.ok(Math.abs(g.position.x)-radius>=1.2,'the central aisle remains at least 2.4m wide');
+  assert.ok(g.position.x-radius>theatre.floorBounds.x0&&g.position.x+radius<theatre.floorBounds.x1);
+  assert.ok(g.position.z-radius>theatre.floorBounds.z0&&g.position.z+radius<theatre.floorBounds.z1);
  }
- for(let i=0;i<seats.length;i++)for(let j=i+1;j<seats.length;j++){
-  const a=seats[i],b=seats[j];
-  assert.ok(a.g.position.distanceTo(b.g.position)>a.radius+b.radius,'seated guests have personal space');
- }
+ for(const x of [-.9,0,.9])for(const y of [.4,1,1.75])
+  clear(new T.Vector3(x,y,12.2),new T.Vector3(x,y,-3.6),'entrance and stalls aisle at '+x+','+y);
 });
 
-test('the parade stays clear of the theatre fixtures and spectators over its full cycle',()=>{
- for(let step=0;step<=1500;step++)for(let i=0;i<7;i++){
-  const pose=concertParadePose(step/1500*Math.PI*2/.24,i,7),radius=i===0?1.35:i<3?.72:.42;
-  for(const space of theatre.spaces)assert.ok(Math.hypot(pose.x-space.g.position.x,pose.z-space.g.position.z)>radius+space.radius,
-   `parade actor ${i} meets ${space.g.name} at sample ${step}`);
- }
+test('the lantern recipient has a real reserved chair beside the visitor, with no duplicate occupant',()=>{
+ const reserved=theatre.seats.filter(s=>s.reserved);assert.equal(reserved.length,1);
+ assert.equal(reserved[0].x,-1.8);assert.ok(Math.abs(reserved[0].z-6.6)<1e-10);
+ assert.deepEqual(theatre.reservedSeat.position,[-1.8,.08,6.6]);
+ const heads=theatre.group.getObjectByName('Opera seated audience skulls');assert.equal(heads.count,171);
+ const matrices=new T.Matrix4(),point=new T.Vector3();
+ for(let i=0;i<heads.count;i++){heads.getMatrixAt(i,matrices);point.setFromMatrixPosition(matrices);assert.ok(Math.hypot(point.x+1.8,point.z-6.575)>.2,'a stock spectator occupies the recipient chair');}
 });
 
-test('walking obstacles cover the actual chair, foot and support footprints',()=>{
- const point=new T.Vector3();
- for(const {g,radius} of theatre.spaces)g.traverse(o=>{
-  if(!o.isMesh)return;
-  const positions=o.geometry.attributes.position;
-  for(let i=0;i<positions.count;i++){
-   point.fromBufferAttribute(positions,i).applyMatrix4(o.matrixWorld);
-   assert.ok(Math.hypot(point.x-g.position.x,point.z-g.position.z)<=radius,
-    `${g.name} extends beyond its walking obstacle`);
+test('ground chair and seated spectator vertices stay inside their walking obstacle',()=>{
+ const floorSeats=theatre.seats.filter(s=>s.y<1),matrix=new T.Matrix4(),point=new T.Vector3(),translation=new T.Vector3();
+ theatre.group.traverse(object=>{
+  if(!object.isInstancedMesh)return;
+  const vertices=object.geometry.attributes.position;
+  for(let instance=0;instance<object.count;instance++){
+   object.getMatrixAt(instance,matrix);translation.setFromMatrixPosition(matrix);if(translation.y>2)continue;
+   for(let vertex=0;vertex<vertices.count;vertex++){
+    point.fromBufferAttribute(vertices,vertex).applyMatrix4(matrix);
+    const nearest=Math.min(...floorSeats.map(s=>Math.hypot(point.x-s.x,point.z-s.z)));
+    assert.ok(nearest<=.58+1e-6,object.name+' extends outside its .58m walking obstacle');
+   }
   }
  });
 });
 
-test('the new geometry leaves the performers visible from the concert viewpoint',()=>{
- const camera=new T.Vector3(0,1.75,10.5),ray=new T.Raycaster();
- const meshes=[];theatre.group.traverse(o=>{if(o.isMesh)meshes.push(o);});
- for(const x of [-3.55,-2.75,-1.35,0,1.45,2.75])for(const y of [1.8,2.3,2.8]){
-  const target=new T.Vector3(x,y,-7.3),direction=target.clone().sub(camera);
-  ray.set(camera,direction.clone().normalize());ray.far=direction.length();
-  assert.equal(ray.intersectObjects(meshes,false).length,0,`new theatre geometry blocks performer at ${x},${y}`);
+test('the seated visitor and original rear viewpoint can see every central performer',()=>{
+ for(const camera of [new T.Vector3(0,1.35,6.6),new T.Vector3(0,1.75,10.5)])
+  for(const x of [-3.55,-2.75,-1.35,0,1.45,2.75])for(const y of [1.8,2.3,2.8])
+   clear(camera,new T.Vector3(x,y,-7.3),'performer sightline from '+camera.toArray()+' to '+x+','+y);
+});
+
+test('the side exit is visibly open and wall collisions match the actual wall footprints',()=>{
+ for(const z of [5.9,6.6,7.3])for(const y of [.4,1.2,1.75])
+  clear(new T.Vector3(-11,y,z),new T.Vector3(-9,y,z),'west side exit at '+z+','+y);
+ for(const [x0,x1,z0,z1] of operaWallSolids){
+  const actual=theatre.solids.find(s=>s.bottom===0&&Math.abs(s.x0-x0)<1e-5&&Math.abs(s.x1-x1)<1e-5&&Math.abs(s.z0-z0)<1e-5&&Math.abs(s.z1-z1)<1e-5);
+  assert.ok(actual,'shared collider has no corresponding wall: '+[x0,x1,z0,z1]);
  }
 });
 
-test('stage fixtures are supported without adding lights and all geometry stays finite',()=>{
- let lights=0,lamps=0;
+test('the company has a concert grand with raised lid, piano bench and guitars on stands',()=>{
+ for(const name of ['Opera concert grand piano','Opera grand piano raised lid','Opera piano bench','Opera stage guitar stands'])assert.ok(theatre.group.getObjectByName(name),name);
+ const piano=theatre.group.getObjectByName('Opera concert grand piano'),bounds=new T.Box3().setFromObject(piano);
+ assert.ok(bounds.min.x>3.7&&bounds.max.x<6.6,'piano remains in its stage wing');
+ assert.ok(bounds.min.z>=-10&&bounds.max.z<=-6.6,'piano remains on the widened stage');
+ assert.ok(bounds.max.y>2.4,'the grand piano lid is raised rather than flat');
+});
+
+test('opera fixtures are attached, geometry finite, and the large audience uses shared instance batches',()=>{
+ let lights=0,lamps=0,triangles=0,instances=0;
  theatre.group.traverse(o=>{
   if(o.isLight)lights++;
   if(o.name==='Theatre downward stage lamp')lamps++;
-  if(o.isMesh){const bounds=new T.Box3().setFromObject(o);assert.ok(!bounds.isEmpty());assert.ok([...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite));}
+  if(o.isMesh){const bounds=new T.Box3().setFromObject(o);assert.ok(!bounds.isEmpty());assert.ok([...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite));triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}
+  if(o.isInstancedMesh)instances++;
  });
- assert.equal(lights,0);assert.equal(lamps,3);
+ assert.equal(lights,0);assert.equal(lamps,5);assert.ok(instances<40);
+ assert.ok(triangles<90000,'the opera-house architecture and audience exceed their geometry budget: '+triangles);
+ const chandelier=theatre.group.getObjectByName('Opera suspended chandelier');const bounds=new T.Box3().setFromObject(chandelier);
+ assert.ok(bounds.min.y>7.4,'the chandelier stays well above audience and stage sightlines');
 });

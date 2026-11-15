@@ -65,7 +65,7 @@ export function createTownBuilder(root:T.Group,p:Palette){
     }
     flowerBox(parent,x,bottom+.36,z+.46,w*.70);
   }
-  function frontage(parent:T.Object3D,x:number,z:number,width:number,height:number,angle:number,openings:TownOpening[],name='town frontage'){
+  function frontage(parent:T.Object3D,x:number,z:number,width:number,height:number,angle:number,openings:TownOpening[],name='town frontage',decorateWindows=true){
     const facade=new T.Group();facade.position.set(x,0,z);facade.rotation.y=angle;facade.name=name;parent.add(facade);
     // Partition both axes around every opening, including windows directly above a doorway.
     const edges=[-width/2,width/2,...openings.flatMap(o=>[o.x-o.width/2,o.x+o.width/2])].sort((a,b)=>a-b);
@@ -86,12 +86,12 @@ export function createTownBuilder(root:T.Group,p:Palette){
         for(const xx of [left+.065,opening.x,right-.065])box(facade,m.wood,xx,cy,.115,.045,h-.08,.065);
         for(const yy of [opening.bottom+.045,cy,opening.top-.045])box(facade,m.wood,opening.x,yy,.115,opening.width-.08,.04,.065);
         solid(box(facade,m.limestone,opening.x,opening.bottom-.04,.12,opening.width+.27,.12,.38),'town window sill');
-        if(opening.bottom<2){
+        if(decorateWindows&&opening.bottom<2){
           for(let xx=left+.14;xx<right;xx+=.17)box(facade,m.iron,xx,cy,.26,.018,h-.04,.018);
           for(const yy of [opening.bottom+.20,opening.top-.20])box(facade,m.iron,opening.x,yy,.26,opening.width-.05,.023,.023);
           flowerBox(facade,opening.x,opening.bottom+.09,.33,opening.width*.72);
-        }else if(opening.balcony)balcony(facade,opening.x,opening.bottom-.09,.02,opening.width+.32);
-        else flowerBox(facade,opening.x,opening.bottom-.04,.28,opening.width*.82);
+        }else if(decorateWindows&&opening.balcony)balcony(facade,opening.x,opening.bottom-.09,.02,opening.width+.32);
+        else if(decorateWindows)flowerBox(facade,opening.x,opening.bottom-.04,.28,opening.width*.82);
       }else if(opening.kind==='door'){
         for(const side of [-1,1]){
           const leaf=new T.Group();leaf.position.set(opening.x+side*(opening.width/2-.045),.02,.01);leaf.rotation.y=side*1.32;facade.add(leaf);solid(leaf,'open timber town door');
