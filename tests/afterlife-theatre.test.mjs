@@ -59,9 +59,16 @@ test('ground chair and seated spectator vertices stay inside their walking obsta
 });
 
 test('the seated visitor and original rear viewpoint can see every central performer',()=>{
+ // Part the grand drape first. This test is about the auditorium's geometry - that no wall, column,
+ // seat back or gallery front blocks a seated visitor's view of the centre of the stage - and the
+ // drape is built shut, so left alone it blocks every ray and reports an auditorium defect that is
+ // really just a closed curtain. The visitor watches a performance, which means an open drape; that
+ // the shut drape does hide the whole company is asserted in tests/opera-curtain.test.mjs instead.
+ theatre.openCurtain(1);plaza.updateMatrixWorld(true);
  for(const camera of [new T.Vector3(0,1.35,6.6),new T.Vector3(0,1.75,10.5)])
   for(const x of [-3.55,-2.75,-1.35,0,1.45,2.75])for(const y of [1.8,2.3,2.8])
    clear(camera,new T.Vector3(x,y,-7.3),'performer sightline from '+camera.toArray()+' to '+x+','+y);
+ theatre.openCurtain(0);plaza.updateMatrixWorld(true);   // leave the drape as it was built
 });
 
 test('the side exit is visibly open and wall collisions match the actual wall footprints',()=>{

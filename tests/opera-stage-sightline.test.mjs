@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {concertPosition, concertLook} from '../src/world/afterlife-concert.mjs';
+import {operaScoreAt} from '../src/world/opera-score.mjs';
 
 /**
  * The stage must stay readable from the visitor's reserved seat in the stalls.
@@ -15,8 +16,10 @@ import {concertPosition, concertLook} from '../src/world/afterlife-concert.mjs';
  * performers can actually be seen? This does, by casting rays at each performer's head and chest and
  * asking what opaque geometry gets in the way.
  *
- * Measured worst case across eight sampled moments of the performance cycle: 9 of 11 heads and 7 of
- * 11 chests clear, every performer within 20.9 degrees of the look axis. Those are the numbers pinned
+ * Measured worst case across sampled moments of the open-curtain part of the performance cycle: 9 of
+ * 11 heads and 7 of 11 chests clear, every performer within 20.9 degrees of the look axis. A crimson
+ * grand drape now parts across the proscenium on the score timeline; it hides the whole company while
+ * closed (measured 0 of 11 heads at t=2s) and is fully open for every moment sampled below. Those are the numbers pinned
  * below, so raising the audience, lowering the stage, heightening the seat backs or adding a column
  * fails here with the offender named instead of quietly degrading the show.
  *
@@ -64,7 +67,15 @@ if (!globalThis.document) {
 }
 
 const CAST = /opera singer|lead guitarist|pianist|mariachi musician|plaza dancer/i;
-const TIMES = [0, 2, 6, 8, 16, 20];   // across the dance cycle, including its two worst moments
+// Sampled inside the performance's OPEN-CURTAIN window, including its two worst moments. The show now
+// runs on the replaceable timeline in src/world/opera-score.mjs, which holds the grand drape closed for
+// the overture (t 0..10 of each 100 s cycle), parts it over t 10..15, keeps it open t 15..85 and drops
+// it again t 85..90. Sampling the closed window would measure the back of a curtain and report that no
+// performer is visible, which is true but not the question this test asks - the seated visitor watches
+// the performance, not the overture. Measured tallies across t=15..84 are 9-10 of 11 heads and 7-10 of
+// 11 chests, so the thresholds below are unchanged by the curtain: worst head 9 at t=15 and worst chest
+// 7 at t=15 and t=18 are both sampled here.
+const TIMES = [15, 18, 24, 36, 60, 84];
 const MIN_HEADS = 9;
 const MIN_CHESTS = 7;
 const MAX_OFF_AXIS = 25;              // measured worst 20.9 degrees
@@ -94,10 +105,22 @@ test('the stage stays readable from the reserved seat in the stalls', async () =
 
   let worst = {head: Infinity, chest: Infinity, cast: 0, offAxis: 0, at: null};
   const offenders = [];
+  // The realm must be made visible BEFORE the first update. `update` returns immediately while
+  // root.visible is false, and this test's force-visible traverse below only turns root on as a side
+  // effect - so without this call the first sampled moment was measured against undriven build-time
+  // state while every later one was driven. That was invisible while the stage was permanently lit and
+  // open, and became obvious the moment a curtain had a closed build state: t=15 reported 0 of 11
+  // performers visible purely because it was sampled first.
+  world.setVisible(true);
   for (const time of TIMES) {
     // Drive the realm to a playing performance with the visitor at the reserved seat and the escort
     // complete, so the cast is mid-dance and the recipient is seated where the story leaves her.
     world.update(time, true, 1, 1, 0, 1, eye.clone(), 1);
+    // Guard the measurement itself: if the score is ever re-timed so the drape is not fully open at a
+    // sampled moment, say so instead of reporting the performers as hidden by the auditorium.
+    assert.equal(operaScoreAt(time).curtain, 1,
+      `t=${time}s is not inside the open-curtain window (curtain ${operaScoreAt(time).curtain.toFixed(2)}), `
+      + 'so this sample would measure the back of the drape rather than the stage');
     scene.traverse(object => {
       if (!object.visible && !object.userData.crowdProxy) object.visible = true;
     });

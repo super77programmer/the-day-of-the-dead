@@ -2,6 +2,7 @@ import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
 import {theatreDancePose} from './theatre-performance.mjs';
+import {operaScoreAt} from './opera-score.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -539,6 +540,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
     overlook,terrace,grandPlaza,portalGate,...pathGates,
+    // The opera's grand drape parts on the performance timeline, so its two halves must survive the
+    // plaza-wide merge below; merged into the static velvet batch they could never move again.
+    ...theatre.curtainHalves,
   ]);
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
   const mergeStaticContainer=(container:T.Object3D)=>{
@@ -652,6 +656,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       waterfalls.visible=!frustum||frustum.intersectsSphere(wfSphere);
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       for(const f of afterlifeFireworks)f.pts.visible=(!frustum||frustum.intersectsSphere(f.sphere))&&f.mat.opacity>.001;
+      // The grand drape parts on the performance timeline, and like visibility above it is applied
+      // BEFORE the reduced-motion gate. Driving it only inside the animated branch would leave a
+      // visitor who has turned motion off staring at a closed curtain for the whole visit, with the
+      // performance never revealed at all. With motion off the drape is held fully open instead of
+      // animating: the show is visible, nothing moves.
+      theatre.openCurtain(motion?operaScoreAt(time).curtain:1);
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         underworldFlames.forEach(f=>{
