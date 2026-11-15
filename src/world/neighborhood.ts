@@ -191,7 +191,7 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('concert-market',[35,2.05,-55.2],'market','Lantern Market Serenata Concert');
   addHotspot('concert-plazuela',[-41.5,1.85,-29.2],'plazuela','Plazuela Courtyard Serenata');
   addHotspot('concert-afterlife',[58,83.8,-121.5],'any','Grand Afterlife Concert Stage');
-  addHotspot('marigold-waterfalls',[49.2,85.2,-125.5],'underworld','Cascadas de Cempasúchil');
+  addHotspot('marigold-waterfalls',[46,83.75,-121],'underworld','Cascadas de Cempasúchil');
   addHotspot('afterlife-alebrije',[58,85.6,-132.0],'underworld','Gran Alebrije Guardián');
   addHotspot('underworld-overlook',[51.8,83.9,-92.0],'underworld','Look Down · Living World Below');
   addHotspot('underworld-concert',[58,84.4,-128.0],'underworld','Grand Concert & Guitarist');

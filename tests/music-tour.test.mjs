@@ -5,6 +5,19 @@ import {createRouteMeasure} from '../src/world/travel.mjs';
 import {underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame} from '../src/world/celebration-motion.mjs';
 import {afterlifeTourPose,escortFollowPose} from '../src/world/afterlife-layout.mjs';
 const route=createRouteMeasure(journeyPose),tour=createMusicTour(stops.map(s=>({id:s.id,distance:route.distanceAt(s.progress)})),route.length);
+test('rejoining the music tour restores each route position without replaying the entrance or skipping a stop dwell',()=>{
+ for(const duration of [90,240,420])for(let i=0;i<=1000;i++){
+  const distance=route.length*i/1000,time=tour.timeAtDistance(distance,duration),frame=tour.frame({index:0,time,duration});
+  assert.equal(frame.phase,'living');assert.ok(Math.abs(frame.distance-distance)<1e-7,`distance ${distance} restored to ${frame.distance}`);
+ }
+ for(const stop of stops.slice(1)){
+  const distance=route.distanceAt(stop.progress),time=tour.timeAtDistance(distance,240);
+  assert.ok(Math.abs(tour.frame({index:0,time:time+.1,duration:240}).distance-distance)<1e-7,`${stop.id} retains its arrival dwell`);
+ }
+ assert.equal(tour.timeAtDistance(10,0),0);assert.equal(tour.timeAtDistance(-20,240),0);
+ assert.equal(tour.timeAtDistance(Infinity,240),0);
+ assert.equal(tour.timeAtDistance(route.length+100,240),tour.timeAtDistance(route.length,240));
+});
 test('following the loved one stays on the terrace and promenade instead of jumping behind the concert stage',()=>{for(let i=0;i<=100;i++){const p=i/100,pose=escortFollowPose(p);assert.ok(pose.position[2]>=-124&&pose.position[2]<=-97);assert.ok(pose.position[0]>=53&&pose.position[0]<=61);assert.ok(pose.look[2]<pose.position[2]);}});
 test('the two-song score waits for metadata and has no timeline drift during pause or buffering',()=>{assert.equal(tour.frame({index:0,time:0,duration:0}).phase,'waiting');const c={time:80,duration:200,state:2,receivedAt:1000};assert.equal(playbackTime(c,90000),80);assert.equal(playbackTime({...c,state:3},90000),80);assert.equal(playbackTime({...c,state:1},90000),80.35);});
 test('song one traverses the complete living route monotonically, dwells at the concert and arrives at the portal for song two',()=>{let previous=0,plazaFrames=0;const plaza=route.distanceAt(stops.find(s=>s.id==='plaza').progress);for(let t=0;t<216;t+=.1){const f=tour.frame({index:0,time:t,duration:240});assert.equal(f.phase,'living');assert.ok(f.distance>=previous-1e-8);if(Math.abs(f.distance-plaza)<.01)plazaFrames++;previous=f.distance;}assert.ok(previous>route.length*.99);assert.ok(plazaFrames>60);assert.deepEqual(tour.frame({index:0,time:240,duration:240}),{phase:'crossing',seconds:9.499999999999998});const second=tour.frame({index:1,time:0,duration:240});assert.equal(second.phase,'crossing');assert.equal(second.seconds,9.5);});

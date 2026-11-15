@@ -89,18 +89,18 @@ test('the remembrance store is a real room of the size the layout claims', () =>
     return best ? {box: best, area: bestArea} : null;
   })();
   assert.ok(floor, 'the store has no floor slab marked floorHeight 0, so nothing sets a walking surface');
-  // 16.0 x 18.0 m drawn. Anything smaller means the shell was resized without the layout
+  // 16.0 x 31.0 m drawn. Anything smaller means the shell was resized without the layout
   // being revisited; the whole point of this building is that it is bigger than a workshop.
-  assert.ok(floor.area > 240, `the store floor is ${floor.area.toFixed(1)} m2, expected more than 240 m2`);
+  assert.ok(floor.area >= 496, `the store floor is ${floor.area.toFixed(1)} m2, expected at least 496 m2`);
   const width = floor.box.max.x - floor.box.min.x, depth = floor.box.max.z - floor.box.min.z;
-  assert.ok(Math.abs(width - 16.0) < 0.01 && Math.abs(depth - 18.0) < 0.01,
-    `the store floor measures ${width.toFixed(2)} x ${depth.toFixed(2)} m, expected 16.00 x 18.00 m`);
-  assert.ok(Math.abs(floor.box.min.x - 73.0) < 0.01 && Math.abs(floor.box.min.z + 58.0) < 0.01,
-    `the store floor sits at x ${floor.box.min.x.toFixed(2)}, z ${floor.box.min.z.toFixed(2)}, expected 73.00, -58.00`);
+  assert.ok(Math.abs(width - 16.0) < 0.01 && Math.abs(depth - 31.0) < 0.01,
+    `the store floor measures ${width.toFixed(2)} x ${depth.toFixed(2)} m, expected 16.00 x 31.00 m`);
+  assert.ok(Math.abs(floor.box.min.x - 73.0) < 0.01 && Math.abs(floor.box.min.z + 71.0) < 0.01,
+    `the store floor sits at x ${floor.box.min.x.toFixed(2)}, z ${floor.box.min.z.toFixed(2)}, expected 73.00, -71.00`);
   // A ceiling, so it reads as a room rather than a yard.
   const ceiling = colliders.find(c => c.name === 'memorial market ceiling');
   assert.ok(ceiling, 'the store has no ceiling collider');
-  assert.ok(Math.abs(ceiling.minY - 3.38) < 0.1, `the ceiling underside is at y ${ceiling.minY.toFixed(2)}, expected about 3.38`);
+  assert.ok(Math.abs(ceiling.minY - 4.58) < 0.1, `the ceiling underside is at y ${ceiling.minY.toFixed(2)}, expected about 4.58`);
 });
 
 test('the store carries the four things it was asked for, as addressable groups', () => {
@@ -112,6 +112,7 @@ test('the store carries the four things it was asked for, as addressable groups'
     'Photograph room',
     'Photograph printing bench',
     'Altar preparation',
+    'Remembrance department hall',
   ]) assert.ok(names.has(required), `the store is missing "${required}"; found ${[...names].join(', ')}`);
   // The photograph room has to actually hold photographs, not just be named.
   let prints = 0;
@@ -158,7 +159,7 @@ test('the walkable envelope covers the whole floor, so nobody is clamped out of 
   const INSET = 0.45;
   let samples = 0, outside = [];
   for (let x = 73.0 + INSET; x <= 89.0 - INSET; x += 0.5) {
-    for (let z = -58.0 + INSET; z <= -40.0 - INSET; z += 0.5) {
+    for (let z = -71.0 + INSET; z <= -40.0 - INSET; z += 0.5) {
       samples++;
       if (!inEnvelope(x, z)) outside.push([+x.toFixed(1), +z.toFixed(1)]);
     }
@@ -226,6 +227,10 @@ test('a visitor can walk from the northern circulation band into the store and b
     [80.5, -54.0, 'north up the cross aisle into the photograph room'],
     [85.0, -54.4, 'east between the two photograph viewing tables, in the 2.1 m gap'],
     [80.5, -54.0, 'back to the cross aisle'],
+    [80.5, -68.7, 'north through the enlarged department hall central aisle'],
+    [85.5, -68.7, 'east through the 1.5 m rear browse aisle'],
+    [80.5, -68.7, 'return through the rear browse aisle'],
+    [80.5, -54.0, 'south from the department hall'],
     [80.5, -46.0, 'south down the cross aisle'],
     [79.0, -44.0, 'round the east end of the cashier counter, through the 1.2 m gap'],
     [76.4, -43.4, 'into the queue, south of the counter'],
@@ -303,7 +308,7 @@ test('the outdoor lane is clear in the full scene, not just against the store on
 });
 
 test('the store and its lane are declared in the movement bounds, and the Lantern Market band is untouched', () => {
-  const store = [73.4, 88.6, -57.6, -40.4];
+  const store = [73.4, 88.6, -70.6, -40.4];
   const lane = [69.6, 74.4, -58.0, -35.6];
   for (const rect of [store, lane]) {
     assert.ok(cityGroundRooms.some(r => r.every((v, i) => Math.abs(v - rect[i]) < 1e-9),
@@ -324,8 +329,8 @@ test('the store and its lane are declared in the movement bounds, and the Lanter
   assert.ok(overlaps(band, link), 'the lane link does not overlap the northern circulation band');
   assert.ok(overlaps(link, lane), 'the lane link does not overlap the east lane');
   // And the total is what tests/city.test.mjs itemises.
-  assert.ok(Math.abs(footprintArea(cityGroundRooms) - 3517.04) < 1.0,
-    `cityGroundRooms is ${footprintArea(cityGroundRooms).toFixed(2)} m2, expected 3517.04 m2`);
+  assert.ok(Math.abs(footprintArea(cityGroundRooms) - 3714.64) < 1.0,
+    `cityGroundRooms is ${footprintArea(cityGroundRooms).toFixed(2)} m2, expected 3714.64 m2`);
 });
 
 test('every shaded flame stays inside its fitting at the maximum flicker excursion', () => {
@@ -533,4 +538,36 @@ test('nothing drawn crosses the store entrance', () => {
     + ` rectangle z ${zLo.toFixed(2)}..${zHi.toFixed(2)}, y ${footLevel.toFixed(2)}..${headClearance.toFixed(2)}`
     + ` are inside drawn geometry, so a visitor sees it crossing the entrance:`
     + ` ${[...crossings.entries()].map(([k, v]) => `${k} (${v} points)`).join('; ')}`);
+});
+
+
+test('the expanded department hall does not occupy neighboring buildings', async () => {
+  const {createNeighborhood} = await import(await sourceURL(src('neighborhood.ts')));
+  const scene = new T.Scene();
+  const world = createNeighborhood(scene);
+  const foreign=world.colliders.filter(c=>c.maxX>73.4&&c.minX<88.6&&c.maxZ>-70.6&&c.minZ<-58.5
+    &&c.maxY>.25&&c.minY<2.0&&!/market|town opening|town recessed|town window|town terracotta|family portrait/.test(c.name));
+  assert.deepEqual(foreign, [], 'new sales floor intersects another building or obstacle');
+});
+
+test('new department displays preserve a broad central and rear circulation aisle', () => {
+  for (let z=-68.7;z<=-58.5;z+=.2)for(let x=79.4;x<=81.6;x+=.2) {
+    assert.equal(blockedAt(x,z,colliders,RADIUS,EYE),false,`central aisle blocked at ${x},${z}`);
+  }
+  for(let x=74;x<=88;x+=.2)assert.equal(blockedAt(x,-68.7,colliders,RADIUS,EYE),false,`rear aisle blocked at ${x}`);
+});
+
+test('the much larger store keeps geometry growth below its floor-area growth', () => {
+  // Previous 288 m2 store: 2,487 mesh nodes and 144,880 triangles before batching.
+  // The new 496 m2 hall should not simply multiply dense window flower boxes and
+  // portrait materials in proportion to its larger floor. Include the residents.
+  let meshes=0,triangles=0;const materials=new Set();
+  for(const root of [staticRoot,dynamic])root.traverse(o=>{
+    if(!(o instanceof T.Mesh))return;
+    meshes++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
+    for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);
+  });
+  assert.ok(meshes<3000,`${meshes} meshes: repeated decoration exceeds the store budget`);
+  assert.ok(triangles<190000,`${triangles} triangles: avoid scaling detail with floor area`);
+  assert.ok(materials.size<80,`${materials.size} materials: portrait prints should share materials`);
 });

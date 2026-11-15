@@ -1,4 +1,5 @@
 import {createRendererWithDiagnostics} from './renderer-diagnostics.mjs';
+import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
@@ -44,7 +45,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
   const frameGate=createFrameGate(),budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
-  const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}));
+  // A CPU software rasteriser pays the MSAA resolve cost every frame. Keep the normal 4x
+  // edge sampling on real or unidentified GPUs, and skip it only for a positively identified
+  // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
+  const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
+  const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
+  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -115,7 +121,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
   const scheduleTick=()=>{if(!disposed&&!paused&&visible&&warmed&&request===0)request=requestAnimationFrame(tick);};
   const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;};
-  const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{farVista.setCrossing(lanternFinale);const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);realmVeil.style.opacity=String(frame.veil);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
+  const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);realmVeil.style.opacity=String(frame.veil);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   const resize=()=>{
@@ -227,11 +233,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         };
         // Solid obstacles inside the focused World of the Dead (moving recipient, terrace altar, concert stage).
         if(camera.position.y>82)for(const person of worldOfTheDead.npcSpaces()){
+          if(Math.abs(person.y-camera.position.y)>2.2)continue;
           const dx=nx-person.x,dz=nz-person.z,distance=Math.hypot(dx,dz),space=person.radius+.30;
           if(distance<space){const directionX=distance>.001?dx/distance:1,directionZ=distance>.001?dz/distance:0;nx=person.x+directionX*space;nz=person.z+directionZ*space;}
         }
         pushOutAABB(60.97,64.23,-107.6,-105.6);
-        pushOutAABB(53.4,62.6,-136.2,-131.2);
+        for(const [x0,x1,z0,z1] of worldOfTheDead.theatreSolids)pushOutAABB(x0-.30,x1+.30,z0-.30,z1+.30);
+        const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>nx>=x0+.3&&nx<=x1-.3&&nz>=z0+.3&&nz<=z1-.3);
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
         const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
@@ -239,7 +247,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const onAvenue=nx>=64&&nx<=70&&nz>=-108&&nz<=-103;
         if(inAfterlifeDistrict(nx,nz)){
           if(!districtBlocked(nx,nz))camera.position.set(nx,UNDERWORLD_EYE_Y,nz);
-        }else if(onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+        }else if(onTheatre||onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
           camera.position.set(nx,tb.floorY,nz);
         }else if(nz<-115.5){
           camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
@@ -350,7 +358,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
     onActivityAnswer(callback:(choice:number)=>void){onActivityAnswer=callback;},
-    openStudy(id:string){clearInput();if(studies.active){studies.close();clearStudyBackdrop();applyPose();}if(mode==='guided')applyPose();world.update(scoreTime??elapsed,progress,false,memory,camera.position);updateLettering();studies.update(camera,0);studyReturnPose={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
+    openStudy(id:string){clearInput();if(studies.active){studies.close();clearStudyBackdrop();applyPose();}if(mode==='guided')applyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);studyReturnPose={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
     closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();if(mode==='explore'&&studyReturnPose){camera.position.copy(studyReturnPose.position);camera.quaternion.copy(studyReturnPose.rotation);camera.fov=studyReturnPose.fov;camera.updateProjectionMatrix();}else applyPose();host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;scheduleTick();},
     studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,
     studyNearby(){return studies.nearby(camera);},
@@ -372,7 +380,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
       paused=value;skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
-      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){world.update(scoreTime??elapsed,progress,false,memory,camera.position);updateLettering();}renderFrame();
+      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();}renderFrame();
       if(value){cancelTick();freeze.width=renderer.domElement.width;freeze.height=renderer.domElement.height;freeze.getContext('2d')!.drawImage(renderer.domElement,0,0);}
       else scheduleTick();
       freeze.hidden=!value;

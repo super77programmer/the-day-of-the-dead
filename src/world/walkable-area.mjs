@@ -4,14 +4,17 @@ import {HOME_LAYOUT} from './home-layout.mjs';
 import {eveningGroundRooms} from './night-locations.mjs';
 export const baselineGroundRooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,-4.1,-24.7,-18],[-12.7,-11.7,-19.2,-17.4],[-20.4,-12.7,-23.1,-17.3],[-7.5,-4.1,-16.8,-9.2],[-11.7,-9,-18.3,-15.8],[-12.7,-8.3,-16.4,-8.3],[-14.2,-12.5,-15.8,-13.6],[-17.55,-13,-16.4,-14.2],[-15.15,-13.3,-14.3,-8.1],[-10.5,-7.2,-35,-30.5],[-21.3,-8.1,-32.1,-24.1],[-8.5,8.5,-50,-34],[3,13.7,-59,-48],[13,28.5,-52.7,-50.3],[27.5,48,-63,-37]];
 // Mercado de Recuerdos, the remembrance store east of the artisan quarter, and the lane
-// that reaches it. Both were sited by measurement, not by eye: the store's footprint
-// x 73.0..89.0 by z -58.0..-40.0 sampled 100.0% clear at head height over 4,745 points
-// with nothing drawn in it but terrain, and a corridor scan found x >= 69.5 clear at every
+// that reaches it. The original site and its extension were measured separately.
+// The original x 73.0..89.0 by z -58.0..-40.0 site sampled 100.0% clear at head height.
+// Its north extension to z=-71 was separately checked against full-scene colliders and
+// drawn triangle bounds at y 0.25..5; the extension was empty before construction.
+// The footprint now contains 496 m2 of sales floor. The original approach remains:
+// a corridor scan found x >= 69.5 clear at every
 // z from -36 to -58. The lane stops at x=69.6 because x 68..69 is the east wall of the
 // pottery workshop and of Casa de Alebrijes, and it stops at z=-35.6 because that is where
 // the link below picks it up. Neither rectangle touches the Lantern Market band
 // [27.5,48,-63,-37], which is baseline ground, so that market's circulation is unchanged.
-export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3],[48,62.6,-57.2,-37.5],[57.5,68.5,-44.4,-37.3],[62.6,68.5,-55.1,-47.1],[51.1,59.1,-63.1,-57.2],[73.4,88.6,-57.6,-40.4],[69.6,74.4,-58.0,-35.6]];
+export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3],[48,62.6,-57.2,-37.5],[57.5,68.5,-44.4,-37.3],[62.6,68.5,-55.1,-47.1],[51.1,59.1,-63.1,-57.2],[73.4,88.6,-70.6,-40.4],[69.6,74.4,-58.0,-35.6]];
 export const groundRooms=[
   ...cityGroundRooms,
   ...eveningGroundRooms,

@@ -95,8 +95,8 @@ export function underworldFinaleFrame(seconds){
  */
 export function underworldRecipientWalk(progress){
   const p=clamp(progress,0,1);
-  const x=58-smooth(clamp((p-.72)/.28,0,1))*1.25;
-  const z=-103.2-p*24.4;
+  const x=58-smooth(clamp((p-.82)/.18,0,1))*1.8;
+  const z=-103.2-smooth(clamp(p/.82,0,1))*16.2;
   const stage=p<.25?'terrace':p<.85?'promenade':'concert';
   const yaw=Math.PI+smooth(clamp((p-.72)/.28,0,1))*.14;
   return {x,y:UNDERWORLD_Y+.06,z,yaw,stage,arrived:p>=.995};
