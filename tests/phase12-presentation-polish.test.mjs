@@ -107,7 +107,8 @@ test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lant
   uwd.setEscortProgress(0.5);
   uwd.update(1.0,true,1,1,0,1);
   const pos=uwd.recipientWorldPosition();
-  assert.ok(pos[2]<-110&&pos[2]>-126,`Carried lantern progresses cleanly down marigold promenade (z=${pos[2].toFixed(2)})`);
+  // Half-way, the procession is on the cross street beyond the arch (x 70.45), not yet in the theatre.
+  assert.ok(pos[0]>70.45&&pos[0]<86&&pos[2]<-103.4&&pos[2]>-107.6,`Carried lantern is on the cross street at the half-way point (x=${pos[0].toFixed(2)}, z=${pos[2].toFixed(2)})`);
 
   // Check zero handoff discontinuity at s = 28s
   const f28=underworldEscortFrame(28);
@@ -117,10 +118,11 @@ test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lant
   assert.ok(dCam<0.05,`Escort camera handoff at 28s is smooth (delta=${dCam.toFixed(4)})`);
   assert.ok(dLook<0.05,`Escort look handoff at 28s is smooth (delta=${dLook.toFixed(4)})`);
 
-  // Check ceremonial aisle stays well inside promenade
+  // Check the procession keeps to its route: the terrace, the cross street as far as the roundel, and the aisle
   for(let pWalk=0;pWalk<=1;pWalk+=0.05){
     const w=underworldRecipientWalk(pWalk);
-    assert.ok(w.x>=56.2&&w.x<=59.8,`Escort walk x=${w.x.toFixed(2)} stays inside clear center aisle`);
+    assert.ok(w.x>=56.2&&w.x<=85.7&&w.z<=-102.6&&w.z>=-119.4,`Escort walk (${w.x.toFixed(2)},${w.z.toFixed(2)}) leaves the procession route`);
+    if(w.z<-114.6)assert.ok(w.x>=56.2&&w.x<=58,`Escort walk x=${w.x.toFixed(2)} stays inside clear center aisle`);
   }
   const fEnd=underworldEscortFrame(46);
   assert.equal(fEnd.done,true);

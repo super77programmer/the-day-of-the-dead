@@ -1,5 +1,6 @@
 import {underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
+import {processionFollowPose} from './opera-procession.mjs';
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-113,color:'ochre'},
@@ -58,10 +59,15 @@ export const afterlifeCourtyardPlanters=[[71.2,-156.2],[101.9,-147.6]];
  * re-baked with them in place.
  */
 export const avenueFacades={westFront:70.6,eastFront:101.4,westRows:[[-142.7,-108.8],[-102.2,-92.5]],eastRow:[-142.7,-92.5],gate:{x:70.45,z:-105.5,width:6.6,opening:4.2,depth:.7}};
+/** Low stage of the street band, against the back wall of the Mercado on the north side of the cross
+ * street: [x0,x1,z0,z1]. It is solid, and stops short of the sightline from the arch to the tower. */
+export const streetBandStage=[93.5,97.5,-104.1,-103.42];
+/** Marigold roundel in the paving where the cross street meets the avenue; the procession turns round it. */
+export const crossStreetRoundel={x:84.5,z:-105.65,radius:.62};
 /** North balustrade of the avenue (z -92.75, x 82..100.9). It is drawn 0.4 m deep and is solid. */
 export const northBalustrade=[81.8,101.1,-92.95,-92.55];
 export const avenueEdgeSolids=[
- northBalustrade,
+ northBalustrade,streetBandStage,
  [bellTower.front,avenueFacades.eastFront,bellTower.z-bellTower.width/2,bellTower.z+bellTower.width/2],
  ...avenueFacades.westRows.map(([from,to])=>[avenueFacades.westFront-2.2,avenueFacades.westFront,from,to]),
  [avenueFacades.eastFront,avenueFacades.eastFront+4.6,...avenueFacades.eastRow],
@@ -102,8 +108,5 @@ export function afterlifeTourPose(progress){
 }
 
 /** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
-export function escortFollowPose(progress){
- const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);
- const follow=[58,83.75,Math.min(-97,walk.z+3.2)];
- return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5,walk.z-2.2+(-133.5-(walk.z-2.2))*seat]};
-}
+/** The visitor's view while following the lantern procession; see opera-procession.mjs. */
+export function escortFollowPose(progress){return processionFollowPose(progress,83.75,concertLook);}

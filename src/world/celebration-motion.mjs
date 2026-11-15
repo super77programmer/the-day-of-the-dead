@@ -1,3 +1,4 @@
+import {processionPose as operaProcessionPose} from './opera-procession.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=t=>t*t*(3-2*t);
@@ -89,17 +90,13 @@ export function underworldFinaleFrame(seconds){
 }
 
 /**
- * Continuous path for the remembered loved one carrying the visitor's lantern from the
- * Arrival Terrace (58, 82.06, -103.2) -> down the marigold promenade -> into
- * Plaza de los Ancestros beside the Concert Stage guitarist (-127.6).
+ * Path of the remembered loved one carrying the visitor's lantern from the Arrival Terrace to the
+ * reserved seat in the Gran Teatro. The route itself lives in opera-procession.mjs: out through the
+ * arch, along the cross street, round the roundel, back, and in by the theatre's north door.
  */
 export function underworldRecipientWalk(progress){
-  const p=clamp(progress,0,1);
-  const x=58-smooth(clamp((p-.82)/.18,0,1))*1.8;
-  const z=-103.2-smooth(clamp(p/.82,0,1))*16.2;
-  const stage=p<.25?'terrace':p<.85?'promenade':'concert';
-  const yaw=Math.PI+smooth(clamp((p-.72)/.28,0,1))*.14;
-  return {x,y:UNDERWORLD_Y+.06,z,yaw,stage,arrived:p>=.995};
+  const pose=operaProcessionPose(clamp(progress,0,1));
+  return {x:pose.x,y:UNDERWORLD_Y+.06,z:pose.z,yaw:pose.yaw,stage:pose.stage,arrived:pose.arrived};
 }
 
 /**

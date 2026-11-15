@@ -42,7 +42,8 @@ test('the entrance arch opens onto a clear cross street, not onto a shop wall',(
   assert.ok(!(overlapsX&&overlapsZ),`${d.id} (walls and portico) stands in the cross street`);
  }
  // Walk it: every 0.1 m from the terrace, through the arch, to the foot of the bell tower.
- for(const z of [gate.z-1.4,gate.z,gate.z+1.4])for(let x=62;x<=bellTower.front-.4;x+=.1)
+ // Three lanes 1.1 m apart: beside the street band's stage the clear width is 3.8 m, not the full 4.8.
+ for(const z of [gate.z-1.1,gate.z,gate.z+1.1])for(let x=62;x<=bellTower.front-.4;x+=.1)
   assert.ok(afterlifeWalkable(x,z)||(x<64.3&&z<-105.5),`blocked at (${x.toFixed(1)},${z}) on the way from the terrace to the bell tower`);
  // And look along it at eye height and at knee height: nothing is drawn in the way before the tower.
  for(const y of [82.5,83.75])for(const dz of [-1.2,0,1.2]){

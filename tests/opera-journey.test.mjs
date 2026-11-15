@@ -37,7 +37,8 @@ test('the companion and visitor enter through the actual doorway before approach
   const p=i/1000,person=underworldRecipientWalk(p),view=escortFollowPose(p);
   assert.ok(afterlifeWalkable(person.x,person.z),'recipient crosses a wall or unsupported floor at '+p);
   assert.ok(afterlifeWalkable(view.position[0],view.position[2]),'visitor crosses a wall or unsupported floor at '+p);
-  if(p<=.82)assert.equal(person.x,58,'stay in the central aisle until reaching the reserved row');
+  // Inside the hall she keeps to the central aisle until she reaches the reserved row.
+  if(person.z<-114.6&&person.z>-119.39)assert.equal(person.x,58,'stay in the central aisle until reaching the reserved row');
  }
  assert.deepEqual(escortFollowPose(1).position,concertPosition);
 });
