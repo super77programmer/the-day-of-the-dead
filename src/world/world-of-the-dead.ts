@@ -263,8 +263,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const elder=createRememberedElder(p),recipient=elder.group,torso=elder.torso,head=elder.head,rArms=elder.arms,rElbows=elder.elbows;recipient.position.set(0,.06,.8);terrace.add(recipient);
   createMemoryWindow(root,p);
   const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.18,.52);carriedLantern.visible=false;recipient.add(carriedLantern);
-  const cPaper=own(new T.MeshStandardMaterial({color:'#ffe4a8',emissive:'#ff8b28',emissiveIntensity:.85,roughness:.6,side:T.DoubleSide,transparent:true,opacity:.92}));
-  mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33)],20)),cPaper,0,0,0);
+  // Opaque paper body (never transparent) with the glow as a separate core, so the lantern stays a solid object in her hands.
+  const cPaper=own(new T.MeshStandardMaterial({name:'Carried lantern paper body',color:'#f3b765',emissive:'#d9611c',emissiveIntensity:.42,roughness:.82,side:T.DoubleSide,flatShading:true}));
+  mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33),new T.Vector2(.001,.36)],12)),cPaper,0,0,0);
   ball(carriedLantern,cityGlowMat,0,-.12,0,.05,.10,.05);
   const carriedNameCanvas=typeof document!=='undefined'?document.createElement('canvas'):undefined;
   let carriedNameTex:T.CanvasTexture|undefined;
