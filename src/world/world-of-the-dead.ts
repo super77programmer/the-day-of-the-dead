@@ -1,7 +1,7 @@
 import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
-import {theatreDancePose} from './theatre-performance.mjs';
+import {theatreDancePose,beatAngle} from './theatre-performance.mjs';
 import {operaScoreAt} from './opera-score.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
@@ -683,17 +683,28 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         waterfalls.visible=true;fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
         wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
       }else waterfalls.visible=false;
-      const pPulse=time*2.5;
-      pianist.torso.rotation.z=Math.sin(time*1.6)*.02;pianist.head.rotation.x=.15+Math.sin(time*2)*.025;
-      pianist.arms.forEach((arm,i)=>{arm.rotation.x=-1.4+Math.sin(time*5+i)*.035;pianist.elbows[i].rotation.x=-.5+Math.sin(time*7+i)*.06;});
-      afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
-      afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
-      if(afterlifeCrooner.jaw){afterlifeCrooner.jaw.position.y=-.012-(.5+.5*Math.sin(time*8.1))*(.012+musicEnergy*.016);afterlifeCrooner.jaw.rotation.x=(.5+.5*Math.sin(time*8.1))*.08;}
-      afterlifeCrooner.arms[0].rotation.x=-.72+Math.sin(pPulse*.5)*.12;afterlifeCrooner.elbows[0].rotation.x=-.64;afterlifeCrooner.arms[1].rotation.x=-.50+Math.cos(pPulse*.45)*.18;afterlifeCrooner.elbows[1].rotation.x=-.48+Math.sin(pPulse*.45)*.10;if(afterlifeCrooner.skirt)afterlifeCrooner.skirt.rotation.z=Math.sin(pPulse*.6-.4)*.025;
-      leadGuitarist.torso.rotation.z=Math.sin(pPulse*.7)*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(time*8.5)*.22;
+      // The company plays to the score's beat rather than to the world clock. Every rate below was an
+      // arbitrary rad/s with no common pulse - the pianist's arms at time*5, the singer's jaw at
+      // time*8.1, the band at time*2 and time*3.5 - so nothing on stage agreed with anything else, and
+      // none of it could follow a track. Each has been converted to the nearest number of BEATS that
+      // divides the cycle's 160 beats exactly, which keeps every movement periodic over the show (so
+      // the cycle wraps without a jump) and re-times the whole company when the tempo changes. The
+      // amplitudes are untouched: this locks the timing, it does not redraw the performance.
+      const score=operaScoreAt(time);
+      /** Angle for a movement repeating every `beats` beats, optionally offset per performer. */
+      const mus=(beats:number,offset=0)=>beatAngle(score.cycle,beats,offset);
+      pianist.torso.rotation.z=Math.sin(mus(8))*.02;pianist.head.rotation.x=.15+Math.sin(mus(5))*.025;
+      pianist.arms.forEach((arm,i)=>{arm.rotation.x=-1.4+Math.sin(mus(2,i))*.035;pianist.elbows[i].rotation.x=-.5+Math.sin(mus(1,i))*.06;});
+      afterlifeCrooner.torso.rotation.z=Math.sin(mus(8))*.06;afterlifeCrooner.torso.rotation.y=Math.sin(mus(10))*.16;
+      afterlifeCrooner.head.rotation.x=-.08+Math.sin(mus(4))*.06;
+      // The jaw vibrato is one cycle per beat, so the singer's mouth moves with the pulse; musicEnergy
+      // still opens it further when real audio is playing.
+      if(afterlifeCrooner.jaw){afterlifeCrooner.jaw.position.y=-.012-(.5+.5*Math.sin(mus(1)))*(.012+musicEnergy*.016);afterlifeCrooner.jaw.rotation.x=(.5+.5*Math.sin(mus(1)))*.08;}
+      afterlifeCrooner.arms[0].rotation.x=-.72+Math.sin(mus(8))*.12;afterlifeCrooner.elbows[0].rotation.x=-.64;afterlifeCrooner.arms[1].rotation.x=-.50+Math.cos(mus(10))*.18;afterlifeCrooner.elbows[1].rotation.x=-.48+Math.sin(mus(10))*.10;if(afterlifeCrooner.skirt)afterlifeCrooner.skirt.rotation.z=Math.sin(mus(8)-.4)*.025;
+      leadGuitarist.torso.rotation.z=Math.sin(mus(5))*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(mus(1))*.22;
       afterlifeBand.forEach((b,bi)=>{
-        b.m.torso.rotation.z=Math.sin(pPulse*.8+bi)*.05;b.m.head.rotation.x=Math.sin(pPulse*1.4+bi)*.06;
-        b.m.arms[0].rotation.x=-.85+Math.sin(time*3.2+bi)*.12;b.m.arms[1].rotation.x=-.78+Math.cos(time*5.2+bi)*.20;
+        b.m.torso.rotation.z=Math.sin(mus(5,bi))*.05;b.m.head.rotation.x=Math.sin(mus(2,bi))*.06;
+        b.m.arms[0].rotation.x=-.85+Math.sin(mus(4,bi))*.12;b.m.arms[1].rotation.x=-.78+Math.cos(mus(2,bi))*.20;
       });
       plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
         const pose=theatreDancePose(time,phase);
