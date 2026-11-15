@@ -17,7 +17,7 @@ function build(p:Palette){
  iron.color.set('#292c28');iron.roughness=.64;leaf.color.set('#536748');leaf.roughness=.95;
  if(typeof document!=='undefined'){
   const plasterColor=surface('plaster-color.webp',true,3,2),plasterNormal=surface('plaster-normal.webp',false,3,2),plasterRoughness=surface('plaster-roughness.webp',false,3,2);
-  for(const material of [plaster,dado,limestone]){material.map=plasterColor;material.normalMap=plasterNormal;material.roughnessMap=plasterRoughness;material.normalScale.set(.4,.4);}
+  for(const material of [dado,limestone]){material.map=plasterColor;material.normalMap=plasterNormal;material.roughnessMap=plasterRoughness;material.normalScale.set(.4,.4);}
   paving.map=surface('paving-color.webp',true,18,18);paving.normalMap=surface('paving-normal.webp',false,18,18);paving.roughnessMap=surface('paving-roughness.webp',false,18,18);paving.normalScale.set(.65,.65);
   // Reuse authored timber grain as a very shallow relief, not a flat painted panel.
   wood.bumpMap=wood.map;wood.bumpScale=.006;
