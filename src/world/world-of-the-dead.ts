@@ -1,7 +1,7 @@
 import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
-import {theatreDancePose} from './theatre-performance.mjs';
+import {operaDancePose,operaCurtain} from './opera-show.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -366,6 +366,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.22,-7.1);grandPlaza.add(afterSpotBeam);
   for(const x of [-4.8,4.8]){const beam=mesh(grandPlaza,own(new T.ConeGeometry(1.35,5,16,1,true)),own(new T.MeshBasicMaterial({color:x<0?'#eec2ff':'#ffd195',transparent:true,opacity:.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})),x,3.30,-7.1);beam.name='Opera side stage light beam';}
   const theatre=createAfterlifeTheatre(grandPlaza,p);
+  let hallSeconds=0,showSeconds=0,curtainOpen=0;
   createOperaExterior(grandPlaza,p);
 
   // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
@@ -652,6 +653,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       waterfalls.visible=!frustum||frustum.intersectsSphere(wfSphere);
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       for(const f of afterlifeFireworks)f.pts.visible=(!frustum||frustum.intersectsSphere(f.sphere))&&f.mat.opacity>.001;
+      // The curtain opens once the visitor has sat down (or has been in the hall for ten seconds),
+      // and closes again when they leave, so every arrival sees it part. With Motion off it is open.
+      const inHall=!!cameraPos&&Math.abs(cameraPos.x-58)<9.8&&cameraPos.z<-114.8&&cameraPos.z>-137.2&&cameraPos.y<93;
+      if(cameraPos){
+        const seated=inHall&&Math.hypot(cameraPos.x-concertPosition[0],cameraPos.z-concertPosition[2])<1.2;
+        hallSeconds=inHall?hallSeconds+npcDt:0;
+        showSeconds=!inHall?0:!motion?Infinity:(seated||hallSeconds>10||showSeconds>0)?showSeconds+npcDt:0;
+      }
+      curtainOpen=operaCurtain(showSeconds);theatre.setCurtain(curtainOpen);
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         underworldFlames.forEach(f=>{
@@ -685,14 +695,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         b.m.torso.rotation.z=Math.sin(pPulse*.8+bi)*.05;b.m.head.rotation.x=Math.sin(pPulse*1.4+bi)*.06;
         b.m.arms[0].rotation.x=-.85+Math.sin(time*3.2+bi)*.12;b.m.arms[1].rotation.x=-.78+Math.cos(time*5.2+bi)*.20;
       });
-      plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
-        const pose=theatreDancePose(time,phase);
+      plazaCalaveras.forEach(({c,baseX,baseZ})=>{
+        // One cue sheet on the music timeline drives all four: partners mirror each other across the stage.
+        const pose=operaDancePose(time,baseX<0?-1:1,curtainOpen);
         c.g.position.set(baseX+pose.dx,.82+pose.rise,baseZ+pose.dz);
-        c.g.rotation.y=pose.yaw;c.torso.rotation.z=pose.sway;c.head.rotation.y=pose.head;
+        c.g.rotation.y=pose.yaw;c.torso.rotation.z=pose.sway;c.torso.rotation.x=pose.bow;c.head.rotation.y=pose.head;
         c.arms[0].rotation.z=pose.leftArm;c.arms[1].rotation.z=pose.rightArm;
         c.arms[0].rotation.x=-.24;c.arms[1].rotation.x=-.24;
         c.elbows[0].rotation.x=pose.elbow;c.elbows[1].rotation.x=pose.elbow;
-        stepLegs(c,pose.step,.14,.7);
+        stepLegs(c,pose.step,pose.stepSwing,pose.stepLift);
         if(c.skirt){c.skirt.rotation.z=pose.skirt;c.skirt.rotation.y=-pose.yaw*.32;}
       });
       poseAfterlifeParade(time);

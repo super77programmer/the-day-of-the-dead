@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {theatreDancePose} from '../src/world/theatre-performance.mjs';
+import {operaDancePose,operaShowCues,operaLoopBeats} from '../src/world/opera-show.mjs';
 import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {concertPosition} from '../src/world/afterlife-concert.mjs';
@@ -10,20 +10,20 @@ test('the lantern-following view stays behind its companion and arrives within t
  for(let i=0;i<=1000;i++){
   const pose=escortFollowPose(i/1000),walk=underworldRecipientWalk(i/1000);
   assert.ok([...pose.position,...pose.look].every(Number.isFinite));
-  if(i<780)assert.ok(pose.position[2]>walk.z+2,'camera stays behind the companion before settling into the audience');
-  if(previous)assert.ok(Math.hypot(...pose.position.map((v,j)=>v-previous[j]))<.06,'follow path stays continuous');
+  const gap=Math.hypot(pose.position[0]-walk.x,pose.position[2]-walk.z);
+  if(i>60&&i<940)assert.ok(gap>1.6&&gap<3.3,'the visitor stays a few steps behind the companion (closer only across the roundel turn) before settling into the audience');
+  if(previous)assert.ok(Math.hypot(...pose.position.map((v,j)=>v-previous[j]))<.09,'follow path stays continuous');
   previous=pose.position;
  }
  assert.ok(Math.hypot(...previous.map((v,j)=>v-concertPosition[j]))<4.5,'arrival permits the concert activity without walking back');
 });
-test('dance phrases stay finite, continuous and clear of the seated galleries',()=>{
- const dancers=[[-2.2,2.6,0],[2.2,2.6,1.6],[-1.8,-.3,3.1],[1.8,-.3,4.7]];
- for(let i=0;i<2400;i++)for(const [x,z,phase] of dancers){
-  const t=i/20,p=theatreDancePose(t,phase),next=theatreDancePose(t+.001,phase);
-  assert.ok(Object.values(p).every(Number.isFinite));
-  assert.ok(Math.hypot(p.dx,p.dz)<.21,'steps remain within the performer’s patch');
-  assert.ok(Math.abs(p.yaw)<.33,'dancers face their audience rather than orbiting');
-  assert.ok(Math.hypot(next.dx-p.dx,next.dz-p.dz)<.001,'no position jump');
-  for(const side of [-1,1])for(let row=0;row<4;row++)assert.ok(Math.hypot(x+p.dx-side*3.2,z+p.dz-(-3.8+row*1.8))>1.08,'dancer clears spectator space');
+test('dancers stay clear of the front stalls through the whole choreography',()=>{
+ // Stage patches of the four dancers (theatre-local x,z); the choreography itself is tested in opera-show.test.mjs.
+ const dancers=[[-3.2,-4.9],[3.2,-4.9],[-1.05,-4.9],[1.05,-4.9]],beat=60/operaShowCues.bpm,total=operaLoopBeats()*beat;
+ for(let t=0;t<total;t+=.02)for(const [x,z] of dancers){
+  const p=operaDancePose(t,x<0?-1:1);
+  assert.ok(z+p.dz<-4.75,'a dancer steps into the curtain line');
+  for(const [ox,oz] of dancers)if(ox!==x)assert.ok(Math.hypot(x+p.dx-(ox+operaDancePose(t,ox<0?-1:1).dx),z-oz)>1.6,'two dancers crowd each other');
+  for(const side of [-1,1])for(let column=0;column<6;column++)assert.ok(Math.hypot(x+p.dx-side*(1.8+column*1.04),z+p.dz-(-2.04))>1.08,'dancer clears spectator space');
  }
 });

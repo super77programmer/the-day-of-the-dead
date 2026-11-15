@@ -176,7 +176,50 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   for(const sx of [-.025,0,.025])box(instrument,gilding,sx,1.05,.048,.004,1.08,.004);
   cylinder(instrument,p.iron,0,.24,-.10,.022,.48);box(instrument,p.iron,0,.035,-.10,.42,.035,.30);
  }
+ // House curtain: two velvet drapes that part from the centre. Each fold is one instance; opening
+ // gathers the folds into the wings, so the whole stage is revealed rather than a panel sliding away.
+ const FOLDS=22,curtain=new T.InstancedMesh(tube,velvet,FOLDS*2);curtain.name='Opera house curtain';curtain.frustumCulled=false;group.add(curtain);
+ const fringe=new T.InstancedMesh(cube,gilding,FOLDS*2);fringe.name='Opera house curtain gold fringe';fringe.frustumCulled=false;group.add(fringe);
+ const foldPose=new T.Object3D();let curtainOpen=-1;
+ const setCurtain=(value:number)=>{
+  const open=Math.max(0,Math.min(1,value));if(open===curtainOpen||(Math.abs(open-curtainOpen)<1e-4&&open>0&&open<1))return;curtainOpen=open;
+  for(const side of [-1,1])for(let i=0;i<FOLDS;i++){
+   // Inner folds travel furthest and lead; the drape bunches up as it goes.
+   const closed=.15+i*.3,gathered=6.22+i*.03,x=side*(closed+(gathered-closed)*open),index=(side<0?0:FOLDS)+i;
+   foldPose.position.set(x,3.86,-4.45);foldPose.rotation.set(0,0,0);foldPose.scale.set(.17-.05*open,5.96,.13);foldPose.updateMatrix();curtain.setMatrixAt(index,foldPose.matrix);
+   foldPose.position.set(x,.95,-4.45);foldPose.scale.set(.3-.26*open,.09,.3);foldPose.updateMatrix();fringe.setMatrixAt(index,foldPose.matrix);
+  }
+  curtain.instanceMatrix.needsUpdate=true;fringe.instanceMatrix.needsUpdate=true;group.userData.curtainOpen=open;
+ };
+ setCurtain(0);
+ // Día de Muertos dressing: marigold garlands swagged along every gallery front, papel picado high
+ // across the hall (above every sightline to the stage), and a painted-tile band on the stage apron.
+ const garland:[number,number,number][]=[];
+ for(const y of balconyLevels){
+  for(const side of [-1,1])for(let k=0;k<=60;k++){const u=k/60;garland.push([side*7.3,y+.32-Math.abs(Math.sin(u*Math.PI*5))*.22,-6.4+u*15.4]);}
+  for(let k=0;k<=56;k++){const u=k/56;garland.push([-7.2+u*14.4,y+.32-Math.abs(Math.sin(u*Math.PI*5))*.22,8.27]);}
+ }
+ for(let k=0;k<=60;k++){const u=k/60;garland.push([-6.6+u*13.2,6.78-Math.abs(Math.sin(u*Math.PI*6))*.2,-4.2]);}
+ // One instanced batch of low-polygon blooms: 420 flower heads for 4 triangles each.
+ const tint=new T.Color(),bloomColors=['#ff8a1f','#ffc23a','#ff8a1f','#ff5f9a'];
+ const blooms=new T.InstancedMesh(ownGeo(new T.TetrahedronGeometry(1.25,0)),ownMat(new T.MeshStandardMaterial({color:'#ffffff',roughness:.9})),garland.length);blooms.name='Opera marigold garlands';group.add(blooms);
+ garland.forEach(([x,y,z],k)=>{foldPose.position.set(x,y,z);foldPose.rotation.set(k*.7,k*1.3,0);foldPose.scale.setScalar(.085+(k%3)*.012);foldPose.updateMatrix();blooms.setMatrixAt(k,foldPose.matrix);blooms.setColorAt(k,tint.set(bloomColors[k%bloomColors.length]));});
+ blooms.computeBoundingSphere();
+ // Cut-paper flags are plain coloured shapes with a scalloped hem, so the hall needs no canvas texture.
+ const flagShape=new T.Shape();flagShape.moveTo(-.31,.39);flagShape.lineTo(.31,.39);flagShape.lineTo(.31,-.3);for(let k=0;k<4;k++){flagShape.lineTo(.31-(k+.5)*.155,-.39);flagShape.lineTo(.31-(k+1)*.155,-.3);}flagShape.lineTo(-.31,.39);
+ const paper=ownMat(new T.MeshBasicMaterial({color:'#ffffff',side:T.DoubleSide,toneMapped:false}));
+ const flagGeo=ownGeo(new T.ShapeGeometry(flagShape)),flagColors=['#ff5fa8','#ffab35','#3fe0d2','#b06cff','#ffe066'],strings=[-1.6,2.4,6.4];
+ const flags=new T.InstancedMesh(flagGeo,paper,strings.length*21);flags.name='Opera papel picado';group.add(flags);
+ let flagIndex=0;
+ for(const z of strings){
+  const points=Array.from({length:23},(_,k)=>new T.Vector3(-7.2+k/22*14.4,8.75-Math.sin(k/22*Math.PI)*.42,z));for(let k=0;k<22;k+=2){const a=points[k],b=points[Math.min(22,k+2)],cord=box(group,p.dark,(a.x+b.x)/2,(a.y+b.y)/2,z,a.distanceTo(b),.02,.02);cord.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);}
+  for(let k=1;k<22;k++){foldPose.position.set(points[k].x,points[k].y-.4,z);foldPose.rotation.set(0,0,0);foldPose.scale.set(1,1,1);foldPose.updateMatrix();flags.setMatrixAt(flagIndex,foldPose.matrix);flags.setColorAt(flagIndex,tint.set(flagColors[(k+Math.round(z))%flagColors.length]));flagIndex++;}
+ }
+ flags.computeBoundingSphere();
+ const apron=box(group,p.teal,0,.45,-4.36,13.6,.5,.05);apron.name='Opera stage apron tile band';
+ for(let k=0;k<34;k++){const x=-6.6+k*.4;box(group,k%2?p.cream:gilding,x,.45,-4.33,.2,.2,.02).rotation.z=Math.PI/4;}
+ for(const y of [.2,.7])box(group,gilding,0,y,-4.34,13.6,.04,.04);
  group.userData.groundWallSolids=operaWallSolids;
- return {group,spaces,solids,seats,reservedSeat,floorBounds:{x0:-9.8,x1:9.8,z0:-11.2,z1:11.2},
+ return {group,spaces,solids,seats,reservedSeat,setCurtain,floorBounds:{x0:-9.8,x1:9.8,z0:-11.2,z1:11.2},
   dispose(){ownedGeometry.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());}};
 }
