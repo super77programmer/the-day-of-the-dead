@@ -42,7 +42,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const disposables:{dispose():void}[]=[boxGeo,sphereGeo,cylGeo,planeGeo];
   const own=<D extends {dispose():void}>(d:D):D=>{disposables.push(d);return d;};
 
-  const terraceLight=new T.PointLight('#ffbe66',0,115,1.2);/* carried by the marquee lantern over the opera door */terraceLight.position.set(operaOrigin[0]+operaExterior.marqueeLantern[0],operaOrigin[1]+operaExterior.marqueeLantern[1],operaOrigin[2]+operaExterior.marqueeLantern[2]+.5);root.add(terraceLight);
+  const terraceLight=new T.PointLight('#ffbe66',0,115,1.2);/* carried by the marquee lantern over the opera door */terraceLight.position.set(operaOrigin[0]+operaExterior.marqueeLantern[0],operaOrigin[1]+operaExterior.marqueeLantern[1],operaOrigin[2]+operaExterior.marqueeLantern[2]+.5);root.add(terraceLight);const marqueeLightPosition=terraceLight.position.clone();
   let sparkMap:T.CanvasTexture|undefined;
   if(typeof document!=='undefined'){
     const sc=document.createElement('canvas');sc.width=sc.height=64;const sctx=sc.getContext('2d');
@@ -623,7 +623,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(residentTime,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
-      terraceLight.intensity=24+receive*22+worldReveal*24+musicEnergy*8;
+      // One local light for the whole realm: it is the marquee lantern over the opera door, except while the
+      // visitor is at or inside the market hall, where it becomes the hall chandelier. It fades to zero between.
+      const hallShare=cameraPos?districts.mercado.lightShare(cameraPos):0,marquee=24+receive*22+worldReveal*24+musicEnergy*8;
+      if(hallShare>.5){terraceLight.position.copy(districts.mercado.lamp);terraceLight.distance=30;terraceLight.intensity=44*(hallShare*2-1);}
+      else{terraceLight.position.copy(marqueeLightPosition);terraceLight.distance=115;terraceLight.intensity=marquee*(1-hallShare*2);}
       portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){

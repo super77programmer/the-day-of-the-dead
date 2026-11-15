@@ -43,7 +43,7 @@ test('the lantern in the recipient\'s hands stays solid through the handoff, the
  world.setLanternName('Abuela Rosa');world.setActivities({terrace:{given:true,name:'Abuela Rosa'}});
  const cam=new T.Vector3(58,83.75,-100);
  for(const progress of [0,.3,.7,1]){
-  world.setEscortProgress(progress);for(let i=0;i<4;i++)world.update(10+i*.5,false,0,cam,undefined,10+i*.5);
+  world.setEscortProgress(progress);for(let i=0;i<4;i++)world.update(10+i*.5,false,1,1,0,1,cam);
   assert.equal(carried.visible,true,`lantern shown at progress ${progress}`);assert.ok(carried.scale.x>.5,'at readable size');
   const paper=body(carried);solid(paper.material,`carried lantern at progress ${progress}`);
   assert.ok(glowCores(carried).length>=1,'separate glow core');

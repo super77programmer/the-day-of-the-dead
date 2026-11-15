@@ -120,7 +120,13 @@ test('World of the Dead static batching keeps draw objects compact and disables 
     const count = draws(shop); shopDraws += count;
     assert.ok(count < 55, `${shop.name} exceeds its 55-object batch budget: ${count}`);
   }
-  assert.ok(draws(wotd.root) - shopDraws < 1200, 'shared city geometry remains bounded');
+  // The market hall is one more independently batched and culled building, with its own bound
+  // (tests/gran-mercado.test.mjs also caps its triangles); the shared city keeps its old limit.
+  const hall = wotd.root.children.find(o => o.name === 'Gran Mercado de las Ofrendas · market hall');
+  assert.ok(hall, 'market hall exists');
+  const hallDraws = draws(hall);
+  assert.ok(hallDraws <= 80, `market hall exceeds its 80-object batch budget: ${hallDraws}`);
+  assert.ok(draws(wotd.root) - shopDraws - hallDraws < 1200, 'shared city geometry remains bounded');
   let shadowCasters = 0;
   wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');

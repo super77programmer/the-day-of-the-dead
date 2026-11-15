@@ -33,7 +33,41 @@ export const afterlifeExtraPlaces=[
 export const crossStreet=[70.8,100.6,-108.2,-103.4];
 /** Torre de las Campanas: the landmark at the east end of the cross street. `front` is its west face. */
 export const bellTower={x:102.3,z:-105.5,front:100.9,width:3,height:13};
-export const afterlifeRooms=[[67,70,-108,-103],[70,103,-160,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4])];
+/**
+ * Gran Mercado de las Ofrendas: the market hall that closes the north end of the avenue.
+ * It is a 24 x 16 m hall (384 m2) behind a 3 m forecourt, drawn in a group at (x,z) turned to face
+ * south down the avenue, so local +z is the facade and local +x is world -x. `door` is the half-width
+ * of the entrance. Everything a visitor cannot walk through is listed in `granMercadoFixtures` in the
+ * hall's local frame [x0,x1,z0,z1]; afterlife-mercado.ts draws each fixture from the same numbers.
+ */
+export const granMercado={x:86,z:-81.5,halfWidth:12,halfDepth:8,door:3,forecourt:3,wallHeight:6.4};
+export const granMercadoFixtures={
+ flowerFront:[-9.6,-4.2,4.8,5.6],flowerBack:[-9.6,-4.2,1.4,2.2],
+ keepsakeFront:[4.2,9.6,4.8,5.6],keepsakeBack:[4.2,9.6,1.4,2.2],
+ shelvesWest:[-11.8,-11.2,-2.2,7.2],shelvesEast:[11.2,11.8,-2.2,7.2],
+ bakery:[-8.6,-5.4,-2.4,-.9],candles:[6.7,8.3,-1.4,.2],
+ checkout:[2.2,4.4,-1.6,.8],queueRail:[.85,1.05,-5.2,-1.8],
+ printStudio:[-10.4,-4.6,-7.8,-4.7],
+ altar:[4.2,10.6,-7.8,-6.4],prepTable:[5,9.4,-4.5,-3.5],
+};
+/** Where the people of the hall stand, in its local frame: [x,z,facing,role]. Each is a 0.3 m solid. */
+export const granMercadoPeople=[
+ [3.7,-.4,-Math.PI/2,'cashier'],[1.45,-2.5,0,'queue'],[1.45,-3.5,0,'queue'],[1.45,-4.5,0,'queue'],
+ [-7.5,-6.3,0,'printer'],[7.2,-5.45,Math.PI,'preparer'],[-10.4,3.5,Math.PI/2,'florist'],
+ [-6.6,2.65,Math.PI,'browser'],[6.4,4.35,0,'browser'],
+];
+/** A rectangle of the hall's local frame as world [x0,x1,z0,z1]. */
+export function granMercadoWorldRect([x0,x1,z0,z1]){return [granMercado.x-x1,granMercado.x-x0,granMercado.z-z1,granMercado.z-z0];}
+const gm=granMercado,gmW=gm.halfWidth,gmD=gm.halfDepth;
+/** Forecourt and hall floor, as world rectangles. */
+export const granMercadoRooms=[[-gmW,gmW,gmD,gmD+gm.forecourt],[-gmW,gmW,-gmD,gmD]].map(granMercadoWorldRect);
+export const granMercadoSolids=[
+ // Facade either side of the door, the two side walls, the back wall and the forecourt's end parapets.
+ [-gmW-.2,-gm.door,gmD-.2,gmD+.2],[gm.door,gmW+.2,gmD-.2,gmD+.2],[-gmW-.2,-gmW+.2,-gmD,gmD],[gmW-.2,gmW+.2,-gmD,gmD],[-gmW,gmW,-gmD-.2,-gmD+.2],
+ [-gmW-.2,-gmW+.2,gmD,gmD+gm.forecourt],[gmW-.2,gmW+.2,gmD,gmD+gm.forecourt],
+ ...Object.values(granMercadoFixtures),...granMercadoPeople.map(([x,z])=>[x-.3,x+.3,z-.3,z+.3]),
+].map(granMercadoWorldRect);
+export const afterlifeRooms=[[67,70,-108,-103],[70,103,-160,-92.5],...afterlifeDistricts.map(d=>[d.x-4,d.x+4,d.z-3.8,d.z+4]),...granMercadoRooms];
 /** Benches with planters along the lamp lines of the avenue: [x,z] of each bench centre. */
 export const streetBenches=[[81.3,-110.25],[81.3,-128.25],[90.7,-119.25],[90.7,-137.25]];
 /** Ground-level marigold planters along the street edge: [x,z] of each planter centre. */
@@ -59,10 +93,17 @@ export const afterlifeCourtyardPlanters=[[71.2,-156.2],[101.9,-147.6]];
  * re-baked with them in place.
  */
 export const avenueFacades={westFront:70.6,eastFront:101.4,westRows:[[-142.7,-108.8],[-102.2,-92.5]],eastRow:[-142.7,-92.5],gate:{x:70.45,z:-105.5,width:6.6,opening:4.2,depth:.7}};
-/** North balustrade of the avenue (z -92.75, x 82..100.9). It is drawn 0.4 m deep and is solid. */
-export const northBalustrade=[81.8,101.1,-92.95,-92.55];
+/** Low stage of the street band, against the back wall of the Mercado on the north side of the cross
+ * street: [x0,x1,z0,z1]. It is solid, and stops short of the sightline from the arch to the tower. */
+export const streetBandStage=[93.5,97.5,-104.1,-103.42];
+/** Marigold roundel in the paving where the cross street meets the avenue; the procession turns round it. */
+export const crossStreetRoundel={x:84.5,z:-105.65,radius:.62};
+/** North balustrades of the avenue (z -92.75), either side of the market hall's forecourt. Drawn 0.4 m deep, solid.
+ * `northBalustrade` is the east one; before the market hall was built it ran the whole way from x 82. */
+export const northBalustrade=[98.2,101.1,-92.95,-92.55];
+export const northBalustradeWest=[70.8,73.8,-92.95,-92.55];
 export const avenueEdgeSolids=[
- northBalustrade,
+ northBalustrade,northBalustradeWest,...granMercadoSolids,streetBandStage,
  [bellTower.front,avenueFacades.eastFront,bellTower.z-bellTower.width/2,bellTower.z+bellTower.width/2],
  ...avenueFacades.westRows.map(([from,to])=>[avenueFacades.westFront-2.2,avenueFacades.westFront,from,to]),
  [avenueFacades.eastFront,avenueFacades.eastFront+4.6,...avenueFacades.eastRow],
