@@ -101,6 +101,25 @@ test('house windows occupy actual openings instead of being pasted over a solid 
   }
 });
 
+test('the shared dining-salon wall keeps its four windows without exterior planters or grilles',()=>{
+  const facade=fixed.getObjectByName('family dining east wall');
+  assert.ok(facade,'shared family wall exists');
+  assert.equal(facade.children.filter(o=>o.userData.solid==='town recessed window glass').length,4);
+  assert.deepEqual(facade.children.filter(o=>o instanceof T.Mesh&&o.position.z>.2).map(o=>o.position.toArray()),[],
+    'street-side bars and flower boxes must not project into the adjoining salon or upstairs rooms');
+});
+
+test('music salon windows retain their openings and face their flower boxes toward the street',()=>{
+  const facade=fixed.getObjectByName('villa music salon east wall');
+  assert.ok(facade,'east salon frontage exists');
+  const outward=new T.Vector3(0,0,1).transformDirection(facade.matrixWorld);
+  assert.ok(outward.x>.999,'exterior window dressing faces east, away from the room');
+  const windows=[];
+  facade.traverse(object=>{if(object.userData.solid==='town recessed window glass')windows.push(object.getWorldPosition(new T.Vector3()));});
+  assert.equal(windows.length,2);
+  assert.deepEqual(windows.map(v=>Math.round(v.z*100)/100).sort((a,b)=>a-b),[-14.75,-10.95]);
+});
+
 test('original children, their held controllers and TV survive, with a frozen update contract',context=>{
   for(const name of ['Seated child 1 with controller','Seated child 2 with controller','Child 1 held game controller','Child 2 held game controller'])assert.ok(dynamic.getObjectByName(name),name);
   assert.ok(fixed.getObjectByName('Original sunset driving game on TV'));

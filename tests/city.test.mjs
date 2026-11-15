@@ -13,19 +13,18 @@ test('supported ground exploration bounds increase by at least 110 percent',()=>
   // now pinned to +/-1 m2 and any rect added, moved or resized by accident fails here:
   //   baseline town                                     1,459.76 m2   ratio 1.0000
   //   City of Remembrance, artisan quarter, cemetery    1,705.52 m2   ratio 2.1684
-  //   Mercado de Recuerdos store floor                    261.44 m2
+  //   Mercado de Recuerdos store floor                    459.04 m2
   //   east lane from the circulation band to its door     107.52 m2
   //   less the 17.20 m2 where lane and store overlap      -17.20 m2
   //   -------------------------------------------------------------
-  //   cityGroundRooms                                   3,517.04 m2   ratio 2.4093
+  //   cityGroundRooms                                   3,714.64 m2   ratio 2.5447
   // The 7.00 m2 connector joining the band to that lane is a threshold, not a room, so it
   // lives in groundRooms with the other connectors - exactly as the pottery workshop's
   // 2.80 x 1.40 m doorstep does - and is not part of the figure above.
-  // The 2.55 ceiling below is a real sprawl guard, kept deliberately: it is 4.6 percent above
-  // the itemised total, so it still fails on unbounded growth while not being the reason this
-  // test was edited.
+  // The 2.55 ceiling remains a sprawl guard: the expanded hall uses almost all of
+  // this allowance, so future growth requires another deliberate layout review.
   const city=footprintArea(cityGroundRooms);
-  assert.ok(Math.abs(city-3517.04)<1.0,`cityGroundRooms covers ${city.toFixed(2)} m2, expected 3517.04 m2`);
+  assert.ok(Math.abs(city-3714.64)<1.0,`cityGroundRooms covers ${city.toFixed(2)} m2, expected 3714.64 m2`);
   assert.ok(city/before>=2.10,'the city must still add at least 110 percent to the baseline town');
   assert.ok(city/before<2.55,'sprawl guard: walkable city ground must stay under 2.55x the baseline town');
   assert.ok(after>city,'new interiors add supported ground');

@@ -4,54 +4,14 @@ import {paperTexture} from './materials';
 import {ball,box,candle,cylinder,line,mesh,sign} from './objects';
 import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
-import {buildPaintedPortrait} from './portraits';
+import {buildPaintedPortrait,createPortraitTexture} from './portraits';
 import {buildHomeRoof} from './entrance-home';
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
 
-/**
- * Mercado de Recuerdos — the remembrance store (x 73.0..89.0, z -58.0..-40.0).
- *
- * A shop, deliberately NOT a craft workshop. The Barrio de los Artesanos makes
- * things; this place sells what a family needs for an ofrenda and, more than
- * that, lets people look at photographs of the dead and prepare an altar. Four
- * things were asked for and all four are here: a cashier, a queue, visitors
- * looking at and printing photographs of loved ones, and people preparing an
- * altar.
- *
- * WHY HERE, measured before building
- *
- * The site was chosen over the alternative south of the quarter on four counts:
- *   - Neighbouring buildings. This footprint, x 73..89 by z -58..-40, sampled
- *     4,745 points at head height and found 100.0% clear, with nothing drawn in
- *     it but the terrain. The southern candidate was only 79.4% clear over a
- *     larger area and contains fourteen city-street-block meshes from y 0 to
- *     7.01 plus a city-courtyards obstacle at y 1.78..3.52, which is exactly
- *     head height. Building there would have meant demolishing or wrapping
- *     around existing buildings.
- *   - Connected walking routes. A corridor scan found x >= 69.5 clear at every
- *     z from -36 to -58, and a fully clear 1 m band at z -35.5..-36.0 running
- *     east from the northern circulation band. Those two facts give a lane from
- *     the band, past the artisan quarter's east wall, to this door without
- *     crossing any building. The Lantern Market band west of x=48 is untouched,
- *     so its circulation stays exactly as open as it was.
- *   - Terrain. walkingEyeHeight returns a flat 1.75 everywhere off the stairs,
- *     so ground undulation cannot affect movement; it is a visual concern only,
- *     and this site sits on the same city-landscape surface as the quarter.
- *   - Performance. x 73..89 and z -58..-40 both fall inside 32 m cell 2:-2, and
- *     the zone test x>48.5 && z<=-37.5 classifies it as 'artisan-quarter', so
- *     every mesh merges into batch cells the quarter already fills instead of
- *     creating new ones. 'artisan-quarter' is in noShadowZone, so none of it
- *     casts shadows. The lane is left undrawn on purpose: at z -36.45..-35.45
- *     the zone test falls through to 'skyline', and drawing there would spawn
- *     skyline batch cells for a strip of bare ground.
- *
- * The walkable rectangles this building needs are declared in
- * src/world/walkable-area.mjs and pinned by tests/living-shop-integrity.test.mjs.
- *
- * Every person here is invented, with no real-world counterpart, and every
- * photograph is procedurally generated. Nobody named is a real mourner and no
- * face is a real one.
+/** A full remembrance department store. The north hall extends into measured empty
+ * ground; the existing west doorway and its town approach remain at (73,-49).
+ * Invented portrait subjects and residents depict family preparation, not real mourners.
  */
 export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette,makeResident:ResidentFactory){
   const market=new T.Group();market.name='Mercado de Recuerdos';staticRoot.add(market);
@@ -59,84 +19,70 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const {m,solid,frontage,bloom,pot,lantern}=createTownBuilder(market,p);
   const domestic=createDomesticSurfaces(p);
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-  const height=3.45;
+  const height=4.65;
 
-  // Room centre and the drawn shell. 16.0 x 18.0 m outside, 288 m2 of floor.
-  const cx=81.0,cz=-49.0,roomW=16.0,roomD=18.0;
+  // 496 m², 72% larger than the previous store, with a generous high ceiling.
+  // Preserve the approach and doorway while extending north into clear ground.
+  const cx=81.0,cz=-55.5,roomW=16.0,roomD=31.0,entryZ=-49.0;
 
-  const floor=box(market,domestic.terracotta,cx,-.045,cz,roomW,.15,roomD);floor.userData.floorHeight=0;
-  // Paving inlay down the main aisle so the route from the door reads as a path.
-  box(market,domestic.talavera,81.0,.035,-49.0,15.0,.012,2.6);
-  box(market,domestic.talavera,80.5,.035,-49.0,1.6,.012,17.0);
+  function floorMaterial(base:T.MeshStandardMaterial,width:number,depth:number){
+    const material=base.clone();
+    if(base.map){material.map=base.map.clone();material.map.repeat.set(width/1.6,depth/1.6);}
+    return material;
+  }
+  const floor=box(market,floorMaterial(domestic.terracotta,roomW,roomD),cx,-.045,cz,roomW,.15,roomD);floor.userData.floorHeight=0;
+  // Keep tile sizes consistent in world space instead of stretching a small-room
+  // texture across the new hall. Inlays make the two clear aisles recognizable.
+  box(market,floorMaterial(domestic.talavera,15,2.6),81.0,.035,-49.0,15.0,.012,2.6);
+  box(market,floorMaterial(domestic.talavera,2.6,roomD-1),80.5,.035,cz,2.6,.012,roomD-1.0);
 
-  // Walls. frontage() sets facade.rotation.y = angle, so local x maps to world
-  // differently on each face; the mapping used here is the one the alebrije home
-  // already relies on, and the entrance is placed at local x = 0 on the west
-  // face so no mirroring sign can move it:
-  //   west  x=73.0, angle -PI/2, extent 18.0 -> local +x is world +z
-  //   east  x=89.0, angle +PI/2, extent 18.0 -> local +x is world -z
-  //   north z=-58.0, angle  PI,  extent 16.0 -> local +x is world -x
-  //   south z=-40.0, angle  0,   extent 16.0 -> local +x is world +x
-  // The main entrance is 3.2 m wide and centred on world z = -49.0, which is
-  // where the east lane meets the walkable rectangle.
+  // Town frontages use local +x = world +z on the west face, and -z on
+  // the east. Derive window offsets from world positions to preserve the door.
+  const westWindows=[-68,-63.5,-59,-54.5,-45.4,-42.1];
+  const eastWindows=[-68,-63.5,-59,-54.5,-50,-45.4,-42.1];
   frontage(market,73.0,cz,roomD,height,-Math.PI/2,[
-    {x:0,bottom:0,top:2.95,width:3.2,kind:'open'},
-    {x:-3.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-    {x:3.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-    {x:-6.9,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-    {x:6.9,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:entryZ-cz,bottom:0,top:3.35,width:3.2,kind:'open'},
+    ...westWindows.map(z=>({x:z-cz,bottom:1.05,top:2.75,width:1.2,kind:'window' as const})),
+    ...[-66,-57,-43].map(z=>({x:z-cz,bottom:3.45,top:4.08,width:2.0,kind:'window' as const})),
   ],'memorial market west facade');
   frontage(market,89.0,cz,roomD,height,Math.PI/2,[
-    {x:-4.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-    {x:4.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-    {x:-7.4,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-    {x:7.4,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-  ],'memorial market east wall');
-  frontage(market,cx,-58.0,roomW,height,Math.PI,[
+    ...eastWindows.map(z=>({x:cz-z,bottom:1.05,top:2.75,width:1.2,kind:'window' as const})),
+    ...[-66,-57,-48].map(z=>({x:cz-z,bottom:3.45,top:4.08,width:2.0,kind:'window' as const})),
+  ],'memorial market east wall',false);
+  frontage(market,cx,-71.0,roomW,height,Math.PI,[
     {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-  ],'memorial market north wall');
+  ],'memorial market north wall',false);
   frontage(market,cx,-40.0,roomW,height,0,[
     {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:6.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
-  ],'memorial market south wall');
+  ],'memorial market south wall',false);
 
-  solid(box(market,domestic.plaster,cx,3.45,cz,roomW,.14,roomD),'memorial market ceiling');
-  for(let vz=-57.2;vz<=-40.8;vz+=1.02)box(market,m.wood,cx,3.28,vz,roomW-.5,.16,.11);
-  for(let vx=74.2;vx<=87.8;vx+=1.7)box(market,m.wood,vx,3.36,cz,.12,.10,roomD-.5);
+  solid(box(market,domestic.plaster,cx,height,cz,roomW,.14,roomD),'memorial market ceiling');
+  for(let vz=-70.2;vz<=-40.8;vz+=2.04)box(market,m.wood,cx,height-.17,vz,roomW-.5,.16,.11);
+  for(let vx=74.2;vx<=87.8;vx+=1.7)box(market,m.wood,vx,height-.09,cz,.12,.10,roomD-.5);
   // Talavera dado round the room, at the height a hand reaches.
-  box(market,domestic.talavera,cx,.62,-57.86,roomW-.4,1.05,.03);
+  box(market,domestic.talavera,cx,.62,-70.86,roomW-.4,1.05,.03);
   box(market,domestic.talavera,cx,.62,-40.14,roomW-.4,1.05,.03);
-  // The WEST dado is split around the 3.2 m entrance; the other three stay single bands.
-  // It used to be one 17.6 m strip centred on cz, so it ran straight across the doorway
-  // opening at waist height (y 0.095..1.145): 36.8% of the clear doorway rectangle was
-  // filled with tile. Because a dado is decoration and carries no solid(), it never
-  // affected the collision route - which is exactly why every navigation test passed while
-  // AI 2's render of 465eb3c showed a tiled strip across the entrance, and a visitor
-  // walked straight through it.
-  //
-  // Each half now stops flush with the opening edge at cz +/- 1.6 m, so 7.2 + 7.2 = 14.4 m
-  // of band remains: the original 17.6 m minus the 3.2 m of door. The jambs, the lintel,
-  // the sign and the papel picado rail all sit either outside the clear width or above
-  // 2.90 m, so nothing else crosses the passage. Measured: the dado does not intersect any
-  // of the 16 glazed panels (0 intersections), so the window walls need no splitting - the
-  // band there stands proud of the wall's inner face and reads as a sill, which is how a
-  // dado below a window sill should look.
-  const dadoRun=(roomD-.4)/2-1.6;   // 7.2 m of band either side of the opening
-  const dadoOffset=1.6+dadoRun/2;   // its centre sits 5.2 m off cz
-  box(market,domestic.talavera,73.14,.62,cz-dadoOffset,.03,1.05,dadoRun);
-  box(market,domestic.talavera,73.14,.62,cz+dadoOffset,.03,1.05,dadoRun);
+  // Split the west decorative band at the actual doorway, including its offset
+  // from the enlarged room centre. No tile is allowed to cross the opening.
+  for(const [lo,hi] of [[-70.8,entryZ-1.6],[entryZ+1.6,-40.2]])
+    box(market,domestic.talavera,73.14,.62,(lo+hi)/2,.03,1.05,hi-lo);
   box(market,domestic.talavera,88.86,.62,cz,.03,1.05,roomD-.4);
 
-  buildHomeRoof(market,p,cx,cz,roomW+.6,roomD+.6,3.58,.62,'artisan-quarter');
-  sign(market,'MERCADO DE RECUERDOS\nFotografías · Velas · Ofrendas',72.84,3.24,cz,3.4,.62,-Math.PI/2);
+  buildHomeRoof(market,p,cx,cz,roomW+.6,roomD+.6,height+.13,.85,'artisan-quarter');
+  sign(market,'MERCADO DE RECUERDOS\nFotografías · Velas · Ofrendas',72.84,3.77,entryZ,4.2,.72,-Math.PI/2);
 
-  // Entrance dressed from inside and out: papel picado over the lintel and two
-  // lanterns, so the doorway is legible from the lane at night. Emissive only.
+  // A recognizable frontage and suspended lanterns, with stems meeting the ceiling.
+  function hangingLantern(parent:T.Group,x:number,y:number,z:number){
+    lantern(parent,x,y,z);
+    const top=height-.07,bottom=y+.27;
+    box(parent,m.iron,x,(top+bottom)/2,z-.05,.025,top-bottom,.025);
+  }
   const paperAlpha=paperTexture();paperAlpha.colorSpace=T.SRGBColorSpace;
   const paperMats=[p.pink,p.paperTeal,p.orange,p.purple].map(src=>new T.MeshStandardMaterial({color:src.color,map:paperAlpha,alphaTest:.45,side:T.DoubleSide,roughness:.9}));
   const paperGeo=new T.PlaneGeometry(.46,.58);
@@ -155,9 +101,11 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,lz] of [[73.4,-52.4],[73.4,-45.6]])pot(market,lx,0,lz,.24);
 
   // ---------------------------------------------------------------------------
-  // NORTH HALF (z -57.6..-50.6): photographs of loved ones, viewed and printed.
+  // PHOTOGRAPH BAY (z -57.6..-50.6): photographs of loved ones, viewed and printed.
   // ---------------------------------------------------------------------------
   const photoHall=new T.Group();photoHall.name='Photograph room';market.add(photoHall);
+  const printMaterials=Array.from({length:8},(_,i)=>new T.MeshBasicMaterial({map:createPortraitTexture(i),side:T.DoubleSide}));
+  const tablePortraitGeometry=new T.PlaneGeometry(.30,.38);
 
   // Two long viewing tables, either side of the cross aisle, with framed
   // photographs propped on easels so a visitor can stand and look at them.
@@ -167,12 +115,15 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(photoHall,p.woodLight,85.2,.845,tz,5.4,.02,1.34);
     for(let i=0;i<6;i++){
       const fx=82.9+i*.92,fz=tz+(i%2?.42:-.42);
-      box(photoHall,p.cream,fx,.90,fz,.34,.26,.02);
-      box(photoHall,p.dark,fx,.90,fz+.012,.30,.22,.012);
+      const portrait=new T.Group();portrait.name='Framed family portrait';
+      portrait.position.set(fx,1.07,fz);portrait.rotation.x=-.12;photoHall.add(portrait);
+      box(portrait,p.wood,0,0,0,.44,.52,.06);
+      box(portrait,p.gold,0,0,.025,.36,.44,.025);
+      mesh(portrait,tablePortraitGeometry,printMaterials[(i+(tz<-54?0:3))%8],0,0,.041);
     }
   }
   // Framed portraits on the north wall: procedurally painted, invented faces.
-  for(let i=0;i<5;i++)buildPaintedPortrait(photoHall,p,75.4+i*1.55,1.86,-57.82,i+11,.52,.66,0);
+  for(let i=0;i<5;i++)buildPaintedPortrait(photoHall,p,75.4+i*1.55,1.86,-70.82,i+11,.52,.66,0);
   for(let i=0;i<4;i++)buildPaintedPortrait(photoHall,p,88.82,1.86,-56.4+i*1.6,i+21,.52,.66,-Math.PI/2);
 
   // Printing bench against the west wall: a press, a tray of developer, a stack
@@ -193,6 +144,7 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(printBench,m.iron,73.9,.30,-56.9,.9,.22,.7);
   for(let i=0;i<4;i++)box(printBench,p.cream,73.9,.42+i*.012,-56.9+i*.05,.40,.012,.30);
 
+  const printGeometry=new T.PlaneGeometry(.30,.22);
   // Drying line of fresh prints, strung across the north bay at head height plus.
   for(const row of [0,1]){
     const lz=-57.0+row*3.0;
@@ -200,7 +152,8 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     for(let i=0;i<8;i++){
       const fx=82.2+i*.78;
       box(photoHall,p.cream,fx,2.20,lz,.36,.28,.012);
-      box(photoHall,p.dark,fx,2.19,lz+.008,.30,.22,.008);
+      const printMat=printMaterials[i%printMaterials.length];
+      mesh(photoHall,printGeometry,printMat,fx,2.19,lz+.009);
       box(photoHall,m.iron,fx,2.36,lz,.02,.06,.02);
     }
   }
@@ -311,16 +264,54 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let i=0;i<3;i++)box(altarBay,p.paperTeal,86.7+i*.18,.92,-44.0,.16,.02,.44);
   lantern(altarBay,88.6,2.62,-44.2);
 
+  // The new north sales hall has two display islands, a broad central aisle,
+  // a rear browse aisle and low perimeter stock. Nothing spans the circulation.
+  const salesHall=new T.Group();salesHall.name='Remembrance department hall';market.add(salesHall);
+  for(const [sx,label] of [[75.8,'VELAS · CANDLES'],[85.8,'OFRENDAS · OFFERINGS']] as [number,string][]){
+    const island=new T.Group();island.name=label; salesHall.add(island);
+    solid(box(island,m.wood,sx,.47,-64.7,2.9,.94,6.0),'market department display');
+    box(island,p.woodLight,sx,.97,-64.7,3.02,.07,6.12);
+    box(island,domestic.talavera,sx,.52,-67.72,2.76,.65,.025);
+    sign(island,label,sx,2.75,-64.7,2.9,.44,0);
+    // The signs hang from beams rather than floating in the room.
+    for(const dx of [-1.1,1.1])box(island,m.iron,sx+dx,(height+2.97)/2,-64.7,.02,height-2.97,.02);
+    for(let i=0;i<6;i++)for(const dx of [-.76,.76]){
+      const z=-67.0+i*.92;
+      if(sx<80){candle(island,p,sx+dx,1.02,z,.20+(i%3)*.10);}
+      else{
+        const parcel=box(island,[p.orange,p.paperTeal,p.purple][i%3],sx+dx,1.15,z,.49,.26,.50);
+        parcel.name='Wrapped altar supplies';
+        box(island,p.cream,sx+dx,1.287,z,.51,.014,.07);
+      }
+    }
+  }
+  solid(box(salesHall,m.wood,81,.56,-69.95,13.5,1.12,.80),'market rear flower counter');
+  box(salesHall,p.woodLight,81,1.16,-69.95,13.6,.08,.90);
+  sign(salesHall,'FLORES PARA RECORDAR · FLOWERS OF REMEMBRANCE',81,2.90,-70.75,8.8,.58,0);
+  const flowerStockGeometry=new T.SphereGeometry(1,6,4);
+  for(let i=0;i<12;i++){
+    const x=75.1+i*1.07;
+    cylinder(salesHall,p.terra,x,1.33,-69.95,.16,.30);
+    // Compact shared low-poly petals keep the larger store's stock inexpensive.
+    for(let j=0;j<3;j++)mesh(salesHall,flowerStockGeometry,i%2?p.orange:p.yellow,x+(j-1)*.11,1.59+(j%2)*.09,-69.95,.15,.13,.15);
+  }
+  for(const [text,x,y,z,w,h] of [
+    ['CAJA / CHECKOUT',76.4,2.70,-45.7,2.3,.40],
+    ['FOTOGRAFÍAS / PORTRAITS',81,2.85,-58.9,4.2,.48],
+  ] as [string,number,number,number,number,number][]){
+    sign(market,text,x,y,z,w,h,0);
+    const bottom=y+h/2;
+    for(const dx of [-w*.38,w*.38])box(market,m.iron,x+dx,(height+bottom)/2,z,.02,height-bottom,.02);
+  }
+
   // ---------------------------------------------------------------------------
-  // Lighting: emissive material only. tests/phase4-world-life.test.mjs and
-  // tests/phase5-two-concerts-parades.test.mjs cap the neighborhood at 8
-  // PointLights and tests/home-layout.test.mjs requires 0 in the static root, and
-  // all 8 are already spent on the home and arrival area. So an 18 m room is lit
-  // with lanterns, sconces and candle flame, never with a light object.
+  // Emissive fittings show the source of warmth without adding point-light work.
+  // The neighborhood's ambient lighting shades the room; emissive glass alone
+  // does not illuminate neighboring surfaces. Keep the shared eight-light budget.
   // ---------------------------------------------------------------------------
-  for(const [lx,lz] of [[76.0,-56.6],[81.0,-56.6],[86.6,-56.6],[76.0,-42.4],[81.0,-42.4],[86.6,-47.6],[76.0,-49.0],[86.6,-49.0]] as [number,number][])
-    lantern(market,lx,2.86,lz);
-  for(const [sx,sz,rot] of [[73.2,-53.6,Math.PI/2],[73.2,-44.8,Math.PI/2],[88.8,-53.6,-Math.PI/2],[88.8,-44.8,-Math.PI/2],[78.0,-57.8,0],[84.0,-57.8,0],[78.0,-40.2,Math.PI],[84.0,-40.2,Math.PI]] as [number,number,number][]){
+  for(const [lx,lz] of [[76.0,-68.0],[81.0,-68.0],[86.6,-68.0],[76.0,-61.2],[81.0,-61.2],[86.6,-61.2],[76.0,-56.6],[81.0,-56.6],[86.6,-56.6],[76.0,-42.4],[81.0,-42.4],[86.6,-47.6],[76.0,-49.0],[86.6,-49.0]] as [number,number][])
+    hangingLantern(market,lx,3.36,lz);
+  for(const [sx,sz,rot] of [[73.2,-53.6,Math.PI/2],[73.2,-44.8,Math.PI/2],[88.8,-53.6,-Math.PI/2],[88.8,-44.8,-Math.PI/2],[78.0,-70.8,0],[84.0,-70.8,0],[78.0,-40.2,Math.PI],[84.0,-40.2,Math.PI]] as [number,number,number][]){
     const sconce=new T.Group();sconce.position.set(sx,0,sz);sconce.rotation.y=rot;market.add(sconce);
     box(sconce,m.iron,0,2.06,.06,.06,.30,.06);
     box(sconce,m.window,0,2.30,.10,.10,.34,.22);
@@ -383,13 +374,16 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   preparer2.arms[1].rotation.x=-1.05;
   const altarChild=addVisitor(86.8,-40.8,Math.PI,p.gold,81,'child',true); // faces the altar at z=-41.6
   altarChild.arms[0].rotation.x=-1.45;
+  // Browsers in the enlarged sales hall stay beside displays, outside the aisle.
+  addVisitor(77.8,-65.4,-Math.PI/2,p.teal,83,'shopper');
+  addVisitor(83.9,-63.4,Math.PI/2,p.rose,84,'shopper');
+  addVisitor(78.3,-68.5,Math.PI,p.ochre,85,'mourner');
+  addVisitor(86.7,-68.6,Math.PI,p.paperTeal,86,'shopper');
   // One visitor walking the main aisle east, so the room is not static.
   const walker=addVisitor(80.4,-49.0,Math.PI/2,p.rose,82,'shopper');
 
-  // Keep this building inside the batch cells the artisan quarter already fills.
-  // See the note in artisan-quarter.ts: the zone test is x>48.5 && z<=-37.5 and
-  // this shell satisfies it, but the roof eave and the south wall's outer face
-  // are worth stating explicitly rather than leaving to a position test.
+  // Keep the enlarged store in the artisan zone, including roof eaves. Geometry
+  // is merged into spatial batches by the neighborhood builder.
   market.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
