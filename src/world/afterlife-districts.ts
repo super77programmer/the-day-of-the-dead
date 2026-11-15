@@ -14,7 +14,7 @@ import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid,line,mesh} from './objects';
 import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
-import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked,avenueFacades} from './afterlife-layout.mjs';
 import {doorTrailPetals,doorTrailPetal} from './afterlife-trail-routes.mjs';
 import {isSpiritStreetPrototype,buildSpiritStreetPrototype} from './spirit-street-facades';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
@@ -47,10 +47,11 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const fronts=['#d8527a','#e0a23c','#2f9c95','#7a4fb0','#c8553a','#3f6fc0','#e87f3a','#b83d6a'];
  let house=0;
  const row=(x:number,from:number,to:number,count:number,rotation:number)=>{const width=(to-from)/count;for(let i=0;i<count;i++){kit.rowHouse(street,{x,y:82,z:from+(i+.5)*width,width:width-.04,height:7.4+(house*37%5)*.75,depth:x<86?2.2:4.6,color:fronts[house*3%fronts.length],rotation,variant:house});house++;}};
- row(70.6,-142.7,-108.8,3,Math.PI/2);row(70.6,-102.2,-92.5,1,Math.PI/2);row(101.4,-142.7,-92.5,4,-Math.PI/2);
+ // Fronts and extents come from afterlife-layout.mjs, where the same numbers are the colliders.
+ avenueFacades.westRows.forEach(([from,to],i)=>row(avenueFacades.westFront,from,to,i?1:3,Math.PI/2));row(avenueFacades.eastFront,avenueFacades.eastRow[0],avenueFacades.eastRow[1],4,-Math.PI/2);
  {
   // The entrance arch from the terrace: cantera piers, a tiled cap and the name of the street.
-  const gate=new T.Group();gate.position.set(70.45,82,-105.5);gate.rotation.y=Math.PI/2;street.add(gate);
+  const gate=new T.Group();gate.position.set(avenueFacades.gate.x,82,avenueFacades.gate.z);gate.rotation.y=Math.PI/2;street.add(gate);
   mesh(gate,archWallGeo(6.6,6.3,4.2,4.9,.7),kit.stone,0,0,-.35);mesh(gate,archFrameGeo(4.2,4.9,.24,.1),ceiling,0,0,.35);mesh(gate,archFrameGeo(4.2,4.9,.24,.1),ceiling,0,0,-.45);
   box(gate,kit.stone,0,6.38,0,7,.18,.95);kit.eave(gate,0,6.5,0,7,0,.55);kit.eave(gate,0,6.5,0,7,Math.PI,.55);
   sign(gate,'Calle de los Espíritus',0,5.6,.38,4.6,.6);

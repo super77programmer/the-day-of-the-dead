@@ -6,7 +6,8 @@
  *   APP_URL=http://127.0.0.1:5173/ CHROMIUM_PATH=/path/to/chromium \
  *     node scripts/capture-spirit-street-facades.mjs <output-directory>
  *
- * Set VIEWS=cantina-avenue,workshop-roof to render a subset.
+ * Set VIEWS=cantina-avenue,workshop-roof to render a subset, or VIEWS_FILE=views.json to render
+ * other positions: a JSON array of [name,[x,y,z] camera,[x,y,z] look-at].
  *
  * Uses the app's own `?qa` camera hook, so the frames come from the shipped scene, lights, fog and
  * post-processing. Draw calls and triangles are read from the renderer after each frame. Frame time
@@ -43,8 +44,8 @@ try{
  // Only the 3D canvas is photographed: the interface is unchanged by this work and would cover the walls.
  await p.addStyleTag({content:'body *{visibility:hidden!important}#world,#world canvas{visibility:visible!important}'});
  const quality=await p.evaluate(()=>document.querySelector('#world').dataset.renderProfile);
- const only=process.env.VIEWS?.split(',');
- for(const [name,position,look] of facadeViews.filter(([name])=>!only||only.includes(name))){
+ const only=process.env.VIEWS?.split(','),views=process.env.VIEWS_FILE?JSON.parse(fs.readFileSync(process.env.VIEWS_FILE,'utf8')):facadeViews;
+ for(const [name,position,look] of views.filter(([name])=>!only||only.includes(name))){
   await p.evaluate(([position,look])=>window.__world.qaView(position,look),[position,look]);
   const before=Number(await p.locator('#world').getAttribute('data-render-frames'))||0;
   await p.waitForFunction(n=>(Number(document.querySelector('#world').dataset.renderFrames)||0)>n+1,before,{timeout:120000}).catch(()=>{});

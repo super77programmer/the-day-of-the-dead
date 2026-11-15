@@ -96,12 +96,13 @@ test('every courtyard planter pot is solid, and the solid matches the drawn pot'
  for(const [x,z] of streetBenches)assert.ok(districtBlocked(x,z),'bench lost its collider');
 });
 
-test('the perimeter walkway outside both shop rows stays passable past the corner planters',()=>{
- // The avenue room spans x 70..103 while the rows occupy x 72..80 and 92..100, leaving a walkway
- // outside each row: 1.52 m on the west, 2.8 m on the east, after the 0.28 m visitor margin. A corner
- // planter's 1.0 m pot eats into it, so pin both the widest remaining cross-lane and the fact that the
- // walkway still runs the full length of the street — a sealed perimeter would strand scenery.
- const MIN_CROSS_LANE=0.35,STEP=0.05;
+test('the perimeter walkway outside both shop rows stays passable, and stops at the house fronts',()=>{
+ // The avenue room spans x 70..103 and the shop rows occupy x 72..80 and 92..100, but the room is not
+ // all walkway: the row houses stand inside it with their street fronts at x 70.6 and x 101.4
+ // (avenueFacades). The walkway is what lies between a house front and a shop wall, 0.64 m on each
+ // side after the 0.28 m visitor margin. This test used to measure the lane at x 70.4 and x 102.6,
+ // which is inside the houses: a visitor there sees the house walls from behind, so they vanish.
+ const STEP=0.05;
  // Widest contiguous walkable span, measured between the first and last free sample of the run. Adding
  // STEP per free sample instead would over-report every lane by one step.
  const widestLane=(from,to,z)=>{
@@ -118,20 +119,24 @@ test('the perimeter walkway outside both shop rows stays passable past the corne
   }
   return +best.toFixed(2);
  };
+ // Pinned at what the colliders actually leave beside a shop, so narrowing the walkway is a conscious act.
+ assert.equal(widestLane(70,71.8,-119),0.6,'the west walkway beside the Florería changed');
+ assert.equal(widestLane(100.2,103,-130),0.6,'the east walkway beside the Galería changed');
+ // Each walkway runs the whole length of its row of houses without a break.
+ assert.ok(longestRun(71.2,-142.7,-108.8)>=33.5,'the west perimeter walkway is no longer continuous');
+ assert.ok(longestRun(100.8,-142.7,-92.5)>=49.5,'the east perimeter walkway is no longer continuous');
+ // Nobody stands inside a house, inside the masonry of the entrance arch, or behind a house front.
+ for(const [x,z,what] of [[70.3,-125,'a west row house'],[70.3,-97,'the north-west row house'],[102.6,-120,'an east row house'],[101.6,-139,'an east row house'],[70.45,-108.2,'the south pier of the entrance arch'],[70.45,-102.8,'the north pier of the entrance arch']])
+  assert.equal(afterlifeWalkable(x,z),false,`a visitor can stand inside ${what} at (${x},${z})`);
+ // The arch itself stays open across its whole clear width, less the visitor margin at each jamb.
+ for(let z=-107.3;z<=-103.7+1e-9;z+=0.1)for(const x of [69.6,70.45,71.2])
+  assert.ok(afterlifeWalkable(x,z),`the entrance arch is blocked at (${x},${z.toFixed(1)}), which is ${afterlifeRegion(x,z)}`);
+ // Both corner planters stand in open paving south of the rows, with room to pass on every side.
  for(const [x,z] of afterlifeCourtyardPlanters){
-  const lane=x<86?widestLane(70,71.8,z):widestLane(100.2,103,z);
-  assert.ok(lane>=MIN_CROSS_LANE,
-   `the ${x<86?'west':'east'} perimeter walkway at z=${z} is pinched to ${lane} m by the planter at x=${x}`);
+  assert.ok(z<-142.7,`the planter at (${x},${z}) stands in front of a row house`);
+  for(const [dx,dz] of [[-.9,0],[.9,0],[0,-.9],[0,.9]])
+   assert.ok(afterlifeWalkable(x+dx,z+dz),`no way past the planter at (${x},${z}) on side (${dx},${dz}): ${afterlifeRegion(x+dx,z+dz)}`);
  }
- // Pinned at what the colliders actually leave, so narrowing the walkway further is a conscious act.
- assert.equal(widestLane(70,71.8,-110.2),0.4,'the west cross-lane changed');
- assert.equal(widestLane(100.2,103,-139),0.5,'the east cross-lane changed');
- // The continuous north-south run either side, which is what keeps the perimeter connected at all.
- assert.ok(longestRun(70.4,-160,-92.5)>=67,'the west perimeter walkway is no longer continuous');
- assert.ok(longestRun(102.6,-160,-92.5)>=67,'the east perimeter walkway is no longer continuous');
- for(const [x,z] of [[70.4,-93.5],[70.4,-159],[102.6,-93.5],[102.6,-159]])
-  assert.ok(afterlifeWalkable(x,z),
-   `the perimeter walkway is severed at (${x},${z}), which is ${afterlifeRegion(x,z)}`);
  // The avenue centreline and the pedestrian lanes must never be touched by a corner planter.
  for(const x of [83.5,86,88.5])for(let z=-159;z<=-93;z+=0.5)
   assert.equal(districtBlocked(x,z),false,`a planter collider reached the lane at (${x},${z})`);
