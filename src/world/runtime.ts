@@ -1,5 +1,5 @@
 import {createRendererWithDiagnostics} from './renderer-diagnostics.mjs';
-import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
+import {probeGraphicsBackend,contextAntialias,shaderDiagnostics} from './graphics-capability.mjs';
 import {createSurfaceSizer} from './surface-size.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
@@ -51,7 +51,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
   const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
+  // Three.js fetches the program/shader info log on every program's first use, which blocks
+  // until the driver finishes linking. Measured 14.7 s of main-thread time across one portal
+  // crossing on SwiftShader. Keep full shader diagnostics on real and unidentified GPUs;
+  // skip the blocking log fetch only on a positively identified CPU rasteriser.
+  renderer.debug.checkShaderErrors=shaderDiagnostics(graphicsBackend);
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);
+  host.dataset.shaderDiagnostics=String(renderer.debug.checkShaderErrors);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;

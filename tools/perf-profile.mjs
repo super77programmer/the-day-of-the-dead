@@ -25,6 +25,8 @@
  *   PERF_LABEL      label recorded in each result  (default: run)
  *   PERF_NO_MSAA    '1' to force context antialias off (DIAGNOSTIC ABLATION ONLY)
  *   PERF_SHADOWS    off | basic | pcf | soft  shadow filter override (DIAGNOSTIC ABLATION ONLY)
+ *   PERF_EXTRA_LIGHTS integer: add N non-shadow point lights near the camera to price them
+ *                   (DIAGNOSTIC ONLY - brightens the scene; never a shipping setting)
  *   PERF_WIDTH / PERF_HEIGHT  viewport (default 1280x720)
  */
 import fs from 'node:fs';
@@ -55,6 +57,7 @@ const SETTINGS=Object.freeze({
   maxExtraMs:num('PERF_MAX_EXTRA_MS',45000),
   noMsaa:env('PERF_NO_MSAA','0')==='1',
   shadows:env('PERF_SHADOWS',''),
+  extraLights:Number(env('PERF_EXTRA_LIGHTS','0')),
 });
 
 /** Fixed viewpoints. Living poses use the shared town metre grid; Afterlife
@@ -209,6 +212,19 @@ if(o.isInstancedMesh)r.instanced++;const mats=Array.isArray(o.material)?o.materi
 if(mats.some(m=>m?.transparent))r.transparent++;if(o.castShadow)r.shadowCasters++;rows.set(key,r);});
 return {scene:scene.name,rows:[...rows.values()].sort((a,b)=>b.triangles-a.triangles)};};
 window.__profileReset=()=>{window.__profileFrames.length=0;window.__profileLongTasks.length=0;};
+window.__profileAddLights=count=>{
+if(!count)return {added:0};
+const scenes=[${vars.scenes.join(',')}];let template;
+for(const s of scenes){s.traverse(o=>{if(!template&&o.isPointLight)template=o;});}
+if(!template)return {added:0,error:'no PointLight template in any realm'};
+const scene=active(),camera=this.camera,added=[];
+for(let i=0;i<count;i++){
+ const light=template.clone();light.castShadow=false;light.intensity=12;light.distance=14;light.decay=2;
+ const angle=i/Math.max(1,count)*Math.PI*2;
+ light.position.set(camera.position.x+Math.cos(angle)*3,camera.position.y+1.2,camera.position.z+Math.sin(angle)*3);
+ light.name='perf-probe-light-'+i;scene.add(light);added.push(light);
+}
+window.__profileProbeLights=added;return {added:added.length};};
 window.__profileShadowState=()=>({enabled:${vars.renderer}.shadowMap.enabled,type:${vars.renderer}.shadowMap.type});
 window.__profileShadows=mode=>{const r=${vars.renderer};const T=r.shadowMap;
 if(mode==='off'){T.enabled=false;return {enabled:T.enabled,type:T.type};}
@@ -345,6 +361,7 @@ for(const scene of requested){
       window.__profileSetPose(p.position,p.look,p.fov);
     },pose);
     if(SETTINGS.shadows)result.shadowOverride=await page.evaluate(mode=>window.__profileShadows(mode),SETTINGS.shadows);
+    if(SETTINGS.extraLights)result.extraLights=await page.evaluate(n=>window.__profileAddLights(n),SETTINGS.extraLights);
     await page.waitForFunction(()=>window.__profileFrames.some(f=>f.t>=window.__profileVisitMark),null,{timeout:180000,polling:250});
     result.firstFrame=await page.evaluate(()=>{
       const f=window.__profileFrames.find(f=>f.t>=window.__profileVisitMark);

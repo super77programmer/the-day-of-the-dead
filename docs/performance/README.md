@@ -108,3 +108,54 @@ Seeding the budget one tier lower for software renderers was tried and rejected:
 remove the stall and it settled at ratio 0.778 instead of 0.884, so it lowered visual quality.
 Any further work here must keep the settled resolution intact. These numbers are software
 rasterisation only; no hardware GPU or physical phone was available.
+
+## Portal crossing: shader-link blocking (issue #30, AI 4)
+
+Measured on current main `55e6c68` in Chromium 153 / ANGLE-SwiftShader, 1280x720, `auto`,
+2 vCPU, 4 GiB reported device memory. The real visitor path was driven through the UI:
+Explore, Places, dedicate a lantern, release. The crossing is automatic after release;
+`#finish-journey` stays hidden during the departure, so "click to realm" is not a user click.
+
+Baseline: time to usable 3D 7.0 s (app `readyMs` 6.75 s, `geometryMs` 2.79 s); release to the
+World of the Dead 52-59 s; six to seven long tasks in that window totalling ~18 s, the largest
+8.6 s. JS heap rose from ~192 MB to ~224 MB across the crossing.
+
+A CPU profile attributed the crossing's main-thread time precisely: **`getProgramInfoLog`
+14.7 s**, `setSize` 7.8 s, `getShaderInfoLog` 0.3 s. Three.js runs those queries on every
+program's first use when `renderer.debug.checkShaderErrors` is true (the default), and each
+query blocks until the driver finishes linking. `KHR_parallel_shader_compile` is **not**
+available on SwiftShader, so `compileAsync` cannot hide that cost here.
+
+`shaderDiagnostics(backend)` in `src/world/graphics-capability.mjs` now disables the blocking
+log fetch only on a positively identified CPU rasteriser. Hardware and unidentified backends
+keep full shader diagnostics. `#world` exposes `data-shader-diagnostics`.
+
+Reproduce with `node tools/shader-link-probe.mjs --url <preview> --out <json>`. It times the
+WebGL calls directly, which is deterministic where end-to-end crossing time is not:
+
+| Phase | main calls / ms | candidate calls / ms |
+| --- | ---: | ---: |
+| startup | 162 / 192 | 54 / 200 |
+| living (steady) | 0 / 0 | 0 / 0 |
+| crossing | 534 / 17315 | 142 / 4365 |
+| afterlife (steady) | 6 / 1986 | 2 / 288 |
+
+The remaining 142 calls are uniform/attribute queries Three.js still needs. Release-to-realm
+in the paired run fell 59.3 s -> 40.3 s, but end-to-end crossing time varies by tens of percent
+between runs on this box, so the call timings above are the trustworthy evidence.
+
+**Trade-off for reviewers:** on a detected software rasteriser, Three.js will no longer print
+shader link errors. Context-creation diagnostics and the reading-view fallback are unchanged,
+and the state is visible in `data-shader-diagnostics`. Hardware devices are unaffected.
+
+Rejected by measurement: starting realm preparation when the lantern is released. It did move
+construction earlier (`afterlifeBuilt` flipped before the crossing) but release-to-realm was
+unchanged, because shader linking, not geometry construction, dominates. It was reverted.
+
+Light budget for AI 1 / AI 2: the market currently renders 5 point lights plus one hemisphere
+and one directional light; the opera audience view renders 0 point lights. Three.js evaluates
+every visible light per fragment. Adding 3 non-shadow point lights to the market could not be
+resolved against run-to-run variance (the measured mean moved -13%, which is noise, not a
+speedup), so **no per-light cost budget is claimed**. Stay within the existing 8-PointLight
+neighborhood cap, prefer non-shadow lights, and re-measure on a hardware GPU before committing
+to a denser lighting setup.
