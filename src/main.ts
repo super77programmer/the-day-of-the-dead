@@ -1,4 +1,4 @@
-import {disableWorldDestinations,restoreDrawerFocus} from './world-entry-ui.mjs';
+import {disableWorldDestinations,restoreDrawerFocus,createWorldRetryButton} from './world-entry-ui.mjs';
 declare const __APP_BUILD__:string;
 import {placeHotspots,hotspotInViewingArea} from './hotspot-layout.mjs';
 import {createCrossingAudioPause} from './crossing-audio-pause.mjs';
@@ -114,6 +114,7 @@ let startupStage='Not started',startupFailure='';
 const presenterWindow=new URLSearchParams(location.search).has('presenter');if(presenterWindow)document.body.classList.add('presenter-window');
 const threeDisabled=presenterWindow||new URLSearchParams(location.search).has('no3d');
 const returnWorldLabel=$('#return-world').innerHTML;
+const retryWorldButton=createWorldRetryButton($<HTMLButtonElement>('#return-world'),()=>location.reload());
 function disableWorldEntries(message:string){const button=$<HTMLButtonElement>('#return-world');button.disabled=true;button.removeAttribute('aria-busy');button.textContent=message;reading.querySelectorAll<HTMLButtonElement>('[data-culture-visit],[data-study-visit]').forEach(b=>{b.disabled=true;b.title=message+'. The complete reading view is available.';});}
 function cancelDirectVisit(){if(directVisitTimer!==undefined){clearTimeout(directVisitTimer);directVisitTimer=undefined;}$('#world').style.opacity='1';document.body.classList.remove('checkpoint-transition');}
 const heldTravel=new Set<string>();
@@ -751,7 +752,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-walk]').forEach(b=>{
 window.addEventListener('blur',clearTouch);
 
 $('#error-read').onclick=()=>toggleRead(true);$('#reload').onclick=()=>location.reload();
-function worldError(message:string){if(!startupFailure)startupFailure=message;worldFailed=true;worldAvailable=false;disableWorldEntries('3D unavailable for this visit');disableWorldDestinations(content,'3D is unavailable for this visit. The reading view is available.');$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
+function worldError(message:string){retryWorldButton.hidden=false;if(!startupFailure)startupFailure=message;worldFailed=true;worldAvailable=false;disableWorldEntries('3D unavailable for this visit');disableWorldDestinations(content,'3D is unavailable for this visit. The reading view is available.');$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
 siteMenu=createSiteMenu({
  mode:()=>studyGameMode?'academic':'journey',
  setMode:(mode:SiteMode)=>{if((mode==='academic')!==studyGameMode)setStudyGameMode(mode==='academic');else{saveMode(storage,mode);siteMenu?.syncMode();}},

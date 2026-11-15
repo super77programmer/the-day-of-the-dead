@@ -45,3 +45,7 @@
 #reading.culture-guide .cg-candle:hover:not(:disabled){color:#fff3db;background:#3c192d}
 .culture-guide .cg-hero-copy>.cg-eyebrow{font-size:11px;line-height:1.4}.culture-guide .cg-hero-copy>.cg-trail-note{font-size:12px;line-height:1.6;max-width:45ch}.culture-guide .cg-hero-source a{color:#8a5144}.culture-guide .cg-hero-aside{align-self:center;height:100%;max-height:650px}.culture-guide .cg-cover-image{max-height:none}.culture-guide .cg-start{margin-top:0}.culture-guide .cg-cover-caption{bottom:14px}
 @media(max-width:740px){.culture-guide .cg-hero-aside{height:280px}}
+
+.culture-guide .cg-retry[hidden]{display:none}
+
+.culture-guide .cg-header:has(.cg-retry:not([hidden])){flex-wrap:wrap}

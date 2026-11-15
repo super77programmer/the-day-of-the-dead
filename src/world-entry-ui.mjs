@@ -7,3 +7,10 @@ export function restoreDrawerFocus(previous,document){
  const target=[previous,document.getElementById('site-menu-button'),document.getElementById('menu-button')].find(visible);
  target?.focus({preventScroll:true});
 }
+/** Make retry available after the visitor dismisses the error and keeps reading. */
+export function createWorldRetryButton(returnButton,reload){
+ const button=returnButton.ownerDocument.createElement('button');
+ button.type='button';button.className=returnButton.className+' cg-retry';button.textContent='Retry 3D';button.hidden=true;
+ button.addEventListener('click',reload);returnButton.insertAdjacentElement('afterend',button);
+ return button;
+}
