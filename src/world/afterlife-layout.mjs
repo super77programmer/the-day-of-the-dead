@@ -1,5 +1,8 @@
 import {underworldEscortFrame,underworldRecipientWalk} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
+import {processionAtDistance,processionAtProgress,processionProgressAtWaypoint} from './afterlife-procession.mjs';
+/** How far behind her the visitor is carried, in metres. */
+const FOLLOW_BACK=3.2;
 export const afterlifeDistricts=[
  {id:'customs',name:'Pabellón de los Recuerdos',x:76,z:-99,color:'terra'},
  {id:'bakery',name:'Panadería del Más Allá',x:96,z:-113,color:'ochre'},
@@ -103,7 +106,27 @@ export function afterlifeTourPose(progress){
 
 /** Stay behind the loved one on the walkable terrace and promenade, clear of the stage. */
 export function escortFollowPose(progress){
- const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);
- const follow=[58,83.75,Math.min(-97,walk.z+3.2)];
- return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5,walk.z-2.2+(-133.5-(walk.z-2.2))*seat]};
+ const walk=underworldRecipientWalk(progress);
+ // Settle into the reserved seat from the promenade onward, so the visitor is carried in behind her
+ // and through the opera's north door rather than cut to the seat.
+ const seatStart=processionProgressAtWaypoint(17);
+ const t=Math.max(0,Math.min(1,(progress-seatStart)/(1-seatStart))),seat=t*t*(3-2*t);
+ // Stand 3.2 m behind her along her own heading. The procession walks east, west and south, so a fixed
+ // compass offset would put the visitor inside a shop front for most of it; at yaw=PI this is exactly
+ // the old [58, 83.75, walk.z+3.2]. Looking 2.2 m ahead of her blends to the stage as the seat takes
+ // over, and at seat=1 both reduce to concertPosition and concertLook exactly.
+ // Take the following direction from the chord of the last 3.2 m of the route, not from her
+ // instantaneous heading. At the turnaround on the cross street she reverses 180 degrees, and a
+ // camera pinned to her heading swings out through a 6.4 m circle - which put it inside the market's
+ // district furniture for 32 of 1001 sampled progress steps. The chord keeps the camera on the side
+ // it came from until she has actually walked away.
+ const at=processionAtProgress(progress);
+ const behind=processionAtDistance(Math.max(0,at.distance-FOLLOW_BACK));
+ let bx=walk.x-behind.x,bz=walk.z-behind.z;
+ const bl=Math.hypot(bx,bz);
+ if(bl<1e-6){bx=Math.sin(walk.yaw);bz=Math.cos(walk.yaw);}else{bx/=bl;bz/=bl;}
+ const fx=Math.sin(walk.yaw),fz=Math.cos(walk.yaw);
+ const follow=[walk.x-bx*FOLLOW_BACK,83.75,walk.z-bz*FOLLOW_BACK];
+ const ahead=[walk.x+fx*2.2,84.5,walk.z+fz*2.2];
+ return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:ahead.map((v,i)=>v+(concertLook[i]-v)*seat)};
 }
