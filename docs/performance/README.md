@@ -159,3 +159,30 @@ resolved against run-to-run variance (the measured mean moved -13%, which is noi
 speedup), so **no per-light cost budget is claimed**. Stay within the existing 8-PointLight
 neighborhood cap, prefer non-shadow lights, and re-measure on a hardware GPU before committing
 to a denser lighting setup.
+
+### Follow-up: resizing and forced startup failure
+
+On `55b973bd`, Chromium 153 / ANGLE SwiftShader, 1280×720 DPR 1, 2 vCPU,
+4 GiB reported device memory, `PROBE_REPEATS=2 PROBE_SWITCHES=1` with the
+40-second settle window, `tools/resize-stall-probe.mjs` observed two canvas
+assignments during settling, totaling 5,129.9 ms. Width and height setters
+individually took 2,589.6 and 2,540.3 ms. This is one run, not a causal estimate
+for hardware. A genuine buffer size change still requires the assignments; a
+quality reduction, deferred resizing, or driver-specific workaround would need
+separate evidence and visual review. No such change is made here.
+
+In that run Automatic settled at tier 1, 1131×636 (719,316 pixels), while
+Lighter used 1088×612 (665,856 pixels). Automatic at tier 0 was 1264×711
+(898,704 pixels); adaptive settings and viewport determine the comparison.
+The two reapplications of Automatic in the probe's `noop` phase caused a
+real tier reset and resize in this run, so its 6,263.8 ms is **not** proof of
+redundant allocations. Switching to Lighter and back caused four assignments
+in total, taking 14,971.2 ms; this is noisy software timing, not GPU frame time.
+All three tested viewport dimensions matched their expected canvas and CSS sizes.
+
+Run `PERF_CHROMIUM=/path/to/chromium node tools/webgl-fallback-probe.mjs --url
+<preview>` to force WebGL `getContext` to return null before startup. On the
+candidate this showed the reading view and the startup error message, hid the
+loading banner, disabled the return-to-3D button, and produced no uncaught page
+errors. This checks one injected failure path only, not every GPU failure,
+keyboard accessibility or a hardware device.
