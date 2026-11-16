@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {afterlifeWalkable} from './helpers/afterlife-walkable.mjs';
-import {afterlifeDistricts,avenueFacades,crossStreet,bellTower,northBalustrade,districtBlocked} from '../src/world/afterlife-layout.mjs';
+import {afterlifeDistricts,avenueFacades,crossStreet,bellTower,northBalustrade,districtBlocked,streetBandStage,crossStreetRoundel} from '../src/world/afterlife-layout.mjs';
 import {operaExterior,operaOrigin} from '../src/world/opera-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {afterlifeFlightPose} from '../src/world/afterlife-flight.mjs';
@@ -42,8 +42,25 @@ test('the entrance arch opens onto a clear cross street, not onto a shop wall',(
   assert.ok(!(overlapsX&&overlapsZ),`${d.id} (walls and portico) stands in the cross street`);
  }
  // Walk it: every 0.1 m from the terrace, through the arch, to the foot of the bell tower.
- for(const z of [gate.z-1.4,gate.z,gate.z+1.4])for(let x=62;x<=bellTower.front-.4;x+=.1)
+ //
+ // This used to require all three parallel lines to be clear. The cross street is now inhabited - a
+ // street band plays on a low stone stage against the Mercado's back wall, occupying the street's north
+ // edge from x 93.5 to 97.5 - so the north line legitimately runs into it. What the arch must still
+ // open onto is a street you can walk along, so the arch's own axis (which is also the procession's
+ // eastbound lane) and the south line stay clear the whole way, and the ONLY obstruction permitted on
+ // the north line is the band stage's own footprint plus the push-out districtBlocked applies.
+ const STAGE_PAD=.28;   // districtBlocked's margin around every district solid
+ for(const z of [gate.z-1.4,gate.z])for(let x=62;x<=bellTower.front-.4;x+=.1)
   assert.ok(afterlifeWalkable(x,z)||(x<64.3&&z<-105.5),`blocked at (${x.toFixed(1)},${z}) on the way from the terrace to the bell tower`);
+ for(let x=62;x<=bellTower.front-.4;x+=.1){
+  const z=gate.z+1.4,onStage=x>streetBandStage[0]-STAGE_PAD&&x<streetBandStage[1]+STAGE_PAD;
+  assert.ok(afterlifeWalkable(x,z)||onStage||(x<64.3&&z<-105.5),
+   `blocked at (${x.toFixed(1)},${z}) by something that is not the street band's stage`);
+ }
+ // And the stage must not wall the street off: the arch axis stays walkable right past it, so a visitor
+ // can reach the bell tower without stepping onto the band's platform.
+ for(let x=streetBandStage[0]-1;x<=streetBandStage[1]+1;x+=.1)
+  assert.ok(afterlifeWalkable(x,gate.z),`the street band's stage blocks the whole cross street at x=${x.toFixed(1)}`);
  // And look along it at eye height and at knee height: nothing is drawn in the way before the tower.
  for(const y of [82.5,83.75])for(const dz of [-1.2,0,1.2]){
   const hit=firstHit([66,y,gate.z+dz],[bellTower.front+.3,y,gate.z+dz]);

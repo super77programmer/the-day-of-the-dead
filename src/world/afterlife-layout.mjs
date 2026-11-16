@@ -96,8 +96,20 @@ export const avenueFacades={westFront:70.6,eastFront:101.4,westRows:[[-142.7,-10
 /** Low stage of the street band, against the back wall of the Mercado on the north side of the cross
  * street: [x0,x1,z0,z1]. It is solid, and stops short of the sightline from the arch to the tower. */
 export const streetBandStage=[93.5,97.5,-104.1,-103.42];
-/** Marigold roundel in the paving where the cross street meets the avenue; the procession turns round it. */
-export const crossStreetRoundel={x:84.5,z:-105.65,radius:.62};
+/**
+ * Marigold roundel in the cross-street paving, at the head of the street east of the procession's
+ * turnaround: a gold disc ringed with marigold heads, flush with the paving.
+ *
+ * Its position is derived from the 49f procession, not inherited from the d40 route it was drawn for.
+ * d40 placed it at (84.5,-105.65) for its own walk; this route runs east along z=-105.5, so that spot
+ * is 0.15 m from the centreline and the recipient would have walked straight over it. The turn this
+ * route makes at (90.2,-105.5) is a 1.7 m hairpin, too tight to enclose a 0.62 m roundel at the
+ * required 1.23 m of body clearance, so the medallion stands in the open paving just beyond it - the
+ * marker she reaches before turning back, with the street band and the bell tower past it. At
+ * (92.2,-105.5) the nearest route centreline is 2.0 m away, leaving 0.77 m between her body and the
+ * flower ring, and it stays 0.62 m clear of the band stage.
+ */
+export const crossStreetRoundel={x:92.2,z:-105.5,radius:.62};
 /** North balustrades of the avenue (z -92.75), either side of the market hall's forecourt. Drawn 0.4 m deep, solid.
  * `northBalustrade` is the east one; before the market hall was built it ran the whole way from x 82. */
 export const northBalustrade=[98.2,101.1,-92.95,-92.55];

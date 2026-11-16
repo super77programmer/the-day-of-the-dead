@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {afterlifeWalkable, afterlifeRegion, TERRACE_BOUNDS} from './helpers/afterlife-walkable.mjs';
-import {avenueFacades, crossStreet, bellTower} from '../src/world/afterlife-layout.mjs';
+import {avenueFacades, crossStreet, bellTower, streetBandStage, crossStreetRoundel} from '../src/world/afterlife-layout.mjs';
 import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {createEscortClock, ESCORT_SECONDS} from '../src/world/escort-clock.mjs';
@@ -246,4 +246,37 @@ test('the route reports legs the tour interface can caption, without breaking th
     previous = leg.to;
   }
   assert.equal(previous, PROCESSION_WAYPOINTS.length - 1, 'the legs must end at the last waypoint');
+});
+
+test('the procession clears the cross street furniture brought over from the d40 branch', () => {
+  // Reconciling the two branches put new furniture on the street this route runs along: a street band
+  // on a low stone stage, and a marigold roundel in the paving. Both are drawn geometry with no collider
+  // of their own, so afterlifeWalkable says nothing about them - the same trap as the terrace ring and
+  // the drawn altar box. The roundel in particular was positioned for the d40 walk at (84.5,-105.65),
+  // which this route passes 0.15 m from the centre of, i.e. straight over it; it was relocated to the
+  // head of the street for this route. These checks are what stop it drifting back.
+  const FLOWER_RING = 0.06;   // pomScatter heads sit radius+0.06 from the roundel centre
+  const roundelGap = distanceToRoute(crossStreetRoundel.x, crossStreetRoundel.z);
+  assert.ok(roundelGap >= crossStreetRoundel.radius + FLOWER_RING + BODY,
+    `the procession cuts the marigold roundel: ${roundelGap.toFixed(3)} m to its centre, needs `
+    + `${(crossStreetRoundel.radius + FLOWER_RING + BODY).toFixed(3)} m for the flower ring plus her body`);
+  // The band's stage is solid and the three players stand on it, so keep clear of the platform and of
+  // the footprint the band group reports to the NPC audit.
+  const stageGap = Math.min(...samples.map(s => boxGap(s.x, s.z, streetBandStage)));
+  assert.ok(stageGap >= BODY,
+    `the procession walks onto the street band's stage: closest approach ${stageGap.toFixed(3)} m against her ${BODY} m body`);
+  for (let i = 0; i < 3; i++) {
+    const x = streetBandStage[0] + 0.75 + i * 1.25, z = (streetBandStage[2] + streetBandStage[3]) / 2 + 0.05;
+    const gap = distanceToRoute(x, z);
+    assert.ok(gap >= BODY + 0.42,
+      `the procession walks through street musician ${i} at (${x.toFixed(2)},${z.toFixed(2)}): ${gap.toFixed(3)} m`);
+  }
+  // The roundel must also be inside the street's own paving, and clear of the band's stage.
+  assert.ok(crossStreetRoundel.x - crossStreetRoundel.radius > crossStreet[0]
+    && crossStreetRoundel.x + crossStreetRoundel.radius < crossStreet[1]
+    && crossStreetRoundel.z - crossStreetRoundel.radius > crossStreet[2]
+    && crossStreetRoundel.z + crossStreetRoundel.radius < crossStreet[3],
+    'the roundel is not inside the cross street paving');
+  assert.ok(crossStreetRoundel.x + crossStreetRoundel.radius + FLOWER_RING < streetBandStage[0],
+    'the roundel overlaps the street band stage');
 });
