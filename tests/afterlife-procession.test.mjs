@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {afterlifeWalkable, afterlifeRegion, TERRACE_BOUNDS} from './helpers/afterlife-walkable.mjs';
-import {avenueFacades, crossStreet, bellTower, streetBandStage, crossStreetRoundel} from '../src/world/afterlife-layout.mjs';
+import {avenueFacades, crossStreet, bellTower, streetBandStage, crossStreetRoundel, districtSolids} from '../src/world/afterlife-layout.mjs';
 import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {createEscortClock, ESCORT_SECONDS} from '../src/world/escort-clock.mjs';
@@ -279,4 +279,43 @@ test('the procession clears the cross street furniture brought over from the d40
     'the roundel is not inside the cross street paving');
   assert.ok(crossStreetRoundel.x + crossStreetRoundel.radius + FLOWER_RING < streetBandStage[0],
     'the roundel overlaps the street band stage');
+});
+
+test('no part of her body cuts a bench, planter, balustrade, band stage or market wall', () => {
+  // afterlifeWalkable already rejects the route's centreline within 0.28 m of any district solid, which
+  // is the runtime's own push-out margin - but that margin is narrower than she is. Her drawn half-width
+  // at the shoulders and hips is about 0.32 m, so there is a band where the centreline is "walkable" and
+  // her body is still inside a planter. This measures the drawn distance from the centreline to the raw
+  // solid boxes, with no inflation, which is the question the issue actually asks: at procession pace,
+  // does any waypoint cut a planter, a candle, a bench, a doorway or the street furniture?
+  //
+  // It matters more than it used to: reconciling the two branches added the street band's stage, the
+  // split north balustrades and the whole Gran Mercado to avenueEdgeSolids, so districtSolids is not the
+  // table this route was originally cleared against.
+  const DRAWN_HALF_WIDTH = 0.32;
+  const dist = (x, z, [x0, x1, z0, z1]) => {
+    const dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1);
+    return Math.hypot(dx, dz);
+  };
+  let worst = Infinity, worstAt = null, worstBox = null;
+  for (const s of samples) {
+    for (const box of districtSolids) {
+      const d = dist(s.x, s.z, box);
+      if (d < worst) {worst = d; worstAt = s; worstBox = box;}
+    }
+  }
+  assert.ok(worst >= DRAWN_HALF_WIDTH,
+    `the procession comes within ${worst.toFixed(3)} m of a street solid at (${worstAt.x.toFixed(2)},`
+    + `${worstAt.z.toFixed(2)}) - box ${worstBox.map(v => v.toFixed(2)).join(',')} - so her body, half-width `
+    + `${DRAWN_HALF_WIDTH} m, cuts it`);
+  // Name what the tightest case actually is, so the number is not just a number.
+  const named = [
+    ['the street band stage', streetBandStage],
+    ['the marigold roundel', [crossStreetRoundel.x - crossStreetRoundel.radius, crossStreetRoundel.x + crossStreetRoundel.radius,
+      crossStreetRoundel.z - crossStreetRoundel.radius, crossStreetRoundel.z + crossStreetRoundel.radius]],
+  ];
+  for (const [label, box] of named) {
+    const d = Math.min(...samples.map(s => dist(s.x, s.z, box)));
+    assert.ok(d >= DRAWN_HALF_WIDTH, `the procession cuts ${label}: closest approach ${d.toFixed(3)} m`);
+  }
 });

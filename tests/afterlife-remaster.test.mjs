@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {afterlifeWalkable} from './helpers/afterlife-walkable.mjs';
-import {afterlifeDistricts,avenueFacades,crossStreet,bellTower,northBalustrade,districtBlocked,streetBandStage,crossStreetRoundel} from '../src/world/afterlife-layout.mjs';
+import {afterlifeDistricts,avenueFacades,crossStreet,bellTower,northBalustrade,districtBlocked,streetBandStage,crossStreetRoundel,granMercado} from '../src/world/afterlife-layout.mjs';
 import {operaExterior,operaOrigin} from '../src/world/opera-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {afterlifeFlightPose} from '../src/world/afterlife-flight.mjs';
@@ -129,4 +129,77 @@ test('the avenue is closed where its paving ends: north balustrade and south cor
   const hit=firstHit([from,82.6,z],[x+(x<86?-.6:.6),82.6,z]);
   assert.ok(hit&&Math.abs(hit.at[0]-x)<.4,`no parapet at the ${x<86?'south-west':'south-east'} paving edge, z ${z}`);
  }
+});
+
+test('the Gran Mercado closes the avenue on a building, without taking the skyline or the flight', () => {
+  // Issue #30 asks for the market hall's open-skyline obstruction to be resolved DELIBERATELY, so this
+  // records the decision as a measurement rather than leaving it to taste.
+  //
+  // The decision: the hall is kept, and the avenue's north end is intentionally closed. A 24 x 16 m
+  // market hall at (86,-81.5) replaces what was open sky at the head of the avenue, and that is the
+  // point - a street that ends in a doorway people are visibly using reads as a place, while a street
+  // that ends in void reads as unfinished geometry. What it must NOT do is wall the sky in, hide the
+  // bell tower that orients the whole procession, or put itself in the path of the sky flight. All
+  // three are checked here, because all three are what a big new building silently breaks.
+  //
+  // Orientation: the hall's door faces SOUTH, onto the avenue, at z=-89.5; its back wall is at -73.5.
+  const HALL_X0 = granMercado.x - granMercado.halfWidth, HALL_X1 = granMercado.x + granMercado.halfWidth;
+  const HALL_Z0 = granMercado.z - granMercado.halfDepth, HALL_Z1 = granMercado.z + granMercado.halfDepth;
+  const ROOF = 82 + granMercado.wallHeight;
+  assert.ok(HALL_Z0 < HALL_Z1 && HALL_Z0 < -85, 'the hall is not north of the avenue, so this reasoning is stale');
+  const AVENUE_Z = HALL_Z0 - 5.5;   // standing in the avenue, south of the hall's forecourt
+
+  // 1. The avenue terminates on the hall's facade, not on sky. Aimed 8 m west of the door centre so the
+  //    ray meets wall rather than opening.
+  const facade = firstHit([78, 83.75, AVENUE_Z], [78, 83.75, granMercado.z]);
+  assert.ok(facade, `the avenue at x=78 does not terminate on anything - the hall is not drawn there`);
+  assert.ok(Math.abs(facade.at[2] - HALL_Z0) < 1.5,
+    `the view up the avenue ends at ${facade.at} (${facade.name}), not on the hall's front face at z=${HALL_Z0}`);
+
+  // 2. And the entrance is genuinely open across its width, on axis with the avenue. Cast only as far as
+  //    half a metre inside the front face: an open doorway hits nothing, while a wall drawn across the
+  //    entry - or a door leaf left closed - is hit immediately. Sampled across the 6 m opening rather than
+  //    only on its centre line, so a pier standing in the middle of the doorway is caught too.
+  for (const x of [83.6, 85, 86, 87, 88.4]) {
+    const blocked = firstHit([x, 83.75, AVENUE_Z], [x, 83.75, HALL_Z0 + .5]);
+    assert.ok(!blocked, blocked
+      ? `the hall's entrance is blocked from the avenue at x=${x}: ${blocked.at} (${blocked.name}) stands in `
+        + `the doorway, whose front face is at z=${HALL_Z0}`
+      : '');
+  }
+  // The facade either side of that opening must be drawn, or the "entrance" is just a gap in nothing.
+  for (const x of [76, 96]) {
+    const wall = firstHit([x, 83.75, AVENUE_Z], [x, 83.75, granMercado.z]);
+    assert.ok(wall && Math.abs(wall.at[2] - HALL_Z0) < 1.5,
+      `there is no hall facade at x=${x} to either side of the door: ${wall ? wall.at + ' ' + wall.name : 'nothing'}`);
+  }
+
+  // 3. Above the roof the sky is still open: the avenue is not roofed in and the skyline still reads.
+  const overRoof = firstHit([86, 83.75, AVENUE_Z], [86, ROOF + 9, HALL_Z0 - 2]);
+  assert.ok(!overRoof || overRoof.at[1] > ROOF + 4,
+    overRoof ? `something blocks the sky above the hall at ${overRoof.at} (${overRoof.name})` : '');
+
+  // 4. The bell tower still terminates the cross street, and still outranks the hall as the skyline
+  //    landmark: a visitor orienting from the procession sees the tower, not a market wall.
+  const tower = firstHit([86, 83.75, -105.5], [bellTower.front + .3, 83.75, -105.5]);
+  assert.ok(tower && tower.at[0] >= bellTower.front - .35,
+    `the view along the cross street no longer ends on the bell tower: ${tower ? tower.at + ' ' + tower.name : 'nothing'}`);
+  assert.ok(ROOF < 82 + bellTower.height,
+    `the market hall's roof at ${ROOF} is not below the bell tower's ${82 + bellTower.height}, so the `
+    + 'skyline landmark is no longer the tower');
+
+  // 5. The sky flight never enters the hall, and clears its roof if a future path ever passes over it.
+  let over = 0, lowest = Infinity;
+  for (let t = 0; t <= 70; t += .05) {
+    const [x, y, z] = afterlifeFlightPose(t).position;
+    if (x > HALL_X0 && x < HALL_X1 && z > HALL_Z0 && z < HALL_Z1) {
+      over++;
+      assert.ok(y > ROOF + 4,
+        `the sky flight passes through the market hall at t=${t.toFixed(2)} (y=${y.toFixed(2)}, roof ${ROOF})`);
+      lowest = Math.min(lowest, y - ROOF);
+    }
+  }
+  // The flight does not cross the hall's footprint at all today, so this is a guard against a future
+  // flight path rather than a present measurement - recorded as such rather than asserted as evidence.
+  assert.ok(over === 0 || lowest > 4, 'the sky flight skims the market hall roof');
 });
