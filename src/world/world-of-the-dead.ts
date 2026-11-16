@@ -2,7 +2,7 @@ import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
 import {theatreDancePose,beatAngle} from './theatre-performance.mjs';
-import {operaScoreAt} from './opera-score.mjs';
+import {operaScoreAt,arrivalCurtain} from './opera-score.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -583,6 +583,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
+  /**
+   * The world time at which the escort last reported the visitor as arrived in the auditorium, or
+   * undefined while they are still walking (or have left). The drape is floored open from this moment so
+   * a guided tour cannot land at the reserved seat facing a shut stage and then watch the cycle loop past
+   * it. See arrivalCurtain in opera-score.mjs for why this floors the drape instead of re-timing the show.
+   */
+  let showArrival:number|undefined=undefined;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
   // What the visitor has made at each stop; built after batching so the pieces stay individually changeable.
@@ -666,7 +673,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       // visitor who has turned motion off staring at a closed curtain for the whole visit, with the
       // performance never revealed at all. With motion off the drape is held fully open instead of
       // animating: the show is visible, nothing moves.
-      theatre.openCurtain(motion?operaScoreAt(time).curtain:1);
+      // Anchor the reveal to the visitor's arrival: escortProgress reaches 1 exactly when they are in the
+      // reserved seat, whether they walked the 58.9 s procession or a guided tour placed them there. The
+      // floor is monotone, so once the drape has parted for an arrived visitor it does not drop again
+      // while they stay; it resets when they leave and the ambient cycle takes over once more. A tour's
+      // clock can jump backwards, which would strand the anchor in the future and hold the drape shut
+      // forever, so any backwards step re-anchors to now.
+      if(escortProgress>=1){if(showArrival===undefined||time<showArrival)showArrival=time;}else showArrival=undefined;
+      theatre.openCurtain(motion?Math.max(operaScoreAt(time).curtain,arrivalCurtain(time,showArrival)):1);
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         underworldFlames.forEach(f=>{

@@ -159,8 +159,12 @@ test('the built drape survives the world static merge, hides the stage shut and 
     list.forEach(o => box.expandByObject(o));
     return box;
   };
-  const drive = (seconds, motion = true) => {
-    world.update(seconds, motion, 1, 1, 0, 1, seat.clone(), 1);
+  // The eighth argument is escortProgress. These three drives below measure the AMBIENT score, so they
+  // pass 0: a visitor still walking in, for whom the drape follows the cycle alone. Passing 1 - which is
+  // what this helper used to do - now anchors the reveal to arrival and would floor the drape open
+  // regardless of where the cycle is, quietly turning every ambient assertion here into a tautology.
+  const drive = (seconds, motion = true, escortProgress = 0) => {
+    world.update(seconds, motion, 1, 1, 0, 1, seat.clone(), escortProgress);
     scene.updateMatrixWorld(true);
   };
 
@@ -223,4 +227,120 @@ test('the built drape survives the world static merge, hides the stage shut and 
   assert.deepEqual(drapeBand, [],
     `the drape was registered as a collider across the proscenium: ${JSON.stringify(drapeBand)}`);
 
+});
+
+test('a guided tour cannot land at the reserved seat facing a closed drape, or watch the cycle loop past it', async () => {
+  // Issue #30: "ensure the show cannot loop with the curtain closed when a guided tour arrives".
+  //
+  // The score is keyed to world time, so a tour that places the visitor in the seat at an arbitrary
+  // moment can arrive inside the overture or during the fall, and the reserved-seat view is then a shut
+  // or shutting stage. The drape is now floored open from arrival. This drives the BUILT world rather
+  // than the pure functions, because the failure it guards against is a wiring failure: the floor can
+  // exist in opera-score.mjs and still never part the velvet if update() does not apply it, and the
+  // plaza-wide static merge can silently take the halves away again.
+  const {createPalette} = await import(await sourceURL(new URL('../src/world/materials.ts', import.meta.url).pathname));
+  const {createWorldOfTheDead} = await import(await sourceURL(new URL('../src/world/world-of-the-dead.ts', import.meta.url).pathname));
+  const {arrivalCurtain, SHOW_LEAD_IN, RAISE_BARS, LOWER_BARS, BAR_SECONDS, SCORE_SECONDS, curtainOpenness, OPERA_CUES} =
+    await import('../src/world/opera-score.mjs');
+  const scene = new T.Scene();
+  const world = createWorldOfTheDead(scene, createPalette());
+  const halves = [];
+  scene.traverse(o => {if (/grand drape · (west|east) half/.test(o.name)) halves.push(o);});
+  assert.equal(halves.length, 2, 'the opera must hang one drape half on each side of the proscenium');
+  world.setVisible(true);
+  const seat = new T.Vector3(56.2, 83.35, -119.4);
+  const drive = (seconds, escortProgress, motion = true) => {
+    world.update(seconds, motion, 1, 1, 0, 1, seat.clone(), escortProgress);
+    scene.updateMatrixWorld(true);
+  };
+  /** Metres of proscenium clear between the gathered halves, measured on the built geometry. */
+  const box = (list) => {const b = new T.Box3(); list.forEach(o => b.expandByObject(o)); return b;};
+  const clear = () => {const [w, e] = halves.map(h => box([h])); return e.min.x - w.max.x;};
+
+  // Metres of arch a fully parted drape clears, measured here rather than restated from the build.
+  drive(20, 0);
+  const OPEN_ARCH = clear();
+  assert.ok(OPEN_ARCH > 12, `a parted drape clears only ${OPEN_ARCH.toFixed(2)} m of the 14 m arch`);
+  // Gathered clearance is linear in the score's openness, so every check below can be stated as an
+  // exact expected width instead of a loose bound. Tolerance is 1 cm of arch.
+  const EPS = 0.01;
+  const assertOpenness = (seconds, escortProgress, label, expected) => {
+    drive(seconds, escortProgress);
+    const got = clear();
+    assert.ok(Math.abs(got - expected * OPEN_ARCH) <= EPS,
+      `${label}: at t=${seconds.toFixed(2)} the built drape clears ${got.toFixed(3)} m where openness `
+      + `${expected.toFixed(4)} is ${(expected * OPEN_ARCH).toFixed(3)} m of the ${OPEN_ARCH.toFixed(3)} m arch`);
+    return got;
+  };
+
+  // Arrive at the two worst moments the ambient cycle offers: just before the raise cue, with the drape
+  // shut and the score about to spend five seconds parting it anyway; and mid-fall, with the drape on
+  // its way DOWN in front of a visitor being seated.
+  const cueAt = (act) => OPERA_CUES.find(c => c.act === act).bar * BAR_SECONDS;
+  const raiseAt = cueAt('raise'), lowerAt = cueAt('lower');
+  for (const arrival of [raiseAt - 2, lowerAt + BAR_SECONDS]) {
+    const where = arrival === raiseAt - 2 ? 'just before the raise' : 'mid-fall';
+
+    // Before arrival the visitor is still walking, so the ambient cycle is what they see: the built
+    // drape must still track the score's own openness exactly, unfloored.
+    assertOpenness(arrival - 1, 0, `before arrival (${where})`, curtainOpenness(arrival - 1));
+
+    // The tour seats them. For one bar the house settles, then the drape gathers - and it must follow the
+    // arrival floor, measured in metres of clear arch, at every step of the way.
+    const floorAt = (elapsed) => Math.max(curtainOpenness(arrival + elapsed), arrivalCurtain(arrival + elapsed, arrival));
+    for (const elapsed of [0, 0.5, 1, SHOW_LEAD_IN, SHOW_LEAD_IN + 0.5,
+      SHOW_LEAD_IN + RAISE_BARS * BAR_SECONDS / 2, SHOW_LEAD_IN + RAISE_BARS * BAR_SECONDS]) {
+      assertOpenness(arrival + elapsed, 1, `after arrival (${where}) +${elapsed.toFixed(1)} s`, floorAt(elapsed));
+    }
+    assert.equal(arrivalCurtain(arrival + SHOW_LEAD_IN + RAISE_BARS * BAR_SECONDS, arrival), 1,
+      'the arrival floor does not reach fully open by the end of the raise');
+
+    // And it must hold. Walk the visitor through the ambient fall and across three whole cycles: if the
+    // floor were tied to the cycle instead of to arrival, the drape would drop on somebody still
+    // watching and the show would loop shut in front of them.
+    const partedAt = arrival + SHOW_LEAD_IN + RAISE_BARS * BAR_SECONDS;
+    let worst = Infinity, worstAt = 0;
+    for (let t = partedAt; t <= arrival + SCORE_SECONDS * 3; t += 0.25) {
+      drive(t, 1);
+      const c = clear();
+      if (c < worst) {worst = c; worstAt = t;}
+    }
+    assert.ok(worst >= OPEN_ARCH - EPS,
+      `the drape drops to ${worst.toFixed(2)} m of the ${OPEN_ARCH.toFixed(2)} m arch `
+      + `${((worstAt - arrival) / SCORE_SECONDS).toFixed(2)} cycles after the visitor arrived - the show has `
+      + 'looped shut on somebody still watching');
+    // The ambient cycle itself is untouched, so a visitor walking the street still sees it close and
+    // reopen. Only the arrived visitor's view is floored.
+    assert.ok(curtainOpenness(lowerAt + (LOWER_BARS + 1) * BAR_SECONDS) === 0,
+      'the ambient score no longer closes the drape after its fall');
+
+    // Leaving releases the anchor: free exploration resumes the ambient cycle rather than a permanently
+    // open drape that can never be seen closed again. Drive this one bar after the fall has finished,
+    // not mid-fall, where the drape is half open and a released floor would look like a held one.
+    assertOpenness(lowerAt + (LOWER_BARS + 1) * BAR_SECONDS, 0, 'after the visitor leaves', 0);
+  }
+
+  // A guided tour's clock can jump backwards when it is re-entered. Stranding the anchor in the future
+  // would make every elapsed value negative and hold the drape shut for the rest of the visit, so a
+  // backwards step must re-anchor instead of freezing.
+  //
+  // The times matter here. Ambient openness alone is 1.0 for most of the cycle, so a naive backwards
+  // jump proves nothing: the drape is open either way and the assertion passes on a defect that is
+  // still live. The re-arrival is placed in the cycle's shut tail instead - t=95, where ambient is 0
+  // and stays 0 at t=103 (cycle position 3 s) - so the ONLY thing that can open the drape at the end of
+  // this block is a floor anchored at 95 rather than at the stranded 500.
+  drive(500, 1);                      // establishes an anchor far in the tour's future
+  assert.equal(curtainOpenness(95), 0, 't=95 is no longer inside the cycle\'s shut tail');
+  assert.equal(curtainOpenness(103), 0, 't=103 is no longer inside the cycle\'s shut tail');
+  drive(95, 1);                       // the tour is re-entered and its clock jumps back
+  assert.equal(clear(), 0, 'the re-anchored floor opens the drape with no lead-in at all');
+  drive(95 + SHOW_LEAD_IN + RAISE_BARS * BAR_SECONDS + 0.5, 1);
+  assert.ok(clear() >= OPEN_ARCH - EPS,
+    `a backwards jump in the tour clock strands the anchor at t=500, every elapsed value goes negative, `
+    + `and the drape is left ${clear().toFixed(2)} m open where ambient is shut and the floor should be full`);
+
+  // Reduced motion still shows the completed reveal to an arrived visitor, as it always did.
+  drive(300, 1, false);
+  assert.ok(clear() >= OPEN_ARCH - EPS,
+    'with motion disabled an arrived visitor does not see the revealed stage');
 });

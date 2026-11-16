@@ -129,3 +129,36 @@ export function operaScoreAt(seconds) {
 export function performerBar(seconds, phaseBars = 0) {
   return scoreCycleSeconds(seconds) / BAR_SECONDS + phaseBars;
 }
+
+/**
+ * Seconds of settled house between a visitor reaching the auditorium and the drape starting to part.
+ *
+ * One bar. The ambient cycle above is keyed to world time, so a visitor who walks in at the wrong
+ * moment arrives to a shut drape and waits for the next cycle - and a guided tour that ends at the
+ * reserved seat can end facing a closed stage, having never seen the performance at all. The world
+ * therefore floors the drape open on arrival: one bar for the arrival to land, then it gathers.
+ */
+export const SHOW_LEAD_IN = BAR_SECONDS;
+
+/**
+ * The drape's reveal floor for a visitor who has reached the auditorium, in the same 0..1 openness the
+ * score reports.
+ *
+ * This rises once and never falls, so it is applied as `max(ambient curtain, arrival floor)` rather
+ * than by re-timing the show. Re-timing was tried first and is wrong: the whole company phrases against
+ * `score.cycle`, so wrapping the show time back inside the open window would jump every dancer and
+ * musician mid-beat at each wrap, and offsetting it would snap them once at arrival. Flooring the drape
+ * keeps the 100 s cycle running untouched - the phrases and the cues keep turning over for a visitor
+ * walking the street or sitting through the second act - while the drape simply stops dropping on
+ * somebody who is still watching. The two curves share this one smoothstep over this one raise
+ * duration, so when the ambient raise happens to begin at the same moment the floor does, the result is
+ * a single smooth curve rather than a kinked one.
+ *
+ * Returns 0 until the visitor has arrived, so callers can pass an unset arrival safely.
+ */
+export function arrivalCurtain(seconds, arrivalSeconds) {
+  if (!Number.isFinite(arrivalSeconds)) return 0;
+  const elapsed = (Number.isFinite(seconds) ? seconds : 0) - arrivalSeconds;
+  if (elapsed < SHOW_LEAD_IN) return 0;
+  return smoothstep((elapsed - SHOW_LEAD_IN) / (RAISE_BARS * BAR_SECONDS));
+}
