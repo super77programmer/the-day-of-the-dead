@@ -732,7 +732,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         c.arms[0].rotation.z=pose.leftArm;c.arms[1].rotation.z=pose.rightArm;
         c.arms[0].rotation.x=-.24;c.arms[1].rotation.x=-.24;
         c.elbows[0].rotation.x=pose.elbow;c.elbows[1].rotation.x=pose.elbow;
-        stepLegs(c,pose.step,.14,.7);
+        // Footwork amplitude. stepLegs' third argument is the hip swing in radians, and these dancers'
+        // legs are only 0.43 m long, so the 0.14 rad (8 degree) shuffle this used to pass lifted a foot
+        // about 8 mm off the deck - grounded, but not a step anybody could see, and a zapateado is a
+        // percussive footwork dance. 0.45 rad (26 degrees hip, 29 degrees of knee flex) lifts a foot
+        // roughly 0.08 m, which reads as stepping from the reserved seat while staying well under the
+        // festival dress hem 0.148 m above the deck, so the feet remain visible rather than kicking
+        // inside the skirt. The floor contact is unchanged: stepLegs returns the foot to the deck each
+        // step, and tests/opera-visible-motion.test.mjs pins both the lift and the contact.
+        stepLegs(c,pose.step,.45,.7);
         if(c.skirt){c.skirt.rotation.z=pose.skirt;c.skirt.rotation.y=-pose.yaw*.32;}
       });
       poseAfterlifeParade(time);
