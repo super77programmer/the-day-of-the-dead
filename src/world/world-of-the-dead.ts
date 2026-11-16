@@ -12,7 +12,7 @@ import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
-import {createAfterlifeTheatre} from './afterlife-theatre';
+import {createAfterlifeTheatre,galleryStairFootprint} from './afterlife-theatre';
 import {createOperaExterior} from './opera-exterior';
 import {operaExterior,operaOrigin} from './opera-layout.mjs';
 import {createAfterlifeDistricts} from './afterlife-districts';
@@ -602,7 +602,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     theatreFloor:operaFloorWorld,
     theatreSupport:operaSupportWorld,
     theatreCourt:operaCourtWorld,
-    theatreSolids:[...operaWallSolids,operaStage,[-35,-10,-7.92,-7.68],[-35,-10,7.68,7.92],[-34.92,-34.68,-8,8]].map(operaWorldRect),
+        // The gallery stair is drawn geometry the visitor must not walk through, so its floor-level
+    // footprint joins the wall colliders. The second flight is 3.5 m up and is left out on purpose.
+    theatreSolids:[...operaWallSolids,operaStage,[-35,-10,-7.92,-7.68],[-35,-10,7.68,7.92],[-34.92,-34.68,-8,8],
+     [...galleryStairFootprint]].map(operaWorldRect),
     concertSpawn:{position:[...concertPosition] as [number,number,number],look:[...concertLook] as [number,number,number]},
     places,
     expandedPlaces:places,

@@ -7,6 +7,30 @@ import {operaWallSolids} from './opera-layout.mjs';
 export type TheatreSolid={x0:number;x1:number;z0:number;z1:number;bottom:number;top:number;name:string};
 type Seat={x:number;y:number;z:number;yaw:number;reserved?:boolean};
 
+/**
+ * The stair band behind the rear gallery seat row, and the two stair wells cut in it.
+ *
+ * The rear seat row stays at z=9.65 and the band behind it (z 9.95..11.05) becomes
+ * the stair. The wells are the rectangles where the deck is removed so each flight
+ * can come up through it: the west well takes the floor-to-gallery-1 flight, the east
+ * one takes gallery-1-to-gallery-2. Their x extents come from a 2 m headroom rule
+ * against the deck underside, so a tread never rises into the deck above it.
+ */
+export const GALLERY_STAIR={x0:-8.6,x1:-2.94,z0:9.95,z1:11.05,z:10.5,depth:1.1};
+export const GALLERY_STAIR_WELL={x0:-6.72,x1:-2.94,z0:GALLERY_STAIR.z0,z1:GALLERY_STAIR.z1};
+export const GALLERY_STAIR_UPPER={x0:-2.94,x1:1.38,z0:GALLERY_STAIR.z0,z1:GALLERY_STAIR.z1};
+/**
+ * The floor-level footprint of the gallery stair, in the theatre's local frame, for
+ * the runtime's push-out volumes and the walkability helper. It is the drawn extent
+ * of the first flight and its stringer, which leaves 0.84 m between it and the edge
+ * of the procession's central aisle. The upper flight is deliberately absent: it
+ * stands 3.5 m above this floor, and the runtime's push-out volumes carry no height.
+ *
+ * Duplicated in world coordinates in tests/helpers/afterlife-walkable.mjs, which
+ * cannot import TypeScript; tests/afterlife-theatre.test.mjs pins the two together.
+ */
+export const galleryStairFootprint=[GALLERY_STAIR.x0-.15,GALLERY_STAIR.x1,GALLERY_STAIR.z0,GALLERY_STAIR.z1] as const;
+
 /** Enclosed opera house: a central aisle joins the city entrance to the stalls,
  * two horseshoe galleries overlook the orchestra, and the stage remains open.
  * Coordinates are local to the plaza at [58,82,-126]. */
@@ -81,11 +105,91 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
     seats.push({x,y,z,yaw:Math.atan2(x,7.6+z)});
    }
   }
-  box(group,p.wood,0,y-.11,9.75,17.6,.22,2.6).name=`Opera ${tier+1} rear gallery floor`;
+  // The rear deck is built in two bands. The front band carries the rear seat row exactly as before;
+  // the rear band is the walkway behind it, and it is split around the stair well so the gallery stair
+  // below can come up through it. Cutting only the rear band leaves every seat on solid deck.
+  box(group,p.wood,0,y-.11,9.2,17.6,.22,1.5).name=`Opera ${tier+1} rear gallery floor`;
+  const well=tier===0?GALLERY_STAIR_WELL:GALLERY_STAIR_UPPER;
+  const rearBand=[-8.8,well.x0,well.x1,8.8];
+  for(const [bandX0,bandX1] of [[rearBand[0],rearBand[1]],[rearBand[2],rearBand[3]]]){
+   if(bandX1-bandX0<.2)continue;
+   box(group,p.wood,(bandX0+bandX1)/2,y-.11,10.5,(bandX1-bandX0),.22,1.1)
+    .name=`Opera ${tier+1} rear gallery walkway${bandX0<0&&bandX1<0?' west':' east'}`;
+  }
   box(group,velvet,0,y+.38,8.39,14.9,.76,.16);
   box(group,gilding,0,y+.83,8.35,15,.10,.20);
   for(const side of [-1,1])for(let col=0;col<6;col++)seats.push({x:side*(1.8+col*1.04),y,z:9.65,yaw:0});
  }
+ // ---------------------------------------------------------------------------
+ // The gallery stair.
+ //
+ // Both horseshoe galleries are occupied, so they have to be reachable: 52 seated
+ // guests with no way up to them is a painted flat, not a balcony. The house is
+ // tight - the rear deck is only 2.6 m deep and the central aisle must stay clear
+ // for the lantern procession all the way from the entrance doorway to the reserved
+ // seat - so the stair lives in the left rear corner, entirely west of x=-2.94 at
+ // floor level, and climbs in two straight flights that share one line:
+ //
+ //   flight 1  floor y=0       -> gallery 1 y=3.5, 20 treads, rise 175 mm, going 283 mm
+ //   flight 2  gallery 1 y=3.5 -> gallery 2 y=6.2, 16 treads, rise 169 mm, going 271 mm
+ //
+ // Both flights sit in the 1.1 m walkway behind the rear seat row, so no seat moves
+ // and the front walkway in front of that row still runs the full width, keeping the
+ // two arms of each gallery connected past the stair well. Each flight comes up
+ // through a well cut in the rear band of the deck above it, edged with the same
+ // velvet fascia and gilded rail as the gallery fronts, and both are carried on a
+ // stone stringer with a handrail on the open side.
+ //
+ // Collision: flight 1 is a ground-level obstruction, and galleryStairFootprint
+ // publishes it for world-of-the-dead.ts's theatreSolids and for the walkability
+ // helper. Flight 2 is 3.5 m up and must NOT be published - the runtime's push-out
+ // volumes carry no height, so listing it would build an invisible wall across the
+ // rear walkway at floor level.
+ // ---------------------------------------------------------------------------
+ const flights=[
+  {name:'Opera gallery stair, floor to first gallery',xStart:GALLERY_STAIR.x0,xEnd:GALLERY_STAIR.x1,y0:0,y1:3.5,treads:20},
+  {name:'Opera gallery stair, first gallery to second gallery',xStart:GALLERY_STAIR_UPPER.x0,xEnd:GALLERY_STAIR_UPPER.x1,y0:3.5,y1:6.2,treads:16},
+ ];
+ for(const flight of flights){
+  const run=flight.xEnd-flight.xStart,total=flight.y1-flight.y0;
+  const going=run/flight.treads,rise=total/flight.treads,length=Math.hypot(run,total),angle=Math.atan2(total,run);
+  const flightGroup=new T.Group();flightGroup.name=flight.name;group.add(flightGroup);
+  const treadAt=(i:number)=>flight.xStart+(i+.5)*going;
+  for(let i=0;i<flight.treads;i++){
+   const name=`${flight.name} tread ${i+1}`,top=flight.y0+(i+1)*rise;
+   const object=box(flightGroup,p.stone,treadAt(i),top-rise/2,GALLERY_STAIR.z,going,rise,GALLERY_STAIR.depth);
+   object.name=name;
+   solids.push({name,x0:treadAt(i)-going/2,x1:treadAt(i)+going/2,
+    z0:GALLERY_STAIR.z-GALLERY_STAIR.depth/2,z1:GALLERY_STAIR.z+GALLERY_STAIR.depth/2,bottom:top-rise,top});
+  }
+  // A stone stringer under the whole flight, so every tread has something drawn beneath it.
+  const carriage=mesh(flightGroup,cube,p.stone,(flight.xStart+flight.xEnd)/2+Math.sin(angle)*.13,
+   flight.y0+total/2-Math.cos(angle)*.13,GALLERY_STAIR.z,length,.26,GALLERY_STAIR.depth);
+  carriage.rotation.z=angle;carriage.name=`${flight.name} stringer`;
+  // Handrail on the open south side, carried on newels at both ends of the flight.
+  const railZ=GALLERY_STAIR.z0+.09,railHeight=.92,surfaceAt=(x:number)=>flight.y0+total*(x-flight.xStart)/run;
+  for(const nx of [flight.xStart+.06,flight.xEnd-.06])
+   cylinder(flightGroup,gilding,nx,surfaceAt(nx)+railHeight/2,railZ,.045,railHeight).name=`${flight.name} newel`;
+  const rail=mesh(flightGroup,cube,gilding,(flight.xStart+flight.xEnd)/2,flight.y0+total/2+railHeight,railZ,length,.07,.09);
+  rail.rotation.z=angle;rail.name=`${flight.name} handrail`;
+ }
+ // Balustrades round the two stair wells, in the same idiom as the gallery fronts.
+ for(const [wellIndex,well] of [[0,GALLERY_STAIR_WELL],[1,GALLERY_STAIR_UPPER]] as [number,{x0:number;x1:number}][]){
+  const wellY=wellIndex===0?3.5:6.2,zc=(GALLERY_STAIR.z0+GALLERY_STAIR.z1)/2;
+  const wellGroup=new T.Group();wellGroup.name=`Opera gallery ${wellIndex+1} stair well balustrade`;group.add(wellGroup);
+  // South and west only. The well's east edge is where the flight arrives and, on the first gallery,
+  // where the next flight starts - deck and tread are level there, so a railing would be guarding
+  // nothing and would stand in the doorway of the upper flight. The north edge is the entrance wall.
+  const edges:[number,number,number,number,string][]=[
+   [(well.x0+well.x1)/2,well.x1-well.x0,GALLERY_STAIR.z0-.08,.16,'south'],
+   [well.x0-.08,.16,zc,GALLERY_STAIR.depth+.16,'west'],
+  ];
+  for(const [cx,wx,cz,wz,side] of edges){
+   box(wellGroup,velvet,cx,wellY+.38,cz,wx,.76,wz).name=`Opera gallery ${wellIndex+1} stair well ${side} fascia`;
+   box(wellGroup,gilding,cx,wellY+.83,cz,wx,.10,wz).name=`Opera gallery ${wellIndex+1} stair well ${side} rail`;
+  }
+ }
+
  // Architecture supports stand behind the stalls and never narrow the aisle.
  for(const side of [-1,1])for(const z of [-5.8,1.3,8.4]){
   cylinder(group,p.cream,side*9.5,3.15,z,.13,6.3);

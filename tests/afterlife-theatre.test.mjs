@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {operaWallSolids} from '../src/world/opera-layout.mjs';
+import {operaWallSolids,operaWorldRect} from '../src/world/opera-layout.mjs';
+import {AFTERLIFE_STATIC_SOLIDS,inAfterlifeStaticSolid} from './helpers/afterlife-walkable.mjs';
 
-const {createAfterlifeTheatre}=await import(await sourceURL(new URL('../src/world/afterlife-theatre.ts',import.meta.url).pathname));
+const theatreModule=await import(await sourceURL(new URL('../src/world/afterlife-theatre.ts',import.meta.url).pathname));
+const {createAfterlifeTheatre,GALLERY_STAIR,GALLERY_STAIR_WELL,GALLERY_STAIR_UPPER,galleryStairFootprint}=theatreModule;
 const colors=['wood','woodLight','stone','iron','window','flame','teal','rose','ochre','purple','cream','white','dark','gold'];
 const p=Object.fromEntries(colors.map(color=>[color,new T.MeshStandardMaterial()]));
 const plaza=new T.Group(),theatre=createAfterlifeTheatre(plaza,p);
@@ -100,4 +102,110 @@ test('opera fixtures are attached, geometry finite, and the large audience uses 
  assert.ok(triangles<90000,'the opera-house architecture and audience exceed their geometry budget: '+triangles);
  const chandelier=theatre.group.getObjectByName('Opera suspended chandelier');const bounds=new T.Box3().setFromObject(chandelier);
  assert.ok(bounds.min.y>7.4,'the chandelier stays well above audience and stage sightlines');
+});
+
+test('both occupied galleries are reached by real stairs, with headroom, landings and matching collision',()=>{
+ const boxOf=name=>{const object=theatre.group.getObjectByName(name);assert.ok(object,'missing '+name);
+  return new T.Box3().setFromObject(object);};
+ const flights=[
+  {name:'Opera gallery stair, floor to first gallery',treads:20,y0:0,y1:3.5,deck:'Opera 1 rear gallery walkway east'},
+  {name:'Opera gallery stair, first gallery to second gallery',treads:16,y0:3.5,y1:6.2,deck:'Opera 2 rear gallery walkway east'},
+ ];
+ for(const flight of flights){
+  assert.ok(theatre.group.getObjectByName(flight.name),flight.name+' is not a named group');
+  const boxes=[];
+  for(let i=1;i<=flight.treads;i++)boxes.push(boxOf(`${flight.name} tread ${i}`));
+  assert.equal(boxes.length,flight.treads,`${flight.name} must have ${flight.treads} treads`);
+  assert.ok(!theatre.group.getObjectByName(`${flight.name} tread ${flight.treads+1}`),'an extra tread beyond the declared flight');
+
+  // Every tread is the same size, and the flight is a continuous climb with no gap or overlap.
+  const widths=new Set(boxes.map(b=>+(b.max.x-b.min.x).toFixed(6)));
+  const depths=new Set(boxes.map(b=>+(b.max.z-b.min.z).toFixed(6)));
+  assert.equal(widths.size,1,'treads must be uniform in width');
+  assert.equal(depths.size,1,'treads must be uniform in depth');
+  const going=[...widths][0],depth=[...depths][0];
+  assert.ok(depth>=.9,`the stair is too narrow to use: ${depth.toFixed(3)} m`);
+  for(let i=1;i<boxes.length;i++){
+   const rise=boxes[i].max.y-boxes[i-1].max.y,step=boxes[i].min.x-boxes[i-1].min.x;
+   assert.ok(rise>0&&rise<=.18,`tread ${i+1} rises ${rise.toFixed(4)} m, outside the 0..180 mm range`);
+   assert.ok(step>=.24,`tread ${i+1} has only ${step.toFixed(4)} m of going`);
+   assert.ok(Math.abs(step-going)<1e-6,`tread ${i+1} is not evenly spaced`);
+   assert.ok(boxes[i].min.x<=boxes[i-1].max.x+1e-9,`a gap opens between treads ${i} and ${i+1}`);
+  }
+  const pitch=Math.atan2((boxes.at(-1).max.y-boxes[0].max.y)/(flight.treads-1),going)*180/Math.PI;
+  assert.ok(pitch<=35,`the stair climbs at ${pitch.toFixed(1)} degrees, too steep to walk`);
+
+  // It starts on the level below and finishes flush with the gallery it serves.
+  assert.ok(Math.abs(boxes[0].min.y-flight.y0)<.02,`${flight.name} does not start at y=${flight.y0}: ${boxes[0].min.y.toFixed(3)}`);
+  assert.ok(Math.abs(boxes.at(-1).max.y-flight.y1)<1e-6,`${flight.name} does not arrive at y=${flight.y1}: ${boxes.at(-1).max.y.toFixed(3)}`);
+  // And there is deck to step off onto, level with the top tread and immediately east of it.
+  const landing=boxOf(flight.deck);
+  assert.ok(Math.abs(landing.max.y-flight.y1)<1e-6,`${flight.deck} is not level with the top of ${flight.name}`);
+  assert.ok(landing.min.x<=boxes.at(-1).max.x+1e-6&&landing.max.x>boxes.at(-1).max.x+.5,
+   `${flight.deck} does not receive the top tread of ${flight.name}`);
+
+  // 2 m of headroom over every tread: the deck above must have been cut away where the flight rises.
+  for(let i=0;i<boxes.length;i++){
+   const centre=new T.Vector3((boxes[i].min.x+boxes[i].max.x)/2,boxes[i].max.y+.02,GALLERY_STAIR.z);
+   const up=new T.Vector3(0,1,0);ray.set(centre,up);ray.near=0;ray.far=12;
+   const hit=ray.intersectObjects(meshes,false)[0];
+   const clearance=hit?hit.distance:Infinity;
+   assert.ok(clearance>=2,`${flight.name} tread ${i+1} has only ${clearance.toFixed(3)} m of headroom`+(hit?' under '+hit.object.name:''));
+  }
+  // A stringer carries it and a handrail runs along the open side.
+  boxOf(`${flight.name} stringer`);boxOf(`${flight.name} handrail`);
+  for(const index of [0,1])assert.ok(theatre.group.getObjectByName(`${flight.name} newel`),`${flight.name} has no newel posts`);
+ }
+ // The two flights meet: the second starts where the first arrives, so gallery 2 is reached from the floor.
+ const firstTop=boxOf('Opera gallery stair, floor to first gallery tread 20');
+ const secondFoot=boxOf('Opera gallery stair, first gallery to second gallery tread 1');
+ assert.ok(Math.abs(secondFoot.min.x-firstTop.max.x)<1e-6,'the two flights do not meet, so the upper gallery is unreachable');
+ assert.ok(Math.abs(secondFoot.min.y-firstTop.max.y)<1e-6,'the second flight does not start at the first gallery level');
+ // Both stair wells are edged, so nobody steps off the deck into the hole the flights come up through.
+ for(const [index,well] of [[1,GALLERY_STAIR_WELL],[2,GALLERY_STAIR_UPPER]]){
+  assert.ok(theatre.group.getObjectByName(`Opera gallery ${index} stair well balustrade`),`gallery ${index} stair well has no balustrade`);
+  for(const side of ['south','west']){
+   boxOf(`Opera gallery ${index} stair well ${side} fascia`);boxOf(`Opera gallery ${index} stair well ${side} rail`);
+  }
+  // The east edge stays open: that is the landing the flight arrives on, and on gallery 1 it is also
+  // where the next flight begins. A railing there would block the way up to the second gallery.
+  assert.ok(!theatre.group.getObjectByName(`Opera gallery ${index} stair well east fascia`),
+   `gallery ${index} stair well is railed across its own landing`);
+ }
+ // The stair keeps out of the procession: at floor level it stays west of the central aisle, and the
+ // aisle ray in the first test still runs clear from the entrance to the stage.
+ for(const object of theatre.group.children){
+  if(!object.name.startsWith('Opera gallery stair, floor'))continue;
+  object.traverse(o=>{if(!o.isMesh)return;const b=new T.Box3().setFromObject(o);
+   if(b.min.y>1)return;
+   // Rotated members (the stringer, the handrail) have a bounding box wider than the flight itself,
+   // so this is the bound that matters: nothing at floor level comes within 0.6 m of the aisle's west
+   // edge at local x=-1.8. The published push-out volume is checked against the aisle separately.
+   assert.ok(b.max.x<=-2.4,`${o.name} reaches into the central aisle at x=${b.max.x.toFixed(3)}`);
+   assert.ok(b.min.z>=GALLERY_STAIR.z0-.2,`${o.name} reaches forward of the rear walkway at z=${b.min.z.toFixed(3)}`);});
+ }
+ // Collision matches the visible geometry: the footprint is published in world coordinates, the helper
+ // that the route tests use carries the same rectangle, and it blocks the stair but not the aisle.
+ const world=[...operaWorldRect([...galleryStairFootprint])];
+ const padded=[world[0]-.3,world[1]+.3,world[2]-.3,world[3]+.3];
+ const mirrored=AFTERLIFE_STATIC_SOLIDS.find(rect=>rect.every((v,i)=>Math.abs(v-padded[i])<1e-6));
+ assert.ok(mirrored,`the walkability helper does not carry the gallery stair footprint ${world.map(v=>v.toFixed(2))}`);
+ assert.ok(inAfterlifeStaticSolid(58+GALLERY_STAIR.x0+1,GALLERY_STAIR.z-126),'the stair footprint does not block the stair itself');
+ assert.ok(!inAfterlifeStaticSolid(56.2,-119.4)&&!inAfterlifeStaticSolid(58,-116),'the stair footprint blocks the aisle or the reserved seat');
+ assert.ok(world[1]+.3<56.2,`the stair's push-out reaches the procession's aisle at x=${(world[1]+.3).toFixed(2)}`);
+});
+
+test('no gallery seat was stranded by the stair wells',()=>{
+ // The wells are cut in the walkway behind the rear seat row. If a seat ever lost its deck the audience
+ // would be floating, so check every gallery seat has gallery floor immediately beneath it.
+ const gallery=theatre.seats.filter(seat=>seat.y>1);
+ assert.ok(gallery.length>=50,'the galleries lost their audience');
+ const floorNames=['rear gallery floor','rear gallery walkway','side gallery floor'];
+ for(const seat of gallery){
+  ray.set(new T.Vector3(seat.x,seat.y+.02,seat.z),new T.Vector3(0,-1,0));ray.near=0;ray.far=.45;
+  const hit=ray.intersectObjects(meshes,false).find(h=>!/audience|cushion|seat back|armrest|chair feet/.test(h.object.name));
+  assert.ok(hit,`the gallery seat at (${seat.x},${seat.y},${seat.z}) has no deck beneath it`);
+  assert.ok(floorNames.some(name=>hit.object.name.includes(name)),
+   `the gallery seat at (${seat.x},${seat.y},${seat.z}) rests on ${hit.object.name}, not on gallery floor`);
+ }
 });
