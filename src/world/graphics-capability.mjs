@@ -32,3 +32,14 @@ export function probeGraphicsBackend(doc=typeof document==='undefined'?undefined
   return canvas.getContext('webgl2',attributes)??canvas.getContext('webgl',attributes);
  });
 }
+
+/**
+ * Whether Three.js should fetch shader/program info logs on a program's first use.
+ *
+ * Those queries block until the driver finishes linking. Measured on ANGLE/SwShader at
+ * 1280x720: one portal crossing spent 17.3 s in 534 such calls, and KHR_parallel_shader_compile
+ * is unavailable there, so compileAsync cannot hide the cost. Skipping the logs on a
+ * positively identified CPU rasteriser cut that to 4.4 s in 142 calls. Real and unidentified
+ * GPUs keep full shader diagnostics; context-creation diagnostics are unaffected either way.
+ */
+export function shaderDiagnostics(backend){return backend!=='software';}

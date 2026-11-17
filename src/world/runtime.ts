@@ -1,5 +1,6 @@
 import {createRendererWithDiagnostics} from './renderer-diagnostics.mjs';
-import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
+import {probeGraphicsBackend,contextAntialias,shaderDiagnostics} from './graphics-capability.mjs';
+import {createSurfaceSizer} from './surface-size.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
@@ -50,7 +51,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
   const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
+  // Three.js fetches the program/shader info log on every program's first use, which blocks
+  // until the driver finishes linking. Measured 14.7 s of main-thread time across one portal
+  // crossing on SwiftShader. Keep full shader diagnostics on real and unidentified GPUs;
+  // skip the blocking log fetch only on a positively identified CPU rasteriser.
+  renderer.debug.checkShaderErrors=shaderDiagnostics(graphicsBackend);
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);
+  host.dataset.shaderDiagnostics=String(renderer.debug.checkShaderErrors);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -91,6 +98,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   }
   const guide=createTourGuide(scene,world.p,world.colliders);
   let scenePass:{scene:T.Scene}|undefined;let composer:EffectComposer|undefined,loadingComposer=false,bloomDisabled=false;
+  // Reallocating the WebGL drawing buffer stalls the main thread; only touch it on a real change.
+  const surfaces=createSurfaceSizer();
   async function ensureComposer(){
     if(composer||loadingComposer||bloomDisabled||!profile.bloom||host.clientWidth<=700)return;loadingComposer=true;
     try{
@@ -129,7 +138,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const restoreShadows=!renderer.shadowMap.enabled&&profile.shadows;renderer.shadowMap.enabled=profile.shadows;
     if(sun.shadow.mapSize.x!==profile.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.needsUpdate=true;}
     if(restoreShadows){sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
-    camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);if(renderer.getPixelRatio()!==profile.ratio)renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);if(composer){composer.setPixelRatio(profile.ratio);composer.setSize(w,h);}dirty=true;
+    camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);surfaces.sync(renderer,composer,w,h,profile.ratio);dirty=true;
     worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
     host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
     if((w<=700||!profile.bloom)&&composer){composer.dispose();composer=undefined;}else if(profile.bloom&&!bloomDisabled&&!composer&&!loadingComposer)void ensureComposer();
