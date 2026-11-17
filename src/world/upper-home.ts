@@ -296,9 +296,12 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   box(console,p.dark,0,.02,0,.34,.035,.36);
   box(console,p.paperTeal,.106,.39,.148,.014,.48,.008);
   box(console,p.iron,-.017,.11,.15,.072,.014,.008);
-  // Game boxes & gaming headset stand on left side of media cabinet
+  // Game boxes (including THE DAY OF THE DEAD PS5 edition) & gaming headset stand on left side of media cabinet
   box(media,p.cream,-.78,.835,0,.55,.065,.34);box(media,p.rose,-.78,.88,0,.51,.025,.32);
   box(media,p.paperTeal,-.75,.91,0,.47,.022,.30);
+  const ps5CoverTex=new T.TextureLoader().load('/project/ps5-cover.png');ps5CoverTex.colorSpace=T.SRGBColorSpace;
+  const ps5Box=mesh(media,new T.PlaneGeometry(.30,.44),new T.MeshBasicMaterial({map:ps5CoverTex}),-.75,.924,0);
+  ps5Box.rotation.x=-Math.PI/2;ps5Box.rotation.z=Math.PI/2;ps5Box.name='The Day of the Dead PS5 game case';
   cylinder(media,p.iron,-.36,.96,0,.02,.32);box(media,p.dark,-.36,1.12,0,.18,.04,.06);
 
   // Original stylized driving demo on the household television
@@ -355,7 +358,9 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     c.fillStyle='rgba(15,24,38,0.84)';c.fillRect(14,162,48,42);
     c.strokeStyle='#52f0d6';c.lineWidth=2;c.strokeRect(14,162,48,42);
     c.fillStyle='#ff6ac6';c.beginPath();c.arc(38,183,4,0,Math.PI*2);c.fill();
-    c.fillStyle='#fae6bd';c.font='bold 10px sans-serif';c.fillText('ORIGINAL DEMO',276,24);
+    c.fillStyle='rgba(20,10,34,0.82)';c.fillRect(264,8,108,24);
+    c.strokeStyle='#ffcf58';c.lineWidth=1.5;c.strokeRect(264,8,108,24);
+    c.fillStyle='#ffdf8e';c.font='bold 10px sans-serif';c.fillText('PRESS TO PLAY PS5',271,24);
     gameTexture.needsUpdate=true;
   };
   drawGame(0);
@@ -654,6 +659,13 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   crafter.group.name='Family member working at the study craft table';crafter.group.userData.householdGreetingRole='conversation';crafter.group.userData.floorHeight=upper;
   crafter.group.position.set(-25.10,upper,-12.2);crafter.group.rotation.y=-Math.PI/2;living.add(crafter.group);
   crafter.arms.forEach(arm=>{arm.rotation.x=-.8;});crafter.elbows.forEach(elbow=>{elbow.rotation.x=-.65;});
+  const studyPartner=createEverydayResident(p,p.teal,15,{skirt:true});labelHouseholdContacts(studyPartner,p);
+  studyPartner.group.name='Study companion arranging marigolds and keepsake notes';
+  studyPartner.group.userData.householdGreetingRole='quiet';studyPartner.group.userData.floorHeight=upper;
+  studyPartner.group.position.set(-24.85,upper-.031,-13.45);studyPartner.group.rotation.y=-Math.PI*.62;living.add(studyPartner.group);
+  const partnerBloom=new T.Group();partnerBloom.name='Study partner marigold stem';studyPartner.elbows[1].add(partnerBloom);
+  flower(partnerBloom,p,0,-.24,.03,.05,p.orange);
+  studyPartner.arms.forEach(arm=>{arm.rotation.x=-.72;});studyPartner.elbows.forEach(elbow=>{elbow.rotation.x=-.78;});
 
   const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
   const tearMat=new T.MeshStandardMaterial({color:'#cceeff',roughness:.12,metalness:.1,transparent:true,opacity:.9});
@@ -723,8 +735,22 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
       const t=Math.max(0,time%36000);
       household.update(t,motion,camera);
       poseChildren(t);
-      crafter.head.rotation.x=.14+Math.sin(t*1.1)*.04;
-      crafter.arms[1].rotation.x=-.8+Math.sin(t*2.4)*.10;
+      crafter.torso.rotation.x=.06+Math.sin(t*1.2)*.025;
+      crafter.torso.rotation.z=Math.sin(t*.9)*.03;
+      crafter.head.rotation.x=.14+Math.sin(t*1.4)*.05;
+      crafter.head.rotation.y=Math.sin(t*.85)*.14;
+      crafter.arms[0].rotation.x=-.78+Math.sin(t*1.8)*.08;
+      crafter.elbows[0].rotation.x=-.68+Math.cos(t*1.8)*.08;
+      crafter.arms[1].rotation.x=-.82+Math.sin(t*2.6)*.14;
+      crafter.elbows[1].rotation.x=-.64-Math.sin(t*2.6)*.16;
+      studyPartner.torso.rotation.z=Math.cos(t*1.1)*.035;
+      studyPartner.torso.rotation.y=Math.sin(t*.75)*.10;
+      studyPartner.head.rotation.y=Math.sin(t*.95)*.18;
+      studyPartner.head.rotation.x=.10+Math.sin(t*1.5)*.05;
+      studyPartner.arms[0].rotation.x=-.70+Math.cos(t*2.0)*.10;
+      studyPartner.elbows[0].rotation.x=-.82+Math.sin(t*2.0)*.12;
+      studyPartner.arms[1].rotation.x=-.76+Math.sin(t*2.3)*.14;
+      studyPartner.elbows[1].rotation.x=-.74-Math.cos(t*2.3)*.14;
       if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){
         const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
       }

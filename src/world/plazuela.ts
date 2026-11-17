@@ -6,7 +6,7 @@ import {createEverydayResident,type EverydayResident} from './everyday-resident'
 import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-houses';
 
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'shoemaker'|'shoe-customer'|'violinist'|'guitarist'|'singer'|'dancer';
+type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'shoemaker'|'shoe-customer'|'violinist'|'guitarist'|'singer'|'dancer'|'spectator'|'shopper';
 type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group;bow?:T.Group;collider:TorsoCollider;errand?:{x:number;z:number;reach:number;period:number;axis?:'x'|'z'}};
 const crownGeometry=new T.IcosahedronGeometry(1,1),ringGeometry=new T.TorusGeometry(1,.075,4,18);
 const treeLeafGeometry=new T.SphereGeometry(1,4,2);
@@ -105,20 +105,30 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const benchGoods=new T.Group();benchGoods.position.set(-50.1,0,bayCenters[2]);root.add(benchGoods);
   for(const z of [-.56,.56]){solid(box(benchGoods,m.wood,0,.42,z,.65,.76,.63),'shop woven-goods storage chest');box(benchGoods,p.cream,0,.82,z,.68,.05,.66);}
 
-  // A family-run shoe repair shop: displayed pairs, tools and a low fitting stool.
+  // A fully outfitted family-run shoe repair workshop: leather hide rolls, cobbler's iron anvil,
+  // tiered shoe & boot shelves, polish tins, and low fitting stool.
   const shoeZ=bayCenters[5],shoeShop=new T.Group();shoeShop.name='Family shoe workshop';shoeShop.position.set(-50.12,0,shoeZ);root.add(shoeShop);
   const shoeCounter=counter(-49.62,shoeZ,'shoemaker workbench');
-  for(const y of [1.28,1.90]){
+  for(const y of [1.28,1.90,2.42]){
     box(shoeShop,m.wood,-.78,y,0,.32,.07,2.15);
     for(let i=0;i<4;i++)for(const pair of [-1,1]){
       const z=-.78+i*.50+pair*.09;
-      box(shoeShop,p.dark,-.73,y+.095,z,.25,.11,.14);
+      box(shoeShop,y>2.2?p.terra:p.dark,-.73,y+.095,z,.25,.11,.14);
       ball(shoeShop,i%2?p.terra:p.woodLight,-.64,y+.16,z,.13,.09,.07);
+      if(y>2.2)cylinder(shoeShop,p.terra,-.73,y+.22,z,.07,.16);
     }
+  }
+  // Rolled leather hides rack on south wall & iron cobbler anvil/shoe lasts on workbench
+  box(shoeShop,m.wood,-.72,.68,-.68,.28,.05,.82);
+  for(let h=0;h<3;h++){
+    cylinder(shoeShop,[p.terra,p.ochre,p.bread][h],-.72,.78,-.90+h*.22,.07,.38).rotation.z=Math.PI/2;
   }
   box(shoeCounter,p.woodLight,0,.97,-.55,.32,.04,.40);
   box(shoeCounter,p.iron,.12,1.01,.20,.25,.025,.04);
+  cylinder(shoeCounter,p.iron,-.08,1.04,-.12,.06,.16); // Cast-iron cobbler's last anvil
+  box(shoeCounter,p.iron,-.08,1.14,-.12,.18,.04,.07);
   cylinder(shoeCounter,p.gold,-.10,1.02,.55,.04,.10);
+  cylinder(shoeCounter,p.rose,.08,1.01,.62,.045,.04); // Leather polish tin
   const stool=new T.Group();stool.name='Shoe fitting stool';stool.position.set(-48.80,0,shoeZ+.83);root.add(stool);
   solid(box(stool,m.wood,0,.46,0,.50,.08,.50),'shoe fitting stool');
   for(const x of [-.18,.18])for(const z of [-.18,.18])box(stool,m.wood,x,.23,z,.055,.46,.055);
@@ -156,6 +166,14 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   cylinder(fountain,m.limestone,0,1.04,0,.18,.77);cylinder(fountain,m.limestone,0,1.46,0,.65,.18);cylinder(fountain,p.water,0,1.56,0,.53,.018);
   const bowlRim=mesh(fountain,ringGeometry,m.limestone,0,1.57,0,.59,.59,.59);bowlRim.rotation.x=Math.PI/2;
   cylinder(fountain,m.limestone,0,1.76,0,.085,.35);ball(fountain,p.water,0,1.96,0,.055,.075,.055);
+  // Warm golden candle-lanterns ringing the fountain rim & crowning finial so the fountain glows clearly
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,rx=Math.cos(a)*1.42,rz=Math.sin(a)*1.42;
+    cylinder(fountain,p.wax,rx,.72,rz,.036,.12);
+    ball(fountain,p.flame,rx,.82,rz,.044,.068,.044);
+    if(i%2===0){cylinder(fountain,p.wax,Math.cos(a+.2)*.58,1.61,Math.sin(a+.2)*.58,.026,.08);ball(fountain,p.flame,Math.cos(a+.2)*.58,1.68,Math.sin(a+.2)*.58,.032,.048,.032);}
+  }
+  cylinder(fountain,p.gold,0,2.04,0,.05,.12);ball(fountain,p.flame,0,2.14,0,.075,.11,.075);
   for(let i=0;i<8;i++){const a=i*Math.PI/4;line(fountain,p.water,[v(Math.cos(a)*.53,1.56,Math.sin(a)*.53),v(Math.cos(a)*.64,1.18,Math.sin(a)*.64),v(Math.cos(a)*.67,.65,Math.sin(a)*.67)],.011);}
   for(let i=0;i<10;i++){const a=i*Math.PI/5;pot(root,-38+Math.cos(a)*2.18,.02,-28+Math.sin(a)*2.18,.18);}
 
@@ -268,6 +286,14 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   box(serenataSinger.rig.torso,p.gold,0,1.02,0,.35,.07,.24);
   const courtyardDancerA=neighbor(-42.15,-28.05,-Math.PI*.35,p.paperTeal,77,'dancer');
   const courtyardDancerB=neighbor(-42.30,-29.85,-Math.PI*.65,p.ochre,78,'dancer');
+  // Lively square spectators clapping around the serenata & shoppers bustling outside the arcade stalls
+  neighbor(-40.95,-30.85,-Math.PI*.72,p.pink,81,'spectator');
+  neighbor(-41.25,-27.15,-Math.PI*.28,p.teal,82,'spectator');
+  neighbor(-40.35,-29.10,-Math.PI*.50,p.cream,83,'spectator');
+  neighbor(-45.35,-31.22,Math.PI*.48,p.ochre,84,'shopper');
+  neighbor(-45.35,-28.07,-Math.PI*.45,p.rose,85,'shopper');
+  neighbor(-45.35,-24.92,Math.PI*.35,p.blue,86,'shopper');
+  neighbor(-45.35,-21.77,-Math.PI*.60,p.paperTeal,87,'shopper');
   const violin=new T.Group();violinist.rig.torso.add(violin);violin.position.set(-.12,1.25,.26);violin.rotation.z=.9;violinist.prop=violin;
   for(const yy of [-.075,.075])ball(violin,p.woodLight,0,yy,0,.105,.12,.045);
   box(violin,p.wood,0,.25,0,.038,.32,.045);box(violin,p.wood,0,.43,0,.065,.08,.05);
@@ -350,6 +376,14 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
         reach(rig,0,-.25,1.02,.30);reach(rig,1,.25,1.15+q*.045,.30);rig.head.rotation.y=-.15+q*.08;
       }else if(role==='child'){
         reach(rig,0,-.20,1.15,.26);reach(rig,1,.20,1.17+Math.abs(q)*.04,.26);rig.head.rotation.x=-.12+q*.05;
+      }else if(role==='spectator'){
+        const clap=Math.abs(Math.sin(time*3.8+phase)),sway=Math.sin(time*1.6+phase);
+        rig.torso.rotation.z=sway*.045;rig.head.rotation.y=sway*.14;rig.head.rotation.x=-.04+clap*.05;
+        reach(rig,0,-.06-.07*clap,1.14+clap*.05,.38);reach(rig,1,.06+.07*clap,1.14+clap*.05,.38);
+      }else if(role==='shopper'){
+        const chat=Math.sin(time*1.9+phase),nod=Math.sin(time*2.6+phase);
+        rig.torso.rotation.y=chat*.14;rig.head.rotation.y=chat*.18;rig.head.rotation.x=.04+nod*.06;
+        reach(rig,0,-.19,1.04+chat*.04,.34);reach(rig,1,.18,1.12-chat*.05,.40);
       }else{
         reach(rig,0,-.18,.98,.38);reach(rig,1,.20,.95,.38);prop!.position.set(.20,.95,.38);prop!.rotation.z=-.12+q*.055;rig.head.rotation.x=.12;
       }

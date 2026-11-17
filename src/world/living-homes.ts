@@ -249,6 +249,10 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   addLoungeFamily(1,27.7,HOME_LAYOUT.centers[1]-1.72,Math.PI*.15,p.ochre,38,'sit');
   addLoungeFamily(2,26.8,HOME_LAYOUT.centers[2]+1.82,Math.PI,p.paperTeal,39,'sit');
   addLoungeFamily(2,25.4,HOME_LAYOUT.centers[2]-1.68,-Math.PI*.22,p.cream,40,'child');
+  // Extra busy apprentices & craft helpers inside Chapter 17 (Paper & Flower Workshop, clear of central lane & keeping homes.colliders === 14)
+  addLoungeFamily(0,24.15,HOME_LAYOUT.centers[0]-1.75,Math.PI*.78,p.ochre,41,'sit');
+  addLoungeFamily(0,24.30,HOME_LAYOUT.centers[0]+1.82,-Math.PI*.82,p.teal,42,'sit');
+  addLoungeFamily(0,26.80,HOME_LAYOUT.centers[0]-1.55,Math.PI*.25,p.pink,43,'child');
   function actor(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,activity:Activity,y=.04) {
     const rig=makeResident(color,variant);rig.group.position.set(x,y,z);rig.group.rotation.y=angle;clusters[cluster].group.add(rig.group);
     rig.group.name=`Neighbor preparing ${activity}`;
@@ -307,6 +311,19 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   }
   line(paper,p.wood,[v(20.25,2.83,-1.95),v(20.4,2.72,0),v(20.25,2.83,1.95)],.012);
   for(let i=0;i<9;i++)paperFlag(paper,20.44,2.8,-1.7+i*.42,i,.7).rotation.y=Math.PI/2;
+  // Overhead festive papel picado cross-garlands & warm paper lanterns across the workshop ceiling
+  for(const xPos of [22.6,25.2,27.8]){
+    line(paper,p.wood,[v(xPos,2.84,-2.2),v(xPos,2.62,0),v(xPos,2.84,2.2)],.01);
+    for(let i=0;i<7;i++)paperFlag(paper,xPos,2.78-Math.sin((i+1)/8*Math.PI)*.18,-1.6+i*.53,i+1,.58).rotation.y=Math.PI/2;
+    cylinder(paper,p.ochre,xPos,2.46,-1.65,.14,.22);cylinder(paper,p.flame,xPos,2.46,-1.65,.07,.10);
+    cylinder(paper,p.pink,xPos,2.46,1.65,.14,.22);cylinder(paper,p.flame,xPos,2.46,1.65,.07,.10);
+  }
+  // Display counter of vibrant finished marigolds, painted skull masks & ribbon spools along the north craft bench
+  box(paper,p.cream,23.95,.92,-1.95,.95,.04,.62);
+  for(let i=0;i<5;i++){
+    bloom(paper,23.60+i*.17,.98,-1.96,.11,i%2?p.orange:p.yellow);
+    cylinder(paper,i%2?p.paperTeal:p.rose,23.62+i*.17,.96,-1.74,.05,.09);
+  }
   table(paper,22.0,1.75,2.65,.62,.84);
   for(let i=0;i<9;i++)bloom(paper,20.95+i*.25,.92,1.74,.13,i%3?p.orange:p.pink);
   vase(paper,22.92,.85,1.78,.13,p.teal,false);
@@ -448,10 +465,12 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     if(!motion)return;
     for(const e of extraHomeResidents){
       if(camera.distanceToSquared(clusters[e.cluster].center)>48*48)continue;
-      const t=time*1.2+e.phase;
-      e.rig.head.rotation.y=Math.sin(t*.75)*.16;
-      e.rig.torso.rotation.z=Math.sin(t*.6)*.03;
-      if(e.kind==='child'){e.rig.arms[0].rotation.x=-.35+Math.sin(t*1.6)*.22;e.rig.arms[1].rotation.x=-.35-Math.sin(t*1.6)*.22;}
+      const t=time*1.35+e.phase;
+      e.rig.head.rotation.y=Math.sin(t*.8)*.18;
+      e.rig.head.rotation.x=Math.sin(t*1.1)*.06;
+      e.rig.torso.rotation.z=Math.sin(t*.65)*.035;
+      if(e.kind==='child'){e.rig.arms[0].rotation.x=-.35+Math.sin(t*1.8)*.26;e.rig.arms[1].rotation.x=-.35-Math.sin(t*1.8)*.26;}
+      else{e.rig.arms[0].rotation.x=-.55+Math.sin(t*1.4)*.14;e.rig.arms[1].rotation.x=-.62-Math.cos(t*1.6)*.16;e.rig.elbows[0].rotation.x=-.72+Math.cos(t*1.4)*.12;e.rig.elbows[1].rotation.x=-.78+Math.sin(t*1.6)*.16;}
     }
     for(const {rig,activity,phase,armX,elbowX,torsoX,cluster} of actors){
       if(camera.distanceToSquared(clusters[cluster].center)>48*48)continue;

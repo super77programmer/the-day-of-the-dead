@@ -189,6 +189,10 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   line(guitarron,p.wood,[v(-.14,1.35,.32),v(-.36,1.68,.32)],.046);
   const flowers=neighbor(-19.93,-26.02,-Math.PI/2,p.terra,7,false,'Neighbor arranging marigolds');
   const dancers=[neighbor(-16.55,-30.85,Math.PI/2,p.rose,8,false,'Quietly dancing family member'),neighbor(-15.32,-30.85,-Math.PI/2,p.paperTeal,9,false,'Quietly dancing family member')];
+  const onlookers=[
+    neighbor(-14.25,-30.55,-Math.PI*.72,p.ochre,15,false,'Clapping patio relative'),
+    neighbor(-17.45,-29.95,-Math.PI*.18,p.teal,16,false,'Cheering patio relative'),
+  ];
 
   // Elder Memory Keeper seated beneath the stone patio gallery (inspired by beloved Mexican grandmothers):
   // silver twin braids, embroidered cream dress, draped terracotta-orange shawl, holding a treasured family photograph.
@@ -274,6 +278,11 @@ export function buildCelebration(staticRoot:T.Group,dynamic:T.Group,p:Palette){
       rig.head.rotation.y=-turn*.6+Math.sin(time*.8+i)*.08;rig.head.rotation.x=-.03+Math.sin(waltz)*.03;
       reach(rig,0,-.29,1.18+sway*.045,.34);reach(rig,1,.26,1.24-sway*.045,.38);
       stepLegs(rig,waltz,.18);
+    });
+    onlookers.forEach((rig,i)=>{
+      const clap=Math.abs(Math.sin(time*3.4+i*1.3)),sway=Math.sin(time*1.4+i*.9);
+      rig.torso.rotation.z=sway*.04;rig.head.rotation.y=sway*.16;rig.head.rotation.x=-.04+clap*.05;
+      reach(rig,0,-.07-.06*clap,1.14+clap*.05,.37);reach(rig,1,.07+.06*clap,1.14+clap*.05,.37);
     });
   }
   pose(0);dynamic.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});

@@ -145,12 +145,22 @@ app.innerHTML=`
       </article>
 
       <article class="gp-card">
-        <h2>Step 2 · Social Studies Travel Brochure</h2>
-        <p style="color:var(--muted)">Cultural blending, US celebration timeline through 2021, and community traditions.</p>
+        <h2>Step 2 · Class 10E Group 2 Invitation Pamphlet</h2>
+        <p style="color:var(--muted)">Cultural blending, US celebration timeline through 2021, and our finished two-sided tri-fold invitation pamphlet.</p>
+        <div class="cd-grid" style="margin-bottom:12px">
+          <div class="cd-frame">
+            <img src="./academics/pamphlet-page-1.jpg" alt="Paths of Remembrance Class 10E Group 2 invitation pamphlet outside spread" loading="lazy">
+            <strong>Outside Tri-Fold · Invitation &amp; Guest Guide</strong>
+          </div>
+          <div class="cd-frame">
+            <img src="./academics/pamphlet-page-2.jpg" alt="Paths of Remembrance Class 10E Group 2 invitation pamphlet inside spread" loading="lazy">
+            <strong>Inside Tri-Fold · US Timeline &amp; Blending</strong>
+          </div>
+        </div>
         <ul class="timeline-list">
           <li><strong>Pre-1970s Roots:</strong> Indigenous Mesoamerican remembrance &amp; Catholic traditions thrive across Mexico and borderlands families.</li>
           <li><strong>1972 · Early public arts events:</strong> Chicano artists at Self Help Graphics (Los Angeles) and Galería de la Raza (San Francisco) bring remembrance and community art to wider public visibility.</li>
-          <li><strong>1999 · Cemetery Festivals:</strong> Large public music &amp; altar gatherings (such as Hollywood Forever) expand across California, Texas, Arizona, Illinois, and Colorado.</li>
+          <li><strong>2000 · Cemetery Festivals:</strong> Large public music &amp; altar gatherings (such as Hollywood Forever) expand across California, Texas, Arizona, Illinois, and Colorado.</li>
           <li><strong>2008 · UNESCO Recognition:</strong> Mexico’s Indigenous Festivity Dedicated to the Dead is inscribed as Intangible Cultural Heritage.</li>
           <li><strong>2020–2021 · Adapted Blending:</strong> Hybrid outdoor altars, bilingual community festivals, and virtual remembrances keep generations connected.</li>
         </ul>
@@ -160,7 +170,7 @@ app.innerHTML=`
           <div class="cause-box"><h4>Effect</h4><p>Stronger intergenerational identity and widespread US cultural appreciation.</p></div>
         </div>
         <div class="file-row">
-          <a class="file-chip" href="./project/brochure.pdf" target="_blank" rel="noopener">Open Travel Brochure PDF ↗</a>
+          <a class="file-chip" href="./project/brochure.pdf" target="_blank" rel="noopener">Open Group 2 Pamphlet PDF ↗</a>
         </div>
       </article>
     </div>
@@ -263,12 +273,15 @@ app.innerHTML=`
         <h2>Steps 5 &amp; 8 · Multilingual TV Dialogue &amp; Group Video</h2>
         <p style="color:var(--muted)">French/German captioned animated interviews (silent films; student voiceover available in the studio), the 1-minute Arabic journalist interview, persuasive techniques, and 3-minute presentation tips.</p>
         <div class="cause-box" style="margin-bottom:10px">
-          <h4>French animated interview (Step 5)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video><a class="file-chip" href="./?no3d&studio=fr">Open French scripts &amp; voiceover studio →</a>
+          <h4>French animated interview (Step 5 · Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer &amp; Sara Kadry)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video><a class="file-chip" href="./?no3d&studio=fr">Open French scripts &amp; voiceover studio →</a>
           <p><strong>Journaliste :</strong> Bonjour ! Pourquoi décore-t-on les rues avec des soucis orange ?<br><strong>Touriste :</strong> Bonjour ! Leur couleur et leur parfum guident les souvenirs vers l’autel familial avec joie.</p>
         </div>
         <div class="cause-box" style="margin-bottom:10px">
-          <h4>German animated interview (Step 5)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt"></video><a class="file-chip" href="./?no3d&studio=de">Open German scripts &amp; voiceover studio →</a>
-          <p><strong>Journalist:</strong> Guten Tag! Was bedeutet die Ofrenda für die Familien?<br><strong>Tourist:</strong> Sie verbindet Fotos, Musik und Lieblingsspeisen, damit niemand vergessen wird.</p>
+          <h4>German comic &amp; interview (Step 5 · Malek Wessam &amp; Kareem Mokhless)</h4>
+          <img src="./academics/german-comic.jpg" alt="Eine Zitrone für Oma — 8-panel German comic book by Malek Wessam and Kareem Mokhless" loading="lazy" style="width:100%;max-width:460px;display:block;margin:8px auto 10px;border-radius:10px;border:1px solid rgba(244,179,83,.45)">
+          <video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt"></video>
+          <div class="file-row" style="margin-top:8px"><a class="file-chip" href="./?no3d&studio=de">Open German scripts &amp; voiceover studio →</a><a class="file-chip" href="./project/german-interview.pdf" target="_blank" rel="noopener">German Comic &amp; Script PDF ↗</a></div>
+          <p><strong>Malek (Journalist):</strong> Willkommen zurück zur Feier! Sag mal, Diego … warum hast du eine Zitrone mitgebracht?<br><strong>Karim (Tourist):</strong> Meine Oma hat Zitronentee geliebt. Auf Spanisch heißt es: Sie war meine ‚Media Naranja‘!</p>
         </div>
         <div class="cause-box lang-rtl" dir="rtl" lang="ar" style="margin-bottom:10px">
           <h4>مقابلة عربية (دقيقة واحدة · جزء العرض)</h4>

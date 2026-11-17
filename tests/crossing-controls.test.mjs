@@ -2,8 +2,10 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
 const body=name=>{const at=main.indexOf('function '+name+'(');assert.ok(at>=0,name+' exists');return main.slice(at,main.indexOf('\n}',at));};
 
-test('the soundtrack reaches the explicit departure gate and the crossing keeps its skip action',()=>{
- assert.match(body('advanceMusicTour'),/finishJourney\(\);return/);
+test('the soundtrack crosses seamlessly into the Afterlife and the crossing keeps its skip action',()=>{
+ assert.match(body('advanceMusicTour'),/startScoreCrossing/);
+ assert.match(body('advanceMusicTour'),/setScoreCrossing/);
+ assert.match(body('advanceMusicTour'),/setAfterlifeTour/);
  assert.match(body('finishJourney'),/showMemory\(true\)/);
  assert.match(body('beginCrossing'),/world!\.startFinale/);
  assert.match(main,/\$\('#skip-finale'\)\.onclick=skipCrossing;/);

@@ -60,11 +60,11 @@ export const traditions=[
  ['Water and salt','Water for the spirit’s thirst after the journey; salt to purify.'],
 ];
 export const brochurePanels={
- title:'Día de Muertos',subtitle:'An invitation to remember',
- invite:'You are invited to walk our marigold path on the night of 2 November. Bring a memory of someone you love.',
- ticket:{event:'Noche de Muertos · Night of Remembrance',date:'1–2 November',place:'The Plaza, Paths of Remembrance (our 3D town)',admit:'Admit one guest and one memory',number:'No. 10E-0211'},
+ title:'Día de Muertos',subtitle:'Paths of Remembrance · You are warmly invited',
+ invite:'Follow the marigold path. Share a story. Celebrate the people we carry in our hearts. Una invitación a recordar · An invitation to remember.',
+ ticket:{event:'Celebration · December 8th & 9th',date:'December 8th & 9th (traditionally 1–2 Nov)',place:'Class 10E Group 2 · Visit online anytime',admit:'Bring one memory. Leave with a story.',number:'Class 10E · Group 2'},
  what:'Día de Muertos is a Mexican celebration held on 1 and 2 November. Families welcome back the people they have lost with food, music, flowers and stories. It is joyful, not frightening, and it is not Halloween.',
- respect:['Ask before you photograph a person, a grave or a private altar.','Never touch or move the things on an ofrenda.','Listen to the people who keep the tradition.','Remember that customs change from family to family.'],
+ respect:['Ask before you photograph people, graves or private altars.','Leave offerings untouched.','Listen to the families who keep these traditions.','Remember that customs vary between regions and households.'],
 };
 
 /* ───────── English ───────── */
@@ -88,7 +88,82 @@ export const literaryDevices=[
  ['Dialogue','Abuela’s short, teasing sentences (“You took your time, mija”) reveal her character without description.'],
 ];
 
-/* ───────── French ───────── */
+export const groupRoster=[
+ {name:'Malek Wessam',language:'German',role:'Journalist (Malek) · Comic & German Track'},
+ {name:'Kareem Mokhless',language:'German',role:'Tourist (Karim) · Comic & German Track'},
+ {name:'Ahmad Rami',language:'French',role:'French Track · Group 2'},
+ {name:'Kareem Hazem',language:'French',role:'French Track · Group 2'},
+ {name:'Omar Hani',language:'French',role:'French Track · Group 2'},
+ {name:'Maya Tamer',language:'French',role:'French Track · Group 2'},
+ {name:'Sara Kadry',language:'French',role:'French Track · Group 2'},
+];
+
+export const mathEverydayQuadratics=[
+ {
+  title:'1 · Flight of a thrown basketball',
+  situation:'When you shoot or toss a ball upwards into the air, gravity pulls it downwards at a constant acceleration (−9.8 m/s²), curving its height vs. time into a downward-opening parabola.',
+  equation:'h(t) = −4.9t² + 6t + 2',
+  domain:'0 ≤ t ≤ 1.49 s',
+  explanation:'Released from 2 m high with an upward speed of 6 m/s, the ball reaches its maximum height (vertex) of about 3.84 m at t ≈ 0.61 s before hitting the ground near t ≈ 1.49 s.',
+  image:'/academics/key-art.jpg',
+  svg:'<svg viewBox="0 0 220 110" role="img" aria-label="Parabolic flight of a basketball"><rect width="220" height="110" rx="8" fill="#17122b"/><line x1="20" y1="92" x2="205" y2="92" stroke="#6f6394" stroke-width="1.5"/><path d="M26 66 Q106 -12 186 92" fill="none" stroke="#f2a23a" stroke-width="3"/><circle cx="106" cy="27" r="4.5" fill="#e8508a"/><text x="106" y="18" text-anchor="middle" fill="#fff3dc" font-size="9">Vertex ≈ (0.61, 3.84)</text></svg>',
+ },
+ {
+  title:'2 · Maximising a fenced garden against a wall',
+  situation:'You have 20 m of garden fencing to enclose three sides of a rectangular flower bed for marigolds against an existing courtyard wall. Let x be the width of the two side edges.',
+  equation:'A(x) = −2x² + 20x',
+  domain:'0 < x < 10 m',
+  explanation:'Since the wall forms one long side of length 20 − 2x, the area is x(20 − 2x) = −2x² + 20x. Completing the square gives A(x) = −2(x − 5)² + 50, proving the maximum area of 50 m² occurs at x = 5 m (10 m along the wall).',
+  image:'/academics/cemetery.jpg',
+  svg:'<svg viewBox="0 0 220 110" role="img" aria-label="Area parabola of a fenced garden"><rect width="220" height="110" rx="8" fill="#17122b"/><line x1="20" y1="92" x2="205" y2="92" stroke="#6f6394" stroke-width="1.5"/><path d="M28 92 Q114 -16 200 92" fill="none" stroke="#2f9c95" stroke-width="3"/><circle cx="114" cy="38" r="4.5" fill="#f2a23a"/><text x="114" y="25" text-anchor="middle" fill="#fff3dc" font-size="9">Max area 50 m² at x = 5</text></svg>',
+ },
+ {
+  title:'3 · Parabolic festival archway',
+  situation:'A traditional marigold archway spans 12 m across a plaza entrance and rises to a central height of 9 m at its peak.',
+  equation:'y(x) = −0.25(x − 6)² + 9',
+  domain:'0 ≤ x ≤ 12 m',
+  explanation:'With vertex (6, 9) and ground anchors at (0, 0) and (12, 0), substituting (0, 0) gives 0 = a(−6)² + 9 ⇒ a = −0.25. The symmetric arch clears tall procession banners cleanly across the centre.',
+  image:'/academics/street.jpg',
+  svg:'<svg viewBox="0 0 220 110" role="img" aria-label="Parabolic plaza archway"><rect width="220" height="110" rx="8" fill="#17122b"/><line x1="20" y1="92" x2="205" y2="92" stroke="#6f6394" stroke-width="1.5"/><path d="M30 92 Q114 -10 198 92" fill="none" stroke="#e8508a" stroke-width="3"/><circle cx="114" cy="41" r="4.5" fill="#f2a23a"/><text x="114" y="28" text-anchor="middle" fill="#fff3dc" font-size="9">Vertex (6, 9) · span 12 m</text></svg>',
+ },
+];
+
+export const englishPersuasion={
+ techniques:[
+  ['1 · Rhetorical question','“Can six connected equations help carry a family story home across a marigold bridge?” — invites the listener to think and feel curious before answering.'],
+  ['2 · Emotive language','“Keep a loved one’s laughter alive in the stories we tell around the altar.” — appeals to warmth, care, and family remembrance rather than fear.'],
+  ['3 · Evidence & verifiable facts','“Our playable bridge joins three straight lines and three parabolas across 0 ≤ x ≤ 24, with matching endpoint heights at every join.” — backs up claims with proof anyone can check.'],
+  ['4 · Inclusive language & repetition','“We walk together, we learn together, we remember together.” — uses “we” and rhythmic repetition so the audience feels part of the journey.'],
+ ],
+ counterclaim:'Concern: “Could turning Día de Muertos into an educational game reduce a living cultural tradition into simple decoration?”',
+ refutation:'Refutation: “That concern matters deeply. Rather than flattening the tradition, every stop explains cultural context, notes that customs vary by family and region, separates our fictional story from real ritual, and invites visitors to ask permission and listen respectfully.”',
+};
+
+export const socialTask1States=[
+ ['What is Día de los Muertos?','A joyful Mexican celebration of remembrance honouring loved ones who have died with food, candles, marigolds, music, and stories.'],
+ ['Which culture celebrates it?','Rooted in Indigenous Mesoamerican cultures (Nahua/Aztec, Maya, Purépecha) blended with Spanish Catholic observances, celebrated across Mexico and Mexican-heritage communities worldwide.'],
+ ['When and how is it celebrated?','Mainly on 1 November (Día de los Angelitos, for children) and 2 November (for adults), through home ofrendas, cempasúchil paths, pan de muerto, copal incense, and candlelit cemetery vigils.'],
+ ['US states with the highest Mexican communities','According to US Census & Pew Research data, California and Texas have the largest Mexican-origin populations, followed by Arizona, Illinois, and Colorado.'],
+];
+
+export const ictTask1=[
+ ['Three reasons image editing is important','(1) Visual clarity & storytelling: adjusting lighting, contrast, and framing focuses attention on the subject. (2) Combining & branding assets: layering illustrations, logos, and text builds posters and CD covers. (3) Print & web readiness: setting exact dimensions, colour profiles, and lossless exports prevents blurriness.'],
+ ['What is GIMP & why is it a leading alternative?','GIMP (GNU Image Manipulation Program) is a free, open-source raster image editor. It supports non-destructive layers, layer masks, feathered selections, colour balance tools, live text layers, and OpenRaster (.ora) / XCF files without subscription costs.'],
+ ['Image size, resolution & colour depth','Pixel dimensions (e.g. 1417 × 1417 px) hold the actual detail. Resolution (300 ppi for print vs. 72 ppi on screen) controls physical sharpness on paper. Colour depth (24-bit RGB = 8 bits per channel ≈ 16.7 million colours, plus 8-bit alpha transparency) prevents colour banding.'],
+ ['RGB vs. CMYK vs. Grayscale','RGB (Red, Green, Blue) is additive light for monitors and games. CMYK (Cyan, Magenta, Yellow, Key/Black) uses subtractive printing inks for brochures and CD inlays. Grayscale stores tonal brightness only for monochrome photos or masks.'],
+];
+
+export const scienceTask1Extras={
+ boneCounts:[
+  ['Adult vs. newborn','An adult has 206 bones; a newborn has about 270–300 softer bones and cartilage elements that fuse during childhood growth.'],
+  ['Skull, hand, and foot','The human skull has 22 bones (8 cranial + 14 facial, excluding ear ossicles and hyoid); each hand has 27 bones; each foot has 26 bones.'],
+  ['Hardest decay-resistant bones','Dense cortical bone in the femoral shaft (thigh) and the petrous part of the temporal bone (inner ear region of the skull) resist decay longest. (Tooth enamel is even harder, though teeth are not bones.)'],
+ ],
+ marigoldChemistry:'Fresh Tagetes erecta (cempasúchil / Aztec marigold) produces natural thiophene compounds—especially alpha-terthienyl—alongside volatile terpenes. In soil and light, these molecules generate reactive oxygen species that deter plant-parasitic nematodes and certain insects, giving marigolds real agricultural pest-suppressing activity.',
+ incenseReaction:'Complete combustion model of cellulose in plant-resin incense: (C₆H₁₀O₅)ₙ + 6n O₂ → 6n CO₂ + 5n H₂O + heat/light energy. Real copal or wood incense burns partly incompletely, also releasing aromatic esters, soot particles, and trace carbon monoxide, so rooms need ventilation.',
+};
+
+/* ───────── French & German ───────── */
 export const frenchVocabulary=[
  ['le Jour des morts','the Day of the Dead'],['une offrande','an offering / ofrenda'],['un autel','an altar'],['une bougie','a candle'],
  ['un souci','a marigold (also: a worry)'],['un défunt / une défunte','a person who has died'],['un proche','a loved one, a relative'],['honorer','to honour'],
@@ -102,19 +177,103 @@ export const frenchGrammar=[
  ['Écoutez, respectez, ne confondez pas','The imperative with <i>vous</i> gives advice. The negative wraps the verb: <i>ne … pas</i>.'],
  ['des soucis, des bougies, des portraits','<i>des</i> is the plural indefinite article (“some”).'],
 ];
+export const frenchTask1=[
+ ['Qu’est-ce que ça veut dire « Día de los Muertos » ?','Cela veut dire « le Jour des morts ». C’est une fête mexicaine joyeuse pour honorer les proches décédés.','It means “Day of the Dead”. It is a joyful Mexican celebration to honour loved ones who have died.'],
+ ['En quel jour cette fête est-elle célébrée ?','Elle est célébrée principalement les 1er et 2 novembre, en famille à la maison et au cimetière.','It is celebrated mainly on 1 and 2 November, with family at home and in the cemetery.'],
+ ['Quelles sont les traditions de ce jour ?','Les familles préparent une offrande avec des photos, des bougies, des soucis (cempasúchil), du pan de muerto et les plats préférés des défunts.','Families prepare an ofrenda with photos, candles, marigolds, pan de muerto, and favourite dishes of those who have died.'],
+ ['Que penses-tu de cette fête ?','Je trouve cette fête très touchante et respectueuse, parce qu’elle garde la mémoire des grands-parents vivante à travers les histoires et la musique.','I find this celebration deeply moving and respectful because it keeps grandparents’ memories alive through stories and music.'],
+];
+export const frenchIndividualPrompts=[
+ {members:'Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer & Sara Kadry (French Track · Step 9)',
+  script:'Bonjour ! Le Día de los Muertos est une fête mexicaine célébrée les 1er et 2 novembre pour se souvenir des proches disparus. Les familles préparent des offrandes avec des photos, des bougies, des fleurs de souci orange, du pan de muerto et des têtes de mort en sucre. Ce que je préfère dans cette fête, c’est qu’elle célèbre la vie, la famille et le partage plutôt que la peur.',
+  translation:'Hello! Día de los Muertos is a Mexican holiday celebrated on 1 and 2 November to remember loved ones who have passed away. Families prepare offerings with photos, candles, orange marigolds, pan de muerto, and sugar skull decorations. What I like most about this celebration is that it celebrates life, family, and sharing rather than fear.'},
+];
+
 export const germanVocabulary=[
- ['der Tag der Toten','the Day of the Dead'],['die Ofrenda / das Altaar','the offering / the altar'],['die Kerze','a candle'],
- ['der Studierende','a marigold (Marigolds: Ringelblumen)'],['der Verstorbene / die Verstorbene','a person who has died'],['der Verwandte','a loved one, a relative'],
- ['geehrt werden','to honour'],['die Erinnerung','memory'],['das Teilen','sharing'],['das Grab','a grave'],['der Friedhof','a cemetery'],
- ['die Sitte','a custom'],['das Lieblingsessen','a favourite dish'],['um Erlaubnis fragen','to ask permission'],['das Brot der Toten','pan de muerto'],
- ['das Zuckerfest','a sugar skull (Schädel aus Zucker)'],['der Einheimische','a local resident'],['die Journalistin','a journalist'],['der Tourist','a tourist'],
+ ['der Tag der Toten','the Day of the Dead'],
+ ['die Ofrenda / der Altar','the offering / the altar'],
+ ['die Kerze','a candle'],
+ ['die Ringelblume (Cempasúchil)','a marigold'],
+ ['der Zuckerschädel','a sugar skull (calavera)'],
+ ['die Zitrone','the lemon'],
+ ['die Oma','grandma / grandmother'],
+ ['das Foto','the photograph'],
+ ['Tee mit Zitrone','tea with lemon'],
+ ['das Pan de Muerto','sweet Day of the Dead bread'],
+ ['das Mikrofon','the microphone'],
+ ['der Nachbar','the neighbour'],
+ ['kochen / singen / lachen','to cook / to sing / to laugh'],
+ ['mitsingen','to sing along'],
+ ['ausschalten / ausmachen','to switch off'],
+ ['die Erinnerung','memory / remembrance'],
+ ['ehren / erinnern an','to honour / to remember'],
+ ['um Erlaubnis fragen','to ask permission'],
+ ['der Journalist / die Journalistin','the journalist'],
+ ['der Tourist / die Touristin','the tourist'],
 ];
 export const germanGrammar=[
- ['Sie reisen … / Ich möchte …','The journalist uses the formal <i>Sie</i>. The tourist answers with <i>ich möchte</i> (“I would like”), polite without a conditional tense.'],
- ['Was möchten Sie entdecken?','A question with the modal verb <i>möchten</i> and the infinitive at the end.'],
- ['Hören Sie, respektieren Sie, verwechseln Sie nicht','The imperative with <i>Sie</i> gives advice. The negative wraps the verb: <i>nicht</i> after the conjugated verb.'],
- ['die Ofrendas, die Kerzen, die Porträts','The plural of most feminine nouns adds <i>-n</i>: <i>die Kerze → die Kerzen</i>.'],
+ ['Perfekt (Vergangenheit)','Karim says <i>„Ich bin … gekommen“</i> (movement takes <i>sein</i>) and <i>„Sie hat Tee getrunken / laut gesungen“</i> (actions take <i>haben</i> + <i>ge-</i> participle).'],
+ ['Trennbare Verben (Separable verbs)','In Panel 5 & 7: <i>„hat mitgesungen“</i> (to sing along) and <i>„mache … aus“</i> (to turn off) split the prefix to the end in main clauses.'],
+ ['Imperativ (Commands & friendly invitations)','Karim tells Malek: <i>„Hier, probier mal!“</i> (friendly singular imperative) vs. formal <i>„Hören Sie zu!“</i> in a broadcast report.'],
+ ['Possessivartikel & Genitiv-s','<i>„Für deine Oma?“</i> — <i>„Nein, für Diegos Oma.“</i> Adding <i>-s</i> to a name shows possession without an apostrophe in German.'],
 ];
+
+export const germanComic={
+ title:'Eine Zitrone für Oma',
+ subtitle:'Comic Book & Journalistischer Bericht (Task Sheet 3 · Step 5)',
+ authors:'Malek Wessam (Journalist) & Kareem Mokhless (Tourist) · Group 2 German Track',
+ image:'/academics/german-comic.jpg',
+ panels:[
+  {panel:1,lines:[
+   {role:'reporter',speaker:'Malek',de:'Hallo! Ich bin Malek. Ich mache einen kurzen Bericht über den Tag der Toten. Hast du kurz Zeit?',en:'Hello! I’m Malek. I’m making a short report about the Day of the Dead. Do you have a moment?'},
+   {role:'tourist',speaker:'Karim',de:'Hallo! Ja, klar. Ich bin Karim. Ich bin für das Fest nach Mexiko gekommen.',en:'Hello! Yes, of course. I’m Karim. I came to Mexico for the festival.'},
+  ]},
+  {panel:2,lines:[
+   {role:'reporter',speaker:'Malek',de:'Ah, schön! Und was machst du mit der Zitrone?',en:'Ah, nice! And what are you doing with the lemon?'},
+   {role:'tourist',speaker:'Karim',de:'Die ist für eine Oma.',en:'It’s for a grandmother.'},
+   {role:'reporter',speaker:'Malek',de:'Für deine Oma?',en:'For your grandmother?'},
+  ]},
+  {panel:3,stage:'Karim legt die Zitrone neben ein Foto auf dem Altar.',stageEn:'Karim places the lemon beside a photograph on the altar.',lines:[
+   {role:'tourist',speaker:'Karim',de:'Nein, für Diegos Oma. Diego ist mein Freund. Ich feiere heute mit ihm und seiner Familie.',en:'No, for Diego’s grandmother. Diego is my friend. I’m celebrating today with him and his family.'},
+   {role:'reporter',speaker:'Malek',de:'Oh, ist das seine Oma auf dem Foto?',en:'Oh, is that his grandmother in the photo?'},
+  ]},
+  {panel:4,lines:[
+   {role:'tourist',speaker:'Karim',de:'Ja. Sie hat jeden Abend Tee mit Zitrone getrunken. Und beim Kochen hat sie immer laut gesungen.',en:'Yes. She drank tea with lemon every evening. And while cooking she always sang loudly.'},
+   {role:'reporter',speaker:'Malek',de:'Meine Oma singt auch beim Kochen. Manchmal singe ich mit!',en:'My grandmother sings while cooking too. Sometimes I sing along!'},
+  ]},
+  {panel:5,stage:'Beide lachen. Karim gibt Malek ein Stück Brot.',stageEn:'Both laugh. Karim gives Malek a piece of bread.',lines:[
+   {role:'tourist',speaker:'Karim',de:'Echt? Bei Diegos Oma hat sogar der Nachbar mitgesungen!',en:'Really? At Diego’s grandmother’s house even the neighbour used to sing along!'},
+   {role:'tourist',speaker:'Karim',de:'Hier, probier mal. Das ist Pan de Muerto, ein süßes Brot.',en:'Here, try some. This is Pan de Muerto, a sweet bread.'},
+  ]},
+  {panel:6,lines:[
+   {role:'reporter',speaker:'Malek',de:'Mmm, lecker! Kann ich noch ein Stück haben?',en:'Mmm, delicious! Can I have another piece?'},
+   {role:'tourist',speaker:'Karim',de:'Klar, aber dann musst du auch singen.',en:'Sure, but then you have to sing too.'},
+  ]},
+  {panel:7,stage:'Malek schaltet das Mikrofon aus und singt kurz. Karim lacht.',stageEn:'Malek turns off the microphone and sings briefly. Karim laughs.',lines:[
+   {role:'reporter',speaker:'Malek',de:'Na gut. Aber erst mache ich das Mikrofon aus!',en:'Alright. But first I’ll turn off the microphone!'},
+   {role:'reporter',speaker:'Malek',de:'Na, wie war ich?',en:'Well, how was I?'},
+   {role:'tourist',speaker:'Karim',de:'Gut genug für noch ein Stück Brot!',en:'Good enough for another piece of bread!'},
+  ]},
+  {panel:8,lines:[
+   {role:'reporter',speaker:'Malek',de:'Danke, Karim. Viel Spaß beim Fest! Tschüss!',en:'Thank you, Karim. Have fun at the festival! Bye!'},
+   {role:'tourist',speaker:'Karim',de:'Danke! Tschüss, Malek!',en:'Thanks! Bye, Malek!'},
+  ]},
+ ],
+ taskSheet1:[
+  ['Was bedeutet „Día de los Muertos“?','Es bedeutet „Tag der Toten“ – ein traditionelles mexikanisches Fest der Erinnerung an verstorbene Familienmitglieder und Freunde.','It means “Day of the Dead” — a traditional Mexican celebration remembering loved ones and friends who have passed away.'],
+  ['An welchem Tag wird dieses Fest gefeiert?','Das Fest wird hauptsächlich am 1. und 2. November gefeiert (am 1. November für Kinder, am 2. November für Erwachsene).','It is celebrated mainly on 1 and 2 November (1 November for children, 2 November for adults).'],
+  ['Was sind die Traditionen dieses Tages? Was geschieht an diesem Tag?','Familien schmücken Altäre (Ofrendas) mit Fotos, Kerzen, orangefarbenen Ringelblumen (Cempasúchil), Zuckerschädeln, Pan de Muerto und Lieblingsspeisen wie Tee mit Zitrone. Man singt, erzählt Geschichten und besucht geschmückte Gräber.','Families decorate altars (ofrendas) with photos, candles, orange marigolds, sugar skulls, pan de muerto, and favourite foods such as tea with lemon. People sing, share stories, and visit candlelit graves.'],
+  ['Wie findest du diesen Feiertag? Beschreibe deine Meinung!','Ich finde den Tag der Toten wunderschön, weil er nicht traurig oder gruselig wie Halloween ist, sondern das Leben, die Musik und die Liebe zur Familie feiert.','I find the Day of the Dead wonderful because it is not sad or scary like Halloween; instead it celebrates life, music, and family love.'],
+ ],
+ individualPrompts:[
+  {student:'Malek Wessam',role:'Journalist · Step 9 Individual German Video',
+   de:'Hallo, ich bin Malek Wessam. Der Tag der Toten – Día de los Muertos – ist ein fröhliches mexikanisches Fest am ersten und zweiten November. Familien bauen bunte Altäre mit Fotos, Kerzen, Ringelblumen, Pan de Muerto und Zuckerschädeln, um an geliebte Menschen zu erinnern. Mir gefällt besonders, dass man mit Liedern, Essen und schönen Geschichten gemeinsam feiert.',
+   en:'Hello, I am Malek Wessam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colourful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
+  {student:'Kareem Mokhless',role:'Tourist · Step 9 Individual German Video',
+   de:'Hallo, ich bin Kareem Mokhless. Am Tag der Toten erinnern mexikanische Familien liebevoll an verstorbene Angehörige. Wichtige Traditionen sind die geschmückten Ofrendas, orangefarbene Ringelblumen, Kerzen und bunte Zuckerschädel sowie Lieblingsspeisen wie Tee mit Zitrone oder Pan de Muerto. Am besten gefällt mir, wie das Fest Erinnerung, Respekt und Lebensfreude verbindet.',
+   en:'Hello, I am Kareem Mokhless. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colourful sugar skulls, and favourite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
+ ],
+};
 export const storyboard=[
  {image:'storyboard-1.jpg',shot:'Wide shot, slow push in',turns:[0],action:'The plaza at dusk. The journalist faces the camera, then turns towards the tourist. Title card: « Reportage : le Jour des morts ».',sound:'Plaza guitar, quiet crowd.'},
  {image:'storyboard-2.jpg',shot:'Medium two-shot',turns:[1],action:'The tourist answers warmly with open hands. Papel picado moves overhead.',sound:'Music dips under the voices.'},

@@ -141,9 +141,9 @@ export function updateCharacterLife(time:number,motion=true,activeRoot?:T.Object
   if(!motion)return 0;let updated=0;
   for(let i=lives.length-1;i>=0;i--){
     const {node,seed,blink}=lives[i];if(!node.parent){lives.splice(i,1);continue;}
+    if(activeRoot&&!belongsTo(node,activeRoot))continue;let visible=true;for(let p:T.Object3D|null=node;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;updated++;
     // Blinks come every few seconds at each person's own pace, with an occasional double blink.
     if(blink){const beat=(time*(.21+(seed%1)*.09)+seed*.37)%1;blink.visible=beat<.028||(beat>.06&&beat<.08&&seed%3<1);}
-    if(activeRoot&&!belongsTo(node,activeRoot))continue;let visible=true;for(let p:T.Object3D|null=node;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;updated++;
     const glance=Math.sin(time*.23+seed*3.1)+.6*Math.sin(time*.61+seed*1.7);
     node.rotation.y=glance*.11;node.rotation.x=Math.sin(time*.37+seed*2.3)*.035+Math.max(0,Math.sin(time*.9+seed*5.0)-.93)*.5;node.rotation.z=Math.sin(time*.19+seed)*.025;
   }
