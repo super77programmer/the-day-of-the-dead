@@ -654,6 +654,13 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   crafter.group.name='Family member working at the study craft table';crafter.group.userData.householdGreetingRole='conversation';crafter.group.userData.floorHeight=upper;
   crafter.group.position.set(-25.10,upper,-12.2);crafter.group.rotation.y=-Math.PI/2;living.add(crafter.group);
   crafter.arms.forEach(arm=>{arm.rotation.x=-.8;});crafter.elbows.forEach(elbow=>{elbow.rotation.x=-.65;});
+  const studyPartner=createEverydayResident(p,p.teal,15,{skirt:true});labelHouseholdContacts(studyPartner,p);
+  studyPartner.group.name='Study companion arranging marigolds and keepsake notes';
+  studyPartner.group.userData.householdGreetingRole='quiet';studyPartner.group.userData.floorHeight=upper;
+  studyPartner.group.position.set(-24.85,upper-.031,-13.45);studyPartner.group.rotation.y=-Math.PI*.62;living.add(studyPartner.group);
+  const partnerBloom=new T.Group();partnerBloom.name='Study partner marigold stem';studyPartner.elbows[1].add(partnerBloom);
+  flower(partnerBloom,p,0,-.24,.03,.05,p.orange);
+  studyPartner.arms.forEach(arm=>{arm.rotation.x=-.72;});studyPartner.elbows.forEach(elbow=>{elbow.rotation.x=-.78;});
 
   const mourningColor=new T.MeshStandardMaterial({color:'#692d4a',roughness:.92});
   const tearMat=new T.MeshStandardMaterial({color:'#cceeff',roughness:.12,metalness:.1,transparent:true,opacity:.9});
@@ -723,8 +730,22 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
       const t=Math.max(0,time%36000);
       household.update(t,motion,camera);
       poseChildren(t);
-      crafter.head.rotation.x=.14+Math.sin(t*1.1)*.04;
-      crafter.arms[1].rotation.x=-.8+Math.sin(t*2.4)*.10;
+      crafter.torso.rotation.x=.06+Math.sin(t*1.2)*.025;
+      crafter.torso.rotation.z=Math.sin(t*.9)*.03;
+      crafter.head.rotation.x=.14+Math.sin(t*1.4)*.05;
+      crafter.head.rotation.y=Math.sin(t*.85)*.14;
+      crafter.arms[0].rotation.x=-.78+Math.sin(t*1.8)*.08;
+      crafter.elbows[0].rotation.x=-.68+Math.cos(t*1.8)*.08;
+      crafter.arms[1].rotation.x=-.82+Math.sin(t*2.6)*.14;
+      crafter.elbows[1].rotation.x=-.64-Math.sin(t*2.6)*.16;
+      studyPartner.torso.rotation.z=Math.cos(t*1.1)*.035;
+      studyPartner.torso.rotation.y=Math.sin(t*.75)*.10;
+      studyPartner.head.rotation.y=Math.sin(t*.95)*.18;
+      studyPartner.head.rotation.x=.10+Math.sin(t*1.5)*.05;
+      studyPartner.arms[0].rotation.x=-.70+Math.cos(t*2.0)*.10;
+      studyPartner.elbows[0].rotation.x=-.82+Math.sin(t*2.0)*.12;
+      studyPartner.arms[1].rotation.x=-.76+Math.sin(t*2.3)*.14;
+      studyPartner.elbows[1].rotation.x=-.74-Math.cos(t*2.3)*.14;
       if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){
         const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
       }

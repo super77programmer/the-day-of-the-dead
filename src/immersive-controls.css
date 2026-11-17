@@ -6,10 +6,11 @@
 .world-header .quiet-button{min-height:36px;padding:0 11px;border-radius:18px;font-size:14px;background:rgba(20,14,27,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,241,215,.16);text-shadow:none;transition:background .18s ease,border-color .18s ease,color .18s ease}
 .world-header .quiet-button:hover:not(:disabled){background:rgba(36,24,44,.82);border-color:rgba(244,179,83,.45)}
 
-/* Bottom-left slim edge-tucked tour bar */
-#visit-dock{position:fixed;z-index:7;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:2px;max-width:calc(100vw - 74px);overflow-x:auto;scrollbar-width:none;padding:3px 5px;border:1px solid rgba(244,179,83,.28);border-radius:24px;background:rgba(20,14,27,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 26px rgba(0,0,0,.44);pointer-events:auto}
+/* Ultra-minimal bottom-center hover-expanding dock; ⋮ popover bottom-right */
+#visit-dock{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:2px;max-width:calc(100vw - 110px);overflow-x:auto;scrollbar-width:none;padding:3px 6px;border:1px solid rgba(255,243,220,.16);border-radius:999px;background:rgba(16,13,20,.64);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(0,0,0,.32);pointer-events:auto;opacity:.62;transition:opacity .22s ease,background .22s ease,border-color .22s ease,padding .22s ease,box-shadow .22s ease}
+#visit-dock:hover,#visit-dock:focus-within,#experience[data-cursor-hold=true] #visit-dock{opacity:1;background:rgba(18,14,24,.90);border-color:rgba(244,179,83,.34);padding:4px 8px;box-shadow:0 10px 28px rgba(0,0,0,.48)}
 #visit-dock::-webkit-scrollbar{display:none}
-#visit-dock button{position:static;display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;min-width:34px;padding:0 11px;border:0;border-radius:18px;font:600 13px 'Source Sans 3',sans-serif;color:#f9edda;background:transparent;white-space:nowrap;transition:background .16s ease,color .16s ease}
+#visit-dock button{position:static;display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;min-width:32px;padding:0 10px;border:0;border-radius:999px;font:600 13px 'Source Sans 3',sans-serif;color:#f9edda;background:transparent;white-space:nowrap;transition:background .16s ease,color .16s ease}
 #visit-dock button[aria-pressed=true]{background:#f4b353;color:#251829}
 #experience[data-cursor-hold=true] #visit-dock #tour-play{box-shadow:0 0 0 2px rgba(255,219,140,.75);background:#ffd685}
 #visit-dock button[aria-pressed=true]:hover{background:#ffcb75;color:#251829}
@@ -17,12 +18,14 @@
 #visit-dock button[hidden]{display:none}
 #visit-dock svg{width:15px;height:15px}
 
-/* Inline checkpoint stepper inside #visit-dock */
-#checkpoint-hud{display:flex;align-items:center;gap:1px;padding-right:4px;margin-right:2px;border-right:1px solid rgba(255,255,255,.16);font:600 12.5px 'Source Sans 3',sans-serif}
+/* Inline checkpoint stepper inside #visit-dock: whisper-quiet until hover/focus */
+#checkpoint-hud{display:flex;align-items:center;gap:1px;padding-right:4px;margin-right:2px;border-right:1px solid rgba(255,255,255,.14);font:600 12.5px 'Source Sans 3',sans-serif;max-width:88px;overflow:hidden;transition:max-width .24s ease}
+#visit-dock:hover #checkpoint-hud,#visit-dock:focus-within #checkpoint-hud,#experience[data-cursor-hold=true] #visit-dock #checkpoint-hud{max-width:260px}
 #checkpoint-hud[hidden]{display:none}
-#checkpoint-hud button{min-height:32px;padding:0 7px;min-width:26px}
+#checkpoint-hud button{min-height:30px;padding:0 7px;min-width:26px}
 #checkpoint-hud button:disabled{opacity:.35;cursor:default}
-#checkpoint-hud #cp-label{color:#f4b353;max-width:min(230px,36vw);overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+#checkpoint-hud #cp-label{color:#f4b353;max-width:min(220px,34vw);overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+@media(hover:none){#visit-dock{opacity:.92}#checkpoint-hud{max-width:240px}}
 
 /* Bottom-right ⋮ trigger & popover */
 #dock-more{position:fixed;z-index:8;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;border:1px solid rgba(244,179,83,.34);background:rgba(20,14,27,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f9edda;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.46);pointer-events:auto;transition:background .16s ease,border-color .16s ease}
@@ -141,8 +144,9 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
  .world-header .quiet-button{font-size:12.5px;min-height:34px;min-width:36px;padding:0 9px}
  .world-header .wordmark{font-size:14px}
  .world-header .wordmark svg{width:26px;height:26px}
- #visit-dock{left:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100vw - 62px);padding:2px 4px}
+ #visit-dock{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100vw - 104px);padding:2px 5px}
  #visit-dock button{padding:0 7px;font-size:12px;min-height:32px;min-width:28px}
+ #checkpoint-hud{max-width:130px}
  #checkpoint-hud #cp-label{max-width:118px;font-size:11.5px}
  #dock-more{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:38px;height:38px}
  #visit-tools{right:10px;bottom:calc(54px + env(safe-area-inset-bottom));width:calc(100vw - 20px)}
@@ -165,12 +169,13 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 .npc-conversation{padding:18px;border:1px solid #b4965a66;border-radius:16px;background:#e8b8550d;margin:20px 0}.npc-conversation h3{margin:4px 0 10px}.npc-conversation [lang=es]{font-style:italic;opacity:.82}.npc-topics{display:flex;flex-wrap:wrap;gap:10px}.npc-topics [aria-pressed=true]{border-color:#e8b855;background:#e8b85518}
 
 /* Quiet navigation: the world stays visible; secondary tools live in the menu. */
-#visit-dock{border-color:#d7bc882b;background:#18141de0;box-shadow:0 6px 22px #0004;padding:4px 6px}
+#visit-dock{border-color:#d7bc8826;background:rgba(16,13,20,.64);box-shadow:0 6px 22px #0004;padding:3px 6px}
 #visit-dock #cp-prev,#visit-dock #cp-next{display:none}
 #checkpoint-hud{border-right-color:#d7bc8826}
 #visit-dock #cp-label{color:#e8ddc8;font-weight:400;max-width:min(210px,30vw)}
 #visit-dock button[aria-pressed=true]{background:#e4c692;color:#201a22}
-#dock-more{border-color:#d7bc8833;background:#18141de0}
+#dock-more{border-color:#d7bc882b;background:rgba(16,13,20,.64);opacity:.66;transition:opacity .2s ease,background .2s ease}
+#dock-more:hover,#dock-more:focus-visible,#dock-more[aria-expanded=true]{opacity:1}
 #experience[data-touring=true] .intro-actions{display:none}
 .intro-actions{gap:12px}.intro-actions .primary-button{background:#e4c692;color:#211a24;border:1px solid #e4c692;border-radius:28px;min-width:210px;box-shadow:0 5px 28px #0002}
 .intro-actions .quiet-button,.intro-actions .text-link{font-size:14px;letter-spacing:.015em;min-height:38px;opacity:.88}
@@ -186,7 +191,7 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 .escort-options summary{cursor:pointer;color:#d8bf93;font-size:12px;list-style:none;padding:4px 8px}.escort-options summary::-webkit-details-marker{display:none}
 .escort-options[open] .escort-actions{position:absolute;left:0;bottom:calc(100% + 8px);width:230px;padding:12px;background:#211a29f5;border:1px solid #d7bc8833;border-radius:14px;box-shadow:0 10px 30px #0005}
 #interact-chip{border-color:#dec79870;background:#211a27e8;color:#f0dfbc;font-weight:400;min-height:36px;padding-inline:16px}
-@media(max-width:1120px){#concert-player.concert-dock-player{right:14px;bottom:calc(62px + env(safe-area-inset-bottom))}}
+@media(max-width:1120px){#concert-player.concert-dock-player{right:14px;bottom:calc(62px + env(safe-area-inset-bottom))}#experience[data-chapter=threshold]:not([data-touring=true]) ~ #concert-player.concert-dock-player{left:14px;right:auto;bottom:calc(14px + env(safe-area-inset-bottom))}}
 @media(max-width:700px){#visit-dock #cp-label{max-width:30vw;font-size:12px;padding-inline:5px}#visit-dock button{padding-inline:9px}#concert-player.concert-dock-player.minimized{width:200px}.concert-player-bar{min-height:34px;font-size:11px}#escort-tracker{bottom:calc(104px + env(safe-area-inset-bottom));max-width:calc(100vw - 28px)}body.underworld-exploring #interact-chip{bottom:calc(151px + env(safe-area-inset-bottom))}}
 
 #visit-tools #escort-tracker{position:static;max-width:none;box-shadow:none;margin:12px 0 0;background:transparent;border-color:#d7bc8826}

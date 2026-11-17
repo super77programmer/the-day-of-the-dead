@@ -19,7 +19,6 @@ import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
-import {buildEverydayStreet} from './everyday-street';
 import {createTownMaterials} from './town-materials';
 import {buildStreetNeighbors} from './street-neighbors';
 import {buildEveningResidents} from './evening-world';
@@ -377,7 +376,6 @@ export function createNeighborhood(scene:T.Object3D) {
   const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
   const plazuela=buildPlazuela(staticRoot,plazuelaDyn,p);
-  buildEverydayStreet(staticRoot,p);
   const procession=buildWelcomeProcession(processionDyn,p);
   const quarter=buildLanternQuarter(staticRoot,quarterDyn,p);
   const city=buildCityOfRemembrance(staticRoot,cityDyn,p);
@@ -385,9 +383,9 @@ export function createNeighborhood(scene:T.Object3D) {
   const memorialMarket=buildMemorialMarket(staticRoot,marketDyn,p,city.resident);
   const eveningResidents=buildEveningResidents(eveningDyn,p,city.resident);
   addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
-  addHotspot('pottery-studio',[60.4,1.6,-41.3],'pottery-studio','Taller de Alfarería y Velas');
-  addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'alebrije-workshop','Casa de Alebrijes y Papel');
-  addHotspot('luthier-home',[55.1,1.6,-60.3],'luthier-home','Casa del Laudero y Música');
+  addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
+  addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'artisan-courtyard','Casa de Alebrijes y Papel');
+  addHotspot('luthier-home',[55.1,1.6,-60.3],'artisan-courtyard','Casa del Laudero y Música');
   addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
   addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
   addHotspot('night-tomb',[57.4,2.2,-21],'any','Enter the guitarist’s tomb');
@@ -718,11 +716,14 @@ export function createNeighborhood(scene:T.Object3D) {
         chancelLight.intensity=20+(motion?Math.sin(time*2.4)*2:0);courtLight.intensity=22+(motion?Math.cos(time*3.1)*2:0);
       }else if(inCelebration){
         // Reuse the existing practical lights rather than add shadow-casting lights.
-        chancelLight.position.set(-18.5,3.1,-27.5);courtLight.position.set(-12.5,3.0,-28.5);
-        chancelLight.intensity=32;courtLight.intensity=28;
+        chancelLight.distance=22;courtLight.distance=22;
+        chancelLight.position.set(-18.5,3.4,-27.5);courtLight.position.set(-12.5,3.4,-28.5);
+        chancelLight.intensity=42;courtLight.intensity=36;
       }else if(inPlazuela){
-        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,3.3,-28);
-        chancelLight.intensity=28+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=26;
+        // Brighten the Plazuela fountain & surrounding arcade stalls warmly.
+        chancelLight.distance=22;courtLight.distance=24;
+        chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,4.1,-28);
+        chancelLight.intensity=38+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=48;
       }else if(inMarket){
         chancelLight.position.copy(marketStagePosition);courtLight.position.copy(canalBridgePosition);
         chancelLight.intensity=28+(motion?Math.cos(time*2.5)*1.5:0);courtLight.intensity=24;

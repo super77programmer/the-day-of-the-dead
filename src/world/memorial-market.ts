@@ -379,6 +379,9 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addVisitor(83.9,-63.4,Math.PI/2,p.rose,84,'shopper');
   addVisitor(78.3,-68.5,Math.PI,p.ochre,85,'mourner');
   addVisitor(86.7,-68.6,Math.PI,p.paperTeal,86,'shopper');
+  addVisitor(78.6,-59.0,-Math.PI*.35,p.pink,87,'shopper');
+  addVisitor(84.8,-58.5,Math.PI*.35,p.cream,88,'shopper');
+  addVisitor(84.6,-46.8,Math.PI*.75,p.ochre,90,'shopper');
   // One visitor walking the main aisle east, so the room is not static.
   const walker=addVisitor(80.4,-49.0,Math.PI/2,p.rose,82,'shopper');
 

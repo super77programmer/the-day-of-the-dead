@@ -4,8 +4,9 @@ import {guideSections,speakerSlots,paces,totalSeconds} from './guide-data.mjs';
 type Section=(typeof guideSections)[number];
 type Saved={names:string[];slots:Record<string,number>;done:string[];lines:Record<string,string>;pace:string;current:number};
 const KEY='dia-team-guide-v1';
-const blank=():Saved=>({names:Array.from({length:speakerSlots},()=>''),slots:{},done:[],lines:{},pace:'standard',current:0});
-function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.names))return {...blank(),...raw,names:blank().names.map((_,i)=>String(raw.names[i]||'').slice(0,40))};}catch{/* start fresh */}return blank();}
+const defaultGroup2Names=['Malek Wessam','Kareem Mokhless','Ahmad Rami','Kareem Hazem','Omar Hani','Maya Tamer','Sara Kadry'];
+const blank=(withRoster=false):Saved=>({names:Array.from({length:speakerSlots},(_,i)=>withRoster?defaultGroup2Names[i]??'':''),slots:{},done:[],lines:{},pace:'standard',current:0});
+function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.names))return {...blank(),...raw,names:blank().names.map((_,i)=>String(raw.names[i]||'').slice(0,40))};}catch{/* start fresh */}return blank(true);}
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const clock=(s:number)=>`${s<0?'−':''}${Math.floor(Math.abs(s)/60)}:${String(Math.floor(Math.abs(s))%60).padStart(2,'0')}`;
 

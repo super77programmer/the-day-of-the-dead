@@ -25,14 +25,14 @@ const MODE_KEY='dia-site-mode-v1';
 export function readSavedMode(storage:Storage|null):SiteMode{try{return storage?.getItem(MODE_KEY)==='academic'?'academic':'journey';}catch{return 'journey';}}
 export function saveMode(storage:Storage|null,mode:SiteMode){try{storage?.setItem(MODE_KEY,mode);}catch{/* private browsing */}}
 
-const subjectLinks:[id:string,name:string,place:string,glyph:string][]=[
- ['math','Mathematics','The procession bridge','ƒ'],
- ['english','English Language Arts','The open home','❡'],
- ['social','Social Studies','The lantern market','✦'],
- ['french','French','The celebration courtyard','«»'],
- ['german','German','The celebration courtyard','†'],
- ['ict','ICT','The design studio','◧'],
- ['science','Biology & Chemistry','The movement pavilion','☠'],
+const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string][]=[
+ ['math','Mathematics','The procession bridge','ƒ','math'],
+ ['english','English Language Arts','The open home','❡','story'],
+ ['social','Social Studies','The lantern market','✦','culture'],
+ ['french','French','The celebration courtyard','«»','production'],
+ ['german','German','The celebration courtyard','†','production'],
+ ['ict','ICT','The design studio','◧','design'],
+ ['science','Biology & Chemistry','The movement pavilion','☠','anatomy'],
 ];
 
 export function createSiteMenu(host:Host){
@@ -79,7 +79,7 @@ export function createSiteMenu(host:Host){
  function showCard(id:string,arrived:boolean){
   const [,name,place,glyph]=subjectLinks.find(s=>s[0]===id)!;
   card.dataset.subject=id;
-  card.innerHTML=`<button class="sc-close" data-card-close aria-label="Dismiss">×</button><p class="sc-kicker"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span>${arrived?'You have arrived':'Exhibit nearby'} · ${place}</p><h2>${name}</h2><div class="sc-actions"><button class="hub-btn is-primary" data-card="exhibit">Open the exhibit</button><button class="hub-btn" data-card="read">Read section</button>${returnPlace&&arrived?`<button class="hub-btn is-quiet" data-card="return">← Back to ${returnPlace.name}</button>`:''}</div>`;
+  card.innerHTML=`<button class="sc-close" data-card-close aria-label="Dismiss">×</button><p class="sc-kicker"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span>${arrived?'At exhibit':'Exhibit nearby'} · ${place}</p><h2>${name}</h2><div class="sc-actions"><button class="hub-btn is-primary" data-card="inspect3d">Open in 3D</button><button class="hub-btn" data-card="read">Read &amp; PDFs</button>${returnPlace&&arrived?`<button class="hub-btn is-quiet" data-card="return">← Back to ${returnPlace.name}</button>`:''}</div>`;
   card.hidden=false;document.body.classList.add('subject-card-open');
  }
  async function goToPlace(place:Place){return place.realm==='dead'?host.visitAfterlife(place.id):host.visitStop(place.id);}
@@ -94,6 +94,7 @@ export function createSiteMenu(host:Host){
  }
  card.addEventListener('click',ev=>{const t=ev.target instanceof Element?ev.target.closest<HTMLElement>('button'):null;if(!t)return;const id=card.dataset.subject!;
   if(t.dataset.cardClose!==undefined){dismissedStop=host.place().id;hideCard();}
+  else if(t.dataset.card==='inspect3d'){const entry=subjectLinks.find(s=>s[0]===id);hideCard();if(entry)void host.showWorld().then(ok=>{if(ok)host.inspect(entry[4]);});}
   else if(t.dataset.card==='exhibit')void openPanel({view:'exhibit',subject:id});
   else if(t.dataset.card==='read')void openPanel({view:'read',subject:id});
   else if(t.dataset.card==='return'&&returnPlace){const back=returnPlace;returnPlace=null;hideCard();void goToPlace(back);}});
