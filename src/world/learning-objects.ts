@@ -55,9 +55,9 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const boards=exhibits.map(ex=>{const loc=exhibitLocations.find(l=>l.id===ex.id)!,group=new T.Group();group.position.fromArray(loc.position);group.rotation.y=loc.yaw;root.add(group);
   let face:T.Mesh;
   if(ex.id==='story'){
-   // Ancient carved pedestal with an open tome resting flat on the angled stand.
-   box(group,0,.05,0,.58,.10,.46,stoneDark);
-   box(group,0,.13,0,.44,.06,.34,stoneMid);
+   // Ancient carved pedestal with an open tome resting flat on the angled stand, firmly rooted into the floor.
+   box(group,0,.03,0,.62,.10,.50,stoneDark);
+   box(group,0,.12,0,.46,.08,.36,stoneMid);
    box(group,0,.52,0,.22,.72,.22,stoneDark);
    box(group,0,.88,0,.42,.08,.32,stoneMid);
    box(group,0,.85,0,.28,.025,.28,leatherTrim);
@@ -74,7 +74,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   }else{
    const m=new T.MeshBasicMaterial({map:textTexture(ex.name),side:T.DoubleSide});materials.push(m);
    face=new T.Mesh(plaqueGeometry,m);face.position.y=1.5;face.userData.exhibit=ex.id;group.add(face);
-   box(group,0,1.5,-.035,.76,.935,.06,wood);box(group,0,.69,-.04,.065,.9,.065,wood);box(group,0,.24,-.04,.45,.05,.32,wood);
+   box(group,0,1.5,-.035,.76,.935,.06,wood);box(group,0,.56,-.04,0.075,1.02,0.075,wood);box(group,0,.08,-.04,.38,.06,.26,stoneMid);box(group,0,.025,-.04,.52,.07,.36,stoneDark);
   }
   const missionRing=new T.Mesh(missionRingGeometry,gold);missionRing.rotation.x=Math.PI/2;missionRing.position.y=.03;missionRing.visible=false;group.add(missionRing);group.name=ex.name;group.visible=false;return {ex,group,face,missionRing,position:new T.Vector3(...loc.position)};
  });
@@ -84,7 +84,8 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const faceMaterial=new T.MeshBasicMaterial({map:pageTexture,depthTest:false,toneMapped:false});materials.push(faceMaterial);
  const detailGeometry=new T.PlaneGeometry(2.4,3);geometries.push(detailGeometry);const face=new T.Mesh(detailGeometry,faceMaterial);face.position.set(0,2,.01);detail.add(face);
  const detailWood=new T.MeshBasicMaterial({color:'#6c4736',depthTest:false});materials.push(detailWood);
- const detailBoardBack=box(detail,0,2,-.05,2.48,3.08,.10,detailWood);const detailBoardFoot=box(detail,0,.3,-.06,1.05,.12,.48,detailWood);
+ const detailBoardBack=box(detail,0,2,-.05,2.48,3.08,.10,detailWood);const detailBoardFoot=box(detail,0,.06,-.06,1.05,.16,.48,detailWood);
+ const detailBoardStem=box(detail,0,.32,-.06,.14,.46,.14,detailWood);
  const props=new T.Group();detail.add(props);
 
  // ── Dedicated 3D Ancient Pedestal & Laid-Down Open Illuminated Book ('story' exhibit) ──
@@ -119,8 +120,8 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  // Left & right spread canvases
  const leftCanvas=document.createElement('canvas');leftCanvas.width=W;leftCanvas.height=H;const lctx=leftCanvas.getContext('2d')!;
  const rightCanvas=document.createElement('canvas');rightCanvas.width=W;rightCanvas.height=H;const rctx=rightCanvas.getContext('2d')!;
- const leftTexture=new T.CanvasTexture(leftCanvas);leftTexture.colorSpace=T.SRGBColorSpace;leftTexture.generateMipmaps=false;leftTexture.minFilter=T.LinearFilter;
- const rightTexture=new T.CanvasTexture(rightCanvas);rightTexture.colorSpace=T.SRGBColorSpace;rightTexture.generateMipmaps=false;rightTexture.minFilter=T.LinearFilter;
+ const leftTexture=new T.CanvasTexture(leftCanvas);leftTexture.colorSpace=T.SRGBColorSpace;leftTexture.generateMipmaps=true;leftTexture.minFilter=T.LinearMipmapLinearFilter;leftTexture.anisotropy=8;
+ const rightTexture=new T.CanvasTexture(rightCanvas);rightTexture.colorSpace=T.SRGBColorSpace;rightTexture.generateMipmaps=true;rightTexture.minFilter=T.LinearMipmapLinearFilter;rightTexture.anisotropy=8;
  const coverCanvas=document.createElement('canvas');coverCanvas.width=512;coverCanvas.height=640;
  {const cctx=coverCanvas.getContext('2d')!;cctx.fillStyle='#46161e';cctx.fillRect(0,0,512,640);cctx.strokeStyle='#dca642';cctx.lineWidth=10;cctx.strokeRect(24,24,464,592);cctx.lineWidth=3;cctx.strokeRect(42,42,428,556);cctx.fillStyle='#f4d488';cctx.font='600 20px sans-serif';cctx.textAlign='center';cctx.fillText('ENGLISH · SHORT STORY',256,120);cctx.font='italic 600 44px Georgia,serif';cctx.fillText('The Lantern',256,260);cctx.fillText('on the',256,318);cctx.fillText('Marigold Bridge',256,376);cctx.strokeStyle='#dca642';cctx.beginPath();cctx.arc(256,480,44,0,Math.PI*2);cctx.stroke();cctx.fillStyle='#dca642';cctx.font='30px serif';cctx.fillText('✦',256,491);}
  const coverTexture=new T.CanvasTexture(coverCanvas);coverTexture.colorSpace=T.SRGBColorSpace;
@@ -319,7 +320,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  function connect(parent:T.Object3D,a:number[],b:number[],radius:number,mat:T.Material){const av=new T.Vector3(...a),bv=new T.Vector3(...b),mesh=new T.Mesh(new T.CylinderGeometry(radius,radius,av.distanceTo(bv),6),mat);mesh.position.copy(av).add(bv).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),bv.sub(av).normalize());parent.add(mesh);return mesh;}
  function buildProps(){clearProps();boneMeshes.length=0;const ex=exhibitById(active);if(!ex)return;const visual=quiz?'quiz':currentPage().visual;lastVisual=visual;
   const isStory=ex.id==='story';
-  face.visible=!isStory;detailBoardBack.visible=!isStory;detailBoardFoot.visible=!isStory;bookDetail.visible=isStory;
+  face.visible=!isStory;detailBoardBack.visible=!isStory;detailBoardFoot.visible=!isStory;detailBoardStem.visible=!isStory;bookDetail.visible=isStory;
   if(isStory){
    bookDetail.traverse(obj=>{obj.layers.set(1);obj.renderOrder=1998;});
    if(visual==='quiz'){
@@ -380,7 +381,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  }
  function close(){
   wood.depthTest=true;challenge=null;active='';walking=false;keyWalk=0;bookOpen=1;turnProgress=1;turnLeafPivot.visible=false;
-  detail.visible=false;bookDetail.visible=false;face.visible=true;detailBoardBack.visible=true;detailBoardFoot.visible=true;
+  detail.visible=false;bookDetail.visible=false;face.visible=true;detailBoardBack.visible=true;detailBoardFoot.visible=true;detailBoardStem.visible=true;
   clearProps();releaseTemporary();boards.forEach(b=>b.group.visible=enabled);changed();
  }
  function pageBy(delta:number){
@@ -410,12 +411,12 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   const bookCenterWorld=detail.localToWorld(bookCenterLocal.clone());
   const standNormal=new T.Vector3(0,Math.sin(0.72),Math.cos(0.72)).applyQuaternion(detail.quaternion).normalize();
   const frontAxis=new T.Vector3(0,0,1).applyQuaternion(detail.quaternion).normalize();
-  camera.fov=44;
-  const tan=Math.tan(T.MathUtils.degToRad(22));
-  const fitW=1.22/(tan*aspect);
-  const fitH=1.08/tan;
-  const baseDist=Math.max(2.15,fitW,fitH);
-  const camDist=baseDist+openSweep*1.25;
+  camera.fov=42;
+  const tan=Math.tan(T.MathUtils.degToRad(21));
+  const fitW=1.14/(tan*aspect);
+  const fitH=0.98/tan;
+  const baseDist=Math.max(1.88,fitW,fitH);
+  const camDist=baseDist+openSweep*1.20;
   // Blend from slightly front-high pedestal approach to reading perpendicular over the angled cradle
   const approachDir=standNormal.clone().lerp(frontAxis,openSweep*0.55).normalize();
   target.copy(bookCenterWorld).add(new T.Vector3(0,-0.04+openSweep*0.08,0));

@@ -488,10 +488,14 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const plazaSinger=addArtisan(51.4,-49.15,Math.PI*.5,p.rose,59,'musician');
   box(plazaSinger.torso,p.gold,0,1.02,0,.34,.06,.22);
 
-  // 3 Extra joyful children playing around the Talavera courtyard fountain!
+  // 3 Extra joyful children playing around the Talavera courtyard fountain & bustling courtyard shoppers!
   addArtisan(53.2,-49.8,.8,p.pink,60,'child');
   addArtisan(53.9,-52.2,-1.1,p.paperTeal,61,'child');
   addArtisan(57.6,-48.2,-2.2,p.ochre,62,'child');
+  addArtisan(52.4,-47.8,-Math.PI*.35,p.teal,63,'visitor');
+  addArtisan(52.2,-50.6,-Math.PI*.62,p.rose,64,'visitor');
+  addArtisan(58.8,-50.2,Math.PI*.75,p.cream,65,'visitor');
+  addArtisan(60.2,-46.8,Math.PI*.15,p.paperTeal,66,'visitor');
 
   const center=v(58,1.5,-50.5);
   return {

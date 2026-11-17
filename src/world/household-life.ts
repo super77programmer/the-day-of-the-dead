@@ -32,16 +32,25 @@ export function createHouseholdLife(living:T.Group,p:Palette,guests:HouseholdGue
   for(const {rig,attention,guest:g} of actors){
    const state=attention.update(dt,camera??new T.Vector3(g.x+20,g.floor+1.75,g.z));
    rig.head.rotation.set(state.headPitch,state.headYaw,0);
-   const t=motion?time:0,beat=Math.sin(t*.9+g.variant);
-   rig.torso.rotation.z=beat*.015;
+   const t=motion?time:0,beat=Math.sin(t*1.35+g.variant),sway=Math.cos(t*.92+g.variant*1.7);
+   rig.torso.rotation.z=beat*.024;
+   rig.torso.rotation.y=sway*.06;
    if(g.role==='makeup'){
-    rig.arms[0].rotation.x=-.45;rig.elbows[0].rotation.x=-.8;
-    rig.arms[1].rotation.set(-.55,0,.12);rig.elbows[1].rotation.x=-2.15+beat*.08;rig.arms[0].rotation.x-=state.wave*.7;
+    rig.arms[0].rotation.x=-.48+sway*.06;rig.elbows[0].rotation.x=-.84+beat*.05;
+    rig.arms[1].rotation.set(-.58+beat*.06,0,.12);rig.elbows[1].rotation.x=-2.10+Math.sin(t*2.8+g.variant)*.14;
+    rig.arms[0].rotation.x-=state.wave*.7;
    }else if(g.role==='cards'||g.role==='reading'){
-    rig.arms.forEach((a,k)=>{a.rotation.x=-.55+beat*.015;a.rotation.z=(k?1:-1)*.12;});rig.elbows.forEach(e=>{e.rotation.x=-1.1;});rig.arms[1].rotation.x-=state.wave*.6;rig.elbows[1].rotation.x+=state.wave*.35;
+    const play=Math.sin(t*1.85+g.variant*2.1);
+    rig.torso.rotation.x=.05+Math.max(0,play)*.03;
+    rig.arms[0].rotation.x=-.58+beat*.04;rig.arms[0].rotation.z=-.12;
+    rig.arms[1].rotation.x=-.62+play*.18-state.wave*.6;rig.arms[1].rotation.z=.12;
+    rig.elbows[0].rotation.x=-1.08+beat*.06;
+    rig.elbows[1].rotation.x=-1.02-play*.24+state.wave*.35;
    }else{
-    rig.arms[0].rotation.x=-.25-beat*.12-state.wave*.5;rig.elbows[0].rotation.x=-.55-state.wave*.25;
-    rig.arms[1].rotation.x=-.35;rig.elbows[1].rotation.x=-.65;
+    const gesture=Math.sin(t*2.1+g.variant),nod=Math.sin(t*2.7+g.variant);
+    rig.torso.rotation.x=.02+nod*.025;
+    rig.arms[0].rotation.x=-.34-gesture*.18-state.wave*.5;rig.elbows[0].rotation.x=-.68-Math.abs(gesture)*.22-state.wave*.25;
+    rig.arms[1].rotation.x=-.42+gesture*.16;rig.elbows[1].rotation.x=-.78+gesture*.18;
    }
   }
  };
