@@ -200,6 +200,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   lctx.strokeStyle='#cf9b3c';lctx.lineWidth=2;lctx.beginPath();lctx.moveTo(190,148);lctx.lineTo(W-190,148);lctx.stroke();
   const plate=storyPlateFor(page);
   const img=loadPlate(plate.url);
+  if(page+1<ex.pages.length)loadPlate(storyPlateFor(page+1).url);
   const frameX=112,frameY=205,frameW=W-224,frameH=590;
   lctx.fillStyle='#2a1a24';lctx.fillRect(frameX-10,frameY-10,frameW+20,frameH+20);
   lctx.strokeStyle='#d6a141';lctx.lineWidth=5;lctx.strokeRect(frameX-12,frameY-12,frameW+24,frameH+24);
