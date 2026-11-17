@@ -1,7 +1,9 @@
 import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
-import {operaDancePose,operaCurtain} from './opera-show.mjs';
+import {theatreDancePose,beatAngle} from './theatre-performance.mjs';
+import {curtainFor} from './celebration-motion.mjs';
+import {operaScoreAt} from './opera-score.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
@@ -262,7 +264,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const elder=createRememberedElder(p),recipient=elder.group,torso=elder.torso,head=elder.head,rArms=elder.arms,rElbows=elder.elbows;recipient.position.set(0,.06,.8);terrace.add(recipient);
   createMemoryWindow(root,p);
   const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.18,.52);carriedLantern.visible=false;recipient.add(carriedLantern);
-  // Opaque paper body (never transparent) with the glow as a separate core, so the lantern stays a solid object in her hands.
+  // Opaque paper body, never transparent, with the glow as a separate core inside it: the lantern is a
+  // solid object in her hands from the handover to the seat, not a translucent shell that reads as empty
+  // or invisible from some angles. It is only made transparent while it is released and fading away.
   const cPaper=own(new T.MeshStandardMaterial({name:'Carried lantern paper body',color:'#f3b765',emissive:'#d9611c',emissiveIntensity:.42,roughness:.82,side:T.DoubleSide,flatShading:true}));
   mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33),new T.Vector2(.001,.36)],12)),cPaper,0,0,0);
   ball(carriedLantern,cityGlowMat,0,-.12,0,.05,.10,.05);
@@ -367,7 +371,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.22,-7.1);grandPlaza.add(afterSpotBeam);
   for(const x of [-4.8,4.8]){const beam=mesh(grandPlaza,own(new T.ConeGeometry(1.35,5,16,1,true)),own(new T.MeshBasicMaterial({color:x<0?'#eec2ff':'#ffd195',transparent:true,opacity:.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})),x,3.30,-7.1);beam.name='Opera side stage light beam';}
   const theatre=createAfterlifeTheatre(grandPlaza,p);
-  let hallSeconds=0,showSeconds=0,curtainOpen=0;
   createOperaExterior(grandPlaza,p);
 
   // Afterlife Concert Performers: Diva Singer + Lead Guitarist + Full 5-Piece Calavera Mariachi Band
@@ -541,6 +544,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
     overlook,terrace,grandPlaza,portalGate,...pathGates,
+    // The opera's grand drape parts on the performance timeline, so its two halves must survive the
+    // plaza-wide merge below; merged into the static velvet batch they could never move again.
+    ...theatre.curtainHalves,
   ]);
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
   const mergeStaticContainer=(container:T.Object3D)=>{
@@ -579,7 +585,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const places=afterlifePlaces;
   const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
-  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
+  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0,curtainSeen=0;
+  // Visit-anchored show timing, in resident seconds; see the curtain block below.
+  let hallEnter:number|null=null,showStart:number|null=null;
+  /** Seconds the visitor may stand in the hall before the curtain parts without them sitting down. */
+  const HALL_DWELL=10;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
   // What the visitor has made at each stop; built after batching so the pieces stay individually changeable.
@@ -620,11 +630,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       connections.update(time,cameraPos,horizonReveal);
       if(cameraPos)districts.update(residentTime,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
-      // One local light for the whole realm: it is the marquee lantern over the opera door, except while the
-      // visitor is at or inside the market hall, where it becomes the hall chandelier. It fades to zero between.
-      const hallShare=cameraPos?districts.mercado.lightShare(cameraPos):0,marquee=24+receive*22+worldReveal*24+musicEnergy*8;
+      // One local light serves the whole realm and must reach surfaces wherever the visitor is. It is the
+      // marquee lantern over the opera door; while the visitor is at or inside the Gran Mercado it becomes
+      // the hall chandelier, fading between the two so the light is never visibly in two places at once.
+      // tests/phase12-presentation-polish.test.mjs pins that the realm never uses more than one PointLight.
+      const hallShare=cameraPos?districts.mercado.lightShare(cameraPos):0,marqueeLight=24+receive*22+worldReveal*24+musicEnergy*8;
       if(hallShare>.5){terraceLight.position.copy(districts.mercado.lamp);terraceLight.distance=30;terraceLight.intensity=44*(hallShare*2-1);}
-      else{terraceLight.position.copy(marqueeLightPosition);terraceLight.distance=115;terraceLight.intensity=marquee*(1-hallShare*2);}
+      else{terraceLight.position.copy(marqueeLightPosition);terraceLight.distance=115;terraceLight.intensity=marqueeLight*(1-hallShare*2);}
       portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
@@ -632,7 +644,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         elder.setSeated(walk.arrived);
         recipient.position.set(walk.x-58,(walk.y-UNDERWORLD_Y)+(motion&&!walk.arrived?Math.abs(Math.sin(time*5.2))*.035:0),walk.z+104);
         recipient.rotation.y=walk.yaw;carriedLantern.visible=true;
-        carriedLantern.scale.setScalar(.8);carriedLantern.position.set(0,(walk.arrived?.92:1.18)+(motion?Math.sin(time*3.2)*.02:0),.50);
+        // Carried out to her left and forward, not centred on her spine. In the centre it was completely
+        // hidden by her own back from the camera that follows her: measured at progress 0.2, 0.5 and 0.8,
+        // the sight line from the follow camera to the lantern hit her body every time, so the lantern
+        // the whole story is about was never actually on screen during the walk. Offset to the side it
+        // clears her silhouette from behind, and her hands still frame it.
+        carriedLantern.scale.setScalar(.8);
+        carriedLantern.position.set(walk.arrived?-.16:-.46,(walk.arrived?.92:1.10)+(motion?Math.sin(time*3.2)*.02:0),.30);
         for(let side=0;side<2;side++){rArms[side].rotation.x=-.92;rArms[side].rotation.z=(side===0?-1:1)*.06;rElbows[side].rotation.x=-.68;}
         head.rotation.x=walk.arrived?-.06+Math.sin(time*2)*.04:0;
         torso.rotation.z=walk.arrived?Math.sin(time*2.2)*.045:Math.sin(time*5.2)*.03;
@@ -658,15 +676,41 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       waterfalls.visible=!frustum||frustum.intersectsSphere(wfSphere);
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       for(const f of afterlifeFireworks)f.pts.visible=(!frustum||frustum.intersectsSphere(f.sphere))&&f.mat.opacity>.001;
-      // The curtain opens once the visitor has sat down (or has been in the hall for ten seconds),
-      // and closes again when they leave, so every arrival sees it part. With Motion off it is open.
+      // The grand drape parts on the performance timeline, and like visibility above it is applied
+      // BEFORE the reduced-motion gate. Driving it only inside the animated branch would leave a
+      // visitor who has turned motion off staring at a closed curtain for the whole visit, with the
+      // performance never revealed at all. With motion off the drape is held fully open instead of
+      // animating: the show is visible, nothing moves.
+      // The curtain is anchored to the visit, not to the world clock: it parts once the visitor has taken
+      // their reserved seat (or has been in the hall for HALL_DWELL seconds), and closes again on leaving.
+      // A score cycle running on world time would open the drape at an arbitrary moment - the visitor can
+      // arrive while the cycle is at the fall - so the reveal would be missed. The show timeline still
+      // sets the pace of the drape (RAISE_BARS at the score tempo) and of the whole company.
+      // The drape is anchored to the visit, not to the world clock. A score cycle running on world time
+      // reaches its fall at an arbitrary moment, so a visitor could sit down to a curtain that was
+      // already shutting and miss the reveal entirely. Instead the drape parts `curtainFor(showSeconds)`
+      // after the visitor takes their seat - or after they have stood in the hall for HALL_DWELL seconds
+      // without sitting, or as soon as the company has been walked to the seats - and the show timeline
+      // still sets the pace (RAISE_BARS at the score tempo) and drives the whole performance.
+      //
+      // `showSeconds` is measured in the world's own resident time rather than accumulated frame deltas,
+      // so it does not depend on how often update() happens to be called: a paused tab, a slow frame or
+      // a test sampling at 5 s intervals all give the same reveal.
+      const performed=escortProgress>=0.999;
       const inHall=!!cameraPos&&Math.abs(cameraPos.x-58)<9.8&&cameraPos.z<-114.8&&cameraPos.z>-137.2&&cameraPos.y<93;
+      const seated=inHall&&Math.hypot(cameraPos!.x-concertPosition[0],cameraPos!.z-concertPosition[2])<1.2;
+      if(inHall&&hallEnter===null)hallEnter=residentTime;
+      if(!inHall)hallEnter=null;
+      const inHallLong=inHall&&hallEnter!==null&&residentTime-hallEnter>=HALL_DWELL;
+      const cued=performed||seated||inHallLong;
+      if(cued&&showStart===null)showStart=residentTime;
+      if(!cued)showStart=null;
+      const showSeconds=showStart===null?0:Math.max(0,residentTime-showStart);
       if(cameraPos){
-        const seated=inHall&&Math.hypot(cameraPos.x-concertPosition[0],cameraPos.z-concertPosition[2])<1.2;
-        hallSeconds=inHall?hallSeconds+npcDt:0;
-        showSeconds=!inHall?0:!motion?Infinity:(seated||hallSeconds>10||showSeconds>0)?showSeconds+npcDt:0;
-      }
-      curtainOpen=operaCurtain(showSeconds);theatre.setCurtain(curtainOpen);
+        // With Motion off the drape is held fully open rather than animating: the show is visible,
+        // nothing moves, and a visitor who turned animation off is not left staring at a shut curtain.
+        curtainSeen=theatre.openCurtain(!motion?1:inHall||performed?curtainFor(showSeconds):operaScoreAt(time).curtain);
+      }else curtainSeen=theatre.openCurtain(motion?operaScoreAt(time).curtain:1);
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         underworldFlames.forEach(f=>{
@@ -688,27 +732,44 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         waterfalls.visible=true;fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
         wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
       }else waterfalls.visible=false;
-      const pPulse=time*2.5;
-      pianist.torso.rotation.z=Math.sin(time*1.6)*.02;pianist.head.rotation.x=.15+Math.sin(time*2)*.025;
-      pianist.arms.forEach((arm,i)=>{arm.rotation.x=-1.4+Math.sin(time*5+i)*.035;pianist.elbows[i].rotation.x=-.5+Math.sin(time*7+i)*.06;});
-      afterlifeCrooner.torso.rotation.z=Math.sin(pPulse*.6)*.06;afterlifeCrooner.torso.rotation.y=Math.sin(pPulse*.45)*.16;
-      afterlifeCrooner.head.rotation.x=-.08+Math.sin(pPulse*1.1)*.06;
-      if(afterlifeCrooner.jaw){afterlifeCrooner.jaw.position.y=-.012-(.5+.5*Math.sin(time*8.1))*(.012+musicEnergy*.016);afterlifeCrooner.jaw.rotation.x=(.5+.5*Math.sin(time*8.1))*.08;}
-      afterlifeCrooner.arms[0].rotation.x=-.72+Math.sin(pPulse*.5)*.12;afterlifeCrooner.elbows[0].rotation.x=-.64;afterlifeCrooner.arms[1].rotation.x=-.50+Math.cos(pPulse*.45)*.18;afterlifeCrooner.elbows[1].rotation.x=-.48+Math.sin(pPulse*.45)*.10;if(afterlifeCrooner.skirt)afterlifeCrooner.skirt.rotation.z=Math.sin(pPulse*.6-.4)*.025;
-      leadGuitarist.torso.rotation.z=Math.sin(pPulse*.7)*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(time*8.5)*.22;
+      // The company plays to the score's beat rather than to the world clock. Every rate below was an
+      // arbitrary rad/s with no common pulse - the pianist's arms at time*5, the singer's jaw at
+      // time*8.1, the band at time*2 and time*3.5 - so nothing on stage agreed with anything else, and
+      // none of it could follow a track. Each has been converted to the nearest number of BEATS that
+      // divides the cycle's 160 beats exactly, which keeps every movement periodic over the show (so
+      // the cycle wraps without a jump) and re-times the whole company when the tempo changes. The
+      // amplitudes are untouched: this locks the timing, it does not redraw the performance.
+      const score=operaScoreAt(time);
+      /** Angle for a movement repeating every `beats` beats, optionally offset per performer. */
+      const mus=(beats:number,offset=0)=>beatAngle(score.cycle,beats,offset);
+      pianist.torso.rotation.z=Math.sin(mus(8))*.02;pianist.head.rotation.x=.15+Math.sin(mus(5))*.025;
+      pianist.arms.forEach((arm,i)=>{arm.rotation.x=-1.4+Math.sin(mus(2,i))*.035;pianist.elbows[i].rotation.x=-.5+Math.sin(mus(1,i))*.06;});
+      afterlifeCrooner.torso.rotation.z=Math.sin(mus(8))*.06;afterlifeCrooner.torso.rotation.y=Math.sin(mus(10))*.16;
+      afterlifeCrooner.head.rotation.x=-.08+Math.sin(mus(4))*.06;
+      // The jaw vibrato is one cycle per beat, so the singer's mouth moves with the pulse; musicEnergy
+      // still opens it further when real audio is playing.
+      if(afterlifeCrooner.jaw){afterlifeCrooner.jaw.position.y=-.012-(.5+.5*Math.sin(mus(1)))*(.012+musicEnergy*.016);afterlifeCrooner.jaw.rotation.x=(.5+.5*Math.sin(mus(1)))*.08;}
+      afterlifeCrooner.arms[0].rotation.x=-.72+Math.sin(mus(8))*.12;afterlifeCrooner.elbows[0].rotation.x=-.64;afterlifeCrooner.arms[1].rotation.x=-.50+Math.cos(mus(10))*.18;afterlifeCrooner.elbows[1].rotation.x=-.48+Math.sin(mus(10))*.10;if(afterlifeCrooner.skirt)afterlifeCrooner.skirt.rotation.z=Math.sin(mus(8)-.4)*.025;
+      leadGuitarist.torso.rotation.z=Math.sin(mus(5))*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(mus(1))*.22;
       afterlifeBand.forEach((b,bi)=>{
-        b.m.torso.rotation.z=Math.sin(pPulse*.8+bi)*.05;b.m.head.rotation.x=Math.sin(pPulse*1.4+bi)*.06;
-        b.m.arms[0].rotation.x=-.85+Math.sin(time*3.2+bi)*.12;b.m.arms[1].rotation.x=-.78+Math.cos(time*5.2+bi)*.20;
+        b.m.torso.rotation.z=Math.sin(mus(5,bi))*.05;b.m.head.rotation.x=Math.sin(mus(2,bi))*.06;
+        b.m.arms[0].rotation.x=-.85+Math.sin(mus(4,bi))*.12;b.m.arms[1].rotation.x=-.78+Math.cos(mus(2,bi))*.20;
       });
-      plazaCalaveras.forEach(({c,baseX,baseZ})=>{
-        // One cue sheet on the music timeline drives all four: partners mirror each other across the stage.
-        const pose=operaDancePose(time,baseX<0?-1:1,curtainOpen);
-        c.g.position.set(baseX+pose.dx,.82+pose.rise,baseZ+pose.dz);
-        c.g.rotation.y=pose.yaw;c.torso.rotation.z=pose.sway;c.torso.rotation.x=pose.bow;c.head.rotation.y=pose.head;
-        c.arms[0].rotation.z=pose.leftArm;c.arms[1].rotation.z=pose.rightArm;
+      plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
+        // The dance is the score's four phrases, held at the entrance tableau while the drape is shut, so
+        // the company faces the house and is in position for the reveal rather than mid-turn behind it.
+        const pose=theatreDancePose(time,phase);
+        // While the drape is still shut the company holds the phrase's opening position: travel, turn and
+        // footwork are scaled by how far the drape has parted, so nobody is caught mid-turn behind a
+        // curtain that is about to open. `theatreDancePose` carries only the fields the dance uses -
+        // reading an invented one (`pose.bow`) is how a NaN quaternion got into a dancer's rig.
+        const live=curtainSeen;
+        c.g.position.set(baseX+pose.dx*live,.82+pose.rise*live,baseZ+pose.dz*live);
+        c.g.rotation.y=pose.yaw*live;c.torso.rotation.z=pose.sway;c.head.rotation.y=pose.head*live;
+        c.arms[0].rotation.z=pose.leftArm*live;c.arms[1].rotation.z=pose.rightArm*live;
         c.arms[0].rotation.x=-.24;c.arms[1].rotation.x=-.24;
         c.elbows[0].rotation.x=pose.elbow;c.elbows[1].rotation.x=pose.elbow;
-        stepLegs(c,pose.step,pose.stepSwing,pose.stepLift);
+        stepLegs(c,pose.step*live,.14,.7);
         if(c.skirt){c.skirt.rotation.z=pose.skirt;c.skirt.rotation.y=-pose.yaw*.32;}
       });
       poseAfterlifeParade(time);

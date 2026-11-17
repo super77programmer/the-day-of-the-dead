@@ -1,5 +1,6 @@
-import {processionPose as operaProcessionPose} from './opera-procession.mjs';
+import {PROCESSION_LENGTH,processionAtProgress,processionProgressAtWaypoint} from './afterlife-procession.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
+import {SCORE_REVEAL_SECONDS} from './opera-score.mjs';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=t=>t*t*(3-2*t);
 export function fireworkFrame(time,index=0){
@@ -90,13 +91,25 @@ export function underworldFinaleFrame(seconds){
 }
 
 /**
- * Path of the remembered loved one carrying the visitor's lantern from the Arrival Terrace to the
- * reserved seat in the Gran Teatro. The route itself lives in opera-procession.mjs: out through the
- * arch, along the cross street, round the roundel, back, and in by the theatre's north door.
+ * Continuous path for the remembered loved one carrying the visitor's lantern: from the Arrival
+ * Terrace (58, 82.06, -103.2), east through the entrance arch, along the Paseo de las Campanas to
+ * the bell tower end of the cross street, back across the terrace, down the marigold promenade and
+ * into the Gran Teatro, ending in the reserved seat (56.2, 82.06, -119.4) beside the visitor.
+ *
+ * The route itself lives in afterlife-procession.mjs as an explicit waypoint list, so the shape is
+ * reviewable and the arc lengths, leg boundaries and pace are derived from it rather than restated
+ * here. This used to be a closed-form 16.2 m straight line down x=58 that passed nothing.
+ *
+ * `arrived` is derived from remaining distance rather than a hand-picked progress fraction, so it
+ * still means "she is at the seat" however long the route is.
  */
+/** Remaining distance at which she counts as seated; 0.35 m is inside the reserved chair's own footprint. */
+const ARRIVE_DISTANCE=.35;
 export function underworldRecipientWalk(progress){
-  const pose=operaProcessionPose(clamp(progress,0,1));
-  return {x:pose.x,y:UNDERWORLD_Y+.06,z:pose.z,yaw:pose.yaw,stage:pose.stage,arrived:pose.arrived};
+  const p=clamp(progress,0,1);
+  const at=processionAtProgress(p);
+  return {x:at.x,y:UNDERWORLD_Y+.06,z:at.z,yaw:at.yaw,stage:at.leg.stage,place:at.leg.name,
+    arrived:PROCESSION_LENGTH-at.distance<=ARRIVE_DISTANCE};
 }
 
 /**
@@ -112,14 +125,23 @@ export function underworldEscortFrame(seconds){
   const walk=underworldRecipientWalk(t);
   const startFrame=underworldFinaleFrame(28);
   const handOff=smooth(clamp(t/.18,0,1));
-  const lx=walk.x+.18,ly=UNDERWORLD_Y+1.35+Math.sin(t*Math.PI*6)*.04,lz=walk.z-.35;
-  const endSweep=smooth(clamp((t-.72)/.28,0,1));
-  const targetCamX=walk.x-2.3*(1-endSweep)-3.2*endSweep;
+  // The camera rides behind her along her own heading instead of a fixed compass offset, because the
+  // procession now walks east, west and south rather than only south. `forward` is her heading and
+  // `right` is 90 degrees clockwise from it; at yaw=PI (heading south, as the old straight walk always
+  // did) these reduce to exactly the offsets this function used to hardcode, so the arrival shot at
+  // t=1 is unchanged. The lantern rides just ahead of her and to her left, as before.
+  const fx=Math.sin(walk.yaw),fz=Math.cos(walk.yaw),rx=Math.cos(walk.yaw),rz=-Math.sin(walk.yaw);
+  const lx=walk.x+fx*.35-rx*.18,ly=UNDERWORLD_Y+1.35+Math.sin(t*Math.PI*6)*.04,lz=walk.z+fz*.35-rz*.18;
+  // Settle into the reserved seat once she reaches the promenade, not at a fixed 72% of the walk.
+  const sweepStart=processionProgressAtWaypoint(17);
+  const endSweep=smooth(clamp((t-sweepStart)/(1-sweepStart),0,1));
+  const back=4.8*(1-endSweep)+4.4*endSweep,side=2.3*(1-endSweep)+3.2*endSweep;
+  const targetCamX=walk.x-fx*back+rx*side;
   const targetCamY=UNDERWORLD_EYE_Y+.45*endSweep;
-  const targetCamZ=walk.z+4.8*(1-endSweep)+4.4*endSweep;
-  const targetLookX=walk.x*(1-endSweep)+57.6*endSweep;
+  const targetCamZ=walk.z-fz*back+rz*side;
+  const targetLookX=(walk.x+fx*2.5)*(1-endSweep)+57.6*endSweep;
   const targetLookY=UNDERWORLD_Y+1.55+endSweep*.85;
-  const targetLookZ=(walk.z-2.5)*(1-endSweep)+(-133.5)*endSweep;
+  const targetLookZ=(walk.z+fz*2.5)*(1-endSweep)+(-133.5)*endSweep;
   return {
     seconds:s,
     lantern:[lx,ly,lz],
@@ -152,4 +174,22 @@ export function underworldArrivalFrame(seconds){
  const s=clamp(seconds,0,32),base=underworldFinaleFrame(Math.min(s,28)),u=smooth(clamp((s-28)/4,0,1));
  const camera=base.camera.map((v,i)=>v+([58,UNDERWORLD_EYE_Y,-99.6][i]-v)*u),look=base.look.map((v,i)=>v+([58,UNDERWORLD_Y+1.4,-103.2][i]-v)*u);
  return {...base,seconds:s,camera,look,escort:0,stage:s>=28?'arrival':'crossing',done:s>=32};
+}
+
+/**
+ * How far the grand drape is parted `seconds` after the visitor takes their seat.
+ *
+ * The drape's travel is paced by the opera score (RAISE_BARS bars at OPERA_BPM, so the reveal takes
+ * the same 5 s a score-driven raise would), but it is anchored to the visit rather than to the world
+ * clock. A score cycle running on world time reaches the fall at an arbitrary moment of the visitor's
+ * arrival, so a visitor could sit down to a curtain that was already shutting; anchoring it means
+ * every arrival sees the reveal, and returning later still sees the performance.
+ *
+ * `Infinity` is the reduced-motion value: the drape is held fully open, which is what makes the show
+ * visible when nothing is allowed to animate.
+ */
+export function curtainFor(seconds){
+  if(seconds===Infinity)return 1;
+  if(!(seconds>0))return 0;
+  return smooth(clamp(seconds/SCORE_REVEAL_SECONDS,0,1));
 }

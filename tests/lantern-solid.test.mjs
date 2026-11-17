@@ -11,6 +11,7 @@ if(!globalThis.document){
 }
 const load=async f=>import(await sourceURL(new URL(`../src/world/${f}`,import.meta.url).pathname));
 const {createPalette}=await load('materials.ts'),{createLantern}=await load('lantern.ts'),{createWorldOfTheDead}=await load('world-of-the-dead.ts');
+const {escortFollowPose}=await import('../src/world/afterlife-layout.mjs');
 
 /** The body is the largest mesh of the lantern: it must be a solid, depth-writing surface. */
 function body(group){let best,size=0;group.traverse(o=>{if(!o.isMesh)return;o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*o.scale.x;if(o.material.isMeshStandardMaterial&&r>size){size=r;best=o;}});return best;}
@@ -49,5 +50,34 @@ test('the lantern in the recipient\'s hands stays solid through the handoff, the
   assert.ok(glowCores(carried).length>=1,'separate glow core');
   // Closed, readable silhouette: the body is at least 0.3 m tall in the world.
   const box=new T.Box3().setFromObject(paper);assert.ok(box.max.y-box.min.y>.3,`lantern body ${(box.max.y-box.min.y).toFixed(2)} m tall`);
+ }
+});
+
+test('the carried lantern is visible from the camera that follows her, not hidden behind her back',()=>{
+ // The lantern was drawn at the centre of her spine. It was solid, correctly lit and always present, and
+ // from the follow camera it was completely behind her body for the whole walk: measured at eight
+ // points from progress 0.08 to 0.92, the sight line from the camera to the lantern hit her torso every
+ // time. A lantern nobody can see is not the lantern the story is about, so it is carried out to her
+ // left. This pins it: the sight line must reach the lantern without crossing the recipient's own body.
+ const scene=new T.Scene(),world=createWorldOfTheDead(scene,createPalette());world.setVisible(true);
+ world.setLanternName('Abuela Rosa');world.setActivities({terrace:{given:true,name:'Abuela Rosa'}});
+ const lantern=scene.getObjectByName('Carried remembered lantern');assert.ok(lantern);
+ const companion=scene.getObjectByName('Remembered loved one receiving the lantern');assert.ok(companion);
+ const body=[];
+ companion.traverse(o=>{let insideLantern=false;for(let q=o;q;q=q.parent)if(q===lantern)insideLantern=true;if(o.isMesh&&!insideLantern)body.push(o);});
+ assert.ok(body.length>10,'the recipient is drawn as a set of meshes');
+ const ray=new T.Raycaster();
+ for(const progress of [.08,.2,.32,.44,.56,.68,.8,.92]){
+  world.setEscortProgress(progress);
+  world.update(10,true,1,1,0,1,new T.Vector3(...escortFollowPose(progress).position),progress);
+  scene.updateMatrixWorld(true);
+  const eye=new T.Vector3(...escortFollowPose(progress).position);
+  const centre=new T.Box3().setFromObject(lantern).getCenter(new T.Vector3());
+  const direction=centre.clone().sub(eye);
+  ray.set(eye,direction.clone().normalize());ray.near=0;ray.far=direction.length()-.02;
+  const hit=ray.intersectObjects(body,false)[0];
+  assert.ok(!hit,`the lantern is hidden behind her ${hit?hit.object.geometry.type:''} at progress ${progress}; `
+   +'carry it clear of her silhouette from the follow camera');
+  assert.ok(centre.y>82.3&&centre.y<83.7,'the lantern is carried at a readable chest height');
  }
 });

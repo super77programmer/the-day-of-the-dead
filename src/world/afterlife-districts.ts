@@ -119,20 +119,21 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   kit.dome(tower,0,H+.1,-.4,1.45,tile);
   for(let i=0;i<=20;i++){const a=i/20*Math.PI;mesh(tower,pomGeo,i%4===0?p.pink:i%2?p.yellow:p.orange,Math.cos(a)*.9,1.6+Math.sin(a)*1.45,1.1,.13,.13,.13);}
   absorb(street,tower);
-  // The roundel the lantern procession turns round: a gold disc ringed with marigold heads, flush with the paving.
+ // The roundel the lantern procession turns round: a gold disc ringed with marigold heads, flush with the paving.
   cylinder(street,p.gold,crossStreetRoundel.x,82.014,crossStreetRoundel.z,crossStreetRoundel.radius,.02);cylinder(street,kit.stone,crossStreetRoundel.x,82.012,crossStreetRoundel.z,crossStreetRoundel.radius+.14,.012);
   pomScatter(street,[p.orange,p.yellow,p.pink],Array.from({length:22},(_,k)=>{const a=k/22*Math.PI*2;return [crossStreetRoundel.x+Math.cos(a)*(crossStreetRoundel.radius+.06),82.07,crossStreetRoundel.z+Math.sin(a)*(crossStreetRoundel.radius+.06)] as [number,number,number];}),.09);
   // Street band on a low stone stage against the Mercado's back wall, facing the cross street.
   const [sx0,sx1,sz0,sz1]=streetBandStage;
   box(street,kit.stone,(sx0+sx1)/2,82.11,(sz0+sz1)/2,sx1-sx0,.2,sz1-sz0);box(street,kit.wood,(sx0+sx1)/2,82.215,(sz0+sz1)/2,sx1-sx0-.1,.02,sz1-sz0-.08);
   for(const x of [sx0+.12,sx1-.12])kit.wallLamp(street,x,84.9,-103.36,.4);
-  // Parapets close the two open paving edges at the south corners, where the floor used to end in air.
+   // Parapets close the two open paving edges at the south corners, where the floor used to end in air.
   for(const [x,from,to] of [[69.84,-159.6,-142.9],[103.16,-159.6,-142.9]] as const){
    box(street,kit.stone,x,82.5,(from+to)/2,.3,1,to-from);box(street,kit.stone,x,83.04,(from+to)/2,.44,.1,to-from+.1);
    for(let z=from+1.2;z<to;z+=5.1){box(street,kit.stone,x,82.75,z,.46,1.5,.46);kit.lantern(street,x,83.82,z,.2);}
   }
  }
- // Balustrades with lamps close the north end either side of the market hall's forecourt.
+ // Balustrades with lamps close the north end either side of the market hall's forecourt, where the
+ // hall now stands in the old skyline gap. The two runs are separate solids so the forecourt stays open.
  for(const [x0,x1] of [northBalustrade,northBalustradeWest]){const cx=(x0+x1)/2,w=x1-x0;
   box(street,kit.stone,cx,82.98,-92.75,w,.14,.34);box(street,kit.stone,cx,82.1,-92.75,w,.2,.4);
   for(let x=x0+.3;x<=x1-.25;x+=.42)cylinder(street,kit.stone,x,82.55,-92.75,.07,.74);
@@ -235,10 +236,10 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  petalCarpet(doorTrails,p.orange,doorTrailPetals.length,(rng,i)=>doorTrailPetal(rng,i) as [number,number,number],433);
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  // The tallest shop facades extend over 13 units from their visibility center.
+ // Include their roofs and ornaments so they do not pop out at the view edge.
  // The market hall at the head of the avenue: its own group, culled and lit on its own.
  const mercado=createGranMercado(root,p,kit,paving);groups.push(mercado.group);
- // Include their roofs and ornaments so they do not pop out at the view edge.
- const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:g===mercado.group?mercado.radius:15)}));
+ const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:15)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
  for(let i=0;i<6;i++){const g=new T.Group();g.position.set(72+i*6,98,-116);box(g,i%2?p.teal:p.rose,0,0,0,1.8,1.4,1.6);box(g,p.gold,0,.85,0,2,.16,1.8);cylinder(g,p.dark,0,1.7,0,.04,1.6);gondolas.add(g);}batchRigid(gondolas);gondolas.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  const bandGroup=new T.Group();bandGroup.name='Cross street band';root.add(bandGroup);
@@ -267,7 +268,6 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  return {spaces:()=>spaces,mercado,dispose(){tileMap.dispose();paving.dispose();paper.dispose();cutPaper.forEach(m=>m.dispose());flagGeo.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
   const dt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastTime)):0;if(Number.isFinite(time))lastTime=time;
   for(const {g,b} of visibleBounds)g.visible=camera.distanceToSquared(b.center)<90*90&&(!frustum||frustum.intersectsSphere(b));
-  if(motion){pedestrianMotion.step(dt,camera);posePedestrians();}
   mercado.update(time,motion,camera);
   bandGroup.visible=camera.y>75&&camera.distanceToSquared(streetBand[1].rig.group.position)<60*60;
   if(motion&&bandGroup.visible)for(const {rig,instrument,base,phase} of streetBand){
@@ -275,6 +275,7 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
    const beat=time*3.1+phase,rate=instrument==='guitar'?2:1,reach=instrument==='trumpet'?.02:.12;
    rig.arms[1].rotation.x=base[1][0]+Math.sin(beat*rate)*reach;rig.elbows[1].rotation.x=base[1][1]+Math.cos(beat*rate)*reach*.8;
   }
+  if(motion){pedestrianMotion.step(dt,camera);posePedestrians();}
   pedestrians.forEach(r=>r.group.visible=camera.y>75&&camera.distanceToSquared(r.group.position)<55*55);
   const nearby=nearbyShopkeeper(camera);
   for(const {rig,attention,job} of neighbors)if(motion&&rig.group.parent?.visible){

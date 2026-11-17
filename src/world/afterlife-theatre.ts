@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,line,mesh} from './objects';
+import {ball,box,batchRigid,cylinder,line,mesh} from './objects';
 import {archFrameGeo,archWallGeo} from './architecture';
 import {operaWallSolids} from './opera-layout.mjs';
 
@@ -86,10 +86,26 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   box(group,gilding,0,y+.83,8.35,15,.10,.20);
   for(const side of [-1,1])for(let col=0;col<6;col++)seats.push({x:side*(1.8+col*1.04),y,z:9.65,yaw:0});
  }
- // Architecture supports stand behind the stalls and never narrow the aisle.
- for(const side of [-1,1])for(const z of [-5.8,1.3,8.4]){
-  cylinder(group,p.cream,side*9.5,3.15,z,.13,6.3);
-  obstacle('Opera gallery support',side*9.5,z,.22);
+ // The two galleries are drawn with occupied seats and are presented as seating a visitor could reach,
+ // so they need a way up. A carpeted flight rises from the cross aisle at the back of the stalls to a
+ // landing between the two tiers on each side: 14 steps for the lower gallery, 7 more to the upper.
+ // Each flight is a solid obstacle (a visitor is not walked up it - the reserved seat is in the stalls),
+ // and the stair fills the gap between the gallery decks and the side wall, so the upper seating now has
+ // a visible, believable approach instead of floating above the room.
+ for(const side of [-1,1]){
+  const stairZ=9.9,stairX=side*9.15;
+  for(const [tier,y] of balconyLevels.entries()){
+   const from=tier===0?0:balconyLevels[tier-1],steps=tier===0?14:7;
+   for(let step=1;step<=steps;step++){
+    const t=step/steps,top=from+(y-from)*t;
+    box(group,carpet,stairX,top-.09,stairZ,.86,.18,1.5-(t*.35));
+    box(group,gilding,stairX,top-.02,stairZ-.74-(t*.15),.88,.02,.06);
+   }
+   // A lit newel post and handrail at the foot of each flight, so it reads as a stair and not a ramp.
+   cylinder(group,p.wood,stairX,from+.52,stairZ+.85,.07,1.04);
+   ball(group,gilding,stairX,from+1.08,stairZ+.85,.09,.07,.09);
+  }
+  obstacle('Opera gallery stair landing',stairX,stairZ,.62);
  }
  const poses=(x:number,y:number,z:number,sx:number,sy:number,sz:number)=>({x,y,z,sx,sy,sz});
  function batch(name:string,geo:T.BufferGeometry,material:T.Material,part:ReturnType<typeof poses>,subset=seats){
@@ -129,6 +145,82 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  box(group,velvet,0,3.42,-10.5,13.3,5.2,.15).name='Opera closed crimson stage backdrop';
  const crest=mesh(group,ownGeo(new T.TorusGeometry(1.05,.09,5,24)),gilding,0,4.35,-10.37);crest.name='Opera stage sun medallion';
  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const ray=box(group,gilding,Math.cos(a)*1.38,4.35+Math.sin(a)*1.38,-10.36,.12,.48,.08);ray.rotation.z=a-Math.PI/2;}
+
+ // The grand drape. Until this the proscenium was permanently open: the wings were drawn back and the
+ // only closed surface was the backdrop at z=-10.5, which is a rear wall deep on the stage, not a
+ // curtain, so nothing could ever be revealed. Two velvet halves now hang inside the arch, from the
+ // stage floor to the underside of the valance, and part sideways on the performance timeline.
+ //
+ // The pleats are flat boxes rather than the cylinders the side wings use, because opening compresses
+ // each half in x. A cylinder squeezed to 16% of its width becomes a flat sliver; a box squeezed in x
+ // stays a box, only narrower, so the pleats pack together toward the wing the way gathered velvet
+ // does and the zigzag relief in z - which x-scaling does not touch at all - survives intact. A
+ // continuous backing panel behind them keeps a closed drape opaque, so the stage never shows through
+ // the seams between pleats.
+ //
+ // The drape is deliberately NOT a collider. It hangs across the proscenium, and adding it to `solids`
+ // would wall the stage off from the movement rules the performers and the visitor's camera use.
+ const CURTAIN_Z=-4.42,CURTAIN_HALF=6.95,CURTAIN_GATHER=.84,CURTAIN_TRAVEL=.55;
+ const CURTAIN_PLEATS=7,CURTAIN_Y=3.85,CURTAIN_H=6.05;
+ const curtainHalves:T.Group[]=[];
+ for(const side of [-1,1]){
+  // The half's origin is its OUTER edge, so compressing local x gathers the velvet toward the wing.
+  const half=new T.Group();
+  half.name=side<0?'Opera crimson grand drape · west half':'Opera crimson grand drape · east half';
+  half.position.set(side*CURTAIN_HALF,0,CURTAIN_Z);group.add(half);
+  const pleat=CURTAIN_HALF/CURTAIN_PLEATS;
+  box(half,velvet,-side*CURTAIN_HALF/2,CURTAIN_Y,-.20,CURTAIN_HALF,CURTAIN_H,.06).name='Opera grand drape backing';
+  for(let i=0;i<CURTAIN_PLEATS;i++)box(half,velvet,-side*pleat*(i+.5),CURTAIN_Y,i%2?.09:-.09,pleat,CURTAIN_H,.16);
+  // A gilt meeting stile, so the two halves read as a pair that closes rather than two separate panels.
+  box(half,gilding,-side*(CURTAIN_HALF-.045),CURTAIN_Y,.16,.09,CURTAIN_H,.06).name='Opera grand drape gilt edge';
+  // Merge each half to one velvet mesh plus its gilt edge. These groups are excluded from the world's
+  // plaza-wide static merge (see skipStatic in world-of-the-dead.ts) so they stay animatable, and
+  // without this they would cost a draw call per pleat instead of two per half.
+  batchRigid(half);
+  curtainHalves.push(half);
+ }
+ /** Part the drape by `amount`: 0 closed across the arch, 1 gathered at the wings. */
+ const openCurtain=(amount:number)=>{
+  const a=Math.min(1,Math.max(0,Number.isFinite(amount)?amount:0));
+  const gather=1-a*CURTAIN_GATHER;
+  for(const [index,half] of curtainHalves.entries()){
+   const side=index===0?-1:1;
+   half.position.x=side*(CURTAIN_HALF+a*CURTAIN_TRAVEL);
+   half.scale.x=gather;
+  }
+  return a;
+ };
+ openCurtain(0);
+
+ // Día de Muertos dressing, from the d40 hall: marigold garlands swagged along every gallery front,
+ // papel picado high across the hall (above every sightline to the stage), and a painted-tile band on
+ // the stage apron. Each is one instanced batch, so the dressing adds three draw objects, not hundreds.
+ const foldPose=new T.Object3D();
+ const garland:[number,number,number][]=[];
+ for(const y of balconyLevels){
+  for(const side of [-1,1])for(let k=0;k<=60;k++){const u=k/60;garland.push([side*7.3,y+.32-Math.abs(Math.sin(u*Math.PI*5))*.22,-6.4+u*15.4]);}
+  for(let k=0;k<=56;k++){const u=k/56;garland.push([-7.2+u*14.4,y+.32-Math.abs(Math.sin(u*Math.PI*5))*.22,8.27]);}
+ }
+ for(let k=0;k<=60;k++){const u=k/60;garland.push([-6.6+u*13.2,6.78-Math.abs(Math.sin(u*Math.PI*6))*.2,-4.2]);}
+ // One instanced batch of low-polygon blooms: 420 flower heads for 4 triangles each.
+ const tint=new T.Color(),bloomColors=['#ff8a1f','#ffc23a','#ff8a1f','#ff5f9a'];
+ const blooms=new T.InstancedMesh(ownGeo(new T.TetrahedronGeometry(1.25,0)),ownMat(new T.MeshStandardMaterial({color:'#ffffff',roughness:.9})),garland.length);blooms.name='Opera marigold garlands';group.add(blooms);
+ garland.forEach(([x,y,z],k)=>{foldPose.position.set(x,y,z);foldPose.rotation.set(k*.7,k*1.3,0);foldPose.scale.setScalar(.085+(k%3)*.012);foldPose.updateMatrix();blooms.setMatrixAt(k,foldPose.matrix);blooms.setColorAt(k,tint.set(bloomColors[k%bloomColors.length]));});
+ blooms.computeBoundingSphere();
+ // Cut-paper flags are plain coloured shapes with a scalloped hem, so the hall needs no canvas texture.
+ const flagShape=new T.Shape();flagShape.moveTo(-.31,.39);flagShape.lineTo(.31,.39);flagShape.lineTo(.31,-.3);for(let k=0;k<4;k++){flagShape.lineTo(.31-(k+.5)*.155,-.39);flagShape.lineTo(.31-(k+1)*.155,-.3);}flagShape.lineTo(-.31,.39);
+ const paper=ownMat(new T.MeshBasicMaterial({color:'#ffffff',side:T.DoubleSide,toneMapped:false}));
+ const flagGeo=ownGeo(new T.ShapeGeometry(flagShape)),flagColors=['#ff5fa8','#ffab35','#3fe0d2','#b06cff','#ffe066'],strings=[-1.6,2.4,6.4];
+ const flags=new T.InstancedMesh(flagGeo,paper,strings.length*21);flags.name='Opera papel picado';group.add(flags);
+ let flagIndex=0;
+ for(const z of strings){
+  const points=Array.from({length:23},(_,k)=>new T.Vector3(-7.2+k/22*14.4,8.75-Math.sin(k/22*Math.PI)*.42,z));for(let k=0;k<22;k+=2){const a=points[k],b=points[Math.min(22,k+2)],cord=box(group,p.dark,(a.x+b.x)/2,(a.y+b.y)/2,z,a.distanceTo(b),.02,.02);cord.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);}
+  for(let k=1;k<22;k++){foldPose.position.set(points[k].x,points[k].y-.4,z);foldPose.rotation.set(0,0,0);foldPose.scale.set(1,1,1);foldPose.updateMatrix();flags.setMatrixAt(flagIndex,foldPose.matrix);flags.setColorAt(flagIndex,tint.set(flagColors[(k+Math.round(z))%flagColors.length]));flagIndex++;}
+ }
+ flags.computeBoundingSphere();
+ const apron=box(group,p.teal,0,.45,-4.36,13.6,.5,.05);apron.name='Opera stage apron tile band';
+ for(let k=0;k<34;k++){const x=-6.6+k*.4;box(group,k%2?p.cream:gilding,x,.45,-4.33,.2,.2,.02).rotation.z=Math.PI/4;}
+ for(const y of [.2,.7])box(group,gilding,0,y,-4.34,13.6,.04,.04);
 
  // Physical lamp housings sit on a supported bar above the stage.
  const rig=new T.Group();rig.name='Theatre supported stage lighting';group.add(rig);
@@ -176,50 +268,21 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   for(const sx of [-.025,0,.025])box(instrument,gilding,sx,1.05,.048,.004,1.08,.004);
   cylinder(instrument,p.iron,0,.24,-.10,.022,.48);box(instrument,p.iron,0,.035,-.10,.42,.035,.30);
  }
- // House curtain: two velvet drapes that part from the centre. Each fold is one instance; opening
- // gathers the folds into the wings, so the whole stage is revealed rather than a panel sliding away.
- const FOLDS=22,curtain=new T.InstancedMesh(tube,velvet,FOLDS*2);curtain.name='Opera house curtain';curtain.frustumCulled=false;group.add(curtain);
- const fringe=new T.InstancedMesh(cube,gilding,FOLDS*2);fringe.name='Opera house curtain gold fringe';fringe.frustumCulled=false;group.add(fringe);
- const foldPose=new T.Object3D();let curtainOpen=-1;
- const setCurtain=(value:number)=>{
-  const open=Math.max(0,Math.min(1,value));if(open===curtainOpen||(Math.abs(open-curtainOpen)<1e-4&&open>0&&open<1))return;curtainOpen=open;
-  for(const side of [-1,1])for(let i=0;i<FOLDS;i++){
-   // Inner folds travel furthest and lead; the drape bunches up as it goes.
-   const closed=.15+i*.3,gathered=6.22+i*.03,x=side*(closed+(gathered-closed)*open),index=(side<0?0:FOLDS)+i;
-   foldPose.position.set(x,3.86,-4.45);foldPose.rotation.set(0,0,0);foldPose.scale.set(.17-.05*open,5.96,.13);foldPose.updateMatrix();curtain.setMatrixAt(index,foldPose.matrix);
-   foldPose.position.set(x,.95,-4.45);foldPose.scale.set(.3-.26*open,.09,.3);foldPose.updateMatrix();fringe.setMatrixAt(index,foldPose.matrix);
-  }
-  curtain.instanceMatrix.needsUpdate=true;fringe.instanceMatrix.needsUpdate=true;group.userData.curtainOpen=open;
- };
- setCurtain(0);
- // Día de Muertos dressing: marigold garlands swagged along every gallery front, papel picado high
- // across the hall (above every sightline to the stage), and a painted-tile band on the stage apron.
- const garland:[number,number,number][]=[];
- for(const y of balconyLevels){
-  for(const side of [-1,1])for(let k=0;k<=60;k++){const u=k/60;garland.push([side*7.3,y+.32-Math.abs(Math.sin(u*Math.PI*5))*.22,-6.4+u*15.4]);}
-  for(let k=0;k<=56;k++){const u=k/56;garland.push([-7.2+u*14.4,y+.32-Math.abs(Math.sin(u*Math.PI*5))*.22,8.27]);}
- }
- for(let k=0;k<=60;k++){const u=k/60;garland.push([-6.6+u*13.2,6.78-Math.abs(Math.sin(u*Math.PI*6))*.2,-4.2]);}
- // One instanced batch of low-polygon blooms: 420 flower heads for 4 triangles each.
- const tint=new T.Color(),bloomColors=['#ff8a1f','#ffc23a','#ff8a1f','#ff5f9a'];
- const blooms=new T.InstancedMesh(ownGeo(new T.TetrahedronGeometry(1.25,0)),ownMat(new T.MeshStandardMaterial({color:'#ffffff',roughness:.9})),garland.length);blooms.name='Opera marigold garlands';group.add(blooms);
- garland.forEach(([x,y,z],k)=>{foldPose.position.set(x,y,z);foldPose.rotation.set(k*.7,k*1.3,0);foldPose.scale.setScalar(.085+(k%3)*.012);foldPose.updateMatrix();blooms.setMatrixAt(k,foldPose.matrix);blooms.setColorAt(k,tint.set(bloomColors[k%bloomColors.length]));});
- blooms.computeBoundingSphere();
- // Cut-paper flags are plain coloured shapes with a scalloped hem, so the hall needs no canvas texture.
- const flagShape=new T.Shape();flagShape.moveTo(-.31,.39);flagShape.lineTo(.31,.39);flagShape.lineTo(.31,-.3);for(let k=0;k<4;k++){flagShape.lineTo(.31-(k+.5)*.155,-.39);flagShape.lineTo(.31-(k+1)*.155,-.3);}flagShape.lineTo(-.31,.39);
- const paper=ownMat(new T.MeshBasicMaterial({color:'#ffffff',side:T.DoubleSide,toneMapped:false}));
- const flagGeo=ownGeo(new T.ShapeGeometry(flagShape)),flagColors=['#ff5fa8','#ffab35','#3fe0d2','#b06cff','#ffe066'],strings=[-1.6,2.4,6.4];
- const flags=new T.InstancedMesh(flagGeo,paper,strings.length*21);flags.name='Opera papel picado';group.add(flags);
- let flagIndex=0;
- for(const z of strings){
-  const points=Array.from({length:23},(_,k)=>new T.Vector3(-7.2+k/22*14.4,8.75-Math.sin(k/22*Math.PI)*.42,z));for(let k=0;k<22;k+=2){const a=points[k],b=points[Math.min(22,k+2)],cord=box(group,p.dark,(a.x+b.x)/2,(a.y+b.y)/2,z,a.distanceTo(b),.02,.02);cord.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);}
-  for(let k=1;k<22;k++){foldPose.position.set(points[k].x,points[k].y-.4,z);foldPose.rotation.set(0,0,0);foldPose.scale.set(1,1,1);foldPose.updateMatrix();flags.setMatrixAt(flagIndex,foldPose.matrix);flags.setColorAt(flagIndex,tint.set(flagColors[(k+Math.round(z))%flagColors.length]));flagIndex++;}
- }
- flags.computeBoundingSphere();
- const apron=box(group,p.teal,0,.45,-4.36,13.6,.5,.05);apron.name='Opera stage apron tile band';
- for(let k=0;k<34;k++){const x=-6.6+k*.4;box(group,k%2?p.cream:gilding,x,.45,-4.33,.2,.2,.02).rotation.z=Math.PI/4;}
- for(const y of [.2,.7])box(group,gilding,0,y,-4.34,13.6,.04,.04);
  group.userData.groundWallSolids=operaWallSolids;
- return {group,spaces,solids,seats,reservedSeat,setCurtain,floorBounds:{x0:-9.8,x1:9.8,z0:-11.2,z1:11.2},
+ return {group,spaces,solids,seats,reservedSeat,floorBounds:{x0:-9.8,x1:9.8,z0:-11.2,z1:11.2},
+  /** Part the grand drape; called from the world update with the performance timeline's curtain value. */
+  openCurtain,
+  /** The drape's two halves, so the world can keep them out of its plaza-wide static merge. */
+  curtainHalves,
+  /**
+   * How much of the proscenium the gathered drape leaves clear, in local x, for sightline reasoning.
+   * At `a` each half still reaches inward to CURTAIN_HALF+a*CURTAIN_TRAVEL-CURTAIN_HALF*(1-a*GATHER),
+   * which reduces to a*(CURTAIN_TRAVEL+CURTAIN_HALF*CURTAIN_GATHER) per side - so the reveal is linear
+   * in the timeline's curtain value: 0 m closed, 12.78 m of the 14 m arch open at a=1.
+   */
+  curtainOpening:(amount:number)=>{
+   const a=Math.min(1,Math.max(0,Number.isFinite(amount)?amount:0));
+   return 2*a*(CURTAIN_TRAVEL+CURTAIN_HALF*CURTAIN_GATHER);
+  },
   dispose(){ownedGeometry.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());}};
 }
