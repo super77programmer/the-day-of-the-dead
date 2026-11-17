@@ -43,15 +43,17 @@
 .hub-btn.is-quiet:hover:not(:disabled){background:rgba(201,115,22,.08);color:#9f5408}
 
 /* ── Compact light-frosted subject card in the 3D world ── */
-.subject-card{position:fixed;z-index:30;left:max(20px,env(safe-area-inset-left));bottom:88px;width:min(340px,calc(100vw - 40px));padding:14px 16px 15px;border-radius:18px;background:rgba(255,252,247,.90);border:1px solid rgba(30,25,21,.12);box-shadow:0 16px 40px rgba(15,12,10,.18);color:var(--hub-ink);font-family:var(--hub-sans);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:card-in .35s cubic-bezier(.2,.8,.2,1)}
+.subject-card{position:fixed;z-index:30;left:max(14px,env(safe-area-inset-left));bottom:calc(64px + env(safe-area-inset-bottom));width:min(324px,calc(100vw - 28px));padding:13px 15px 14px;border-radius:18px;background:rgba(255,252,247,.92);border:1px solid rgba(30,25,21,.12);box-shadow:0 16px 40px rgba(15,12,10,.18);color:var(--hub-ink);font-family:var(--hub-sans);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:card-in .35s cubic-bezier(.2,.8,.2,1)}
+body:has(#altar-objects:not([hidden])) .subject-card{bottom:calc(112px + env(safe-area-inset-bottom))}
+@media(max-width:1024px){body:has(#interact-chip:not([hidden])) .subject-card{bottom:calc(106px + env(safe-area-inset-bottom))}body:has(#altar-objects:not([hidden])) .subject-card{bottom:calc(154px + env(safe-area-inset-bottom))}}
 @keyframes card-in{from{opacity:0;transform:translateY(12px)}}
-.subject-card h2{font:600 21px/1.15 var(--hub-serif);margin:4px 0 11px;color:var(--hub-ink)}
+.subject-card h2{font:600 20px/1.15 var(--hub-serif);margin:4px 0 10px;color:var(--hub-ink)}
 .sc-kicker{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hub-gold);padding-right:32px}.sc-kicker .sm-glyph{width:26px;height:26px;font-size:13px;border-radius:8px}
 .sc-actions{display:flex;flex-wrap:wrap;gap:7px}.sc-actions .hub-btn{min-height:36px;padding:6px 13px;font-size:13.5px}
 .sc-close{position:absolute;top:8px;right:8px;width:32px;height:32px;font-size:20px;border-radius:50%;color:var(--hub-muted);display:grid;place-items:center}.sc-close:hover{background:rgba(30,25,21,.07);color:var(--hub-ink)}
 .subject-card-open .chapter-caption{visibility:hidden}
 body.reading-mode .subject-card,body.details-open .subject-card,body.ending-mode .subject-card,body.hub-open .subject-card{display:none}
-@media(max-width:700px){.subject-card{left:12px;right:12px;width:auto;bottom:calc(82px + env(safe-area-inset-bottom));padding:13px 15px}.subject-card h2{font-size:19px;margin-bottom:9px}}
+@media(max-width:700px){.subject-card{left:12px;right:12px;width:auto;top:calc(62px + env(safe-area-inset-top));bottom:auto!important;padding:12px 14px}.subject-card h2{font-size:18px;margin-bottom:8px}}
 body[data-site-mode=journey] #present-button,body[data-site-mode=journey] #project-hud{display:none!important}
 
 /* ── Museum-grade Light Editorial Panels ── */

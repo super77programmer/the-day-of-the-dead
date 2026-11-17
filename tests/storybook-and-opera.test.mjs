@@ -146,5 +146,15 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
  await access(path.join(root,'public/project/brochure.pdf'));
  assert.ok(socHtml.includes('/academics/pamphlet-page-1.jpg')&&socHtml.includes('/academics/pamphlet-page-2.jpg'));
  assert.ok(socHtml.includes('/project/brochure.pdf'));
+
+ // PS5 game box edition in ICT + playroom, non-clipped checkpoint HUD & non-overlapping study framing
+ await access(path.join(root,'public/project/ps5-cover.png'));
+ assert.ok(ictHtml.includes('/project/ps5-cover.png'));
+ const upperTs=await readFile(path.join(root,'src/world/upper-home.ts'),'utf8');
+ assert.ok(upperTs.includes('/project/ps5-cover.png')&&upperTs.includes('The Day of the Dead PS5 game case'));
+ const controlsCss=await readFile(path.join(root,'src/immersive-controls.css'),'utf8');
+ assert.ok(!controlsCss.includes('max-width:88px'),'checkpoint-hud never clips stop names to 88px');
+ const projectCss=await readFile(path.join(root,'src/project-adventure.css'),'utf8');
+ assert.ok(projectCss.includes('@media(max-width:1180px){#project-hud'));
 });
 

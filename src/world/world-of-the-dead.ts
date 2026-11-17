@@ -373,7 +373,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const leadGuitarist=calaveraActor(p.dark,p.gold,true,cityGlowMat);
   leadGuitarist.g.name='Afterlife lead guitarist';leadGuitarist.g.position.set(-1.35,.82,-7.3);grandPlaza.add(leadGuitarist.g);
   const leadGuitar=new T.Group();leadGuitar.position.set(0,1.02,.25);leadGuitar.rotation.z=.26;leadGuitarist.torso.add(leadGuitar);
-  ball(leadGuitar,p.cream,0,0,0,.18,.22,.06);box(leadGuitar,p.wood,-.26,.18,.02,.46,.045,.03);
+  ball(leadGuitar,p.white,0,-.04,0,.20,.24,.065);ball(leadGuitar,p.white,0,.18,0,.14,.17,.058);
+  ball(leadGuitar,p.gold,0,-.04,.065,.12,.14,.012);ball(leadGuitar,p.dark,0,.06,.068,.062,.062,.01);
+  box(leadGuitar,p.cream,-.18,.34,.02,.055,.46,.032).rotation.z=.68;
+  box(leadGuitar,p.gold,-.36,.48,.02,.10,.13,.036).rotation.z=.68;
   leadGuitarist.arms[0].rotation.x=-.85;leadGuitarist.arms[1].rotation.x=-.78;
 
   const afterlifeBand=[
