@@ -197,7 +197,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(box(wedgeBench,m.wood,0,.44,0,1.4,.88,.72),'clay kneading bench');
   box(wedgeBench,p.stone,0,.90,0,1.46,.06,.78);
   box(wedgeBench,p.terra,-.35,.99,0,.38,.12,.28);box(wedgeBench,p.bread,.18,.98,0,.32,.10,.24);
-  cylinder(wedgeBench,m.wood,.95,.22,.05,.20,.44);cylinder(wedgeBench,p.water,.95,.43,.05,.18,.02);
+  solid(cylinder(wedgeBench,m.wood,.95,.22,.05,.20,.44),'pottery slip water bucket');cylinder(wedgeBench,p.water,.95,.43,.05,.18,.02);
   // Decorative painted ceramic gallery plates & Talavera vases along the south wall
   for(let pl=0;pl<4;pl++){
     const px=59.2+pl*.95;
@@ -502,8 +502,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(box(woodRack,m.wood,0,.78,0,.46,1.56,1.4),'tonewood rack frame');
   for(let w=0;w<6;w++)box(woodRack,w%2?p.bread:p.woodLight,.05,.72,-.48+w*.19,.03,1.25,.14);
 
-  // Station 2: Grand Arched North Instrument Gallery (Classical Guitar, Guitarrón, Vihuela, Violín)
-  for(const [gIdx,gx,col,scale,isViolin] of [[0,54.0,p.bread,1.0,false],[1,55.1,p.terra,1.25,false],[2,56.2,p.ochre,.88,false],[3,57.2,p.woodLight,.65,true]] as const){
+  // Station 2: Grand Arched North Instrument Gallery on solid wall piers (Classical Guitar, Guitarrón, Vihuela, Violín)
+  for(const [gIdx,gx,col,scale,isViolin] of [[0,54.1,p.bread,1.0,false],[1,55.1,p.terra,1.25,false],[2,56.0,p.ochre,.88,false],[3,58.3,p.woodLight,.65,true]] as const){
     const inst=new T.Group();inst.position.set(gx,1.38,-63.16);luthierHome.add(inst);
     box(inst,domestic.timber,0,.18,-.06,.62*scale,1.35*scale,.05);
     ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
@@ -523,7 +523,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let f=0;f<5;f++)bloom(luthierAltar,.28,1.46,-.65+f*.32,.11,f%2?p.orange:p.pink);
   solid(cylinder(luthierHome,m.wood,54.8,.25,-61.4,.22,.50),'luthier acoustic stool');
   buildPaintedPortrait(luthierHome,p,59.22,1.92,-60.5,6,.56,.72,-Math.PI/2);
-  buildPaintedPortrait(luthierHome,p,55.1,2.28,-63.24,7,.52,.64,0);
+  buildPaintedPortrait(luthierHome,p,50.96,1.92,-62.0,7,.52,.64,Math.PI/2);
   box(luthierHome,p.rose,55.1,.037,-60.0,3.2,.014,2.4);
   box(luthierHome,p.gold,55.1,.040,-60.0,3.0,.008,2.2);
   for(const [sx,sz] of [[50.98,-61.8],[59.22,-62.2],[59.22,-58.6],[50.98,-58.6]] as [number,number][]){
@@ -556,7 +556,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(62.95,-41.15,.35,p.ochre,52,'child');
   addArtisan(66.6,-51.1,Math.PI/2,p.paperTeal,53,'painter');
   addArtisan(65.2,-48.8,0,p.pink,54,'painter');
-  addArtisan(52.4,-61.3,0,p.teal,55,'luthier');
+  addArtisan(52.4,-61.3,Math.PI,p.teal,55,'luthier');
   const homeMusician=addArtisan(57.2,-59.6,-Math.PI*.35,p.rose,56,'musician');
   // People for the enlarged Taller de Alfarería y Velas. All are invented workshop
   // figures with no real-world counterpart: a decorator painting ware at the long

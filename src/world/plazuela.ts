@@ -119,6 +119,7 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     }
   }
   // Rolled leather hides rack on south wall & iron cobbler anvil/shoe lasts on workbench
+  box(shoeShop,m.wood,-.72,.68,-.68,.28,.05,.82);
   for(let h=0;h<3;h++){
     cylinder(shoeShop,[p.terra,p.ochre,p.bread][h],-.72,.78,-.90+h*.22,.07,.38).rotation.z=Math.PI/2;
   }

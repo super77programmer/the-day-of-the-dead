@@ -329,6 +329,15 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   let rafId = 0;
   let lastNow = performance.now();
 
+  const saveBest = (val: number) => {
+    const clean = Math.floor(val);
+    if (clean > bestScore) {
+      bestScore = clean;
+      bestEl.textContent = String(bestScore);
+      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
+    }
+  };
+
   const updateHud = (speedKmh: number) => {
     const shownScore = Math.floor(score);
     scoreEl.textContent = String(shownScore);
@@ -350,6 +359,13 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     invuln = 0;
     paused = false;
     gameOver = false;
+    boosting = false;
+    braking = false;
+    player.visible = true;
+    player.position.x = playerX;
+    player.rotation.set(0, 0, 0);
+    camera.fov = 62;
+    camera.updateProjectionMatrix();
     overlay.hidden = true;
     pauseBtn.textContent = '⏸';
     trafficPool.forEach(c => { c.active = false; c.group.visible = false; });
@@ -363,11 +379,9 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   const endGame = () => {
     gameOver = true;
     const finalScore = Math.floor(score);
-    if (finalScore >= bestScore) {
-      bestScore = finalScore;
-      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
-    }
-    overKicker.textContent = finalScore >= bestScore && finalScore > 0 ? 'NEW RECORD · PS5 DDE 6' : 'PS5 · SUNSET DRIVE';
+    const isRecord = finalScore >= bestScore && finalScore > 0;
+    saveBest(finalScore);
+    overKicker.textContent = isRecord ? 'NEW RECORD · PS5 DDE 6' : 'PS5 · SUNSET DRIVE';
     overTitle.textContent = 'Run Finished!';
     overStats.textContent = `Score: ${finalScore} · Best: ${bestScore}`;
     overlay.hidden = false;
@@ -384,22 +398,25 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); steer(-1); }
-    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); steer(1); }
-    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); boosting = true; }
-    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); braking = true; }
-    else if (e.key === 'p' || e.key === 'P') { togglePause(); }
-    else if (e.key === ' ' && gameOver) { e.preventDefault(); resetGame(); }
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); e.stopPropagation(); steer(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); e.stopPropagation(); steer(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); e.stopPropagation(); boosting = true; }
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); e.stopPropagation(); braking = true; }
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopPropagation(); togglePause(); }
+    else if (e.key === ' ' && gameOver) { e.preventDefault(); e.stopPropagation(); resetGame(); }
   };
   const onKeyUp = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') boosting = false;
-    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') braking = false;
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.stopPropagation(); boosting = false; }
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.stopPropagation(); braking = false; }
   };
   const togglePause = () => {
     if (gameOver) return;
     paused = !paused;
+    boosting = false;
+    braking = false;
     pauseBtn.textContent = paused ? '▶' : '⏸';
     if (paused) {
+      saveBest(score);
       overKicker.textContent = 'PAUSED';
       overTitle.textContent = 'DDE 6 · Sunset Drive';
       overStats.textContent = `Current score: ${Math.floor(score)}`;
@@ -418,6 +435,19 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   boostBtn.onpointerdown = () => { boosting = true; };
   boostBtn.onpointerup = () => { boosting = false; };
   boostBtn.onpointerleave = () => { boosting = false; };
+  boostBtn.onpointercancel = () => { boosting = false; };
+  let swipeStartX: number | null = null;
+  stage.addEventListener('pointerdown', e => {
+    if ((e.target as Element).closest('.ps5-overlay')) return;
+    swipeStartX = e.clientX;
+  });
+  stage.addEventListener('pointerup', e => {
+    if (swipeStartX === null) return;
+    const delta = e.clientX - swipeStartX;
+    swipeStartX = null;
+    if (Math.abs(delta) >= 28) steer(delta > 0 ? 1 : -1);
+  });
+  stage.addEventListener('pointercancel', () => { swipeStartX = null; });
   muteBtn.onclick = () => {
     muted = !muted;
     muteBtn.setAttribute('aria-pressed', String(muted));
@@ -425,7 +455,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   };
   pauseBtn.onclick = togglePause;
   restartBtn.onclick = resetGame;
-  const closeHandler = () => onClose?.();
+  const closeHandler = () => { saveBest(score); onClose?.(); };
   exitBtn.onclick = closeHandler;
   closeOverBtn.onclick = closeHandler;
 
@@ -443,13 +473,14 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     const slot = trafficPool.find(c => !c.active);
     if (!slot) return;
     const lane = Math.floor(Math.random() * 3);
-    // Avoid blocking all 3 lanes at the same depth
-    const sameRow = trafficPool.filter(c => c.active && c.z < -125);
-    if (sameRow.some(c => c.lane === lane) || sameRow.length >= 2) return;
+    // Avoid blocking all 3 lanes at the same depth or overlapping a car ahead in the same lane
+    const sameRow = trafficPool.filter(c => c.active && c.z < -122);
+    const sameLaneConflict = trafficPool.some(c => c.active && c.lane === lane && c.z < -112);
+    if (sameRow.some(c => c.lane === lane) || sameRow.length >= 2 || sameLaneConflict) return;
     slot.active = true;
     slot.lane = lane;
     slot.z = -155;
-    slot.speedOffset = 4 + Math.random() * 7;
+    slot.speedOffset = 3.5 + Math.random() * 2.5;
     slot.group.position.set(LANES[lane], 0, slot.z);
     slot.group.visible = true;
   };
@@ -458,6 +489,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     const slot = coinPool.find(c => !c.active);
     if (!slot) return;
     const lane = Math.floor(Math.random() * 3);
+    if (trafficPool.some(c => c.active && c.lane === lane && Math.abs(c.z - (-150)) < 10)) return;
     slot.active = true;
     slot.lane = lane;
     slot.z = -150;
@@ -487,8 +519,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       player.rotation.z = -dx * 0.08;
       player.rotation.y = -dx * 0.04;
       camera.position.x = playerX * 0.35;
-      camera.fov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, dt * 6);
-      camera.updateProjectionMatrix();
+      const nextFov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, dt * 6);
+      if (Math.abs(nextFov - camera.fov) > 0.01) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
 
       boostFlames.forEach((f, idx) => {
         f.visible = isBoosting;
@@ -578,19 +613,24 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     dispose() {
       if (disposed) return;
       disposed = true;
+      saveBest(score);
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
       try { audioCtx?.close(); } catch {}
       renderer.dispose();
+      const geos = new Set<T.BufferGeometry>();
+      const mats = new Set<T.Material>();
       scene.traverse(obj => {
         if (obj instanceof T.Mesh) {
-          obj.geometry.dispose();
-          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-          else obj.material.dispose();
+          geos.add(obj.geometry);
+          if (Array.isArray(obj.material)) obj.material.forEach(m => mats.add(m));
+          else mats.add(obj.material);
         }
       });
+      geos.forEach(g => g.dispose());
+      mats.forEach(m => m.dispose());
     },
   };
 }

@@ -7,9 +7,9 @@ import {operaWallSolids} from './opera-layout.mjs';
 export type TheatreSolid={x0:number;x1:number;z0:number;z1:number;bottom:number;top:number;name:string};
 type Seat={x:number;y:number;z:number;yaw:number;reserved?:boolean};
 
-/** Monumental Enclosed Grand Opera House (24.2 m × 34.0 m × 18.0 m walls + 22.8 m celestial dome):
+/** Monumental Enclosed Grand Opera House (24.2 m × 34.0 m × 16.0 m walls + 19.4 m celestial dome):
  * three gilded horseshoe balcony tiers, clerestory colonnade, colossal pipe organ & sunburst apse,
- * 3-tier crystal chandelier, and 297 velvet stalls & gallery seats around a clear central aisle.
+ * 3-tier crystal chandelier, and 267 velvet stalls & gallery seats around a clear central aisle.
  * Coordinates are local to the plaza at [58,82,-126]. */
 export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  const group=new T.Group();group.name='Teatro de los Recuerdos · indoor opera house';plaza.add(group);
@@ -27,7 +27,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  const warmGlow=ownMat(new T.MeshBasicMaterial({color:'#ffd894',toneMapped:false}));
  const gilding=p.gold;
 
- // Monumental 24.2 m × 34.0 m × 18.0 m hall (cx = -1.9, cz = -5.5, x: -14..10.2, z: -22.5..11.5)
+ // Monumental 24.2 m × 34.0 m × 16.0 m hall (cx = -1.9, cz = -5.5, x: -14..10.2, z: -22.5..11.5)
  const xMin=-14,xMax=10.2,zMin=-22.5,zMax=11.5;
  const hallW=xMax-xMin,hallD=zMax-zMin,cx=(xMin+xMax)/2,cz=(zMin+zMax)/2;
  const wallH=16.0;
@@ -173,7 +173,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   obstacle('Opera gallery support',colX,z,.22);
  }
 
- // 5. Instanced seating & 296 calavera audience members
+ // 5. Instanced seating & 266 calavera audience members
  const poses=(x:number,y:number,z:number,sx:number,sy:number,sz:number)=>({x,y,z,sx,sy,sz});
  function batch(name:string,geo:T.BufferGeometry,material:T.Material,part:ReturnType<typeof poses>,subset=seats){
   const b=new T.InstancedMesh(geo,material,subset.length);b.name=name;group.add(b);const pose=new T.Object3D();
@@ -233,6 +233,8 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   }
  }
  const crest=mesh(group,ownGeo(new T.TorusGeometry(2.15,.16,6,28)),gilding,stageCx,10.4,-20.2);crest.name='Opera stage sun medallion';
+ ball(group,gilding,stageCx,10.4,-20.22,.85,.85,.14);
+ mesh(group,round,warmGlow,stageCx,10.4,-20.14,.48,.48,.08);
  for(let i=0;i<20;i++){const a=i/20*Math.PI*2;const ray=box(group,gilding,stageCx+Math.cos(a)*2.75,10.4+Math.sin(a)*2.75,-20.18,.15,.90,.10);ray.rotation.z=a-Math.PI/2;}
  // Warm glowing stage footlights along the widened proscenium apron
  for(let x=-8.2;x<=7.2;x+=1.1){

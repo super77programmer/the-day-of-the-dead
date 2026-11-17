@@ -159,13 +159,13 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
 
  // Playable 3D PS5 racing mini-game + expanded auditorium + redesigned workshops
  const ps5Game=await readFile(path.join(root,'src/ps5-racing-game.ts'),'utf8');
- assert.ok(ps5Game.includes('mountPs5RacingGame')&&ps5Game.includes('PerspectiveCamera'));
+ assert.ok(ps5Game.includes('mountPs5RacingGame')&&ps5Game.includes('PerspectiveCamera')&&ps5Game.includes('saveBest')&&ps5Game.includes('sameLaneConflict'));
  const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
- assert.ok(mainTs.includes('ps5-modal')&&mainTs.includes('openPs5Game'));
+ assert.ok(mainTs.includes('ps5-modal')&&mainTs.includes('openPs5Game')&&mainTs.includes('ps5ClosingAt'));
  const neighborhoodTs=await readFile(path.join(root,'src/world/neighborhood.ts'),'utf8');
  assert.ok(neighborhoodTs.includes("addHotspot('ps5-game'"));
  const artisanTs=await readFile(path.join(root,'src/world/artisan-quarter.ts'),'utf8');
- assert.ok(artisanTs.includes('Suspended beeswax candle dipping wheel')&&artisanTs.includes('Alebrije carving and painting gallery')&&artisanTs.includes('Luthier workbench and molds'));
+ assert.ok(artisanTs.includes('Suspended beeswax candle dipping wheel')&&artisanTs.includes('Alebrije carving and painting gallery')&&artisanTs.includes('Luthier workbench and molds')&&artisanTs.includes('pottery slip water bucket'));
  const craftTs=await readFile(path.join(root,'src/world/afterlife-craft.ts'),'utf8');
  assert.ok(craftTs.includes('Mask-making workshop · sculpted masks, pigments and drying line'));
 });
