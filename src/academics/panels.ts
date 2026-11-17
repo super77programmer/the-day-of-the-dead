@@ -1,5 +1,6 @@
 import type {HubApi,PanelView} from './site-menu';
 import {subjects,subjectById,subjectBodyHTML,downloadsHTML,bindSubjectInteractions,type Subject,type SubjectId} from './subject-pages';
+import {groupRoster} from './data.mjs';
 import {documents,groupTasks} from './documents';
 export {subjectById};
 
@@ -70,13 +71,14 @@ function renderRead(root:HTMLElement,api:HubApi,subjectId?:string,sectionId?:str
 /* ───────── Exhibit: the focused, in-world view of one subject ───────── */
 const exhibitSections:Record<string,string[]>={
  math:['math-graph','math-equations','math-joins'],english:['english-story','english-elements'],social:['social-brochure','social-us','social-blend'],
- french:['french-video','french-script','french-storyboard'],ict:['ict-cover','ict-elements','ict-size'],science:['science-skeleton','science-joints','science-movement','science-embalming','science-process'],
+ french:['french-video','french-script','french-storyboard'],german:['german-comic','german-script','german-task1'],ict:['ict-cover','ict-elements','ict-size'],science:['science-skeleton','science-joints','science-movement','science-embalming','science-process'],
 };
 const exhibitIntro:Record<string,string>={
  math:'The bridge over the procession is built from six functions. Study the graph, then walk it.',
  english:'The book beside the ofrenda holds the story this whole journey tells.',
  social:'The festival organiser hands you a ticket. Open it: it is also a brochure.',
  french:'A journalist is interviewing a visitor by the stage. Watch, then read along.',
+ german:'Malek Wessam & Kareem Mokhless’s 8-panel comic “Eine Zitrone für Oma” pairs with the German report and Task Sheet 1.',
  ict:'The finished game case is on display in the design studio. Turn it over.',
  science:'Beside the calaveras, a pavilion shows what a skeleton really is and how it moves.',
 };
@@ -98,6 +100,7 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
 
 /* ───────── Project documents ───────── */
 function renderDocuments(root:HTMLElement,api:HubApi){
- root.innerHTML=chrome('Project Documents','Downloads and printable copies',`<div class="doc-layout"><p class="doc-lead">Every finished piece of work can be downloaded on its own. “Print view” opens a clean page sized for paper.</p><div class="doc-grid">${documents.map(d=>`<article class="doc-card s-${d.subject}"><p class="hp-kicker">${d.subjectName}</p><h3>${d.title}</h3><p>${d.note}</p><div class="doc-actions">${d.files.map(([label,f])=>`<a class="hub-btn is-primary" href="/project/${f}" download>${label} ↓</a>`).join('')}${d.print?`<a class="hub-btn" href="/documents.html?doc=${d.print}" target="_blank" rel="noreferrer">Print view</a>`:''}${d.read?`<button class="hub-btn is-quiet" data-read-subject="${d.subject}">Read</button>`:''}</div></article>`).join('')}</div><section class="doc-todo"><h2>Still for the group to do</h2><p>These need the group itself. The website cannot complete them and does not mark them as done.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('')}</ul></section></div>`,'is-documents');
+ const rosterHTML=`<section class="doc-roster"><h2>Group 2 · Class 10E &amp; Language Tracks</h2><p>Foreign language split: <b>Malek Wessam</b> and <b>Kareem Mokhless</b> are in <b>German</b>; <b>Ahmad Rami</b>, <b>Kareem Hazem</b>, <b>Omar Hani</b>, <b>Maya Tamer</b>, and <b>Sara Kadry</b> are in <b>French</b>.</p><ul>${groupRoster.map((m:{name:string;language:string;role:string})=>`<li><b>${esc(m.name)}</b><span class="doc-lang-tag is-${m.language.toLowerCase()}">${esc(m.language)}</span><small>${esc(m.role)}</small></li>`).join('')}</ul></section>`;
+ root.innerHTML=chrome('Project Documents','Downloads and printable copies',`<div class="doc-layout"><p class="doc-lead">Every finished piece of work can be downloaded on its own. “Print view” opens a clean page sized for paper.</p>${rosterHTML}<div class="doc-grid">${documents.map(d=>`<article class="doc-card s-${d.subject}"><p class="hp-kicker">${d.subjectName}</p><h3>${d.title}</h3><p>${d.note}</p><div class="doc-actions">${d.files.map(([label,f])=>`<a class="hub-btn is-primary" href="/project/${f}" download>${label} ↓</a>`).join('')}${d.print?`<a class="hub-btn" href="/documents.html?doc=${d.print}" target="_blank" rel="noreferrer">Print view</a>`:''}${d.read?`<button class="hub-btn is-quiet" data-read-subject="${d.subject}">Read</button>`:''}</div></article>`).join('')}</div><section class="doc-todo"><h2>Still for the group to do</h2><p>These need the group itself. The website cannot complete them and does not mark them as done.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('')}</ul></section></div>`,'is-documents');
  common(root,api);
 }

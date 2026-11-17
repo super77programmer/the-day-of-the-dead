@@ -83,10 +83,10 @@ export function createNightSky(scene:T.Scene,options:{offset?:[number,number,num
   });
   return {
     setPrewarm(active:boolean){root.visible=true;fireworks.forEach(f=>{f.points.visible=active&&options.fireworks!==false;});},
-    update(time:number,motion:boolean,progress=1,frustum?:T.Frustum,inRoom=false){
+    update(time:number,motion:boolean,progress=1,frustum?:T.Frustum,inRoom=false,pixelHeight?:number){
       root.visible=progress>.157;
       if(!root.visible||!motion)return;
-      skyLanterns.visible=lanternHalos.visible=!inRoom;if(!inRoom){lanternHaloMat.uniforms.scale.value=(typeof innerHeight==='number'?innerHeight:720)*.9;moveLanterns(time);}starsMat.opacity=.78+Math.sin(time*.24)*.04;brightMat.opacity=.90+Math.sin(time*.17)*.05;
+      skyLanterns.visible=lanternHalos.visible=!inRoom;if(!inRoom){lanternHaloMat.uniforms.scale.value=(pixelHeight||(typeof innerHeight==='number'?innerHeight:720))*.9;moveLanterns(time);}starsMat.opacity=.78+Math.sin(time*.24)*.04;brightMat.opacity=.90+Math.sin(time*.17)*.05;
       if(inRoom||options.fireworks===false){fireworks.forEach(f=>{f.points.visible=false;});return;}
       fireworks.forEach((f)=>{
         if(frustum&&!frustum.intersectsSphere(f.sphere)){f.points.visible=false;return;}

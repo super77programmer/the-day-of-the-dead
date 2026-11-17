@@ -186,7 +186,7 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
 .escort-options summary{cursor:pointer;color:#d8bf93;font-size:12px;list-style:none;padding:4px 8px}.escort-options summary::-webkit-details-marker{display:none}
 .escort-options[open] .escort-actions{position:absolute;left:0;bottom:calc(100% + 8px);width:230px;padding:12px;background:#211a29f5;border:1px solid #d7bc8833;border-radius:14px;box-shadow:0 10px 30px #0005}
 #interact-chip{border-color:#dec79870;background:#211a27e8;color:#f0dfbc;font-weight:400;min-height:36px;padding-inline:16px}
-@media(max-width:1120px){#concert-player.concert-dock-player{right:14px;bottom:calc(62px + env(safe-area-inset-bottom))}}
+@media(max-width:1120px){#concert-player.concert-dock-player{right:14px;bottom:calc(62px + env(safe-area-inset-bottom))}#experience[data-chapter=threshold]:not([data-touring=true]) ~ #concert-player.concert-dock-player{left:14px;right:auto;bottom:calc(14px + env(safe-area-inset-bottom))}}
 @media(max-width:700px){#visit-dock #cp-label{max-width:30vw;font-size:12px;padding-inline:5px}#visit-dock button{padding-inline:9px}#concert-player.concert-dock-player.minimized{width:200px}.concert-player-bar{min-height:34px;font-size:11px}#escort-tracker{bottom:calc(104px + env(safe-area-inset-bottom));max-width:calc(100vw - 28px)}body.underworld-exploring #interact-chip{bottom:calc(151px + env(safe-area-inset-bottom))}}
 
 #visit-tools #escort-tracker{position:static;max-width:none;box-shadow:none;margin:12px 0 0;background:transparent;border-color:#d7bc8826}

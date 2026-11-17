@@ -385,9 +385,9 @@ export function createNeighborhood(scene:T.Object3D) {
   const memorialMarket=buildMemorialMarket(staticRoot,marketDyn,p,city.resident);
   const eveningResidents=buildEveningResidents(eveningDyn,p,city.resident);
   addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
-  addHotspot('pottery-studio',[60.4,1.6,-41.3],'pottery-studio','Taller de Alfarería y Velas');
-  addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'alebrije-workshop','Casa de Alebrijes y Papel');
-  addHotspot('luthier-home',[55.1,1.6,-60.3],'luthier-home','Casa del Laudero y Música');
+  addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
+  addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'artisan-courtyard','Casa de Alebrijes y Papel');
+  addHotspot('luthier-home',[55.1,1.6,-60.3],'artisan-courtyard','Casa del Laudero y Música');
   addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
   addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
   addHotspot('night-tomb',[57.4,2.2,-21],'any','Enter the guitarist’s tomb');

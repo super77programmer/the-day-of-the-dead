@@ -141,7 +141,8 @@ test('Dual-mode build ships game.html alongside three entrance modes and keeps p
   assert.equal(boneFacts.length,16);
 
   const joined=`${presTs}\n${JSON.stringify(worldExhibits)}`;
-  for(const banned of ['Malek','Malak','Yassin','Aly','Mazen','Tarek','Part A']){
+  for(const banned of ['Malak','Yassin','Aly','Mazen','Tarek','Part A']){
     assert.equal(joined.includes(banned),false,`Showcase & notes exclude '${banned}'`);
   }
+  assert.ok(JSON.stringify(worldExhibits).includes('Malek Wessam')&&JSON.stringify(worldExhibits).includes('Kareem Mokhless'));
 });
