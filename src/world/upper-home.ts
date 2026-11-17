@@ -296,9 +296,12 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   box(console,p.dark,0,.02,0,.34,.035,.36);
   box(console,p.paperTeal,.106,.39,.148,.014,.48,.008);
   box(console,p.iron,-.017,.11,.15,.072,.014,.008);
-  // Game boxes & gaming headset stand on left side of media cabinet
+  // Game boxes (including THE DAY OF THE DEAD PS5 edition) & gaming headset stand on left side of media cabinet
   box(media,p.cream,-.78,.835,0,.55,.065,.34);box(media,p.rose,-.78,.88,0,.51,.025,.32);
   box(media,p.paperTeal,-.75,.91,0,.47,.022,.30);
+  const ps5CoverTex=new T.TextureLoader().load('/project/ps5-cover.png');ps5CoverTex.colorSpace=T.SRGBColorSpace;
+  const ps5Box=mesh(media,new T.PlaneGeometry(.30,.44),new T.MeshBasicMaterial({map:ps5CoverTex}),-.75,.924,0);
+  ps5Box.rotation.x=-Math.PI/2;ps5Box.rotation.z=Math.PI/2;ps5Box.name='The Day of the Dead PS5 game case';
   cylinder(media,p.iron,-.36,.96,0,.02,.32);box(media,p.dark,-.36,1.12,0,.18,.04,.06);
 
   // Original stylized driving demo on the household television
@@ -355,7 +358,9 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     c.fillStyle='rgba(15,24,38,0.84)';c.fillRect(14,162,48,42);
     c.strokeStyle='#52f0d6';c.lineWidth=2;c.strokeRect(14,162,48,42);
     c.fillStyle='#ff6ac6';c.beginPath();c.arc(38,183,4,0,Math.PI*2);c.fill();
-    c.fillStyle='#fae6bd';c.font='bold 10px sans-serif';c.fillText('ORIGINAL DEMO',276,24);
+    c.fillStyle='rgba(20,10,34,0.82)';c.fillRect(264,8,108,24);
+    c.strokeStyle='#ffcf58';c.lineWidth=1.5;c.strokeRect(264,8,108,24);
+    c.fillStyle='#ffdf8e';c.font='bold 10px sans-serif';c.fillText('PRESS TO PLAY PS5',271,24);
     gameTexture.needsUpdate=true;
   };
   drawGame(0);

@@ -14,6 +14,27 @@ const STORY_PLATES=[
  {until:15,url:'/academics/story-remembrance-acts.jpg',caption:'Pan de muerto, cempasúchil, an alebrije, and warm chocolate.'},
  {until:99,url:'/academics/story-bicycle-home.jpg',caption:'The photograph of the bent bicycle fills the wooden frame.'},
 ];
+const STORY_FOLIO_CAPTIONS=[
+ 'The story room · Where the short story and 3D world meet',
+ 'Characters · Lucía, Abuela Rosa, Elena, Marisol, Inés & Mateo',
+ 'Setting · Living town at dusk, marigold bridge & city of lanterns',
+ 'Conflict & Climax · Fear of getting the memory wrong',
+ 'Plot Arc · Exposition, rising action, climax & return',
+ 'Chapter I · The empty carved frame on the family altar',
+ 'Chapter I · Names and dishes gathered from everyone',
+ 'Chapter II · A paper lantern pressed into her hands',
+ 'Chapter II · Past the baker, the musicians, and the gate',
+ 'Chapter III · Stepping onto the bridge of marigold petals',
+ 'Chapter IV · Abuela Rosa waiting on the Arrival Terrace',
+ 'Chapter IV · Walking together down the glowing avenue',
+ 'Chapter V · Four acts of remembrance across the city',
+ 'Chapter V · Bread, petals, alebrije wings, and hot chocolate',
+ 'Chapter VI · A grandmother tells the story of a bent wheel',
+ 'Chapter VI · The sister who laughed loudest in the yard',
+ 'Chapter VII · Carrying that story back across the night',
+ 'Chapter VIII · Morning light through the tall home windows',
+ 'Chapter VIII · Filling the empty wooden frame at dawn',
+];
 const BOARD_IMAGES:Record<string,string>={
  'cover-front':'/project/cd-front.png',
  'cover-back':'/project/cd-back.png',
@@ -22,6 +43,7 @@ const BOARD_IMAGES:Record<string,string>={
  'pamphlet-inside':'/academics/pamphlet-page-2.jpg',
 };
 function storyPlateFor(pageIndex:number){return STORY_PLATES.find(p=>pageIndex<=p.until)??STORY_PLATES[STORY_PLATES.length-1];}
+function storyCaptionFor(pageIndex:number,pageTitle:string,fallback:string){return STORY_FOLIO_CAPTIONS[pageIndex]??(pageTitle?`${pageTitle} · ${fallback}`:fallback);}
 function createCurvedPageGeometry(width:number,height:number,side:-1|1){
  const geom=new T.PlaneGeometry(width,height,18,1);
  const pos=geom.attributes.position;
@@ -214,7 +236,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
    lctx.fillStyle='#f3c86f';lctx.font='italic 36px Fraunces,Georgia,serif';lctx.fillText('Illuminated Storybook Plate',W/2,frameY+frameH/2);
   }
   lctx.fillStyle='#4f3834';lctx.font='italic 30px Fraunces,Georgia,serif';
-  wrap(lctx,plate.caption,W/2,865,740,42,3,true);
+  wrap(lctx,storyCaptionFor(page,p.title,plate.caption),W/2,865,740,42,3,true);
   lctx.fillStyle='#8c2e23';lctx.font='600 22px "Source Sans 3",sans-serif';
   lctx.fillText('✦  Tap left page to turn back  ✦',W/2,1165);
   lctx.fillStyle='#6c5344';lctx.font='24px "Source Sans 3",sans-serif';
@@ -415,12 +437,12 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   camera.fov=42;
   const tan=Math.tan(T.MathUtils.degToRad(21));
   const fitW=1.14/(tan*aspect);
-  const fitH=0.98/tan;
-  const baseDist=Math.max(1.88,fitW,fitH);
+  const fitH=(quiz||challenge?1.18:1.04)/tan;
+  const baseDist=Math.max(1.94,fitW,fitH);
   const camDist=baseDist+openSweep*1.20;
   // Blend from slightly front-high pedestal approach to reading perpendicular over the angled cradle
   const approachDir=standNormal.clone().lerp(frontAxis,openSweep*0.55).normalize();
-  target.copy(bookCenterWorld).add(new T.Vector3(0,-0.04+openSweep*0.08,0));
+  target.copy(bookCenterWorld).add(new T.Vector3(0,(quiz||challenge?-0.22:-0.09)+openSweep*0.08,0));
   camera.position.copy(target).addScaledVector(approachDir,camDist);
   camera.position.y+=openSweep*0.35;
   camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();detail.updateMatrixWorld();
@@ -437,7 +459,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   applyCamera(camera:T.PerspectiveCamera){
    if(!active)return;
    if(active==='story'){applyStoryCamera(camera);return;}
-   const shouldWide=host.clientHeight<500&&camera.aspect>1.4;if(shouldWide!==wide){wide=shouldWide;detail.scale.x=wide?5:1;props.scale.set(wide?.44:1,wide?2.2:1,wide?2.2:1);props.position.set(wide?.62:0,wide?-.75:0,0);draw();}const h=Math.max(1,host.clientHeight),tan=Math.tan(T.MathUtils.degToRad(25)),top=70,bottom=quiz||challenge?135:78,available=Math.max(120,h-top-bottom);camera.fov=50;const distance=Math.max(1.56*h/(tan*available),1.31*(wide?5:1)/(tan*camera.aspect));normal.set(0,0,1).applyQuaternion(detail.quaternion);target.copy(detail.position);target.y+=2+(top-bottom)*distance*tan/h;camera.position.copy(target).addScaledVector(normal,distance);camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();detail.updateMatrixWorld();const points=[[-1.24,.46,0],[1.24,.46,0],[-1.24,3.54,0],[1.24,3.54,0]].map(p=>detail.localToWorld(new T.Vector3(...p)).project(camera));const bounds=JSON.stringify({left:(Math.min(...points.map(p=>p.x))*.5+.5)*host.clientWidth,right:(Math.max(...points.map(p=>p.x))*.5+.5)*host.clientWidth,top:(.5-Math.max(...points.map(p=>p.y))*.5)*h,bottom:(.5-Math.min(...points.map(p=>p.y))*.5)*h});const vp=host.clientWidth+'x'+host.clientHeight;if(host.dataset.studyViewport!==vp)host.dataset.studyViewport=vp;if(host.dataset.studyBounds!==bounds)host.dataset.studyBounds=bounds;if(targetsRevision!==revision||lastBounds!==bounds){const hits:{bone?:number;answer?:number;x:number;y:number}[]=[];props.traverse(obj=>{if(obj.userData.bone===undefined&&obj.userData.answer===undefined)return;const pos=obj.getWorldPosition(new T.Vector3()).project(camera);hits.push({...obj.userData,x:(pos.x*.5+.5)*host.clientWidth,y:(.5-pos.y*.5)*h});});host.dataset.studyTargets=JSON.stringify(hits);targetsRevision=revision;lastBounds=bounds;}
+   const shouldWide=host.clientHeight<500&&camera.aspect>1.4;if(shouldWide!==wide){wide=shouldWide;detail.scale.x=wide?5:1;props.scale.set(wide?.44:1,wide?2.2:1,wide?2.2:1);props.position.set(wide?.62:0,wide?-.75:0,0);draw();}const h=Math.max(1,host.clientHeight),tan=Math.tan(T.MathUtils.degToRad(25)),top=Math.min(h*.14,74),bottom=Math.min(h*.38,quiz||challenge?210:112),available=Math.max(120,h-top-bottom);camera.fov=50;const distance=Math.max(1.56*h/(tan*available),1.31*(wide?5:1)/(tan*camera.aspect));normal.set(0,0,1).applyQuaternion(detail.quaternion);target.copy(detail.position);target.y+=2+(top-bottom)*distance*tan/h;camera.position.copy(target).addScaledVector(normal,distance);camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();detail.updateMatrixWorld();const points=[[-1.24,.46,0],[1.24,.46,0],[-1.24,3.54,0],[1.24,3.54,0]].map(p=>detail.localToWorld(new T.Vector3(...p)).project(camera));const bounds=JSON.stringify({left:(Math.min(...points.map(p=>p.x))*.5+.5)*host.clientWidth,right:(Math.max(...points.map(p=>p.x))*.5+.5)*host.clientWidth,top:(.5-Math.max(...points.map(p=>p.y))*.5)*h,bottom:(.5-Math.min(...points.map(p=>p.y))*.5)*h});const vp=host.clientWidth+'x'+host.clientHeight;if(host.dataset.studyViewport!==vp)host.dataset.studyViewport=vp;if(host.dataset.studyBounds!==bounds)host.dataset.studyBounds=bounds;if(targetsRevision!==revision||lastBounds!==bounds){const hits:{bone?:number;answer?:number;x:number;y:number}[]=[];props.traverse(obj=>{if(obj.userData.bone===undefined&&obj.userData.answer===undefined)return;const pos=obj.getWorldPosition(new T.Vector3()).project(camera);hits.push({...obj.userData,x:(pos.x*.5+.5)*host.clientWidth,y:(.5-pos.y*.5)*h});});host.dataset.studyTargets=JSON.stringify(hits);targetsRevision=revision;lastBounds=bounds;}
   },
   update(camera:T.PerspectiveCamera,dt:number){lastCamera=camera;let changedFrame=false;
    if(active){

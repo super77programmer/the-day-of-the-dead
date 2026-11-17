@@ -1,4 +1,4 @@
-import {operaFloorWorld,operaCourtWorld,operaWallSolids,operaStage,operaWorldRect,operaSupportWorld} from '../../src/world/opera-layout.mjs';
+import {operaFloorWorld,operaCourtWorld,operaWallSolids,operaCourtSolids,operaStage,operaWorldRect,operaSupportWorld} from '../../src/world/opera-layout.mjs';
 // The exact static walkability predicate runtime.ts applies to a candidate step in the Afterlife.
 //
 // runtime.ts (~line 205) decides a step like this: if the point is inside a district room the step is
@@ -15,7 +15,7 @@ export const TERRACE_BOUNDS={x:58,z:-104,radius:9.8,floorY:83.75};
 export const PLAZA_BOUNDS={x:58,z:-126,radius:11.2,floorY:83.75};
 const PLAZA_RADIUS=PLAZA_BOUNDS.radius-0.55;
 // runtime.ts pushOutAABB(60.97,64.23,-107.6,-105.6) and pushOutAABB(53.4,62.6,-136.2,-131.2)
-export const AFTERLIFE_STATIC_SOLIDS=[[60.97,64.23,-107.6,-105.6],...[...operaWallSolids,operaStage,[-35,-10,-7.92,-7.68],[-35,-10,7.68,7.92],[-34.92,-34.68,-8,8]].map(operaWorldRect).map(([x0,x1,z0,z1])=>[x0-.3,x1+.3,z0-.3,z1+.3])];
+export const AFTERLIFE_STATIC_SOLIDS=[[60.97,64.23,-107.6,-105.6],...[...operaWallSolids,operaStage,...operaCourtSolids].map(operaWorldRect).map(([x0,x1,z0,z1])=>[x0-.3,x1+.3,z0-.3,z1+.3])];
 
 export function inAfterlifeStaticSolid(x,z){
  return AFTERLIFE_STATIC_SOLIDS.some(([x0,x1,z0,z1])=>x>x0&&x<x1&&z>z0&&z<z1);

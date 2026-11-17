@@ -192,9 +192,22 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
   solid(box(potteryHome,m.wood,57.62,1.1,-40.6,.42,2.1,2.6),'pottery drying shelves');
   for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,57.68,.55+r*.58,-41.5+j*.62,.13,false);
+  // Clay wedging & kneading bench with raw stoneware blocks & slip buckets (SW corner, clear of wheel & aisle)
+  const wedgeBench=new T.Group();wedgeBench.name='Clay kneading and slip station';wedgeBench.position.set(58.2,0,-37.75);potteryHome.add(wedgeBench);
+  solid(box(wedgeBench,m.wood,0,.44,0,1.4,.88,.72),'clay kneading bench');
+  box(wedgeBench,p.stone,0,.90,0,1.46,.06,.78);
+  box(wedgeBench,p.terra,-.35,.99,0,.38,.12,.28);box(wedgeBench,p.bread,.18,.98,0,.32,.10,.24);
+  solid(cylinder(wedgeBench,m.wood,.95,.22,.05,.20,.44),'pottery slip water bucket');cylinder(wedgeBench,p.water,.95,.43,.05,.18,.02);
+  // Decorative painted ceramic gallery plates & Talavera vases along the south wall
+  for(let pl=0;pl<4;pl++){
+    const px=59.2+pl*.95;
+    const plate=cylinder(potteryHome,[p.paperTeal,p.ochre,p.terra,p.gold][pl],px,2.22,-37.16,.24,.03);
+    plate.rotation.x=Math.PI/2;
+    cylinder(potteryHome,p.cream,px,2.22,-37.14,.15,.032).rotation.x=Math.PI/2;
+  }
   box(potteryHome,p.ochre,60.4,.037,-40.8,2.3,.014,2.8);
-  buildPaintedPortrait(potteryHome,p,59.0,1.95,-37.16,0,.56,.72,0);
-  buildPaintedPortrait(potteryHome,p,60.6,1.95,-37.16,4,.52,.66,0);
+  buildPaintedPortrait(potteryHome,p,59.0,1.82,-37.16,0,.56,.72,0);
+  buildPaintedPortrait(potteryHome,p,60.6,1.82,-37.16,4,.52,.66,0);
 
   // The candle-dipping bench moves out of the middle of the enlarged room, where
   // it would have stood at the new centre (63.0,-40.7) and made the room's own
@@ -203,7 +216,17 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // workshop would be arranged.
   solid(box(potteryHome,m.wood,65.4,.52,-38.6,1.3,.98,.72),'candle maker workbench');
   cylinder(potteryHome,p.gold,65.1,1.12,-38.6,.18,.24);
+  cylinder(potteryHome,p.ochre,65.1,1.25,-38.6,.15,.02); // Melted golden beeswax vat
   for(let k=0;k<8;k++)candle(potteryHome,p,65.5+Math.floor(k/4)*.22,1.04,-38.85+(k%4)*.22,.22+(k%2)*.08);
+  // Suspended overhead candle-dipping carousel wheel (estrella de velas, well above 2.1 m headroom!)
+  const dipWheel=new T.Group();dipWheel.name='Suspended beeswax candle dipping wheel';dipWheel.position.set(65.4,2.58,-38.6);potteryHome.add(dipWheel);
+  cylinder(dipWheel,m.iron,0,.44,0,.025,.88);
+  mesh(dipWheel,ringGeo,m.wood,0,0,0,.44,.44,.44).rotation.x=Math.PI/2;
+  for(let d=0;d<8;d++){
+    const a=d*Math.PI/4,dx=Math.cos(a)*.42,dz=Math.sin(a)*.42;
+    box(dipWheel,m.wood,dx/2,0,dz/2,.42,.025,.025).rotation.y=-a;
+    cylinder(dipWheel,p.ochre,dx,-.22,dz,.024,.36);
+  }
 
   // --- East bay, the 4.0 x 7.4 m extension (x 64.8..68.8) -------------------
   // The kiln is the room's warmest and brightest surface, and it is built from
@@ -348,6 +371,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   // =========================================================================
   // HOME 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO (x=62.6..68.8, z=-55.4..-46.8)
+  // Fully Redesigned Multi-Station Folk Carving & Papel Picado Craft Studio
   // =========================================================================
   const alebrijeHome=new T.Group();alebrijeHome.name='Casa de Alebrijes y Papel Picado';district.add(alebrijeHome);
   const aFloor=box(alebrijeHome,domestic.terracotta,65.7,-.045,-51.1,6.2,.15,8.6);aFloor.userData.floorHeight=0;
@@ -369,28 +393,78 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   dressStudioPortal(alebrijeHome,62.6,-51.1,-Math.PI/2,2.6);
   sign(alebrijeHome,'ALEBRIJES Y PAPEL PICADO',62.42,3.18,-51.1,2.5,.36,-Math.PI/2);
 
-  // Folk-art carving workbench along the east wall with 3 vibrant miniature Alebrije carvings
-  solid(box(alebrijeHome,m.wood,67.65,.46,-51.1,1.05,.92,3.6),'alebrije painting table');
-  box(alebrijeHome,p.cream,67.65,.94,-51.1,.96,.03,3.5);
-  for(const [az,bodyMat,wingMat] of [[-52.1,p.paperTeal,p.pink],[-51.1,p.orange,p.purple],[-50.1,p.pink,p.ochre]] as const){
-    mesh(alebrijeHome,sphereGeo,bodyMat,67.65,1.12,az,.14,.11,.22);
-    mesh(alebrijeHome,sphereGeo,wingMat,67.42,1.22,az,.10,.10,.11);
-    box(alebrijeHome,wingMat,67.65,1.22,az+.16,.05,.04,.24).rotation.x=.35;
-    box(alebrijeHome,wingMat,67.65,1.22,az-.16,.05,.04,.24).rotation.x=-.35;
+  // Station 1: East Carving & Painting Bench with 4 Multi-Part Alebrijes, Pigment Jars & Copal Wood Blanks
+  const alebrijeBench=new T.Group();alebrijeBench.name='Alebrije carving and painting gallery';alebrijeBench.position.set(67.65,0,-51.1);alebrijeHome.add(alebrijeBench);
+  solid(box(alebrijeBench,m.wood,0,.46,0,1.1,.92,4.4),'alebrije painting table');
+  box(alebrijeBench,p.cream,0,.94,0,1.0,.035,4.3);
+  // Raw copal logs & carving mallet tucked neatly on the lower shelf
+  for(let c=0;c<4;c++)cylinder(alebrijeBench,p.bread,-.15,.22,-1.4+c*.35,.09,.55).rotation.z=Math.PI/2;
+  cylinder(alebrijeBench,m.wood,.18,.98,1.55,.065,.18);box(alebrijeBench,m.wood,.18,.97,1.72,.03,.03,.24);
+  // 8 Pigment paint pots along the back edge of the bench
+  for(let j=0;j<8;j++){
+    const pz=-1.75+j*.50;
+    cylinder(alebrijeBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.teal,p.rose,p.gold][j],.36,.99,pz,.045,.10);
   }
-  // Papel picado cutting table near south corner & colorful banners hung inside
-  solid(box(alebrijeHome,m.wood,65.2,.44,-47.85,1.8,.88,.95),'papel picado craft counter');
-  for(let k=0;k<4;k++)box(alebrijeHome,[p.pink,p.paperTeal,p.orange,p.purple][k],64.65+k*.36,.90,-47.85,.28,.02,.42);
+  // 4 Sculpted, winged/horned Oaxacan Alebrijes on display pedestals
+  for(const [az,bodyMat,wingMat,crestMat] of [
+    [-1.55,p.paperTeal,p.pink,p.gold],
+    [-.55,p.orange,p.purple,p.cream],
+    [.45,p.pink,p.ochre,p.teal],
+    [1.45,p.purple,p.paperTeal,p.orange],
+  ] as const){
+    box(alebrijeBench,p.dark,-.06,.97,az,.38,.05,.38);
+    mesh(alebrijeBench,sphereGeo,bodyMat,-.06,1.14,az,.14,.11,.23);
+    mesh(alebrijeBench,sphereGeo,wingMat,-.26,1.25,az,.10,.10,.11);
+    mesh(alebrijeBench,sphereGeo,crestMat,-.30,1.35,az,.05,.07,.05);
+    box(alebrijeBench,wingMat,-.04,1.25,az+.18,.045,.04,.26).rotation.x=.38;
+    box(alebrijeBench,wingMat,-.04,1.25,az-.18,.045,.04,.26).rotation.x=-.38;
+    cylinder(alebrijeBench,crestMat,.16,1.20,az,.03,.22).rotation.z=-.55;
+  }
+
+  // Station 2: Tall North Alebrije Curing Wall Shelf & Carved Mask Alcove (z = -54.8)
+  const alebrijeShelf=new T.Group();alebrijeShelf.name='Alebrije curing shelves';alebrijeShelf.position.set(66.2,0,-54.82);alebrijeHome.add(alebrijeShelf);
+  solid(box(alebrijeShelf,m.wood,0,1.1,0,3.2,2.1,.45),'alebrije wall shelf');
+  for(const sy of [.56,1.18,1.76])box(alebrijeShelf,domestic.timber,0,sy,.04,3.1,.06,.42);
+  for(let r=0;r<3;r++)for(let k=0;k<4;k++){
+    const sx=-1.1+k*.74,sy=.68+r*.58;
+    mesh(alebrijeShelf,sphereGeo,[p.pink,p.paperTeal,p.orange,p.purple][(r+k)%4],sx,sy,.06,.11,.10,.14);
+    box(alebrijeShelf,p.gold,sx,sy+.09,.06,.04,.09,.04);
+  }
+
+  // Station 3: South Papel Picado Chisel Press & Tissue Ream Table (z = -47.75)
+  const papelBench=new T.Group();papelBench.name='Papel picado cutting station';papelBench.position.set(65.6,0,-47.75);alebrijeHome.add(papelBench);
+  solid(box(papelBench,m.wood,0,.44,0,2.8,.88,.95),'papel picado craft counter');
+  box(papelBench,domestic.timber,0,.90,0,2.9,.05,1.02);
+  for(let k=0;k<6;k++)box(papelBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.cream][k],-1.05+k*.42,.95,0,.32,.04,.46);
+  // Heavy iron chisel press & wooden mallet
+  box(papelBench,m.iron,.95,1.06,-.15,.36,.22,.28);cylinder(papelBench,m.iron,.95,1.24,-.15,.035,.18);
+  // Overhead interior papel picado drying strings high above headroom (y = 2.75)
+  for(const dz of [-53.2,-49.2]){
+    line(alebrijeHome,m.iron,[v(63.4,2.85,dz),v(68.2,2.85,dz)],.010);
+    for(let b=0;b<5;b++){
+      const bx=64.0+b*.9;
+      mesh(alebrijeHome,paperGeo,paperMats[(b+Math.round(Math.abs(dz)))%4],bx,2.62,dz);
+    }
+  }
   box(alebrijeHome,p.teal,65.1,.037,-51.1,2.6,.014,3.8);
-  buildPaintedPortrait(alebrijeHome,p,65.7,1.95,-55.24,1,.56,.72,0);
-  buildPaintedPortrait(alebrijeHome,p,68.62,1.95,-53.5,3,.56,.72,-Math.PI/2);
+  box(alebrijeHome,p.gold,65.1,.040,-51.1,2.4,.008,3.6);
+  buildPaintedPortrait(alebrijeHome,p,64.0,1.88,-55.24,1,.56,.72,0);
+  buildPaintedPortrait(alebrijeHome,p,68.62,1.88,-53.8,3,.56,.72,-Math.PI/2);
+  for(const [sx,sz] of [[68.62,-48.6],[68.62,-53.2],[62.78,-48.6],[62.78,-53.6]] as [number,number][]){
+    box(alebrijeHome,m.iron,sx,2.06,sz,.06,.28,.06);
+    box(alebrijeHome,m.window,sx,2.28,sz,.10,.32,.20);
+  }
   lantern(alebrijeHome,65.3,2.82,-51.1);
   lantern(alebrijeHome,67.65,2.72,-51.1);
-  lantern(alebrijeHome,65.2,2.62,-47.85);
-  lantern(alebrijeHome,64.65,2.72,-52.1);
+  lantern(alebrijeHome,65.6,2.62,-47.75);
+  lantern(alebrijeHome,66.2,2.72,-54.2);
+  alebrijeHome.traverse(node=>{
+    if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
+  });
 
   // =========================================================================
   // HOME 3 (North Wing, facing South): CASA DEL LAUDERO Y MÚSICA (x=50.8..59.4, z=-63.4..-57.2)
+  // Fully Redesigned Mexican Luthier Studio, Instrument Gallery & Family Ofrenda
   // =========================================================================
   const luthierHome=new T.Group();luthierHome.name='Casa del Laudero y Música';district.add(luthierHome);
   const lFloor=box(luthierHome,domestic.terracotta,55.1,-.045,-60.3,8.6,.15,6.2);lFloor.userData.floorHeight=0;
@@ -412,27 +486,57 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   dressStudioPortal(luthierHome,55.1,-57.2,0,2.6);
   sign(luthierHome,'CASA DEL LAUDERO · MÚSICA',55.1,3.18,-57.02,2.7,.36,0);
 
-  // Luthier guitar workbench along west side (x = 52.3, z = -61.8) + 3 display guitars on north wall
-  solid(box(luthierHome,m.wood,52.3,.46,-62.2,2.2,.92,.90),'luthier guitar workbench');
-  ball(luthierHome,p.bread,52.1,.99,-62.2,.20,.06,.16);box(luthierHome,m.wood,52.55,.99,-62.2,.52,.04,.06);
-  for(let gIdx=0;gIdx<3;gIdx++){
-    const gx=53.8+gIdx*1.25;
-    ball(luthierHome,gIdx%2?p.bread:p.terra,gx,1.35,-63.16,.18,.22,.05);
-    ball(luthierHome,gIdx%2?p.bread:p.terra,gx,1.58,-63.16,.13,.15,.05);
-    box(luthierHome,m.wood,gx,1.88,-63.16,.05,.45,.04);
-    cylinder(luthierHome,p.dark,gx,1.42,-63.10,.05,.01).rotation.x=Math.PI/2;
+  // Station 1: Luthier Oak Workbench with Guitar Mold, Clamps, Hand Plane & Spruce Soundboard (x = 52.3, z = -62.2)
+  const luthierBench=new T.Group();luthierBench.name='Luthier workbench and molds';luthierBench.position.set(52.3,0,-62.2);luthierHome.add(luthierBench);
+  solid(box(luthierBench,m.wood,0,.46,0,2.4,.92,.96),'luthier guitar workbench');
+  box(luthierBench,domestic.timber,0,.94,0,2.48,.05,1.02);
+  // Figure-8 wooden guitar rib mold & brass C-clamps
+  ball(luthierBench,p.bread,-.35,.99,0,.22,.07,.17);ball(luthierBench,p.bread,-.15,.99,0,.17,.07,.14);
+  for(const cx of [-.52,-.02])box(luthierBench,p.gold,cx,1.05,.16,.04,.14,.08);
+  // Hand plane, cedar neck blank & wooden chisel rack
+  box(luthierBench,m.wood,.45,1.00,-.08,.62,.045,.065);
+  box(luthierBench,m.iron,.82,1.00,.14,.18,.07,.06);
+  for(let ch=0;ch<4;ch++)cylinder(luthierBench,p.woodLight,.65+ch*.09,1.00,-.26,.016,.24).rotation.x=Math.PI/2;
+  // Tonewood curing rack against west wall (x = 51.2, z = -58.9)
+  const woodRack=new T.Group();woodRack.name='Seasoned tonewood rack';woodRack.position.set(51.18,0,-58.8);luthierHome.add(woodRack);
+  solid(box(woodRack,m.wood,0,.78,0,.46,1.56,1.4),'tonewood rack frame');
+  for(let w=0;w<6;w++)box(woodRack,w%2?p.bread:p.woodLight,.05,.72,-.48+w*.19,.03,1.25,.14);
+
+  // Station 2: Grand Arched North Instrument Gallery on solid wall piers (Classical Guitar, Guitarrón, Vihuela, Violín)
+  for(const [gIdx,gx,col,scale,isViolin] of [[0,54.1,p.bread,1.0,false],[1,55.1,p.terra,1.25,false],[2,56.0,p.ochre,.88,false],[3,58.3,p.woodLight,.65,true]] as const){
+    const inst=new T.Group();inst.position.set(gx,1.38,-63.16);luthierHome.add(inst);
+    box(inst,domestic.timber,0,.18,-.06,.62*scale,1.35*scale,.05);
+    ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
+    ball(inst,col,0,.18*scale,0,.13*scale,.16*scale,.055*scale);
+    box(inst,m.wood,0,.50*scale,0,.05*scale,.48*scale,.04);
+    cylinder(inst,p.dark,0,.04*scale,.055*scale,.05*scale,.01).rotation.x=Math.PI/2;
+    for(const sx of [-.015,0,.015])box(inst,p.gold,sx,.26*scale,.06*scale,.004,.64*scale,.004);
+    if(isViolin)box(inst,p.cream,.18,.12,.04,.014,.62,.014).rotation.z=-.12;
   }
-  // Family music ofrenda & portraits on the east side
-  solid(box(luthierHome,m.wood,58.15,.44,-60.6,1.1,.88,2.2),'luthier family remembrance altar');
-  box(luthierHome,p.cloth,58.15,.90,-60.6,1.18,.04,2.28);
-  for(let k=0;k<4;k++)candle(luthierHome,p,58.15,.94,-61.3+k*.46,.22+(k%2)*.06);
-  buildPaintedPortrait(luthierHome,p,59.22,1.82,-60.6,6,.56,.72,-Math.PI/2);
-  buildPaintedPortrait(luthierHome,p,55.1,1.95,-63.24,7,.56,.72,0);
-  box(luthierHome,p.rose,55.1,.037,-60.1,3.2,.014,2.4);
+
+  // Station 3: Two-Tiered Candlelit Family Music Ofrenda & Acoustic Testing Stool
+  const luthierAltar=new T.Group();luthierAltar.name='Luthier family remembrance altar';luthierAltar.position.set(58.15,0,-60.5);luthierHome.add(luthierAltar);
+  solid(box(luthierAltar,m.wood,0,.44,0,1.2,.88,2.4),'luthier family remembrance altar');
+  box(luthierAltar,p.cloth,0,.90,0,1.28,.04,2.48);
+  box(luthierAltar,m.wood,.28,1.16,0,.55,.48,1.8);box(luthierAltar,p.rose,.28,1.41,0,.60,.03,1.86);
+  for(let k=0;k<5;k++)candle(luthierAltar,p,-.18,.94,-.85+k*.42,.22+(k%2)*.06);
+  for(let f=0;f<5;f++)bloom(luthierAltar,.28,1.46,-.65+f*.32,.11,f%2?p.orange:p.pink);
+  solid(cylinder(luthierHome,m.wood,54.8,.25,-61.4,.22,.50),'luthier acoustic stool');
+  buildPaintedPortrait(luthierHome,p,59.22,1.92,-60.5,6,.56,.72,-Math.PI/2);
+  buildPaintedPortrait(luthierHome,p,50.96,1.92,-62.0,7,.52,.64,Math.PI/2);
+  box(luthierHome,p.rose,55.1,.037,-60.0,3.2,.014,2.4);
+  box(luthierHome,p.gold,55.1,.040,-60.0,3.0,.008,2.2);
+  for(const [sx,sz] of [[50.98,-61.8],[59.22,-62.2],[59.22,-58.6],[50.98,-58.6]] as [number,number][]){
+    box(luthierHome,m.iron,sx,2.06,sz,.06,.28,.06);
+    box(luthierHome,m.window,sx,2.28,sz,.10,.32,.20);
+  }
   lantern(luthierHome,55.1,2.82,-60.3);
   lantern(luthierHome,52.3,2.72,-62.2);
-  lantern(luthierHome,58.15,2.62,-60.6);
-  lantern(luthierHome,53.8,2.72,-63.16);
+  lantern(luthierHome,58.15,2.62,-60.5);
+  lantern(luthierHome,55.1,2.72,-63.16);
+  luthierHome.traverse(node=>{
+    if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
+  });
 
   // =========================================================================
   // EXTRA MUSICIANS, ARTISANS & CHILDREN (all grounded & clear of route!)
@@ -452,7 +556,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(62.95,-41.15,.35,p.ochre,52,'child');
   addArtisan(66.6,-51.1,Math.PI/2,p.paperTeal,53,'painter');
   addArtisan(65.2,-48.8,0,p.pink,54,'painter');
-  addArtisan(52.4,-61.3,0,p.teal,55,'luthier');
+  addArtisan(52.4,-61.3,Math.PI,p.teal,55,'luthier');
   const homeMusician=addArtisan(57.2,-59.6,-Math.PI*.35,p.rose,56,'musician');
   // People for the enlarged Taller de Alfarería y Velas. All are invented workshop
   // figures with no real-world counterpart: a decorator painting ware at the long

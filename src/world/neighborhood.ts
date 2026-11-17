@@ -201,6 +201,7 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('elder-memory',[-12.1,1.45,-26.2],'celebration','Abuela’s keepsake portrait');
   addHotspot('burial-vigil',[50.2,1.5,-11.5],'graves','Traditional graveside burial vigil');
   addHotspot('mother-portrait',[-11.15,4.15,-12.92],'family','Portrait of her mother');
+  addHotspot('ps5-game',[-22.1,4.9,-12.35],'playroom','🎮 Play DDE 6 on PS5');
   // Vibrant Coco-inspired owl alebrije spirit perched above the Plaza Concert arch.
   const plazaAlebrije=new T.Group();plazaAlebrije.name='Plaza marigold alebrije';plazaAlebrije.position.set(2.35,4.18,-47.1);plazaDyn.add(plazaAlebrije);
   ball(plazaAlebrije,p.paperTeal,0,0,0,.18,.22,.28);ball(plazaAlebrije,p.pink,0,.20,.20,.14,.14,.14);

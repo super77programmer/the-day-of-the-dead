@@ -105,20 +105,30 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const benchGoods=new T.Group();benchGoods.position.set(-50.1,0,bayCenters[2]);root.add(benchGoods);
   for(const z of [-.56,.56]){solid(box(benchGoods,m.wood,0,.42,z,.65,.76,.63),'shop woven-goods storage chest');box(benchGoods,p.cream,0,.82,z,.68,.05,.66);}
 
-  // A family-run shoe repair shop: displayed pairs, tools and a low fitting stool.
+  // A fully outfitted family-run shoe repair workshop: leather hide rolls, cobbler's iron anvil,
+  // tiered shoe & boot shelves, polish tins, and low fitting stool.
   const shoeZ=bayCenters[5],shoeShop=new T.Group();shoeShop.name='Family shoe workshop';shoeShop.position.set(-50.12,0,shoeZ);root.add(shoeShop);
   const shoeCounter=counter(-49.62,shoeZ,'shoemaker workbench');
-  for(const y of [1.28,1.90]){
+  for(const y of [1.28,1.90,2.42]){
     box(shoeShop,m.wood,-.78,y,0,.32,.07,2.15);
     for(let i=0;i<4;i++)for(const pair of [-1,1]){
       const z=-.78+i*.50+pair*.09;
-      box(shoeShop,p.dark,-.73,y+.095,z,.25,.11,.14);
+      box(shoeShop,y>2.2?p.terra:p.dark,-.73,y+.095,z,.25,.11,.14);
       ball(shoeShop,i%2?p.terra:p.woodLight,-.64,y+.16,z,.13,.09,.07);
+      if(y>2.2)cylinder(shoeShop,p.terra,-.73,y+.22,z,.07,.16);
     }
+  }
+  // Rolled leather hides rack on south wall & iron cobbler anvil/shoe lasts on workbench
+  box(shoeShop,m.wood,-.72,.68,-.68,.28,.05,.82);
+  for(let h=0;h<3;h++){
+    cylinder(shoeShop,[p.terra,p.ochre,p.bread][h],-.72,.78,-.90+h*.22,.07,.38).rotation.z=Math.PI/2;
   }
   box(shoeCounter,p.woodLight,0,.97,-.55,.32,.04,.40);
   box(shoeCounter,p.iron,.12,1.01,.20,.25,.025,.04);
+  cylinder(shoeCounter,p.iron,-.08,1.04,-.12,.06,.16); // Cast-iron cobbler's last anvil
+  box(shoeCounter,p.iron,-.08,1.14,-.12,.18,.04,.07);
   cylinder(shoeCounter,p.gold,-.10,1.02,.55,.04,.10);
+  cylinder(shoeCounter,p.rose,.08,1.01,.62,.045,.04); // Leather polish tin
   const stool=new T.Group();stool.name='Shoe fitting stool';stool.position.set(-48.80,0,shoeZ+.83);root.add(stool);
   solid(box(stool,m.wood,0,.46,0,.50,.08,.50),'shoe fitting stool');
   for(const x of [-.18,.18])for(const z of [-.18,.18])box(stool,m.wood,x,.23,z,.055,.46,.055);
