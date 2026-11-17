@@ -358,7 +358,9 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     c.fillStyle='rgba(15,24,38,0.84)';c.fillRect(14,162,48,42);
     c.strokeStyle='#52f0d6';c.lineWidth=2;c.strokeRect(14,162,48,42);
     c.fillStyle='#ff6ac6';c.beginPath();c.arc(38,183,4,0,Math.PI*2);c.fill();
-    c.fillStyle='#fae6bd';c.font='bold 10px sans-serif';c.fillText('ORIGINAL DEMO',276,24);
+    c.fillStyle='rgba(20,10,34,0.82)';c.fillRect(264,8,108,24);
+    c.strokeStyle='#ffcf58';c.lineWidth=1.5;c.strokeRect(264,8,108,24);
+    c.fillStyle='#ffdf8e';c.font='bold 10px sans-serif';c.fillText('PRESS TO PLAY PS5',271,24);
     gameTexture.needsUpdate=true;
   };
   drawGame(0);

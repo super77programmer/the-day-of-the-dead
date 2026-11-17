@@ -48,6 +48,7 @@ import {exhibitById} from './world-learning-data.mjs';
 import {trailTasks} from './learning-trail.mjs';
 import {createWorldStudyUI,learningCollectionHTML} from './world-study-ui';
 import {createProjectController} from './project-adventure';
+import {mountPs5RacingGame, type Ps5RacingSession} from './ps5-racing-game';
 import {createReadingMotion} from './reading-motion';
 import {presentationTopics,presentationTopicFor} from './presentation-notes';
 import './immersive-controls.css';
@@ -91,9 +92,31 @@ app.innerHTML=`
 <main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML(),learningHTML:learningCollectionHTML()})}</main>
 <dialog id="drawer" aria-labelledby="drawer-title"><button class="drawer-close round-button" aria-label="Close details">${icon('close')}</button><div id="drawer-content"></div></dialog>
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
+<dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <div id="lantern-message" hidden role="status"></div><p id="announcement" class="sr-only" role="status"></p>`;
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
+const ps5Modal=$<HTMLDialogElement>('#ps5-modal'),ps5Mount=$('#ps5-mount');
+let ps5Session:Ps5RacingSession|null=null;
+function closePs5Game(){
+ ps5Session?.dispose();ps5Session=null;
+ if(ps5Modal.open)ps5Modal.close();
+ document.body.classList.remove('ps5-open');
+ world?.setPaused(false);
+ refreshCityAudio();
+}
+function openPs5Game(){
+ if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
+ checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();
+ world?.setPaused(true);
+ document.body.classList.add('ps5-open');
+ if(!ps5Modal.open)ps5Modal.showModal();
+ ps5Session?.dispose();
+ ps5Session=mountPs5RacingGame(ps5Mount,closePs5Game);
+ refreshCityAudio();
+ announce('Started DDE 6 Sunset Drive on the Playroom PS5. Use A/D or arrow keys to steer and W or Up for Nitro Boost.');
+}
+ps5Modal.addEventListener('close',()=>{ps5Session?.dispose();ps5Session=null;document.body.classList.remove('ps5-open');world?.setPaused(false);refreshCityAudio();});
 // Touring must remain reachable even while the entrance hides its destination strip.
 const visitControls=createVisitControls(experience,()=>{hotspotLayoutAt=0;clearTouch();heldTravel.clear();manualUntil=0;stopTravel();world?.clearInput();});
 const readingMotion=createReadingMotion(reading);
@@ -232,6 +255,7 @@ $('#interact-chip').onclick=()=>{
  if(world?.exploringUnderworld){const act=contextAction();if(act?.npcId)underworldDest=act.npcId as UnderworldDest;openAfterlifeDiscovery();return;}
  const act=contextAction();if(!act||!world)return;
  if(act.livingNeighbor){const neighbor=act.livingNeighbor;showDrawer(heading('A neighborhood conversation',`<p class="detail-lead">A moment together</p><p>You: ${neighbor.question}</p><p>Neighbor: ${neighbor.answer}</p><p class="source-note">An imagined conversation with a neighbor in the living town.</p>`));return;}
+ if(act.kind==='ps5'){openPs5Game();return;}
  if(currentChapter==='west-study'){openStudyKeepsake();return;}
  world.triggerInteraction(act.kind);
  cityAudio.playInteractionChime(act.kind);
@@ -264,9 +288,9 @@ function syncEscortTracker(){
  if(lastUwDest!==underworldDest){lastUwDest=underworldDest;bar.querySelectorAll<HTMLButtonElement>('[data-uw-jump]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.uwJump===underworldDest)));}
 }
 function underworldStoryId(){return underworldDest==='overlook'?'sky-overlook':underworldDest;}
-type RoomAction={npcId?:string;livingNeighbor?:{id:string;question:string;answer:string};label:string;kind:'candle'|'hearth'|'wheel'|'music'|'shop';message:string};
+type RoomAction={npcId?:string;livingNeighbor?:{id:string;question:string;answer:string};label:string;kind:'candle'|'hearth'|'wheel'|'music'|'shop'|'ps5';message:string};
 function contextAction():RoomAction|null{
- if(readingMode||ending||dialog.open||checkpoint.open||world?.studying||world?.skyFlightActive)return null;
+ if(readingMode||ending||dialog.open||checkpoint.open||ps5Modal.open||world?.studying||world?.skyFlightActive)return null;
  if(world?.exploringUnderworld){
   const npcId=nearbyShopkeeper(world.camera.position);if(npcId)return {npcId,label:'Talk · '+npcConversation(npcId)!.name,kind:'shop',message:'A neighbor shares a story.'};
   if(['customs','bakery','flower-shop','alebrije-gallery','cafe'].includes(underworldDest))return null;
@@ -274,6 +298,7 @@ function contextAction():RoomAction|null{
   return {label:'🕯️ Light Spirit Lamp',kind:'candle',message:'Your remembrance lamp brightens across the World of the Dead.'};
  }
  if(exploring&&world){const neighbor=world.nearbyLivingNeighbor();if(neighbor)return {livingNeighbor:neighbor,label:'Talk to a neighbor',kind:'shop',message:neighbor.answer};}
+ if(currentChapter==='playroom'||(exploring&&world&&world.camera.position.distanceTo({x:-22.1,y:4.9,z:-12.35} as never)<4.2))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
  if(currentChapter==='west-study')return {label:'Open keepsake book · fold a flower',kind:'shop',message:'Explore the study.'};
  if(['home','preparation','kitchen','cemetery','tomb','tombs','garden'].includes(currentChapter))return {label:'🕯️ Light Altar Candle',kind:'candle',message:'The warm altar candlelight flares gently in response to your presence.'};
  if(['hearth-parlor','family','overlook'].includes(currentChapter))return {label:'🔥 Warm Hearth Glow',kind:'hearth',message:'Embers brighten across the family hearth.'};
@@ -526,7 +551,7 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  'music-salon':{title:'Songs in\nthe parlor.',description:'Beside the entryway, a family music and reading salon opens onto Calle de las Flores with an upright piano, guitar, bookshelves, and painted portraits.',action:'Explore the salon'},
  'hearth-parlor':{title:'Warmth by\nthe hearth.',description:'Through the colonial stone arch past the ofrenda, equipale armchairs and a woven rug gather around an adobe fireplace.',action:'Explore the parlor'},
  family:{title:'There is room\nfor everyone.',description:'A meal, a story, a familiar laugh. In this imagined home, remembrance brings the family together around the table.',action:'Look around the family home'},
- playroom:{title:'Small joys,\nshared.',description:'Upstairs, two children share a game while the family gathers below. This imagined home makes room for everyday life alongside remembrance.',action:'Look around the playroom'},
+ playroom:{title:'Small joys,\nshared.',description:'Upstairs, two children play DDE 6 Sunset Drive on the PS5 while the family gathers below. Play the 3D racing game or explore the room.',action:'🎮 Play DDE 6 on PS5'},
  overlook:{title:'A home full\nof life.',description:'A private bedroom and a shared study sit beside the children’s playroom. Explore the upstairs rooms, then return along the same staircase.',action:'Explore the bedroom & lounge'},
  celebration:{title:'Stay a little.\nCelebrate together.',description:'Follow the warm lights into a courtyard filled with food, dancing, and company. A gathering imagined for our neighborhood.',action:'Explore the courtyard'},
  plazuela:{title:'The life\nof the square.',description:'Under the covered shops, bread is shared and flowers are gathered. Neighbors meet by the fountain while a family prepares its courtyard for the evening.',action:'Explore the square'},
@@ -679,6 +704,7 @@ function showDrawer(html:string){
 }
 const heading=(title:string,body:string)=>`<h2 id="drawer-title">${title}</h2>${body}`;
 function openDetail(id:string){
+ if(id==='ps5-game'){openPs5Game();return;}
  if(id==='enter-other-world'){enterOtherWorld('terrace');return;}
  if(id.startsWith('night-')){void visitNightPlace(id.slice(6));return;}
  if(id.startsWith('host-')){showHostStory(id.slice(5));return;}
@@ -695,9 +721,9 @@ function openDetail(id:string){
  if(id==='music-salon'){showDrawer(heading('Salón de Música',`<p class="detail-lead">Villa East Parlor</p><p>A young girl practices at the upright wooden piano beside shelves of books, guitar, and painted portraits.</p>`));return;}
  if(id==='hearth-parlor'){showDrawer(heading('West Hearth Parlor',`<p class="detail-lead">Villa West Wing</p><p>Equipale armchairs, woven rugs, and portraits gather warmly before the adobe fireplace.</p>`));return;}
  if(id==='artisan-courtyard'){showDrawer(heading('Barrio de los Artesanos',`<p class="detail-lead">Craft Quarter</p><p>A Talavera fountain square connects three open folk-art workshops, playing children, and a serenata trio.</p>`));return;}
- if(id==='pottery-studio'){showDrawer(heading('Taller de Alfarería y Velas',`<p class="detail-lead">Pottery & Candles</p><p>A potter turns clay vessels on an open kick-wheel beside dipped golden beeswax veladoras.</p>`));return;}
- if(id==='alebrije-workshop'){showDrawer(heading('Casa de Alebrijes',`<p class="detail-lead">Folk Carving & Papel Picado</p><p>Bright carved guardian creatures cure beside crisp stacks of chiselled paper banners.</p>`));return;}
- if(id==='luthier-home'){showDrawer(heading('Casa del Laudero',`<p class="detail-lead">Handcrafted Guitars</p><p>Cedar and spruce guitars rest beside a candlelit family remembrance altar.</p>`));return;}
+ if(id==='pottery-studio'){showDrawer(heading('Taller de Alfarería y Velas',`<p class="detail-lead">Pottery &amp; Beeswax Candles</p><p>A potter turns clay vessels on an open kick-wheel beside a kneading slab, Talavera wall gallery, glowing firing kiln, and suspended beeswax candle-dipping wheel.</p>`));return;}
+ if(id==='alebrije-workshop'){showDrawer(heading('Casa de Alebrijes y Papel Picado',`<p class="detail-lead">Folk Carving &amp; Papel Picado Studio</p><p>Four sculpted Oaxacan alebrijes dry beside pigment jars and raw copal wood blocks across from a chiselled papel picado press and overhead paper banners.</p>`));return;}
+ if(id==='luthier-home'){showDrawer(heading('Casa del Laudero y Música',`<p class="detail-lead">Handcrafted Guitars &amp; Tonewood</p><p>A figure-8 guitar rib mold, brass clamps, seasoned tonewood rack, classical guitars, guitarrón, vihuela, and a two-tiered family music ofrenda fill the studio.</p>`));return;}
  if(id==='underworld-overlook'){showDrawer(heading('Sky Overlook · Living World Below',`<p class="detail-lead">Arrival Terrace Balcony</p><p>Look through the a memory window of the family ofrenda and cemetery vigil.</p><div style="margin:12px 0"><button class="primary-button" data-underworld-place="overlook">Stand at Balcony</button></div>`));return;}
  if(id==='underworld-concert'){showDrawer(heading('Plaza de los Ancestros · Band & Gala',`<p class="detail-lead">Afterlife Concert Stage</p><p>Your lantern arrives beside the featured guitarist, Diva singer, and full Calavera mariachi band.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="primary-button" data-concert-play="1">Play Track 2</button><button class="quiet-button" data-follow-escort="true">Follow Loved One</button></div>`));return;}
  if(id==='burial-vigil'){showDrawer(heading('Traditional Graveside Burial Vigil',`<p class="detail-lead">Fresh Tumba de Tierra</p><p>Before permanent masonry headstones are built, a freshly mounded earthen grave (<span lang="es">tumba de tierra</span>) is swept clean, adorned with a cross of fresh marigold blossoms, wooden <span lang="es">coronas</span> wreaths on easels, glowing veladoras, a smoking copal censer, and a woven <span lang="es">petate</span> mat where grieving loved ones kneel side by side through the night.</p><p class="source-note">Rooted in living cemetery customs across Oaxaca, Michoacán, and central Mexico.</p>`));return;}
@@ -719,7 +745,7 @@ function showMemory(departing=false){
  $<HTMLInputElement>('#dedication').focus({preventScroll:true});
 }
 function openMenu(){
- showDrawer(heading('Checkpoints & places',`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button><button id="menu-afterlife-overlook" class="quiet-button">Living memories</button><button id="menu-afterlife-concert" class="quiet-button">Enter the Opera House</button><button class="quiet-button" data-night-place="memorial-market">Enter the full remembrance store</button></div>${studyGameMode?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-project" class="quiet-button">${studyGameMode&&project.active?`Continue World &amp; Game (${project.count}/9)`:'Explore World &amp; 9 Project Games 🎮'}</button><a class="study-file" href="/game.html" target="_blank" rel="noreferrer" style="padding:8px 12px;border:1px solid #aa91734d;border-radius:10px">Math Bridge 2D Challenge &amp; Deliverables ↗</a></div>`:''}<button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><nav class="realm-menu" aria-label="Choose a world"><a href="#menu-living">Living World · ${stops.length}</a><a href="#menu-dead">World of the Dead · ${underworldOrder.length}</a></nav><details id="menu-living" ${world?.exploringUnderworld?'':'open'}><summary>Living World · ${stops.length} places</summary><p class="source-note">Living World (1–${stops.length}): choose any stop or walk the full route to cross into the Other World.</p><nav class="chapter-menu" aria-label="Living World checkpoints">${stops.map((s,i)=>`<button data-jump="${s.id}"${s.id===currentChapter&&!world?.exploringUnderworld?' aria-current="step"':''}>${i+1}. ${s.name} ${icon('arrow')}</button>`).join('')}</nav></details><details id="menu-dead" open><summary>World of the Dead · ${underworldOrder.length} places</summary><p class="source-note">Welcome your companion at Arrival Terrace, attend the Grand Theatre &amp; Plaza Concert, view the Living Memories Overlook, and explore all ${underworldOrder.length} places along Spirit Street, the craft shops, falls, bridge, and café.</p><nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit in Other World</span></button>`).join('')}</nav></details><h3>After dark · open doors</h3><p class="source-note">Mysterious evening scenes in an imagined town, including walking right inside Panteón del Cantor.</p><nav class="study-map" aria-label="Evening interiors">${nightPlaces.map(p=>`<button class="study-index-link" data-night-place="${p.id}">${p.title}<span>Enter &amp; explore</span></button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="menu-tour" class="setting-row" ${worldAvailable?'':'disabled'}><span>${world?.exploringUnderworld?'World of the Dead journey':'Automatic town tour'}</span><span>${tourPlaying?'Pause':'Start'}</span></button><button id="menu-music" class="setting-row"><span>The listening room</span><span>6 originals ↗</span></button><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-coverage" class="text-link">PDF requirements &amp; remaining evidence ${icon('arrow')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
+ showDrawer(heading('Checkpoints & places',`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button><button id="menu-afterlife-overlook" class="quiet-button">Living memories</button><button id="menu-afterlife-concert" class="quiet-button">Enter the Opera House</button><button class="quiet-button" data-night-place="memorial-market">Enter the full remembrance store</button><button id="menu-ps5-game" class="quiet-button">🎮 Play Playroom PS5 Game</button></div>${studyGameMode?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button id="menu-project" class="quiet-button">${studyGameMode&&project.active?`Continue World &amp; Game (${project.count}/9)`:'Explore World &amp; 9 Project Games 🎮'}</button><a class="study-file" href="/game.html" target="_blank" rel="noreferrer" style="padding:8px 12px;border:1px solid #aa91734d;border-radius:10px">Math Bridge 2D Challenge &amp; Deliverables ↗</a></div>`:''}<button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button><nav class="realm-menu" aria-label="Choose a world"><a href="#menu-living">Living World · ${stops.length}</a><a href="#menu-dead">World of the Dead · ${underworldOrder.length}</a></nav><details id="menu-living" ${world?.exploringUnderworld?'':'open'}><summary>Living World · ${stops.length} places</summary><p class="source-note">Living World (1–${stops.length}): choose any stop or walk the full route to cross into the Other World.</p><nav class="chapter-menu" aria-label="Living World checkpoints">${stops.map((s,i)=>`<button data-jump="${s.id}"${s.id===currentChapter&&!world?.exploringUnderworld?' aria-current="step"':''}>${i+1}. ${s.name} ${icon('arrow')}</button>`).join('')}</nav></details><details id="menu-dead" open><summary>World of the Dead · ${underworldOrder.length} places</summary><p class="source-note">Welcome your companion at Arrival Terrace, attend the Grand Theatre &amp; Plaza Concert, view the Living Memories Overlook, and explore all ${underworldOrder.length} places along Spirit Street, the craft shops, falls, bridge, and café.</p><nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit in Other World</span></button>`).join('')}</nav></details><h3>After dark · open doors</h3><p class="source-note">Mysterious evening scenes in an imagined town, including walking right inside Panteón del Cantor.</p><nav class="study-map" aria-label="Evening interiors">${nightPlaces.map(p=>`<button class="study-index-link" data-night-place="${p.id}">${p.title}<span>Enter &amp; explore</span></button>`).join('')}</nav><div class="settings"><h3>Your visit</h3><button id="menu-tour" class="setting-row" ${worldAvailable?'':'disabled'}><span>${world?.exploringUnderworld?'World of the Dead journey':'Automatic town tour'}</span><span>${tourPlaying?'Pause':'Start'}</span></button><button id="menu-music" class="setting-row"><span>The listening room</span><span>6 originals ↗</span></button><button id="motion-toggle" class="setting-row" aria-pressed="${ambient}"><span>Ambient motion</span><span>${ambient?'On':'Off'}</span></button><button id="sound-toggle" class="setting-row" aria-pressed="${sound}"><span>Original music</span><span>${sound?'On':'Off'}</span></button><label class="setting-row" for="quality"><span>3D quality</span><select id="quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select></label><p class="source-note">Explore: WASD to walk, arrows to move or turn, drag to look. On touch screens, use the walking buttons. Escape returns to the guided journey.</p><button id="menu-reading" class="text-link">Open the complete reading view ${icon('book')}</button><button id="menu-coverage" class="text-link">PDF requirements &amp; remaining evidence ${icon('arrow')}</button><button id="menu-sources" class="text-link">Sources & artwork ${icon('arrow')}</button></div>`));
  const build=document.createElement('p');build.className='source-note';build.textContent='Build '+__APP_BUILD__;content.append(build);
  if(worldFailed||threeDisabled){
   const note=document.createElement('p');note.setAttribute('role','status');note.textContent='3D places are unavailable for this visit. Reading, documents and music remain available. Reload 3D to try again.';content.prepend(note);
@@ -740,7 +766,7 @@ $('#previous').onclick=()=>{if(world?.exploringUnderworld){const idx=underworldO
 $('#cp-prev').onclick=()=>$('#previous').click();
 $('#cp-next').onclick=()=>$('#next').click();
 $('#cp-label').onclick=openMenu;
-$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(currentChapter==='garden')finishJourney();else if(currentChapter==='market')void visitNightPlace('memorial-market');else if(currentChapter==='tomb')openDetail('tomb-shrine');else if(currentChapter==='tombs')openDetail('tomb-4-altars');else if(['music-salon','hearth-parlor','family','playroom','overlook','celebration','plazuela','everyday-street','crossing','market','artisan-courtyard','workshop','kitchen','preparation','avenue','cemetery','graves'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'concert':'remember');};
+$('#chapter-action').onclick=()=>{if(currentChapter==='street')jumpTo('home');else if(currentChapter==='garden')finishJourney();else if(currentChapter==='market')void visitNightPlace('memorial-market');else if(currentChapter==='tomb')openDetail('tomb-shrine');else if(currentChapter==='tombs')openDetail('tomb-4-altars');else if(currentChapter==='playroom')openPs5Game();else if(['music-salon','hearth-parlor','family','overlook','celebration','plazuela','everyday-street','crossing','artisan-courtyard','workshop','kitchen','preparation','avenue','cemetery','graves'].includes(currentChapter))setExplore(true);else openDetail(currentChapter==='home'?'flowers':currentChapter==='plaza'?'concert':'remember');};
 document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.stop!,false,undefined,true));
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
 dialog.addEventListener('close',()=>{if(dialog.open)return;if(!ending&&!world?.isReleasing)theatreCrossingPending=false;musicLibrary.stopExternal();document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open);refreshCityAudio();if(checkpoint.open||hostUI.open)return;if(world?.studying){const target=$(world.studyState()?.challenge?'#study-game':'#study-next');target?.focus({preventScroll:true});return;}if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}restoreDrawerFocus(returnFocus,document);});
@@ -801,6 +827,7 @@ content.addEventListener('click',e=>{
  else if(b.id==='menu-project'){setStudyGameMode(true);project.overview();}
  else if(b.id==='menu-coverage'){project.coverage();}
  else if(b.id==='menu-other-world'){theatreCrossingPending=false;finishJourney();}
+ else if(b.id==='menu-ps5-game'){openPs5Game();}
  else if(b.id==='menu-afterlife-overlook'){enterOtherWorld('overlook');}
  else if(b.id==='menu-afterlife-concert'){enterOtherWorld('concert');}
  else if(b.dataset.followEscort){dialog.close();enterOtherWorld('terrace');world?.followEscort();}

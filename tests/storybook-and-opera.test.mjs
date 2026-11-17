@@ -156,5 +156,17 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
  assert.ok(!controlsCss.includes('max-width:88px'),'checkpoint-hud never clips stop names to 88px');
  const projectCss=await readFile(path.join(root,'src/project-adventure.css'),'utf8');
  assert.ok(projectCss.includes('@media(max-width:1180px){#project-hud'));
+
+ // Playable 3D PS5 racing mini-game + expanded auditorium + redesigned workshops
+ const ps5Game=await readFile(path.join(root,'src/ps5-racing-game.ts'),'utf8');
+ assert.ok(ps5Game.includes('mountPs5RacingGame')&&ps5Game.includes('PerspectiveCamera'));
+ const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
+ assert.ok(mainTs.includes('ps5-modal')&&mainTs.includes('openPs5Game'));
+ const neighborhoodTs=await readFile(path.join(root,'src/world/neighborhood.ts'),'utf8');
+ assert.ok(neighborhoodTs.includes("addHotspot('ps5-game'"));
+ const artisanTs=await readFile(path.join(root,'src/world/artisan-quarter.ts'),'utf8');
+ assert.ok(artisanTs.includes('Suspended beeswax candle dipping wheel')&&artisanTs.includes('Alebrije carving and painting gallery')&&artisanTs.includes('Luthier workbench and molds'));
+ const craftTs=await readFile(path.join(root,'src/world/afterlife-craft.ts'),'utf8');
+ assert.ok(craftTs.includes('Mask-making workshop · sculpted masks, pigments and drying line'));
 });
 

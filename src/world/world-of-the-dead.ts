@@ -10,7 +10,7 @@ import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {createMemoryConnections} from './memory-connections';
-import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
+import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
@@ -314,13 +314,13 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   petalCarpet(grandPlaza,p.orange,1100,r=>[(r()+r()+r()-1.5)*1.3,.085+r()*.03,r()*6.2],313);
   pomScatter(grandPlaza,[p.orange,p.yellow,p.pink],Array.from({length:96},(_,k)=>[(k%2?1:-1)*(1.62+(k%3)*.12),.11,6.2+(k>>1)*.2] as [number,number,number]),.12);
 
-  // The opera house is a supported enclosed hall, with an outdoor procession court to its west.
-  box(grandPlaza,obsidianMat,0,-.30,0,20.8,.60,23.8);
-  box(grandPlaza,obsidianMat,-22.5,-.30,0,25,.60,16);
-  box(grandPlaza,p.terra,-22.5,.02,0,25,.09,16);
+  // The monumental opera house is a supported enclosed hall, with an outdoor procession court to its west.
+  box(grandPlaza,obsidianMat,-1.9,-.30,-5.5,24.8,.60,34.8);
+  box(grandPlaza,obsidianMat,-26.5,-.30,0,25,.60,16);
+  box(grandPlaza,p.terra,-26.5,.02,0,25,.09,16);
   // Parapets edge the outdoor court; the east side meets the theatre's side door.
-  for(const z of [-7.8,7.8])box(grandPlaza,p.stone,-22.5,.5,z,25,1,.24);
-  box(grandPlaza,p.stone,-34.8,.5,0,.24,1,16);
+  for(const z of [-7.8,7.8])box(grandPlaza,p.stone,-26.5,.5,z,25,1,.24);
+  box(grandPlaza,p.stone,-38.8,.5,0,.24,1,16);
   // Plaza Canopy Papel Picado Banners & Floating Marigold Petals
   const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
   const flagRows=paperMats.map(()=>[] as {x:number;y:number;z:number;phase:number}[]);
@@ -354,11 +354,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const plazaPetals=new T.Points(plazaPetalGeo,own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffad38',size:.34,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   plazaPetals.name='Afterlife plaza petals';plazaPetals.frustumCulled=false;grandPlaza.add(plazaPetals);
 
-  // Elevated Concert Stage (North side of Plaza, z = -7.6)
-  box(grandPlaza,obsidianMat,0,.38,-7.2,14,.76,5.6);box(grandPlaza,p.gold,0,.78,-7.2,14,.08,5.6);
-  arch(grandPlaza,p,0,.78,-9.2,6.4,5.0);
-  for(let i=0;i<=20;i++){const a=i/20*Math.PI;flower(grandPlaza,p,Math.cos(a)*3.2,3.9+Math.sin(a)*1.9,-9.05,.20,i%3===0?p.pink:p.orange);}
-  sign(grandPlaza,'TEATRO DE LOS RECUERDOS\nPlaza de los Ancestros',0,5.25,-8.9,3.8,.56);
+  // Elevated Monumental Concert Stage (North side of Plaza, x = -9.6..8.6, z = -19.5..-4.4)
+  box(grandPlaza,obsidianMat,-.5,.38,-11.95,18.2,.76,15.1);box(grandPlaza,p.gold,-.5,.78,-11.95,18.2,.08,15.1);
+  arch(grandPlaza,p,-.5,.78,-12.0,10.6,7.6);
+  for(let i=0;i<=24;i++){const a=i/24*Math.PI;flower(grandPlaza,p,-.5+Math.cos(a)*5.3,5.2+Math.sin(a)*2.9,-11.85,.22,i%3===0?p.pink:p.orange);}
+  sign(grandPlaza,'TEATRO DE LOS RECUERDOS\nPlaza de los Ancestros',-.5,8.45,-11.7,4.8,.66);
   const afterSpotBeam=new T.Mesh(own(new T.ConeGeometry(2.1,5.2,24,1,true)),own(new T.MeshBasicMaterial({color:'#ffcf86',transparent:true,opacity:.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   afterSpotBeam.name='Afterlife stage spotlight beam';afterSpotBeam.position.set(0,3.22,-7.1);grandPlaza.add(afterSpotBeam);
   for(const x of [-4.8,4.8]){const beam=mesh(grandPlaza,own(new T.ConeGeometry(1.35,5,16,1,true)),own(new T.MeshBasicMaterial({color:x<0?'#eec2ff':'#ffd195',transparent:true,opacity:.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})),x,3.30,-7.1);beam.name='Opera side stage light beam';}
@@ -589,7 +589,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     theatreFloor:operaFloorWorld,
     theatreSupport:operaSupportWorld,
     theatreCourt:operaCourtWorld,
-    theatreSolids:[...operaWallSolids,operaStage,[-35,-10,-7.92,-7.68],[-35,-10,7.68,7.92],[-34.92,-34.68,-8,8]].map(operaWorldRect),
+    theatreSolids:[...operaWallSolids,operaStage,...operaCourtSolids].map(operaWorldRect),
     concertSpawn:{position:[...concertPosition] as [number,number,number],look:[...concertLook] as [number,number,number]},
     places,
     expandedPlaces:places,

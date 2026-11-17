@@ -1,0 +1,596 @@
+import * as T from 'three';
+
+export interface Ps5RacingSession {
+  dispose(): void;
+}
+
+const BEST_KEY = 'dotd-ps5-sunset-drive-best';
+const LANES = [-2.9, 0, 2.9];
+
+export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void): Ps5RacingSession {
+  container.innerHTML = '';
+  container.className = 'ps5-arcade-shell';
+
+  let bestScore = 0;
+  try {
+    bestScore = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+  } catch {}
+
+  const hud = document.createElement('div');
+  hud.className = 'ps5-hud';
+  hud.innerHTML = `
+    <div class="ps5-hud-left">
+      <span class="ps5-badge">PS5 · DDE 6</span>
+      <strong class="ps5-zone" id="ps5-zone">Sunset Blvd</strong>
+    </div>
+    <div class="ps5-hud-center">
+      <span>Score <strong id="ps5-score">0</strong></span>
+      <span>Best <strong id="ps5-best">${bestScore}</strong></span>
+      <span>Speed <strong id="ps5-speed">110</strong> km/h</span>
+    </div>
+    <div class="ps5-hud-right">
+      <span id="ps5-hearts" aria-label="Shields">❤️❤️❤️</span>
+      <button type="button" class="ps5-mini-btn" id="ps5-mute" aria-pressed="false" title="Toggle arcade sound">🔊</button>
+      <button type="button" class="ps5-mini-btn" id="ps5-pause" title="Pause game">⏸</button>
+      <button type="button" class="ps5-mini-btn ps5-exit" id="ps5-exit" title="Exit PS5">✕</button>
+    </div>
+  `;
+
+  const stage = document.createElement('div');
+  stage.className = 'ps5-stage';
+
+  const overlay = document.createElement('div');
+  overlay.className = 'ps5-overlay';
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="ps5-overlay-card">
+      <p class="ps5-kicker" id="ps5-over-kicker">PS5 · SUNSET DRIVE</p>
+      <h3 id="ps5-over-title">Race Complete</h3>
+      <p id="ps5-over-stats">Score: 0</p>
+      <div class="ps5-overlay-actions">
+        <button type="button" class="primary-button" id="ps5-restart">Play Again</button>
+        <button type="button" class="quiet-button" id="ps5-close-over">Back to Playroom</button>
+      </div>
+    </div>
+  `;
+
+  const controlsBar = document.createElement('div');
+  controlsBar.className = 'ps5-controls';
+  controlsBar.innerHTML = `
+    <div class="ps5-touch-pad">
+      <button type="button" class="ps5-pad-btn" id="ps5-left" aria-label="Steer left">◀ Steer</button>
+      <button type="button" class="ps5-pad-btn ps5-boost-btn" id="ps5-boost" aria-label="Nitro boost">⚡ Boost (W / ↑)</button>
+      <button type="button" class="ps5-pad-btn" id="ps5-right" aria-label="Steer right">Steer ▶</button>
+    </div>
+    <p class="ps5-hint">A / D or ← / → to steer · W / ↑ for Nitro Boost · Collect marigold coins &amp; dodge traffic!</p>
+  `;
+
+  stage.append(overlay);
+  container.append(hud, stage, controlsBar);
+
+  const scoreEl = hud.querySelector('#ps5-score')!;
+  const bestEl = hud.querySelector('#ps5-best')!;
+  const speedEl = hud.querySelector('#ps5-speed')!;
+  const heartsEl = hud.querySelector('#ps5-hearts')!;
+  const zoneEl = hud.querySelector('#ps5-zone')!;
+  const muteBtn = hud.querySelector('#ps5-mute') as HTMLButtonElement;
+  const pauseBtn = hud.querySelector('#ps5-pause') as HTMLButtonElement;
+  const exitBtn = hud.querySelector('#ps5-exit') as HTMLButtonElement;
+  const restartBtn = overlay.querySelector('#ps5-restart') as HTMLButtonElement;
+  const closeOverBtn = overlay.querySelector('#ps5-close-over') as HTMLButtonElement;
+  const overTitle = overlay.querySelector('#ps5-over-title')!;
+  const overStats = overlay.querySelector('#ps5-over-stats')!;
+  const overKicker = overlay.querySelector('#ps5-over-kicker')!;
+
+  // Optional crisp Web Audio synth feedback
+  let muted = false;
+  let audioCtx: AudioContext | null = null;
+  const beep = (freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.08) => {
+    if (muted) return;
+    try {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') void audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch {}
+  };
+
+  // Three.js Scene Setup
+  const width = Math.max(360, stage.clientWidth || 720);
+  const height = Math.max(220, stage.clientHeight || 405);
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  stage.prepend(renderer.domElement);
+
+  const scene = new T.Scene();
+  scene.background = new T.Color('#190d2d');
+  scene.fog = new T.FogExp2('#24123d', 0.011);
+
+  const camera = new T.PerspectiveCamera(62, width / height, 0.1, 260);
+  camera.position.set(0, 3.3, 6.8);
+  camera.lookAt(0, 1.1, -18);
+
+  const hemi = new T.HemisphereLight('#ffb885', '#2a1647', 1.35);
+  scene.add(hemi);
+  const sunLight = new T.DirectionalLight('#ffd08a', 1.5);
+  sunLight.position.set(8, 18, -30);
+  scene.add(sunLight);
+
+  // Horizon Sunset Disc & Glow
+  const sunDisc = new T.Mesh(
+    new T.CircleGeometry(18, 32),
+    new T.MeshBasicMaterial({ color: '#ffbd5c', fog: false }),
+  );
+  sunDisc.position.set(0, 16, -185);
+  scene.add(sunDisc);
+  const sunRing = new T.Mesh(
+    new T.RingGeometry(19, 25, 32),
+    new T.MeshBasicMaterial({ color: '#ff5ea8', transparent: true, opacity: 0.45, fog: false, side: T.DoubleSide }),
+  );
+  sunRing.position.set(0, 16, -186);
+  scene.add(sunRing);
+
+  // Scrolling Highway Tiles
+  const SEG_LEN = 24;
+  const SEG_COUNT = 8;
+  const roadMat = new T.MeshStandardMaterial({ color: '#1b1a2f', roughness: 0.85 });
+  const curbMat = new T.MeshBasicMaterial({ color: '#ff5eb3' });
+  const dashMat = new T.MeshBasicMaterial({ color: '#ffd96e' });
+  const towerMat = new T.MeshStandardMaterial({ color: '#241740', roughness: 0.9 });
+  const towerGlowMat = new T.MeshBasicMaterial({ color: '#58e8ff' });
+  const trunkMat = new T.MeshStandardMaterial({ color: '#1e132c', roughness: 0.9 });
+  const leafMat = new T.MeshStandardMaterial({ color: '#132a36', roughness: 0.85 });
+  const paperMats = ['#ff4fa0', '#39dfd1', '#ffa42e', '#b66cff'].map(
+    c => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide }),
+  );
+
+  const segments: T.Group[] = [];
+  for (let s = 0; s < SEG_COUNT; s++) {
+    const seg = new T.Group();
+    seg.position.z = -s * SEG_LEN;
+    scene.add(seg);
+    segments.push(seg);
+
+    const asphalt = new T.Mesh(new T.BoxGeometry(10.6, 0.2, SEG_LEN), roadMat);
+    asphalt.position.set(0, -0.1, 0);
+    seg.add(asphalt);
+
+    const groundL = new T.Mesh(new T.BoxGeometry(36, 0.16, SEG_LEN), new T.MeshStandardMaterial({ color: '#120b21', roughness: 1 }));
+    groundL.position.set(-23.3, -0.18, 0);
+    seg.add(groundL);
+    const groundR = groundL.clone();
+    groundR.position.x = 23.3;
+    seg.add(groundR);
+
+    for (const side of [-1, 1]) {
+      const rail = new T.Mesh(new T.BoxGeometry(0.26, 0.22, SEG_LEN), curbMat);
+      rail.position.set(side * 5.2, 0.08, 0);
+      seg.add(rail);
+
+      // Palms & Skyline Towers flanking highway
+      for (const pz of [-6, 6]) {
+        const palm = new T.Group();
+        palm.position.set(side * 6.8, 0, pz);
+        const trunk = new T.Mesh(new T.CylinderGeometry(0.14, 0.22, 4.6, 6), trunkMat);
+        trunk.position.y = 2.3;
+        trunk.rotation.z = -side * 0.1;
+        palm.add(trunk);
+        for (let f = 0; f < 5; f++) {
+          const ang = (f / 5) * Math.PI * 2;
+          const frond = new T.Mesh(new T.BoxGeometry(1.7, 0.08, 0.42), leafMat);
+          frond.position.set(-side * 0.25 + Math.cos(ang) * 0.75, 4.55, Math.sin(ang) * 0.75);
+          frond.rotation.y = -ang;
+          palm.add(frond);
+        }
+        seg.add(palm);
+      }
+
+      const bH = 6 + ((s * 3 + (side > 0 ? 5 : 2)) % 7) * 2.1;
+      const bldg = new T.Mesh(new T.BoxGeometry(4.2, bH, 5.5), towerMat);
+      bldg.position.set(side * 12.5, bH / 2 - 0.1, 0);
+      seg.add(bldg);
+      const trim = new T.Mesh(new T.BoxGeometry(4.3, 0.22, 5.6), side > 0 ? curbMat : towerGlowMat);
+      trim.position.set(side * 12.5, bH - 0.4, 0);
+      seg.add(trim);
+    }
+
+    // Lane dashes
+    for (const lx of [-1.45, 1.45]) {
+      for (const dz of [-8, 0, 8]) {
+        const dash = new T.Mesh(new T.BoxGeometry(0.16, 0.03, 3.6), dashMat);
+        dash.position.set(lx, 0.015, dz);
+        seg.add(dash);
+      }
+    }
+
+    // Overhead Fiesta Papel Picado Arch every 2nd segment
+    if (s % 2 === 0) {
+      for (const side of [-1, 1]) {
+        const post = new T.Mesh(new T.CylinderGeometry(0.12, 0.14, 5.2, 6), towerMat);
+        post.position.set(side * 5.4, 2.6, 0);
+        seg.add(post);
+      }
+      const wire = new T.Mesh(new T.BoxGeometry(11.0, 0.05, 0.05), dashMat);
+      wire.position.set(0, 5.1, 0);
+      seg.add(wire);
+      for (let i = 0; i < 8; i++) {
+        const flag = new T.Mesh(new T.PlaneGeometry(0.95, 0.72), paperMats[(i + s) % paperMats.length]);
+        flag.position.set(-4.0 + i * 1.14, 4.68, 0);
+        seg.add(flag);
+      }
+    }
+  }
+
+  // Player 3D Sports Coupe
+  const player = new T.Group();
+  player.position.set(0, 0, 1.4);
+  scene.add(player);
+
+  const carBodyMat = new T.MeshStandardMaterial({ color: '#2b1b47', metalness: 0.4, roughness: 0.35 });
+  const carNeonMat = new T.MeshBasicMaterial({ color: '#45ecff' });
+  const tailMat = new T.MeshBasicMaterial({ color: '#ff2b6b' });
+  const wheelMat = new T.MeshStandardMaterial({ color: '#14131c', roughness: 0.9 });
+  const boostFlameMat = new T.MeshBasicMaterial({ color: '#ffaa38' });
+
+  const chassis = new T.Mesh(new T.BoxGeometry(1.78, 0.56, 3.45), carBodyMat);
+  chassis.position.y = 0.46;
+  player.add(chassis);
+  const cabin = new T.Mesh(new T.BoxGeometry(1.36, 0.44, 1.65), carNeonMat);
+  cabin.position.set(0, 0.88, 0.15);
+  player.add(cabin);
+  const stripe = new T.Mesh(new T.BoxGeometry(0.24, 0.04, 3.46), curbMat);
+  stripe.position.set(0, 0.76, 0);
+  player.add(stripe);
+  for (const sx of [-0.62, 0.62]) {
+    const tail = new T.Mesh(new T.BoxGeometry(0.42, 0.16, 0.08), tailMat);
+    tail.position.set(sx, 0.52, 1.74);
+    player.add(tail);
+  }
+  for (const [wx, wz] of [[-0.92, -1.05], [0.92, -1.05], [-0.92, 1.05], [0.92, 1.05]]) {
+    const w = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.24, 12), wheelMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(wx, 0.32, wz);
+    player.add(w);
+  }
+  const boostFlames: T.Mesh[] = [];
+  for (const fx of [-0.36, 0.36]) {
+    const fl = new T.Mesh(new T.ConeGeometry(0.14, 0.72, 8), boostFlameMat);
+    fl.rotation.x = Math.PI / 2;
+    fl.position.set(fx, 0.38, 2.08);
+    fl.visible = false;
+    player.add(fl);
+    boostFlames.push(fl);
+  }
+
+  // Traffic & Marigold Coin Pools
+  type TrafficCar = { group: T.Group; lane: number; z: number; active: boolean; speedOffset: number };
+  type CoinItem = { mesh: T.Mesh; lane: number; z: number; active: boolean };
+  const trafficPool: TrafficCar[] = [];
+  const coinPool: CoinItem[] = [];
+  const trafficColors = ['#d9468f', '#26b0a6', '#e88b2e'];
+  const headMat = new T.MeshBasicMaterial({ color: '#fff3c4' });
+
+  for (let i = 0; i < 8; i++) {
+    const g = new T.Group();
+    const body = new T.Mesh(new T.BoxGeometry(1.72, 0.62, 3.2), new T.MeshStandardMaterial({ color: trafficColors[i % trafficColors.length], roughness: 0.45 }));
+    body.position.y = 0.48;
+    g.add(body);
+    const roof = new T.Mesh(new T.BoxGeometry(1.3, 0.42, 1.45), new T.MeshStandardMaterial({ color: '#1a1528', roughness: 0.3 }));
+    roof.position.y = 0.92;
+    g.add(roof);
+    for (const sx of [-0.56, 0.56]) {
+      const tLight = new T.Mesh(new T.BoxGeometry(0.36, 0.14, 0.08), tailMat);
+      tLight.position.set(sx, 0.52, 1.62);
+      g.add(tLight);
+      const hLight = new T.Mesh(new T.BoxGeometry(0.32, 0.14, 0.08), headMat);
+      hLight.position.set(sx, 0.52, -1.62);
+      g.add(hLight);
+    }
+    g.visible = false;
+    scene.add(g);
+    trafficPool.push({ group: g, lane: 1, z: -80, active: false, speedOffset: 0 });
+  }
+
+  const coinGeo = new T.OctahedronGeometry(0.52, 0);
+  const coinMat = new T.MeshBasicMaterial({ color: '#ffcf48' });
+  for (let i = 0; i < 12; i++) {
+    const m = new T.Mesh(coinGeo, coinMat);
+    m.visible = false;
+    scene.add(m);
+    coinPool.push({ mesh: m, lane: 1, z: -50, active: false });
+  }
+
+  // Game State
+  let laneIndex = 1;
+  let playerX = LANES[1];
+  let score = 0;
+  let hearts = 3;
+  let boostEnergy = 0;
+  let invuln = 0;
+  let paused = false;
+  let gameOver = false;
+  let boosting = false;
+  let braking = false;
+  let spawnTimer = 0.6;
+  let coinTimer = 0.35;
+  let disposed = false;
+  let rafId = 0;
+  let lastNow = performance.now();
+
+  const updateHud = (speedKmh: number) => {
+    const shownScore = Math.floor(score);
+    scoreEl.textContent = String(shownScore);
+    if (shownScore > bestScore) {
+      bestScore = shownScore;
+      bestEl.textContent = String(bestScore);
+    }
+    speedEl.textContent = String(Math.round(speedKmh));
+    heartsEl.textContent = hearts > 0 ? '❤️'.repeat(hearts) : '💥';
+    zoneEl.textContent = shownScore < 800 ? 'Sunset Blvd' : shownScore < 2000 ? 'Marigold Bridge' : 'Spirit Highway';
+  };
+
+  const resetGame = () => {
+    laneIndex = 1;
+    playerX = LANES[1];
+    score = 0;
+    hearts = 3;
+    boostEnergy = 0;
+    invuln = 0;
+    paused = false;
+    gameOver = false;
+    overlay.hidden = true;
+    pauseBtn.textContent = '⏸';
+    trafficPool.forEach(c => { c.active = false; c.group.visible = false; });
+    coinPool.forEach(c => { c.active = false; c.mesh.visible = false; });
+    spawnTimer = 0.5;
+    coinTimer = 0.2;
+    updateHud(110);
+    beep(440, 0.12);
+  };
+
+  const endGame = () => {
+    gameOver = true;
+    const finalScore = Math.floor(score);
+    if (finalScore >= bestScore) {
+      bestScore = finalScore;
+      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
+    }
+    overKicker.textContent = finalScore >= bestScore && finalScore > 0 ? 'NEW RECORD · PS5 DDE 6' : 'PS5 · SUNSET DRIVE';
+    overTitle.textContent = 'Run Finished!';
+    overStats.textContent = `Score: ${finalScore} · Best: ${bestScore}`;
+    overlay.hidden = false;
+    beep(180, 0.3, 'sawtooth', 0.1);
+  };
+
+  const steer = (dir: -1 | 1) => {
+    if (paused || gameOver) return;
+    const next = Math.max(0, Math.min(2, laneIndex + dir));
+    if (next !== laneIndex) {
+      laneIndex = next;
+      beep(320 + laneIndex * 60, 0.06, 'sine', 0.04);
+    }
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); steer(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); steer(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); boosting = true; }
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); braking = true; }
+    else if (e.key === 'p' || e.key === 'P') { togglePause(); }
+    else if (e.key === ' ' && gameOver) { e.preventDefault(); resetGame(); }
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') boosting = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') braking = false;
+  };
+  const togglePause = () => {
+    if (gameOver) return;
+    paused = !paused;
+    pauseBtn.textContent = paused ? '▶' : '⏸';
+    if (paused) {
+      overKicker.textContent = 'PAUSED';
+      overTitle.textContent = 'DDE 6 · Sunset Drive';
+      overStats.textContent = `Current score: ${Math.floor(score)}`;
+      overlay.hidden = false;
+    } else {
+      overlay.hidden = true;
+      lastNow = performance.now();
+    }
+  };
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  (controlsBar.querySelector('#ps5-left') as HTMLButtonElement).onclick = () => steer(-1);
+  (controlsBar.querySelector('#ps5-right') as HTMLButtonElement).onclick = () => steer(1);
+  const boostBtn = controlsBar.querySelector('#ps5-boost') as HTMLButtonElement;
+  boostBtn.onpointerdown = () => { boosting = true; };
+  boostBtn.onpointerup = () => { boosting = false; };
+  boostBtn.onpointerleave = () => { boosting = false; };
+  muteBtn.onclick = () => {
+    muted = !muted;
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  };
+  pauseBtn.onclick = togglePause;
+  restartBtn.onclick = resetGame;
+  const closeHandler = () => onClose?.();
+  exitBtn.onclick = closeHandler;
+  closeOverBtn.onclick = closeHandler;
+
+  const onResize = () => {
+    if (disposed) return;
+    const w = Math.max(320, stage.clientWidth || 720);
+    const h = Math.max(200, stage.clientHeight || 405);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  };
+  window.addEventListener('resize', onResize);
+
+  const spawnTraffic = () => {
+    const slot = trafficPool.find(c => !c.active);
+    if (!slot) return;
+    const lane = Math.floor(Math.random() * 3);
+    // Avoid blocking all 3 lanes at the same depth
+    const sameRow = trafficPool.filter(c => c.active && c.z < -125);
+    if (sameRow.some(c => c.lane === lane) || sameRow.length >= 2) return;
+    slot.active = true;
+    slot.lane = lane;
+    slot.z = -155;
+    slot.speedOffset = 4 + Math.random() * 7;
+    slot.group.position.set(LANES[lane], 0, slot.z);
+    slot.group.visible = true;
+  };
+
+  const spawnCoin = () => {
+    const slot = coinPool.find(c => !c.active);
+    if (!slot) return;
+    const lane = Math.floor(Math.random() * 3);
+    slot.active = true;
+    slot.lane = lane;
+    slot.z = -150;
+    slot.mesh.position.set(LANES[lane], 0.85, slot.z);
+    slot.mesh.visible = true;
+  };
+
+  const tick = (now: number) => {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    lastNow = now;
+
+    if (!paused && !gameOver) {
+      const difficulty = Math.min(22, score * 0.0055);
+      const isBoosting = boosting || boostEnergy > 0;
+      if (boostEnergy > 0) boostEnergy = Math.max(0, boostEnergy - dt);
+      const baseSpeed = 30 + difficulty + (isBoosting ? 18 : braking ? -10 : 0);
+
+      score += dt * baseSpeed * 0.9;
+
+      // Smooth steering & chassis roll
+      const targetX = LANES[laneIndex];
+      const dx = targetX - playerX;
+      playerX += dx * Math.min(1, dt * 14);
+      player.position.x = playerX;
+      player.rotation.z = -dx * 0.08;
+      player.rotation.y = -dx * 0.04;
+      camera.position.x = playerX * 0.35;
+      camera.fov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, dt * 6);
+      camera.updateProjectionMatrix();
+
+      boostFlames.forEach((f, idx) => {
+        f.visible = isBoosting;
+        if (isBoosting) f.scale.setScalar(0.85 + Math.sin(now * 0.03 + idx) * 0.25);
+      });
+
+      // Scroll road segments
+      for (const seg of segments) {
+        seg.position.z += baseSpeed * dt;
+        if (seg.position.z > SEG_LEN) {
+          seg.position.z -= SEG_LEN * SEG_COUNT;
+        }
+      }
+
+      // Spawn obstacles & coins
+      spawnTimer -= dt * (1 + difficulty * 0.03);
+      if (spawnTimer <= 0) {
+        spawnTraffic();
+        spawnTimer = 0.55 + Math.random() * 0.55;
+      }
+      coinTimer -= dt;
+      if (coinTimer <= 0) {
+        spawnCoin();
+        coinTimer = 0.5 + Math.random() * 0.65;
+      }
+
+      if (invuln > 0) {
+        invuln = Math.max(0, invuln - dt);
+        player.visible = Math.floor(invuln * 16) % 2 === 0;
+      } else {
+        player.visible = true;
+      }
+
+      // Advance traffic & check collisions
+      for (const c of trafficPool) {
+        if (!c.active) continue;
+        c.z += (baseSpeed - c.speedOffset) * dt;
+        c.group.position.z = c.z;
+        if (c.z > 14) {
+          c.active = false;
+          c.group.visible = false;
+          continue;
+        }
+        if (invuln <= 0 && Math.abs(c.z - player.position.z) < 2.8 && Math.abs(LANES[c.lane] - playerX) < 1.35) {
+          c.active = false;
+          c.group.visible = false;
+          hearts--;
+          invuln = 1.4;
+          beep(140, 0.22, 'sawtooth', 0.12);
+          if (hearts <= 0) {
+            endGame();
+            break;
+          }
+        }
+      }
+
+      // Advance marigold coins & check pickup
+      for (const coin of coinPool) {
+        if (!coin.active) continue;
+        coin.z += baseSpeed * dt;
+        coin.mesh.position.z = coin.z;
+        coin.mesh.rotation.y += dt * 4.5;
+        if (coin.z > 12) {
+          coin.active = false;
+          coin.mesh.visible = false;
+          continue;
+        }
+        if (Math.abs(coin.z - player.position.z) < 2.1 && Math.abs(LANES[coin.lane] - playerX) < 1.45) {
+          coin.active = false;
+          coin.mesh.visible = false;
+          score += 100;
+          boostEnergy = Math.min(2.2, boostEnergy + 0.9);
+          beep(780, 0.11, 'triangle', 0.08);
+        }
+      }
+
+      updateHud(baseSpeed * 3.4);
+    }
+
+    renderer.render(scene, camera);
+  };
+
+  updateHud(110);
+  rafId = requestAnimationFrame(tick);
+
+  return {
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('resize', onResize);
+      try { audioCtx?.close(); } catch {}
+      renderer.dispose();
+      scene.traverse(obj => {
+        if (obj instanceof T.Mesh) {
+          obj.geometry.dispose();
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+    },
+  };
+}

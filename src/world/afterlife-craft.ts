@@ -71,13 +71,37 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   const pinata=name('Piñata de papel');mesh(pinata,new T.SphereGeometry(.4,12,10),p.paperTeal,-1,2.8,3.4,.4,.4,.4);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;mesh(pinata,new T.ConeGeometry(.08,.3,5),i%2?p.rose:p.yellow,Math.cos(a)*.35,2.8,3.4+Math.sin(a)*.35,.08,.3);}
   sign(g,'Cantina de los Sueños · una copa por el camino',0,2.9,-3.81,5,.35);
  }
- // Workshop: mask-making bench, paint pots and drying masks.
+ // Workshop: richly outfitted mask-carving counter, tiered mask blanks, mirror fitting bay, and overhead drying rack.
  if(id==='workshop'){
-  const bench=name('Mask-making workshop · paint and drying line');
-  box(bench,p.wood,0,.85,-1.8,5,.16,1.6);
-  for(let i=0;i<6;i++){const x=-2+i*.75;ball(bench,[p.rose,p.teal,p.ochre,p.purple][i%4],x,1.05,-1.8,.18,.12,.18);ball(bench,p.dark,x,1.12,-1.8,.2,.04,.04);}
-  for(let i=0;i<5;i++){const x=-1.6+i*.8;ball(bench,[p.rose,p.teal,p.ochre][i%3],x,1.05,-1.5,.2,.12,.15);}
-  for(let i=0;i<4;i++){const x=-2+i*1.3;box(bench,p.wood,x,2.5,3.2,.6,.1,.3);ball(bench,i%2?p.rose:p.teal,x,2.8,3.2,.22,.2,.22);}
+  const bench=name('Mask-making workshop · sculpted masks, pigments and drying line');
+  const maskGeo=new T.SphereGeometry(1,6,5);
+  box(bench,p.wood,0,.85,-1.8,5.6,.16,1.65);
+  box(bench,p.gold,0,.94,-1.8,5.7,.04,1.72);
+  // 5 ornate carved carnival & calavera masks along the counter + pigment glaze bowls
+  for(let i=0;i<5;i++){
+   const x=-2.0+i*1.0,faceMat=[p.rose,p.paperTeal,p.ochre,p.purple,p.gold][i];
+   mesh(bench,maskGeo,faceMat,x,1.12,-1.68,.20,.26,.11);
+   for(const sx of [-.065,.065])box(bench,p.dark,x+sx,1.17,-1.58,.06,.05,.04);
+   if(i%2===0){for(const sx of [-.14,.14])cylinder(bench,p.gold,x+sx,1.34,-1.68,.035,.18).rotation.z=-sx*1.8;}
+   else{for(let f=0;f<3;f++)box(bench,[p.pink,p.teal,p.orange][f],x+(f-1)*.11,1.38,-1.70,.05,.18,.02);}
+   cylinder(bench,[p.teal,p.pink,p.orange,p.cream,p.purple][i],x+.32,1.01,-2.05,.075,.11);
+  }
+  // Rear mask-blank shelf, framed trying-on mirror, and timber carving mallets
+  box(bench,p.wood,0,1.65,-3.62,5.8,.12,.55);
+  box(bench,p.wood,0,2.30,-3.62,5.8,.12,.55);
+  for(let row=0;row<2;row++)for(let k=0;k<6;k++){
+   const mx=-2.2+k*.88,my=1.84+row*.65;
+   mesh(bench,maskGeo,[p.cream,p.rose,p.teal,p.ochre,p.purple,p.pink][(k+row)%6],mx,my,-3.54,.16,.21,.08);
+   box(bench,p.dark,mx,my+.04,-3.46,.14,.05,.03);
+  }
+  box(bench,p.gold,-2.95,1.85,-3.74,.95,1.35,.06);box(bench,p.window,-2.95,1.85,-3.70,.80,1.20,.03);
+  // Overhead mask-curing rack hung high above the entrance bay
+  box(bench,p.wood,0,2.78,3.2,5.4,.10,.45);
+  for(let i=0;i<5;i++){
+   const x=-2.0+i*1.0;
+   mesh(bench,maskGeo,[p.rose,p.teal,p.ochre,p.purple,p.pink][i],x,2.52,3.2,.19,.24,.10);
+   box(bench,p.gold,x,2.72,3.2,.06,.08,.06);
+  }
   sign(g,'Taller de Máscaras · cada rostro es una historia',0,2.9,-3.81,5,.35);
  }
  // Music hall: instruments on wall racks and a small stage.
@@ -89,11 +113,15 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   for(let i=0;i<6;i++){cylinder(g,p.cream,-2.5+i*.8,1.2,-1.8,.08,.12);}
   sign(g,'Sala de los Acordes · la música no se deja',0,2.9,-3.81,5,.35);
  }
- // Candle maker: wax pots, wick racks and finished candles.
+ // Candle maker: wax pots, suspended brass dipping carousel wheel, wick racks and tiered candelabrum display.
  if(id==='candle-maker'){
-  const wax=name('Candle-making · wax pots and wick racks');
-  for(let i=0;i<5;i++){const x=-2+i*1;cylinder(wax,p.cream,x,.8,-1.8,.28,.4);ball(wax,p.ochre,x,1.0,-1.8,.22,.18,.18);ball(wax,p.flame,x,1.15,-1.8,.08,.06,.06);}
-  for(let i=0;i<6;i++){const x=-2.5+i*.9;cylinder(wax,p.cream,x,1.6+i*.05,-3.4,.1,.8);ball(wax,p.flame,x,2.4+i*.05,-3.4,.06,.05,.05);}
+  const wax=name('Candle-making · wax pots, dipping wheel and wick racks');
+  box(wax,p.wood,0,.48,-1.8,5.4,.96,1.45);
+  for(let i=0;i<5;i++){const x=-2+i*1;cylinder(wax,p.terra,x,1.02,-1.8,.30,.34);ball(wax,p.ochre,x,1.15,-1.8,.23,.14,.23);ball(wax,p.flame,x,1.28,-1.8,.07,.06,.07);}
+  // Suspended brass dipping wheel over the wax vats
+  brass(0,2.55,-1.8,.95);cylinder(wax,p.gold,0,3.15,-1.8,.03,1.2);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;cylinder(wax,p.cream,Math.cos(a)*.92,2.25,-1.8+Math.sin(a)*.92,.04,.55);ball(wax,p.flame,Math.cos(a)*.92,1.95,-1.8+Math.sin(a)*.92,.04,.05,.04);}
+  for(let i=0;i<7;i++){const x=-2.7+i*.9;cylinder(wax,p.cream,x,1.5+i*.05,-3.4,.10,.88);ball(wax,p.flame,x,2.0+i*.05,-3.4,.06,.05,.06);}
   for(const x of [-2.5,2.5]){box(wax,p.wood,x,2.2,3.2,.1,.1,4);for(let i=0;i<4;i++)cylinder(wax,p.cream,x,2.3+i*.3,3.2+i*.5-.75,.06,.6);}
   sign(g,'Fábrica de Velas · cada luz guía a alguien',0,2.9,-3.81,5,.35);
  }

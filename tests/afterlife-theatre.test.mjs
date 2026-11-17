@@ -17,10 +17,10 @@ function clear(from,to,description){
  assert.equal(hits.length,0,description+(hits[0]?' hits '+hits[0].object.name+' at '+hits[0].point.toArray():''));
 }
 
-test('the opera house encloses its stalls and two galleries around a clear central aisle',()=>{
- assert.equal(theatre.seats.length,172);
- assert.equal(theatre.seats.filter(s=>s.y<1).length,120);
- assert.deepEqual([...new Set(theatre.seats.filter(s=>s.y>1).map(s=>s.y))],[3.5,6.2]);
+test('the opera house encloses its stalls and three galleries around a clear central aisle',()=>{
+ assert.equal(theatre.seats.length,267);
+ assert.equal(theatre.seats.filter(s=>s.y<1).length,165);
+ assert.deepEqual([...new Set(theatre.seats.filter(s=>s.y>1).map(s=>s.y))],[4,7.6,11.2]);
  assert.ok(theatre.group.getObjectByName('Opera enclosed coffered ceiling'));
  assert.ok(theatre.group.getObjectByName('Opera arched entrance wall'));
  assert.ok(theatre.group.getObjectByName('Opera stage back wall'));
@@ -37,7 +37,7 @@ test('the lantern recipient has a real reserved chair beside the visitor, with n
  const reserved=theatre.seats.filter(s=>s.reserved);assert.equal(reserved.length,1);
  assert.equal(reserved[0].x,-1.8);assert.ok(Math.abs(reserved[0].z-6.6)<1e-10);
  assert.deepEqual(theatre.reservedSeat.position,[-1.8,.08,6.6]);
- const heads=theatre.group.getObjectByName('Opera seated audience skulls');assert.equal(heads.count,171);
+ const heads=theatre.group.getObjectByName('Opera seated audience skulls');assert.equal(heads.count,266);
  const matrices=new T.Matrix4(),point=new T.Vector3();
  for(let i=0;i<heads.count;i++){heads.getMatrixAt(i,matrices);point.setFromMatrixPosition(matrices);assert.ok(Math.hypot(point.x+1.8,point.z-6.575)>.2,'a stock spectator occupies the recipient chair');}
 });
@@ -66,7 +66,7 @@ test('the seated visitor and original rear viewpoint can see every central perfo
 
 test('the side exit is visibly open and wall collisions match the actual wall footprints',()=>{
  for(const z of [5.9,6.6,7.3])for(const y of [.4,1.2,1.75])
-  clear(new T.Vector3(-11,y,z),new T.Vector3(-9,y,z),'west side exit at '+z+','+y);
+  clear(new T.Vector3(-15,y,z),new T.Vector3(-13,y,z),'west side exit at '+z+','+y);
  for(const [x0,x1,z0,z1] of operaWallSolids){
   const actual=theatre.solids.find(s=>s.bottom===0&&Math.abs(s.x0-x0)<1e-5&&Math.abs(s.x1-x1)<1e-5&&Math.abs(s.z0-z0)<1e-5&&Math.abs(s.z1-z1)<1e-5);
   assert.ok(actual,'shared collider has no corresponding wall: '+[x0,x1,z0,z1]);
@@ -90,7 +90,7 @@ test('opera fixtures are attached, geometry finite, and the large audience uses 
   if(o.isInstancedMesh)instances++;
  });
  assert.equal(lights,0);assert.equal(lamps,5);assert.ok(instances<40);
- assert.ok(triangles<90000,'the opera-house architecture and audience exceed their geometry budget: '+triangles);
+ assert.ok(triangles<140000,'the opera-house architecture and audience exceed their geometry budget: '+triangles);
  const chandelier=theatre.group.getObjectByName('Opera suspended chandelier');const bounds=new T.Box3().setFromObject(chandelier);
- assert.ok(bounds.min.y>7.4,'the chandelier stays well above audience and stage sightlines');
+ assert.ok(bounds.min.y>11.0,'the chandelier stays well above audience and stage sightlines');
 });
