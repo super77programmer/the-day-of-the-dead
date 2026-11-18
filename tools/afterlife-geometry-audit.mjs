@@ -35,7 +35,7 @@ const degenerate=[];let meshes=0,instances=0;
 
 function exposedGround(minX,maxX,minZ,maxZ){
  let open=0,sampled=0,example=null;
- for(let x=Math.max(minX,16);x<=Math.min(maxX,100);x+=CELL)
+ for(let x=Math.max(minX,16);x<=Math.min(maxX,108);x+=CELL)
   for(let z=Math.max(minZ,-245);z<=Math.min(maxZ,-92);z+=CELL){
    sampled++;
    if(afterlifeWalkable(x,z)&&!coveredByCollider(x,z)){open++;example??=[x,z];}

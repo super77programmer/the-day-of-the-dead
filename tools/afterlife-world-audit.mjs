@@ -22,7 +22,7 @@ import {afterlifeWalkable,afterlifeRegion} from '../tests/helpers/afterlife-walk
 const flag=(name,fallback)=>{const i=process.argv.indexOf(`--${name}`);return i>=0?Number(process.argv[i+1]):fallback;};
 const CELL=flag('cell',0.25),POCKET=flag('pocket',25);
 
-const X0=16,X1=100,Z0=-245,Z1=-92;
+const X0=16,X1=108,Z0=-245,Z1=-92;
 const cols=Math.round((X1-X0)/CELL)+1,rows=Math.round((Z1-Z0)/CELL)+1;
 const at=(x,z)=>{const c=Math.round((x-X0)/CELL),r=Math.round((Z1-z)/CELL);return c<0||r<0||c>=cols||r>=rows?-1:r*cols+c;};
 const xy=i=>[X0+(i%cols)*CELL,Z1-Math.floor(i/cols)*CELL];

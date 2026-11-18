@@ -24,38 +24,38 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   box(oven,p.ochre,2.85,1.23,-2.6,.78,.08,.36);box(oven,p.terra,3.2,3.5,-3.3,.55,2,.55);box(oven,p.wood,2.2,1.65,-3.7,.07,1.9,.09);
   for(const x of [-1.45,-.55,.35,1.25]){ball(g,p.ochre,x,1.02,-1.65,.26,.13,.23);for(const a of [0,Math.PI/2]){const bone=ball(g,p.cream,x,1.14,-1.65,.22,.025,.035);bone.rotation.y=a;}ball(g,p.cream,x,1.17,-1.65,.055,.035,.055);}
   for(const z of [-3.5,-3.1]){cylinder(g,p.cream,-.8,.35,z,.22,.7);box(g,p.wood,.1,.35,z,.6,.55,.32);}
-  // Perimeter bakery display shelving (west wall x = -3.72, z = -2.4..1.8) loaded with pan de muerto, conchas & sugar skulls
+  // Perimeter bakery display shelving (west wall x = -4.85, z = -2.4..2.0) loaded with pan de muerto, conchas & sugar skulls
   const rack=name('Bakery wall bread & calavera display shelves');
-  box(rack,p.wood,-3.72,1.15,-.3,.44,2.25,4.2);
+  box(rack,p.wood,-4.85,1.15,-.2,.48,2.25,4.6);
   for(const sy of [.55,1.12,1.68]){
-   box(rack,p.woodLight,-3.65,sy,-.3,.48,.05,4.1);
+   box(rack,p.woodLight,-4.78,sy,-.2,.52,.05,4.5);
    for(let k=0;k<6;k++){
-    const pz=-2.0+k*.68;
+    const pz=-2.1+k*.74;
     if((k+Math.round(sy*2))%2===0){
-     ball(rack,p.ochre,-3.60,sy+.10,pz,.16,.10,.16);
-     ball(rack,p.cream,-3.60,sy+.18,pz,.06,.04,.06);
+     ball(rack,p.ochre,-4.72,sy+.10,pz,.16,.10,.16);
+     ball(rack,p.cream,-4.72,sy+.18,pz,.06,.04,.06);
     }else{
-     ball(rack,p.white,-3.60,sy+.11,pz,.11,.13,.11);
-     ball(rack,p.pink,-3.52,sy+.17,pz,.04,.03,.06);
+     ball(rack,p.white,-4.72,sy+.11,pz,.11,.13,.11);
+     ball(rack,p.pink,-4.64,sy+.17,pz,.04,.03,.06);
     }
    }
   }
-  // East-side dough kneading & pastry display table (x = 3.25, z = 0.6) + hanging copper pans above counter
-  box(rack,p.wood,3.25,.46,.6,1.1,0.92,2.4);
-  box(rack,p.cream,3.25,.94,.6,1.16,.05,2.46);
-  ball(rack,p.bread,3.25,1.04,.1,.26,.11,.24);
-  cylinder(rack,p.wood,3.25,1.01,.6,.045,.46).rotation.x=Math.PI/2;
-  for(let k=0;k<3;k++){
-   const bx=3.25,bz=1.15+k*.24;
+  // East-side dough kneading & pastry display table (x = 4.45, z = 0.6) + hanging copper pans above counter
+  box(rack,p.wood,4.45,.46,.6,1.2,0.92,2.8);
+  box(rack,p.cream,4.45,.94,.6,1.26,.05,2.86);
+  ball(rack,p.bread,4.45,1.04,.1,.28,.11,.26);
+  cylinder(rack,p.wood,4.45,1.01,.6,.045,.46).rotation.x=Math.PI/2;
+  for(let k=0;k<4;k++){
+   const bx=4.45,bz=1.10+k*.28;
    ball(rack,p.ochre,bx,1.02,bz,.15,.08,.15);
   }
-  for(let i=0;i<4;i++){
-   const px=-1.6+i*1.05;
+  for(let i=0;i<5;i++){
+   const px=-2.1+i*1.05;
    cylinder(rack,p.gold,px,2.95,-1.7,.012,.65);
    cylinder(rack,p.terra,px,2.55,-1.7,.22,.06).rotation.x=Math.PI/2;
   }
   for(let i=0;i<7;i++)box(g,i%2?p.terra:p.cream,-3.5+i*1.15,4.4,4.38,1.1,.13,1.15);
-  sign(g,'Horno de familia · recetas que viajan',0,2.9,-3.81,5,.35);
+  sign(g,'Horno de familia · recetas que viajan',0,2.9,-5.2,5.6,.42);
  }
 
  if(id==='flower-shop'){
@@ -68,12 +68,12 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   // Twin 3-tiered marigold & celosia flower bleachers along west (x=-3.55) and east (x=+3.55) walls
   const tiers=name('Tiered marigold & celosia flower bleachers');
   for(const side of [-1,1]){
-   const wx=side*3.52;
+   const wx=side*4.6;
    for(let row=0;row<3;row++){
-    const stepX=wx-side*(row*.26);
-    box(tiers,p.wood,stepX,.24+row*.38,-.2,0.52,0.48+row*.76,4.2);
+    const stepX=wx-side*(row*.28);
+    box(tiers,p.wood,stepX,.24+row*.38,-.2,0.52,0.48+row*.76,4.8);
     for(let k=0;k<5;k++){
-     const fz=-1.8+k*.82;
+     const fz=-2.0+k*1.0;
      cylinder(tiers,p.terra,stepX,.56+row*.38,fz,.16,.24);
      bouquet(tiers,p,stepX,.74+row*.38,fz,.34);
     }
@@ -85,14 +85,14 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
    flower(tiers,p,-2.6+k*.65,.48,-3.35,.18,k%2?p.pink:p.orange);
   }
   for(const wx of [-2.0,0,2.0]){
-   const wreath=mesh(tiers,new T.TorusGeometry(.42,.08,6,18),p.orange,wx,2.65,-3.76);
+   const wreath=mesh(tiers,new T.TorusGeometry(.42,.08,6,18),p.orange,wx,2.65,-5.25);
    wreath.name='Marigold corona wreath';
    for(let j=0;j<6;j++){
     const a=j/6*Math.PI*2;
-    flower(tiers,p,wx+Math.cos(a)*.42,2.65+Math.sin(a)*.42,-3.68,.10,j%2?p.yellow:p.pink);
+    flower(tiers,p,wx+Math.cos(a)*.42,2.65+Math.sin(a)*.42,-5.17,.10,j%2?p.yellow:p.pink);
    }
   }
-  sign(g,'Cempasúchil · un camino de bienvenida',0,2.9,-3.81,5,.35);
+  sign(g,'Cempasúchil · un camino de bienvenida',0,2.9,-5.25,5.6,.42);
  }
 
  if(id==='alebrije-gallery'){
@@ -106,67 +106,67 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
    for(let dot=0;dot<5;dot++)ball(a,p.gold,-.14+dot*.07,.32,.181,.018,.025,.012);
   }
   box(g,p.wood,2.5,1.05,-3.2,1.7,.12,.8);for(let i=0;i<5;i++){cylinder(g,[p.pink,p.teal,p.orange][i%3],1.95+i*.25,1.2,-3.15,.075,.17);cylinder(g,p.wood,1.95+i*.25,1.43,-3.15,.012,.3);}
-  for(const x of [-2.9,2.9]){box(g,p.gold,x,2.75,-3.8,1.1,1.15,.05);box(g,p.teal,x,2.75,-3.75,.95,1,.025);for(let i=0;i<5;i++)flower(g,p,x,2.5+i*.1,-3.71,.08,i%2?p.pink:p.orange);}
-  // 6 Sculpted gallery pedestals along the west & east side walls (clear of central 4.8 m aisle)
+  for(const x of [-2.9,2.9]){box(g,p.gold,x,2.75,-5.25,1.1,1.15,.05);box(g,p.teal,x,2.75,-5.20,.95,1,.025);for(let i=0;i<5;i++)flower(g,p,x,2.5+i*.1,-5.16,.08,i%2?p.pink:p.orange);}
+  // 6 Sculpted gallery pedestals along the west & east side walls (clear of central 6.4 m aisle)
   const pedColors:[T.Material,T.Material,T.Material][]=[
    [p.purple,p.orange,p.gold],[p.teal,p.pink,p.cream],[p.rose,p.paperTeal,p.yellow],
    [p.orange,p.purple,p.pink],[p.paperTeal,p.gold,p.rose],[p.pink,p.teal,p.orange],
   ];
   for(let idx=0;idx<6;idx++){
-   const side=idx<3?-1:1,pz=-1.5+(idx%3)*1.6,px=side*3.42,[bMat,wMat,cMat]=pedColors[idx];
-   box(shelf,p.stone,px,.50,pz,.72,1.00,.72);
-   box(shelf,p.gold,px,1.02,pz,.78,.06,.78);
+   const side=idx<3?-1:1,pz=-1.8+(idx%3)*1.8,px=side*4.6,[bMat,wMat,cMat]=pedColors[idx];
+   box(shelf,p.stone,px,.50,pz,.78,1.00,.78);
+   box(shelf,p.gold,px,1.02,pz,.84,.06,.84);
    ball(shelf,bMat,px,1.25,pz,.18,.15,.26);
    ball(shelf,wMat,px-side*.16,1.42,pz,.12,.12,.14);
    for(const ws of [-1,1])box(shelf,wMat,px,1.34,pz+ws*.22,.05,.04,.30).rotation.x=ws*.42;
    cylinder(shelf,cMat,px-side*.20,1.56,pz,.035,.18);
   }
-  // Dramatic 2.4 m Winged Dragon-Owl Alebrije suspended from the ceiling (y = 3.25 m)
+  // Dramatic 3.4 m Winged Dragon-Owl Alebrije suspended in the soaring double-height atrium (y = 5.4 m)
   const aerial=name('Suspended flying gallery alebrije');
-  aerial.position.set(0,3.25,.8);
-  cylinder(aerial,p.gold,0,.62,0,.018,1.24);
+  aerial.position.set(0,5.4,.6);aerial.scale.setScalar(1.35);
+  cylinder(aerial,p.gold,0,.82,0,.018,1.64);
   ball(aerial,p.paperTeal,0,0,0,.32,.26,.55);
   ball(aerial,p.pink,0,.24,.46,.22,.22,.24);
   for(const side of [-1,1]){
    const w=box(aerial,p.orange,side*.65,.12,0,.95,.05,.52);w.rotation.z=side*.24;
    const h=cylinder(aerial,p.gold,side*.12,.42,.42,.03,.26);h.rotation.z=-side*.35;
   }
-  sign(g,'Alebrijes · sueños pintados a mano',0,2.9,-3.81,5,.35);
+  sign(g,'Alebrijes · sueños pintados a mano',0,2.9,-5.25,5.6,.42);
  }
 
  if(id==='cafe'){
-  // Wooden bistro chairs around BOTH round tables + cozy back café sconce lamps & hot chocolate counter
-  for(const x of [-1.8,1.8]){
-   for(const z of [.95,1.45])cup(x,.95,z);
-   brass(x,.87,1.2,.55);
-   chair(g,x-.82,1.2,Math.PI/2);
-   chair(g,x+.82,1.2,-Math.PI/2);
-   chair(g,x,1.2-.82,0);
-   chair(g,x,1.2+.82,Math.PI);
+  // Wooden bistro chairs around FOUR round tables + cozy back café sconce lamps & hot chocolate counter
+  for(const x of [-2.4,2.4])for(const tz of [-0.4,2.0]){
+   for(const z of [tz-.25,tz+.25])cup(x,.95,z);
+   brass(x,.87,tz,.55);
+   chair(g,x-.82,tz,Math.PI/2);
+   chair(g,x+.82,tz,-Math.PI/2);
+   chair(g,x,tz-.82,0);
+   chair(g,x,tz+.82,Math.PI);
   }
-  // Bar counter mugs, copper chocolate pots, molinillos & rear espresso shelf (z = -3.65)
-  for(let i=0;i<5;i++){cup(-1.5+i*.65,1.02,-3.45);}
-  for(const px of [-2.25,2.25]){
-   cylinder(g,p.terra,px,1.16,-3.45,.22,.46);
-   cylinder(g,p.gold,px,1.41,-3.45,.16,.06);
+  // Bar counter mugs, copper chocolate pots, molinillos & rear espresso shelf (z = -3.85)
+  for(let i=0;i<7;i++){cup(-2.1+i*.7,1.02,-3.65);}
+  for(const px of [-2.85,2.85]){
+   cylinder(g,p.terra,px,1.16,-3.65,.22,.46);
+   cylinder(g,p.gold,px,1.41,-3.65,.16,.06);
   }
-  box(g,p.wood,0,1.90,-3.80,5.2,.10,.46);
-  for(let i=0;i<7;i++){
-   const sx=-2.1+i*.7;
-   cylinder(g,i%2?p.cream:p.terra,sx,2.08,-3.76,.11,.24);
-   cup(sx,2.04,-3.65);
+  box(g,p.wood,0,1.90,-4.95,6.8,.10,.46);
+  for(let i=0;i<9;i++){
+   const sx=-2.8+i*.7;
+   cylinder(g,i%2?p.cream:p.terra,sx,2.08,-4.92,.11,.24);
+   cup(sx,2.04,-4.80);
   }
   // Framed musical song & poetry plaques on side walls
   for(const side of [-1,1]){
-   box(g,p.gold,side*3.90,2.05,-1.2,.05,1.15,.95);
-   box(g,p.rose,side*3.87,2.05,-1.2,.02,.96,.76);
-   box(g,p.gold,side*3.90,2.05,1.4,.05,1.15,.95);
-   box(g,p.teal,side*3.87,2.05,1.4,.02,.96,.76);
+   box(g,p.gold,side*5.2,2.05,-1.4,.05,1.15,.95);
+   box(g,p.rose,side*5.17,2.05,-1.4,.02,.96,.76);
+   box(g,p.gold,side*5.2,2.05,1.6,.05,1.15,.95);
+   box(g,p.teal,side*5.17,2.05,1.6,.02,.96,.76);
   }
-  const guitar=name('Café guitar and small song stage');ball(guitar,p.ochre,2.8,1.8,-3.6,.30,.40,.10);ball(guitar,p.ochre,2.8,2.1,-3.6,.24,.28,.1);ball(guitar,p.dark,2.8,2.03,-3.48,.10,.10,.02);box(guitar,p.wood,2.8,2.7,-3.6,.09,1,.07);for(let i=0;i<4;i++)box(guitar,p.cream,2.77+i*.02,2.5,-3.47,.004,1.2,.004);
-  for(const x of [-3.4,3.4]){cylinder(g,p.wood,x,1.85,3.5,.07,3.7);box(g,p.wood,x,3.6,1,.14,.14,5);}
-  for(let i=0;i<9;i++)box(g,i%2?p.cream:p.teal,-3.2+i*.8,3.65,3.45,.76,.14,2.3);
-  sign(g,'Café del Reencuentro · chocolate y canción',0,2.9,-3.81,5,.35);
+  const guitar=name('Café guitar and small song stage');ball(guitar,p.ochre,3.2,1.8,-4.8,.30,.40,.10);ball(guitar,p.ochre,3.2,2.1,-4.8,.24,.28,.1);ball(guitar,p.dark,3.2,2.03,-4.68,.10,.10,.02);box(guitar,p.wood,3.2,2.7,-4.8,.09,1,.07);for(let i=0;i<4;i++)box(guitar,p.cream,3.17+i*.02,2.5,-4.67,.004,1.2,.004);
+  for(const x of [-4.4,4.4]){cylinder(g,p.wood,x,1.85,4.6,.07,3.7);box(g,p.wood,x,3.6,1.2,.14,.14,6.4);}
+  for(let i=0;i<11;i++)box(g,i%2?p.cream:p.teal,-4.0+i*.8,3.65,4.6,.76,.14,2.3);
+  sign(g,'Café del Reencuentro · chocolate y canción',0,2.9,-5.1,5.6,.42);
  }
 
  if(id==='customs'){
@@ -178,33 +178,33 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   box(g,p.cream,-1.75,.98,-1.7,.56,.06,.38);
   cylinder(g,p.gold,-2.25,1.16,-1.7,.04,.38);box(g,p.gold,-2.25,1.34,-1.7,.44,.03,.03);
   sconceCandle(g,1.95,1.08,-1.7);sconceCandle(g,-1.25,1.08,-1.7);
-  // Rear archival cubby wall filled with golden memory scrolls & remembrance albums (z = -3.65)
+  // Rear archival cubby wall filled with golden memory scrolls & remembrance albums (z = -4.95)
   const archive=name('Customs memory scroll archives');
-  box(archive,p.wood,0,1.25,-3.66,6.8,2.45,.46);
+  box(archive,p.wood,0,1.25,-4.95,8.6,2.45,.46);
   for(const ry of [.65,1.25,1.85]){
-   box(archive,p.gold,0,ry,-3.44,6.6,.04,.44);
-   for(let k=0;k<8;k++){
-    const sx=-2.8+k*.8;
-    cylinder(archive,k%2?p.cream:p.ochre,sx,ry+.12,-3.48,.055,.32).rotation.x=Math.PI/2;
-    box(archive,[p.rose,p.teal,p.purple,p.gold][k%4],sx+.24,ry+.14,-3.50,.18,.22,.26);
+   box(archive,p.gold,0,ry,-4.72,8.4,.04,.44);
+   for(let k=0;k<10;k++){
+    const sx=-3.6+k*.8;
+    cylinder(archive,k%2?p.cream:p.ochre,sx,ry+.12,-4.76,.055,.32).rotation.x=Math.PI/2;
+    box(archive,[p.rose,p.teal,p.purple,p.gold][k%4],sx+.24,ry+.14,-4.78,.18,.22,.26);
    }
   }
   // West & east side remembrance gallery shelves & framed portraits + waiting bench
   for(const side of [-1,1]){
-   const wx=side*3.84;
-   box(archive,p.wood,wx,1.15,-.3,.28,.10,4.2);
+   const wx=side*5.25;
+   box(archive,p.wood,wx,1.15,-.3,.28,.10,4.8);
    for(let k=0;k<4;k++){
-    const fz=-1.6+k*.95;
+    const fz=-1.8+k*1.1;
     sconceCandle(archive,wx-side*.06,1.30,fz);
     box(archive,p.gold,wx+side*.06,2.05,fz,.05,.82,.64);
     box(archive,k%2?p.teal:p.rose,wx+side*.03,2.05,fz,.02,.66,.48);
    }
   }
   // Visitor welcome bench along west foyer edge (clear of central aisle)
-  box(archive,p.wood,-2.8,.44,1.6,.68,.10,1.85);
-  box(archive,p.purple,-2.8,.50,1.6,.64,.04,1.80);
-  for(const bz of [.85,2.35])box(archive,p.wood,-2.8,.22,bz,.62,.44,.08);
-  sign(g,'La misma fotografía · el mismo cariño',0,2.9,-3.81,5,.35);
+  box(archive,p.wood,-3.8,.44,1.6,.68,.10,2.1);
+  box(archive,p.purple,-3.8,.50,1.6,.64,.04,2.04);
+  for(const bz of [.85,2.35])box(archive,p.wood,-3.8,.22,bz,.62,.44,.08);
+  sign(g,'La misma fotografía · el mismo cariño',0,2.9,-5.1,5.6,.42);
  }
 
  // Market: stacked pottery, woven mats and a fruit pyramid.
@@ -240,21 +240,24 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
    else{for(let f=0;f<3;f++)box(bench,[p.pink,p.teal,p.orange][f],x+(f-1)*.11,1.38,-1.70,.05,.18,.02);}
    cylinder(bench,[p.teal,p.pink,p.orange,p.cream,p.purple][i],x+.32,1.01,-2.05,.075,.11);
   }
-  box(bench,p.wood,.45,1.65,-3.62,4.6,.12,.55);
-  box(bench,p.wood,.45,2.30,-3.62,4.6,.12,.55);
-  for(let row=0;row<2;row++)for(let k=0;k<5;k++){
-   const mx=-1.45+k*.95,my=1.84+row*.65;
-   mesh(bench,maskGeo,[p.cream,p.rose,p.teal,p.ochre,p.purple,p.pink][(k+row)%6],mx,my,-3.54,.16,.21,.08);
-   box(bench,p.dark,mx,my+.04,-3.46,.14,.05,.03);
+  box(bench,p.wood,.45,1.65,-4.92,6.4,.12,.55);
+  box(bench,p.wood,.45,2.30,-4.92,6.4,.12,.55);
+  for(let row=0;row<2;row++)for(let k=0;k<6;k++){
+   const mx=-2.1+k*1.0,my=1.84+row*.65;
+   mesh(bench,maskGeo,[p.cream,p.rose,p.teal,p.ochre,p.purple,p.pink][(k+row)%6],mx,my,-4.84,.16,.21,.08);
+   box(bench,p.dark,mx,my+.04,-4.76,.14,.05,.03);
   }
-  box(bench,p.gold,-2.95,1.85,-3.74,.95,1.35,.06);box(bench,p.window,-2.95,1.85,-3.70,.80,1.20,.03);
-  box(bench,p.wood,0,2.92,3.2,5.4,.10,.45);
-  for(let i=0;i<5;i++){
-   const x=-2.0+i*1.0;
-   mesh(bench,maskGeo,[p.rose,p.teal,p.ochre,p.purple,p.pink][i],x,2.66,3.2,.19,.24,.10);
-   box(bench,p.gold,x,2.86,3.2,.06,.08,.06);
+  box(bench,p.gold,-4.2,1.85,-5.05,.95,1.35,.06);box(bench,p.window,-4.2,1.85,-5.01,.80,1.20,.03);
+  box(bench,p.wood,0,2.92,4.2,6.4,.10,.45);
+  for(let i=0;i<6;i++){
+   const x=-2.5+i*1.0;
+   mesh(bench,maskGeo,[p.rose,p.teal,p.ochre,p.purple,p.pink,p.gold][i],x,2.66,4.2,.19,.24,.10);
+   box(bench,p.gold,x,2.86,4.2,.06,.08,.06);
   }
-  sign(g,'Taller de Máscaras · cada rostro es una historia',0,2.9,-3.81,5,.35);
+  // Beeswax candle-dipping wheel on the east craft wing
+  brass(3.8,2.55,-1.8,.85);cylinder(bench,p.gold,3.8,3.25,-1.8,.03,1.4);
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,dx=3.8+Math.cos(a)*.80,dz=-1.8+Math.sin(a)*.80;cylinder(bench,p.cream,dx,2.24,dz,.036,.52);box(bench,p.gold,dx,2.52,dz,.03,.08,.03);}
+  sign(g,'Taller de Máscaras · cada rostro es una historia',0,2.9,-5.1,5.6,.42);
  }
  // Music hall: instruments on wall racks and a small stage.
  if(id==='music-hall'){

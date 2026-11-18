@@ -184,8 +184,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     const head=createPaintedSkullHead(accent,1.0,singing);head.position.set(0,1.49,0);torso.add(head);
     if(sombrero){
       mesh(head,sombreroGeo,p.dark,0,.105,-.01);mesh(head,hatBandGeo,trim,0,.105,-.01);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ball(head,trim,Math.cos(a)*.31,.125,Math.sin(a)*.31-.01,.012);}
-      const jawObj=head.getObjectByName("Performance jaw");batchRigid(head,jawObj?new Set([jawObj]):undefined);
     }
+    const jawObj=head.getObjectByName("Performance jaw");batchRigid(head,jawObj?new Set([jawObj]):undefined);
     if(skirt)batchRigid(skirt);
     const arms:T.Group[]=[],elbows:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[];
     for(const side of [-1,1]){
@@ -406,6 +406,26 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     return {u,idx,baseRot:ux<0?.35:-.35};
   });
 
+  // Lively Procession Court spectators & plaza musicians cheering beside the auditorium (clear of parade lanes)
+  const courtSpectators=[
+    {x:-26.5,z:5.6,rot:Math.PI,col:p.rose,hat:false,prop:'lantern',phase:.2},
+    {x:-24.5,z:5.6,rot:Math.PI*.9,col:p.teal,hat:true,prop:'trumpet',phase:1.4},
+    {x:-28.5,z:-5.4,rot:0.15,col:p.ochre,hat:true,prop:'cheer',phase:2.5},
+    {x:-24.5,z:-5.4,rot:-0.15,col:p.purple,hat:false,prop:'cheer',phase:3.7},
+  ].map(cfg=>{
+    const actor=calaveraActor(cfg.col,p.gold,cfg.hat);
+    actor.g.name='Afterlife procession court spectator';
+    actor.g.position.set(cfg.x,.08,cfg.z);actor.g.rotation.y=cfg.rot;grandPlaza.add(actor.g);
+    if(cfg.prop==='lantern'){cylinder(actor.elbows[1],p.gold,0,-.22,.08,.07,.16);ball(actor.elbows[1],cityGlowMat,0,-.22,.08,.06,.08,.06);}
+    else if(cfg.prop==='trumpet'){cylinder(actor.torso,p.gold,.20,1.26,.34,.04,.34).rotation.x=Math.PI/2;}
+    batchRigid(actor.elbows[1]);
+    batchRigid(actor.g,new Set([actor.torso]));
+    return {actor,...cfg};
+  });
+  for(const stationary of [afterlifeCrooner,...afterlifeBand.map(b=>b.m),...backupVocalists.map(b=>b.v),...theatreUshers.map(u=>u.u)]){
+    batchRigid(stationary.g,new Set([stationary.torso]));
+  }
+
   // The parade moves in side lanes, leaving the central stage sightline open from the concert viewpoint.
   const afterlifeParade:{g:T.Group;offset:number;kind:'float'|'mojiganga'|'marcher';actor?:ReturnType<typeof calaveraActor>;limbs?:T.Group[]}[]=[];
   const aFloat=new T.Group();aFloat.name='Afterlife marigold parade float';grandPlaza.add(aFloat);
@@ -528,19 +548,21 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     portalCrest,outerPortalRing,innerPortalRing,portalVeil,portalGlowDisc,
     recipient,burstHalo,afterCanopy,afterSpotBeam,
     afterlifeCrooner.g,leadGuitarist.g,pianist.g,...afterlifeBand.map(b=>b.m.g),
-    ...backupVocalists.map(b=>b.v.g),...theatreUshers.map(u=>u.u.g),
+    ...backupVocalists.map(b=>b.v.g),...theatreUshers.map(u=>u.u.g),...courtSpectators.map(s=>s.actor.g),
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
     terrace,grandPlaza,portalGate,...pathGates,districts.dynamicGroup,
   ]);
+  const skyCrownNode=theatre.group.getObjectByName('Opera Sky Crown Belvedere');
+  if(skyCrownNode)skipStatic.add(skyCrownNode);
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
-  const mergeStaticContainer=(container:T.Object3D)=>{
+  const mergeStaticContainer=(container:T.Object3D,localSkip?:Set<T.Object3D>)=>{
     container.updateMatrixWorld(true);
     const invContainer=new T.Matrix4().copy(container.matrixWorld).invert();
     const batches=new Map<T.Material,{geos:T.BufferGeometry[];meshes:T.Mesh[]}>();
     const visit=(node:T.Object3D)=>{
       for(const ch of [...node.children]){
-        if(skipStatic.has(ch))continue;
+        if(skipStatic.has(ch)||localSkip?.has(ch))continue;
         if(ch instanceof T.Mesh&&!(ch instanceof T.InstancedMesh)&&!Array.isArray(ch.material)){
           let entry=batches.get(ch.material);if(!entry){entry={geos:[],meshes:[]};batches.set(ch.material,entry);}
           const localM=new T.Matrix4().multiplyMatrices(invContainer,ch.matrixWorld);
@@ -560,13 +582,18 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     }
   };
   for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates,districts.staticGroup])mergeStaticContainer(c);
+  for(const st of [afterlifeCrooner,leadGuitarist,...afterlifeBand.map(b=>b.m),...backupVocalists.map(b=>b.v),...theatreUshers.map(u=>u.u),...courtSpectators.map(s=>s.actor)]){
+    mergeStaticContainer(st.g,new Set<T.Object3D>([st.torso]));
+    mergeStaticContainer(st.torso,new Set<T.Object3D>([st.head,...st.arms]));
+    for(const e of st.elbows)mergeStaticContainer(e);
+  }
   root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
 
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
 
   const places=afterlifePlaces;
-  const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...districts.residents.map(r=>({g:r.group,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
+  const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...courtSpectators.map(s=>({g:s.actor.g,radius:.42})),...districts.residents.map(r=>({g:r.group,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
@@ -695,6 +722,21 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         if(c.skirt){c.skirt.rotation.z=pose.skirt;c.skirt.rotation.y=-pose.yaw*.32;}
       });
       poseAfterlifeParade(time);
+      courtSpectators.forEach((s,si)=>{
+        const dt=time+s.phase;
+        s.actor.head.rotation.y=Math.sin(dt*1.4)*.24;
+        if(s.prop==='trumpet'){
+          s.actor.arms[1].rotation.set(-1.12,.12,-.15);s.actor.elbows[1].rotation.x=-.65;
+          s.actor.torso.rotation.z=Math.sin(dt*3.2)*.05;
+        }else if(s.prop==='lantern'){
+          s.actor.arms[1].rotation.set(-.95,.05,-.1);s.actor.elbows[1].rotation.x=-.35;
+          s.actor.arms[0].rotation.x=-.25+Math.sin(dt*2.4)*.12;
+        }else{
+          s.actor.arms[0].rotation.set(-.55,0,.35+Math.sin(dt*3.8+si)*.24);
+          s.actor.arms[1].rotation.set(-.62,0,-.35-Math.cos(dt*3.8+si)*.24);
+          s.actor.torso.rotation.y=Math.sin(dt*1.9)*.12;
+        }
+      });
       afterlifeCitizens.forEach((cit,ci)=>{
         const dt=time+cit.phase,look=cit.attention.update(npcDt,cameraPos??new T.Vector3(1000,0,1000));
         cit.greet=look.wave;

@@ -25,7 +25,7 @@ import {Observer} from 'gsap/Observer';
 import {offerings,regions,activities} from './content';
 import {readMemory,saveMemory,clearMemory} from './memories.mjs';
 import {chapterAt,journeyPose,stops,adjacentStop} from './world/journey.mjs';
-import {afterlifeStops,afterlifePose,afterlifeChapterAt} from './world/afterlife-layout.mjs';
+import {afterlifeStops,afterlifePose,afterlifeChapterAt,afterlifeSpiritStops,afterlifeSpiritPose,afterlifeSpiritChapterAt} from './world/afterlife-layout.mjs';
 import {createRouteMeasure,advanceTravel,advanceManualTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
 import {checkpoints} from './world/checkpoints';
 import {hostStories} from './guide-stories';
@@ -175,12 +175,25 @@ const stopDwellMs:Record<string,number>={
 };
 const autoTour=createTourPlayback(stops.map(s=>({distance:route.distanceAt(s.progress),dwellMs:stopDwellMs[s.id]??4500})));
 const afterlifeRoute=createRouteMeasure(afterlifePose);
-type AfterlifeStopItem={id:string;name:string;progress:number;start:number;dwellMs:number};
+const afterlifeSpiritRoute=createRouteMeasure(afterlifeSpiritPose);
+type AfterlifeStopItem={id:string;name:string;progress:number;start:number;dwellMs:number;checkpointId?:string};
 const typedAfterlifeStops=afterlifeStops as AfterlifeStopItem[];
-const afterlifeAutoPlayback=createTourPlayback(typedAfterlifeStops.map(s=>({distance:afterlifeRoute.distanceAt(s.progress),dwellMs:s.dwellMs??6500})));
+const typedSpiritStops=afterlifeSpiritStops as AfterlifeStopItem[];
+const afterlifeAutoPlayback=createTourPlayback(typedSpiritStops.map(s=>({distance:afterlifeSpiritRoute.distanceAt(s.progress),dwellMs:s.dwellMs??1600})));
 let afterlifeTravel={distance:0,velocity:0},afterlifeDesiredDistance=0;
 let cursorHoldUntil=0,pointerIsDown=false,lastPointerX=-1,lastPointerY=-1,cursorPausedTour=false,userPausedTour=false;
-let afterlifeAutoTour=false,afterlifeAutoProgress=0;
+let afterlifeAutoTour=false,afterlifeAutoPaused=false,afterlifeAutoProgress=0,afterlifePausedCam:[number,number,number]|null=null;
+function nearestAfterlifeSpiritProgress(){
+ if(!world)return afterlifeAutoProgress;
+ const c=world.camera.position;
+ let best=afterlifeAutoProgress,bestD=Infinity;
+ for(let i=0;i<=120;i++){
+  const p=i/120,pos=afterlifeSpiritPose(p).position;
+  const d=Math.hypot(c.x-pos[0],(c.y-pos[1])*1.4,c.z-pos[2]);
+  if(d<bestD){bestD=d;best=p;}
+ }
+ return best;
+}
 function renderFooterStops(realm:'living'|'afterlife'){
  const strip=$('.journey-stops');
  if(realm==='afterlife'){
@@ -204,6 +217,8 @@ function syncFooterStopHighlight(id:string,afterlife:boolean){
 function stopAfterlifeAutoTour(){
  if(!afterlifeAutoTour)return;
  afterlifeAutoTour=false;
+ afterlifeAutoPaused=true;
+ if(world){const c=world.camera.position;afterlifePausedCam=[c.x,c.y,c.z];}
  afterlifeAutoPlayback.pause();
  afterlifeTravel.velocity=0;
  afterlifeDesiredDistance=afterlifeTravel.distance;
@@ -215,25 +230,36 @@ function stopAfterlifeAutoTour(){
 }
 function startAfterlifeAutoTour(restart=false){
  if(!world)return;
+ detachMusicTour();
  if(!world.exploringUnderworld)enterOtherWorld('terrace');
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  visitControls.close();cancelHostStory();
- const stopMatch=typedAfterlifeStops.find(s=>s.id===underworldDest);
- if(restart||afterlifeAutoProgress>=.99)afterlifeAutoProgress=0;
- else if(stopMatch&&Math.abs(afterlifeAutoProgress-stopMatch.progress)>.05)afterlifeAutoProgress=stopMatch.progress;
- afterlifeTravel={distance:afterlifeRoute.distanceAt(afterlifeAutoProgress),velocity:0};
+ if(restart||afterlifeAutoProgress>=.99){
+  afterlifeAutoProgress=0;
+  afterlifeAutoPaused=false;
+  afterlifePausedCam=null;
+ }else if(afterlifeAutoPaused&&afterlifePausedCam){
+  const c=world.camera.position;
+  const moved=Math.hypot(c.x-afterlifePausedCam[0],c.y-afterlifePausedCam[1],c.z-afterlifePausedCam[2]);
+  if(moved>1.2)afterlifeAutoProgress=nearestAfterlifeSpiritProgress();
+ }else if(!afterlifeAutoPaused){
+  afterlifeAutoProgress=nearestAfterlifeSpiritProgress();
+ }
+ afterlifeAutoPaused=false;
+ afterlifeTravel={distance:afterlifeSpiritRoute.distanceAt(afterlifeAutoProgress),velocity:0};
  afterlifeDesiredDistance=afterlifeTravel.distance;
  afterlifeAutoPlayback.start();
  afterlifeAutoTour=true;cursorHoldUntil=0;pointerIsDown=false;cursorPausedTour=false;userPausedTour=false;
  $('#tour-speed').parentElement!.hidden=false;
  $('#touch-controls').hidden=true;
  experience.dataset.touring='true';syncOtherWorldButton();
- announce('World of the Dead guided tour started. Use Pause or move to walk freely.');
+ announce('World of the Dead spirit tour started. Use Pause or move to walk freely.');
 }
 function pauseTour(byUser=true){userPausedTour=byUser;cursorPausedTour=false;stopAfterlifeAutoTour();if(scoreTourEnabled)concertPlayer.pause();autoTour.pause();tourPlaying=false;cursorHoldUntil=0;pointerIsDown=false;experience.dataset.touring='false';experience.dataset.cursorHold='false';$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent=scoreTourEnabled?'Resume tour':world?.exploringUnderworld?'Afterlife tour':'Tour';}
 $('#tour-play').onclick=()=>{
  cursorHoldUntil=0;pointerIsDown=false;cursorPausedTour=false;userPausedTour=false;
- if(!scoreTourEnabled&&world?.exploringUnderworld){
+ if(world?.exploringUnderworld){
+  detachMusicTour();
   if(afterlifeAutoTour)stopAfterlifeAutoTour();else startAfterlifeAutoTour(afterlifeAutoProgress>=.99);
   return;
  }
@@ -445,6 +471,7 @@ function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!endi
 function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,_keepStory=false){
  fieldQuestions.close(false);
  if(!world)return;
+ const arrivedFromCrossing=ending&&focus==='terrace'&&!(typeof theatreArrivalPending!=='undefined'&&theatreArrivalPending);
  detachMusicTour();
 
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
@@ -455,8 +482,10 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,_keep
  if(progress<.215)placeAt(.91);
  world.setLanternName(memory?.dedication||'Nuestra Familia');
  underworldDest=focus;
- const targetStop=typedAfterlifeStops.find(s=>s.id===focus);
- if(targetStop){afterlifeAutoProgress=targetStop.progress;afterlifeTravel={distance:afterlifeRoute.distanceAt(afterlifeAutoProgress),velocity:0};afterlifeDesiredDistance=afterlifeTravel.distance;}
+ const spiritStops=typeof typedSpiritStops!=='undefined'?typedSpiritStops:typedAfterlifeStops;
+ const spiritRoute=typeof afterlifeSpiritRoute!=='undefined'?afterlifeSpiritRoute:afterlifeRoute;
+ const targetStop=spiritStops.find(s=>(s.checkpointId??s.id)===focus)??typedAfterlifeStops.find(s=>s.id===focus);
+ if(targetStop){afterlifeAutoProgress=targetStop.progress;if(typeof afterlifeAutoTour!=='undefined'){afterlifeAutoPaused=false;afterlifePausedCam=null;}afterlifeTravel={distance:spiritRoute.distanceAt(afterlifeAutoProgress),velocity:0};afterlifeDesiredDistance=afterlifeTravel.distance;}
  if(preservePose)world.adoptAfterlifeInPlace();else world.visitUnderworldPlace(focus);
  syncWorldSoundtrack(true);
  document.body.classList.add('underworld-exploring');
@@ -475,7 +504,8 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,_keep
  $('#chapter-title').textContent=underworldLabels[focus];$('#chapter-description').textContent=hostStories[underworldStoryId()]?.en||'';walkedPlaceSignature='afterlife:'+focus;
  $('#hear-host').hidden=false;$('#hear-host').textContent='Read about this place';
  if(presenterOpen){presenterTopicId='';renderPresenterPanel();}
- announce(`World of the Dead: ${underworldLabels[focus]}. Walk with WASD or arrows and drag to look.`);
+ if(arrivedFromCrossing&&typeof startAfterlifeAutoTour==='function')startAfterlifeAutoTour(true);
+ else announce(`World of the Dead: ${underworldLabels[focus]}. Walk with WASD or arrows and drag to look.`);
 }
 function syncConcertUI(){
  document.body.classList.toggle('concert-bar-open',concertIndex!==null);
@@ -762,22 +792,23 @@ function advanceJourney(_time:number,deltaMS:number){
   if(lastCursorHold!==holdStr){lastCursorHold=holdStr;experience.dataset.cursorHold=holdStr;}
   const step=afterlifeAutoPlayback.update({distance:afterlifeTravel.distance,now,storyOpen:hostUI.open,cursorActive});
   if(step.closeStory)cancelHostStory();
-  if(step.done){stopAfterlifeAutoTour();announce('World of the Dead guided tour complete at Sky Crown Belvedere. Use WASD or arrows to walk freely.');return;}
+  if(step.done){stopAfterlifeAutoTour();announce('World of the Dead spirit tour complete. Use WASD or arrows to walk freely.');return;}
   if(step.hold){
    if(step.snap!==undefined){
     afterlifeTravel={distance:step.snap,velocity:0};
     afterlifeDesiredDistance=step.snap;
-    afterlifeAutoProgress=afterlifeRoute.progressAt(step.snap);
-    world.setAfterlifePose(afterlifeAutoProgress);
+    afterlifeAutoProgress=afterlifeSpiritRoute.progressAt(step.snap);
+    world.setAfterlifeSpiritPose(afterlifeAutoProgress);
    }else{afterlifeTravel.velocity=0;afterlifeDesiredDistance=afterlifeTravel.distance;}
   }else{
    afterlifeDesiredDistance=step.target!;
    afterlifeTravel=advanceTravel(afterlifeTravel,afterlifeDesiredDistance,deltaMS/1000,tourSpeed);
    if(Math.abs(afterlifeTravel.velocity)>.01&&hostUI.open)cancelHostStory();
-   afterlifeAutoProgress=afterlifeRoute.progressAt(afterlifeTravel.distance);
-   world.setAfterlifePose(afterlifeAutoProgress);
+   afterlifeAutoProgress=afterlifeSpiritRoute.progressAt(afterlifeTravel.distance);
+   world.setAfterlifeSpiritPose(afterlifeAutoProgress);
   }
-  const chapter=afterlifeChapterAt(afterlifeAutoProgress).id as UnderworldDest;
+  const ch=afterlifeSpiritChapterAt(afterlifeAutoProgress);
+  const chapter=(ch.checkpointId??ch.id) as UnderworldDest;
   if(chapter!==underworldDest){
    underworldDest=chapter;
    walkedPlaceSignature='afterlife:'+chapter;
@@ -997,7 +1028,7 @@ function beginCrossing(){
  visitControls.close();
  cancelHostStory();
  if(ending||!world)return;pauseTour();if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();if(exploring)setExplore(false);stopTravel();seenCheckpoints.add('garden');placeAt(1);world.setPaused(false);ending=true;inputObserver?.disable();document.body.classList.add('ending-mode');experience.classList.add('ending');$('#finish-journey').hidden=true;$('#skip-finale').hidden=true;syncCheckpointHud();syncEscortTracker();
- const request=++crossingRequest;const depart=()=>{if(!ending||request!==crossingRequest)return;void world!.prepareOtherWorld().then(()=>{if(ending&&request===crossingRequest){$('#skip-finale').hidden=!ambient||reduced.matches;if(goToTheatre){world!.startFinale(memory?.dedication??'',()=>{const givenName=memory?.dedication?.trim()||'Con amor';afterlifeStory.act('terrace','give:'+givenName);syncAfterlifeActivities();if(!ambient||reduced.matches){enterOtherWorld('concert',false,true);}else{enterOtherWorld('terrace',true,false);world?.replayEscort();world?.followEscort();theatreArrivalPending=true;syncEscortTracker();announce('Your lantern has reached the Arrival Terrace. Walking with '+givenName+' to the Grand Theatre.');}});}else world!.startFinale(memory?.dedication??'',()=>{enterOtherWorld('terrace',true,false);});}}).catch(()=>{if(ending&&request===crossingRequest){exitEnding();announce('The other realm could not load. You are safely back at the memorial; try crossing again.');}});};
+ const request=++crossingRequest;const depart=()=>{if(!ending||request!==crossingRequest)return;void world!.prepareOtherWorld().then(()=>{if(ending&&request===crossingRequest){$('#skip-finale').hidden=!ambient||reduced.matches;if(goToTheatre){world!.startFinale(memory?.dedication??'',()=>{const givenName=memory?.dedication?.trim()||'Con amor';afterlifeStory.act('terrace','give:'+givenName);syncAfterlifeActivities();if(!ambient||reduced.matches){enterOtherWorld('concert',false,true);}else{theatreArrivalPending=true;enterOtherWorld('terrace',true,false);world?.replayEscort();world?.followEscort();syncEscortTracker();announce('Your lantern has reached the Arrival Terrace. Walking with '+givenName+' to the Grand Theatre.');}});}else world!.startFinale(memory?.dedication??'',()=>{enterOtherWorld('terrace',true,false);});}}).catch(()=>{if(ending&&request===crossingRequest){exitEnding();announce('The other realm could not load. You are safely back at the memorial; try crossing again.');}});};
  if(!reduced.matches){gsap.fromTo($('#world'),{opacity:0},{opacity:1,duration:.65,ease:'power2.out',onComplete:depart});}else depart();
 }
 $('#finish-journey').onclick=finishJourney;$('#skip-finale').onclick=skipCrossing;$('#farewell-underworld').onclick=()=>{enterOtherWorld('terrace');};$('#exit-underworld').onclick=()=>exitUnderworldExplore();$('#farewell-replay').onclick=()=>{guideTour.reset();persistVisitCheckpoint('threshold','living');jumpTo('threshold',true,()=>$('#enter-guided').focus({preventScroll:true}),true);};$('#farewell-garden').onclick=()=>jumpTo('garden',true,undefined,true);

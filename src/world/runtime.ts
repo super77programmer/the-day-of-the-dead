@@ -13,7 +13,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
-import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt,afterlifeSpiritPose,afterlifeSpiritChapterAt} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
@@ -263,8 +263,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
           }
           return null;
         };
-        const resolveGround=(tx:number,tz:number):[number,number,number]|null=>{
-          if(prevLocalY>2.2)return null;
+        const resolveGround=(tx:number,tz:number,anyHeight=false):[number,number,number]|null=>{
+          if(!anyHeight&&prevLocalY>2.2)return null;
           const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>tx>=x0&&tx<=x1&&tz>=z0&&tz<=z1);
           const onDistrict=worldOfTheDead.districtFloors.some(r=>tx>=r.x0&&tx<=r.x1&&tz>=r.z0&&tz<=r.z1);
           const dist=Math.hypot(tx-tb.x,tz-tb.z),distPlaza=Math.hypot(tx-pb.x,tz-pb.z);
@@ -279,6 +279,16 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const moved=stepTo(nx,nz)??stepTo(nx,curZ)??stepTo(curX,nz);
         if(moved){
           camera.position.set(moved[0],moved[1],moved[2]);
+        }else if(prevLocalY>2.2){
+          const fx=curX+direction.x,fz=curZ+direction.z;
+          const ground=resolveGround(fx,fz,true);
+          const flyY=camera.position.y+Math.sin(pitch)*walk*dt*3.8;
+          if(ground&&flyY<=ground[1]+0.4){
+            camera.position.set(ground[0],ground[1],ground[2]);
+          }else{
+            const minY=ground?ground[1]:UNDERWORLD_EYE_Y;
+            camera.position.set(fx,T.MathUtils.clamp(flyY,minY,148),fz);
+          }
         }else if(prevLocalY<=2.2){
           const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
           if(nz<-115.5&&curX>=48&&curX<=68)camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
@@ -377,6 +387,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     prepareOtherWorld,
     setAfterlifeTour(value:number){stopSkyFlight(false);stopEscortWalk();scoreControlled=true;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);escortProgress=1;escortAnimating=false;worldOfTheDead.setEscortProgress(1);const pose=afterlifeTourPose(value);camera.position.fromArray(pose.position);target.fromArray(pose.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);camera.fov=60;camera.updateProjectionMatrix();dirty=true;scheduleTick();},
     setAfterlifePose(value:number){stopSkyFlight(false);stopEscortWalk();scoreControlled=false;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);const p=T.MathUtils.clamp(value,0,1);escortProgress=p<0.02?0:1;escortAnimating=false;worldOfTheDead.setEscortProgress(escortProgress);const pose=afterlifePose(p);camera.position.fromArray(pose.position);target.fromArray(pose.target);camera.fov=pose.fov;camera.far=950;camera.updateProjectionMatrix();camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);(scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);host.dataset.worldOfTheDead=afterlifeChapterAt(p).id;dirty=true;scheduleTick();},
+    setAfterlifeSpiritPose(value:number){stopSkyFlight(false);stopEscortWalk();scoreControlled=false;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);const p=T.MathUtils.clamp(value,0,1);escortProgress=p<0.015?0:1;escortAnimating=false;worldOfTheDead.setEscortProgress(escortProgress);const pose=afterlifeSpiritPose(p);camera.position.fromArray(pose.position);target.fromArray(pose.target);camera.fov=pose.fov;camera.far=950;camera.updateProjectionMatrix();camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);(scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);host.dataset.worldOfTheDead=afterlifeSpiritChapterAt(p).checkpointId;dirty=true;scheduleTick();},
     adoptAfterlifeInPlace(){stopSkyFlight(false);stopEscortWalk();scoreControlled=false;scoreTime=null;underworldExplore=true;lanternFinale=false;mode='explore';lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);clearInput();dirty=true;scheduleTick();},
     setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();},
     clearInput,

@@ -2,6 +2,9 @@
 export const operaOrigin=[58,82,-126];
 /** South Royal Entrance Foyer connecting the marigold promenade (z=+11.5), court (x=-14), Spirit Street (x=+10.2), and main hall (z=-36). */
 export const operaFoyer=[-14,10.2,-36,11.5];
+/** Dedicated West Grand Staircase Tower behind the auditorium (x=-23.5..-14, z=-36..-12), clear of Cascadas (x<=34) and auditorium bowl. */
+export const operaWestStairHall=[-23.5,-14.0,-36.0,-12.0];
+export const operaEastStairHall=[5.0,10.2,-36.0,-14.0];
 /** Colossal Symmetric Main Auditorium: 80.0 m × 106.0 m = 8,480 m². */
 export const operaFloor=[-40,40,-142,-36];
 /** Elevated 64 m × 37 m grand concert stage at the north end of the auditorium (y = 2.0 m). */
@@ -29,11 +32,13 @@ export const operaFoyerWorld=operaWorldRect(operaFoyer);
 export const operaFloorWorld=operaWorldRect(operaFloor);
 export const operaCourtWorld=operaWorldRect(operaCourt);
 
-// Continuous walkable ground support across Foyer, Central Archway, Auditorium, Procession Court, West Doorway, East Spirit Street Doorway, and North Cascade Opening.
+// Continuous walkable ground support across Foyer, Central Archway, Auditorium, Twin Grand Staircase Wings, Procession Court, and District Gateways.
 export const operaSupportWorld=[
  operaFoyerWorld,
  operaWorldRect([-9,9,-37,-35]),
  operaFloorWorld,
+ operaWorldRect(operaWestStairHall),
+ operaWorldRect([-14.6,-13.4,-26.0,-21.6]),
  operaCourtWorld,
  [43.4,44.6,-120.4,-118.4],
  [67.4,69.0,-120.4,-118.4],
@@ -48,12 +53,14 @@ export const operaCourtSolids=[
  [-38.92,-38.68,-8,8],
 ];
 
-/** Ground-level wall rectangles; south door (x±2.2), west court door (z5.4..7.8), east Spirit Street door (z5.4..7.8), and foyer-to-hall arch (x±9.0, z=-36) stay open. */
+/** Ground-level wall rectangles; south door (x±2.2), west court door (z5.4..7.8), east Spirit Street door (z5.4..7.8), west stair-tower arch (z-26..-21.6), and foyer-to-hall arch (x±9.0, z=-36) stay open. */
 export const operaWallSolids=[
- // Foyer exterior walls
- [-14.16,-13.84,-36,5.4],[-14.16,-13.84,7.8,11.5],
+ // Foyer exterior walls (with open west stair-tower arch at z=-26.0..-21.6 and open court/street doors at z=5.4..7.8)
+ [-14.16,-13.84,-36,-26.0],[-14.16,-13.84,-21.6,5.4],[-14.16,-13.84,7.8,11.5],
  [10.04,10.36,-36,5.4],[10.04,10.36,7.8,11.5],
  [-14,-2.2,11.18,11.5],[2.2,10.2,11.18,11.5],
+ // West Grand Staircase Tower outer enclosure walls (clear of Cascadas x <= 34 & Court z >= -134)
+ [-23.74,-23.42,-36,-12.0],[-23.74,-14.0,-12.24,-11.76],
  // Foyer-to-Auditorium partition walls flanking the 18 m central arch (x = -9..+9)
  [-40,-9.0,-36.24,-35.76],[9.0,40,-36.24,-35.76],
  // Main 80 m × 106 m Auditorium exterior walls
@@ -61,26 +68,33 @@ export const operaWallSolids=[
  [-40,40,-142.24,-141.76],
 ];
 
-/** Six non-overlapping Grand Imperial Staircase flights ascending through every balcony tier to the Sky Crown Belvedere. */
+/**
+ * Six non-overlapping Grand Imperial Staircase flights placed completely OUTSIDE the main auditorium seating bowl,
+ * inside the West Staircase Tower & Rear Foyer Stair Bays (z = -36.5..-15),
+ * ensuring zero audience seats ever sit in front of or collide with stairs.
+ */
 export const operaStairFlights=[
- {id:'flight-1',x0:-28.4,x1:-25.2,z0:-66.0,z1:-46.0,y0:0.0,y1:8.0,riseDir:1},
- {id:'flight-2',x0:25.2,x1:28.4,z0:-66.0,z1:-46.0,y0:8.0,y1:16.0,riseDir:-1},
- {id:'flight-3',x0:25.2,x1:28.4,z0:-90.0,z1:-70.0,y0:16.0,y1:24.0,riseDir:-1},
- {id:'flight-4',x0:-28.4,x1:-25.2,z0:-90.0,z1:-70.0,y0:24.0,y1:32.0,riseDir:-1},
- {id:'flight-5',x0:-28.4,x1:-25.2,z0:-108.5,z1:-94.0,y0:32.0,y1:37.8,riseDir:-1},
- {id:'flight-6',x0:-2.2,x1:2.2,z0:-46.0,z1:-39.0,y0:37.8,y1:40.5,riseDir:-1},
+ {id:'flight-1',x0:-23.0,x1:-19.4,z0:-34.2,z1:-18.0,y0:0.0,y1:8.0,riseDir:-1},
+ {id:'flight-2',x0:-13.4,x1:-9.8,z0:-34.2,z1:-18.0,y0:8.0,y1:16.0,riseDir:1},
+ {id:'flight-3',x0:-18.2,x1:-14.6,z0:-34.2,z1:-18.0,y0:16.0,y1:24.0,riseDir:-1},
+ {id:'flight-4',x0:5.6,x1:9.4,z0:-34.2,z1:-18.0,y0:24.0,y1:32.0,riseDir:1},
+ {id:'flight-5',x0:0.6,x1:4.2,z0:-34.2,z1:-18.0,y0:32.0,y1:37.8,riseDir:-1},
+ {id:'flight-6',x0:-2.2,x1:2.2,z0:-36.5,z1:-29.5,y0:37.8,y1:40.5,riseDir:1},
 ];
 
-/** Horizontal landing bridges linking stair flights into the balcony galleries without gaps. */
+/** Horizontal landing bridges linking the exterior staircase wings into the rear balcony promenades through arched portals. */
 export const operaUpperBridges=[
- {id:'bridge-2',x0:25.2,x1:31.5,z0:-72.0,z1:-64.0,y:16.0},
- {id:'bridge-3',x0:25.2,x1:31.5,z0:-92.0,z1:-88.0,y:24.0},
- {id:'bridge-4a',x0:-31.5,x1:-25.2,z0:-72.0,z1:-68.0,y:24.0},
- {id:'bridge-4b',x0:-31.5,x1:-25.2,z0:-94.5,z1:-88.0,y:32.0},
- {id:'bridge-5b',x0:-32.5,x1:-25.2,z0:-110.5,z1:-106.5,y:37.8},
+ {id:'bridge-1',x0:-23.4,x1:-19.0,z0:-37.2,z1:-34.0,y:8.0},
+ {id:'bridge-2a',x0:-13.8,x1:-9.4,z0:-37.2,z1:-34.0,y:8.0},
+ {id:'bridge-2b',x0:-18.6,x1:-9.6,z0:-18.4,z1:-15.2,y:16.0},
+ {id:'bridge-3',x0:-18.6,x1:-14.2,z0:-37.2,z1:-34.0,y:24.0},
+ {id:'bridge-4a',x0:5.2,x1:9.8,z0:-37.2,z1:-34.0,y:24.0},
+ {id:'bridge-4b',x0:0.4,x1:9.6,z0:-18.4,z1:-15.2,y:32.0},
+ {id:'bridge-5',x0:0.2,x1:4.6,z0:-37.2,z1:-34.0,y:37.8},
 ];
 
-export const operaSkyCrownRect=[-20.0,20.0,-51.5,-36.5];
+/** Roof Belvedere behind the open auditorium ceiling sky vent (z = -54..-46 remains open sky for spirit exit). */
+export const operaSkyCrownRect=[-20.0,20.0,-44.0,-28.0];
 
 /** Local-space balcony decks at y = 8, 16, 24, 32, 37.8 and the Sky Crown Roof Belvedere at y = 40.5. */
 export const operaUpperDecks=[
@@ -94,11 +108,11 @@ export const operaUpperDecks=[
  {x0:-39.6,x1:-32.4,z0:-115.5,z1:-36.5,y:37.8},
  {x0:32.4,x1:39.6,z0:-115.5,z1:-36.5,y:37.8},
  {x0:-32.4,x1:32.4,z0:-44.4,z1:-36.5,y:37.8},
- // Sky Crown Roof Belvedere (y = 40.5), clear of Flight 6 stairwell opening [-2.4..2.4, -46.2..-38.8]
- {x0:-20.0,x1:-2.4,z0:-51.5,z1:-36.5,y:40.5},
- {x0:2.4,x1:20.0,z0:-51.5,z1:-36.5,y:40.5},
- {x0:-2.4,x1:2.4,z0:-51.5,z1:-46.0,y:40.5},
- {x0:-2.4,x1:2.4,z0:-39.0,z1:-36.5,y:40.5},
+ // Sky Crown Roof Belvedere (y = 40.5), clear of Flight 6 stairwell opening [-2.4..2.4, -36.5..-29.5]
+ {x0:-20.0,x1:-2.4,z0:-44.0,z1:-28.0,y:40.5},
+ {x0:2.4,x1:20.0,z0:-44.0,z1:-28.0,y:40.5},
+ {x0:-2.4,x1:2.4,z0:-44.0,z1:-36.5,y:40.5},
+ {x0:-2.4,x1:2.4,z0:-29.5,z1:-28.0,y:40.5},
 ];
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -106,7 +120,7 @@ const inRect=(x,z,r,pad=0)=>x>=r.x0-pad&&x<=r.x1+pad&&z>=r.z0-pad&&z<=r.z1+pad;
 
 /**
  * Returns local height (relative to UNDERWORLD_Y = 82) for the Grand Opera across ground parterre,
- * all 6 staircase flights, all 4 balcony tiers, the 5th clerestory gallery (37.8 m), and Sky Crown (40.5 m).
+ * stair wings, all 6 staircase flights, all 4 balcony tiers, the 5th clerestory gallery (37.8 m), and Sky Crown (40.5 m).
  */
 export function operaLocalFloorAt(worldX,worldZ,prevLocalY=0){
  const lx=worldX-58,lz=worldZ+126;
@@ -123,6 +137,7 @@ export function operaLocalFloorAt(worldX,worldZ,prevLocalY=0){
  for(const d of operaUpperDecks)if(inRect(lx,lz,d,0.18))candidates.push(d.y);
  if(lx>=-40&&lx<=40&&lz>=-142&&lz<=-36)candidates.push(operaParterreFloorAt(worldX,worldZ));
  if(lx>=-14&&lx<=10.2&&lz>=-36&&lz<=11.5)candidates.push(0);
+ if(lx>=-23.5&&lx<=-14&&lz>=-36&&lz<=-12)candidates.push(0);
  if(lx>=-39&&lx<=-14&&lz>=-8&&lz<=8)candidates.push(0);
  if(!candidates.length)return null;
  let best=candidates[0],bestDiff=Math.abs(best-prevLocalY);

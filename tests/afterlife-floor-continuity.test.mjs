@@ -99,7 +99,7 @@ test('every walkable step in the World of the Dead has floor drawn beneath it',a
  };
 
  const gaps=[];let walkable=0;
- for(let x=16;x<=100;x+=CELL){
+ for(let x=16;x<=108;x+=CELL){
   for(let z=-245;z<=-92;z+=CELL){
    if(!afterlifeWalkable(x,z))continue;
    walkable++;
