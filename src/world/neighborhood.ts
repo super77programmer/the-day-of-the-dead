@@ -388,6 +388,9 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
   addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'artisan-courtyard','Casa de Alebrijes y Papel');
   addHotspot('luthier-home',[55.1,1.6,-60.3],'artisan-courtyard','Casa del Laudero y Música');
+  addHotspot('chocolate-brazier',[40.95,1.5,-48.32],'market','Pan de Muerto & Chocolate Caliente');
+  addHotspot('canal-flowers',[33.5,1.35,-49.5],'market','Canal de Flores y Velas');
+  addHotspot('cemetery-copal',[48.0,1.45,-26.5],'cemetery','Copal incense & candle vigil');
   addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
   addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
   addHotspot('night-tomb',[57.4,2.2,-21],'any','Enter the guitarist’s tomb');
@@ -616,6 +619,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const doorsSphere=new T.Sphere(new T.Vector3(-3.85,1.5,-21),4.5);
   const driftSphere=new T.Sphere(new T.Vector3(0,2.3,-28.5),30);
   const skyLanternSphere=new T.Sphere(new T.Vector3(27,17,-36),44);
+  const copalSphere=new T.Sphere(new T.Vector3(56,2.5,-26),24);
   // Spatial material batches retain Three.js' conservative native frustum
   // bounds. A doorway or sampled roof ray cannot safely hide an entire cell:
   // the same batch can contain walls, stairs and visible neighboring facades.
@@ -636,6 +640,20 @@ export function createNeighborhood(scene:T.Object3D) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
+  const copalOrigins=[[54.0,1.25,-32.2],[48.0,0.85,-26.5],[66.4,1.25,-21.0]] as const;
+  const copalCount=30,copalPos=new Float32Array(copalCount*3);
+  const fillCopal=(time:number)=>{
+    for(let i=0;i<copalCount;i++){
+      const o=copalOrigins[i%3],ph=((i/10)+time*.18)%1;
+      copalPos[i*3]=o[0]+Math.sin(time*1.3+i*1.7)*(.08+ph*.26);
+      copalPos[i*3+1]=o[1]+ph*2.6;
+      copalPos[i*3+2]=o[2]+Math.cos(time*1.1+i*1.9)*(.08+ph*.22);
+    }
+  };
+  fillCopal(0);
+  const copalGeo=new T.BufferGeometry();copalGeo.setAttribute('position',new T.BufferAttribute(copalPos,3).setUsage(T.DynamicDrawUsage));
+  const copalWisps=new T.Points(copalGeo,new T.PointsMaterial({color:'#e5ddff',size:.22,transparent:true,opacity:.48,depthWrite:false,blending:T.AdditiveBlending}));
+  copalWisps.name='Cemetery copal incense wisps';copalWisps.frustumCulled=false;dynamic.add(copalWisps);
   const livingExtraCrowd=buildInstancedStreetCrowd(dynamic,generateLivingCrowdSpecs(320,colliders),'Living town extra street crowd',[4,1,-28],72);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
@@ -843,13 +861,15 @@ export function createNeighborhood(scene:T.Object3D) {
         }
         skyLanterns.visible=progress>.16&&(!cull||(!cull.inRoom&&canSee(skyLanternSphere,camera,cull,180)));
         if(skyLanterns.visible)poseSkyLanterns(time);
+        copalWisps.visible=progress>.16&&(!cull||(!cull.inRoom&&canSee(copalSphere,camera,cull,42)));
+        if(copalWisps.visible){fillCopal(time);copalGeo.attributes.position.needsUpdate=true;}
         const crowdVis=progress>.157&&(!cull||!cull.inRoom);
         livingExtraCrowd.bodies.visible=crowdVis;livingExtraCrowd.lanterns.visible=crowdVis;
         if(crowdVis)livingExtraCrowd.update(residentTime,motion);
         poseFlames(time,camera,cull);
       }else{
         flagBatches.forEach(fb=>{fb.batch.visible=false;});
-        drift.visible=false;skyLanterns.visible=false;
+        drift.visible=false;skyLanterns.visible=false;copalWisps.visible=false;
         livingExtraCrowd.bodies.visible=false;livingExtraCrowd.lanterns.visible=false;
         flameBatches.forEach(fb=>{fb.im.visible=false;});
       }

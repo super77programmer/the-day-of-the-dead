@@ -28,9 +28,29 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const checkpointHud=get('checkpoint-hud');
  dock.append(checkpointHud,get('tour-play'),get('explore'));
 
+ const jumpToggle=document.createElement('button');
+ jumpToggle.id='district-jump-toggle';
+ jumpToggle.type='button';
+ jumpToggle.textContent='Districts';
+ jumpToggle.setAttribute('aria-expanded','false');
+ jumpToggle.setAttribute('aria-controls','district-jump-bar');
+ jumpToggle.setAttribute('aria-label','Quick jump to districts');
+
+ const jumpBar=document.createElement('div');
+ jumpBar.id='district-jump-bar';
+ jumpBar.hidden=true;
+ jumpBar.setAttribute('role','navigation');
+ jumpBar.setAttribute('aria-label','District quick jump');
+ jumpToggle.onclick=()=>{
+  const next=jumpBar.hidden;
+  jumpBar.hidden=!next;
+  jumpToggle.setAttribute('aria-expanded',String(next));
+  jumpToggle.setAttribute('aria-pressed',String(next));
+ };
+
  const dockRow=document.createElement('div');
  dockRow.id='dock-primary-row';
- dockRow.append(dock,more);
+ dockRow.append(dock,jumpToggle,more);
  for(const id of ['exit-underworld','finish-journey','concert-player']){
   const el=opt(id);
   if(el)dockRow.append(el);
@@ -38,7 +58,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
 
  const introActions=mount.querySelector<HTMLElement>('.intro-actions');
  if(introActions)tray.append(introActions);
- tray.append(dockRow);
+ tray.append(jumpBar,dockRow);
 
  for(const id of ['interact-chip','altar-objects']){
   const el=opt(id);

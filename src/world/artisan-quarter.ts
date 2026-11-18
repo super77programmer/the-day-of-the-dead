@@ -352,6 +352,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let j=0;j<4;j++)pot(counter,-.9+j*.6,1.10,0,.12,false);
   ball(counter,p.gold,.95,1.14,.18,.09,.07,.09);
   box(counter,p.cloth,-.55,1.11,-.16,.62,.03,.42);
+  sign(potteryHome,'CAJA · VELAS Y BARRO',65.2,2.62,-43.4,2.6,.36,0);
+  for(const sx of [64.4,66.0])box(potteryHome,m.iron,sx,3.16,-43.4,.02,.74,.02);
 
   solid(box(potteryHome,m.wood,64.2,1.02,-37.52,2.4,2.04,.40),'finished ware rack');
   for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,63.3+j*.6,.58+r*.62,-37.52,.12,false);
@@ -741,16 +743,16 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // =========================================================================
   // ARTISANS, CASHIERS, MUSICIANS & SUPERSTORE SHOPPERS (Ground + Floor 2!)
   // =========================================================================
-  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor';phase:number;baseY:number;baseRot:number}[]=[];
+  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued';phase:number;baseY:number;baseRot:number;queueFront?:boolean}[]=[];
   const personalSpaces:{minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string}[]=[];
-  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor',y=.02,seated=false){
+  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued',y=.02,seated=false,queueFront=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
     if(seated){rig.legs.forEach(l=>l.rotation.x=-1.45);rig.knees.forEach(k=>k.rotation.x=1.45);}
-    actors.push({rig,role,phase:variant*1.6,baseY:rig.group.position.y,baseRot:angle});
+    actors.push({rig,role,phase:variant*1.6,baseY:rig.group.position.y,baseRot:angle,queueFront});
     const r=.26,h=role==='child'?1.2:1.65;
-    personalSpaces.push({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:y,maxY:y+h,name:`artisan ${role}`});
+    personalSpaces.push({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:y,maxY:y+h,name:`artisan ${role==='queued'?'visitor':role}`});
     return rig;
   }
 
@@ -775,7 +777,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     [61.9,-39.5,Math.PI,p.teal,'pot'],
     [61.9,-38.6,Math.PI,p.cream,'candle'],
   ] as [number,number,number,T.Material,'pot'|'candle'][]).entries()){
-    const buyer=addArtisan(px,pz,ang,col,91+idx,'visitor');
+    const buyer=addArtisan(px,pz,ang,col,91+idx,'queued',.02,false,idx===0);
     if(itemKind==='pot')pot(buyer.torso,0,.92,.24,.09,false);
     else candle(buyer.torso,p,0,.92,.22,.22);
   }
@@ -784,7 +786,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     [58.8,-45.3,Math.PI*.88,p.orange],
     [58.3,-46.2,Math.PI*.94,p.teal],
     [57.8,-47.1,Math.PI*.96,p.pink],
-  ] as [number,number,number,T.Material][]).entries())addArtisan(px,pz,ang,col,97+idx,'visitor');
+  ] as [number,number,number,T.Material][]).entries())addArtisan(px,pz,ang,col,97+idx,'queued');
   // Pottery Floor 2 shoppers & candle clerk
   addArtisan(65.0,-40.6,Math.PI/2,p.ochre,72,'visitor',pFloor2Y+.02);
   addArtisan(60.5,-38.8,0,p.rose,73,'visitor',pFloor2Y+.02);
@@ -807,7 +809,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     [65.4,-54.85,Math.PI*.48,p.orange],
     [65.4,-55.7,Math.PI*.48,p.paperTeal],
   ] as [number,number,number,T.Material][]).entries()){
-    const buyer=addArtisan(ax,az,ang,col,103+idx,'visitor');
+    const buyer=addArtisan(ax,az,ang,col,103+idx,'queued',.02,false,idx===0);
     box(buyer.torso,[p.pink,p.paperTeal,p.orange,p.purple][idx%4],0,.96,.23,.24,.18,.22);
   }
   // Courtyard storefront shoppers admiring the Alebrije marquee
@@ -815,7 +817,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     [61.3,-48.6,-Math.PI*.65,p.teal],
     [61.1,-47.7,-Math.PI*.58,p.rose],
     [60.9,-46.8,-Math.PI*.55,p.ochre],
-  ] as [number,number,number,T.Material][]).entries())addArtisan(ax,az,ang,col,110+idx,'visitor');
+  ] as [number,number,number,T.Material][]).entries())addArtisan(ax,az,ang,col,110+idx,'queued');
   addArtisan(67.4,-74.5,0,p.rose,78,'visitor'); // Main hall browser
   addArtisan(69.4,-71.5,Math.PI/2,p.ochre,113,'visitor');
   addArtisan(65.4,-70.0,-Math.PI/2,p.paperTeal,114,'visitor');
@@ -840,7 +842,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     [51.8,-60.1,-Math.PI*.5,p.teal,false],
     [52.7,-60.1,-Math.PI*.5,p.orange,true],
   ] as [number,number,number,T.Material,boolean][]).entries()){
-    const buyer=addArtisan(lx,lz,ang,col,117+idx,'visitor');
+    const buyer=addArtisan(lx,lz,ang,col,117+idx,'queued',.02,false,idx===0);
     if(hasGuitar)buildGuitar(buyer.torso,p.bread,0,.95,.22,.58,0);
     else box(buyer.torso,p.cream,0,.96,.22,.26,.30,.04);
   }
@@ -849,7 +851,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     [52.4,-55.8,Math.PI*.82,p.paperTeal],
     [51.5,-55.6,Math.PI*.75,p.rose],
     [50.6,-55.4,Math.PI*.70,p.cream],
-  ] as [number,number,number,T.Material][]).entries())addArtisan(lx,lz,ang,col,124+idx,'visitor');
+  ] as [number,number,number,T.Material][]).entries())addArtisan(lx,lz,ang,col,124+idx,'queued');
   addArtisan(51.4,-69.5,-Math.PI/2,p.paperTeal,84,'visitor'); // Guitar aisle shopper
   addArtisan(55.8,-69.5,Math.PI/2,p.ochre,85,'visitor'); // Mariachi aisle shopper
   addArtisan(52.2,-73.2,-Math.PI/2,p.cream,127,'visitor');
@@ -923,6 +925,20 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.arms[0].rotation.x=-.94;a.rig.arms[0].rotation.z=0;a.rig.elbows[0].rotation.x=-.63;
           a.rig.arms[1].rotation.x=-.95-reach*.35;a.rig.arms[1].rotation.z=0;
           a.rig.elbows[1].rotation.x=-.61-reach*.94;
+        }else if(a.role==='queued'){
+          const shift=Math.sin(t*.48),glance=Math.sin(t*.36+.8);
+          a.rig.group.rotation.y=a.baseRot+shift*.06;
+          a.rig.torso.rotation.z=shift*.028;
+          a.rig.head.rotation.y=glance*.24;
+          a.rig.head.rotation.x=Math.sin(t*.55)*.05;
+          if(a.queueFront){
+            const offer=Math.max(0,Math.sin(t*.5));
+            a.rig.arms[0].rotation.x=-.78-offer*.22;a.rig.elbows[0].rotation.x=-.62;
+            a.rig.arms[1].rotation.x=-.74-offer*.28;a.rig.elbows[1].rotation.x=-.58-offer*.24;
+          }else{
+            a.rig.arms[0].rotation.x=-.76+Math.sin(t*.7)*.07;a.rig.elbows[0].rotation.x=-.55;
+            a.rig.arms[1].rotation.x=-.72+Math.cos(t*.65)*.07;a.rig.elbows[1].rotation.x=-.52;
+          }
         }else{
           a.rig.torso.rotation.x=.12+Math.sin(t*.6)*.035;
           a.rig.head.rotation.y=Math.sin(t*.5)*.14;

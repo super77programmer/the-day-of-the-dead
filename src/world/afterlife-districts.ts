@@ -24,6 +24,7 @@ export type SpiritResident={
  legs:T.Group[];
  knees:T.Group[];
  homeX:number;
+ homeY?:number;
  homeZ:number;
  baseYaw:number;
  patrolAxis?:'x'|'z';
@@ -69,10 +70,25 @@ function mergeSubtree(container:T.Object3D,skip?:Set<T.Object3D>,own?:<T extends
 }
 
 function compactResident(npc:SpiritResident,own:<T extends T.BufferGeometry|T.Material>(x:T)=>T){
+ if(npc.shopkeeper&&npc.role!=='dancer'){
+  if(npc.role==='converse'||npc.role==='stargazer'||npc.role==='stroll-basket'||npc.role==='stroll-lantern'){
+   npc.arms[0].rotation.set(-0.32,0.08,0.12);npc.elbows[0].rotation.x=-0.55;
+   npc.arms[1].rotation.set(npc.role==='stargazer'?-0.72:-0.52,0.10,-0.12);
+   npc.elbows[1].rotation.x=npc.role==='stroll-basket'?-0.82:npc.role==='stroll-lantern'?-0.35:-0.60;
+   mergeSubtree(npc.head,undefined,own);
+   mergeSubtree(npc.group,new Set<T.Object3D>([npc.head]),own);
+   return;
+  }
+  mergeSubtree(npc.arms[0],undefined,own);
+  mergeSubtree(npc.arms[1],undefined,own);
+  mergeSubtree(npc.head,undefined,own);
+  mergeSubtree(npc.torso,new Set<T.Object3D>([npc.head,...npc.arms]),own);
+  mergeSubtree(npc.group,new Set<T.Object3D>([npc.torso,npc.head]),own);
+  return;
+ }
  for(const e of npc.elbows)mergeSubtree(e,undefined,own);
  mergeSubtree(npc.head,undefined,own);
  mergeSubtree(npc.torso,new Set<T.Object3D>([npc.head,...npc.arms]),own);
- if(npc.shopkeeper&&npc.role!=='dancer')mergeSubtree(npc.group,new Set<T.Object3D>([npc.torso,npc.head]),own);
 }
 
 /**
@@ -163,6 +179,19 @@ export function createAfterlifeDistricts(
   const thread=cylinder(dynamicGroup,memoryBeamMat,tx,UNDERWORLD_Y-18,-92.4,0.06,36);
   thread.userData.memoryThread=i;
  }
+ const miradorMoteCount=36,miradorMotePos=new Float32Array(miradorMoteCount*3);
+ const fillMiradorMotes=(time:number)=>{
+  for(let i=0;i<miradorMoteCount;i++){
+   const ph=((i/miradorMoteCount)+time*.14)%1;
+   miradorMotePos[i*3]=35.2+(i%6)*1.4+Math.sin(time*1.3+i)*.25;
+   miradorMotePos[i*3+1]=UNDERWORLD_Y+0.5+ph*11.5;
+   miradorMotePos[i*3+2]=-92.4+Math.cos(time*1.1+i)*.22;
+  }
+ };
+ fillMiradorMotes(0);
+ const miradorMoteGeo=own(new T.BufferGeometry());miradorMoteGeo.setAttribute('position',new T.BufferAttribute(miradorMotePos,3).setUsage(T.DynamicDrawUsage));
+ const miradorMotes=new T.Points(miradorMoteGeo,own(new T.PointsMaterial({color:'#ffe294',size:.28,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
+ miradorMotes.name='El Mirador rising memory motes';miradorMotes.frustumCulled=false;dynamicGroup.add(miradorMotes);
 
  // ── 2. MIRADOR DE LAS CASCADAS & CLOSE-UP MARIGOLD WATERFALLS (x: 19..34, z: -152..-134) ──
  const cascades=new T.Group();cascades.name='Mirador de las Cascadas';staticGroup.add(cascades);
@@ -549,6 +578,12 @@ export function createAfterlifeDistricts(
   ['Plaza folkloric dancer 1',80.0,-133.2,0.15,p.pink,1,'dancer'],
   ['El Mirador stargazer 1',36.8,-95.5,Math.PI,p.teal,3,'stargazer'],
   ['Cascade overlook guest 1',23.8,-150.0,Math.PI,p.purple,2,'stargazer'],
+  // Spirited waiting lines outside the Afterlife workshops
+  ['Bakery queue citizen 1',92.4,-116.5,Math.PI/2,p.teal,1,'stroll-basket'],
+  ['Bakery queue citizen 2',91.4,-116.5,Math.PI/2,p.rose,4,'stroll-lantern'],
+  ['Flower shop queue citizen 1',92.4,-131.5,Math.PI/2,p.pink,2,'stroll-basket'],
+  ['Flower shop queue citizen 2',91.4,-131.5,Math.PI/2,p.purple,5,'stroll-lantern'],
+  ['Cafe queue citizen 1',77.6,-151.4,Math.PI,p.rose,3,'stroll-lantern'],
  ];
  for(const [i,[label,gx,gz,yaw,col,variant,role]] of stationGuests.entries()){
   const npc=createSpiritNeighbor(p,col,variant);
@@ -556,7 +591,7 @@ export function createAfterlifeDistricts(
   npc.group.position.set(gx,FLOOR_TOP,gz);
   npc.group.rotation.y=yaw;
   if(role==='musician-violin'||role==='musician-accordion')addPropForRole(npc.torso,role);
-  else if(role==='maskmaker')addPropForRole(npc.elbows[1],role);
+  else if(role==='maskmaker'||role==='stroll-lantern'||role==='stroll-basket')addPropForRole(npc.elbows[1],role);
   dynamicGroup.add(npc.group);
   addRectSolid(solids,gx-0.44,gx+0.44,gz-0.44,gz+0.44,label);
   residents.push({
@@ -565,15 +600,42 @@ export function createAfterlifeDistricts(
    role,
    ...npc,
    homeX:gx,
+   homeY:FLOOR_TOP,
    homeZ:gz,
    baseYaw:yaw,
    phase:i*1.45,
    shopkeeper:true,
   });
  }
+ // Upper-storey mezzanine balcony citizens & musicians overlooking the 2-storey workshops (y = FLOOR_TOP + 4.7)
+ for(const [bi,[label,bx,bz,yaw,col,variant,role]] of ([
+  ['Workshop mezzanine musician citizen 1',104.2,-115.0,-Math.PI/2,p.ochre,2,'musician-violin'],
+  ['Workshop mezzanine musician citizen 2',104.2,-145.0,-Math.PI/2,p.teal,6,'guitarist'],
+ ] as [string,number,number,number,T.Material,number,ResidentRole][]).entries()){
+  const npc=createSpiritNeighbor(p,col,variant);
+  const by=FLOOR_TOP+4.70;
+  npc.group.name=label;
+  npc.group.position.set(bx,by,bz);
+  npc.group.rotation.y=yaw;
+  addPropForRole(role==='guitarist'||role==='musician-violin'?npc.torso:npc.elbows[1],role);
+  dynamicGroup.add(npc.group);
+  residents.push({
+   id:`mezzanine-${bi+1}`,
+   name:label,
+   role,
+   ...npc,
+   homeX:bx,
+   homeY:by,
+   homeZ:bz,
+   baseYaw:yaw,
+   phase:bi*1.9,
+   shopkeeper:true,
+  });
+ }
  for(const r of residents)compactResident(r,own);
 
  function update(time:number,motion:number,cameraPos?:T.Vector3){
+  if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;}
   for(const ch of fallsGroup.children){
    if(typeof ch.userData.fallIdx==='number'){
     const f=ch.userData.fallIdx;
@@ -585,6 +647,7 @@ export function createAfterlifeDistricts(
    }
   }
   for(const r of residents){
+   const baseY=r.homeY??FLOOR_TOP;
    let wx=r.homeX,wz=r.homeZ,yaw=r.baseYaw;
    const t=time*motion+r.phase;
    if(!r.shopkeeper&&r.patrolAxis&&r.patrolSpan){
@@ -599,9 +662,9 @@ export function createAfterlifeDistricts(
    }
    if(cameraPos){
     const dist=Math.hypot(cameraPos.x-wx,cameraPos.z-wz);
-    if(dist<5.5&&Math.abs(cameraPos.y-UNDERWORLD_Y)<5)yaw=Math.atan2(cameraPos.x-wx,cameraPos.z-wz);
+    if(dist<5.5&&Math.abs(cameraPos.y-baseY)<5)yaw=Math.atan2(cameraPos.x-wx,cameraPos.z-wz);
    }
-   r.group.position.set(wx,FLOOR_TOP,wz);
+   r.group.position.set(wx,baseY,wz);
    r.group.rotation.y=yaw;
 
    // Role-authentic expressive animations (zero robotic identical arm swinging!)

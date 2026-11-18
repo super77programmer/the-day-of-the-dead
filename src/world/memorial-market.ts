@@ -426,10 +426,18 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.elbows[0].rotation.x=-.60+Math.sin(t*1.25+.4)*.22;
           a.rig.elbows[1].rotation.x=-.60+Math.sin(t*1.25+.4)*.22;
         }else{
-          // Shoppers in the queue shift their weight; the aisle walker sways.
+          // Shoppers in the queue shift their weight and glance at displays; front buyer offers parcel.
+          const isQueueFront=a.rig===q1;
           a.rig.group.rotation.y=a.baseRot+Math.sin(t*.45)*.055;
-          a.rig.arms[0].rotation.x=Math.sin(t*.9)*.10;
-          a.rig.arms[1].rotation.x=Math.sin(t*.9+Math.PI)*.10;
+          a.rig.head.rotation.y=Math.sin(t*.38+.6)*.18;
+          if(isQueueFront){
+            const offer=Math.max(0,Math.sin(t*.55));
+            a.rig.arms[0].rotation.x=-.72-offer*.25;
+            a.rig.arms[1].rotation.x=-.70-offer*.25;
+          }else{
+            a.rig.arms[0].rotation.x=Math.sin(t*.9)*.10;
+            a.rig.arms[1].rotation.x=Math.sin(t*.9+Math.PI)*.10;
+          }
         }
       }
       // The aisle walker paces east and west without ever leaving the aisle.
