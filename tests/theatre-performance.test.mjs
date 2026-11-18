@@ -7,10 +7,10 @@ import {concertPosition} from '../src/world/afterlife-concert.mjs';
 
 test('the lantern-following view stays behind its companion and arrives within the concert activity',()=>{
  let previous;
- for(let i=0;i<=1000;i++){
-  const pose=escortFollowPose(i/1000),walk=underworldRecipientWalk(i/1000);
+ for(let i=0;i<=4000;i++){
+  const p=i/4000,pose=escortFollowPose(p),walk=underworldRecipientWalk(p);
   assert.ok([...pose.position,...pose.look].every(Number.isFinite));
-  if(i<780)assert.ok(pose.position[2]>walk.z+2,'camera stays behind the companion before settling into the audience');
+  if(p<.78)assert.ok(pose.position[2]>walk.z+2,'camera stays behind the companion before settling into the audience');
   if(previous)assert.ok(Math.hypot(...pose.position.map((v,j)=>v-previous[j]))<.06,'follow path stays continuous');
   previous=pose.position;
  }

@@ -22,11 +22,16 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     <div class="ps5-hud-left">
       <span class="ps5-badge">PS5 · DDE 6</span>
       <strong class="ps5-zone" id="ps5-zone">Sunset Blvd</strong>
+      <div class="ps5-mode-tabs" role="tablist" aria-label="PS5 game mode">
+        <button type="button" class="ps5-mode-btn" id="ps5-mode-play" role="tab" aria-selected="true" aria-pressed="true">Play Mode</button>
+        <button type="button" class="ps5-mode-btn" id="ps5-mode-teacher" role="tab" aria-selected="false" aria-pressed="false">Teacher Mode</button>
+      </div>
     </div>
     <div class="ps5-hud-center">
       <span>Score <strong id="ps5-score">0</strong></span>
       <span>Best <strong id="ps5-best">${bestScore}</strong></span>
       <span>Speed <strong id="ps5-speed">110</strong> km/h</span>
+      <span>Jump <strong id="ps5-eq">y = 0</strong></span>
     </div>
     <div class="ps5-hud-right">
       <span id="ps5-hearts" aria-label="Shields">❤️❤️❤️</span>
@@ -38,6 +43,35 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
 
   const stage = document.createElement('div');
   stage.className = 'ps5-stage';
+
+  const teacherPane = document.createElement('div');
+  teacherPane.className = 'ps5-teacher-pane';
+  teacherPane.hidden = true;
+  teacherPane.innerHTML = `
+    <p class="ps5-kicker">TEACHER MODE · DDE 6 &amp; SIX-FUNCTION PARABOLA BRIDGE</p>
+    <h3>Equations, Domains &amp; Game Math Breakdown</h3>
+    <p>Every jump and bridge span in our game is driven directly by algebraic functions—never guessed keyframes. In <b>Play Mode</b>, pressing <b>Space / Jump</b> launches the car along a true parabola <code>y(t) = -11.2t² + 11.2t</code> (vertex height <code>2.8 m</code> at <code>t = 0.5 s</code>), while the Procession Bridge joins six continuous piecewise functions from <code>(0, 0)</code> to <code>(24, 2)</code>.</p>
+    <div class="ps5-teacher-grid">
+      <article class="ps5-teacher-card"><b>1. Linear Ascent · [0, 6]</b><code>f₁(x) = 0.25x</code><span>Starts at (0, 0), climbs smoothly with slope 0.25 to (6, 1.5).</span></article>
+      <article class="ps5-teacher-card"><b>2. Constant Step · [6, 10]</b><code>f₂(x) = 1.5</code><span>Horizontal rest landing across 4 m; slope = 0.</span></article>
+      <article class="ps5-teacher-card"><b>3. Parabolic Arch · [10, 14]</b><code>f₃(x) = -0.35(x - 12)² + 5.1</code><span>Downward parabola, vertex (12, 5.1), crossing (10, 3.7) &amp; (14, 3.7).</span></article>
+      <article class="ps5-teacher-card"><b>4. Linear Descent · [14, 16]</b><code>f₄(x) = -0.85(x - 14) + 3.7</code><span>Connects (14, 3.7) straight down to (16, 2.0).</span></article>
+      <article class="ps5-teacher-card"><b>5. Hanging Chain · [16, 22]</b><code>f₅(x) = 0.08(x - 19)² + 1.28</code><span>Upward parabola with minimum vertex at (19, 1.28), joining at (16, 2) &amp; (22, 2).</span></article>
+      <article class="ps5-teacher-card"><b>6. Final Landing · [22, 24]</b><code>f₆(x) = 2</code><span>Arrives level at the World of the Dead gate (24, 2).</span></article>
+    </div>
+    <div class="ps5-teacher-card">
+      <b>Live Function Evaluator (x ∈ [0, 24])</b>
+      <label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px">
+        <span>x = <strong id="ps5-t-x">12.0</strong> m</span>
+        <input type="range" id="ps5-t-slider" min="0" max="24" step="0.2" value="12" style="flex:1;min-width:160px;accent-color:#e86f15">
+        <code id="ps5-t-out">f₃(12.0) = 5.10 m</code>
+      </label>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="primary-button" id="ps5-back-play">Return to Play Mode</button>
+      <a class="quiet-button" href="/game.html" target="_blank" rel="noreferrer" style="text-decoration:none;display:inline-flex;align-items:center">Open 2D Math Bridge Course ↗</a>
+    </div>
+  `;
 
   const overlay = document.createElement('div');
   overlay.className = 'ps5-overlay';
@@ -59,20 +93,28 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   controlsBar.innerHTML = `
     <div class="ps5-touch-pad">
       <button type="button" class="ps5-pad-btn" id="ps5-left" aria-label="Steer left">◀ Steer</button>
+      <button type="button" class="ps5-pad-btn ps5-boost-btn" id="ps5-jump" aria-label="Parabolic Jump">⏫ Jump (Space)</button>
       <button type="button" class="ps5-pad-btn ps5-boost-btn" id="ps5-boost" aria-label="Nitro boost">⚡ Boost (W / ↑)</button>
       <button type="button" class="ps5-pad-btn" id="ps5-right" aria-label="Steer right">Steer ▶</button>
     </div>
-    <p class="ps5-hint">A / D or ← / → to steer · W / ↑ for Nitro Boost · Collect marigold coins &amp; dodge traffic!</p>
+    <p class="ps5-hint">A / D or ← / → to steer · Space to Jump (parabola!) · W / ↑ for Nitro Boost · Switch to Teacher Mode anytime!</p>
   `;
 
-  stage.append(overlay);
+  stage.append(overlay, teacherPane);
   container.append(hud, stage, controlsBar);
 
   const scoreEl = hud.querySelector('#ps5-score')!;
   const bestEl = hud.querySelector('#ps5-best')!;
   const speedEl = hud.querySelector('#ps5-speed')!;
+  const eqEl = hud.querySelector('#ps5-eq')!;
   const heartsEl = hud.querySelector('#ps5-hearts')!;
   const zoneEl = hud.querySelector('#ps5-zone')!;
+  const playModeBtn = hud.querySelector('#ps5-mode-play') as HTMLButtonElement;
+  const teacherModeBtn = hud.querySelector('#ps5-mode-teacher') as HTMLButtonElement;
+  const backPlayBtn = teacherPane.querySelector('#ps5-back-play') as HTMLButtonElement;
+  const tSlider = teacherPane.querySelector('#ps5-t-slider') as HTMLInputElement;
+  const tX = teacherPane.querySelector('#ps5-t-x')!;
+  const tOut = teacherPane.querySelector('#ps5-t-out')!;
   const muteBtn = hud.querySelector('#ps5-mute') as HTMLButtonElement;
   const pauseBtn = hud.querySelector('#ps5-pause') as HTMLButtonElement;
   const exitBtn = hud.querySelector('#ps5-exit') as HTMLButtonElement;
@@ -320,14 +362,47 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   let boostEnergy = 0;
   let invuln = 0;
   let paused = false;
+  let teacherMode = false;
   let gameOver = false;
   let boosting = false;
   let braking = false;
+  let jumpT = 0;
+  const JUMP_DUR = 0.86;
+  const JUMP_HEIGHT = 2.8;
   let spawnTimer = 0.6;
   let coinTimer = 0.35;
   let disposed = false;
   let rafId = 0;
   let lastNow = performance.now();
+
+  const evalBridge = (x: number): [string, number] => {
+    if (x <= 6) return [`f₁(${x.toFixed(1)}) = ${(0.25 * x).toFixed(2)} m`, 0.25 * x];
+    if (x <= 10) return [`f₂(${x.toFixed(1)}) = 1.50 m`, 1.5];
+    if (x <= 14) return [`f₃(${x.toFixed(1)}) = ${(-0.35 * (x - 12) ** 2 + 5.1).toFixed(2)} m`, -0.35 * (x - 12) ** 2 + 5.1];
+    if (x <= 16) return [`f₄(${x.toFixed(1)}) = ${(-0.85 * (x - 14) + 3.7).toFixed(2)} m`, -0.85 * (x - 14) + 3.7];
+    if (x <= 22) return [`f₅(${x.toFixed(1)}) = ${(0.08 * (x - 19) ** 2 + 1.28).toFixed(2)} m`, 0.08 * (x - 19) ** 2 + 1.28];
+    return [`f₆(${x.toFixed(1)}) = 2.00 m`, 2.0];
+  };
+  const updateTeacherCalc = () => {
+    const x = Number(tSlider.value) || 0;
+    tX.textContent = x.toFixed(1);
+    tOut.textContent = evalBridge(x)[0];
+  };
+  tSlider.oninput = updateTeacherCalc;
+  updateTeacherCalc();
+
+  const setMode = (teacher: boolean) => {
+    teacherMode = teacher;
+    teacherPane.hidden = !teacher;
+    playModeBtn.setAttribute('aria-pressed', String(!teacher));
+    playModeBtn.setAttribute('aria-selected', String(!teacher));
+    teacherModeBtn.setAttribute('aria-pressed', String(teacher));
+    teacherModeBtn.setAttribute('aria-selected', String(teacher));
+    if (!teacher) lastNow = performance.now();
+  };
+  playModeBtn.onclick = () => setMode(false);
+  teacherModeBtn.onclick = () => setMode(true);
+  backPlayBtn.onclick = () => setMode(false);
 
   const saveBest = (val: number) => {
     const clean = Math.floor(val);
@@ -348,6 +423,13 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     speedEl.textContent = String(Math.round(speedKmh));
     heartsEl.textContent = hearts > 0 ? '❤️'.repeat(hearts) : '💥';
     zoneEl.textContent = shownScore < 800 ? 'Sunset Blvd' : shownScore < 2000 ? 'Marigold Bridge' : 'Spirit Highway';
+    eqEl.textContent = jumpT > 0 ? `y=${player.position.y.toFixed(1)}m (-11.2t²+11.2t)` : 'y = 0 m';
+  };
+
+  const triggerJump = () => {
+    if (paused || gameOver || teacherMode || jumpT > 0) return;
+    jumpT = 0.0001;
+    beep(540, 0.14, 'sine', 0.07);
   };
 
   const resetGame = () => {
@@ -361,8 +443,9 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     gameOver = false;
     boosting = false;
     braking = false;
+    jumpT = 0;
     player.visible = true;
-    player.position.x = playerX;
+    player.position.set(playerX, 0, 1.4);
     player.rotation.set(0, 0, 0);
     camera.fov = 62;
     camera.updateProjectionMatrix();
@@ -389,7 +472,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   };
 
   const steer = (dir: -1 | 1) => {
-    if (paused || gameOver) return;
+    if (paused || gameOver || teacherMode) return;
     const next = Math.max(0, Math.min(2, laneIndex + dir));
     if (next !== laneIndex) {
       laneIndex = next;
@@ -398,12 +481,20 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (teacherMode) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMode(false); }
+      return;
+    }
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); e.stopPropagation(); steer(-1); }
     else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); e.stopPropagation(); steer(1); }
     else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); e.stopPropagation(); boosting = true; }
     else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); e.stopPropagation(); braking = true; }
     else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopPropagation(); togglePause(); }
-    else if (e.key === ' ' && gameOver) { e.preventDefault(); e.stopPropagation(); resetGame(); }
+    else if (e.key === ' ') {
+      e.preventDefault(); e.stopPropagation();
+      if (gameOver) resetGame();
+      else triggerJump();
+    }
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.stopPropagation(); boosting = false; }
@@ -431,6 +522,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   window.addEventListener('keyup', onKeyUp);
   (controlsBar.querySelector('#ps5-left') as HTMLButtonElement).onclick = () => steer(-1);
   (controlsBar.querySelector('#ps5-right') as HTMLButtonElement).onclick = () => steer(1);
+  (controlsBar.querySelector('#ps5-jump') as HTMLButtonElement).onclick = () => triggerJump();
   const boostBtn = controlsBar.querySelector('#ps5-boost') as HTMLButtonElement;
   boostBtn.onpointerdown = () => { boosting = true; };
   boostBtn.onpointerup = () => { boosting = false; };
@@ -503,7 +595,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
 
-    if (!paused && !gameOver) {
+    if (!paused && !gameOver && !teacherMode) {
       const difficulty = Math.min(22, score * 0.0055);
       const isBoosting = boosting || boostEnergy > 0;
       if (boostEnergy > 0) boostEnergy = Math.max(0, boostEnergy - dt);
@@ -511,14 +603,30 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
 
       score += dt * baseSpeed * 0.9;
 
-      // Smooth steering & chassis roll
+      // Parabolic jump physics y(u) = 4 * H * u * (1 - u)
+      if (jumpT > 0) {
+        jumpT += dt;
+        if (jumpT >= JUMP_DUR) {
+          jumpT = 0;
+          player.position.y = 0;
+        } else {
+          const u = jumpT / JUMP_DUR;
+          player.position.y = 4 * JUMP_HEIGHT * u * (1 - u);
+        }
+      } else {
+        player.position.y = 0;
+      }
+
+      // Smooth steering & chassis roll/pitch
       const targetX = LANES[laneIndex];
       const dx = targetX - playerX;
       playerX += dx * Math.min(1, dt * 14);
       player.position.x = playerX;
       player.rotation.z = -dx * 0.08;
       player.rotation.y = -dx * 0.04;
+      player.rotation.x = jumpT > 0 ? Math.cos((jumpT / JUMP_DUR) * Math.PI) * 0.22 : 0;
       camera.position.x = playerX * 0.35;
+      camera.position.y = 3.3 + player.position.y * 0.45;
       const nextFov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, dt * 6);
       if (Math.abs(nextFov - camera.fov) > 0.01) {
         camera.fov = nextFov;
@@ -567,7 +675,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
           c.group.visible = false;
           continue;
         }
-        if (invuln <= 0 && Math.abs(c.z - player.position.z) < 2.8 && Math.abs(LANES[c.lane] - playerX) < 1.35) {
+        if (invuln <= 0 && player.position.y < 1.15 && Math.abs(c.z - player.position.z) < 2.8 && Math.abs(LANES[c.lane] - playerX) < 1.35) {
           c.active = false;
           c.group.visible = false;
           hearts--;

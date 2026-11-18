@@ -1,17 +1,62 @@
 import {gsap} from 'gsap';
 
-/** Slim edge-tucked tour bar on bottom-left plus a compact bottom-right ⋮ popover for music, tracks, chapters, notes & quality. */
+/** Minimized bottom-center dock shell that expands on hover/focus/tap to reveal navigation, tour, world & music controls. */
 export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const get=(id:string)=>document.getElementById(id)!;
+ const opt=(id:string)=>document.getElementById(id);
+
+ const shell=document.createElement('div');
+ shell.id='bottom-dock-shell';
+ shell.setAttribute('aria-label','Controls and navigation');
+
+ const peek=document.createElement('div');
+ peek.id='dock-peek';
+
+ const toggle=document.createElement('button');
+ toggle.id='dock-expand-toggle';
+ toggle.type='button';
+ toggle.setAttribute('aria-expanded','false');
+ toggle.setAttribute('aria-controls','dock-expand-tray');
+ toggle.innerHTML='<span id="dock-peek-label">Controls</span><span class="dock-chevron" aria-hidden="true">▴</span>';
+
+ const tray=document.createElement('div');
+ tray.id='dock-expand-tray';
+
  const dock=document.createElement('nav');dock.id='visit-dock';dock.setAttribute('aria-label','Explore the town');
- const more=document.createElement('button');more.id='dock-more';more.type='button';more.textContent='⋮';more.setAttribute('aria-label','More controls: music, tracks, chapters & quality');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
+ const more=document.createElement('button');more.id='dock-more';more.type='button';more.textContent='⋮';more.setAttribute('aria-label','More controls: guide, read, worlds, music & quality');more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls','visit-tools');
 
  const checkpointHud=get('checkpoint-hud');
  dock.append(checkpointHud,get('tour-play'),get('explore'));
 
+ const dockRow=document.createElement('div');
+ dockRow.id='dock-primary-row';
+ dockRow.append(dock,more);
+ for(const id of ['exit-underworld','finish-journey','concert-player']){
+  const el=opt(id);
+  if(el)dockRow.append(el);
+ }
+
+ const introActions=mount.querySelector<HTMLElement>('.intro-actions');
+ if(introActions)tray.append(introActions);
+ tray.append(dockRow);
+
+ for(const id of ['interact-chip','altar-objects']){
+  const el=opt(id);
+  if(el)peek.append(el);
+ }
+ peek.append(toggle);
+
  const panel=document.createElement('section');panel.id='visit-tools';panel.hidden=true;panel.setAttribute('aria-label','Visit controls');
  const heading=document.createElement('div');heading.className='visit-tools-heading';heading.append(get('place-name'));
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close visit controls');heading.append(close);
+
+ const navStrip=document.createElement('div');
+ navStrip.id='dock-nav-strip';
+ navStrip.setAttribute('aria-label','Site navigation');
+ for(const id of ['guide-button','read-button','menu-button','site-menu-button']){
+  const el=opt(id);
+  if(el)navStrip.append(el);
+ }
 
  const description=document.createElement('p');description.id='dock-description';
  const actions=document.createElement('div');actions.className='visit-context';actions.append(get('chapter-action'),get('hear-host'),get('other-world-button'));
@@ -34,12 +79,35 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  recRow.append(get('concert-music'),get('film-music'));
  recording.append(recRow);
 
- panel.append(heading,description,actions,navigation,sound,tools,recording,get('escort-tracker'));
- mount.append(panel,dock,more);
+ panel.append(heading,navStrip,description,actions,navigation,sound,tools,recording,get('escort-tracker'));
+ shell.append(panel,tray,peek);
+ mount.append(shell);
 
- let open=false;
+ let open=false,expanded=false;
+ function setExpanded(value:boolean){
+  expanded=value;
+  shell.classList.toggle('is-expanded',value||open);
+  toggle.setAttribute('aria-expanded',String(value||open));
+ }
+ toggle.onclick=()=>{setExpanded(!expanded);};
+
+ const syncPeekLabel=()=>{
+  const label=opt('dock-peek-label');if(!label)return;
+  const cp=opt('cp-label')?.textContent?.trim();
+  const chapter=mount.getAttribute('data-chapter');
+  const touring=mount.getAttribute('data-touring')==='true';
+  const nextText=(chapter==='threshold'&&!touring)?'Día de Muertos · Controls':(cp||'Controls');
+  if(label.textContent!==nextText)label.textContent=nextText;
+ };
+ syncPeekLabel();
+ const observer=new MutationObserver(syncPeekLabel);
+ observer.observe(mount,{attributes:true,attributeFilter:['data-chapter','data-touring','data-mode']});
+ const cpLabel=opt('cp-label');
+ if(cpLabel)observer.observe(cpLabel,{childList:true,characterData:true,subtree:true});
+
  function setOpen(value:boolean,focus=false){
   open=value;gsap.killTweensOf(panel);more.setAttribute('aria-expanded',String(value));panel.hidden=!value;
+  shell.classList.toggle('is-expanded',expanded||value);
   if(value){
    opened();
    description.textContent=get('chapter-description').textContent;
@@ -50,11 +118,15 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
    if(focus)more.focus({preventScroll:true});
   }
  }
- dock.addEventListener('click',()=>{setOpen(false);});
- panel.addEventListener('click',event=>{if(event.target instanceof Element&&event.target.closest('#chapter-action,#hear-host,#previous,#next,#dock-chapters,#present-button'))setOpen(false);});
- more.onclick=()=>setOpen(!open);close.onclick=()=>setOpen(false,true);
- document.addEventListener('pointerdown',event=>{if(open&&event.target instanceof Node&&!panel.contains(event.target)&&!dock.contains(event.target)&&!more.contains(event.target))setOpen(false);});
- document.addEventListener('keydown',event=>{if(open&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();setOpen(false,true);}},true);
- const observer=new MutationObserver(()=>{description.textContent=get('chapter-description').textContent;});observer.observe(get('chapter-description'),{childList:true});
- return {close:()=>setOpen(false)};
+ more.onclick=()=>setOpen(!open);
+ close.onclick=()=>setOpen(false,true);
+ const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'&&open){e.stopImmediatePropagation();setOpen(false,true);}else if(e.key==='Escape'&&expanded){setExpanded(false);}};
+ const onPointerDown=(e:PointerEvent)=>{if(open&&!panel.contains(e.target as Node)&&!more.contains(e.target as Node))setOpen(false);if(expanded&&!shell.contains(e.target as Node))setExpanded(false);};
+ document.addEventListener('keydown',onKey,true);
+ document.addEventListener('pointerdown',onPointerDown);
+ return {
+  close(){setOpen(false);setExpanded(false);},
+  attachNavElement(el:HTMLElement){navStrip.append(el);},
+  dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);}
+ };
 }

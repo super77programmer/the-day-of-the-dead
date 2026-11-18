@@ -26,7 +26,7 @@ test('the named recipient receives the lantern and sits beside the visitor in th
  const companion=world.root.getObjectByName('Remembered loved one receiving the lantern');
  assert.equal(companion.userData.dedication,'Elena');assert.equal(companion.userData.seated,true);
  assert.ok(companion.getObjectByName('Carried remembered lantern').visible);
- const position=world.recipientWorldPosition();assert.ok(Math.abs(position[0]-56.2)<1e-8&&Math.abs(position[2]+119.4)<1e-8);
+ const position=world.recipientWorldPosition();assert.ok(Math.abs(position[0]-56.2)<1e-8&&Math.abs(position[2]+188.0)<1e-8);
  assert.ok(new T.Vector3(...position).distanceTo(new T.Vector3(...concertPosition))<2.4,'the companion must sit beside the viewer');
  world.setEscortProgress(0);world.update(0,false,1,1,0,1,new T.Vector3(58,83.75,-99.6),0);
  assert.equal(companion.userData.seated,false,'replaying reception restores the standing character');
@@ -49,7 +49,7 @@ test('singers, dancers and pianist perform on the indoor stage, and the flight c
  const pianist=world.root.getObjectByName('Opera pianist');assert.ok(pianist);
  for(const actor of [...dancers,pianist]){
   const p=actor.getWorldPosition(new T.Vector3());
-  assert.ok(p.x>51&&p.x<65&&p.y>=82.8&&p.z>=-136&&p.z<=-130.4,actor.name+' left the supported stage');
+  assert.ok(p.x>48&&p.x<68&&p.y>=84.0&&p.z>=-240&&p.z<=-230,actor.name+' left the supported stage');
  }
- for(let time=0;time<=70;time+=.1){const [x,y,z]=afterlifeFlightPose(time).position;if(x>=44&&x<=68.2&&z>=-148.5&&z<=-114.5)assert.ok(y>99.5,'flight clips the opera-house roof');}
+ for(let time=0;time<=70;time+=.1){const [x,y,z]=afterlifeFlightPose(time).position;if(x>=18&&x<=98&&z>=-268&&z<=-162)assert.ok(y>136.0,'flight clips the 10x opera-house dome');}
 });

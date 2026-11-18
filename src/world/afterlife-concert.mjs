@@ -1,6 +1,6 @@
-// Seated eye position in the opera stalls, beside the reserved companion seat.
-export const concertPosition = [58, 83.35, -119.4];
-export const concertLook = [58, 84.5, -133.5];
+// Seated eye position in the 10x Grand Opera House tiered parterre stalls (row 20, y = 0.98 + 1.27 = 84.25), beside the reserved companion seat.
+export const concertPosition = [58, 84.25, -188.0];
+export const concertLook = [58, 86.2, -234.0];
 
 /** Two animated side lanes keep parade figures outside the opera's stage sightline from the concert spawn.
  * Time is continuous, including at the 2π wrap; the parade stays on its outdoor procession court. */

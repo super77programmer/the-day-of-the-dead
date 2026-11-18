@@ -90,5 +90,5 @@ export function afterlifeTourPose(progress){
 export function escortFollowPose(progress){
  const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);
  const follow=[58,83.75,Math.min(-97,walk.z+3.2)];
- return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5,walk.z-2.2+(-133.5-(walk.z-2.2))*seat]};
+ return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5+3.0*seat,walk.z-2.2+(-234.0-(walk.z-2.2))*seat]};
 }

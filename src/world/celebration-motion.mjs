@@ -90,21 +90,22 @@ export function underworldFinaleFrame(seconds){
 
 /**
  * Continuous path for the remembered loved one carrying the visitor's lantern from the
- * Arrival Terrace (58, 82.06, -103.2) -> down the marigold promenade -> into
- * Plaza de los Ancestros beside the Concert Stage guitarist (-127.6).
+ * Arrival Terrace (58, 82.06, -103.2) -> down the marigold promenade & Royal Foyer -> into
+ * the 10x Teatro de los Recuerdos grand parterre stalls beside the visitor (56.2, 82.06, -188.0).
  */
 export function underworldRecipientWalk(progress){
   const p=clamp(progress,0,1);
-  const x=58-smooth(clamp((p-.82)/.18,0,1))*1.8;
-  const z=-103.2-smooth(clamp(p/.82,0,1))*16.2;
-  const stage=p<.25?'terrace':p<.85?'promenade':'concert';
+  const rowStep=smooth(clamp((p-.82)/.18,0,1));
+  const x=58-rowStep*1.8;
+  const z=-103.2-smooth(clamp(p/.82,0,1))*84.8;
+  const stage=p<.20?'terrace':p<.85?'promenade':'concert';
   const yaw=Math.PI+smooth(clamp((p-.72)/.28,0,1))*.14;
-  return {x,y:UNDERWORLD_Y+.06,z,yaw,stage,arrived:p>=.995};
+  return {x,y:UNDERWORLD_Y+.06+rowStep*0.90,z,yaw,stage,arrived:p>=.995};
 }
 
 /**
  * Extended 46-second escort: 0..28s climbs high into Sky Portal & crosses Sky-Bridge to Arrival Terrace;
- * 28..46s tracks the remembered loved one carrying the glowing lantern straight into Plaza de los Ancestros Concert.
+ * 28..46s tracks the remembered loved one carrying the glowing lantern straight into the 10x Opera House.
  */
 export function underworldEscortFrame(seconds){
   const s=clamp(seconds,0,46);
@@ -115,14 +116,15 @@ export function underworldEscortFrame(seconds){
   const walk=underworldRecipientWalk(t);
   const startFrame=underworldFinaleFrame(28);
   const handOff=smooth(clamp(t/.18,0,1));
-  const lx=walk.x+.18,ly=UNDERWORLD_Y+1.35+Math.sin(t*Math.PI*6)*.04,lz=walk.z-.35;
+  const rowClimb=smooth(clamp((t-.82)/.18,0,1));
+  const lx=walk.x+.18,ly=walk.y+1.29+Math.sin(t*Math.PI*6)*.04,lz=walk.z-.35;
   const endSweep=smooth(clamp((t-.72)/.28,0,1));
   const targetCamX=walk.x-2.3*(1-endSweep)-3.2*endSweep;
-  const targetCamY=UNDERWORLD_EYE_Y+.45*endSweep;
+  const targetCamY=UNDERWORLD_EYE_Y+rowClimb*0.90+.45*endSweep;
   const targetCamZ=walk.z+4.8*(1-endSweep)+4.4*endSweep;
-  const targetLookX=walk.x*(1-endSweep)+57.6*endSweep;
-  const targetLookY=UNDERWORLD_Y+1.55+endSweep*.85;
-  const targetLookZ=(walk.z-2.5)*(1-endSweep)+(-133.5)*endSweep;
+  const targetLookX=walk.x*(1-endSweep)+58.0*endSweep;
+  const targetLookY=UNDERWORLD_Y+1.55+rowClimb*0.90+endSweep*3.6;
+  const targetLookZ=(walk.z-2.5)*(1-endSweep)+(-234.0)*endSweep;
   return {
     seconds:s,
     lantern:[lx,ly,lz],

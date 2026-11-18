@@ -302,7 +302,24 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const ps5CoverTex=new T.TextureLoader().load('/project/ps5-cover.png');ps5CoverTex.colorSpace=T.SRGBColorSpace;
   const ps5Box=mesh(media,new T.PlaneGeometry(.30,.44),new T.MeshBasicMaterial({map:ps5CoverTex}),-.75,.924,0);
   ps5Box.rotation.x=-Math.PI/2;ps5Box.rotation.z=Math.PI/2;ps5Box.name='The Day of the Dead PS5 game case';
+  ps5Box.userData.playroomAction='ps5';
+  console.traverse(o=>{o.userData.playroomAction='ps5';});
   cylinder(media,p.iron,-.36,.96,0,.02,.32);box(media,p.dark,-.36,1.12,0,.18,.04,.06);
+
+  // Interactive 3D CD Jewel Case & Optical Disc (Front + Back GIMP artwork) on the Playroom media cabinet
+  const cdStand=new T.Group();cdStand.name='Playroom 3D Game CD Case & Disc';cdStand.position.set(-.10,.80,.14);media.add(cdStand);
+  const cdFrontTex=new T.TextureLoader().load('/project/cd-front.png');cdFrontTex.colorSpace=T.SRGBColorSpace;
+  const cdBackTex=new T.TextureLoader().load('/project/cd-back.png');cdBackTex.colorSpace=T.SRGBColorSpace;
+  const cdCase=new T.Group();cdCase.position.set(-.12,.14,0);cdCase.rotation.x=-.22;cdStand.add(cdCase);
+  box(cdCase,p.dark,0,0,0,.28,.25,.022);
+  mesh(cdCase,new T.PlaneGeometry(.26,.23),new T.MeshBasicMaterial({map:cdFrontTex}),0,0,.013);
+  const cdBack=mesh(cdCase,new T.PlaneGeometry(.26,.23),new T.MeshBasicMaterial({map:cdBackTex}),0,0,-.013);
+  cdBack.rotation.y=Math.PI;
+  const cdDisc=new T.Group();cdDisc.position.set(.13,.13,.04);cdDisc.rotation.x=.22;cdStand.add(cdDisc);
+  const discRing=mesh(cdDisc,new T.RingGeometry(.032,.115,32),new T.MeshStandardMaterial({color:'#e8f4ff',metalness:.85,roughness:.18,side:T.DoubleSide}),0,0,0);
+  const discLabel=mesh(cdDisc,new T.RingGeometry(.032,.072,32),new T.MeshBasicMaterial({map:cdFrontTex,side:T.DoubleSide}),0,0,.002);
+  discRing.name='3D Optical Game Disc';discLabel.name='3D Optical Game Disc Artwork';
+  cdStand.traverse(o=>{o.userData.playroomAction='cd';});
 
   // Original stylized driving demo on the household television
   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=216;
@@ -733,6 +750,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     update(time:number,motion:boolean,camera?:T.Vector3) {
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
+      cdDisc.rotation.z=t*.65;
       household.update(t,motion,camera);
       poseChildren(t);
       crafter.torso.rotation.x=.06+Math.sin(t*1.2)*.025;

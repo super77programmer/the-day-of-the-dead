@@ -16,7 +16,7 @@ import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
 import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked,avenueFacades} from './afterlife-layout.mjs';
 import {doorTrailPetals,doorTrailPetal} from './afterlife-trail-routes.mjs';
-import {isSpiritStreetPrototype,buildSpiritStreetPrototype} from './spirit-street-facades';
+import {buildSpiritStreetFacade} from './spirit-street-facades';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
  const town=createTownMaterials(p),wallMaterials:T.MeshStandardMaterial[]=[];
@@ -112,33 +112,12 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   // walkable lane in front of each door; tools/afterlife-trail-audit.mjs measures that lane.
   for(const x of [-3.72,3.72])kit.column(g,x,0,4.5,4.62,.2);
   box(g,kit.stone,0,4.72,4.5,8.5,.2,.5);
-  // Two shops are prototypes for a richer street: spirit-street-facades.ts builds their upper storey
-  // and roof instead of the shared ones below. The string courses, the slab over the arch and
-  // everything at walking height stay shared, so doorways, colliders and trails are the same for all ten.
-  const prototype=isSpiritStreetPrototype(d.id);
+  // All ten Spirit Street shops receive distinct upper-storey elevations and roofs from
+  // spirit-street-facades.ts, while ground-floor walls, portico columns, doorways, colliders,
+  // and marigold trails remain shared.
   box(g,kit.stone,0,5.02,0,8.5,.14,8.5);box(g,kit.stone,0,8.1,0,8.48,.18,8.48);
   box(g,kit.stone,0,5.1,4.62,7.9,.14,1.0);
-  if(prototype)buildSpiritStreetPrototype(g,kit,p,d.id,wall,ceiling,d.x<86?1:-1);
-  else{
-  box(g,wall,0,6.58,0,8.28,3.2,8.28);
-  for(const x of [-2.6,0,2.6])kit.window(g,x,5.55,4.14,.95,1.75,{shutters:x!==0});
-  // Roof slab and eave ring, shared by all ten shops. The street-facing front carries most of the
-  // budget above; the side elevations are NOT plain, despite what this comment used to claim —
-  // detailAfterlifeArchitecture in afterlife-architecture.ts gives every shop a limestone plinth, a
-  // timber beam and four recessed shuttered side windows. That matters because the perimeter walkway
-  // outside both rows is reachable (tools/afterlife-world-audit.mjs), so those elevations are seen at
-  // close range, not only from the avenue. Only the back elevation stays plain plaster on a stone
-  // plinth; it is read from the alleys between shops and from behind the two end shops.
-  // The rooftop furniture below
-  // varies with it: customs a teal dome, bakery a chimney, alebrije-gallery its own arch, the rest a
-  // timber pergola carrying pots (or lanterns at the cafe).
-  box(g,kit.roof,0,8.24,0,8.3,.14,8.3);kit.eaveRing(g,0,8.22,0,8.28,8.28);
-  if(d.id==='customs')kit.dome(g,0,8.3,0,2.7,p.teal);
-  else if(d.id==='bakery'){box(g,wall,2.2,9.2,-2,1.1,1.9,1.1);box(g,kit.stone,2.2,10.2,-2,1.36,.16,1.36);for(const cx of [-.3,.3])box(g,kit.roof,2.2+cx,10.42,-2,.3,.3,1.1);for(const x of [-2.6,-1.3])kit.pots(g,x,8.3,2.8,1);}
-  else if(d.id==='alebrije-gallery'){mesh(g,archWallGeo(4.2,3.1,1.1,2.0,.5),wall,0,8.3,3.3);const cap=mesh(g,new T.CylinderGeometry(2.1,2.1,.5,18,1,false,-Math.PI/2,Math.PI),wall,0,11.4,3.55);cap.rotation.x=Math.PI/2;ball(g,p.gold,0,9.75,3.55,.34,.4,.34);box(g,kit.wood,0,10.2,3.55,1,.09,.09);}
-  else{for(const x of [-3.4,3.4])for(const z of [-3.4,3.4])box(g,kit.wood,x,9.4,z,.16,2.2,.16);for(const z of [-3.4,-1.7,0,1.7,3.4])box(g,kit.wood,0,10.55,z,7.2,.12,.14);for(const x of [-3.4,3.4])box(g,kit.wood,x,10.45,0,.14,.14,7.2);
-   if(d.id==='cafe')for(const x of [-2,0,2])kit.lantern(g,x,10.15,0,.2);else for(const z of [-2.6,0,2.6])kit.pots(g,0,8.3,z,5.5);}
-  }
+  buildSpiritStreetFacade(g,kit,p,d.id,wall,ceiling,d.x<86?1:-1);
   // Marigolds strung around the shop arch, a hanging signboard and two lanterns under the balcony.
   for(let i=0;i<=40;i++){const a=i/40*Math.PI;mesh(g,pomGeo,i%6===0?p.pink:i%2?p.yellow:p.orange,Math.cos(a)*3.44,.95+Math.sin(a)*3.44,4.3,.15,.15,.15);}
   for(const x of [-3.05,3.05]){box(g,kit.iron,x,4.36,4.95,.02,.5,.02);kit.lantern(g,x,3.86,4.95,.2);}

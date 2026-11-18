@@ -221,7 +221,7 @@ test('all ten shops get finished side elevations, and no shop is left with a pla
   // The two prototype shops (spirit-street-facades.ts) name their own: a clay gable over a timber
   // corredor, and a tiled parapet with a corner mirador. They used to pass this through the
   // pavilion's stone drum, which sat unseen inside their upper storey.
-  const roofline=names.filter(n=>/Family home clay roof and timber structure|azotea|Talavera cornice|stone drum below the tiled dome|under a clay gable|tiled parapet and corner mirador/i.test(n));
+  const roofline=names.filter(n=>/Family home clay roof and timber structure|azotea|Talavera cornice|stone drum below the tiled dome|under a clay gable|tiled parapet and corner mirador|colonial arched loggia|brick chimney|flower-box bays|stepped folk-art parapet|French-window balcony|arched clerestory|tall acoustic arches and roof pergola|clerestory cupola/i.test(n));
   assert.ok(roofline.length>=1,`${d.id} has no id-specific roofline: ${names.join(' | ').slice(0,200)}`);
   // The street-facing portico belongs to all ten as well; this is the invariant the row pitch test
   // protects from the other side.

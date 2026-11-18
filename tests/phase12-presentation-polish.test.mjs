@@ -107,7 +107,7 @@ test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lant
   uwd.setEscortProgress(0.5);
   uwd.update(1.0,true,1,1,0,1);
   const pos=uwd.recipientWorldPosition();
-  assert.ok(pos[2]<-110&&pos[2]>-126,`Carried lantern progresses cleanly down marigold promenade (z=${pos[2].toFixed(2)})`);
+  assert.ok(pos[2]<-110&&pos[2]>-188,`Carried lantern progresses cleanly down marigold promenade into the opera house (z=${pos[2].toFixed(2)})`);
 
   // Check zero handoff discontinuity at s = 28s
   const f28=underworldEscortFrame(28);

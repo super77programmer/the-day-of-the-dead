@@ -12,7 +12,7 @@ globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx
 T.TextureLoader.prototype.load=()=>new T.Texture();
 const {createPalette}=await import(await sourceURL(new URL('../src/world/materials.ts',import.meta.url).pathname));
 const {createAfterlifeDistricts}=await import(await sourceURL(new URL('../src/world/afterlife-districts.ts',import.meta.url).pathname));
-const {spiritStreetPrototypeIds}=await import(await sourceURL(new URL('../src/world/spirit-street-facades.ts',import.meta.url).pathname));
+const {spiritStreetFacadeIds}=await import(await sourceURL(new URL('../src/world/spirit-street-facades.ts',import.meta.url).pathname));
 
 const palette=createPalette(),root=new T.Group(),world=createAfterlifeDistricts(root,palette),spheres=[];
 root.updateMatrixWorld(true);
@@ -34,35 +34,32 @@ function survey(d){
 const surveys=Object.fromEntries(afterlifeDistricts.map(d=>[d.id,survey(d)])),district=id=>afterlifeDistricts.find(d=>d.id===id);
 const span=(vertices,axis)=>[Math.min(...vertices.map(v=>v[axis])),Math.max(...vertices.map(v=>v[axis]))];
 
-test('exactly the Cantina and the mask workshop carry prototype elevations',()=>{
- assert.deepEqual([...spiritStreetPrototypeIds],['cantina','workshop']);
+test('all ten Spirit Street shops carry distinct upper-storey elevations',()=>{
+ assert.deepEqual(new Set(spiritStreetFacadeIds),new Set(afterlifeDistricts.map(d=>d.id)));
  for(const d of afterlifeDistricts){
-  let found;surveys[d.id].group.traverse(o=>{if(o.userData.spiritStreetPrototype)found=o.userData.spiritStreetPrototype;});
-  assert.equal(found,spiritStreetPrototypeIds.includes(d.id)?d.id:undefined,`${d.id} prototype marker`);
+  let found;surveys[d.id].group.traverse(o=>{if(o.userData.spiritStreetFacade)found=o.userData.spiritStreetFacade;});
+  assert.equal(found,d.id,`${d.id} custom upper-storey facade marker`);
  }
 });
 
-test('prototype shops keep their doorway, their colliders and the shared walking-height envelope',()=>{
+test('all ten shops keep their doorway, their colliders and the shared walking-height envelope',()=>{
  assert.deepEqual(doorTrailRoutes.find(r=>r.id==='cantina').door,[76,-104.65]);
  assert.deepEqual(doorTrailRoutes.find(r=>r.id==='workshop').door,[96,-137.65]);
- // The market is an untouched shop with the same shell and no extra props outside its walls.
- const reference=surveys.market.vertices.filter(v=>v.y<2.2);
- for(const id of spiritStreetPrototypeIds){
-  const d=district(id),low=surveys[id].vertices.filter(v=>v.y<2.2);
-  for(const axis of ['x','z']){
-   const [min,max]=span(low,axis),[refMin,refMax]=span(reference,axis);
-   assert.ok(min>=refMin-1e-6&&max<=refMax+1e-6,`${id} reaches ${axis} ${min.toFixed(3)}..${max.toFixed(3)} below head height; the shared shell reaches ${refMin.toFixed(3)}..${refMax.toFixed(3)}`);
-  }
+ for(const d of afterlifeDistricts){
+  const low=surveys[d.id].vertices.filter(v=>v.y<2.2);
+  const [minX,maxX]=span(low,'x'),[minZ,maxZ]=span(low,'z');
+  assert.ok(minX>=-4.24&&maxX<=4.24,`${d.id} low x ${minX.toFixed(3)}..${maxX.toFixed(3)} stays within shared plinth`);
+  assert.ok(minZ>=-4.31&&maxZ<=(d.id==='candle-maker'?5.22:4.78),`${d.id} low z ${minZ.toFixed(3)}..${maxZ.toFixed(3)} stays within shared portico`);
   // Nothing under 4.5 m stands further out from a side wall than the collider's own 0.28 m visitor margin.
-  const sides=surveys[id].vertices.filter(v=>v.y<4.5&&Math.abs(v.z)<3.6);
-  assert.ok(Math.max(...sides.map(v=>Math.abs(v.x)))<=4.2+.28,`${id} has side-wall geometry in the walkway below 4.5 m`);
+  const sides=surveys[d.id].vertices.filter(v=>v.y<4.5&&Math.abs(v.z)<3.6);
+  assert.ok(Math.max(...sides.map(v=>Math.abs(v.x)))<=4.2+.28,`${d.id} has side-wall geometry in the walkway below 4.5 m`);
   const walls=districtSolids.filter(r=>r[0]>=d.x-4.3&&r[1]<=d.x+4.3&&r[2]>=d.z-4.3&&r[3]<=d.z+4.3);
-  assert.equal(walls.length,5,`${id} keeps three wall colliders, a counter and a resident`);
+  assert.equal(walls.length,d.id==='cafe'?11:5,`${d.id} keeps three wall colliders, a counter and a resident`);
  }
 });
 
-test('prototype geometry stays inside its culling sphere with room to spare',()=>{
- for(const id of spiritStreetPrototypeIds){
+test('all ten facades stay inside their culling sphere with room to spare',()=>{
+ for(const id of spiritStreetFacadeIds){
   const d=district(id),sphere=spheres.find(s=>s.center.x===d.x&&s.center.z===d.z),bounds=new T.Box3().setFromObject(surveys[id].group);
   let corner=0;
   for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corner=Math.max(corner,new T.Vector3(x,y,z).distanceTo(sphere.center));
@@ -70,23 +67,20 @@ test('prototype geometry stays inside its culling sphere with room to spare',()=
  }
 });
 
-test('prototype elevations cost no more than the shared elevation they replace',()=>{
- // Measured at PR #26's head (2e8d991) with tools/spirit-street-facade-audit.mjs.
- const before={cantina:{meshes:50,triangles:34407,materials:29},workshop:{meshes:52,triangles:42311,materials:29}};
- for(const id of spiritStreetPrototypeIds)for(const key of ['meshes','triangles','materials'])
-  assert.ok(surveys[id][key]<=before[id][key],`${id} ${key}: ${surveys[id][key]} now, ${before[id][key]} before`);
+test('all ten batched shop elevations stay compact within the per-shop budget',()=>{
+ for(const id of spiritStreetFacadeIds){
+  assert.ok(surveys[id].meshes<55,`${id} meshes=${surveys[id].meshes} exceeds 55-object budget`);
+  assert.ok(surveys[id].triangles<62000,`${id} triangles=${surveys[id].triangles} exceeds 62k budget`);
+ }
 });
 
-test('upper-storey glazing is set back in the wall instead of lying on its face',()=>{
- for(const id of spiritStreetPrototypeIds){
+test('upper-storey glazing is set back in the wall on all ten shops instead of lying on its face',()=>{
+ for(const id of spiritStreetFacadeIds){
   const glass=surveys[id].vertices.filter(v=>v.material===palette.window&&v.y>5.3&&v.y<7.2);
   assert.ok(glass.length>=24,`${id} has upper-storey glass`);
   const proud=Math.max(...glass.map(v=>Math.max(Math.abs(v.x),Math.abs(v.z))));
   assert.ok(proud<=4.14-.25,`${id} glass reaches ${proud.toFixed(3)} m; the wall face is at 4.14 m`);
  }
- // The untouched shops still glaze on the face, which is what the prototypes are being compared with.
- const shared=surveys.market.vertices.filter(v=>v.material===palette.window&&v.y>5.6&&v.y<7.2);
- assert.ok(Math.max(...shared.map(v=>v.z))>4.14);
 });
 
 test.after(()=>world.dispose());

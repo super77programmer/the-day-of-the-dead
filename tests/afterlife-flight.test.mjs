@@ -7,7 +7,7 @@ test('aerial route stays finite and above the walkable district throughout the f
  let previous;
  for(let i=0;i<=700;i++){
   const p=afterlifeFlightPose(i/10);assert.ok(p.position.every(Number.isFinite)&&p.look.every(Number.isFinite));
-  assert.ok(p.position[1]>88&&p.position[1]<105);assert.ok(p.look[1]>=82&&p.look[1]<=84);
+  assert.ok(p.position[1]>=97&&p.position[1]<160);assert.ok(p.look[1]>=82&&p.look[1]<=100);
   if(previous)assert.ok(Math.hypot(...p.position.map((v,j)=>v-previous[j]))<1,'flight path should not jump');
   previous=p.position;
  }
