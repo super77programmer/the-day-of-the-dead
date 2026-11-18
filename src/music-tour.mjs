@@ -21,7 +21,7 @@ export function createMusicTour(stations,totalDistance){
  frame({index,time,duration,state=1}){
   if(!Number.isFinite(duration)||duration<=0||!Number.isFinite(time))return {phase:'waiting'};
   const t=clamp(time,0,duration);
-  if(index===0){const u=t/duration;if(u>=.9)return {phase:'crossing',seconds:(u-.9)/.1*9.5};const p=u/.9,part=segments.find(s=>p<=s.to)??segments.at(-1),u2=clamp((p-part.from)/(part.to-part.from||1));return{phase:'living',distance:part.a+(part.b-part.a)*u2};}
+  if(index===0){const u=t/duration;if(u>=.9)return {phase:'crossing',seconds:(u-.9)/.1*9.5};const p=u/.9,part=segments.find(s=>p<=s.to)??segments.at(-1),u2=clamp((p-part.from)/(part.to-part.from||1));return{phase:'living',distance:u2>=1?part.b:part.a+(part.b-part.a)*u2};}
   const bridgeEnd=Math.min(22.5,duration*.28),crossing=9.5+clamp(t/bridgeEnd)*22.5;
   if(t<=bridgeEnd)return {phase:'crossing',seconds:crossing};
   return {phase:'afterlife',progress:clamp((t-bridgeEnd)/(duration-bridgeEnd||1)),complete:t>=duration-.1};

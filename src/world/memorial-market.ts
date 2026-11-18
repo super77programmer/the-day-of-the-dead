@@ -353,13 +353,18 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // The cashier, behind the counter facing the queue.
   const cashier=addVisitor(76.4,-46.6,0,p.purple,71,'cashier');
   cashier.arms[0].rotation.x=-.55;cashier.elbows[0].rotation.x=-.70;
-  // The queue, four deep, facing the cashier. Spacing 0.86 m matches the floor
-  // marks so the line reads as a line rather than a crowd.
-  addVisitor(76.4,-43.4,Math.PI,p.teal,72,'shopper');
-  addVisitor(76.4,-42.5,Math.PI,p.rose,73,'shopper');
+  // The queue, five deep, facing the cashier. Spacing ~0.86 m matches the floor
+  // marks so the line reads as a real checkout line.
+  const q1=addVisitor(76.4,-43.4,Math.PI,p.teal,72,'shopper');
+  box(q1.torso,p.ochre,0,.96,.22,.22,.16,.18);
+  const q2=addVisitor(76.4,-42.5,Math.PI,p.rose,73,'shopper');
+  box(q2.torso,p.orange,0,.96,.22,.24,.16,.20);
   const queuedChild=addVisitor(75.9,-41.7,Math.PI,p.yellow,74,'child',true);
   queuedChild.arms[1].rotation.x=-1.15;
-  addVisitor(76.5,-40.9,Math.PI*.94,p.cream,75,'shopper');
+  const q4=addVisitor(76.5,-40.9,Math.PI*.94,p.cream,75,'shopper');
+  box(q4.torso,p.purple,0,.96,.22,.20,.16,.18);
+  const q5=addVisitor(77.3,-40.9,-Math.PI*.82,p.paperTeal,90,'shopper');
+  box(q5.torso,p.teal,0,.96,.22,.22,.14,.18);
   // Two visitors at the photograph tables, and one waiting at the printer.
   const viewer=addVisitor(84.4,-55.4,Math.PI,p.paperTeal,76,'mourner'); // faces the table at z=-56.2
   viewer.arms[0].rotation.x=-.95;viewer.elbows[0].rotation.x=-1.05;
@@ -381,7 +386,6 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addVisitor(86.7,-68.6,Math.PI,p.paperTeal,86,'shopper');
   addVisitor(78.6,-59.0,-Math.PI*.35,p.pink,87,'shopper');
   addVisitor(84.8,-58.5,Math.PI*.35,p.cream,88,'shopper');
-  addVisitor(84.6,-46.8,Math.PI*.75,p.ochre,90,'shopper');
   // One visitor walking the main aisle east, so the room is not static.
   const walker=addVisitor(80.4,-49.0,Math.PI/2,p.rose,82,'shopper');
 

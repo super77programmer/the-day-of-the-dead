@@ -802,7 +802,8 @@ function advanceJourney(_time:number,deltaMS:number){
    }else{afterlifeTravel.velocity=0;afterlifeDesiredDistance=afterlifeTravel.distance;}
   }else{
    afterlifeDesiredDistance=step.target!;
-   afterlifeTravel=advanceTravel(afterlifeTravel,afterlifeDesiredDistance,deltaMS/1000,tourSpeed);
+   const aerialSteps=(world.camera.position.y>92||world.camera.position.z<-185)?4:2;
+   for(let s=0;s<aerialSteps;s++)afterlifeTravel=advanceTravel(afterlifeTravel,afterlifeDesiredDistance,deltaMS/1000,tourSpeed,3);
    if(Math.abs(afterlifeTravel.velocity)>.01&&hostUI.open)cancelHostStory();
    afterlifeAutoProgress=afterlifeSpiritRoute.progressAt(afterlifeTravel.distance);
    world.setAfterlifeSpiritPose(afterlifeAutoProgress);

@@ -785,3 +785,29 @@ test('Barrio de los Artesanos guided stop enters the courtyard, courtyard actors
   assert.match(runtimeSrc, /camera\.position\.z<-18\|\|camera\.position\.z>-7/, 'Playroom raycast Z range [-18, -7] must not be inverted');
 });
 
+test('all three Living World superstore workshops have checkout queues of buyers and are visited by the guided tour', async () => {
+  const {stops, journeyPose} = await import('../src/world/journey.mjs');
+  const artisanStop = stops.find(s => s.id === 'artisan-courtyard');
+  const nextStop = stops[stops.findIndex(s => s.id === 'artisan-courtyard') + 1];
+  let visitedPottery = false, visitedAlebrije = false, visitedLuthier = false;
+  for (let i = 0; i <= 400; i++) {
+    const p = artisanStop.progress + (nextStop.start - artisanStop.progress) * (i / 400);
+    const [x, , z] = journeyPose(p).position;
+    if (x >= 59 && x <= 68 && z >= -44.2 && z <= -38) visitedPottery = true;
+    if (x >= 63.5 && x <= 71.5 && z >= -65 && z <= -49) visitedAlebrije = true;
+    if (x >= 46 && x <= 60 && z >= -72 && z <= -58) visitedLuthier = true;
+  }
+  assert.equal(visitedPottery, true, 'Living World guided tour walks inside Taller de Alfarería y Velas');
+  assert.equal(visitedAlebrije, true, 'Living World guided tour walks inside Casa de Alebrijes y Papel Picado');
+  assert.equal(visitedLuthier, true, 'Living World guided tour walks inside Casa del Laudero y Música');
+
+  // Verify customer queue lines exist in all three superstores
+  const visitors = quarter.personalSpaces.filter(s => s.name === 'artisan visitor');
+  const potteryQueue = visitors.filter(v => v.minX >= 61 && v.maxX <= 63.2 && v.minZ >= -43.5 && v.maxZ <= -38);
+  const alebrijeQueue = visitors.filter(v => v.minX >= 64.5 && v.maxX <= 66.2 && v.minZ >= -56.5 && v.maxZ <= -50);
+  const luthierQueue = visitors.filter(v => v.minX >= 46.8 && v.maxX <= 53.5 && v.minZ >= -61 && v.maxZ <= -59.5);
+  assert.ok(potteryQueue.length >= 6, `Taller de Alfarería y Velas has ${potteryQueue.length} queued shoppers (expected >= 6)`);
+  assert.ok(alebrijeQueue.length >= 6, `Casa de Alebrijes has ${alebrijeQueue.length} queued shoppers (expected >= 6)`);
+  assert.ok(luthierQueue.length >= 6, `Casa del Laudero has ${luthierQueue.length} queued shoppers (expected >= 6)`);
+});
+

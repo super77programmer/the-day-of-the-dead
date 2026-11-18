@@ -158,6 +158,31 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(parent,p.flame,x,y+.22,z,.05,.14,.10);
   }
 
+  function buildVelvetQueue(parent:T.Group,posts:[number,number][],ropes:[number,number][][]){
+    for(const [qx,qz] of posts){
+      cylinder(parent,p.gold,qx,.46,qz,.035,.92);
+      ball(parent,p.gold,qx,.94,qz,.065,.065,.065);
+      cylinder(parent,p.gold,qx,.03,qz,.13,.05);
+    }
+    for(const [a,b] of ropes){
+      const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      line(parent,p.rose,[v(a[0],.84,a[1]),v(mid[0],.74,mid[1]),v(b[0],.84,b[1])],.020);
+    }
+  }
+
+  function buildAtriumChandelier(parent:T.Group,x:number,y:number,z:number,radius=1.05){
+    const ch=new T.Group();ch.position.set(x,y,z);parent.add(ch);
+    cylinder(ch,m.iron,0,.9,0,.03,1.8);
+    mesh(ch,ringGeo,p.gold,0,0,0,radius,radius,radius).rotation.x=Math.PI/2;
+    const count=8;
+    for(let i=0;i<count;i++){
+      const a=i/count*Math.PI*2,cx=Math.cos(a)*radius,cz=Math.sin(a)*radius;
+      box(ch,m.iron,cx/2,0,cz/2,radius,.025,.025).rotation.y=-a;
+      cylinder(ch,p.gold,cx,.04,cz,.07,.04);
+      candle(ch,p,cx,.06,cz,.24);
+    }
+  }
+
   function buildGuitar(parent:T.Group,col:T.Material,x:number,y:number,z:number,scale=1.0,ry=0){
     const inst=new T.Group();inst.position.set(x,y,z);inst.rotation.y=ry;parent.add(inst);
     ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
@@ -351,6 +376,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let k=0;k<4;k++)candle(p2Group,p,59.4+k*.7,1.06,-37.9,.28);
   sign(p2Group,'VELADORAS Y TALAVERA FINA · PISO 2',61.8,2.65,-37.22,4.4,.42,0);
 
+  // Pottery Checkout Queue Stanchions (west of counter, clear of kiln sightline & doorway) + Central Atrium Chandelier
+  buildVelvetQueue(potteryHome,[[62.55,-41.8],[62.55,-40.2],[62.55,-38.6]],[[[62.55,-41.8],[62.55,-40.2]],[[62.55,-40.2],[62.55,-38.6]]]);
+  sign(potteryHome,'CAJA · FILA DE COMPRADORES',63.8,2.45,-43.4,2.6,.34,0);
+  buildAtriumChandelier(potteryHome,61.8,5.35,-40.7,.92);
+
   for(const [lx,ly,lz] of [
     [60.4,2.82,-41.3],[56.2,2.82,-40.8],[63.5,2.82,-40.2],[66.4,2.82,-43.2],[68.0,2.72,-40.7],
     [57.5,6.40,-43.0],[61.8,6.40,-40.7],[66.4,6.40,-40.7],[60.5,6.40,-38.2],
@@ -463,8 +493,14 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(alebrijeCounter,p.dark,-.25,1.22,1.2,.44,.28,.38); // Cash register
   for(let k=0;k<4;k++)box(alebrijeCounter,[p.pink,p.paperTeal,p.orange,p.purple][k],.15,1.16,-1.4+k*.7,.36,.16,.36);
   sign(alebrijeHome,'CAJA · EMPAQUE DE ALEBRIJES',67.5,2.55,-52.5,2.8,.36,-Math.PI/2);
-  // Queue stanchions on west side of checkout (x=66.1)
-  for(const qz of [-54.0,-52.5,-51.0]){cylinder(alebrijeHome,p.gold,66.2,.46,qz,.04,.92);cylinder(alebrijeHome,p.gold,66.2,.03,qz,.14,.05);}
+  // Queue stanchions & crimson velvet ropes on west side of checkout (x=66.2, z=-50.4..-56.2)
+  buildVelvetQueue(
+    alebrijeHome,
+    [[66.2,-55.8],[66.2,-54.0],[66.2,-52.5],[66.2,-51.0],[66.2,-49.6]],
+    [[[66.2,-55.8],[66.2,-54.0]],[[66.2,-54.0],[66.2,-52.5]],[[66.2,-52.5],[66.2,-51.0]],[[66.2,-51.0],[66.2,-49.6]]],
+  );
+  buildAtriumChandelier(alebrijeHome,67.4,5.75,-62.2,.95);
+  buildAtriumChandelier(alebrijeHome,67.4,5.75,-76.5,.95);
 
   // Station 1 (Main Hall East): Giant Alebrije Carving & Painting Gallery (x=70.9, z=-66.0)
   const alebrijeBench=new T.Group();alebrijeBench.name='Alebrije carving and painting gallery';alebrijeBench.position.set(70.9,0,-66.0);alebrijeHome.add(alebrijeBench);
@@ -620,7 +656,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(luthierCaja,p.dark,-.9,1.22,0,.44,.28,.38);
   for(let k=0;k<4;k++)box(luthierCaja,k%2?p.bread:p.dark,.2+k*.55,1.13,0,.42,.12,.68);
   sign(luthierHome,'CAJA Y PARTITURAS',48.2,2.55,-61.0,2.8,.36,0);
-  for(const qx of [47.2,48.6,50.0]){cylinder(luthierHome,p.gold,qx,.46,-59.5,.04,.92);cylinder(luthierHome,p.gold,qx,.03,-59.5,.14,.05);}
+  buildVelvetQueue(
+    luthierHome,
+    [[47.0,-59.3],[48.5,-59.3],[50.0,-59.3],[51.5,-59.3],[52.8,-59.3]],
+    [[[47.0,-59.3],[48.5,-59.3]],[[48.5,-59.3],[50.0,-59.3]],[[50.0,-59.3],[51.5,-59.3]],[[51.5,-59.3],[52.8,-59.3]]],
+  );
+  buildAtriumChandelier(luthierHome,53.5,5.55,-70.0,1.25);
 
   // Department 2: West Showroom Island — GUITARRAS Y VIHUELAS (x=49.5, z=-69.5, clear of central aisle x=51.7..55.3)
   const guitarIsland=new T.Group();guitarIsland.name='Guitars and vihuelas showroom island';guitarIsland.position.set(49.5,0,-69.5);luthierHome.add(guitarIsland);
@@ -725,33 +766,97 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const youngVisitor=addArtisan(63.6,-43.3,Math.PI*.85,p.yellow,64,'child');
   youngVisitor.group.name='Young visitor at the pottery counter';
   addArtisan(57.4,-39.1,0,p.teal,71,'visitor');
+  // Pottery Checkout Line (6 eager buyers queued with pots & beeswax candles!)
+  for(const [idx,[px,pz,ang,col,itemKind]] of ([
+    [62.6,-43.0,Math.PI*.72,p.paperTeal,'pot'],
+    [61.9,-42.2,Math.PI*.92,p.rose,'candle'],
+    [61.9,-41.3,Math.PI,p.ochre,'pot'],
+    [61.9,-40.4,Math.PI,p.purple,'candle'],
+    [61.9,-39.5,Math.PI,p.teal,'pot'],
+    [61.9,-38.6,Math.PI,p.cream,'candle'],
+  ] as [number,number,number,T.Material,'pot'|'candle'][]).entries()){
+    const buyer=addArtisan(px,pz,ang,col,91+idx,'visitor');
+    if(itemKind==='pot')pot(buyer.torso,0,.92,.24,.09,false);
+    else candle(buyer.torso,p,0,.92,.22,.22);
+  }
+  // Pottery courtyard storefront line outside the grand doorway
+  for(const [idx,[px,pz,ang,col]] of ([
+    [58.8,-45.3,Math.PI*.88,p.orange],
+    [58.3,-46.2,Math.PI*.94,p.teal],
+    [57.8,-47.1,Math.PI*.96,p.pink],
+  ] as [number,number,number,T.Material][]).entries())addArtisan(px,pz,ang,col,97+idx,'visitor');
   // Pottery Floor 2 shoppers & candle clerk
   addArtisan(65.0,-40.6,Math.PI/2,p.ochre,72,'visitor',pFloor2Y+.02);
   addArtisan(60.5,-38.8,0,p.rose,73,'visitor',pFloor2Y+.02);
   addArtisan(58.2,-42.5,-Math.PI/2,p.paperTeal,74,'child',pFloor2Y+.02);
+  addArtisan(64.8,-42.4,Math.PI/2,p.teal,100,'visitor',pFloor2Y+.02);
+  addArtisan(62.2,-38.2,0,p.purple,101,'visitor',pFloor2Y+.02);
 
   // Casa de Alebrijes y Papel Picado (Ground + Floor 2)
   addArtisan(69.8,-66.0,Math.PI/2,p.paperTeal,53,'painter');
   addArtisan(64.8,-66.5,-Math.PI/2,p.pink,54,'painter');
-  addArtisan(68.5,-52.5,-Math.PI/2,p.purple,75,'visitor'); // Checkout cashier
-  addArtisan(65.4,-51.8,Math.PI/2,p.ochre,76,'visitor'); // Queue shopper 1
-  addArtisan(65.4,-53.4,Math.PI/2,p.teal,77,'visitor'); // Queue shopper 2
+  addArtisan(68.5,-51.4,-Math.PI/2,p.purple,75,'visitor'); // Checkout cashier 1
+  addArtisan(68.5,-53.6,-Math.PI/2,p.rose,102,'visitor'); // Checkout cashier 2
+  // Alebrije Superstore Checkout Line (7 buyers lined along the stanchion lane carrying boxes!)
+  for(const [idx,[ax,az,ang,col]] of ([
+    [65.4,-50.6,Math.PI*.48,p.ochre],
+    [65.4,-51.45,Math.PI*.48,p.teal],
+    [65.4,-52.3,Math.PI*.48,p.pink],
+    [65.4,-53.15,Math.PI*.48,p.purple],
+    [65.4,-54.0,Math.PI*.48,p.cream],
+    [65.4,-54.85,Math.PI*.48,p.orange],
+    [65.4,-55.7,Math.PI*.48,p.paperTeal],
+  ] as [number,number,number,T.Material][]).entries()){
+    const buyer=addArtisan(ax,az,ang,col,103+idx,'visitor');
+    box(buyer.torso,[p.pink,p.paperTeal,p.orange,p.purple][idx%4],0,.96,.23,.24,.18,.22);
+  }
+  // Courtyard storefront shoppers admiring the Alebrije marquee
+  for(const [idx,[ax,az,ang,col]] of ([
+    [61.3,-48.6,-Math.PI*.65,p.teal],
+    [61.1,-47.7,-Math.PI*.58,p.rose],
+    [60.9,-46.8,-Math.PI*.55,p.ochre],
+  ] as [number,number,number,T.Material][]).entries())addArtisan(ax,az,ang,col,110+idx,'visitor');
   addArtisan(67.4,-74.5,0,p.rose,78,'visitor'); // Main hall browser
+  addArtisan(69.4,-71.5,Math.PI/2,p.ochre,113,'visitor');
+  addArtisan(65.4,-70.0,-Math.PI/2,p.paperTeal,114,'visitor');
   // Alebrije Floor 2 gallery visitors
   addArtisan(69.8,-70.0,-Math.PI/2,p.teal,79,'visitor',aFloor2Y+.02);
   addArtisan(64.5,-66.0,Math.PI/2,p.pink,80,'visitor',aFloor2Y+.02);
+  addArtisan(70.0,-76.5,-Math.PI/2,p.ochre,115,'visitor',aFloor2Y+.02);
 
   // Casa del Laudero y Música (Ground + Floor 2 Mezzanine)
   addArtisan(47.4,-73.8,-Math.PI/2,p.teal,55,'luthier');
   addArtisan(47.0,-65.5,-Math.PI/2,p.ochre,81,'luthier');
   const homeMusician=addArtisan(56.6,-79.6,-Math.PI*.35,p.rose,56,'musician');
-  addArtisan(48.2,-62.2,0,p.purple,82,'visitor'); // Checkout cashier
-  addArtisan(48.2,-59.8,Math.PI,p.cream,83,'visitor'); // Queue shopper
+  addArtisan(48.0,-62.2,0,p.purple,82,'visitor'); // Checkout cashier 1
+  addArtisan(49.5,-62.2,0,p.teal,116,'visitor'); // Checkout cashier 2
+  // Luthier Superstore Checkout Line (7 music buyers queued with guitars & sheet music!)
+  for(const [idx,[lx,lz,ang,col,hasGuitar]] of ([
+    [47.3,-60.1,Math.PI,p.cream,true],
+    [48.2,-60.1,-Math.PI*.75,p.rose,false],
+    [49.1,-60.1,-Math.PI*.55,p.ochre,true],
+    [50.0,-60.1,-Math.PI*.5,p.paperTeal,false],
+    [50.9,-60.1,-Math.PI*.5,p.purple,true],
+    [51.8,-60.1,-Math.PI*.5,p.teal,false],
+    [52.7,-60.1,-Math.PI*.5,p.orange,true],
+  ] as [number,number,number,T.Material,boolean][]).entries()){
+    const buyer=addArtisan(lx,lz,ang,col,117+idx,'visitor');
+    if(hasGuitar)buildGuitar(buyer.torso,p.bread,0,.95,.22,.58,0);
+    else box(buyer.torso,p.cream,0,.96,.22,.26,.30,.04);
+  }
+  // Courtyard storefront shoppers outside Casa del Laudero
+  for(const [idx,[lx,lz,ang,col]] of ([
+    [52.4,-55.8,Math.PI*.82,p.paperTeal],
+    [51.5,-55.6,Math.PI*.75,p.rose],
+    [50.6,-55.4,Math.PI*.70,p.cream],
+  ] as [number,number,number,T.Material][]).entries())addArtisan(lx,lz,ang,col,124+idx,'visitor');
   addArtisan(51.4,-69.5,-Math.PI/2,p.paperTeal,84,'visitor'); // Guitar aisle shopper
   addArtisan(55.8,-69.5,Math.PI/2,p.ochre,85,'visitor'); // Mariachi aisle shopper
+  addArtisan(52.2,-73.2,-Math.PI/2,p.cream,127,'visitor');
   // Luthier Floor 2 mezzanine visitors
   addArtisan(52.0,-76.4,0,p.rose,86,'visitor',lFloor2Y+.02);
   addArtisan(56.0,-76.4,0,p.teal,87,'visitor',lFloor2Y+.02);
+  addArtisan(54.0,-79.2,0,p.ochre,128,'visitor',lFloor2Y+.02);
 
   const hGuitar=new T.Group();hGuitar.position.set(.03,1.02,.22);hGuitar.rotation.z=.45;homeMusician.torso.add(hGuitar);
   ball(hGuitar,p.bread,0,0,0,.17,.20,.06);box(hGuitar,m.wood,.22,.14,0,.40,.04,.03);

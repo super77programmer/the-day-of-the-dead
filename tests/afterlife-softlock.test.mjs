@@ -63,15 +63,16 @@ test('the multi-district & 6-flight Grand Opera tours move continuously and stay
  assert.ok(afterlifePose(1).position[1]>123,'full walk tour climbs all 6 flights to Sky Crown Belvedere');
 });
 
-test('Spirit-Flight tour enters Grand Opera, zooms on performers, exits through Roof Vent, tours enlarged workshops, and supports pause/resume',async()=>{
- assert.ok(afterlifeSpiritStops.length>=12,'Spirit-Flight has complete chapter stops');
- let prev=afterlifeSpiritPose(0),sawPerformerZoom=false,sawRoofVentExit=false,sawEastWorkshops=false;
+test('Spirit-Flight tour tours the entire World of the Dead (Grand Plaza, workshops, Metropolis skyline & waterfalls, Grand Opera performers, Roof Vent exit, and pause/resume)',async()=>{
+ assert.ok(afterlifeSpiritStops.length>=13,'Spirit-Flight has complete world-tour chapter stops');
+ let prev=afterlifeSpiritPose(0),sawPerformerZoom=false,sawRoofVentExit=false,sawEastWorkshops=false,sawMetropolisSkyline=false;
  for(let i=0;i<=1000;i++){
   const p=i/1000,pose=afterlifeSpiritPose(p);
   assert.ok([...pose.position,...pose.look].every(Number.isFinite),`finite spirit pose at p=${p}`);
-  if(pose.position[2]<-220&&pose.fov<=44)sawPerformerZoom=true;
+  if(pose.position[2]<-220&&pose.position[1]<92&&pose.fov<=44)sawPerformerZoom=true;
   if(Math.hypot(pose.position[0]-58,pose.position[2]+176)<2.0&&pose.position[1]>124)sawRoofVentExit=true;
   if(pose.position[0]>=87&&pose.look[0]>=94&&pose.look[2]<=-114&&pose.look[2]>=-160)sawEastWorkshops=true;
+  if(pose.position[2]<-285&&pose.position[1]>120)sawMetropolisSkyline=true;
   if(i>0){
    const step=Math.hypot(...pose.position.map((v,k)=>v-prev.position[k]));
    assert.ok(step<4,`smooth spirit-flight step at p=${p} (step=${step.toFixed(2)})`);
@@ -81,6 +82,7 @@ test('Spirit-Flight tour enters Grand Opera, zooms on performers, exits through 
  assert.equal(sawPerformerZoom,true,'Spirit-Flight zooms onto Grand Opera performers');
  assert.equal(sawRoofVentExit,true,'Spirit-Flight exits cleanly up through the open gilded Roof Vent');
  assert.equal(sawEastWorkshops,true,'Spirit-Flight tours the enlarged 2-storey east workshops');
+ assert.equal(sawMetropolisSkyline,true,'Spirit-Flight tours the wider World of the Dead Metropolis skyline & waterfalls');
  const fs=await import('node:fs/promises');
  const mainTs=await fs.readFile(new URL('../src/main.ts',import.meta.url),'utf8');
  assert.match(mainTs,/arrivedFromCrossing[\s\S]*startAfterlifeAutoTour\(true\)/,'crossing arrival auto-launches Spirit-Flight tour');

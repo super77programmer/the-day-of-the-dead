@@ -495,6 +495,24 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     else if(i%3===1)spireList.push({pos:[cx,top+cap*.9,cz],scl:[cap*.6,cap*1.8,cap*.6],tint:crown});
     else towerList.push({pos:[cx,top+1.2,cz],scl:[cap*.5,2.4,cap*.5],tint},{pos:[cx,top+2.6,cz],scl:[cap*.66,.4,cap*.66],tint:crown});
   }
+  // Mid-ground illuminated Metropolis avenues, tiered colonial towers, & marigold viaduct sky-bridges (+0 draw calls!)
+  for(const [mx,mz,mw,md,mh,ci] of [
+    [-22,-225,11,11,34,0],[-38,-248,13,11,42,1],[-6,-270,12,12,38,2],[128,-220,11,11,36,3],[144,-248,13,11,44,0],[124,-272,12,12,40,1],
+    [22,-282,12,12,44,2],[58,-295,15,14,50,3],[92,-282,12,12,44,0],[-46,-205,11,10,30,2],[162,-205,11,10,30,1],
+    [-68,-265,14,12,46,3],[182,-265,14,12,46,2],[38,-325,14,14,52,1],[82,-325,14,14,52,0],
+  ] as const){
+    const baseY=62,tint=towerTints[ci%towerTints.length].clone().multiplyScalar(.45),crown=crownTints[ci%4].clone().multiplyScalar(.62);
+    towerList.push({pos:[mx,baseY+mh/2,mz],scl:[mw,mh,md],tint},{pos:[mx,baseY+mh+.4,mz],scl:[mw*1.12,.8,md*1.12],tint:crown},{pos:[mx,baseY+mh+2.2,mz],scl:[mw*.56,3.4,md*.56],tint});
+    domeList.push({pos:[mx,baseY+mh+4.0,mz],scl:[mw*.34,mw*.36,mw*.34],tint:crown});
+  }
+  // Glowing elevated sky-viaduct bridges linking the Metropolis towers across the horizon
+  for(const [bx,by,bz,bw,bd,ci] of [
+    [-14,88,-268,36,4.2,0],[58,92,-292,58,4.8,1],[116,88,-268,36,4.2,2],[58,96,-322,76,4.8,3],
+  ] as const){
+    const deck=crownTints[ci%4].clone().multiplyScalar(.55),pier=towerTints[ci%towerTints.length].clone().multiplyScalar(.42);
+    towerList.push({pos:[bx,by,bz],scl:[bw,1.2,bd],tint:deck});
+    for(const px of [-bw*.36,0,bw*.36])towerList.push({pos:[bx+px,by-14,bz],scl:[2.6,28,bd*.9],tint:pier});
+  }
   const instanced=(geo:T.BufferGeometry,material:T.Material,list:Block[])=>{
     const im=own(new T.InstancedMesh(geo,material,Math.max(1,list.length)));
     list.forEach((item,idx)=>{pos.set(...item.pos);quat.identity();scl.set(...item.scl);mat.compose(pos,quat,scl);im.setMatrixAt(idx,mat);im.setColorAt(idx,item.tint);});

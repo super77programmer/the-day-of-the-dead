@@ -220,62 +220,74 @@ export function afterlifeAdjacentStop(progress,direction=1){
   :([...afterlifeStops].reverse().find(s=>s.progress<progress-.000001)??afterlifeStops[0]);
 }
 
-// ── 2. SPIRIT-FLIGHT GRAND OPERA -> PERFORMER ZOOM -> ROOF VENT EXIT -> CITY & WORKSHOPS TOUR ──
-// Automatic weightless spirit tour: flies straight into the Opera (no stairs!), zooms onto the live performers,
-// rises through the gilded auditorium Roof Vent (world x=58, z=-176, y=122) out into the starry sky,
-// then swoops down to genuinely explore the parade crowds, waterfalls, El Mirador, and enlarged 2-storey workshops.
+// ── 2. SPIRIT-FLIGHT WORLD TOUR OF THE DEAD -> GRAND PLAZA -> WORKSHOPS -> METROPOLIS SKYLINE & WATERFALLS -> GRAND OPERA & ROOF VENT FINALE ──
+// Automatic weightless spirit tour: begins by touring the World of the Dead itself — Arrival Terrace,
+// Grand Plaza & Marigold Parade, Procession Court, Close-up Cascadas, El Mirador, Calle de los Espíritus & all 6 2-storey Workshops,
+// then soars beside the Gran Alebrije Guardián across the entire Illuminated Metropolis Skyline, Viaducts, Horizon Waterfalls & Fireworks,
+// and finally glides into the Grand Opera to zoom onto the live performers and ascend through the open Roof Vent into the starry sky.
 const spiritRawFrames=[
- // 0..2: Arrival Terrace -> glide cleanly through south Opera marquee doorway (y=84.2 < 85.5 arch) -> rise inside Foyer
- [[58.0,84.6,-99.6],[58.0,83.8,-103.5],58],
- [[58.0,84.2,-114.2],[58.0,85.4,-148.0],58],
- [[58.0,86.2,-140.0],[58.0,87.4,-182.0],58],
- // 3..5: Soar through 18 m Triumphal Arch into Grand Auditorium above realistic audience -> glide toward stage
- [[58.0,88.6,-164.0],[58.0,86.5,-228.0],58], // checkpoint: foyer
- [[58.0,87.4,-198.0],[58.0,85.8,-233.0],54], // checkpoint: concert
- [[58.0,86.2,-216.0],[58.0,85.5,-233.8],48],
- // 6..8: Close-up Zoom on Performers (Lead Guitarist, Mariachi, Diva Singer, Dancers, Concert Grand Pianist)
- [[55.4,85.8,-224.2],[58.4,85.4,-233.8],40],
- [[58.0,85.7,-223.4],[58.0,85.4,-234.0],38], // performer close-up dwell
- [[62.0,85.9,-224.8],[64.0,85.3,-234.2],42],
- // 9..13: Ascend past Chandelier & Balconies -> Exit straight UP through the Auditorium Roof Vent (world 58, 122, -176)!
- [[58.0,91.2,-204.0],[58.0,86.2,-232.0],56],
- [[58.0,104.0,-182.0],[58.0,118.0,-176.0],60],
- [[58.0,118.0,-176.0],[58.0,126.5,-175.8],60],
- [[58.0,125.8,-176.0],[62.0,98.0,-152.0],62], // exiting roof vent!
- [[58.0,134.0,-171.0],[64.0,86.0,-130.0],62], // checkpoint: sky-crown (panoramic city reveal)
- // 14..18: Swoop down to tour Procession Court crowds beside Opera, Waterfalls & El Mirador
- [[42.0,96.0,-142.0],[32.0,84.5,-126.0],60],
- [[34.5,86.2,-131.0],[31.5,84.2,-124.5],58], // checkpoint: court
- [[26.5,85.8,-145.5],[12.0,85.5,-151.0],60], // checkpoint: waterfalls
- [[39.5,86.2,-101.5],[39.5,83.2,-93.5],58], // checkpoint: sky-overlook
- [[58.0,87.4,-106.0],[78.0,84.8,-118.0],58],
- // 19..25: Genuinely tour Calle de los Espíritus, Plaza crowds & all 6 Recreated Big 2-Storey Workshops!
- [[77.5,85.4,-112.0],[81.5,84.8,-102.5],58], // checkpoint: customs
- [[87.5,85.2,-115.0],[100.0,85.2,-115.0],58], // checkpoint: bakery
- [[84.0,85.6,-126.0],[81.5,84.6,-130.0],58], // checkpoint: spirit-street (plaza musicians & dancers)
- [[87.5,85.2,-130.0],[100.0,85.2,-130.0],58], // checkpoint: flower-shop
- [[87.5,85.2,-145.0],[100.0,85.2,-145.0],58], // checkpoint: alebrije-gallery
- [[87.5,85.2,-157.8],[100.0,85.2,-157.8],58], // workshop (Taller de Máscaras y Velas)
- [[80.0,85.4,-150.0],[79.5,85.0,-158.0],58], // checkpoint: cafe
- // 26..27: Graceful finish overlooking Grand Plaza & Opera entrance
- [[74.0,87.2,-128.0],[58.0,86.0,-124.0],58],
- [[58.0,85.2,-116.0],[58.0,86.2,-162.0],58],
+ // 0..3: Arrival Terrace -> Grand Afterlife Plaza & Marigold Parade (dancers, mojigangas, float)
+ [[58.0,84.6,-99.6],[58.0,83.8,-103.5],58], // 0: terrace
+ [[58.0,86.6,-108.5],[58.0,84.8,-124.0],58], // 1
+ [[58.0,86.4,-118.5],[58.0,84.8,-132.0],59], // 2: over Grand Plaza parade
+ [[46.0,86.2,-124.0],[34.0,84.6,-126.0],58], // 3
+ // 4..6: Procession Court, Close-up Cascadas de Cempasúchil, & El Mirador
+ [[34.5,86.2,-131.0],[31.5,84.2,-124.5],58], // 4: court
+ [[26.5,85.8,-145.5],[12.0,85.5,-151.0],60], // 5: waterfalls
+ [[32.0,86.4,-120.0],[39.0,84.5,-104.0],58], // 6
+ [[39.5,86.2,-101.5],[39.5,83.2,-93.5],58],  // 7: sky-overlook (El Mirador)
+ // 8..16: Calle de los Espíritus, Plaza crowds & all 6 Recreated Big 2-Storey Workshops!
+ [[58.0,87.0,-107.0],[78.0,84.8,-116.0],58], // 8
+ [[77.5,85.4,-112.0],[81.5,84.8,-102.5],58], // 9: customs
+ [[87.5,85.2,-115.0],[100.0,85.2,-115.0],58], // 10: bakery
+ [[84.0,85.6,-126.0],[81.5,84.6,-130.0],58], // 11: spirit-street (plaza musicians & dancers)
+ [[87.5,85.2,-130.0],[100.0,85.2,-130.0],58], // 12: flower-shop
+ [[87.5,85.2,-145.0],[100.0,85.2,-145.0],58], // 13: alebrije-gallery
+ [[87.5,85.2,-157.8],[100.0,85.2,-157.8],58], // 14: workshop (Taller de Máscaras y Velas)
+ [[80.0,85.4,-150.0],[79.5,85.0,-158.0],58], // 15: cafe
+ // 16..27: Soar over rooftops & Gran Alebrije Guardián across the entire Illuminated World of the Dead Metropolis, Viaducts, Horizon Waterfalls & Fireworks!
+ [[74.0,96.0,-148.0],[58.0,136.0,-158.0],60], // 16: rising toward Gran Alebrije Guardián
+ [[64.0,126.0,-150.0],[58.0,136.0,-162.0],62], // 17: beside Gran Alebrije Guardián
+ [[38.0,128.0,-185.0],[-18.0,114.0,-268.0],62], // 18: sweeping west over Metropolis
+ [[8.0,120.0,-228.0],[-30.0,112.0,-284.0],62],  // 19: NW illuminated towers & viaduct
+ [[-18.0,114.0,-264.0],[-32.0,104.0,-288.0],62], // 20: NW Horizon Cascadas de Cempasúchil & Fireworks
+ [[14.0,124.0,-292.0],[58.0,112.0,-312.0],64], // 21: Northern Metropolis domes & viaduct bridges
+ [[58.0,132.0,-304.0],[58.0,98.0,-180.0],64],  // 22: Heart of the Metropolis Skyline looking back across the whole city!
+ [[98.0,124.0,-290.0],[146.0,112.0,-284.0],62], // 23: NE Metropolis towers
+ [[126.0,116.0,-262.0],[148.0,104.0,-286.0],62], // 24: NE Horizon Cascadas de Cempasúchil
+ [[104.0,108.0,-206.0],[66.0,90.0,-142.0],60], // 25: sweeping back over East City
+ [[76.0,92.0,-138.0],[58.0,85.2,-124.0],58],   // 26
+ [[58.0,84.4,-114.2],[58.0,85.4,-148.0],58],   // 27: approach Grand Opera south marquee doorway
+ // 28..36: Glide into Grand Opera Auditorium -> Performers Close-up Zoom -> Ascend straight UP through Roof Vent Finale!
+ [[58.0,86.2,-140.0],[58.0,87.4,-182.0],58],   // 28
+ [[58.0,88.6,-164.0],[58.0,86.5,-228.0],58],   // 29: foyer
+ [[58.0,87.4,-198.0],[58.0,85.8,-233.0],54],   // 30: concert
+ [[58.0,86.2,-216.0],[58.0,85.5,-233.8],48],   // 31
+ [[55.4,85.8,-224.2],[58.4,85.4,-233.8],40],   // 32: guitarist & diva zoom
+ [[58.0,85.7,-223.4],[58.0,85.4,-234.0],38],   // 33: performer close-up dwell
+ [[62.0,85.9,-224.8],[64.0,85.3,-234.2],42],   // 34
+ [[58.0,91.2,-204.0],[58.0,86.2,-232.0],56],   // 35
+ [[58.0,104.0,-182.0],[58.0,118.0,-176.0],60], // 36
+ [[58.0,118.0,-176.0],[58.0,126.5,-175.8],60], // 37
+ [[58.0,125.8,-176.0],[58.0,116.0,-142.0],62], // 38: exiting open gilded Roof Vent!
+ [[58.0,136.0,-164.0],[58.0,86.0,-110.0],64],  // 39: sky-crown (Panoramic World of the Dead + Sky-Bridge reveal)
 ];
 
 const spiritCompiled=compileCameraPath(spiritRawFrames,[
- {id:'terrace',name:'Arrival Terrace · Spirit Departure',frameIndex:0,dwellMs:1200,checkpointId:'terrace'},
- {id:'foyer',name:'Grand Opera · Spirit Flight',frameIndex:3,dwellMs:800,checkpointId:'foyer'},
- {id:'concert',name:'Teatro de los Recuerdos · Performers',frameIndex:7,dwellMs:3200,checkpointId:'concert'},
- {id:'sky-crown',name:'Opera Roof Vent · World of the Dead Reveal',frameIndex:13,dwellMs:1800,checkpointId:'sky-crown'},
- {id:'court',name:'Procession Court · Parade Crowds',frameIndex:15,dwellMs:1800,checkpointId:'court'},
- {id:'waterfalls',name:'Cascadas de Cempasúchil',frameIndex:16,dwellMs:1500,checkpointId:'waterfalls'},
- {id:'sky-overlook',name:'El Mirador · Memory Window',frameIndex:17,dwellMs:1500,checkpointId:'sky-overlook'},
- {id:'customs',name:'Pabellón de los Recuerdos',frameIndex:19,dwellMs:1400,checkpointId:'customs'},
- {id:'bakery',name:'Panadería de los Recuerdos',frameIndex:20,dwellMs:1600,checkpointId:'bakery'},
- {id:'spirit-street',name:'Calle de los Espíritus & Plaza',frameIndex:21,dwellMs:1400,checkpointId:'spirit-street'},
- {id:'flower-shop',name:'Florería del Cempasúchil',frameIndex:22,dwellMs:1500,checkpointId:'flower-shop'},
- {id:'alebrije-gallery',name:'Galería de Alebrijes',frameIndex:23,dwellMs:1600,checkpointId:'alebrije-gallery'},
- {id:'cafe',name:'Talleres y Café del Reencuentro',frameIndex:25,dwellMs:1800,checkpointId:'cafe'},
+ {id:'terrace',name:'Arrival Terrace & Plaza Parade',frameIndex:0,dwellMs:1200,checkpointId:'terrace'},
+ {id:'court',name:'Procession Court · Parade Crowds',frameIndex:4,dwellMs:1500,checkpointId:'court'},
+ {id:'waterfalls',name:'Cascadas de Cempasúchil',frameIndex:5,dwellMs:1400,checkpointId:'waterfalls'},
+ {id:'sky-overlook',name:'El Mirador · Memory Window',frameIndex:7,dwellMs:1400,checkpointId:'sky-overlook'},
+ {id:'customs',name:'Pabellón de los Recuerdos',frameIndex:9,dwellMs:1300,checkpointId:'customs'},
+ {id:'bakery',name:'Panadería de los Recuerdos',frameIndex:10,dwellMs:1500,checkpointId:'bakery'},
+ {id:'spirit-street',name:'Calle de los Espíritus & Plaza',frameIndex:11,dwellMs:1300,checkpointId:'spirit-street'},
+ {id:'flower-shop',name:'Florería del Cempasúchil',frameIndex:12,dwellMs:1400,checkpointId:'flower-shop'},
+ {id:'alebrije-gallery',name:'Galería de Alebrijes',frameIndex:13,dwellMs:1500,checkpointId:'alebrije-gallery'},
+ {id:'cafe',name:'Talleres y Café del Reencuentro',frameIndex:15,dwellMs:1600,checkpointId:'cafe'},
+ {id:'metropolis-skyline',name:'Metropolis Skyline & Horizon Waterfalls',frameIndex:22,dwellMs:2000,checkpointId:'sky-crown'},
+ {id:'foyer',name:'Teatro de los Recuerdos · Entrance',frameIndex:29,dwellMs:900,checkpointId:'foyer'},
+ {id:'concert',name:'Teatro de los Recuerdos · Performers',frameIndex:33,dwellMs:3000,checkpointId:'concert'},
+ {id:'sky-crown',name:'Opera Roof Vent · Panoramic World Reveal',frameIndex:39,dwellMs:2200,checkpointId:'sky-crown'},
 ]);
 
 export const afterlifeSpiritStops=spiritCompiled.stops;
@@ -288,11 +300,36 @@ export function afterlifeSpiritChapterAt(progress){
  return [...afterlifeSpiritStops].reverse().find(s=>progress>=s.start)??afterlifeSpiritStops[0];
 }
 
-// ── 3. MUSIC-TOUR FINALE PATH (afterlifeTourPose): starts at underworldEscortFrame(46).camera, flies out Roof Vent, tours city & workshops, returns to concert seat ──
+// ── 3. MUSIC-TOUR FINALE PATH (afterlifeTourPose): starts at underworldEscortFrame(46).camera, flies out Roof Vent, tours entire Metropolis + Waterfalls + Workshops, returns to concert seat ──
 const musicTourRawFrames=[
  [underworldEscortFrame(46).camera,underworldEscortFrame(46).look,58],
  [[58.0,86.2,-204.0],[58.0,85.6,-233.5],54],
- ...spiritRawFrames.slice(5),
+ [[58.0,86.2,-216.0],[58.0,85.5,-233.8],48],
+ [[55.4,85.8,-224.2],[58.4,85.4,-233.8],40],
+ [[58.0,85.7,-223.4],[58.0,85.4,-234.0],38],
+ [[62.0,85.9,-224.8],[64.0,85.3,-234.2],42],
+ [[58.0,91.2,-204.0],[58.0,86.2,-232.0],56],
+ [[58.0,104.0,-182.0],[58.0,118.0,-176.0],60],
+ [[58.0,118.0,-176.0],[58.0,126.5,-175.8],60],
+ [[58.0,125.8,-176.0],[58.0,126.0,-220.0],62],
+ [[58.0,134.0,-196.0],[10.0,118.0,-268.0],62],
+ [[-18.0,114.0,-264.0],[-32.0,104.0,-288.0],62],
+ [[14.0,124.0,-292.0],[58.0,112.0,-312.0],64],
+ [[58.0,132.0,-304.0],[58.0,98.0,-180.0],64],
+ [[126.0,116.0,-262.0],[148.0,104.0,-286.0],62],
+ [[88.0,102.0,-192.0],[50.0,86.0,-140.0],60],
+ [[42.0,92.0,-140.0],[32.0,84.5,-126.0],58],
+ [[34.5,86.2,-131.0],[31.5,84.2,-124.5],58],
+ [[26.5,85.8,-145.5],[12.0,85.5,-151.0],60],
+ [[39.5,86.2,-101.5],[39.5,83.2,-93.5],58],
+ [[58.0,87.0,-107.0],[78.0,84.8,-116.0],58],
+ [[77.5,85.4,-112.0],[81.5,84.8,-102.5],58],
+ [[87.5,85.2,-115.0],[100.0,85.2,-115.0],58],
+ [[87.5,85.2,-130.0],[100.0,85.2,-130.0],58],
+ [[87.5,85.2,-145.0],[100.0,85.2,-145.0],58],
+ [[87.5,85.2,-157.8],[100.0,85.2,-157.8],58],
+ [[80.0,85.4,-150.0],[79.5,85.0,-158.0],58],
+ [[68.0,85.2,-126.0],[58.0,85.8,-140.0],58],
  [[58.0,84.2,-154.0],[58.0,86.2,-234.0],58],
  [concertPosition,concertLook,58],
 ];
