@@ -233,8 +233,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   // Remembered loved one waiting warmly on Arrival Terrace -> walks visitor's named lantern into the Grand Opera Auditorium!
   const elder=createRememberedElder(p),recipient=elder.group,torso=elder.torso,head=elder.head,rArms=elder.arms,rElbows=elder.elbows;recipient.position.set(0,.06,.8);terrace.add(recipient);
   const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.18,.52);carriedLantern.visible=false;recipient.add(carriedLantern);
-  const cPaper=own(new T.MeshStandardMaterial({color:'#ffe4a8',emissive:'#ff8b28',emissiveIntensity:.85,roughness:.6,side:T.DoubleSide,transparent:true,opacity:.92}));
-  mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33)],20)),cPaper,0,0,0);
+  const cPaper=own(new T.MeshStandardMaterial({name:'Carried lantern paper body',color:'#f3b765',emissive:'#d9611c',emissiveIntensity:.42,roughness:.82,side:T.DoubleSide,flatShading:true}));
+  mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33),new T.Vector2(.001,.36)],12)),cPaper,0,0,0);
   ball(carriedLantern,cityGlowMat,0,-.12,0,.05,.10,.05);
   const carriedNameCanvas=typeof document!=='undefined'?document.createElement('canvas'):undefined;
   let carriedNameTex:T.CanvasTexture|undefined;
@@ -608,7 +608,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         elder.setSeated(walk.arrived);
         recipient.position.set(walk.x-58,(walk.y-UNDERWORLD_Y)+(motion&&!walk.arrived?Math.abs(Math.sin(time*5.2))*.035:0),walk.z+104);
         recipient.rotation.y=walk.yaw;carriedLantern.visible=true;
-        carriedLantern.scale.setScalar(.8);carriedLantern.position.set(0,(walk.arrived?.92:1.18)+(motion?Math.sin(time*3.2)*.02:0),.50);
+        carriedLantern.scale.setScalar(.8);carriedLantern.position.set(walk.arrived?-.16:-.46,(walk.arrived?.92:1.10)+(motion?Math.sin(time*3.2)*.02:0),.30);
         for(let side=0;side<2;side++){rArms[side].rotation.x=-.92;rArms[side].rotation.z=(side===0?-1:1)*.06;rElbows[side].rotation.x=-.68;}
         head.rotation.x=walk.arrived?-.06+Math.sin(time*2)*.04:0;
         torso.rotation.z=walk.arrived?Math.sin(time*2.2)*.045:Math.sin(time*5.2)*.03;
