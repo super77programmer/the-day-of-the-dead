@@ -14,8 +14,9 @@ import type {Palette} from './materials';
 import {box,cylinder,ball,flower,bouquet,sign,calavera,candle,batchRigid,line,mesh} from './objects';
 import {paperTexture} from './materials';
 import {createArchitectureKit,absorb,archWallGeo,archFrameGeo,archPanelGeo,ringGeo} from './architecture';
-import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked,avenueFacades} from './afterlife-layout.mjs';
+import {afterlifeDistricts,afterlifePlanters,afterlifeCourtyardPlanters,streetBenches,districtBlocked,avenueFacades,crossStreet,bellTower,streetBandStage,crossStreetRoundel,northBalustrade,northBalustradeWest} from './afterlife-layout.mjs';
 import {doorTrailPetals,doorTrailPetal} from './afterlife-trail-routes.mjs';
+import {createGranMercado} from './afterlife-mercado';
 import {isSpiritStreetPrototype,buildSpiritStreetPrototype} from './spirit-street-facades';
 /** Five open-front interiors share the town palette and are batched independently for culling. */
 export function createAfterlifeDistricts(root:T.Group,p:Palette){
@@ -89,10 +90,54 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
   kit.rowHouse(street,{x:75.2,y:82,z:-160.9,width:9.4,height:8.6,depth:4,color:'#3f6fc0',variant:1});
   kit.rowHouse(street,{x:97.3,y:82,z:-160.9,width:9.4,height:9.4,depth:4,color:'#b83d6a',variant:2});
  }
- // A balustrade with lamps closes the open north end, where the skyline is the view.
- box(street,kit.stone,91.5,82.98,-92.75,19,.14,.34);box(street,kit.stone,91.5,82.1,-92.75,19,.2,.4);
- for(let x=82.2;x<=100.8;x+=.42)cylinder(street,kit.stone,x,82.55,-92.75,.07,.74);
- for(const x of [82,88.3,94.6,100.9]){box(street,kit.stone,x,82.62,-92.75,.44,1.24,.44);kit.lantern(street,x,83.55,-92.75,.2);}
+ {
+  // Paseo de las Campanas: the cross street the entrance arch opens onto. A gold inlay and paper
+  // banners lead the eye from the terrace, through the arch, to the bell tower on the east side.
+  const midZ=(crossStreet[2]+crossStreet[3])/2;
+  for(let x=72;x<=99;x+=3)if(Math.abs(x-86)>4)box(street,p.gold,x,82.012,midZ,1.1,.015,.12);
+  for(const x of [74.2,77.8,94.2,97.8]){
+   // Each cord is tied to a wall bracket on the shop behind it at both ends.
+   const z0=-103.34,z1=x<86?-108.72:-107.72,points=Array.from({length:9},(_,i)=>new T.Vector3(x,86.1-Math.sin(i/8*Math.PI)*.45,z0+(z1-z0)*i/8));
+   line(street,cordMat,points,.012);for(const z of [z0,z1])box(street,kit.iron,x,86.1,z,.08,.08,.16);
+   for(let i=1;i<8;i++){const flag=mesh(street,flagGeo,cutPaper[(i+Math.round(x))%cutPaper.length],points[i].x,points[i].y-.5,points[i].z,.72);flag.rotation.y=Math.PI/2;}
+  }
+  const tower=new T.Group();tower.name='Torre de las Campanas · bell tower';tower.position.set(bellTower.front+1,82,bellTower.z);tower.rotation.y=-Math.PI/2;street.add(tower);
+  const lime=kit.plaster('#f1dcc0'),tile=kit.plaster('#e8b33c'),W=bellTower.width,H=bellTower.height;
+  box(tower,lime,0,H/2,-.4,W,H,2.8);box(tower,kit.stone,0,.55,1.03,W+.1,1.1,.1);
+  for(const y of [4.4,7.6,10.4,H])box(tower,kit.stone,0,y,-.4,W+.3,.2,3.1);
+  for(const x of [-W/2,W/2])box(tower,kit.stone,x,H/2,1,.22,H,.22);
+  kit.door(tower,0,0,1.02,1.3,2.7);for(const x of [-1.05,1.05])kit.wallLamp(tower,x,2.6,1.02,.4);
+  kit.window(tower,0,5.9,1.01,.8,1.5,{shutters:true});
+  sign(tower,'Torre de las Campanas',0,3.75,1.06,2.6,.42);
+  // Clock: a lit face in a stone ring, with hands set at ten past ten.
+  mesh(tower,ringGeo,kit.stone,0,9,1.02,.95,.95,.5);mesh(tower,new T.CircleGeometry(.84,24),p.window,0,9,1.06);
+  for(const [angle,length] of [[-1.05,.48],[1.05,.68]]){const hand=box(tower,p.dark,-Math.sin(angle)*length/2,9+Math.cos(angle)*length/2,1.09,.06,length,.02);hand.rotation.z=angle;}
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;box(tower,p.dark,Math.sin(a)*.72,9+Math.cos(a)*.72,1.08,.05,.05,.02);}
+  // Belfry: an open arch on the street side with the bell hung from a timber yoke.
+  mesh(tower,archFrameGeo(1.3,2,.16,.2),kit.stone,0,10.6,.98);mesh(tower,archPanelGeo(1.3,2),p.dark,0,10.6,1.03);
+  box(tower,kit.wood,0,12.25,1.12,1.2,.1,.1);cylinder(tower,kit.iron,0,12.05,1.12,.02,.4);ball(tower,p.gold,0,11.7,1.12,.34,.4,.34);
+  kit.dome(tower,0,H+.1,-.4,1.45,tile);
+  for(let i=0;i<=20;i++){const a=i/20*Math.PI;mesh(tower,pomGeo,i%4===0?p.pink:i%2?p.yellow:p.orange,Math.cos(a)*.9,1.6+Math.sin(a)*1.45,1.1,.13,.13,.13);}
+  absorb(street,tower);
+ // The roundel the lantern procession turns round: a gold disc ringed with marigold heads, flush with the paving.
+  cylinder(street,p.gold,crossStreetRoundel.x,82.014,crossStreetRoundel.z,crossStreetRoundel.radius,.02);cylinder(street,kit.stone,crossStreetRoundel.x,82.012,crossStreetRoundel.z,crossStreetRoundel.radius+.14,.012);
+  pomScatter(street,[p.orange,p.yellow,p.pink],Array.from({length:22},(_,k)=>{const a=k/22*Math.PI*2;return [crossStreetRoundel.x+Math.cos(a)*(crossStreetRoundel.radius+.06),82.07,crossStreetRoundel.z+Math.sin(a)*(crossStreetRoundel.radius+.06)] as [number,number,number];}),.09);
+  // Street band on a low stone stage against the Mercado's back wall, facing the cross street.
+  const [sx0,sx1,sz0,sz1]=streetBandStage;
+  box(street,kit.stone,(sx0+sx1)/2,82.11,(sz0+sz1)/2,sx1-sx0,.2,sz1-sz0);box(street,kit.wood,(sx0+sx1)/2,82.215,(sz0+sz1)/2,sx1-sx0-.1,.02,sz1-sz0-.08);
+  for(const x of [sx0+.12,sx1-.12])kit.wallLamp(street,x,84.9,-103.36,.4);
+   // Parapets close the two open paving edges at the south corners, where the floor used to end in air.
+  for(const [x,from,to] of [[69.84,-159.6,-142.9],[103.16,-159.6,-142.9]] as const){
+   box(street,kit.stone,x,82.5,(from+to)/2,.3,1,to-from);box(street,kit.stone,x,83.04,(from+to)/2,.44,.1,to-from+.1);
+   for(let z=from+1.2;z<to;z+=5.1){box(street,kit.stone,x,82.75,z,.46,1.5,.46);kit.lantern(street,x,83.82,z,.2);}
+  }
+ }
+ // Balustrades with lamps close the north end either side of the market hall's forecourt, where the
+ // hall now stands in the old skyline gap. The two runs are separate solids so the forecourt stays open.
+ for(const [x0,x1] of [northBalustrade,northBalustradeWest]){const cx=(x0+x1)/2,w=x1-x0;
+  box(street,kit.stone,cx,82.98,-92.75,w,.14,.34);box(street,kit.stone,cx,82.1,-92.75,w,.2,.4);
+  for(let x=x0+.3;x<=x1-.25;x+=.42)cylinder(street,kit.stone,x,82.55,-92.75,.07,.74);
+  for(const x of [x0+.22,x1-.22]){box(street,kit.stone,x,82.62,-92.75,.44,1.24,.44);kit.lantern(street,x,83.55,-92.75,.2);}}
  // Ground-level marigold planters and spirit lanterns along the street edge for a complete night-time feel.
  for(const [x,z] of afterlifePlanters){
      cylinder(street,p.terra,x,82.02,z,.34,.28);
@@ -192,17 +237,44 @@ export function createAfterlifeDistricts(root:T.Group,p:Palette){
  for(const g of groups)g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
  // The tallest shop facades extend over 13 units from their visibility center.
  // Include their roofs and ornaments so they do not pop out at the view edge.
+ // The market hall at the head of the avenue: its own group, culled and lit on its own.
+ const mercado=createGranMercado(root,p,kit,paving);groups.push(mercado.group);
  const visibleBounds=groups.map(g=>({g,b:new T.Sphere(new T.Vector3(g===street?86:g.position.x,84,g===street?-126:g.position.z),g===street?42:15)}));
  const gondolas=new T.Group();gondolas.name='Sky gondolas';root.add(gondolas);
  for(let i=0;i<6;i++){const g=new T.Group();g.position.set(72+i*6,98,-116);box(g,i%2?p.teal:p.rose,0,0,0,1.8,1.4,1.6);box(g,p.gold,0,.85,0,2,.16,1.8);cylinder(g,p.dark,0,1.7,0,.04,1.6);gondolas.add(g);}batchRigid(gondolas);gondolas.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
+ const bandGroup=new T.Group();bandGroup.name='Cross street band';root.add(bandGroup);
+ const streetBand=(['guitar','violin','trumpet'] as const).map((instrument,i)=>{
+  const rig=createSpiritNeighbor(p,[p.purple,p.teal,p.ochre][i],i*3),g=rig.group;g.name='Cross street musician · '+instrument;
+  g.position.set(streetBandStage[0]+.75+i*1.25,82.225,(streetBandStage[2]+streetBandStage[3])/2+.05);g.rotation.y=Math.PI;bandGroup.add(g);
+  const held=new T.Group();rig.torso.add(held);
+  if(instrument==='guitar'){held.position.set(.02,1.02,.17);held.rotation.z=.5;ball(held,p.woodLight,0,0,0,.17,.21,.06);ball(held,p.woodLight,0,.19,0,.12,.14,.05);ball(held,p.dark,0,.08,.05,.05,.05,.012);box(held,p.wood,0,.5,0,.05,.5,.03);}
+  else if(instrument==='violin'){held.position.set(-.16,1.31,.13);held.rotation.z=-.9;ball(held,p.woodLight,0,0,0,.075,.12,.035);box(held,p.wood,0,.17,0,.025,.2,.02);const bow=box(held,p.cream,.05,.02,.045,.012,.46,.012);bow.rotation.z=1.1;}
+  else{held.position.set(0,1.33,.3);const tube=cylinder(held,p.gold,0,0,0,.022,.4);tube.rotation.x=Math.PI/2;const bell=cylinder(held,p.gold,0,0,.22,.07,.08);bell.rotation.x=Math.PI/2;}
+  held.traverse(o=>{o.userData.npcPart=true;});
+  // Playing poses: both hands are on the instrument from the first frame, motion or not.
+  const base=instrument==='guitar'?[[-.55,-.95],[-.75,-.6]]:instrument==='violin'?[[-1.25,-1.3],[-.9,-1.0]]:[[-1.15,-1.25],[-1.15,-1.25]];
+  rig.arms.forEach((arm,k)=>{arm.rotation.x=base[k][0];rig.elbows[k].rotation.x=base[k][1];});
+  return {rig,instrument,base,phase:i*1.3};
+ });
+ // The trio is drawn as one static batch per material; only each player's bowing or strumming arm
+ // stays articulated. Three fully rigged figures cost 75 draw objects, this costs under 20.
+ batchStaticElevation(bandGroup,new Set(streetBand.map(b=>b.rig.arms[1])));
+ bandGroup.traverse(o=>{o.userData.npcPart=true;if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});bandGroup.userData.npcFootprint={radius:2.1,height:2.1};
  const pedestrianMotion=createSpiritStreetMotion(),pedestrians=pedestrianMotion.agents.map((a,i)=>{const rig=createSpiritNeighbor(p,[p.ochre,p.teal,p.rose,p.paperTeal][i],i+5);rig.group.name='Spirit Street pedestrian '+(i+1);rig.group.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});root.add(rig.group);rig.group.position.set(a.x,82.025,a.z);return rig;});
  const spaces=pedestrians.map(()=>({x:0,y:82.025,z:0,radius:.42}));
  const posePedestrians=()=>pedestrians.forEach((rig,i)=>{const a=pedestrianMotion.agents[i];rig.group.position.set(a.x,82.025,a.z);rig.group.rotation.y=a.yaw;for(let side=0;side<2;side++){const q=streetLegPose(a.gait+side*Math.PI,a.speed/.6),hip=rig.legs[side],knee=rig.knees[side];hip.rotation.x=-Math.atan2(q.kneeZ,q.hipY-q.kneeY);knee.rotation.x=-Math.atan2(q.footZ-q.kneeZ,q.kneeY-q.ankleY)-hip.rotation.x;rig.feet[side].rotation.x=-hip.rotation.x-knee.rotation.x;rig.arms[side].rotation.x=Math.sin(a.gait+side*Math.PI)*.3*(a.speed/.6);rig.elbows[side].rotation.x=elbowSwing(a.gait+side*Math.PI+Math.PI,a.speed/.6);}rig.torso.rotation.y=Math.sin(a.gait)*.06*(a.speed/.6);spaces[i].x=a.x;spaces[i].z=a.z;});
  posePedestrians();
  let lastTime=0;const distantVisitor=new T.Vector3(1000,0,1000);
- return {spaces:()=>spaces,dispose(){tileMap.dispose();paving.dispose();paper.dispose();cutPaper.forEach(m=>m.dispose());flagGeo.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
+ return {spaces:()=>spaces,mercado,dispose(){tileMap.dispose();paving.dispose();paper.dispose();cutPaper.forEach(m=>m.dispose());flagGeo.dispose();},update(time:number,motion:boolean,camera:T.Vector3,frustum?:T.Frustum){
   const dt=Number.isFinite(time)?Math.min(.08,Math.max(0,time-lastTime)):0;if(Number.isFinite(time))lastTime=time;
   for(const {g,b} of visibleBounds)g.visible=camera.distanceToSquared(b.center)<90*90&&(!frustum||frustum.intersectsSphere(b));
+  mercado.update(time,motion,camera);
+  bandGroup.visible=camera.y>75&&camera.distanceToSquared(streetBand[1].rig.group.position)<60*60;
+  if(motion&&bandGroup.visible)for(const {rig,instrument,base,phase} of streetBand){
+   // Small, bounded playing motion of the bowing or strumming arm.
+   const beat=time*3.1+phase,rate=instrument==='guitar'?2:1,reach=instrument==='trumpet'?.02:.12;
+   rig.arms[1].rotation.x=base[1][0]+Math.sin(beat*rate)*reach;rig.elbows[1].rotation.x=base[1][1]+Math.cos(beat*rate)*reach*.8;
+  }
   if(motion){pedestrianMotion.step(dt,camera);posePedestrians();}
   pedestrians.forEach(r=>r.group.visible=camera.y>75&&camera.distanceToSquared(r.group.position)<55*55);
   const nearby=nearbyShopkeeper(camera);
