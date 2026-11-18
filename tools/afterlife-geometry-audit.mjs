@@ -43,7 +43,7 @@ function exposedGround(minX,maxX,minZ,maxZ){
  return {open,sampled,example};
 }
 
-const SKIP=/pedestrian|neighbor|citizen|musician|guitarist|vocalist|choreographer|usher|dancer|float|mojiganga|marcher|Marigold petal carpet|Cempasúchil blooms|Sky gondolas|Distance proxy|Metropolis|Skyline|Waterfall|Alebrije|Firework|Sky portal|Candle|Lantern|Balcony|Chandelier|Seat|Stall|Arch|Column|Pillar|Balustrade|Banner|Curtain|Marquee|Poster|Wall|Floor|Step|Terrace|Plaza|Bridge/i;
+const SKIP=/pedestrian|neighbor|citizen|shopkeeper|musician|guitarist|vocalist|choreographer|usher|dancer|float|mojiganga|marcher|Marigold petal carpet|Cempasúchil blooms|Sky gondolas|Distance proxy|Metropolis|Skyline|Waterfall|Alebrije|Firework|Sky portal|Candle|Lantern|Balcony|Chandelier|Seat|Stall|Arch|Column|Pillar|Balustrade|Banner|Curtain|Marquee|Poster|Wall|Floor|Step|Terrace|Plaza|Bridge/i;
 const allBoxes=[];
 function collect(object,owner,pathList){
  if(!object.visible)return;

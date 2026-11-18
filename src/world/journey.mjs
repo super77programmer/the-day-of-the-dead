@@ -100,6 +100,13 @@ const frames = [
 ].map(([p,...rest])=>[quarterProgress(p),...rest]);
 frames.push(
   [.9253,[37.8,1.75,-43.2],[37.8,2.0,-38.0],59],
+  [.9256,[38.5,1.75,-39.8],[49.0,2.2,-39.8],59],
+  [.9258,[49.0,1.75,-39.8],[52.5,2.4,-45.2],59],
+  [.9260,[49.0,1.75,-44.6],[56.0,2.4,-48.0],59],
+  [.9263,[52.2,1.75,-45.2],[60.5,2.5,-49.5],60],
+  [.9270,[49.0,1.75,-44.6],[49.0,2.2,-39.8],59],
+  [.9276,[49.0,1.75,-39.8],[38.5,2.0,-39.8],59],
+  [.9283,[38.5,1.75,-39.8],[32.0,2.0,-46.0],58],
   [.929,[32,1.75,-46],[30,2,-40],58],
   [.932,[29.8,1.75,-40],[29.8,2,-32],58],
   [.936,[29.8,1.75,-34],[31,2,-31.5],58],
@@ -215,13 +222,35 @@ export function adjacentStop(progress,direction=1){
   return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
 }
 const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
+const workshopStairs=[
+  [53.3,55.2,-43.0,-38.2],
+  [45.9,47.7,-82.0,-77.2],
+  [63.2,65.0,-82.8,-78.0],
+];
+const workshopUpperRooms=[
+  // Taller de Alfarería y Velas Floor 2 (y = 3.60, eye = 5.35)
+  [53.1,68.5,-44.1,-41.9],[64.0,68.5,-42.0,-37.3],[55.2,64.1,-39.5,-37.3],[55.2,59.6,-42.0,-39.4],[53.1,55.3,-38.2,-37.3],
+  // Casa del Laudero y Música Floor 2 Mezzanine (y = 3.60, eye = 5.35)
+  [45.5,61.5,-82.9,-82.0],[47.7,61.5,-82.2,-75.2],[45.5,47.9,-77.2,-75.2],
+  // Casa de Alebrijes y Papel Picado Floor 2 Gallery (y = 3.60, eye = 5.35)
+  [62.9,71.9,-83.9,-82.8],[69.1,71.9,-82.9,-58.2],[65.0,69.2,-82.9,-72.5],[62.9,65.7,-78.0,-58.2],[65.6,69.2,-65.5,-58.2],
+];
 export function walkingEyeHeight(x,z,previousEye=1.75){
   if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;
-  if(previousEye>4.7&&upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
+  for(const ws of workshopStairs){
+    if(x>=ws[0]&&x<=ws[1]&&z>=ws[2]&&z<=ws[3])return 1.75+clamp((ws[3]-z)/(ws[3]-ws[2]),0,1)*3.6;
+  }
+  if(previousEye>4.7){
+    if(upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
+    if(workshopUpperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.35;
+  }
   return 1.75;
 }
+function walkRoomsForEye(prevEye){
+  return [...(prevEye>4.7?[...upperRooms,...workshopUpperRooms]:groundRooms),stairs,...workshopStairs];
+}
 function stepBoundWalk(x,z,prevX,prevZ,prevEye){
-  const rooms=[...(prevEye>4.7?upperRooms:groundRooms),stairs];
+  const rooms=walkRoomsForEye(prevEye);
   if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,walkingEyeHeight(x,z,prevEye),z];
   const inside=rooms.filter(r=>prevX>=r[0]&&prevX<=r[1]&&prevZ>=r[2]&&prevZ<=r[3]);
   const candidates=inside.length?inside:rooms.filter(r=>prevX>=r[0]-.2&&prevX<=r[1]+.2&&prevZ>=r[2]-.2&&prevZ<=r[3]+.2);
@@ -235,7 +264,7 @@ function stepBoundWalk(x,z,prevX,prevZ,prevEye){
 }
 export function boundWalk(proposed,previous) {
   const x=proposed[0],z=proposed[2];
-  const rooms=[...(previous[1]>4.7?upperRooms:groundRooms),stairs];
+  const rooms=walkRoomsForEye(previous[1]);
   if(rooms.some(r=>previous[0]>=r[0]&&previous[0]<=r[1]&&previous[2]>=r[2]&&previous[2]<=r[3]&&x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])){
     return [x,walkingEyeHeight(x,z,previous[1]),z];
   }

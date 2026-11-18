@@ -25,7 +25,7 @@ test('dormant realm does no geometry work; first entry replays latest remembranc
 
 test('cinematic and skipped arrival share the first named safe checkpoint and Grand Opera scope',()=>{
  assert.deepEqual(afterlifeStopOrder,['terrace','concert']);
- assert.deepEqual(afterlifePlaces.map(p=>p.id),['terrace','foyer','concert','court']);
+ assert.deepEqual(afterlifePlaces.map(p=>p.id),['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
  const end=underworldArrivalFrame(32),stop=afterlifePlaces[0];
  assert.equal(end.done,true);assert.equal(end.stage,'arrival');
  assert.deepEqual(end.camera,stop.position);assert.deepEqual(end.look,stop.look);assert.equal(end.escort,0);
@@ -43,19 +43,17 @@ T.TextureLoader.prototype.load=function(){return new T.Texture();};
 const {createPalette}=await import(await sourceURL(new URL('../src/world/materials.ts',import.meta.url).pathname));
 const {createWorldOfTheDead}=await import(await sourceURL(new URL('../src/world/world-of-the-dead.ts',import.meta.url).pathname));
 
-test('World of the Dead focuses exclusively on the Grand Opera, auditorium, and Día de Muertos theme',()=>{
+test('World of the Dead integrates the Grand Opera, multi-level galleries, Spirit Street, and Día de Muertos theme',()=>{
  const scene=new T.Scene(),world=createWorldOfTheDead(scene,createPalette());
- for(const name of ['World of the Dead Arrival Terrace','Grand Afterlife Plaza','Teatro de los Recuerdos · indoor opera house','Afterlife marigold waterfalls','Gran Alebrije Guardián','Remembered loved one receiving the lantern']){
+ for(const name of ['World of the Dead Arrival Terrace','Grand Afterlife Plaza','Teatro de los Recuerdos · indoor opera house','Afterlife marigold waterfalls','Gran Alebrije Guardián','Remembered loved one receiving the lantern','El Mirador · Sky Overlook','Mirador de las Cascadas','Calle de los Espíritus','Colonial shop bakery','Spirit Street citizen 1','Opera Sky Crown Belvedere']){
   assert.ok(scene.getObjectByName(name),name);
  }
- assert.equal(scene.getObjectByName('El Mirador · memories of the Living World'),undefined);
- assert.equal(scene.getObjectByName('Spirit Street pedestrian 1'),undefined);
  const elder=scene.getObjectByName('Remembered loved one receiving the lantern');
  assert.match(elder.userData.character,/silver braids/);
  world.setVisible(true);
  world.update(1,true,1,1,0,1,new T.Vector3(58,83.75,-120),0);
- assert.ok(world.npcSpaces().length>=6);
- assert.equal(afterlifeTourFrames.length,18);
+ assert.ok(world.npcSpaces().length>=17);
+ assert.ok(afterlifeTourFrames.length>=18);
  const startPose=afterlifeTourPose(0),endPose=afterlifeTourPose(1);
  assert.deepEqual(endPose.position,afterlifePlaces.find(p=>p.id==='concert').position);
  assert.ok(startPose.position.every(Number.isFinite));

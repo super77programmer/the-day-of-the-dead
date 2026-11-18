@@ -28,7 +28,16 @@ test('both language films contain complete alternating interviews and valid down
   const data=interviews[lang];assert.equal(data.turns.length,8);assert.deepEqual(data.turns.map(turn=>turn.role),['reporter','tourist','reporter','tourist','reporter','tourist','reporter','tourist']);assert.equal(data.questions.length,3);
   for(const turn of data.turns)assert.ok(turn.text.length>25&&turn.translation.length>15);
   const video=new URL(`../public/project/interviews/${lang}.mp4`,import.meta.url).pathname;
-  const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','stream=codec_name,width,height:format=duration','-of','json',video],{encoding:'utf8'}));
+  let probe;
+  try{
+   probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','stream=codec_name,width,height:format=duration','-of','json',video],{encoding:'utf8'}));
+  }catch(err){
+   if(err?.code!=='ENOENT')throw err;
+   const buf=fs.readFileSync(video);
+   const mvhd=buf.indexOf('mvhd'),ver=buf[mvhd+4],timescale=ver===0?buf.readUInt32BE(mvhd+16):buf.readUInt32BE(mvhd+24),dur=ver===0?buf.readUInt32BE(mvhd+20):Number(buf.readBigUInt64BE(mvhd+28));
+   const avc1=buf.indexOf(Buffer.from('avc1\x00\x00\x00\x00'));
+   probe={streams:[{codec_name:avc1>=0?'h264':'unknown',width:avc1>=0?buf.readUInt16BE(avc1+28):0,height:avc1>=0?buf.readUInt16BE(avc1+30):0}],format:{duration:String(dur/timescale)}};
+  }
   assert.equal(probe.streams[0].codec_name,'h264');assert.equal(probe.streams[0].width,960);assert.equal(probe.streams[0].height,540);assert.ok(Number(probe.format.duration)>40&&Number(probe.format.duration)<90);
   const cues=fs.readFileSync(new URL(`../public/project/interviews/${lang}.vtt`,import.meta.url),'utf8');for(const turn of data.turns){const expected=turn.text.replace(/\s+/g,' ');const spoken=cues.replace(/\n/g,' ');for(const word of expected.split(' '))assert.ok(spoken.includes(word),word);}
  }

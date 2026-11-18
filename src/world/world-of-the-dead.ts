@@ -9,6 +9,7 @@ import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
+import {createAfterlifeDistricts} from './afterlife-districts';
 import * as T from 'three';
 import {petalCarpet,pomScatter} from './flora';
 import {addSkull,pelvisGeo,torsoGeo,sleeveGeo,boneForearmGeo,boneHandGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo} from './anatomy';
@@ -293,8 +294,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   box(grandPlaza,obsidianMat,0,-.30,-89.0,81.2,.60,107.2);
   box(grandPlaza,obsidianMat,-26.5,-.30,0,25,.60,16);
   box(grandPlaza,p.terra,-26.5,.02,0,25,.09,16);
-  // Parapets edge the outdoor court; the east side meets the theatre's side door.
-  for(const z of [-7.8,7.8])box(grandPlaza,p.stone,-26.5,.5,z,25,1,.24);
+  // Parapets edge the outdoor court; east side meets the theatre's west door and north leaves x = -36..-26 open for Mirador de las Cascadas.
+  box(grandPlaza,p.stone,-37.5,.5,-7.8,3,1,.24);
+  box(grandPlaza,p.stone,-20.0,.5,-7.8,12,1,.24);
+  box(grandPlaza,p.stone,-26.5,.5,7.8,25,1,.24);
   box(grandPlaza,p.stone,-38.8,.5,0,.24,1,16);
   // Plaza Canopy Papel Picado Banners & Floating Marigold Petals
   const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
@@ -502,6 +505,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const waterfalls=new T.Points(wfGeo,own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffad3b',size:1.65,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   waterfalls.name='Afterlife marigold waterfalls';waterfalls.frustumCulled=false;metropolis.add(waterfalls);
 
+  const districts=createAfterlifeDistricts(root,p,own);
   const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.2);
   const giantAlebrije=giantSculpt.group;giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58,UNDERWORLD_Y+58,-158);metropolis.add(giantAlebrije);
 
@@ -527,7 +531,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     ...backupVocalists.map(b=>b.v.g),...theatreUshers.map(u=>u.u.g),
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
-    terrace,grandPlaza,portalGate,...pathGates,
+    terrace,grandPlaza,portalGate,...pathGates,districts.dynamicGroup,
   ]);
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
   const mergeStaticContainer=(container:T.Object3D)=>{
@@ -555,14 +559,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       const m=new T.Mesh(own(merged),material);m.castShadow=false;m.receiveShadow=false;container.add(m);
     }
   };
-  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates])mergeStaticContainer(c);
+  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates,districts.staticGroup])mergeStaticContainer(c);
   root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
 
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
 
   const places=afterlifePlaces;
-  const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
+  const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...districts.residents.map(r=>({g:r.group,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
@@ -577,6 +581,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     theatreSupport:operaSupportWorld,
     theatreCourt:operaCourtWorld,
     theatreSolids:[...operaWallSolids,operaStage,...operaCourtSolids].map(operaWorldRect),
+    districtFloors:districts.floorRects,
+    districtSolids:districts.solids,
     concertSpawn:{position:[...concertPosition] as [number,number,number],look:[...concertLook] as [number,number,number]},
     places,
     expandedPlaces:places,
@@ -685,7 +691,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         c.arms[0].rotation.z=pose.leftArm;c.arms[1].rotation.z=pose.rightArm;
         c.arms[0].rotation.x=-.24;c.arms[1].rotation.x=-.24;
         c.elbows[0].rotation.x=pose.elbow;c.elbows[1].rotation.x=pose.elbow;
-        stepLegs(c,pose.step,.14,.7);
+        stepLegs(c,pose.step,.45,.7);
         if(c.skirt){c.skirt.rotation.z=pose.skirt;c.skirt.rotation.y=-pose.yaw*.32;}
       });
       poseAfterlifeParade(time);
@@ -708,6 +714,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
         giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
       }
+      districts.update(time,motion?1:0,cameraPos);
       afterlifeFireworks.forEach((f,index)=>{
         if(frustum&&!frustum.intersectsSphere(f.sphere)){f.pts.visible=false;return;}
         const frame=fireworkFrame(time*1.15,index);f.pts.visible=frame.opacity>.001;f.mat.opacity=frame.opacity*1.2;
@@ -716,6 +723,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){releaseCharacterLife(root);elder.dispose();theatre.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){releaseCharacterLife(root);elder.dispose();theatre.dispose();districts.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

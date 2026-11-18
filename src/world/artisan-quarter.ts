@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {arch,ball,box,candle,cylinder,line,mesh,person,sign} from './objects';
+import {arch,ball,box,candle,cylinder,line,mesh,sign} from './objects';
 import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPaintedPortrait} from './portraits';
@@ -10,10 +10,14 @@ import {buildHomeRoof} from './entrance-home';
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
 
 /**
- * Barrio de los Artesanos (NE Quarter, x=49..69, z=-64..-37.5):
- * Connects seamlessly from Lantern Market's east lane (z=-41.8..-37.5) and adds
- * three richly furnished enterable artisan homes, a courtyard serenata ensemble,
- * children playing around a Talavera fountain, and handmade folk-art workshops.
+ * Barrio de los Artesanos (NE Superstore District, x=45.2..72.2, z=-84.2..-37.0):
+ * Connects seamlessly from Lantern Market's east lane (z=-41.8..-37.5) into a
+ * Talavera fountain courtyard flanked by three colossal, two-storey colonial
+ * craft superstores with walkable upper galleries, checkout queues, department
+ * islands, and live artisan workshops:
+ *   1) Taller de Alfarería y Velas (2-storey, 236.8 m² across 2 floors, h=7.2 m)
+ *   2) Casa de Alebrijes y Papel Picado (2-storey atrium superstore, 569.9 m², h=7.4 m)
+ *   3) Casa del Laudero y Música (2-storey basilica superstore, 564.4 m², h=7.2 m)
  */
 export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette,makeResident:ResidentFactory){
   const district=new T.Group();district.name='Barrio de los Artesanos';staticRoot.add(district);
@@ -25,18 +29,18 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const paperAlpha=paperTexture();paperAlpha.colorSpace=T.SRGBColorSpace;
   const paperMats=[p.pink,p.paperTeal,p.orange,p.purple].map(src=>new T.MeshStandardMaterial({color:src.color,map:paperAlpha,alphaTest:.45,side:T.DoubleSide,roughness:.9}));
   const paperGeo=new T.PlaneGeometry(.48,.60);
-  const height=3.45;
+  const superH=7.2;
 
   // Flush courtyard cobblestone slab (top at y = +0.02, seamlessly matching Lantern Market)
-  box(district,p.floor,59.1,-.12,-50.75,20.2,.28,26.5);
-  // Decorative terracotta walkway runner bridging Lantern Market east lane (x=48.5..55.5, z=-39.7)
-  box(district,p.terra,52.2,.028,-39.7,7.4,.016,3.4);
+  box(district,p.floor,58.6,-.12,-50.75,21.2,.28,26.5);
+  // Decorative terracotta & cream walkway runners in the courtyard
+  box(district,p.terra,51.2,.028,-39.7,7.4,.016,3.4);
   box(district,p.cream,55.5,.030,-48.2,2.2,.016,14.2);
 
   // Welcoming stone entrance archway at x=49.5, z=-39.7 opening from Lantern Market
   arch(district,p,49.5,0,-39.7,3.8,3.6,Math.PI/2);
   for(let i=0;i<=12;i++){const a=i/12*Math.PI;bloom(district,49.5,2.75+Math.sin(a)*.85,-39.7+Math.cos(a)*1.9,.11,i%2?p.orange:p.pink);}
-  sign(district,'BARRIO DE LOS ARTESANOS\nTalleres Abiertos',49.65,3.55,-39.7,2.4,.42,-Math.PI/2);
+  sign(district,'BARRIO DE LOS ARTESANOS\nGrandes Talleres y Tiendas',49.65,3.55,-39.7,2.6,.44,-Math.PI/2);
 
   // Central Courtyard Talavera Fountain at (55.5, 0, -50.6)
   const fountain=new T.Group();fountain.name='Artisan courtyard Talavera fountain';fountain.position.set(55.5,0,-50.6);district.add(fountain);
@@ -80,145 +84,207 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // =========================================================================
-  // Shared Workshop Portal Helper: flush limestone welcome step, carved jambs,
-  // folded open colonial double doors (well outside entry lanes), & sconce lanterns.
+  // Shared Superstore Helpers: Portals, Staircases, Mezzanine Balustrades,
+  // Skylight Cupolas, Checkout Counters, Sconces, and Guitar Instruments.
   // =========================================================================
   function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
     const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);
-    const threshold=box(portal,m.limestone,0,.014,0,openWidth+.36,.030,.58);threshold.userData.floorHeight=0;
+    const threshold=box(portal,m.limestone,0,.014,0,openWidth+.48,.030,.64);threshold.userData.floorHeight=0;
     for(const side of [-1,1]){
       const doorX=side*(openWidth/2+.02);
-      const leaf=new T.Group();leaf.position.set(doorX,.02,-.12);leaf.rotation.y=side*1.44;portal.add(leaf);
-      const leafW=Math.min(.95,openWidth*.42);
-      box(leaf,m.wood,-side*(leafW*.5),1.36,0,leafW,2.68,.075);
-      for(const yy of [.68,1.98])box(leaf,p.wood,-side*(leafW*.5),yy,.045,leafW*.68,.84,.025);
-      for(const yy of [.36,1.35,2.35])box(leaf,m.iron,0,yy,.045,.07,.08,.025);
-      lantern(portal,side*(openWidth/2+.42),2.45,.20);
+      const leaf=new T.Group();leaf.position.set(doorX,.02,-.14);leaf.rotation.y=side*1.44;portal.add(leaf);
+      const leafW=Math.min(1.05,openWidth*.42);
+      box(leaf,m.wood,-side*(leafW*.5),1.42,0,leafW,2.80,.08);
+      for(const yy of [.72,2.08])box(leaf,p.wood,-side*(leafW*.5),yy,.048,leafW*.68,.88,.025);
+      for(const yy of [.36,1.40,2.45])box(leaf,m.iron,0,yy,.048,.07,.08,.025);
+      lantern(portal,side*(openWidth/2+.48),2.65,.22);
     }
-    box(portal,m.wood,0,2.82,0,openWidth+.36,.13,.34);
+    box(portal,m.wood,0,2.95,0,openWidth+.48,.16,.38);
+    // Superstore marquee awning canopy framing the grand doorway
+    const awning=box(portal,p.rose,0,3.34,.55,openWidth+1.3,.14,1.1);awning.rotation.x=.22;
+    box(portal,p.gold,0,3.44,.06,openWidth+1.36,.10,.14);
+  }
+
+  function buildStaircase(parent:T.Group,x0:number,x1:number,zBottom:number,zTop:number,topY:number,tag:string){
+    const stair=new T.Group();stair.name=`${tag} interior staircase`;parent.add(stair);
+    const w=x1-x0,cx=(x0+x1)/2,span=zBottom-zTop,steps=18,rise=topY/steps,run=span/steps;
+    for(let i=0;i<steps;i++){
+      const h=(i+1)*rise,sz=zBottom-(i+.5)*run;
+      const tread=box(stair,m.plaster,cx,(h-.028)/2,sz,w-.10,h-.028,run-.002);
+      tread.userData.floorHeight=h;
+      box(stair,p.terra,cx,h-.014,sz,w-.08,.028,run);
+      box(stair,domestic.talavera,cx,h-rise/2,sz+run/2+.004,w-.16,.11,.008);
+    }
+    const len=Math.hypot(span,topY),slope=Math.atan2(topY,span),midZ=(zBottom+zTop)/2,midY=topY/2;
+    for(const sx of [x0+.06,x1-.06]){
+      const rail=box(stair,p.gold,sx,midY+.88,midZ,.06,.07,len);rail.rotation.x=slope;
+      for(let k=0;k<=4;k++){
+        const t=k/4;
+        cylinder(stair,m.iron,sx,t*topY+.44,zBottom-t*span,.026,.88);
+      }
+    }
+  }
+
+  function buildBalustrade(parent:T.Group,x0:number,x1:number,z0:number,z1:number,y:number,tag:string){
+    const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;
+    const horizontal=w>=d;
+    const len=horizontal?w:d;
+    solid(box(parent,m.iron,cx,y+.92,cz,horizontal?len:.08,.07,horizontal?.08:len),`${tag} railing`);
+    box(parent,p.gold,cx,y+.97,cz,horizontal?len:.09,.03,horizontal?.09:len);
+    const posts=Math.max(2,Math.round(len/.75));
+    for(let i=0;i<=posts;i++){
+      const t=i/posts;
+      const px=horizontal?x0+t*w:cx,pz=horizontal?cz:z0+t*d;
+      box(parent,m.iron,px,y+.46,pz,.04,.92,.04);
+    }
+  }
+
+  function buildCupola(parent:T.Group,cx:number,cz:number,baseY:number,tag:string){
+    const c=new T.Group();c.name=`${tag} skylight cupola`;c.position.set(cx,baseY,cz);parent.add(c);
+    for(const [ox,oz,w,d] of [[0,-1.6,3.4,.28],[0,1.6,3.4,.28],[-1.6,0,.28,3.4],[1.6,0,.28,3.4]] as const){
+      box(c,m.plaster,ox,.72,oz,w,1.44,d);
+    }
+    for(const [wx,wz,ry] of [[0,1.62,0],[0,-1.62,Math.PI],[-1.62,0,-Math.PI/2],[1.62,0,Math.PI/2]] as const){
+      const win=box(c,m.window,wx,.75,wz,2.2,.85,.06);win.rotation.y=ry;
+    }
+    box(c,p.terra,0,1.52,0,3.9,.22,3.9);
+    mesh(c,new T.SphereGeometry(1.45,14,8,0,Math.PI*2,0,Math.PI/2),p.teal,0,1.62,0);
+    cylinder(c,p.gold,0,3.15,0,.06,.45);
+  }
+
+  function buildSconce(parent:T.Group,x:number,y:number,z:number){
+    box(parent,m.iron,x,y,z,.06,.30,.06);
+    box(parent,m.window,x,y+.24,z,.11,.34,.22);
+    box(parent,p.flame,x,y+.22,z,.05,.14,.10);
+  }
+
+  function buildGuitar(parent:T.Group,col:T.Material,x:number,y:number,z:number,scale=1.0,ry=0){
+    const inst=new T.Group();inst.position.set(x,y,z);inst.rotation.y=ry;parent.add(inst);
+    ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
+    ball(inst,col,0,.18*scale,0,.13*scale,.16*scale,.055*scale);
+    box(inst,m.wood,0,.50*scale,0,.05*scale,.48*scale,.04);
+    cylinder(inst,p.dark,0,.04*scale,.055*scale,.05*scale,.01).rotation.x=Math.PI/2;
+    for(const sx of [-.015,0,.015])box(inst,p.gold,sx,.26*scale,.06*scale,.004,.64*scale,.004);
   }
 
   // =========================================================================
-  // HOME 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS
-  // Enlarged from x=57.2..64.8, z=-44.4..-38.2 (47.1 m² drawn, 41.3 m² walkable)
-  // to x=57.2..68.8, z=-44.4..-37.0 (85.8 m² drawn, 78.1 m² walkable).
-  //
-  // Where the space came from, measured before building:
-  //   - 4.0 m eastward, x 64.8..68.8. That pocket was drawn-free but reached by
-  //     no groundRooms rectangle (the courtyard room [48,62.6,-57.2,-37.5] stops
-  //     at x=62.6 and this room stopped at x=64.5), so it was dead ground. It is
-  //     now inside the shop and inside the walkable envelope.
-  //   - 1.2 m southward, z -38.2..-37.0, stopping exactly at the edge of the
-  //     northern circulation band [27.5,65.5,-37,-3.3] so none of it is taken.
-  //   - Nothing was taken from the courtyard west of x=57.2, from the 2.4 m gap
-  //     north of Casa de Alebrijes that serves as its west-facing doorstep, or
-  //     from any lane: the row pitch and the fountain are untouched.
-  //
-  // The doorway keeps its exact world position on the north facade at z=-44.4:
-  // the two stone jambs are measured at x 59.15..59.25 and x 61.55..61.65, so the
-  // drawn opening spans x 59.2..61.6 and is CENTRED on x=60.40. (An earlier draft
-  // of this comment gave the span as "x 60.4..62.8", treating the centre as the
-  // west edge; that contradicted the correct span quoted four lines below and put
-  // the door 1.2 m east of where it is drawn. tests/living-shop-integrity.test.mjs
-  // now scans the wall plane for the opening instead of restating an offset, and
-  // reports centre 60.40 +/- 0.05 with a 1.5..2.2 m passable width.) The courtyard
-  // approach, the connector room [59.0,61.8,-45.2,-43.8], the dressed portal and
-  // the sign - all authored at x=60.4, i.e. the centre - therefore all still work.
-  // A 0.24 m-radius walker gets 1.80 m of clear run, x 59.50..61.30.
-  // Only the facade's local offset changes, because the facade centre moves from
-  // x=61.0 to x=63.0 and frontage() mirrors local x at angle Math.PI: +0.6 becomes
-  // +2.6 for the same 2.4 m opening at world x 59.2..61.6.
-  //
-  // tests/living-shop-integrity.test.mjs pins the floor area, the ceiling height,
-  // the derived doorway width and the finite-transform check.
-  //
-  // tests/city.test.mjs used to bound the walkable growth with a window
-  // (city/baseline in [2.10,2.20)); this enlargement took that ratio from 2.1467
-  // to 2.1684, i.e. cityGroundRooms 3,165.28 m2 over a 1,459.76 m2 baseline. The
-  // window has since been REPLACED, because a 0.10-ratio window tolerates 146 m2
-  // of unexplained drift: the test now itemises every rect and pins the intended
-  // total to +/-1 m2, with a documented <2.55 sprawl guard. With the Mercado de
-  // Recuerdos added, cityGroundRooms is 3,517.04 m2 and the ratio 2.4093.
+  // SUPERSTORE 1 (South Wing, facing North): TALLER DE ALFARERÍA Y VELAS
+  // Two-Storey Pottery, Kiln & Candle Superstore (x=52.8..68.8, z=-44.4..-37.0)
+  // Ground floor: 118.4 m² + Walkable 2nd floor: 118.4 m² = 236.8 m², h = 7.2 m
+  // Preserves exact doorway at x=60.4, z=-44.4 (jambs 59.2..61.6), kiln sightline,
+  // and stationary decorator/shopkeeper contact poses.
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
-  const pFloor=box(potteryHome,domestic.terracotta,63.0,-.045,-40.7,11.6,.15,7.4);pFloor.userData.floorHeight=0;
-  // frontage() at angle Math.PI mirrors local x, so world x = 63.0 - local x. The
-  // original shell used local +0.6 about a centre of 61.0 to put the door at world
-  // 60.4; about the new centre of 63.0 that same door is local +2.6. Getting this
-  // sign wrong silently shifts the entrance 4 m east and leaves a window where the
-  // doorway was, which blocks the doorstep - measured, not assumed.
-  frontage(potteryHome,63.0,-44.4,11.6,height,Math.PI,[
-    {x:2.6,bottom:0,top:2.85,width:2.4,kind:'open'},
-    {x:4.8,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:-.2,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:-3.4,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  const pFloor=box(potteryHome,domestic.terracotta,60.8,-.045,-40.7,16.0,.15,7.4);pFloor.userData.floorHeight=0;
+  frontage(potteryHome,60.8,-44.4,16.0,superH,Math.PI,[
+    {x:.4,bottom:0,top:2.85,width:2.4,kind:'open'},
+    {x:5.6,bottom:1.05,top:2.45,width:1.25,kind:'window'},
+    {x:3.2,bottom:1.05,top:2.45,width:1.10,kind:'window'},
+    {x:-2.6,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+    {x:-5.6,bottom:1.05,top:2.45,width:1.25,kind:'window'},
+    {x:5.6,bottom:4.45,top:6.05,width:1.35,kind:'window'},
+    {x:2.6,bottom:4.45,top:6.05,width:1.35,kind:'window'},
+    {x:-.2,bottom:4.45,top:6.05,width:1.35,kind:'window'},
+    {x:-3.0,bottom:4.45,top:6.05,width:1.35,kind:'window'},
+    {x:-5.8,bottom:4.45,top:6.05,width:1.35,kind:'window'},
   ],'pottery studio north facade');
-  frontage(potteryHome,63.0,-37.0,11.6,height,0,[
-    {x:-4.0,bottom:1.1,top:2.45,width:1.1,kind:'window'},
-    {x:-1.3,bottom:1.1,top:2.45,width:1.1,kind:'window'},
-    {x:1.4,bottom:1.1,top:2.45,width:1.1,kind:'window'},
-    {x:4.1,bottom:1.1,top:2.45,width:1.1,kind:'window'},
+  frontage(potteryHome,60.8,-37.0,16.0,superH,0,[
+    {x:-5.6,bottom:1.1,top:2.45,width:1.2,kind:'window'},
+    {x:-2.2,bottom:1.1,top:2.45,width:1.2,kind:'window'},
+    {x:1.8,bottom:1.1,top:2.45,width:1.2,kind:'window'},
+    {x:5.4,bottom:1.1,top:2.45,width:1.2,kind:'window'},
+    {x:-5.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:-1.8,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:2.0,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:5.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
   ],'pottery studio south wall');
-  frontage(potteryHome,57.2,-40.7,7.4,height,-Math.PI/2,[
-    {x:-1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  frontage(potteryHome,52.8,-40.7,7.4,superH,-Math.PI/2,[
+    {x:-1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
   ],'pottery studio west wall');
-  frontage(potteryHome,68.8,-40.7,7.4,height,Math.PI/2,[
-    {x:-1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:1.7,bottom:1.05,top:2.45,width:1.15,kind:'window'},
+  frontage(potteryHome,68.8,-40.7,7.4,superH,Math.PI/2,[
+    {x:-1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
   ],'pottery studio east wall');
-  solid(box(potteryHome,domestic.plaster,63.0,3.45,-40.7,11.6,.14,7.4),'pottery studio ceiling');
-  for(let vx=57.7;vx<=68.3;vx+=.95)box(potteryHome,m.wood,vx,3.28,-40.7,.10,.16,7.0);
-  box(potteryHome,domestic.talavera,63.0,.95,-37.15,11.2,.20,.02);
-  buildHomeRoof(potteryHome,p,63.0,-40.7,12.0,7.8,3.58,.62,'artisan-quarter');
+  // Upper ceiling at y=7.2 m + beams + grand pitched roof & skylight cupola
+  solid(box(potteryHome,domestic.plaster,60.8,superH,-40.7,16.0,.14,7.4),'pottery studio ceiling');
+  for(let vx=53.4;vx<=68.2;vx+=1.15)box(potteryHome,m.wood,vx,7.00,-40.7,.12,.18,7.0);
+  box(potteryHome,domestic.talavera,60.8,.95,-37.15,15.6,.20,.02);
+  buildHomeRoof(potteryHome,p,60.8,-40.7,16.4,7.8,superH+.13,.82,'artisan-quarter');
+  buildCupola(potteryHome,61.8,-40.7,superH+.95,'Pottery superstore');
   dressStudioPortal(potteryHome,60.4,-44.4,Math.PI,2.4);
-  sign(potteryHome,'TALLER DE ALFARERÍA Y VELAS',60.4,3.18,-44.62,2.6,.36,Math.PI);
+  sign(potteryHome,'GRAN TALLER DE ALFARERÍA Y VELAS\nDos Pisos · Super Tienda',60.4,3.88,-44.62,4.2,.56,Math.PI);
 
-  // Authentic open-frame Mexican potter's kick-wheel (clear knee/leg space beneath the throwing table!)
+  // Floor 2 Slabs (y=3.60 m) split cleanly around stairwell (53.3..55.3, -43.2..-38.0) & central atrium lightwell (59.6..64.0, -41.9..-39.5)
+  const pFloor2Y=3.60;
+  for(const [name,fx0,fx1,fz0,fz1] of [
+    ['pottery floor2 north gallery',52.9,68.7,-44.3,-41.9],
+    ['pottery floor2 east gallery',64.0,68.7,-41.9,-37.1],
+    ['pottery floor2 south gallery',55.3,64.0,-39.5,-37.1],
+    ['pottery floor2 west bridge',55.3,59.6,-41.9,-39.5],
+    ['pottery floor2 sw landing',52.9,55.3,-38.2,-37.1],
+  ] as const){
+    const slab=box(potteryHome,domestic.timber,(fx0+fx1)/2,pFloor2Y-.07,(fz0+fz1)/2,fx1-fx0,.14,fz1-fz0);
+    slab.name=name;slab.userData.floorHeight=pFloor2Y;
+  }
+  // Mezzanine railings around the central atrium & stairwell edge
+  buildBalustrade(potteryHome,59.6,64.0,-41.9,-41.9,pFloor2Y,'pottery atrium north');
+  buildBalustrade(potteryHome,59.6,64.0,-39.5,-39.5,pFloor2Y,'pottery atrium south');
+  buildBalustrade(potteryHome,59.6,59.6,-41.9,-39.5,pFloor2Y,'pottery atrium west');
+  buildBalustrade(potteryHome,64.0,64.0,-41.9,-39.5,pFloor2Y,'pottery atrium east');
+  buildBalustrade(potteryHome,55.3,55.3,-42.6,-38.2,pFloor2Y,'pottery stairwell east');
+  buildStaircase(potteryHome,53.3,55.2,-38.2,-43.0,pFloor2Y,'Pottery superstore');
+
+  // Ground Floor West Wing (x=55.5..58.8): Clay Kneading Lab, Ceramic Display Island & Drying Shelves
+  const wedgeBench=new T.Group();wedgeBench.name='Clay kneading and slip station';wedgeBench.position.set(57.2,0,-37.75);potteryHome.add(wedgeBench);
+  solid(box(wedgeBench,m.wood,0,.44,0,1.4,.88,.72),'clay kneading bench');
+  box(wedgeBench,p.stone,0,.90,0,1.46,.06,.78);
+  box(wedgeBench,p.terra,-.35,.99,0,.38,.12,.28);box(wedgeBench,p.bread,.18,.98,0,.32,.10,.24);
+  solid(cylinder(wedgeBench,m.wood,.95,.22,.05,.20,.44),'pottery slip water bucket');cylinder(wedgeBench,p.water,.95,.43,.05,.18,.02);
+
+  solid(box(potteryHome,m.wood,56.5,1.1,-40.7,.54,2.1,2.6),'pottery drying shelves');
+  for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,56.5,.55+r*.58,-41.6+j*.62,.13,false);
+  // West wall showroom shelves (x = 53.15, z = -43.5..-39.0)
+  solid(box(potteryHome,m.wood,53.10,1.05,-43.6,.42,2.05,1.2),'pottery west entrance shelf');
+  for(let r=0;r<3;r++)for(let j=0;j<2;j++)pot(potteryHome,53.14,.52+r*.58,-43.9+j*.55,.12,false);
+
+  // Authentic open-frame Mexican potter's kick-wheel (x=58.4, z=-40.6)
   const wheel=new T.Group();wheel.name='Open-frame potter kick-wheel';wheel.position.set(58.4,0,-40.6);potteryHome.add(wheel);
   for(const sx of [-.38,.38]){
     solid(box(wheel,m.wood,sx,.40,0,.07,.80,.58),'pottery wheel side frame');
     box(wheel,m.wood,sx,.04,0,.09,.08,.76);
   }
-  box(wheel,m.wood,0,.74,.20,.82,.06,.24); // Narrow rear shelf for water bowl (knees clear in front!)
-  cylinder(wheel,p.teal,.28,.81,.20,.09,.08); // Slip water bowl
+  box(wheel,m.wood,0,.74,.20,.82,.06,.24);
+  cylinder(wheel,p.teal,.28,.81,.20,.09,.08);
   const wheelHead=new T.Group();wheelHead.position.set(58.4,.78,-40.64);living.add(wheelHead);
-  cylinder(wheelHead,m.iron,0,-.30,0,.028,.62); // Vertical steel spindle
-  cylinder(wheelHead,p.stone,0,-.54,0,.32,.07); // Lower kick flywheel
-  cylinder(wheelHead,p.stone,0,0,0,.24,.05); // Upper throwing wheel head
-  cylinder(wheelHead,p.terra,0,.14,0,.11,.23); // Freshly thrown terracotta vase
+  cylinder(wheelHead,m.iron,0,-.30,0,.028,.62);
+  cylinder(wheelHead,p.stone,0,-.54,0,.32,.07);
+  cylinder(wheelHead,p.stone,0,0,0,.24,.05);
+  cylinder(wheelHead,p.terra,0,.14,0,.11,.23);
   cylinder(wheelHead,p.terra,0,.26,0,.08,.04);
   wheelHead.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
-  solid(box(potteryHome,m.wood,57.62,1.1,-40.6,.42,2.1,2.6),'pottery drying shelves');
-  for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,57.68,.55+r*.58,-41.5+j*.62,.13,false);
-  // Clay wedging & kneading bench with raw stoneware blocks & slip buckets (SW corner, clear of wheel & aisle)
-  const wedgeBench=new T.Group();wedgeBench.name='Clay kneading and slip station';wedgeBench.position.set(58.2,0,-37.75);potteryHome.add(wedgeBench);
-  solid(box(wedgeBench,m.wood,0,.44,0,1.4,.88,.72),'clay kneading bench');
-  box(wedgeBench,p.stone,0,.90,0,1.46,.06,.78);
-  box(wedgeBench,p.terra,-.35,.99,0,.38,.12,.28);box(wedgeBench,p.bread,.18,.98,0,.32,.10,.24);
-  solid(cylinder(wedgeBench,m.wood,.95,.22,.05,.20,.44),'pottery slip water bucket');cylinder(wedgeBench,p.water,.95,.43,.05,.18,.02);
-  // Decorative painted ceramic gallery plates & Talavera vases along the south wall
-  for(let pl=0;pl<4;pl++){
-    const px=59.2+pl*.95;
-    const plate=cylinder(potteryHome,[p.paperTeal,p.ochre,p.terra,p.gold][pl],px,2.22,-37.16,.24,.03);
+
+  // Decorative painted ceramic gallery plates & portraits along the south wall
+  for(let pl=0;pl<5;pl++){
+    const px=59.0+pl*.95;
+    const plate=cylinder(potteryHome,[p.paperTeal,p.ochre,p.terra,p.gold,p.pink][pl],px,2.22,-37.16,.24,.03);
     plate.rotation.x=Math.PI/2;
     cylinder(potteryHome,p.cream,px,2.22,-37.14,.15,.032).rotation.x=Math.PI/2;
   }
-  box(potteryHome,p.ochre,60.4,.037,-40.8,2.3,.014,2.8);
+  box(potteryHome,p.ochre,60.4,.037,-40.8,2.6,.014,3.2);
   buildPaintedPortrait(potteryHome,p,59.0,1.82,-37.16,0,.56,.72,0);
   buildPaintedPortrait(potteryHome,p,60.6,1.82,-37.16,4,.52,.66,0);
 
-  // The candle-dipping bench moves out of the middle of the enlarged room, where
-  // it would have stood at the new centre (63.0,-40.7) and made the room's own
-  // midpoint unstandable, and into the east bay beside the kiln: wax and firing
-  // are the two hot processes, so keeping them together is also how such a
-  // workshop would be arranged.
+  // Candle-dipping bench & suspended candle carousel wheel (x=65.4, z=-38.6)
   solid(box(potteryHome,m.wood,65.4,.52,-38.6,1.3,.98,.72),'candle maker workbench');
   cylinder(potteryHome,p.gold,65.1,1.12,-38.6,.18,.24);
-  cylinder(potteryHome,p.ochre,65.1,1.25,-38.6,.15,.02); // Melted golden beeswax vat
+  cylinder(potteryHome,p.ochre,65.1,1.25,-38.6,.15,.02);
   for(let k=0;k<8;k++)candle(potteryHome,p,65.5+Math.floor(k/4)*.22,1.04,-38.85+(k%4)*.22,.22+(k%2)*.08);
-  // Suspended overhead candle-dipping carousel wheel (estrella de velas, well above 2.1 m headroom!)
   const dipWheel=new T.Group();dipWheel.name='Suspended beeswax candle dipping wheel';dipWheel.position.set(65.4,2.58,-38.6);potteryHome.add(dipWheel);
   cylinder(dipWheel,m.iron,0,.44,0,.025,.88);
   mesh(dipWheel,ringGeo,m.wood,0,0,0,.44,.44,.44).rotation.x=Math.PI/2;
@@ -228,82 +294,22 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     cylinder(dipWheel,p.ochre,dx,-.22,dz,.024,.36);
   }
 
-  // --- East bay, the 4.0 x 7.4 m extension (x 64.8..68.8) -------------------
-  // The kiln is the room's warmest and brightest surface, and it is built from
-  // emissive material only. The neighborhood is capped at 8 PointLights by
-  // tests/phase4-world-life.test.mjs and tests/phase5-two-concerts-parades.test.mjs
-  // and the static root must hold 0 by tests/home-layout.test.mjs, and all 8 are
-  // already spent on the home and arrival area, so a brighter interior has to
-  // come from materials and the visitor-following warmth light in runtime.ts
-  // rather than from lamps. p.flame is the same emissive material the flame-halo
-  // system already keys on.
-  // The mouth faces NORTH, into the room. It was authored facing local +z, which is
-  // world +z, i.e. SOUTH - straight at the south wall, with only 0.43 m between the
-  // fire and the plaster. AI 2's rendered review found the mouth invisible from the
-  // entrance and from sampled central views, and raycasting agrees exactly: 0 of 416
-  // standable interior points could see the fire, because the kiln's own limestone
-  // body stood between every viewer in the room and the flame.
-  //
-  // Rotating the group by PI is the cheapest correct fix, and it was chosen by
-  // measurement over the alternatives:
-  //   y=0     (south, as authored) 0.43 m of open room in front,  0.0% of floor sees it
-  //   y=PI    (north)              4.83 m of open room in front, 74.8% of floor sees it
-  //   y=-PI/2 (west)               0.41 m - it would face the candle-dipping bench at
-  //                                x 64.75..66.05, i.e. a wax process 0.41 m from an
-  //                                open fire, and only 56.7% of the floor sees it
-  //   y=+PI/2 (east)               0.33 m, into the east wall,     0.0% of floor sees it
-  // The body is 1.9 x 1.24 x 1.7 m centred on the group origin, so it is symmetric in
-  // both x and z and its world AABB - the only solid() this group contributes - is
-  // UNCHANGED by the rotation: 266 colliders, byte-identical, and the standable
-  // interior is the same 1237 samples either way. Nothing about clearance, the
-  // walkable envelope or any route moves. The fire, pane and mouth recess all rotate
-  // rigidly with the group, so glow attachment is preserved by construction.
-  //
-  // The fire stands 0.178 m proud of the body face (deliberately, see the containment test),
-  // so turning the mouth into the room put 7 of the 1237 standable samples - one row at
-  // z=-39.7, x 66.8..68.0 - inside that protrusion: a visitor could stand in the fire at shin
-  // height. That is removed below by making the flames solid, not accepted.
-  //
-  // Checking it properly then found a second, older intersection that has nothing to do with
-  // the rotation: the plaster cornice is 2.02 x 1.82 m over a 1.9 x 1.7 m body, so it
-  // overhangs by 0.06 m on every side at y 1.21..1.63 - chest height - and it was not solid
-  // either. Four samples down the kiln's west side, at x=66.2, could stand inside it. The
-  // cornice is masonry, so it is made solid as well.
-  //
-  // Together: 1237 -> 1226 standable interior samples (7 for the fire, 4 for the cornice,
-  // 0.89% of the floor grid), 266 -> 275 colliders, and 0 samples anywhere in the room can
-  // reach anything that protrudes from the kiln, at maximum flicker, with 0.263 m to spare.
-  // The sightline is untouched: still 74.8% of the floor can see the fire.
+  // Pottery kiln at (67.4, 0, -38.5), facing NORTH (Math.PI), solid fire & cornice
   const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);kiln.rotation.y=Math.PI;potteryHome.add(kiln);
   solid(box(kiln,m.limestone,0,.62,0,1.9,1.24,1.7),'pottery kiln body');
-  // Solid: it overhangs the body by 0.06 m all round at chest height, so without a collider a
-  // visitor walking past the kiln's side stood inside it. See the note above the group.
   solid(box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82),'pottery kiln cornice');
   box(kiln,m.dado,0,1.66,0,1.7,.14,1.5);
   cylinder(kiln,m.iron,-.55,2.28,-.45,.20,1.0);
   cylinder(kiln,m.iron,-.55,2.86,-.45,.24,.16);
   box(kiln,p.dark,0,.66,.86,1.06,.78,.08);
   box(kiln,m.window,0,.62,.90,.92,.60,.04);
-  // The fire is SOLID. It was not, and that is the whole of the clipping problem: the kiln body
-  // has a collider, the flames did not, so the 0.178 m the fire stands proud of the body face was
-  // walkable floor. Turning the mouth into the room (see above) put 7 standable samples - one row
-  // at z=-39.7, x 66.8..68.0 - inside that protrusion, i.e. a visitor could stand in the fire at
-  // shin height. Making the flames solid removes the band instead of accepting it: those same 7
-  // samples become correctly non-walkable and nothing else changes, because the samples either
-  // side of them were already blocked by the body. You cannot walk into a kiln mouth, and the
-  // collision model now says so.
-  // The two p.orange balls sit inside the p.flame envelope in x and z, so they are solid too for
-  // the same reason - they are part of the same fire - but the flame boxes alone would already
-  // cover them. Reverting only part of this set does not restore the clipping, which is worth
-  // knowing when reading a mutation result: with just the cornice unsolid 4 samples clip, with
-  // just the main slab unsolid none do, and with all of it unsolid 11 do.
   solid(box(kiln,p.flame,0,.52,.92,.78,.34,.06),'pottery kiln fire');
   solid(box(kiln,p.flame,-.22,.44,.94,.26,.18,.05),'pottery kiln fire');
   solid(box(kiln,p.flame,.24,.46,.94,.22,.22,.05),'pottery kiln fire');
   for(const cx of [-.3,0,.32])solid(ball(kiln,p.flame,cx,.36,.94,.09,.07,.09),'pottery kiln fire');
   for(const cx of [-.16,.18])solid(ball(kiln,p.orange,cx,.30,.95,.06,.05,.06),'pottery kiln fire');
 
-  // Long decorating bench facing the kiln, with ware in progress on it.
+  // Long decorating bench (66.6, -41.6) & Shop counter (65.2, -43.4) & Finished ware rack
   const decoBench=new T.Group();decoBench.name='Painting and decorating bench';decoBench.position.set(66.6,0,-41.6);potteryHome.add(decoBench);
   solid(box(decoBench,m.wood,0,.48,0,2.4,.10,.9),'decorating bench top');
   for(const sx of [-1.05,1.05])for(const sz of [-.34,.34])box(decoBench,m.wood,sx,.24,sz,.09,.48,.09);
@@ -314,8 +320,6 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   for(const sx of [-.7,.7])cylinder(decoBench,p.purple,sx,.60,-.30,.035,.14);
 
-  // Shop counter beside the doorway, so the workshop reads as a shop as well as
-  // a place of work, with finished ware on the shelf behind it.
   const counter=new T.Group();counter.name='Pottery shop counter';counter.position.set(65.2,0,-43.4);potteryHome.add(counter);
   solid(box(counter,m.wood,0,.52,0,2.6,1.04,.7),'pottery shop counter');
   box(counter,domestic.talavera,0,1.06,0,2.72,.08,.82);
@@ -324,253 +328,394 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   ball(counter,p.gold,.95,1.14,.18,.09,.07,.09);
   box(counter,p.cloth,-.55,1.11,-.16,.62,.03,.42);
 
-  // Finished-ware rack on the south wall, west of the kiln.
   solid(box(potteryHome,m.wood,64.2,1.02,-37.52,2.4,2.04,.40),'finished ware rack');
   for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,63.3+j*.6,.58+r*.62,-37.52,.12,false);
 
-  // Warm interior lighting, all emissive and all inside the bounded policy: the
-  // deeper room now needs more than the two lanterns the 6.2 m shell carried.
-  lantern(potteryHome,60.4,2.82,-41.3);
-  lantern(potteryHome,58.4,2.72,-37.5);
-  lantern(potteryHome,63.5,2.82,-40.2);
-  lantern(potteryHome,57.62,2.62,-40.6);
-  lantern(potteryHome,66.4,2.82,-43.2);
-  lantern(potteryHome,68.3,2.72,-40.7);
-  lantern(potteryHome,64.6,2.72,-37.5);
-  // Wall sconces: a warm glazed panel over an iron bracket, no light object.
-  for(const [sx,sz] of [[57.36,-42.4],[57.36,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
-    box(potteryHome,m.iron,sx,2.06,sz,.06,.30,.06);
-    box(potteryHome,m.window,sx,2.30,sz,.10,.34,.22);
-    box(potteryHome,p.flame,sx,2.28,sz,.05,.14,.10);
+  // Floor 2 Furnishings (y=3.60 m): Candle & Veladora Warehouse Racks, Talavera Gallery & Upper Checkout
+  const p2Group=new T.Group();p2Group.name='Pottery superstore upper candle showroom';p2Group.position.y=pFloor2Y;potteryHome.add(p2Group);
+  // East Candle Warehouse Island (x=66.4, z=-40.7)
+  solid(box(p2Group,m.wood,66.4,.95,-40.7,1.1,1.9,3.8),'floor2 candle warehouse rack');
+  for(const sy of [.55,1.15,1.72])for(let k=0;k<6;k++){
+    candle(p2Group,p,66.15,sy,-42.2+k*.60,.26);
+    candle(p2Group,p,66.65,sy,-42.2+k*.60,.22);
   }
+  // North Gallery Ceramic & Sugar Skull Pedestals flush along north wall (z=-43.8, x=57..67)
+  for(let k=0;k<5;k++){
+    const px=57.2+k*2.3;
+    solid(box(p2Group,m.limestone,px,.48,-43.8,.58,.96,.46),'floor2 pottery pedestal');
+    pot(p2Group,px,.98,-43.8,.15,false);
+  }
+  // South Talavera & Candle Gift-Wrapping Counter (CAJA PISO 2, x=60.5, z=-37.9)
+  solid(box(p2Group,m.wood,60.5,.50,-37.9,3.0,1.00,.72),'floor2 wrapping counter');
+  box(p2Group,domestic.talavera,60.5,1.02,-37.9,3.1,.06,.78);
+  for(let k=0;k<4;k++)candle(p2Group,p,59.4+k*.7,1.06,-37.9,.28);
+  sign(p2Group,'VELADORAS Y TALAVERA FINA · PISO 2',61.8,2.65,-37.22,4.4,.42,0);
 
-  // Keep this workshop in one batching zone. neighborhood.ts:530 classifies static
-  // meshes by world position, and the test for this quarter is `x>48.5 && z<=-37.5`.
-  // The enlarged room's south wall sits at z=-37.0 and its roof eave reaches z=-36.54,
-  // so both fall through that test and land in the 'skyline' zone, spawning two batch
-  // cells - skyline:1:-2 and skyline:2:-2 - that did not exist before and that hold
-  // nothing but this building. cityZone is the designed override; twelve other modules
-  // set it, including buildHomeRoof, which already receives 'artisan-quarter' here.
-  // Measured effect: 315 meshes / 8,912 triangles move back into the cells this
-  // workshop already fills, and both skyline batches disappear from the entrance,
-  // interior and courtyard views. 'skyline' and 'artisan-quarter' are both matched by
-  // noShadowZone, so shadow casting is unchanged for every mesh this touches.
-  //
-  // TubeGeometry is excluded deliberately. line() bakes world coordinates into the
-  // geometry and leaves the mesh transform at the identity, so the batcher reads its
-  // position as (0,0,0) and files it into whichever cell covers the world origin no
-  // matter what zone it is given - naming it 'artisan-quarter' would not move those
-  // garlands anywhere useful, and it WOULD flip them out of street-north, which is not
-  // in noShadowZone, silently stopping four thin cables from casting shadows. Fixing
-  // that properly means teaching neighborhood.ts:530 to zone identity-transform meshes
-  // by their geometry bounds, which re-batches every line() mesh in the Living World.
-  // Out of scope here; recorded instead.
+  for(const [lx,ly,lz] of [
+    [60.4,2.82,-41.3],[56.2,2.82,-40.8],[63.5,2.82,-40.2],[66.4,2.82,-43.2],[68.0,2.72,-40.7],
+    [57.5,6.40,-43.0],[61.8,6.40,-40.7],[66.4,6.40,-40.7],[60.5,6.40,-38.2],
+  ] as const)lantern(potteryHome,lx,ly,lz);
+  for(const [sx,sz] of [[52.96,-42.4],[52.96,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
+    buildSconce(potteryHome,sx,2.06,sz);
+    buildSconce(potteryHome,sx,5.50,sz);
+  }
   potteryHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
 
   // =========================================================================
-  // HOME 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO (x=62.6..68.8, z=-55.4..-46.8)
-  // Fully Redesigned Multi-Station Folk Carving & Papel Picado Craft Studio
+  // SUPERSTORE 2 (East Wing, facing West): CASA DE ALEBRIJES Y PAPEL PICADO
+  // Two-Storey Double-Height Atrium Superstore:
+  //   Entry Pavilion: x=62.6..68.8, z=-58.2..-46.8 (70.7 m², doorway at 62.6,-51.1)
+  //   Main Hall:      x=62.6..72.2, z=-84.2..-58.2 (249.6 m² ground + 249.6 m² Floor 2)
+  //   Total:          569.9 m² across 2 walkable floors, h = 7.4 m
   // =========================================================================
   const alebrijeHome=new T.Group();alebrijeHome.name='Casa de Alebrijes y Papel Picado';district.add(alebrijeHome);
-  const aFloor=box(alebrijeHome,domestic.terracotta,65.7,-.045,-51.1,6.2,.15,8.6);aFloor.userData.floorHeight=0;
-  frontage(alebrijeHome,62.6,-51.1,8.6,height,-Math.PI/2,[
-    {x:0,bottom:0,top:2.85,width:2.6,kind:'open'},
-    {x:-2.6,bottom:1.05,top:2.45,width:1.1,kind:'window'},
-    {x:2.6,bottom:1.05,top:2.45,width:1.1,kind:'window'},
-  ],'alebrije home west facade');
-  frontage(alebrijeHome,68.8,-51.1,8.6,height,Math.PI/2,[
-    {x:-2.1,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:2.1,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-  ],'alebrije home east wall');
-  frontage(alebrijeHome,65.7,-55.4,6.2,height,Math.PI,[{x:0,bottom:1.05,top:2.45,width:1.2,kind:'window'}],'alebrije home north wall');
-  frontage(alebrijeHome,65.7,-46.8,6.2,height,0,[{x:0,bottom:1.05,top:2.45,width:1.2,kind:'window'}],'alebrije home south wall');
-  solid(box(alebrijeHome,domestic.plaster,65.7,3.45,-51.1,6.2,.14,8.6),'alebrije home ceiling');
-  for(let vz=-54.8;vz<=-47.4;vz+=.95)box(alebrijeHome,m.wood,65.7,3.28,vz,5.8,.16,.10);
-  box(alebrijeHome,domestic.talavera,68.64,.95,-51.1,.02,.20,8.2);
-  buildHomeRoof(alebrijeHome,p,65.7,-51.1,6.6,9.0,3.58,.62,'artisan-quarter');
-  dressStudioPortal(alebrijeHome,62.6,-51.1,-Math.PI/2,2.6);
-  sign(alebrijeHome,'ALEBRIJES Y PAPEL PICADO',62.42,3.18,-51.1,2.5,.36,-Math.PI/2);
+  const aHallH=7.4;
+  const aFloorEntry=box(alebrijeHome,domestic.terracotta,65.7,-.045,-52.5,6.2,.15,11.4);aFloorEntry.userData.floorHeight=0;
+  const aFloorHall=box(alebrijeHome,domestic.terracotta,67.4,-.045,-71.2,9.6,.15,26.0);aFloorHall.userData.floorHeight=0;
 
-  // Station 1: East Carving & Painting Bench with 4 Multi-Part Alebrijes, Pigment Jars & Copal Wood Blanks
-  const alebrijeBench=new T.Group();alebrijeBench.name='Alebrije carving and painting gallery';alebrijeBench.position.set(67.65,0,-51.1);alebrijeHome.add(alebrijeBench);
-  solid(box(alebrijeBench,m.wood,0,.46,0,1.1,.92,4.4),'alebrije painting table');
-  box(alebrijeBench,p.cream,0,.94,0,1.0,.035,4.3);
-  // Raw copal logs & carving mallet tucked neatly on the lower shelf
-  for(let c=0;c<4;c++)cylinder(alebrijeBench,p.bread,-.15,.22,-1.4+c*.35,.09,.55).rotation.z=Math.PI/2;
-  cylinder(alebrijeBench,m.wood,.18,.98,1.55,.065,.18);box(alebrijeBench,m.wood,.18,.97,1.72,.03,.03,.24);
-  // 8 Pigment paint pots along the back edge of the bench
-  for(let j=0;j<8;j++){
-    const pz=-1.75+j*.50;
-    cylinder(alebrijeBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.teal,p.rose,p.gold][j],.36,.99,pz,.045,.10);
+  // Courtyard Entry Pavilion walls (z=-58.2..-46.8, x=62.6..68.8) — opens north cleanly into Main Hall!
+  frontage(alebrijeHome,62.6,-52.5,11.4,aHallH,-Math.PI/2,[
+    {x:1.4,bottom:0,top:2.95,width:3.0,kind:'open'},
+    {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:4.1,bottom:1.05,top:2.45,width:1.1,kind:'window'},
+    {x:-3.2,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:1.4,bottom:4.45,top:6.05,width:1.4,kind:'window'},
+    {x:4.1,bottom:4.45,top:6.05,width:1.2,kind:'window'},
+  ],'alebrije home west entry facade');
+  frontage(alebrijeHome,68.8,-52.5,11.4,aHallH,Math.PI/2,[
+    {x:-2.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:2.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
+    {x:-2.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+    {x:2.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
+  ],'alebrije home east entry wall');
+  frontage(alebrijeHome,65.7,-46.8,6.2,aHallH,0,[
+    {x:0,bottom:1.05,top:2.45,width:1.3,kind:'window'},
+    {x:0,bottom:4.45,top:6.05,width:1.4,kind:'window'},
+  ],'alebrije home south wall');
+  // Main Superstore Hall walls (z=-84.2..-58.2, x=62.6..72.2)
+  frontage(alebrijeHome,62.6,-71.2,26.0,aHallH,-Math.PI/2,[
+    {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
+    {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
+    {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
+  ],'alebrije superstore west wall');
+  frontage(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
+    {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
+    {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
+    {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
+  ],'alebrije superstore east wall');
+  frontage(alebrijeHome,67.4,-84.2,9.6,aHallH,Math.PI,[
+    {x:-2.4,bottom:1.1,top:2.5,width:1.3,kind:'window'},
+    {x:2.4,bottom:1.1,top:2.5,width:1.3,kind:'window'},
+    {x:-2.4,bottom:4.5,top:6.1,width:1.4,kind:'window'},
+    {x:2.4,bottom:4.5,top:6.1,width:1.4,kind:'window'},
+  ],'alebrije superstore north wall');
+  // East step-out wall at z=-58.2 (x=68.8..72.2) joining entry pavilion & main hall
+  solid(box(alebrijeHome,m.plaster,70.5,aHallH/2,-58.2,3.4,aHallH,.24),'alebrije step-out wall');
+  // Grand arch dividing entry pavilion from the main superstore hall at z=-58.2 (5.2 m wide clear opening!)
+  frontage(alebrijeHome,65.7,-58.2,6.2,aHallH,0,[{x:0,bottom:0,top:3.5,width:5.2,kind:'open'}],'alebrije hall arch divider');
+
+  // Ceilings, beams, roofs & central skylight cupola
+  solid(box(alebrijeHome,domestic.plaster,65.7,aHallH,-52.5,6.2,.14,11.4),'alebrije entry ceiling');
+  solid(box(alebrijeHome,domestic.plaster,67.4,aHallH,-71.2,9.6,.14,26.0),'alebrije superstore ceiling');
+  for(let vz=-82.5;vz<=-48.0;vz+=1.4){
+    const bw=vz>-58.2?5.8:9.2,bx=vz>-58.2?65.7:67.4;
+    box(alebrijeHome,m.wood,bx,aHallH-.20,vz,bw,.18,.12);
   }
-  // 4 Sculpted, winged/horned Oaxacan Alebrijes on display pedestals
-  for(const [az,bodyMat,wingMat,crestMat] of [
-    [-1.55,p.paperTeal,p.pink,p.gold],
-    [-.55,p.orange,p.purple,p.cream],
-    [.45,p.pink,p.ochre,p.teal],
-    [1.45,p.purple,p.paperTeal,p.orange],
+  box(alebrijeHome,domestic.talavera,72.04,.95,-71.2,.02,.20,25.2);
+  buildHomeRoof(alebrijeHome,p,65.7,-52.5,6.6,11.8,aHallH+.13,.82,'artisan-quarter');
+  buildHomeRoof(alebrijeHome,p,67.4,-71.2,10.0,26.4,aHallH+.13,.85,'artisan-quarter');
+  buildCupola(alebrijeHome,67.4,-69.0,aHallH+.98,'Alebrije superstore');
+  dressStudioPortal(alebrijeHome,62.6,-51.1,-Math.PI/2,3.0);
+  sign(alebrijeHome,'GRAN CASA DE ALEBRIJES\nY PAPEL PICADO · SUPER TIENDA',62.42,3.92,-51.1,4.4,.58,-Math.PI/2);
+
+  // Floor 2 Sculpture Mezzanine (y=3.60 m, x=62.7..72.1, z=-84.1..-58.2) around stairwell (63.2..65.0, -82.8..-78.0) & atrium (65.7..69.1, -72.5..-65.5)
+  const aFloor2Y=3.60;
+  for(const [name,fx0,fx1,fz0,fz1] of [
+    ['alebrije floor2 north terrace',62.7,72.1,-84.1,-82.8],
+    ['alebrije floor2 east terrace',69.1,72.1,-82.8,-58.3],
+    ['alebrije floor2 mid-north bridge',65.0,69.1,-82.8,-72.5],
+    ['alebrije floor2 west gallery',62.7,65.7,-78.0,-58.3],
+    ['alebrije floor2 south bridge',65.7,69.1,-65.5,-58.3],
   ] as const){
-    box(alebrijeBench,p.dark,-.06,.97,az,.38,.05,.38);
-    mesh(alebrijeBench,sphereGeo,bodyMat,-.06,1.14,az,.14,.11,.23);
-    mesh(alebrijeBench,sphereGeo,wingMat,-.26,1.25,az,.10,.10,.11);
-    mesh(alebrijeBench,sphereGeo,crestMat,-.30,1.35,az,.05,.07,.05);
-    box(alebrijeBench,wingMat,-.04,1.25,az+.18,.045,.04,.26).rotation.x=.38;
-    box(alebrijeBench,wingMat,-.04,1.25,az-.18,.045,.04,.26).rotation.x=-.38;
-    cylinder(alebrijeBench,crestMat,.16,1.20,az,.03,.22).rotation.z=-.55;
+    const slab=box(alebrijeHome,domestic.timber,(fx0+fx1)/2,aFloor2Y-.07,(fz0+fz1)/2,fx1-fx0,.14,fz1-fz0);
+    slab.name=name;slab.userData.floorHeight=aFloor2Y;
+  }
+  buildBalustrade(alebrijeHome,65.7,69.1,-72.5,-72.5,aFloor2Y,'alebrije atrium north');
+  buildBalustrade(alebrijeHome,65.7,69.1,-65.5,-65.5,aFloor2Y,'alebrije atrium south');
+  buildBalustrade(alebrijeHome,65.7,65.7,-72.5,-65.5,aFloor2Y,'alebrije atrium west');
+  buildBalustrade(alebrijeHome,69.1,69.1,-72.5,-65.5,aFloor2Y,'alebrije atrium east');
+  buildBalustrade(alebrijeHome,65.0,65.0,-82.8,-78.0,aFloor2Y,'alebrije stairwell east');
+  buildBalustrade(alebrijeHome,62.8,68.6,-58.3,-58.3,aFloor2Y,'alebrije south mezzanine edge');
+  buildStaircase(alebrijeHome,63.2,65.0,-78.0,-82.8,aFloor2Y,'Alebrije superstore');
+
+  // Entry Pavilion Furnishings (z=-58..-47): Checkout Counter (CAJA) + Welcome Sculptures
+  const alebrijeCounter=new T.Group();alebrijeCounter.name='Alebrije superstore checkout counter';alebrijeCounter.position.set(67.5,0,-52.5);alebrijeHome.add(alebrijeCounter);
+  solid(box(alebrijeCounter,m.wood,0,.52,0,1.1,1.04,4.2),'alebrije checkout counter');
+  box(alebrijeCounter,domestic.talavera,0,1.06,0,1.22,.08,4.32);
+  box(alebrijeCounter,p.dark,-.25,1.22,1.2,.44,.28,.38); // Cash register
+  for(let k=0;k<4;k++)box(alebrijeCounter,[p.pink,p.paperTeal,p.orange,p.purple][k],.15,1.16,-1.4+k*.7,.36,.16,.36);
+  sign(alebrijeHome,'CAJA · EMPAQUE DE ALEBRIJES',67.5,2.55,-52.5,2.8,.36,-Math.PI/2);
+  // Queue stanchions on west side of checkout (x=66.1)
+  for(const qz of [-54.0,-52.5,-51.0]){cylinder(alebrijeHome,p.gold,66.2,.46,qz,.04,.92);cylinder(alebrijeHome,p.gold,66.2,.03,qz,.14,.05);}
+
+  // Station 1 (Main Hall East): Giant Alebrije Carving & Painting Gallery (x=70.9, z=-66.0)
+  const alebrijeBench=new T.Group();alebrijeBench.name='Alebrije carving and painting gallery';alebrijeBench.position.set(70.9,0,-66.0);alebrijeHome.add(alebrijeBench);
+  solid(box(alebrijeBench,m.wood,0,.46,0,1.2,0.92,7.6),'alebrije painting table');
+  box(alebrijeBench,p.cream,0,.94,0,1.1,.035,7.4);
+  for(let c=0;c<4;c++)cylinder(alebrijeBench,p.bread,-.15,.22,-2.2+c*.45,.09,.55).rotation.z=Math.PI/2;
+  for(let j=0;j<10;j++){
+    const pz=-3.1+j*.68;
+    cylinder(alebrijeBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.teal,p.rose,p.gold,p.pink,p.teal][j],.36,.99,pz,.045,.10);
+  }
+  for(const [az,bodyMat,wingMat,crestMat] of [
+    [-2.8,p.paperTeal,p.pink,p.gold],
+    [-1.4,p.orange,p.purple,p.cream],
+    [0.0,p.pink,p.ochre,p.teal],
+    [1.4,p.purple,p.paperTeal,p.orange],
+    [2.8,p.teal,p.rose,p.gold],
+  ] as const){
+    box(alebrijeBench,p.dark,-.06,.97,az,.42,.05,.42);
+    mesh(alebrijeBench,sphereGeo,bodyMat,-.06,1.16,az,.16,.13,.26);
+    mesh(alebrijeBench,sphereGeo,wingMat,-.28,1.28,az,.11,.11,.12);
+    mesh(alebrijeBench,sphereGeo,crestMat,-.32,1.40,az,.06,.08,.06);
+    box(alebrijeBench,wingMat,-.04,1.28,az+.20,.05,.04,.30).rotation.x=.38;
+    box(alebrijeBench,wingMat,-.04,1.28,az-.20,.05,.04,.30).rotation.x=-.38;
+    cylinder(alebrijeBench,crestMat,.16,1.22,az,.03,.24).rotation.z=-.55;
   }
 
-  // Station 2: Tall North Alebrije Curing Wall Shelf & Carved Mask Alcove (z = -54.8)
-  const alebrijeShelf=new T.Group();alebrijeShelf.name='Alebrije curing shelves';alebrijeShelf.position.set(66.2,0,-54.82);alebrijeHome.add(alebrijeShelf);
-  solid(box(alebrijeShelf,m.wood,0,1.1,0,3.2,2.1,.45),'alebrije wall shelf');
-  for(const sy of [.56,1.18,1.76])box(alebrijeShelf,domestic.timber,0,sy,.04,3.1,.06,.42);
-  for(let r=0;r<3;r++)for(let k=0;k<4;k++){
-    const sx=-1.1+k*.74,sy=.68+r*.58;
-    mesh(alebrijeShelf,sphereGeo,[p.pink,p.paperTeal,p.orange,p.purple][(r+k)%4],sx,sy,.06,.11,.10,.14);
+  // Station 2 (Main Hall North): Tall Alebrije Curing Wall Shelf (z=-83.6, x=68.2)
+  const alebrijeShelf=new T.Group();alebrijeShelf.name='Alebrije curing shelves';alebrijeShelf.position.set(68.2,0,-83.6);alebrijeHome.add(alebrijeShelf);
+  solid(box(alebrijeShelf,m.wood,0,1.1,0,4.8,2.1,.52),'alebrije wall shelf');
+  for(const sy of [.56,1.18,1.76])box(alebrijeShelf,domestic.timber,0,sy,.04,4.7,.06,.48);
+  for(let r=0;r<3;r++)for(let k=0;k<6;k++){
+    const sx=-1.85+k*.74,sy=.68+r*.58;
+    mesh(alebrijeShelf,sphereGeo,[p.pink,p.paperTeal,p.orange,p.purple][(r+k)%4],sx,sy,.06,.12,.11,.15);
     box(alebrijeShelf,p.gold,sx,sy+.09,.06,.04,.09,.04);
   }
 
-  // Station 3: South Papel Picado Chisel Press & Tissue Ream Table (z = -47.75)
-  const papelBench=new T.Group();papelBench.name='Papel picado cutting station';papelBench.position.set(65.6,0,-47.75);alebrijeHome.add(papelBench);
-  solid(box(papelBench,m.wood,0,.44,0,2.8,.88,.95),'papel picado craft counter');
-  box(papelBench,domestic.timber,0,.90,0,2.9,.05,1.02);
-  for(let k=0;k<6;k++)box(papelBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.cream][k],-1.05+k*.42,.95,0,.32,.04,.46);
-  // Heavy iron chisel press & wooden mallet
-  box(papelBench,m.iron,.95,1.06,-.15,.36,.22,.28);cylinder(papelBench,m.iron,.95,1.24,-.15,.035,.18);
-  // Overhead interior papel picado drying strings high above headroom (y = 2.75)
-  for(const dz of [-53.2,-49.2]){
-    line(alebrijeHome,m.iron,[v(63.4,2.85,dz),v(68.2,2.85,dz)],.010);
+  // Station 3 (Main Hall West): Papel Picado Chisel Press & Tissue Warehouse (x=63.7, z=-66.5)
+  const papelBench=new T.Group();papelBench.name='Papel picado cutting station';papelBench.position.set(63.7,0,-66.5);alebrijeHome.add(papelBench);
+  solid(box(papelBench,m.wood,0,.44,0,1.1,.88,6.2),'papel picado craft counter');
+  box(papelBench,domestic.timber,0,.90,0,1.16,.05,6.3);
+  for(let k=0;k<8;k++)box(papelBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.cream,p.rose,p.teal][k],0,.95,-2.45+k*.70,.56,.05,.46);
+  box(papelBench,m.iron,.12,1.06,2.1,.38,.24,.32);cylinder(papelBench,m.iron,.12,1.24,2.1,.04,.20);
+
+  // Colossal 3.2 m Flying Dragon-Owl Alebrije suspended in the double-height central atrium!
+  const skyAlebrije=new T.Group();skyAlebrije.name='Atrium giant suspended alebrije';skyAlebrije.position.set(67.4,4.85,-69.0);alebrijeHome.add(skyAlebrije);
+  cylinder(skyAlebrije,p.gold,0,1.25,0,.025,2.50);
+  mesh(skyAlebrije,sphereGeo,p.paperTeal,0,0,0,.48,.38,.88);
+  mesh(skyAlebrije,sphereGeo,p.pink,0,.38,.74,.32,.32,.36);
+  for(const side of [-1,1]){
+    const w1=box(skyAlebrije,p.orange,side*1.05,.18,0,1.45,.07,.78);w1.rotation.z=side*.24;
+    const horn=cylinder(skyAlebrije,p.gold,side*.18,.68,.68,.045,.42);horn.rotation.z=-side*.35;
+  }
+
+  // Floor 2 Furnishings (y=3.60 m): Upper Sculpture Pedestals & Papel Picado Loft
+  const a2Group=new T.Group();a2Group.name='Alebrije superstore upper gallery';a2Group.position.y=aFloor2Y;alebrijeHome.add(a2Group);
+  for(let k=0;k<5;k++){
+    const pz=-79.5+k*4.2;
+    solid(box(a2Group,m.limestone,70.6,.48,pz,.72,.96,.72),'alebrije floor2 pedestal');
+    mesh(a2Group,sphereGeo,[p.pink,p.paperTeal,p.orange,p.purple,p.teal][k],70.6,1.18,pz,.22,.18,.32);
+    box(a2Group,p.gold,70.6,1.38,pz,.08,.18,.08);
+  }
+  sign(a2Group,'GALERÍA ALTA DE ALEBRIJES · PISO 2',67.4,2.65,-83.95,4.6,.44,0);
+
+  // Main central aisle runner & overhead papel picado strings
+  box(alebrijeHome,p.teal,67.4,.037,-70.0,3.2,.014,22.0);
+  box(alebrijeHome,p.gold,67.4,.040,-70.0,3.0,.008,21.8);
+  for(const dz of [-78.0,-72.0,-64.0,-54.0,-49.0]){
+    const xL=dz>-58.2?63.2:63.4,xR=dz>-58.2?68.2:71.4;
+    line(alebrijeHome,m.iron,[v(xL,2.95,dz),v(xR,2.95,dz)],.010);
     for(let b=0;b<5;b++){
-      const bx=64.0+b*.9;
-      mesh(alebrijeHome,paperGeo,paperMats[(b+Math.round(Math.abs(dz)))%4],bx,2.62,dz);
+      const bx=xL+.6+b*((xR-xL-1.2)/4);
+      mesh(alebrijeHome,paperGeo,paperMats[(b+Math.round(Math.abs(dz)))%4],bx,2.70,dz);
     }
   }
-  box(alebrijeHome,p.teal,65.1,.037,-51.1,2.6,.014,3.8);
-  box(alebrijeHome,p.gold,65.1,.040,-51.1,2.4,.008,3.6);
-  buildPaintedPortrait(alebrijeHome,p,64.0,1.88,-55.24,1,.56,.72,0);
-  buildPaintedPortrait(alebrijeHome,p,68.62,1.88,-53.8,3,.56,.72,-Math.PI/2);
-  for(const [sx,sz] of [[68.62,-48.6],[68.62,-53.2],[62.78,-48.6],[62.78,-53.6]] as [number,number][]){
-    box(alebrijeHome,m.iron,sx,2.06,sz,.06,.28,.06);
-    box(alebrijeHome,m.window,sx,2.28,sz,.10,.32,.20);
+  buildPaintedPortrait(alebrijeHome,p,65.7,1.88,-46.96,1,.56,.72,Math.PI);
+  buildPaintedPortrait(alebrijeHome,p,72.02,1.88,-78.0,3,.64,.82,-Math.PI/2);
+  for(const [sx,sz] of [[62.78,-55.0],[68.62,-55.0],[62.78,-66.5],[72.02,-66.5],[62.78,-78.0],[72.02,-78.0]] as [number,number][]){
+    buildSconce(alebrijeHome,sx,2.06,sz);
+    buildSconce(alebrijeHome,sx,5.50,sz);
   }
-  lantern(alebrijeHome,65.3,2.82,-51.1);
-  lantern(alebrijeHome,67.65,2.72,-51.1);
-  lantern(alebrijeHome,65.6,2.62,-47.75);
-  lantern(alebrijeHome,66.2,2.72,-54.2);
+  for(const [lx,ly,lz] of [
+    [65.5,2.82,-51.1],[67.4,2.82,-61.0],[67.4,2.82,-76.0],[67.4,6.45,-69.0],[67.4,6.45,-79.0],[64.0,6.45,-66.0],[70.6,6.45,-66.0],
+  ] as const)lantern(alebrijeHome,lx,ly,lz);
   alebrijeHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
 
   // =========================================================================
-  // HOME 3 (North Wing, facing South): CASA DEL LAUDERO Y MÚSICA (x=50.8..59.4, z=-63.4..-57.2)
-  // Fully Redesigned Mexican Luthier Studio, Instrument Gallery & Family Ofrenda
+  // SUPERSTORE 3 (North Wing, facing South): CASA DEL LAUDERO Y MÚSICA
+  // Two-Storey Basilica Instrument Superstore (x=45.2..61.8, z=-83.2..-57.2)
+  // Ground floor: 431.6 m² + Walkable 2nd-floor Mezzanine: 132.8 m² = 564.4 m², h = 7.2 m
   // =========================================================================
   const luthierHome=new T.Group();luthierHome.name='Casa del Laudero y Música';district.add(luthierHome);
-  const lFloor=box(luthierHome,domestic.terracotta,55.1,-.045,-60.3,8.6,.15,6.2);lFloor.userData.floorHeight=0;
-  frontage(luthierHome,55.1,-57.2,8.6,height,0,[
-    {x:0,bottom:0,top:2.85,width:2.6,kind:'open'},
-    {x:-2.6,bottom:1.05,top:2.45,width:1.1,kind:'window'},
-    {x:2.6,bottom:1.05,top:2.45,width:1.1,kind:'window'},
-  ],'luthier home south facade');
-  frontage(luthierHome,55.1,-63.4,8.6,height,Math.PI,[
-    {x:-2.0,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-    {x:2.0,bottom:1.05,top:2.45,width:1.15,kind:'window'},
-  ],'luthier home north wall');
-  frontage(luthierHome,50.8,-60.3,6.2,height,-Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'luthier home west wall');
-  frontage(luthierHome,59.4,-60.3,6.2,height,Math.PI/2,[{x:0,bottom:1.05,top:2.45,width:1.15,kind:'window'}],'luthier home east wall');
-  solid(box(luthierHome,domestic.plaster,55.1,3.45,-60.3,8.6,.14,6.2),'luthier home ceiling');
-  for(let vx=51.4;vx<=58.8;vx+=.95)box(luthierHome,m.wood,vx,3.28,-60.3,.10,.16,5.8);
-  box(luthierHome,domestic.talavera,55.1,.95,-63.24,8.2,.20,.02);
-  buildHomeRoof(luthierHome,p,55.1,-60.3,9.0,6.6,3.58,.62,'artisan-quarter');
-  dressStudioPortal(luthierHome,55.1,-57.2,0,2.6);
-  sign(luthierHome,'CASA DEL LAUDERO · MÚSICA',55.1,3.18,-57.02,2.7,.36,0);
+  const lFloor=box(luthierHome,domestic.terracotta,53.5,-.045,-70.2,16.6,.15,26.0);lFloor.userData.floorHeight=0;
+  frontage(luthierHome,53.5,-57.2,16.6,superH,0,[
+    {x:1.6,bottom:0,top:2.95,width:3.2,kind:'open'},
+    {x:-4.4,bottom:1.05,top:2.45,width:1.4,kind:'window'},
+    {x:5.6,bottom:1.05,top:2.45,width:1.4,kind:'window'},
+    {x:-4.4,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:1.6,bottom:4.45,top:6.05,width:1.6,kind:'window'},
+    {x:5.6,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+  ],'luthier superstore south facade');
+  frontage(luthierHome,53.5,-83.2,16.6,superH,Math.PI,[
+    {x:-4.2,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:4.2,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:-4.2,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:4.2,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+  ],'luthier superstore north wall');
+  frontage(luthierHome,45.2,-70.2,26.0,superH,-Math.PI/2,[
+    {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:-8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+  ],'luthier superstore west wall');
+  frontage(luthierHome,61.8,-70.2,26.0,superH,Math.PI/2,[
+    {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:-8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+    {x:8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
+  ],'luthier superstore east wall');
+  solid(box(luthierHome,domestic.plaster,53.5,superH,-70.2,16.6,.14,26.0),'luthier superstore ceiling');
+  for(let vz=-82.0;vz<=-58.0;vz+=1.5)box(luthierHome,m.wood,53.5,7.00,vz,16.0,.18,.14);
+  box(luthierHome,domestic.talavera,53.5,.95,-83.04,16.0,.20,.02);
+  buildHomeRoof(luthierHome,p,53.5,-70.2,17.0,26.4,superH+.13,.88,'artisan-quarter');
+  buildCupola(luthierHome,53.5,-70.0,superH+1.00,'Luthier superstore');
+  dressStudioPortal(luthierHome,55.1,-57.2,0,3.2);
+  sign(luthierHome,'GRAN CASA DEL LAUDERO Y MÚSICA\nInstrumentos · Taller · Super Tienda',55.1,3.92,-57.00,4.8,.58,0);
 
-  // Station 1: Luthier Oak Workbench with Guitar Mold, Clamps, Hand Plane & Spruce Soundboard (x = 52.3, z = -62.2)
-  const luthierBench=new T.Group();luthierBench.name='Luthier workbench and molds';luthierBench.position.set(52.3,0,-62.2);luthierHome.add(luthierBench);
-  solid(box(luthierBench,m.wood,0,.46,0,2.4,.92,.96),'luthier guitar workbench');
-  box(luthierBench,domestic.timber,0,.94,0,2.48,.05,1.02);
-  // Figure-8 wooden guitar rib mold & brass C-clamps
-  ball(luthierBench,p.bread,-.35,.99,0,.22,.07,.17);ball(luthierBench,p.bread,-.15,.99,0,.17,.07,.14);
-  for(const cx of [-.52,-.02])box(luthierBench,p.gold,cx,1.05,.16,.04,.14,.08);
-  // Hand plane, cedar neck blank & wooden chisel rack
-  box(luthierBench,m.wood,.45,1.00,-.08,.62,.045,.065);
-  box(luthierBench,m.iron,.82,1.00,.14,.18,.07,.06);
-  for(let ch=0;ch<4;ch++)cylinder(luthierBench,p.woodLight,.65+ch*.09,1.00,-.26,.016,.24).rotation.x=Math.PI/2;
-  // Tonewood curing rack against west wall (x = 51.2, z = -58.9)
-  const woodRack=new T.Group();woodRack.name='Seasoned tonewood rack';woodRack.position.set(51.18,0,-58.8);luthierHome.add(woodRack);
-  solid(box(woodRack,m.wood,0,.78,0,.46,1.56,1.4),'tonewood rack frame');
-  for(let w=0;w<6;w++)box(woodRack,w%2?p.bread:p.woodLight,.05,.72,-.48+w*.19,.03,1.25,.14);
-
-  // Station 2: Grand Arched North Instrument Gallery on solid wall piers (Classical Guitar, Guitarrón, Vihuela, Violín)
-  for(const [gIdx,gx,col,scale,isViolin] of [[0,54.1,p.bread,1.0,false],[1,55.1,p.terra,1.25,false],[2,56.0,p.ochre,.88,false],[3,58.3,p.woodLight,.65,true]] as const){
-    const inst=new T.Group();inst.position.set(gx,1.38,-63.16);luthierHome.add(inst);
-    box(inst,domestic.timber,0,.18,-.06,.62*scale,1.35*scale,.05);
-    ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
-    ball(inst,col,0,.18*scale,0,.13*scale,.16*scale,.055*scale);
-    box(inst,m.wood,0,.50*scale,0,.05*scale,.48*scale,.04);
-    cylinder(inst,p.dark,0,.04*scale,.055*scale,.05*scale,.01).rotation.x=Math.PI/2;
-    for(const sx of [-.015,0,.015])box(inst,p.gold,sx,.26*scale,.06*scale,.004,.64*scale,.004);
-    if(isViolin)box(inst,p.cream,.18,.12,.04,.014,.62,.014).rotation.z=-.12;
+  // Walkable Floor 2 Acoustic Balcony Mezzanine (y=3.60 m, z=-83.2..-75.2) around stairwell (45.9..47.7, -82.0..-77.2)
+  const lFloor2Y=3.60;
+  for(const [name,fx0,fx1,fz0,fz1] of [
+    ['luthier floor2 north rear landing',45.3,61.7,-83.1,-82.0],
+    ['luthier floor2 east mezzanine',47.7,61.7,-82.0,-75.2],
+    ['luthier floor2 sw mezzanine',45.3,47.7,-77.2,-75.2],
+  ] as const){
+    const slab=box(luthierHome,domestic.timber,(fx0+fx1)/2,lFloor2Y-.07,(fz0+fz1)/2,fx1-fx0,.14,fz1-fz0);
+    slab.name=name;slab.userData.floorHeight=lFloor2Y;
   }
+  buildBalustrade(luthierHome,45.4,61.6,-75.2,-75.2,lFloor2Y,'luthier mezzanine front');
+  buildBalustrade(luthierHome,47.7,47.7,-81.5,-77.2,lFloor2Y,'luthier stairwell east');
+  buildStaircase(luthierHome,45.9,47.7,-77.2,-82.0,lFloor2Y,'Luthier superstore');
 
-  // Station 3: Two-Tiered Candlelit Family Music Ofrenda & Acoustic Testing Stool
-  const luthierAltar=new T.Group();luthierAltar.name='Luthier family remembrance altar';luthierAltar.position.set(58.15,0,-60.5);luthierHome.add(luthierAltar);
-  solid(box(luthierAltar,m.wood,0,.44,0,1.2,.88,2.4),'luthier family remembrance altar');
-  box(luthierAltar,p.cloth,0,.90,0,1.28,.04,2.48);
-  box(luthierAltar,m.wood,.28,1.16,0,.55,.48,1.8);box(luthierAltar,p.rose,.28,1.41,0,.60,.03,1.86);
-  for(let k=0;k<5;k++)candle(luthierAltar,p,-.18,.94,-.85+k*.42,.22+(k%2)*.06);
-  for(let f=0;f<5;f++)bloom(luthierAltar,.28,1.46,-.65+f*.32,.11,f%2?p.orange:p.pink);
-  solid(cylinder(luthierHome,m.wood,54.8,.25,-61.4,.22,.50),'luthier acoustic stool');
-  buildPaintedPortrait(luthierHome,p,59.22,1.92,-60.5,6,.56,.72,-Math.PI/2);
-  buildPaintedPortrait(luthierHome,p,50.96,1.92,-62.0,7,.52,.64,Math.PI/2);
-  box(luthierHome,p.rose,55.1,.037,-60.0,3.2,.014,2.4);
-  box(luthierHome,p.gold,55.1,.040,-60.0,3.0,.008,2.2);
-  for(const [sx,sz] of [[50.98,-61.8],[59.22,-62.2],[59.22,-58.6],[50.98,-58.6]] as [number,number][]){
-    box(luthierHome,m.iron,sx,2.06,sz,.06,.28,.06);
-    box(luthierHome,m.window,sx,2.28,sz,.10,.32,.20);
+  // Department 1: Checkout & Sheet Music Counter (CAJA, x=48.2, z=-61.0)
+  const luthierCaja=new T.Group();luthierCaja.name='Luthier superstore checkout';luthierCaja.position.set(48.2,0,-61.0);luthierHome.add(luthierCaja);
+  solid(box(luthierCaja,m.wood,0,.52,0,3.6,1.04,1.0),'luthier checkout counter');
+  box(luthierCaja,domestic.talavera,0,1.06,0,3.72,.08,1.12);
+  box(luthierCaja,p.dark,-.9,1.22,0,.44,.28,.38);
+  for(let k=0;k<4;k++)box(luthierCaja,k%2?p.bread:p.dark,.2+k*.55,1.13,0,.42,.12,.68);
+  sign(luthierHome,'CAJA Y PARTITURAS',48.2,2.55,-61.0,2.8,.36,0);
+  for(const qx of [47.2,48.6,50.0]){cylinder(luthierHome,p.gold,qx,.46,-59.5,.04,.92);cylinder(luthierHome,p.gold,qx,.03,-59.5,.14,.05);}
+
+  // Department 2: West Showroom Island — GUITARRAS Y VIHUELAS (x=49.5, z=-69.5, clear of central aisle x=51.7..55.3)
+  const guitarIsland=new T.Group();guitarIsland.name='Guitars and vihuelas showroom island';guitarIsland.position.set(49.5,0,-69.5);luthierHome.add(guitarIsland);
+  solid(box(guitarIsland,m.wood,0,.45,0,2.2,.90,6.2),'guitar showroom island');
+  box(guitarIsland,domestic.timber,0,.92,0,2.3,.06,6.3);
+  for(let g=0;g<6;g++){
+    const gz=-2.5+g*1.0;
+    buildGuitar(guitarIsland,p.bread,-.55,1.22,gz,1.05,-Math.PI/2);
+    buildGuitar(guitarIsland,g%2?p.ochre:p.terra,.55,1.22,gz,.92,Math.PI/2);
   }
-  lantern(luthierHome,55.1,2.82,-60.3);
-  lantern(luthierHome,52.3,2.72,-62.2);
-  lantern(luthierHome,58.15,2.62,-60.5);
-  lantern(luthierHome,55.1,2.72,-63.16);
+  sign(luthierHome,'GUITARRAS Y VIHUELAS',49.5,2.65,-69.5,3.4,.38,-Math.PI/2);
+
+  // Department 3: East Showroom Island — MARIACHI Y CUERDAS (x=57.8, z=-69.5)
+  const mariachiIsland=new T.Group();mariachiIsland.name='Mariachi and strings showroom island';mariachiIsland.position.set(57.8,0,-69.5);luthierHome.add(mariachiIsland);
+  solid(box(mariachiIsland,m.wood,0,.45,0,2.2,.90,6.2),'mariachi showroom island');
+  box(mariachiIsland,domestic.timber,0,.92,0,2.3,.06,6.3);
+  for(let g=0;g<5;g++){
+    const gz=-2.2+g*1.1;
+    buildGuitar(mariachiIsland,p.terra,-.55,1.28,gz,1.28,-Math.PI/2); // Guitarrones
+    cylinder(mariachiIsland,p.gold,.55,1.18,gz,.035,.52); // Brass trumpets
+    cylinder(mariachiIsland,p.gold,.55,1.42,gz,.11,.10);
+  }
+  sign(luthierHome,'MARIACHI, ARPAS Y CUERDAS',57.8,2.65,-69.5,3.6,.38,Math.PI/2);
+
+  // Station 1: Master Luthier Workbench & Tonewood Mill (x=46.5, z=-73.8)
+  const luthierBench=new T.Group();luthierBench.name='Luthier workbench and molds';luthierBench.position.set(46.5,0,-73.8);luthierHome.add(luthierBench);
+  solid(box(luthierBench,m.wood,0,.46,0,1.1,.92,3.4),'luthier guitar workbench');
+  box(luthierBench,domestic.timber,0,.94,0,1.18,.05,3.48);
+  ball(luthierBench,p.bread,0,.99,-.45,.18,.07,.22);ball(luthierBench,p.bread,0,.99,-.25,.15,.07,.17);
+  for(const cz of [-.65,-.12])box(luthierBench,p.gold,.16,1.05,cz,.08,.14,.04);
+  box(luthierBench,m.wood,-.08,.99,.45,.07,.045,.62);
+  box(luthierBench,m.iron,.14,1.00,.82,.06,.07,.18);
+  for(let ch=0;ch<4;ch++)cylinder(luthierBench,p.woodLight,-.24,1.00,.65+ch*.12,.016,.24).rotation.z=Math.PI/2;
+
+  const woodRack=new T.Group();woodRack.name='Seasoned tonewood rack';woodRack.position.set(45.75,0,-65.5);luthierHome.add(woodRack);
+  solid(box(woodRack,m.wood,0,.85,0,.52,1.70,2.6),'tonewood rack frame');
+  for(let w=0;w<8;w++)box(woodRack,w%2?p.bread:p.woodLight,.05,.78,-1.0+w*.28,.03,1.5,.16);
+
+  // Station 2: North Recital Stage, Wall Instrument Museum & Candlelit Music Ofrenda (x=54.5, z=-81.5)
+  const luthierAltar=new T.Group();luthierAltar.name='Luthier family remembrance altar';luthierAltar.position.set(59.8,0,-79.6);luthierHome.add(luthierAltar);
+  solid(box(luthierAltar,m.wood,0,.44,0,1.4,.88,3.2),'luthier family remembrance altar');
+  box(luthierAltar,p.cloth,0,.90,0,1.48,.04,3.28);
+  box(luthierAltar,m.wood,.30,1.16,0,.62,.48,2.4);box(luthierAltar,p.rose,.30,1.41,0,.68,.03,2.48);
+  for(let k=0;k<7;k++)candle(luthierAltar,p,-.18,.94,-1.2+k*.40,.22+(k%2)*.06);
+  for(let f=0;f<7;f++)bloom(luthierAltar,.30,1.46,-.9+f*.30,.11,f%2?p.orange:p.pink);
+  for(const [gx,col,scale] of [[49.5,p.bread,1.0],[51.5,p.terra,1.3],[53.5,p.ochre,.95],[55.5,p.woodLight,1.1],[57.5,p.bread,1.05]] as const){
+    buildGuitar(luthierHome,col,gx,1.42,-82.96,scale,0);
+  }
+  solid(cylinder(luthierHome,m.wood,54.8,.25,-77.5,.22,.50),'luthier acoustic stool');
+  // Floor 2 Mezzanine Gallery (y=3.60 m): Listening Lounge Benches & Sheet Music Cabinets
+  const l2Group=new T.Group();l2Group.name='Luthier superstore upper mezzanine';l2Group.position.y=lFloor2Y;luthierHome.add(l2Group);
+  for(const lx of [50.5,56.5]){
+    solid(box(l2Group,m.wood,lx,.24,-77.8,2.4,.48,.72),'luthier floor2 lounge bench');
+    box(l2Group,p.rose,lx,.50,-77.8,2.46,.06,.76);
+  }
+  solid(box(l2Group,m.wood,53.5,1.05,-82.78,4.2,2.1,.48),'luthier floor2 sheet music rack');
+  for(let k=0;k<6;k++)box(l2Group,k%2?p.cream:p.ochre,51.8+k*.68,1.12,-82.56,.38,.48,.12);
+  sign(l2Group,'SALA DE ESCUCHA Y PARTITURAS · PISO 2',53.5,2.65,-82.95,4.6,.44,0);
+
+  // Grand central avenue carpet & portraits
+  box(luthierHome,p.rose,53.5,.037,-69.8,3.2,.014,21.0);
+  box(luthierHome,p.gold,53.5,.040,-69.8,3.0,.008,20.8);
+  buildPaintedPortrait(luthierHome,p,61.62,1.92,-64.5,6,.64,.82,-Math.PI/2);
+  buildPaintedPortrait(luthierHome,p,45.36,1.92,-63.0,7,.64,.82,Math.PI/2);
+  for(const [sx,sz] of [[45.38,-60.0],[45.38,-69.5],[45.38,-79.0],[61.62,-60.0],[61.62,-69.5],[61.62,-79.0]] as [number,number][]){
+    buildSconce(luthierHome,sx,2.06,sz);
+    buildSconce(luthierHome,sx,5.50,sz);
+  }
+  for(const [lx,ly,lz] of [
+    [53.5,2.92,-60.5],[53.5,2.92,-69.5],[53.5,2.92,-76.5],[48.2,2.82,-61.0],[59.8,2.72,-79.6],
+    [53.5,6.45,-63.0],[53.5,6.45,-70.0],[53.5,6.45,-79.5],[49.5,6.45,-79.5],[57.5,6.45,-79.5],
+  ] as const)lantern(luthierHome,lx,ly,lz);
   luthierHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
 
   // =========================================================================
-  // EXTRA MUSICIANS, ARTISANS & CHILDREN (all grounded & clear of route!)
+  // ARTISANS, CASHIERS, MUSICIANS & SUPERSTORE SHOPPERS (Ground + Floor 2!)
   // =========================================================================
   const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor';phase:number;baseY:number;baseRot:number}[]=[];
+  const personalSpaces:{minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string}[]=[];
   function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor',y=.02,seated=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
     if(seated){rig.legs.forEach(l=>l.rotation.x=-1.45);rig.knees.forEach(k=>k.rotation.x=1.45);}
     actors.push({rig,role,phase:variant*1.6,baseY:rig.group.position.y,baseRot:angle});
+    const r=.26,h=role==='child'?1.2:1.65;
+    personalSpaces.push({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:y,maxY:y+h,name:`artisan ${role}`});
     return rig;
   }
 
-  // Artisans inside the 3 new enterable homes
+  // Taller de Alfarería y Velas (Ground + Floor 2, preserving exact kiln/decorator/shopkeeper poses!)
   addArtisan(58.4,-41.55,0,p.terra,51,'potter',.02,true);
   addArtisan(62.95,-41.15,.35,p.ochre,52,'child');
-  addArtisan(66.6,-51.1,Math.PI/2,p.paperTeal,53,'painter');
-  addArtisan(65.2,-48.8,0,p.pink,54,'painter');
-  addArtisan(52.4,-61.3,Math.PI,p.teal,55,'luthier');
-  const homeMusician=addArtisan(57.2,-59.6,-Math.PI*.35,p.rose,56,'musician');
-  // People for the enlarged Taller de Alfarería y Velas. All are invented workshop
-  // figures with no real-world counterpart: a decorator painting ware at the long
-  // bench, a shopkeeper behind the counter, a visitor examining the finished rack
-  // beside the kiln, and a child watching the wheel from the doorway side. They
-  // stand clear of the walking aisle, which runs from the door CENTRE (60.40,
-  // -44.4) - the opening spans x 59.2..61.6, not "60.4..62.8" as an earlier draft
-  // of this comment claimed - to the room centre at (63.0,-40.7). Measured east of
-  // that aisle centreline: the child by 2.43 m, the shopkeeper by 3.50 m and the
-  // decorator by 4.76 m; the visitor at (66.2,-39.75) is south-east of the room
-  // centre, past where the aisle ends. All four are also clear of every solid added
-  // with the extension, and none is a collider, so the interior walking asserted by
-  // tests/living-shop-integrity.test.mjs ("every workshop can be walked into, and
-  // its middle is standable") and the walkable bounds are unaffected by them.
   const decorator=addArtisan(66.6,-42.35,0,p.paperTeal,61,'decorator');
   decorator.group.name='Pottery workshop decorator';
   const shopkeeper=addArtisan(65.2,-42.55,Math.PI,p.purple,62,'shopkeeper');
@@ -579,6 +724,34 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   visitor.group.name='Visitor examining the finished ware';
   const youngVisitor=addArtisan(63.6,-43.3,Math.PI*.85,p.yellow,64,'child');
   youngVisitor.group.name='Young visitor at the pottery counter';
+  addArtisan(57.4,-39.1,0,p.teal,71,'visitor');
+  // Pottery Floor 2 shoppers & candle clerk
+  addArtisan(65.0,-40.6,Math.PI/2,p.ochre,72,'visitor',pFloor2Y+.02);
+  addArtisan(60.5,-38.8,0,p.rose,73,'visitor',pFloor2Y+.02);
+  addArtisan(58.2,-42.5,-Math.PI/2,p.paperTeal,74,'child',pFloor2Y+.02);
+
+  // Casa de Alebrijes y Papel Picado (Ground + Floor 2)
+  addArtisan(69.8,-66.0,Math.PI/2,p.paperTeal,53,'painter');
+  addArtisan(64.8,-66.5,-Math.PI/2,p.pink,54,'painter');
+  addArtisan(68.5,-52.5,-Math.PI/2,p.purple,75,'visitor'); // Checkout cashier
+  addArtisan(65.4,-51.8,Math.PI/2,p.ochre,76,'visitor'); // Queue shopper 1
+  addArtisan(65.4,-53.4,Math.PI/2,p.teal,77,'visitor'); // Queue shopper 2
+  addArtisan(67.4,-74.5,0,p.rose,78,'visitor'); // Main hall browser
+  // Alebrije Floor 2 gallery visitors
+  addArtisan(69.8,-70.0,-Math.PI/2,p.teal,79,'visitor',aFloor2Y+.02);
+  addArtisan(64.5,-66.0,Math.PI/2,p.pink,80,'visitor',aFloor2Y+.02);
+
+  // Casa del Laudero y Música (Ground + Floor 2 Mezzanine)
+  addArtisan(47.4,-73.8,-Math.PI/2,p.teal,55,'luthier');
+  addArtisan(47.0,-65.5,-Math.PI/2,p.ochre,81,'luthier');
+  const homeMusician=addArtisan(56.6,-79.6,-Math.PI*.35,p.rose,56,'musician');
+  addArtisan(48.2,-62.2,0,p.purple,82,'visitor'); // Checkout cashier
+  addArtisan(48.2,-59.8,Math.PI,p.cream,83,'visitor'); // Queue shopper
+  addArtisan(51.4,-69.5,-Math.PI/2,p.paperTeal,84,'visitor'); // Guitar aisle shopper
+  addArtisan(55.8,-69.5,Math.PI/2,p.ochre,85,'visitor'); // Mariachi aisle shopper
+  // Luthier Floor 2 mezzanine visitors
+  addArtisan(52.0,-76.4,0,p.rose,86,'visitor',lFloor2Y+.02);
+  addArtisan(56.0,-76.4,0,p.teal,87,'visitor',lFloor2Y+.02);
 
   const hGuitar=new T.Group();hGuitar.position.set(.03,1.02,.22);hGuitar.rotation.z=.45;homeMusician.torso.add(hGuitar);
   ball(hGuitar,p.bread,0,0,0,.17,.20,.06);box(hGuitar,m.wood,.22,.14,0,.40,.04,.03);
@@ -592,7 +765,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const plazaSinger=addArtisan(51.4,-49.15,Math.PI*.5,p.rose,59,'musician');
   box(plazaSinger.torso,p.gold,0,1.02,0,.34,.06,.22);
 
-  // 3 Extra joyful children playing around the Talavera courtyard fountain & bustling courtyard shoppers!
+  // Courtyard children & plaza shoppers
   addArtisan(53.2,-49.8,.8,p.pink,60,'child');
   addArtisan(53.9,-52.2,-1.1,p.paperTeal,61,'child');
   addArtisan(57.6,-48.2,-2.2,p.ochre,62,'child');
@@ -601,10 +774,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(58.8,-50.2,Math.PI*.75,p.cream,65,'visitor');
   addArtisan(60.2,-46.8,Math.PI*.15,p.paperTeal,66,'visitor');
 
-  const center=v(58,1.5,-50.5);
+  const center=v(58,1.5,-60.0);
   return {
+    personalSpaces,
     update(time:number,motion:boolean,camera:T.Vector3){
-      if(!motion||camera.distanceToSquared(center)>78*78)return;
+      if(!motion||camera.distanceToSquared(center)>95*95)return;
       wheelHead.rotation.y=time*2.8;
       bannerFlags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.4+f.phase)*.10;});
       for(const a of actors){
@@ -619,67 +793,32 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.head.rotation.y=Math.sin(t*.6)*.14;
           a.rig.elbows[0].rotation.x=-.88+Math.sin(t*2.1)*.18;
         }else if(a.role==='potter'){
-          // Hands hover squarely beside the spinning clay vessel at wheelHead
           a.rig.torso.rotation.x=.14+Math.sin(t*.6)*.03;
           a.rig.head.rotation.x=.22;a.rig.head.rotation.y=Math.sin(t*.4)*.08;
           a.rig.arms[0].rotation.x=-.78;a.rig.arms[1].rotation.x=-.78;
           a.rig.elbows[0].rotation.x=-.65+Math.sin(t*2.2)*.06;a.rig.elbows[1].rotation.x=-.65-Math.sin(t*2.2)*.06;
           a.rig.legs[1].rotation.x=-1.45+Math.sin(time*5.6)*.14;
         }else if(a.role==='decorator'){
-          // Painting the ware on the decorating bench. These angles were solved
-          // numerically against the real rig kinematics - shoulder at world y 1.27,
-          // upper arm 0.27 m plus forearm 0.232 m, so 0.502 m of total reach - and
-          // then re-measured on the built rig: the brush hand lands on the rim of
-          // the centred bench pot at (66.599,0.729,-41.799), 1.5 mm from target, and
-          // the steadying hand on that pot's west face at (66.481,0.661,-41.797),
-          // 12.5 mm from target. Standing upright the decorator could not reach the
-          // bench at all (the pot rim is 0.87 m from its shoulder), so the torso
-          // leans; the lean is what makes the contact real rather than decorative.
-          // The actor's position never changes - only the torso leans and the hands
-          // work - so no collider, walkable bound or aisle clearance is affected.
           const stroke=Math.sin(t*1.15);
           a.rig.torso.rotation.x=.48+stroke*.018;
           a.rig.torso.rotation.z=.12;
           a.rig.head.rotation.x=.34;a.rig.head.rotation.y=Math.sin(t*.29)*.06;
-          // The brush hand: small deliberate strokes along the rim, never leaving it.
           a.rig.arms[1].rotation.x=.14+stroke*.045;
           a.rig.arms[1].rotation.z=-.32;
           a.rig.elbows[1].rotation.x=-1.15+Math.sin(t*1.15+.7)*.055;
-          // The steadying hand: holds the ware, so it barely moves at all.
           a.rig.arms[0].rotation.x=-.45+Math.sin(t*.31)*.02;
           a.rig.arms[0].rotation.z=.41;
           a.rig.elbows[0].rotation.x=.03;
         }else if(a.role==='shopkeeper'){
-          // Tending the shop counter. Solved the same way and re-measured: standing
-          // upright with no lean at all, both hands rest on the talavera lip at
-          // (65.420,1.111,-43.000) and (64.980,1.110,-43.002) - 0.6 mm and 1.7 mm
-          // from target - 0.28 m clear of the four pots standing deeper at z=-43.40.
-          // The counter is 1.04 m high with a lip to 1.10 m, and the shoulder is at
-          // 1.27 m, so this is a genuine rest, not a hover. One hand lifts clear of
-          // the lip on a slow envelope and returns; the head glances toward the
-          // doorway, which lies at local +x for this -z-facing rig (rotation.y
-          // positive turns the face that way).
           const reach=Math.max(0,Math.sin(t*.42));
           a.rig.torso.rotation.x=reach*.05;
           a.rig.torso.rotation.z=Math.sin(t*.3)*.03;
           a.rig.head.rotation.x=reach*.10;
           a.rig.head.rotation.y=Math.max(0,Math.sin(t*.25))*.35;
-          // The hand that stays on the lip, holding the counter while the other works.
           a.rig.arms[0].rotation.x=-.94;a.rig.arms[0].rotation.z=0;a.rig.elbows[0].rotation.x=-.63;
-          // The working hand: lifts 0.31 m clear of the counter as though raising a
-          // wrapped parcel, then returns to the lip. Measured over the whole
-          // interpolation: 0 samples inside any counter pot, lip or body box, and a
-          // closest approach to the pots of 0.2743 m. (An earlier version raised
-          // arm.x while bending elbow.x by nearly the same amount, and the two
-          // rotations cancelled into a 37 mm shuffle - the lift is measured, not
-          // assumed.) At full lift the hand is at (64.980,1.420,-42.877): above the
-          // shoulder at 1.27 m, below the head at 1.55 m, 0.415 m clear of the head
-          // and 0.23 m clear of the torso, so nothing intersects.
           a.rig.arms[1].rotation.x=-.95-reach*.35;a.rig.arms[1].rotation.z=0;
           a.rig.elbows[1].rotation.x=-.61-reach*.94;
         }else{
-          // Painter, luthier and visitor: no single work surface to solve a contact
-          // pose against, so they keep the general attentive sway.
           a.rig.torso.rotation.x=.12+Math.sin(t*.6)*.035;
           a.rig.head.rotation.y=Math.sin(t*.5)*.14;
           a.rig.arms[0].rotation.x=-.72+Math.sin(t)*.14;

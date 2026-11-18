@@ -1,7 +1,7 @@
 const TAU=Math.PI*2;
 const sidewalks={
   west:[-54.85,-53.45,-44,-21],east:[69.5,70.9,-30,-8],
-  south:[12,48,-68,-66.6],north:[-32,-18,.1,1.5],
+  south:[12,44.5,-68,-66.6],north:[-32,-18,.1,1.5],
 };
 
 /** A conservative horizontal body envelope, including relaxed arms and shoes. */
@@ -15,7 +15,7 @@ export const streetWalkers=[
   {id:'east-2',corridor:'east',axis:'z',x:70.2,z:-18.3,reach:2.8,period:25.4,phase:3.7,height:1.76,variant:4,sidewalk:sidewalks.east},
   {id:'east-3',corridor:'east',axis:'z',x:70.2,z:-10.5,reach:2.0,period:18.8,phase:5.2,height:1.63,variant:5,sidewalk:sidewalks.east},
   {id:'south-1',corridor:'south',axis:'x',x:25.5,z:-67,reach:5.3,period:44.8,phase:2.0,height:1.74,variant:6,sidewalk:sidewalks.south},
-  {id:'south-2',corridor:'south',axis:'x',x:40.0,z:-67,reach:5.7,period:47.8,phase:4.1,height:1.80,variant:7,sidewalk:sidewalks.south},
+  {id:'south-2',corridor:'south',axis:'x',x:37.5,z:-67,reach:5.5,period:47.8,phase:4.1,height:1.80,variant:7,sidewalk:sidewalks.south},
   {id:'north-1',corridor:'north',axis:'x',x:-29.1,z:.8,reach:2.5,period:22.2,phase:1.0,height:1.67,variant:8,sidewalk:sidewalks.north},
   {id:'north-2',corridor:'north',axis:'x',x:-21.5,z:.8,reach:2.6,period:23.9,phase:3.1,height:1.75,variant:9,sidewalk:sidewalks.north},
 ];

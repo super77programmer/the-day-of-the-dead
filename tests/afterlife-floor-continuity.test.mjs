@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {operaParterreFloorAt} from '../src/world/opera-layout.mjs';
+import {operaParterreFloorAt,operaUpperWalkable,operaLocalFloorAt} from '../src/world/opera-layout.mjs';
+import {afterlifePose} from '../src/world/afterlife-layout.mjs';
+import {UNDERWORLD_EYE_Y} from '../src/world/celebration-motion.mjs';
 import {afterlifeWalkable,afterlifeRegion} from './helpers/afterlife-walkable.mjs';
 
 const context=new Proxy(
@@ -109,4 +111,69 @@ test('every walkable step in the World of the Dead has floor drawn beneath it',a
  assert.equal(gaps.length,0,
   `${gaps.length} of ${walkable} walkable samples in the World of the Dead have no floor drawn beneath them. First: `
   +gaps.slice(0,12).map(g=>`(${g.x.toFixed(2)},${g.z.toFixed(2)}) in ${afterlifeRegion(g.x,g.z)}`).join('; '));
+});
+
+test('every upper Opera flight, gallery tier, 5th clerestory, and Sky Crown Belvedere step has floor drawn beneath it',async()=>{
+ const {createPalette}=await import(await sourceURL(new URL('../src/world/materials.ts',import.meta.url).pathname));
+ const {createWorldOfTheDead}=await import(await sourceURL(new URL('../src/world/world-of-the-dead.ts',import.meta.url).pathname));
+ const scene=new T.Scene();
+ createWorldOfTheDead(scene,createPalette());
+ scene.traverse(object=>{if(!object.visible)object.visible=true;});
+ scene.updateMatrixWorld(true);
+
+ // Collect all horizontal floor triangles in y = [83 .. 125] (flights, tiers, clerestory, sky crown)
+ const bounds=new T.Box3(),local=new T.Box3(),instance=new T.Matrix4(),matrix=new T.Matrix4();
+ const vA=new T.Vector3(),vB=new T.Vector3(),vC=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3();
+ const upperTris=[];
+ scene.traverse(object=>{
+  if(!(object instanceof T.Mesh))return;
+  const geometry=object.geometry,position=geometry.attributes?.position;
+  if(!position)return;
+  if(object.isInstancedMesh)local.setFromBufferAttribute(position);else bounds.setFromObject(object);
+  const index=geometry.index,count=index?index.count:position.count,instances=object.isInstancedMesh?object.count:1;
+  for(let n=0;n<instances;n++){
+   if(object.isInstancedMesh){object.getMatrixAt(n,instance);matrix.multiplyMatrices(object.matrixWorld,instance);bounds.copy(local).applyMatrix4(instance).applyMatrix4(object.matrixWorld);}
+   else matrix.copy(object.matrixWorld);
+   if(bounds.isEmpty()||bounds.max.y<FLOOR+1.5||bounds.min.y>FLOOR+42)continue;
+   for(let i=0;i+2<count;i+=3){
+    vA.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(matrix);
+    vB.fromBufferAttribute(position,index?index.getX(i+1):i+1).applyMatrix4(matrix);
+    vC.fromBufferAttribute(position,index?index.getX(i+2):i+2).applyMatrix4(matrix);
+    const y=(vA.y+vB.y+vC.y)/3;
+    if(y<FLOOR+1.5||y>FLOOR+42)continue;
+    e1.subVectors(vC,vB);e2.subVectors(vA,vB);e1.cross(e2);
+    const len=e1.length();if(!len||Math.abs(e1.y/len)<0.55)continue;
+    upperTris.push([vA.x,vA.z,vB.x,vB.z,vC.x,vC.z,y]);
+   }
+  }
+ });
+ assert.ok(upperTris.length>100,`found ${upperTris.length} upper Opera floor/step triangles`);
+
+ const hasFloorAt=(px,pz,worldFloorY)=>{
+  for(let k=0;k<upperTris.length;k++){
+   const t=upperTris[k];
+   if(Math.abs(t[6]-worldFloorY)>0.65)continue;
+   const ax=t[0],az=t[1],bx=t[2],bz=t[3],cx=t[4],cz=t[5];
+   const d1=(px-bx)*(az-bz)-(ax-bx)*(pz-bz);
+   const d2=(px-cx)*(bz-cz)-(bx-cx)*(pz-cz);
+   const d3=(px-ax)*(cz-az)-(cx-ax)*(pz-az);
+   if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))return true;
+  }
+  return false;
+ };
+
+ const gaps=[];let checked=0;
+ for(let s=0;s<=1;s+=0.002){
+  const pose=afterlifePose(s);
+  const [px,py,pz]=pose.position;
+  const localY=py-UNDERWORLD_EYE_Y;
+  if(localY<=2.2)continue;
+  checked++;
+  assert.ok(operaUpperWalkable(px,pz,localY),`afterlifePose upper step s=${s.toFixed(3)} not walkable (${px.toFixed(2)},${localY.toFixed(2)},${pz.toFixed(2)})`);
+  const exactLocal=operaLocalFloorAt(px,pz,localY);
+  assert.ok(exactLocal!==null,`no operaLocalFloorAt at s=${s.toFixed(3)}`);
+  if(!hasFloorAt(px,pz,FLOOR+exactLocal))gaps.push({s,px,pz,worldY:FLOOR+exactLocal});
+ }
+ assert.ok(checked>80,`checked ${checked} upper Opera tour samples`);
+ assert.equal(gaps.length,0,`Upper Opera tour samples missing drawn floor: ${gaps.slice(0,8).map(g=>`s=${g.s.toFixed(3)}(${g.px.toFixed(2)},${g.worldY.toFixed(2)},${g.pz.toFixed(2)})`).join(', ')}`);
 });

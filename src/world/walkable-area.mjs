@@ -14,7 +14,7 @@ export const baselineGroundRooms=[[-3.1,3.1,-47,0],[-4.1,-3.1,-23.1,-18.9],[-12,
 // pottery workshop and of Casa de Alebrijes, and it stops at z=-35.6 because that is where
 // the link below picks it up. Neither rectangle touches the Lantern Market band
 // [27.5,48,-63,-37], which is baseline ground, so that market's circulation is unchanged.
-export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3],[48,62.6,-57.2,-37.5],[57.5,68.5,-44.4,-37.3],[62.6,68.5,-55.1,-47.1],[51.1,59.1,-63.1,-57.2],[73.4,88.6,-70.6,-40.4],[69.6,74.4,-58.0,-35.6]];
+export const cityGroundRooms=[...baselineGroundRooms,[29.2,30.8,-40,-33],[27.5,65.5,-37,-3.3],[48,62.6,-57.2,-37.5],[53.1,68.5,-44.4,-37.3],[62.6,68.7,-58.2,-47.1],[62.9,71.9,-83.9,-58.0],[45.5,61.5,-83.0,-57.2],[73.4,88.6,-70.6,-40.4],[69.6,74.4,-58.0,-35.6]];
 export const groundRooms=[
   ...cityGroundRooms,
   ...eveningGroundRooms,
@@ -23,8 +23,8 @@ export const groundRooms=[
   [-54,-21.3,-50,-17],
   [-7.1,-4.6,-18.5,-16.6],
   [59.0,61.8,-45.2,-43.8],
-  [62.0,63.2,-52.2,-50.0],
-  [53.8,56.4,-57.8,-56.6],
+  [62.0,63.2,-52.5,-49.7],
+  [53.4,56.8,-57.8,-56.6],
   // Doorway-scale connector joining the northern circulation band to the store's east lane.
   // It sits with the other connectors rather than in cityGroundRooms for the same reason the
   // pottery workshop's 2.80 x 1.40 m doorstep does: it is a threshold, not a room. It is only

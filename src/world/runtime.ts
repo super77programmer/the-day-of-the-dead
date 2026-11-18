@@ -13,7 +13,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
-import {escortFollowPose,afterlifeTourPose} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
@@ -26,7 +26,7 @@ import {updateCharacterLife,releaseCharacterLife} from './anatomy';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,underworldArrivalFrame,underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame,underworldRecipientWalk} from './celebration-motion.mjs';
-import {operaParterreFloorAt} from './opera-layout.mjs';
+import {operaLocalFloorAt,operaParterreFloorAt,operaUpperWalkable} from './opera-layout.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createWorldOfTheDead} from './world-of-the-dead';
 import {waitForTownTextures} from './town-materials';
@@ -233,34 +233,57 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       if(direction.lengthSq()>0){
         direction.multiplyScalar(dt*3.6);if(direction.lengthSq()>.04)direction.setLength(.2);
         const tb=worldOfTheDead.terraceBounds,pb=worldOfTheDead.plazaBounds,plazaRadius=pb.radius-.55;
-        let nx=camera.position.x+direction.x,nz=camera.position.z+direction.z;
-        const pushOutAABB=(minX:number,maxX:number,minZ:number,maxZ:number)=>{
-          if(nx>minX&&nx<maxX&&nz>minZ&&nz<maxZ){
-            const dxMin=nx-minX,dxMax=maxX-nx,dzMin=nz-minZ,dzMax=maxZ-nz;
-            const m=Math.min(dxMin,dxMax,dzMin,dzMax);
-            if(m===dxMin)nx=minX;else if(m===dxMax)nx=maxX;else if(m===dzMin)nz=minZ;else nz=maxZ;
+        const curX=camera.position.x,curZ=camera.position.z,prevLocalY=camera.position.y-UNDERWORLD_EYE_Y;
+        const groundObstacles=(tx:number,tz:number)=>{
+          let nx=tx,nz=tz;
+          const pushOutAABB=(minX:number,maxX:number,minZ:number,maxZ:number)=>{
+            if(nx>minX&&nx<maxX&&nz>minZ&&nz<maxZ){
+              const dxMin=nx-minX,dxMax=maxX-nx,dzMin=nz-minZ,dzMax=maxZ-nz;
+              const m=Math.min(dxMin,dxMax,dzMin,dzMax);
+              if(m===dxMin)nx=minX;else if(m===dxMax)nx=maxX;else if(m===dzMin)nz=minZ;else nz=maxZ;
+            }
+          };
+          for(const person of worldOfTheDead.npcSpaces()){
+            if(Math.abs(person.y-(UNDERWORLD_Y+prevLocalY))>2.2)continue;
+            const dx=nx-person.x,dz=nz-person.z,distance=Math.hypot(dx,dz),space=person.radius+.30;
+            if(distance<space){const directionX=distance>.001?dx/distance:1,directionZ=distance>.001?dz/distance:0;nx=person.x+directionX*space;nz=person.z+directionZ*space;}
           }
+          if(prevLocalY<2.2){
+            pushOutAABB(60.97,64.23,-107.6,-105.6);
+            for(const [x0,x1,z0,z1] of worldOfTheDead.theatreSolids)pushOutAABB(x0-.30,x1+.30,z0-.30,z1+.30);
+            for(const s of worldOfTheDead.districtSolids)pushOutAABB(s.x0-.28,s.x1+.28,s.z0-.28,s.z1+.28);
+          }
+          return [nx,nz] as const;
         };
-        // Solid obstacles inside the focused World of the Dead (moving recipient, terrace altar, concert stage).
-        if(camera.position.y>82)for(const person of worldOfTheDead.npcSpaces()){
-          if(Math.abs(person.y-camera.position.y)>2.2)continue;
-          const dx=nx-person.x,dz=nz-person.z,distance=Math.hypot(dx,dz),space=person.radius+.30;
-          if(distance<space){const directionX=distance>.001?dx/distance:1,directionZ=distance>.001?dz/distance:0;nx=person.x+directionX*space;nz=person.z+directionZ*space;}
-        }
-        pushOutAABB(60.97,64.23,-107.6,-105.6);
-        for(const [x0,x1,z0,z1] of worldOfTheDead.theatreSolids)pushOutAABB(x0-.30,x1+.30,z0-.30,z1+.30);
-        const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>nx>=x0+.3&&nx<=x1-.3&&nz>=z0+.3&&nz<=z1-.3);
-        const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
-        const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
-        if(onTheatre||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
-          const eyeY=onTheatre?UNDERWORLD_EYE_Y+operaParterreFloorAt(nx,nz):tb.floorY;
-          camera.position.set(nx,eyeY,nz);
-        }else if(nz<-115.5){
-          camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
-        }else if(nz<-111){
-          camera.position.set(T.MathUtils.clamp(nx,54.8,61.2),tb.floorY,nz);
-        }else{
-          camera.position.set(tb.x+(nx-tb.x)/(dist||1)*tb.radius,tb.floorY,tb.z+(nz-tb.z)/(dist||1)*tb.radius);
+        const [nx,nz]=groundObstacles(curX+direction.x,curZ+direction.z);
+        const resolveUpper=(tx:number,tz:number):[number,number,number]|null=>{
+          if(operaUpperWalkable(tx,tz,prevLocalY)){
+            const localY=operaLocalFloorAt(tx,tz,prevLocalY);
+            if(localY!==null&&Math.abs(localY-prevLocalY)<=1.6)return [tx,UNDERWORLD_EYE_Y+localY,tz];
+          }
+          return null;
+        };
+        const resolveGround=(tx:number,tz:number):[number,number,number]|null=>{
+          if(prevLocalY>2.2)return null;
+          const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>tx>=x0&&tx<=x1&&tz>=z0&&tz<=z1);
+          const onDistrict=worldOfTheDead.districtFloors.some(r=>tx>=r.x0&&tx<=r.x1&&tz>=r.z0&&tz<=r.z1);
+          const dist=Math.hypot(tx-tb.x,tz-tb.z),distPlaza=Math.hypot(tx-pb.x,tz-pb.z);
+          const onPromenade=Math.abs(tx-58)<=3.2&&tz<=-109.5&&tz>=-117.5;
+          if(onTheatre||onDistrict||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+            const eyeY=onTheatre?UNDERWORLD_EYE_Y+operaParterreFloorAt(tx,tz):onDistrict?UNDERWORLD_Y+0.055+1.75:tb.floorY;
+            return [tx,eyeY,tz];
+          }
+          return null;
+        };
+        const stepTo=(tx:number,tz:number)=>resolveUpper(tx,tz)??resolveGround(tx,tz);
+        const moved=stepTo(nx,nz)??stepTo(nx,curZ)??stepTo(curX,nz);
+        if(moved){
+          camera.position.set(moved[0],moved[1],moved[2]);
+        }else if(prevLocalY<=2.2){
+          const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
+          if(nz<-115.5&&curX>=48&&curX<=68)camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
+          else if(nz<-111&&curX>=54&&curX<=62)camera.position.set(T.MathUtils.clamp(nx,54.8,61.2),tb.floorY,nz);
+          else if(dist<=tb.radius+1.2&&curX>=48&&curX<=68&&curZ>=-115)camera.position.set(tb.x+(nx-tb.x)/(dist||1)*tb.radius,tb.floorY,tb.z+(nz-tb.z)/(dist||1)*tb.radius);
         }
       }
       camera.rotation.set(pitch,yaw,0,'YXZ');
@@ -353,6 +376,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setScoreCrossing(seconds:number){if(!lantern)return;scoreControlled=true;lantern.timeline.pause().time(motion?Math.max(0,Math.min(32,seconds)):(seconds<9.5?0:32),false);dirty=true;scheduleTick();},
     prepareOtherWorld,
     setAfterlifeTour(value:number){stopSkyFlight(false);stopEscortWalk();scoreControlled=true;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);escortProgress=1;escortAnimating=false;worldOfTheDead.setEscortProgress(1);const pose=afterlifeTourPose(value);camera.position.fromArray(pose.position);target.fromArray(pose.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);camera.fov=60;camera.updateProjectionMatrix();dirty=true;scheduleTick();},
+    setAfterlifePose(value:number){stopSkyFlight(false);stopEscortWalk();scoreControlled=false;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);const p=T.MathUtils.clamp(value,0,1);escortProgress=p<0.02?0:1;escortAnimating=false;worldOfTheDead.setEscortProgress(escortProgress);const pose=afterlifePose(p);camera.position.fromArray(pose.position);target.fromArray(pose.target);camera.fov=pose.fov;camera.far=950;camera.updateProjectionMatrix();camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);(scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);host.dataset.worldOfTheDead=afterlifeChapterAt(p).id;dirty=true;scheduleTick();},
     adoptAfterlifeInPlace(){stopSkyFlight(false);stopEscortWalk();scoreControlled=false;scoreTime=null;underworldExplore=true;lanternFinale=false;mode='explore';lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);clearInput();dirty=true;scheduleTick();},
     setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();},
     clearInput,
@@ -515,7 +539,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
     theatreViewBounds(){return underworldExplore?theatreBounds(camera,host.clientWidth,host.clientHeight):[];},
     pickPlayroomAction(clientX:number,clientY:number):'cd'|'ps5'|null{
-      if(underworldExplore||camera.position.x>-14||camera.position.x<-27.5||camera.position.y<2.5||camera.position.z>-18||camera.position.z<-7)return null;
+      if(underworldExplore||camera.position.x>-14||camera.position.x<-27.5||camera.position.y<2.5||camera.position.z<-18||camera.position.z>-7)return null;
       const rect=renderer.domElement.getBoundingClientRect();
       if(!rect.width||!rect.height)return null;
       const ndc=new T.Vector2(((clientX-rect.left)/rect.width)*2-1,-((clientY-rect.top)/rect.height)*2+1);
