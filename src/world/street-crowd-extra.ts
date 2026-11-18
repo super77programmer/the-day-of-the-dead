@@ -146,35 +146,58 @@ function seeded(seed: number) {
 const LIVING_PALETTE = ['#d94e6f', '#26948a', '#e39632', '#7e4ea8', '#3c6fc2', '#c85a3b', '#e0b34c', '#3c8a5e'];
 const SPIRIT_PALETTE = ['#ff74c6', '#3ee8df', '#ffb84d', '#b87cff', '#5caeff', '#ff8754', '#ffe16b', '#6df5b2'];
 
-export function generateLivingCrowdSpecs(count = 320): CrowdWalkerSpec[] {
+export type CrowdCollider = { minX: number; maxX: number; minZ: number; maxZ: number; minY?: number; maxY?: number };
+
+function pathClearOfColliders(x0: number, z0: number, dx: number, dz: number, colliders: readonly CrowdCollider[], pad = 0.42): boolean {
+  for (let s = 0; s <= 8; s++) {
+    const ping = s / 8;
+    const x = x0 + dx * (ping - 0.5);
+    const z = z0 + dz * (ping - 0.5);
+    // Keep outside the indoor family home & mausoleum interiors
+    if (x > -29.0 && x < -13.0 && z > -23.0 && z < -6.0) return false;
+    if (x > 62.0 && x < 70.0 && z > -26.0 && z < -16.0) return false;
+    for (const c of colliders) {
+      if ((c.maxY ?? 10) <= 0.15 || (c.minY ?? 0) >= 1.85) continue;
+      if (x >= c.minX - pad && x <= c.maxX + pad && z >= c.minZ - pad && z <= c.maxZ + pad) return false;
+    }
+  }
+  return true;
+}
+
+export function generateLivingCrowdSpecs(count = 320, colliders: readonly CrowdCollider[] = []): CrowdWalkerSpec[] {
   const rng = seeded(202611);
   const zones: { xMin: number; xMax: number; zMin: number; zMax: number; alongZ: boolean }[] = [
     // Calle de las Flores west & east sidewalks
-    { xMin: -2.95, xMax: -1.85, zMin: -39, zMax: -4, alongZ: true },
-    { xMin: 1.85, xMax: 2.95, zMin: -39, zMax: -4, alongZ: true },
+    { xMin: -2.9, xMax: -1.85, zMin: -39, zMax: -5, alongZ: true },
+    { xMin: 1.85, xMax: 2.9, zMin: -39, zMax: -5, alongZ: true },
     // Plaza de Santa Cecilia perimeter
-    { xMin: -8.2, xMax: 8.2, zMin: -46.2, zMax: -34.2, alongZ: false },
+    { xMin: -8.0, xMax: 8.0, zMin: -46.0, zMax: -34.5, alongZ: false },
     // Family Avenue & East Quarter
     { xMin: 16.5, xMax: 40.0, zMin: -32.0, zMax: -9.0, alongZ: true },
     // Memorial Market promenade
     { xMin: 21.0, xMax: 46.5, zMin: -58.0, zMax: -40.5, alongZ: false },
     // Plazuela cobblestone ring
-    { xMin: -43.5, xMax: -24.5, zMin: -43.5, zMax: -24.5, alongZ: false },
+    { xMin: -43.0, xMax: -25.0, zMin: -43.0, zMax: -25.0, alongZ: false },
     // Cemetery approach avenue
-    { xMin: 43.5, xMax: 52.5, zMin: -31.0, zMax: -8.0, alongZ: true },
+    { xMin: 44.5, xMax: 52.5, zMin: -31.0, zMax: -8.0, alongZ: true },
   ];
   const specs: CrowdWalkerSpec[] = [];
-  for (let i = 0; i < count; i++) {
-    const z = zones[i % zones.length];
+  const maxAttempts = count * 40;
+  for (let attempt = 0; specs.length < count && attempt < maxAttempts; attempt++) {
+    const z = zones[attempt % zones.length];
     const x0 = z.xMin + rng() * (z.xMax - z.xMin);
     const z0 = z.zMin + rng() * (z.zMax - z.zMin);
-    const span = 3.2 + rng() * 5.8;
+    const span = 2.6 + rng() * 4.8;
+    const dx = z.alongZ ? (rng() - 0.5) * 0.35 : span * (rng() > 0.5 ? 1 : -1);
+    const dz = z.alongZ ? span * (rng() > 0.5 ? 1 : -1) : (rng() - 0.5) * 0.35;
+    if (colliders.length && !pathClearOfColliders(x0, z0, dx, dz, colliders, 0.42)) continue;
+    const i = specs.length;
     specs.push({
       x0,
       z0,
       y: 0,
-      dx: z.alongZ ? (rng() - 0.5) * 0.45 : span * (rng() > 0.5 ? 1 : -1),
-      dz: z.alongZ ? span * (rng() > 0.5 ? 1 : -1) : (rng() - 0.5) * 0.45,
+      dx,
+      dz,
       speed: 0.08 + rng() * 0.09,
       phase: rng() * 2,
       scale: 0.90 + rng() * 0.16,
@@ -184,31 +207,54 @@ export function generateLivingCrowdSpecs(count = 320): CrowdWalkerSpec[] {
   return specs;
 }
 
-export function generateAfterlifeCrowdSpecs(count = 160, floorY = 82): CrowdWalkerSpec[] {
+function afterlifePathValid(x0: number, z0: number, dx: number, dz: number, isBlocked?: (x: number, z: number) => boolean): boolean {
+  for (let s = 0; s <= 8; s++) {
+    const ping = s / 8;
+    const x = x0 + dx * (ping - 0.5);
+    const z = z0 + dz * (ping - 0.5);
+    if (isBlocked?.(x, z)) return false;
+    const inAvenue = x >= 78.4 && x <= 93.6 && z >= -151 && z <= -93.5;
+    const inTerrace = Math.hypot(x - 58, z + 104) <= 8.8 && z >= -112.8;
+    const inCourt = x >= 20.5 && x <= 43.0 && z >= -132.8 && z <= -119.2;
+    if (!inAvenue && !inTerrace && !inCourt) return false;
+    // Leave Arrival Terrace welcome center clear
+    if (Math.hypot(x - 58, z + 104) < 3.6) return false;
+  }
+  return true;
+}
+
+export function generateAfterlifeCrowdSpecs(count = 160, floorY = 82, isBlocked?: (x: number, z: number) => boolean): CrowdWalkerSpec[] {
   const rng = seeded(884217);
   const zones: { xMin: number; xMax: number; zMin: number; zMax: number; alongZ: boolean }[] = [
-    // Spirit Street open central promenade lanes (clear of benches and shop counters)
-    { xMin: 81.2, xMax: 84.4, zMin: -149, zMax: -96, alongZ: true },
-    { xMin: 87.6, xMax: 90.8, zMin: -149, zMax: -96, alongZ: true },
-    // Spirit Street wide plaza terraces west of the central fountain & south plaza
-    { xMin: 46.5, xMax: 52.5, zMin: -124, zMax: -108, alongZ: true },
-    { xMin: 63.5, xMax: 68.5, zMin: -124, zMax: -108, alongZ: true },
-    // Outer Grand Plaza vista terraces (outside opera house walls)
-    { xMin: 30.0, xMax: 42.0, zMin: -144, zMax: -116, alongZ: true },
-    { xMin: 36.0, xMax: 46.0, zMin: -102, zMax: -90, alongZ: false },
+    // Spirit Street open promenade lanes (between shop porticos & central benches/fountain)
+    { xMin: 78.8, xMax: 84.0, zMin: -151, zMax: -94, alongZ: true },
+    { xMin: 88.0, xMax: 93.2, zMin: -151, zMax: -94, alongZ: true },
+    // Arrival Terrace outer promenade ring
+    { xMin: 50.5, xMax: 54.0, zMin: -109, zMax: -99, alongZ: true },
+    { xMin: 62.0, xMax: 65.5, zMin: -109, zMax: -99, alongZ: true },
+    // Grand Plaza wings flanking the opera entrance carpet
+    { xMin: 49.0, xMax: 54.4, zMin: -131, zMax: -119, alongZ: true },
+    { xMin: 61.6, xMax: 67.0, zMin: -131, zMax: -119, alongZ: true },
+    // Opera Outdoor Procession Court (west of the opera house)
+    { xMin: 20.5, xMax: 42.5, zMin: -132.5, zMax: -119.5, alongZ: false },
   ];
   const specs: CrowdWalkerSpec[] = [];
-  for (let i = 0; i < count; i++) {
-    const z = zones[i % zones.length];
+  const maxAttempts = count * 40;
+  for (let attempt = 0; specs.length < count && attempt < maxAttempts; attempt++) {
+    const z = zones[attempt % zones.length];
     const x0 = z.xMin + rng() * (z.xMax - z.xMin);
     const z0 = z.zMin + rng() * (z.zMax - z.zMin);
-    const span = 4.0 + rng() * 7.0;
+    const span = 3.2 + rng() * 6.0;
+    const dx = z.alongZ ? (rng() - 0.5) * 0.4 : span * (rng() > 0.5 ? 1 : -1);
+    const dz = z.alongZ ? span * (rng() > 0.5 ? 1 : -1) : (rng() - 0.5) * 0.4;
+    if (!afterlifePathValid(x0, z0, dx, dz, isBlocked)) continue;
+    const i = specs.length;
     specs.push({
       x0,
       z0,
       y: floorY,
-      dx: z.alongZ ? (rng() - 0.5) * 0.5 : span * (rng() > 0.5 ? 1 : -1),
-      dz: z.alongZ ? span * (rng() > 0.5 ? 1 : -1) : (rng() - 0.5) * 0.5,
+      dx,
+      dz,
       speed: 0.08 + rng() * 0.09,
       phase: rng() * 2,
       scale: 0.92 + rng() * 0.16,

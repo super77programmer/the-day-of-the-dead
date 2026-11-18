@@ -636,7 +636,7 @@ export function createNeighborhood(scene:T.Object3D) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
-  const livingExtraCrowd=buildInstancedStreetCrowd(dynamic,generateLivingCrowdSpecs(320),'Living town extra street crowd',[4,1,-28],72);
+  const livingExtraCrowd=buildInstancedStreetCrowd(dynamic,generateLivingCrowdSpecs(320,colliders),'Living town extra street crowd',[4,1,-28],72);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();

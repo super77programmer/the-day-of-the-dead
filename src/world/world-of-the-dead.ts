@@ -13,7 +13,7 @@ import {createMemoryConnections} from './memory-connections';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
-import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
+import {afterlifeExtraPlaces,districtBlocked} from './afterlife-layout.mjs';
 import {buildInstancedStreetCrowd,generateAfterlifeCrowdSpecs} from './street-crowd-extra';
 import * as T from 'three';
 import {petalCarpet,pomScatter} from './flora';
@@ -600,7 +600,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
-  const afterlifeExtraCrowd=buildInstancedStreetCrowd(root,generateAfterlifeCrowdSpecs(160,UNDERWORLD_Y),'Afterlife Spirit Street pedestrian crowd',[58,UNDERWORLD_Y+1,-110],78);
+  const afterlifeExtraCrowd=buildInstancedStreetCrowd(root,generateAfterlifeCrowdSpecs(160,UNDERWORLD_Y,districtBlocked),'Afterlife Spirit Street pedestrian crowd',[58,UNDERWORLD_Y+1,-110],78);
   // What the visitor has made at each stop; built after batching so the pieces stay individually changeable.
   const activityProps=createAfterlifeActivityProps(root,p);let lanternGiven=false,givenEase=0;
 

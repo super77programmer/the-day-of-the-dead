@@ -123,10 +123,11 @@ body.underworld-exploring #presenter-panel{top:calc(102px + env(safe-area-inset-
 .afterlife-chips button[aria-pressed=true],.afterlife-chips button:hover{background:#f4b353;color:#251829;border-color:#f4b353}
 
 /* Interactive Room & Shop Action Pill */
-#interact-chip{position:fixed;left:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:7;min-height:32px;padding:4px 12px;border-radius:17px;border:1px solid rgba(244,179,83,.48);background:rgba(28,18,36,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffdf9c;font:600 12.5px 'Source Sans 3',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer;transition:background .16s ease,transform .16s ease}
-#interact-chip:hover{background:#f4b353;color:#251829;transform:translateY(-1px)}
+#interact-chip,#playroom-cd-chip{position:fixed;left:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:7;min-height:32px;padding:4px 12px;border-radius:17px;border:1px solid rgba(244,179,83,.48);background:rgba(28,18,36,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffdf9c;font:600 12.5px 'Source Sans 3',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer;transition:background .16s ease,transform .16s ease}
+#playroom-cd-chip{bottom:calc(96px + env(safe-area-inset-bottom))}
+#interact-chip:hover,#playroom-cd-chip:hover{background:#f4b353;color:#251829;transform:translateY(-1px)}
 body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset-bottom))}
-#interact-chip[hidden]{display:none}
+#interact-chip[hidden],#playroom-cd-chip[hidden]{display:none}
 
 .presenter-speaker-meta{font:600 12px 'Source Sans 3',sans-serif;color:#f4b353;margin:0 0 6px}
 .presenter-speaker-meta span{color:#d8c6b2;font-weight:400}
