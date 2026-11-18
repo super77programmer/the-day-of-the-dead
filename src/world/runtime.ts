@@ -13,7 +13,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
-import {escortFollowPose,afterlifeTourPose,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifeTourPose} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
@@ -252,12 +252,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>nx>=x0+.3&&nx<=x1-.3&&nz>=z0+.3&&nz<=z1-.3);
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
-        const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
-        // The avenue corridor connects the plaza to the terrace through the district row.
-        const onAvenue=nx>=64&&nx<=70&&nz>=-108&&nz<=-103;
-        if(inAfterlifeDistrict(nx,nz)){
-          if(!districtBlocked(nx,nz))camera.position.set(nx,UNDERWORLD_EYE_Y,nz);
-        }else if(onTheatre||onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+        if(onTheatre||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
           const eyeY=onTheatre?UNDERWORLD_EYE_Y+operaParterreFloorAt(nx,nz):tb.floorY;
           camera.position.set(nx,eyeY,nz);
         }else if(nz<-115.5){

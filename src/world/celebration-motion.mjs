@@ -1,4 +1,5 @@
 import {MEMORIAL} from './memorial-location.mjs';
+import {operaParterreFloorAt} from './opera-layout.mjs';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const smooth=t=>t*t*(3-2*t);
 export function fireworkFrame(time,index=0){
@@ -100,7 +101,7 @@ export function underworldRecipientWalk(progress){
   const z=-103.2-smooth(clamp(p/.82,0,1))*84.8;
   const stage=p<.20?'terrace':p<.85?'promenade':'concert';
   const yaw=Math.PI+smooth(clamp((p-.72)/.28,0,1))*.14;
-  return {x,y:UNDERWORLD_Y+.06+rowStep*0.90,z,yaw,stage,arrived:p>=.995};
+  return {x,y:UNDERWORLD_Y+.08+operaParterreFloorAt(x,z),z,yaw,stage,arrived:p>=.995};
 }
 
 /**
@@ -116,14 +117,14 @@ export function underworldEscortFrame(seconds){
   const walk=underworldRecipientWalk(t);
   const startFrame=underworldFinaleFrame(28);
   const handOff=smooth(clamp(t/.18,0,1));
-  const rowClimb=smooth(clamp((t-.82)/.18,0,1));
+  const floorLift=operaParterreFloorAt(walk.x,walk.z);
   const lx=walk.x+.18,ly=walk.y+1.29+Math.sin(t*Math.PI*6)*.04,lz=walk.z-.35;
   const endSweep=smooth(clamp((t-.72)/.28,0,1));
   const targetCamX=walk.x-2.3*(1-endSweep)-3.2*endSweep;
-  const targetCamY=UNDERWORLD_EYE_Y+rowClimb*0.90+.45*endSweep;
+  const targetCamY=UNDERWORLD_EYE_Y+floorLift+.45*endSweep;
   const targetCamZ=walk.z+4.8*(1-endSweep)+4.4*endSweep;
   const targetLookX=walk.x*(1-endSweep)+58.0*endSweep;
-  const targetLookY=UNDERWORLD_Y+1.55+rowClimb*0.90+endSweep*3.6;
+  const targetLookY=UNDERWORLD_Y+1.55+floorLift+endSweep*3.6;
   const targetLookZ=(walk.z-2.5)*(1-endSweep)+(-234.0)*endSweep;
   return {
     seconds:s,

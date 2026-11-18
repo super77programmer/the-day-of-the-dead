@@ -3,18 +3,12 @@ import {softDot} from './glow';
 import {stepLegs} from './character-motion';
 import {theatreDancePose} from './theatre-performance.mjs';
 import {createRememberedElder} from './remembered-elder';
-import {createMemoryWindow} from './memory-window';
 import {afterlifePlaces} from './afterlife-places.mjs';
 import {concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
-import {createAfterlifeActivityProps} from './afterlife-activity-props';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
-import {createMemoryConnections} from './memory-connections';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
-import {createAfterlifeDistricts} from './afterlife-districts';
-import {afterlifeExtraPlaces,districtBlocked} from './afterlife-layout.mjs';
-import {buildInstancedStreetCrowd,generateAfterlifeCrowdSpecs} from './street-crowd-extra';
 import * as T from 'three';
 import {petalCarpet,pomScatter} from './flora';
 import {addSkull,pelvisGeo,torsoGeo,sleeveGeo,boneForearmGeo,boneHandGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo} from './anatomy';
@@ -229,40 +223,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   box(terrace,petalGlowMat,0,.085,-2.6,3.1,.02,11.6);
   arch(terrace,p,0,0,7.8,5.6,6.1);
   for(let i=0;i<=16;i++){const a=i/16*Math.PI;flower(terrace,p,Math.cos(a)*2.8,4.15+Math.sin(a)*1.4,7.8,.22,i%3===0?p.pink:p.orange);}
-  sign(terrace,'BIENVENIDO A CASA\nPlaza de los Ancestros',0,5.25,7.95,3.8,.56,Math.PI);
-
-  // Sky Overlook Balcony overlooking the Living World cemetery below (z = -95.2)
-  const overlook=new T.Group();overlook.name='Afterlife Sky Overlook';overlook.position.set(58,UNDERWORLD_Y,-95.2);root.add(overlook);
-  box(overlook,obsidianMat,0,-.15,0,17.2,.30,3.2);
-  box(overlook,p.terra,0,.02,0,16.8,.05,2.9);
-  // Keep the full rectangle the walking rules expose continuously floored. The terrace is a circle,
-  // so its edges leave triangular gaps beneath the rectangular overlook; the north edge also needs
-  // its own paving after the distant bridge was removed. These measured fillers meet the existing
-  // balcony and El Mirador surfaces without moving either authored route or changing collisions.
-  for(const [x0,x1,z0,z1] of [
-    [49.40,51.15,-99.10,-96.80],
-    [64.85,66.60,-99.10,-96.80],
-    [54.95,66.60,-93.75,-93.25],
-  ] as [number,number,number,number][]){
-    const lx0=x0-58,lx1=x1-58,lz0=z0+95.2,lz1=z1+95.2;
-    box(overlook,obsidianMat,(lx0+lx1)/2,-.16,(lz0+lz1)/2,lx1-lx0,.30,lz1-lz0);
-    box(overlook,p.terra,(lx0+lx1)/2,.0225,(lz0+lz1)/2,lx1-lx0,.045,lz1-lz0);
-  }
-  for(const sx of [-8.2,-4.6,4.6,8.2]){
-    cylinder(overlook,p.gold,sx,.55,1.38,.09,1.06);candle(overlook,p,sx,1.12,1.38,.24);
-  }
-  box(overlook,p.gold,-6.4,1.02,1.38,4.0,.08,.12);box(overlook,p.gold,6.4,1.02,1.38,4.0,.08,.12);
-  // Below the handrail, so it never stands between the visitor and the memory window.
-  sign(overlook,'EL MIRADOR\nMemorias del mundo vivo',0,.62,1.38,2.6,.38,Math.PI);
+  sign(terrace,'BIENVENIDO A CASA\nTeatro de los Recuerdos',0,5.25,7.95,3.8,.56,Math.PI);
 
   // Small candle memory shrine on Arrival Terrace east edge
   box(terrace,p.wood,4.6,.48,-3.55,2.8,.96,1.3);box(terrace,p.cloth,4.6,.98,-3.55,2.9,.05,1.38);
   for(let k=0;k<4;k++)candle(terrace,p,3.65+k*.62,1.02,-3.55,.32);
   for(let m=0;m<5;m++)flower(terrace,p,3.4+m*.60,1.04,-2.95,.14,m%2?p.orange:p.pink);
 
-  // Remembered loved one waiting warmly on Arrival Terrace -> walks visitor's named lantern to Plaza Concert!
+  // Remembered loved one waiting warmly on Arrival Terrace -> walks visitor's named lantern into the Grand Opera Auditorium!
   const elder=createRememberedElder(p),recipient=elder.group,torso=elder.torso,head=elder.head,rArms=elder.arms,rElbows=elder.elbows;recipient.position.set(0,.06,.8);terrace.add(recipient);
-  createMemoryWindow(root,p);
   const carriedLantern=new T.Group();carriedLantern.name='Carried remembered lantern';carriedLantern.position.set(0,1.18,.52);carriedLantern.visible=false;recipient.add(carriedLantern);
   const cPaper=own(new T.MeshStandardMaterial({color:'#ffe4a8',emissive:'#ff8b28',emissiveIntensity:.85,roughness:.6,side:T.DoubleSide,transparent:true,opacity:.92}));
   mesh(carriedLantern,own(new T.LatheGeometry([new T.Vector2(.15,-.24),new T.Vector2(.24,-.12),new T.Vector2(.27,.11),new T.Vector2(.17,.33)],20)),cPaper,0,0,0);
@@ -558,7 +527,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     ...backupVocalists.map(b=>b.v.g),...theatreUshers.map(u=>u.u.g),
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...pathRings,...wfRipples.map(r=>r.mesh),
-    overlook,terrace,grandPlaza,portalGate,...pathGates,
+    terrace,grandPlaza,portalGate,...pathGates,
   ]);
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
   const mergeStaticContainer=(container:T.Object3D)=>{
@@ -586,23 +555,19 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       const m=new T.Mesh(own(merged),material);m.castShadow=false;m.receiveShadow=false;container.add(m);
     }
   };
-  for(const c of [overlook,terrace,grandPlaza,metropolis,portalGate,...pathGates])mergeStaticContainer(c);
+  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates])mergeStaticContainer(c);
   root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});
 
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
 
-  const districts=createAfterlifeDistricts(root,p);
-  const connections=createMemoryConnections(root);
   const places=afterlifePlaces;
   const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
   let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
-  const afterlifeExtraCrowd=buildInstancedStreetCrowd(root,generateAfterlifeCrowdSpecs(160,UNDERWORLD_Y,districtBlocked),'Afterlife Spirit Street pedestrian crowd',[58,UNDERWORLD_Y+1,-110],78);
-  // What the visitor has made at each stop; built after batching so the pieces stay individually changeable.
-  const activityProps=createAfterlifeActivityProps(root,p);let lanternGiven=false,givenEase=0;
+  let lanternGiven=false,givenEase=0;
 
   return {
     root,
@@ -616,16 +581,15 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     places,
     expandedPlaces:places,
     cityPlaces:places,
-    setMusicEnergy(value:number){musicEnergy=value;connections.setMusicEnergy(value);},
-    setConnection(value:number){connections.setEnergy(value);},
+    setMusicEnergy(value:number){musicEnergy=value;},
+    setConnection(_value:number){},
     setLanternName(name:string){drawCarriedName(name);recipient.userData.dedication=name;},
     setEscortProgress(value:number){activeEscortProgress=value;},
-    npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return [...personalSpaces,...districts.spaces()];},
+    npcSpaces(){actorSpaces.forEach((a,i)=>{a.g.getWorldPosition(spacePoint);personalSpaces[i].x=spacePoint.x;personalSpaces[i].y=spacePoint.y;personalSpaces[i].z=spacePoint.z;});return personalSpaces;},
     recipientWorldPosition():[number,number,number]{return [58+recipient.position.x,UNDERWORLD_Y+recipient.position.y,recipient.position.z-104];},
     setVisible(visible:boolean){root.visible=visible;},
     setDetail(value:number){lodDetail=value;},
-    /** Show every stop's saved activity state: the lantern in Abuela's hands, the loaf, the banners and the rest. */
-    setActivities(states:Record<string,Record<string,unknown>>){const terrace=states.terrace??{};lanternGiven=terrace.given===true;if(lanternGiven&&typeof terrace.name==='string'&&terrace.name){drawCarriedName(terrace.name);recipient.userData.dedication=terrace.name;}activityProps.apply(states);},
+    setActivities(states:Record<string,Record<string,unknown>>){const terrace=states.terrace??{};lanternGiven=terrace.given===true;if(lanternGiven&&typeof terrace.name==='string'&&terrace.name){drawCarriedName(terrace.name);recipient.userData.dedication=terrace.name;}},
     get lanternGiven(){return lanternGiven;},
     setPrewarm(active:boolean){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;
@@ -634,11 +598,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
       crowdLod.update(cameraPos,lodDetail,.55);
-      afterlifeExtraCrowd.update(residentTime,motion);
-      activityProps.update(residentTime,motion);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
-      connections.update(time,cameraPos,horizonReveal);
-      if(cameraPos)districts.update(residentTime,motion,cameraPos,frustum);
       metropolis.visible=horizonReveal>.01;
       terraceLight.intensity=24+receive*22+worldReveal*24+musicEnergy*8;
       portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
@@ -756,6 +716,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){releaseCharacterLife(root);activityProps.dispose();elder.dispose();theatre.dispose();districts.dispose();connections.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){releaseCharacterLife(root);elder.dispose();theatre.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

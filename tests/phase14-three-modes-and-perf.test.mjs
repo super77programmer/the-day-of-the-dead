@@ -109,29 +109,17 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   const wotd = createWorldOfTheDead(scene, createPalette());
   wotd.setVisible(true);
 
-  // Budget static scene growth per district, including its articulated keeper.
-  // An expanded city cannot be fairly measured against the former five-shop
-  // total, but each independently batched shop must stay bounded.
-  const shops = wotd.root.children.filter(o => o.name.endsWith(' · open interior'));
-  assert.equal(shops.length, 10);
   const draws = root => { let n = 0; root.traverseVisible(o => { if (o.isMesh || o.isPoints) n++; }); return n; };
-  let shopDraws = 0;
-  for (const shop of shops) {
-    const count = draws(shop); shopDraws += count;
-    assert.ok(count < 55, `${shop.name} exceeds its 55-object batch budget: ${count}`);
-  }
-  assert.ok(draws(wotd.root) - shopDraws < 1200, 'shared city geometry remains bounded');
+  assert.ok(draws(wotd.root) < 1600, `Grand Opera + Theme geometry stays compact (got ${draws(wotd.root)})`);
   let shadowCasters = 0;
   wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
 
-  // Preserve the original draw budget for actual camera views, not the sum of
-  // every mutually distant destination before the first culling update.
   const camera = new T.PerspectiveCamera(58, 16 / 9, .08, 950), frustum = new T.Frustum();
   for (const [position, look] of [
     [[58,83.75,-117.5],[58,84.5,-133.5]],
-    [[86,83.75,-117],[86,85,-138]],
-    [[76,83.75,-146],[76,83,-151]],
+    [[58,84.25,-188.0],[58,86.2,-234.0]],
+    [[31.5,83.75,-126.0],[58,84.5,-126.0]],
   ]) {
     camera.position.fromArray(position); camera.lookAt(...look); camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -142,9 +130,9 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   }
   for (const name of [
     'CalaveraThreshold',
-    'Afterlife Sky Overlook',
     'World of the Dead Arrival Terrace',
     'Grand Afterlife Plaza',
+    'Teatro de los Recuerdos · indoor opera house',
     'Gran Alebrije Guardián',
     'Afterlife opera singer',
     'Afterlife lead guitarist',

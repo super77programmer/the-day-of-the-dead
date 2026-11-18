@@ -1,12 +1,11 @@
 import {stops} from './world/journey.mjs';
-import {afterlifeExtraPlaces} from './world/afterlife-layout.mjs';
 import {nightPlaces} from './world/night-locations.mjs';
 export const visitKey='dia-visit-checkpoint-v1';
 const retiredLivingStops=new Set(['pottery-studio','alebrije-workshop','luthier-home']);
 const living=stops.filter(s=>s.id!=='threshold').map(s=>s.id);
 const directPlaces=new Set(nightPlaces.map(place=>place.id));
 const livingDiscoveries=new Set([...living,...directPlaces].map(id=>'living:'+id));
-const afterlife=['terrace','overlook','concert','waterfalls',...afterlifeExtraPlaces.map(s=>s.id)];
+const afterlife=['terrace','foyer','concert','court'];
 export function normaliseVisit(raw){
  if(!raw||raw.version!==1)return null;
  const world=raw.world==='afterlife'?'afterlife':'living',ids=world==='afterlife'?afterlife:living;

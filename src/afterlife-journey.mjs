@@ -1,41 +1,65 @@
 import {afterlifeActivities,normaliseActivities,activityDone} from './afterlife-activities.mjs';
-export const afterlifeJourneyKey='dia-afterlife-journey-v1';
-/** Original fictional family story; traditions vary by community. */
-export const afterlifeChapters=[
- {id:'terrace',title:'The lantern finds its way',person:'Your remembered companion',action:'Light a welcome',text:'Your lantern is addressed to someone you remember. In this imagined city, its light finds that person on the way to an evening performance. Give them the lantern, then walk together through the city and into the Teatro de los Recuerdos. Your companion keeps the light beside your seats. The character is an imagined representation; the dedication and the memory belong to you.',reflection:'Think of a person, kindness or shared moment you would welcome here. You can keep it private.',reply:'Your companion: This light was meant for me. Come with me to the opera house. We have seats together, and the musicians are about to begin.'},
- {id:'customs',title:'A photograph and a name',person:'Luz · keeper of the welcome',action:'Choose a keepsake',text:'Luz keeps a place for a fictional grandmother whose photograph stands on the family ofrenda below. An ofrenda is an offering arranged with care, often including photographs, candles, flowers, foods and personal objects. Its form and meaning vary among families and communities. This pavilion is fictional: no passport or fee is required to remember.',reflection:'Choose a photograph, an object or a story in your mind. What relationship does it carry?',reply:'Luz: A keepsake matters because of the relationship it recalls. You have given this journey someone to remember.'},
- {id:'bakery',title:'The recipe that came home',person:'Elena · neighborhood baker',action:'Remember a shared meal',text:'Elena remembers her grandmother humming while bread cooled in the kitchen. Families may place a loved one’s favorite food on an ofrenda as a personal welcome. Pan de muerto has different shapes and recipes across regions. Our bakery follows one invented family rather than prescribing a single tradition.',reflection:'Recall a meal, a recipe or the person who made a table feel welcoming.',reply:'Elena: I remember her hands dusted with flour. A recipe can carry a story when we share who taught it to us.'},
- {id:'flower-shop',title:'A path made with care',person:'Marisol · florist',action:'Carry a flower memory',text:'Marisol arranges cempasúchil for the family altar. Bright marigold petals and their scent can mark a welcoming route in Día de Muertos observances. They are an act of preparation and care; the glowing bridge in this game is fantasy. Notice the threads of light joining this city to the family memories in the overlook window.',reflection:'Choose a color or scent that reminds you of someone. Imagine where your welcoming path would lead.',reply:'Marisol: A path is a welcome, not a demand. The light you carry answers the family’s flowers below.'},
- {id:'alebrije-gallery',title:'Imagination has its own language',person:'Inés · artisan',action:'Notice a painted detail',text:'Inés creates fantastic creatures from familiar animal silhouettes and unexpected colors. Alebrijes are Mexican folk art with their own history. Their role as supernatural guides in this city is fictional, not a universal Día de Muertos belief. Look at a wing, a tail or a repeated painted pattern before continuing.',reflection:'Find one visual detail in the gallery and imagine a story it could tell.',reply:'Inés: You noticed the maker’s choices. We can enjoy an imagined guide while respecting the living artists and traditions that inspire it.'},
- {id:'cafe',title:'An ordinary afternoon',person:'Mateo · café host',action:'Remember an everyday moment',text:'Mateo’s café keeps room for small stories: a joke, a quiet conversation, someone always arriving late. Remembrance need not be only solemn or spectacular. Families can share affection, grief and laughter together. Ask before sharing another person’s private story; your own reflection here never needs to leave your thoughts.',reflection:'Recall a small everyday moment that matters more now than it seemed to then.',reply:'Mateo: Ordinary afternoons can become the stories we treasure. Thank you for leaving room for a quiet memory.'},
- {id:'spirit-street',title:'A neighborhood, not a monument',person:'Neighbors of Spirit Street',action:'Connect the family stories',text:'Walk the open street between the bakery, flower shop, gallery and café. Each resident remembers a life through work, friendship and shared places. Our fictional grandmother belongs to a family and a neighborhood, not only to a portrait. The living town and this imagined city tell different parts of the same relationship.',reflection:'Connect two places you have visited. How could the same person be remembered differently in each?',reply:'The neighbors’ stories join yours. A remembered life is made of many relationships, not a single perfect account.'},
- {id:'concert',title:'An evening at the Teatro de los Recuerdos',person:'Inside the opera house',action:'Keep a song memory',text:'Your companion has carried the lantern through the city to the Teatro de los Recuerdos. Inside the enclosed opera house, rows of velvet seats and balcony galleries face a lit stage. Your companion sits beside you with the named lantern while a pianist, guitarists, singer and dancers perform. La Bruja accompanies this imagined evening. Stay for the performance, look around the auditorium, or join the applause at your own pace. Songs can recall people and shared occasions; they do not replace the family stories behind remembrance. Celebrations and vigils differ, and not every gathering is a parade.',reflection:'Choose a song you connect with someone. You may listen here or continue in silence.',reply:'A melody becomes personal through the life attached to it. The theatre holds both celebration and quiet remembrance.'},
- {id:'waterfalls',title:'What belongs to the story',person:'The marigold promenade',action:'Carry the light onward',text:'The impossible waterfalls, sky architecture and giant guardian creature belong to the game’s fantasy. Distinguish this imagined landscape from the real people, homes, ofrendas and cemetery visits that inspired the journey. Wonder can invite curiosity without claiming to document an actual afterlife.',reflection:'Name one fantasy element and one real practice you would want to learn more about.',reply:'You carry both wonder and curiosity. The next view returns our attention to the people below.'},
- {id:'overlook',title:'Memory returns to the living',person:'Your companion · the town below',action:'Make a remembrance promise',text:'From the overlook, find the cemetery lights and family homes below. The bridge began with living people preparing a welcome. In our story, every light you carried answers that care. The journey ends with an ordinary possibility: tell a story respectfully, learn a family recipe, keep a photograph, or make time for someone living.',reflection:'Choose one small act of care you could carry back into everyday life. Nothing needs to be submitted or shared.',reply:'Your companion: The city does not keep the memory for you. You carry it back. Our story ends where remembrance continues: among the living.'},
+export const afterlifeJourneyKey='dia-afterlife-journey-v2';
 
- {id:'market',title:'A gift with a story',person:'Rosario · market keeper',action:'Choose a keepsake',text:'Rosario keeps a market where every object carries the memory of who made it. In our story, the market never closes because there is always someone remembering. Real markets and tianguis are living places where families buy food, flowers and candles for the ofrenda.',reflection:'Think of a small object that carries a story about someone you remember.',reply:'Rosario: The right gift is the one that makes you think of someone you love. You have chosen well.'},
- {id:'cantina',title:'A drink and a story',person:'Joaquín · cantina keeper',action:'Choose a drink',text:'Joaquín serves warm drinks at the cantina, where people meet between work and home. In our fictional world, the cantina is where neighbors share ordinary moments. In real Mexican communities, cantinas and fondas are places of conviviality and conversation.',reflection:'Recall a shared table where stories and laughter mixed with everyday life.',reply:'Joaquín: One drink, one story, one moment. That is all anyone needs here.'},
- {id:'workshop',title:'A face waiting to be painted',person:'Carmela · mask maker',action:'Paint a pattern',text:'Carmela shapes wet paper into masks and paints each one with a character. In our story, masks are art and craft. In real Mexican tradition, mask-making is a living craft with its own history, used in dances and celebrations.',reflection:'Imagine a character or story you would give a mask. What colors would it wear?',reply:'Carmela: Every mask has a character waiting inside. Yours is ready to be seen.'},
- {id:'music-hall',title:'A song that keeps going',person:'Sofía · musician',action:'Clap along',text:'Sofía plays guitars and jaranas on the small stage. Music is how people carry stories forward. In our story, the music-hall keeps songs alive by playing every night. Real Mexican musical traditions include many regional genres, each with its own history.',reflection:'Think of a song that reminds you of someone or a moment.',reply:'Sofía: The stage is small, but the songs are big. Thank you for listening.'},
- {id:'candle-maker',title:'A light for someone',person:'Amparo · candle maker',action:'Choose a candle',text:'Amparo melts wax and shapes candles by hand. In our story, each candle carries a small light for someone. In real Día de Muertos traditions, candles are part of the offering, lighting the way for remembered loved ones.',reflection:'Think of a small light you could carry for someone you remember.',reply:'Amparo: Every candle I make carries a small light for someone. Yours is lit.'},
+/** Focused World of the Dead story: Arrival Terrace -> Teatro de los Recuerdos Grand Opera Auditorium. */
+export const afterlifeChapters=[
+ {
+  id:'terrace',
+  title:'The lantern finds its way',
+  person:'Your remembered companion',
+  action:'Light a welcome',
+  text:'Your lantern rises into the World of the Dead and finds someone you remember waiting on the Arrival Terrace. Hand them the lantern, then walk together down the marigold promenade and into the Teatro de los Recuerdos.',
+  reflection:'Think of a person, kindness, or shared moment you carry with you.',
+  reply:'Your companion: This light was meant for me. Walk with me into the Grand Opera Auditorium—the musicians are ready.',
+ },
+ {
+  id:'concert',
+  title:'An evening at the Teatro de los Recuerdos',
+  person:'Inside the Grand Opera Auditorium',
+  action:'Enjoy the performance',
+  text:'Your companion has carried your named lantern through the Royal Marble Foyer and down the central aisle to your reserved velvet seats. Around you, tiered balconies, the crystal chandelier, the pipe organ, and the stage come alive with La Bruja, fireworks, and soaring alebrijes. Stay for the concert, launch the Grand Opera & Theme World Tour, or return home whenever you wish.',
+  reflection:'You carry remembrance home with you—nothing else is asked of you here.',
+  reply:'A melody becomes personal through the life attached to it. Our story concludes here in the Grand Opera, with remembrance carried back to the living.',
+ },
 ];
-export const afterlifeStopOrder=['terrace','concert','overlook','waterfalls','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','market','cantina','workshop','music-hall','candle-maker'];
+
+export const afterlifeStopOrder=['terrace','concert'];
 afterlifeChapters.sort((a,b)=>afterlifeStopOrder.indexOf(a.id)-afterlifeStopOrder.indexOf(b.id));
-const outlook=afterlifeChapters.find(c=>c.id==='overlook');outlook.title='The memory window';outlook.action='Find the family lights';outlook.text='Look into the memory window: a miniature family ofrenda and cemetery vigil recall where your lantern began. The city above is fictional; the care of living families is real. Photographs, food, flowers and stories connect a remembered life to people who continue that care.';outlook.reflection='Find a familiar place in the memory window and recall the person or practice you encountered there.';outlook.reply='Your companion: Those lights were prepared by living hands. Our journey follows the relationships they keep close.';
-const closing=afterlifeChapters.find(c=>c.id==='candle-maker');closing.title='A memory carried home';closing.action='Make a remembrance promise';closing.text+=' The city does not keep the memory for you: you carry it back. Our story concludes with the living. You can return to the cemetery, revisit either world, or stay for a conversation.';closing.reflection='Choose one small act of care: tell a story respectfully, learn a family recipe, keep a photograph or make time for someone living. Nothing needs to be shared.';closing.reply='Amparo: Our journey is complete. The light returns to the town below, where remembrance continues among the living.';
-export function normaliseAfterlifeJourney(raw){return {version:1,completed:afterlifeChapters.filter(c=>raw?.version===1&&Array.isArray(raw.completed)&&raw.completed.includes(c.id)).map(c=>c.id),activities:normaliseActivities(raw?.version===1?raw.activities:undefined)};}
+
+export function normaliseAfterlifeJourney(raw){
+ return {
+  version:1,
+  completed:afterlifeChapters.filter(c=>raw?.version===1&&Array.isArray(raw.completed)&&raw.completed.includes(c.id)).map(c=>c.id),
+  activities:normaliseActivities(raw?.version===1?raw.activities:undefined),
+ };
+}
+
 export function createAfterlifeJourney(storage){
- let state;try{state=normaliseAfterlifeJourney(JSON.parse(storage?.getItem(afterlifeJourneyKey)||'null'));}catch{state=normaliseAfterlifeJourney(null);}
+ let state;
+ try{state=normaliseAfterlifeJourney(JSON.parse(storage?.getItem(afterlifeJourneyKey)||'null'));}
+ catch{state=normaliseAfterlifeJourney(null);}
  const save=()=>{try{storage?.setItem(afterlifeJourneyKey,JSON.stringify(state));}catch{}};
  const unlocked=id=>{const index=afterlifeChapters.findIndex(c=>c.id===id);return index>=0&&!afterlifeChapters.slice(0,index).some(c=>!state.completed.includes(c.id));};
- return {get completed(){return [...state.completed];},get next(){return afterlifeChapters.find(c=>!state.completed.includes(c.id))??afterlifeChapters.at(-1);},
-  /** Every stop's saved activity state, for the 3D realm. */
+ return {
+  get completed(){return [...state.completed];},
+  get next(){return afterlifeChapters.find(c=>!state.completed.includes(c.id))??afterlifeChapters.at(-1);},
   get activities(){return structuredClone(state.activities);},
   activity(id){return afterlifeActivities[id]?{...afterlifeActivities[id].view(state.activities[id]),title:afterlifeActivities[id].title,done:activityDone(id,state.activities[id])}:undefined;},
-  /** A newly submitted dedication requires an explicit handoff, without erasing other discoveries. */
   beginLantern(name){state.activities.terrace=afterlifeActivities.terrace.normalise({given:false,name});state.completed=state.completed.filter(id=>id!=='terrace');save();},
-  /** Apply one input to a stop's activity. Finishing it completes the chapter; earlier stops must be complete first. */
-  act(id,input){const activity=afterlifeActivities[id];if(!activity||!unlocked(id))return {ok:false,message:'',done:false};const result=activity.reduce(state.activities[id],String(input));const changed=result.state!==state.activities[id];state.activities[id]=activity.normalise(result.state);const done=activityDone(id,state.activities[id]);if(done&&!state.completed.includes(id))state.completed.push(id);if(changed||done)save();return {ok:changed,message:result.message,done};},
-  complete(id){if(!unlocked(id))return false;if(!state.completed.includes(id))state.completed.push(id);save();return true;},get finished(){return state.completed.length===afterlifeChapters.length;}};
+  act(id,input){
+   const activity=afterlifeActivities[id];
+   if(!activity||!unlocked(id))return {ok:false,message:'',done:false};
+   const result=activity.reduce(state.activities[id],String(input));
+   const changed=result.state!==state.activities[id];
+   state.activities[id]=activity.normalise(result.state);
+   const done=activityDone(id,state.activities[id]);
+   if(done&&!state.completed.includes(id))state.completed.push(id);
+   if(changed||done)save();
+   return {ok:changed,message:result.message,done};
+  },
+  complete(id){if(!unlocked(id))return false;if(!state.completed.includes(id))state.completed.push(id);save();return true;},
+  get finished(){return state.completed.length===afterlifeChapters.length;},
+ };
 }
+
 for(const chapter of afterlifeChapters)chapter.action=afterlifeActivities[chapter.id].title;

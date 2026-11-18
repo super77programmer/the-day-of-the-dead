@@ -6,14 +6,10 @@ import {createAfterlifeJourney,afterlifeStopOrder} from './afterlife-journey.mjs
 import {createSiteMenu,readSavedMode,saveMode,type SiteMode} from './academics/site-menu';
 import {createAfterlifeJourneyUI} from './afterlife-journey-ui';
 import {readVisit,writeVisit,checkpointForPosition,directPlaceForCheckpoint} from './visit-checkpoint.mjs';
-import {nearbyShopkeeper} from './world/npc-proximity.mjs';
-import {npcConversationHTML,bindNpcConversation} from './npc-conversation-ui';
-import {npcConversation} from './npc-conversations.mjs';
 import {createLocalMediaLibrary} from './local-media';
 import {createLocalSoundtrackUI} from './local-soundtrack-ui';
 import {createConcertPlayer} from './concert-player';
 import {createMusicTour,playbackTime} from './music-tour.mjs';
-import {afterlifeExtraPlaces} from './world/afterlife-layout.mjs';
 import {afterlifeQuests,readAfterlifeProgress,keepAfterlifeAnswer} from './afterlife-quests.mjs';
 import {createFieldQuestions} from './field-questions';
 import {createJourneyBackupUI} from './journey-backup-ui';
@@ -68,7 +64,7 @@ app.innerHTML=`
 <div id="experience" data-chapter="threshold" aria-busy="true">
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="guide-button" class="quiet-button" aria-label="Toggle the arrival guide" aria-pressed="false">${icon('compass')}<span>Guide</span></button><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Worlds</span></button></nav></header>
  <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
- <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><details class="escort-options"><summary>Companion</summary><div class="escort-actions"><button id="escort-auto-tour" type="button">▶ Guided City Tour</button><button id="escort-follow" type="button">Follow Loved One</button><button id="escort-overlook" type="button">Memory window</button><button type="button" data-uw-jump="concert">Concert</button><button type="button" data-uw-jump="waterfalls">Falls</button><button id="escort-replay" type="button">Replay</button><button id="sky-flight-start" type="button">Fly above the city</button><p id="sky-flight-message" hidden></p></div></details></div>
+ <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><details class="escort-options"><summary>Opera &amp; Tour</summary><div class="escort-actions"><button id="escort-auto-tour" type="button">▶ Grand Opera World Tour</button><button id="escort-follow" type="button">Follow Loved One</button><button type="button" data-uw-jump="foyer">Grand Entrance</button><button type="button" data-uw-jump="concert">Opera Auditorium</button><button type="button" data-uw-jump="court">Procession Court</button><button id="escort-replay" type="button">Replay Walk</button><button id="sky-flight-start" type="button">Fly above the Opera</button><p id="sky-flight-message" hidden></p></div></details></div>
  <section id="sky-flight-controls" hidden aria-label="Flying tour controls"><span id="sky-flight-status" role="status">Flying above the city</span><button id="sky-flight-pause" type="button" aria-pressed="false">Pause and look around</button><button id="sky-flight-end" type="button">Return to walking</button><p>Pause to look around: drag the view or use the arrow keys.</p></section>
  <button id="interact-chip" hidden type="button"></button>
  <button id="playroom-cd-chip" hidden type="button">💿 Inspect 3D Game CD</button>
@@ -84,7 +80,7 @@ app.innerHTML=`
  <button id="skip-finale" class="quiet-button" hidden>Skip crossing</button>
  <button id="exit-underworld" class="quiet-button" hidden>← Living World</button>
  <div id="checkpoint-hud" hidden role="navigation" aria-label="World checkpoints"><button id="cp-prev" type="button" aria-label="Previous checkpoint">‹</button><button id="cp-label" type="button" title="View all checkpoints">1/${stops.length}</button><button id="cp-next" type="button" aria-label="Next checkpoint">›</button></div>
- <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Welcome to the World of the Dead.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Your lantern has reached the Arrival Terrace. Meet a remembered grandmother and begin the ${afterlifeStopOrder.length}-stop city journey.</p><div><button id="farewell-underworld" class="primary-button">Explore World of the Dead ${icon('compass')}</button><button id="farewell-replay" class="quiet-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the memorial</button></div></section>
+ <section id="farewell" hidden aria-labelledby="farewell-title" tabindex="-1"><h2 id="farewell-title">Welcome to the World of the Dead.</h2><p class="sr-only" lang="es">Gracias por acompañarnos.</p><p>Your lantern has reached the Arrival Terrace. Meet your remembered companion and walk together into the Grand Opera.</p><div><button id="farewell-underworld" class="primary-button">Enter Grand Opera &amp; World of the Dead ${icon('compass')}</button><button id="farewell-replay" class="quiet-button">Begin again ${icon('arrow')}</button><button id="farewell-garden" class="text-link">Return to the memorial</button></div></section>
 </div>
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
 <div id="concert-player" class="concert-dock-player minimized" hidden role="region" aria-label="Local soundtrack player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-quick-play" type="button" aria-label="Pause soundtrack" aria-pressed="true">Pause</button><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/S2eXKEOw1BU" target="_blank" rel="noopener" aria-label="Open the artist’s original page">↗</a><button id="concert-player-toggle" type="button" aria-expanded="false" aria-label="Expand player">▴</button><button id="concert-player-close" type="button" aria-label="Stop soundtrack">×</button></div></div><div id="concert-frame"></div></div>
@@ -180,16 +176,16 @@ const stopDwellMs:Record<string,number>={
 const autoTour=createTourPlayback(stops.map(s=>({distance:route.distanceAt(s.progress),dwellMs:stopDwellMs[s.id]??4500})));
 let cursorHoldUntil=0,pointerIsDown=false,lastPointerX=-1,lastPointerY=-1,cursorPausedTour=false,userPausedTour=false;
 let afterlifeAutoTour=false,afterlifeAutoProgress=0;
-function stopAfterlifeAutoTour(){if(!afterlifeAutoTour)return;afterlifeAutoTour=false;world?.adoptAfterlifeInPlace();experience.dataset.touring='false';$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent='Afterlife tour';}
+function stopAfterlifeAutoTour(){if(!afterlifeAutoTour)return;afterlifeAutoTour=false;world?.adoptAfterlifeInPlace();experience.dataset.touring='false';syncOtherWorldButton();}
 function startAfterlifeAutoTour(restart=false){
  if(!world)return;
- if(!world.exploringUnderworld){enterOtherWorld('terrace');}
+ if(!world.exploringUnderworld){enterOtherWorld('concert');}
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  afterlifeStoryUI.close();visitControls.close();cancelHostStory();
  if(restart)afterlifeAutoProgress=0;
  afterlifeAutoTour=true;cursorHoldUntil=0;pointerIsDown=false;cursorPausedTour=false;userPausedTour=false;
- experience.dataset.touring='true';$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Pause';
- announce('World of the Dead guided tour started. Use the Pause button or move to walk freely.');
+ experience.dataset.touring='true';syncOtherWorldButton();
+ announce('Grand Opera & World of the Dead tour started. Use Pause or move to walk freely.');
 }
 function pauseTour(byUser=true){userPausedTour=byUser;cursorPausedTour=false;stopAfterlifeAutoTour();if(scoreTourEnabled)concertPlayer.pause();autoTour.pause();tourPlaying=false;cursorHoldUntil=0;pointerIsDown=false;experience.dataset.touring='false';experience.dataset.cursorHold='false';$('#tour-play').setAttribute('aria-pressed','false');$('#tour-play').textContent=scoreTourEnabled?'Resume tour':world?.exploringUnderworld?'Afterlife tour':'Tour';}
 $('#tour-play').onclick=()=>{
@@ -210,7 +206,7 @@ let savedVisit=readVisit(storage),visitSaveAt=0;
 const bridgeCaption=document.createElement('p');bridgeCaption.id='afterlife-bridge-caption';bridgeCaption.hidden=true;experience.append(bridgeCaption);
 const afterlifeStory=createAfterlifeJourney(storage);
 let theatreArrivalPending=false;
-const afterlifeStoryUI=createAfterlifeJourneyUI({mount:experience,model:afterlifeStory,visit:id=>enterOtherWorld(id as UnderworldDest,false,true),near:id=>{if(!world?.exploringUnderworld)return false;if(npcConversation(id))return nearbyShopkeeper(world.camera.position)===id;const p=world.underworldPlaces.find(p=>p.id===id);return !!p&&Math.abs(world.camera.position.y-p.position[1])<.65&&Math.hypot(world.camera.position.x-p.position[0],world.camera.position.y-p.position[1],world.camera.position.z-p.position[2])<4.5;},changed:()=>syncAfterlifeActivities(),followTheatre:()=>{visitControls.close();if(!world)return;if(!ambient||reduced.matches){afterlifeStoryUI.startAt('concert');return;}world.replayEscort();world.followEscort();theatreArrivalPending=true;$('#tour-play').focus({preventScroll:true});announce('Walk with '+((afterlifeStory.activities as Record<string,{name?:string}>).terrace?.name||'your remembered companion')+' to the opera house. Your seats are waiting.');},returnHome:()=>jumpTo('garden',false,()=>setExplore(true))});
+const afterlifeStoryUI=createAfterlifeJourneyUI({mount:experience,model:afterlifeStory,visit:id=>enterOtherWorld(id as UnderworldDest,false,true),near:id=>{if(!world?.exploringUnderworld)return false;const p=world.underworldPlaces.find(p=>p.id===id);return !!p&&Math.abs(world.camera.position.y-p.position[1])<1.4&&Math.hypot(world.camera.position.x-p.position[0],world.camera.position.y-p.position[1],world.camera.position.z-p.position[2])<5.5;},changed:()=>syncAfterlifeActivities(),followTheatre:()=>{visitControls.close();if(!world)return;if(!ambient||reduced.matches){afterlifeStoryUI.startAt('concert');return;}world.replayEscort();world.followEscort();theatreArrivalPending=true;$('#tour-play').focus({preventScroll:true});announce('Walk with '+((afterlifeStory.activities as Record<string,{name?:string}>).terrace?.name||'your remembered companion')+' to the Grand Opera Auditorium. Your seats are waiting.');},returnHome:()=>jumpTo('garden',false,()=>setExplore(true))});
 
 if(savedVisit){quality=savedVisit.settings.quality;ambient=savedVisit.settings.motion&&!reduced.matches;}
 function persistVisit(force=false){
@@ -228,8 +224,8 @@ function persistVisit(force=false){
 let clueQuestion='';
 const studyUI=createWorldStudyUI({mount:experience,world:()=>world,open:openStudy,close:closeStudy,show:showDrawer,announce,legacyQuiz:()=>false,returnQuestion:()=>{const id=clueQuestion;closeStudy();if(id)fieldQuestions.open(id);},record:()=>courseRecorder.toggle(),languages:()=>project.languages('fr'),openNotes:subject=>{closeStudy();void siteMenu?.openPanel({view:'read',subject});}});
 const project=createProjectController({storage,world:()=>world,visit:visitStudy,show:showDrawer,announce,finish:()=>{dialog.close();closeStudy();finishJourney();},onStart:()=>setStudyGameMode(true)});
-function openAfterlifeDiscovery(){const id=underworldStoryId(),story=hostStories[id];if(!story)return;showDrawer(`<h2 id="drawer-title">${story.title}</h2>${npcConversationHTML(id)}<p>${story.en}</p><p lang="es">${story.es}</p><button id="afterlife-offer-light" class="primary-button">Leave a remembrance light</button><p id="afterlife-light-status" role="status"></p><button id="afterlife-listen" class="primary-button">Read · English / Español</button><p>Fictional setting · <a href="${story.source}" target="_blank" rel="noreferrer">Cultural source</a></p>`);bindNpcConversation(content,id);document.getElementById('afterlife-offer-light')!.onclick=()=>{world?.triggerInteraction('candle');document.getElementById('afterlife-light-status')!.textContent='Your light joins the threads of remembrance. The Living World answers below.';};document.getElementById('afterlife-listen')!.onclick=()=>{dialog.close();showHostStory(id);};}
-function openAfterlifeMap(){showDrawer(`<h2 id="drawer-title">World of the Dead · places</h2><p>Walk from the Arrival Terrace past the Grand Theatre and along the east promenade to the shops, falls, bridge, and café. Each interior is open at its southern doorway.</p><svg viewBox="45 90 62 61" role="img" aria-label="Afterlife district map" style="width:100%;max-height:300px;background:#14132b"><path d="M58 97V126M58 105H86V141" fill="none" stroke="#eaa342" stroke-width="2"/>${world?.underworldPlaces.map(p=>`<circle cx="${p.position[0]}" cy="${-p.position[2]}" r="1.2" fill="#ffdf85"/>`).join('')}</svg><div class="project-mission-list">${underworldOrder.map(id=>`<button data-afterlife-map="${id}">${underworldLabels[id]}</button>`).join('')}</div><p>${readAfterlifeProgress(storage).length} of ${Object.keys(afterlifeQuests).length} optional Afterlife discoveries kept · ${underworldOrder.length} places to visit.</p>`);document.querySelectorAll<HTMLButtonElement>('[data-afterlife-map]').forEach(b=>b.onclick=()=>enterOtherWorld(b.dataset.afterlifeMap as UnderworldDest));}
+function openAfterlifeDiscovery(){const id=underworldStoryId(),story=hostStories[id];if(!story)return;showDrawer(`<h2 id="drawer-title">${story.title}</h2><p>${story.en}</p><p lang="es">${story.es}</p><button id="afterlife-offer-light" class="primary-button">Leave a remembrance light</button><p id="afterlife-light-status" role="status"></p><button id="afterlife-listen" class="primary-button">Read · English / Español</button><p>Fictional setting · <a href="${story.source}" target="_blank" rel="noreferrer">Cultural source</a></p>`);document.getElementById('afterlife-offer-light')!.onclick=()=>{world?.triggerInteraction('candle');document.getElementById('afterlife-light-status')!.textContent='Your remembrance light glows inside the Grand Opera.';};document.getElementById('afterlife-listen')!.onclick=()=>{dialog.close();showHostStory(id);};}
+function openAfterlifeMap(){showDrawer(`<h2 id="drawer-title">World of the Dead · Grand Opera</h2><p>Walk from the Arrival Terrace down the marigold promenade, through the Royal Marble Foyer, into the Grand Opera Auditorium and Procession Court.</p><div class="project-mission-list">${underworldOrder.map(id=>`<button data-afterlife-map="${id}">${underworldLabels[id]}</button>`).join('')}</div>`);document.querySelectorAll<HTMLButtonElement>('[data-afterlife-map]').forEach(b=>b.onclick=()=>enterOtherWorld(b.dataset.afterlifeMap as UnderworldDest));}
 const fieldQuestions=createFieldQuestions({mount:experience,storage,model:project.model,world:()=>world,prepare:()=>{visitControls.close();pauseTour();stopTravel();cancelHostStory();clearTouch();world?.clearInput();},inspect:id=>{openStudy(id);clueQuestion=id;studyUI.showQuestionReturn(true);},show:showDrawer,announce,requirements:()=>project.coverage()});
 let courseRecordingURL:string|undefined;
 const courseRecorder=createCourseRecorder(()=>world,announce,(blob,name)=>{if(courseRecordingURL)URL.revokeObjectURL(courseRecordingURL);courseRecordingURL=URL.createObjectURL(blob);showDrawer(`<h2 id="drawer-title">Your course recording</h2><video class="language-film" src="${courseRecordingURL}" controls playsinline></video><a class="study-file" href="${courseRecordingURL}" download="${name}">Download my recording</a>`);});
@@ -257,19 +253,17 @@ function stopFilmMusic(){$('#film-frame').replaceChildren();$('#film-player').hi
 let concertIndex:number|null=null,soundtrackAutoStarted=false,userStoppedSoundtrack=false,scoreTourEnabled=false;
 /** Pause is a deliberate visitor choice: realm changes must keep it, not restart the track. */
 let playbackIntent:'play'|'pause'='play';
-type UnderworldDest='terrace'|'overlook'|'concert'|'waterfalls'|'spirit-street'|'bakery'|'flower-shop'|'alebrije-gallery'|'cafe'|'customs';
-const underworldOrder=afterlifeStopOrder as UnderworldDest[];
+type UnderworldDest='terrace'|'foyer'|'concert'|'court';
+const underworldOrder:UnderworldDest[]=['terrace','foyer','concert','court'];
 const underworldLabels:Record<UnderworldDest,string>={
- ...Object.fromEntries(afterlifeExtraPlaces.map(p=>[p.id,p.name])) as Record<UnderworldDest,string>,
  terrace:'Arrival Terrace · Loved One Reception',
- overlook:'Sky Overlook · Living World Below',
- concert:'Gran Teatro de los Recuerdos · Indoor Opera House',
- waterfalls:'Marigold Falls & Skyline',
+ foyer:'Grand Opera · Royal Entrance & Marquee',
+ concert:'Gran Teatro de los Recuerdos · Grand Opera Auditorium',
+ court:'Grand Opera · Procession Court & Theme Skyline',
 };
 /** Short labels for the checkpoint HUD so the stop number stays readable at classroom distance. */
 const underworldShort:Record<UnderworldDest,string>={
- ...Object.fromEntries(afterlifeExtraPlaces.map(p=>[p.id,p.name.split(' · ')[0].split(' & ')[0]])) as Record<UnderworldDest,string>,
- terrace:'Arrival Terrace',overlook:'Sky Overlook',concert:'Grand Theatre',waterfalls:'Marigold Falls',
+ terrace:'Arrival Terrace',foyer:'Grand Entrance',concert:'Grand Opera',court:'Procession Court',
 };
 /** Short stop names for the HUD: the stop number stays visible at classroom distance. */
 const stopShort:Record<string,string>={threshold:'Town Entrance',street:'Lantern Street',home:'Family Home',musicSalon:'Music Salon',hearthParlor:'Hearth Parlor',family:'Family Room',playroom:'Playroom',westStudy:'West Study',overlook:'Garden Overlook',celebration:'Celebration',plazuela:'Plazuela',everydayStreet:'Everyday Street',plaza:'Procession Plaza',crossing:'Crossing',market:'Lantern Market',artisanCourtyard:'Artisan Courtyard',potteryStudio:'Pottery Studio',alebrijeWorkshop:'Alebrije Workshop',luthierHome:'Luthier Home',workshop:'Workshop',kitchen:'Kitchen',preparation:'Preparation',avenue:'Avenue',cemetery:'Cemetery',tomb:'Guitarist Tomb',tombs:'Tombs',graves:'Graves',garden:'Garden'};
@@ -286,20 +280,20 @@ function renderPresenterPanel(){
  if(!presenterOpen){panel.hidden=true;return;}
  const topic=presenterTopicId?presentationTopics.find(t=>t.id===presenterTopicId)??presentationTopicFor(currentChapter,!!world?.exploringUnderworld):presentationTopicFor(currentChapter,!!world?.exploringUnderworld);
  panel.hidden=false;
- panel.innerHTML=`<div class="presenter-head"><span>10E Group Presentation · 7 Members</span><button id="presenter-close" type="button" aria-label="Close presentation notes">×</button></div><div class="presenter-tabs" role="tablist" aria-label="Presentation speakers">${presentationTopics.map(t=>`<button type="button" data-ptopic="${t.id}" aria-selected="${t.id===topic.id}">${t.topic}</button>`).join('')}</div><div class="presenter-speaker-meta"><strong>${topic.speaker}</strong> · <span>${topic.role}</span> · <time>${topic.timing}</time></div><h3 class="presenter-title">${topic.heading}</h3><p class="presenter-lead"><strong>Focus:</strong> ${topic.leadQuestion}</p><blockquote class="presenter-script">${topic.spokenScript}</blockquote><ul class="presenter-points">${topic.talkingPoints.map(pt=>`<li>${pt}</li>`).join('')}</ul><div class="presenter-qa"><span class="presenter-qa-label">Q&amp;A Check:</span>${topic.qaPrompt.map((q,i)=>`<details${i===0?' open':''}><summary>${q.question}</summary><p>${q.answer}</p></details>`).join('')}</div><div class="presenter-actions"><button type="button" id="presenter-overlook" class="quiet-button">Look Down from Afterworld 👁</button></div>`;
+ panel.innerHTML=`<div class="presenter-head"><span>10E Group Presentation · 7 Members</span><button id="presenter-close" type="button" aria-label="Close presentation notes">×</button></div><div class="presenter-tabs" role="tablist" aria-label="Presentation speakers">${presentationTopics.map(t=>`<button type="button" data-ptopic="${t.id}" aria-selected="${t.id===topic.id}">${t.topic}</button>`).join('')}</div><div class="presenter-speaker-meta"><strong>${topic.speaker}</strong> · <span>${topic.role}</span> · <time>${topic.timing}</time></div><h3 class="presenter-title">${topic.heading}</h3><p class="presenter-lead"><strong>Focus:</strong> ${topic.leadQuestion}</p><blockquote class="presenter-script">${topic.spokenScript}</blockquote><ul class="presenter-points">${topic.talkingPoints.map(pt=>`<li>${pt}</li>`).join('')}</ul><div class="presenter-qa"><span class="presenter-qa-label">Q&amp;A Check:</span>${topic.qaPrompt.map((q,i)=>`<details${i===0?' open':''}><summary>${q.question}</summary><p>${q.answer}</p></details>`).join('')}</div><div class="presenter-actions"><button type="button" id="presenter-overlook" class="quiet-button">Visit Grand Opera Auditorium 🎭</button></div>`;
 }
 $('#present-button').onclick=()=>{presenterOpen=!presenterOpen;if(presenterOpen)presenterTopicId='';renderPresenterPanel();};
 $('#presenter-panel').addEventListener('click',e=>{
  const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b)return;
  if(b.id==='presenter-close'){presenterOpen=false;renderPresenterPanel();}
  else if(b.dataset.ptopic){presenterTopicId=b.dataset.ptopic;renderPresenterPanel();}
- else if(b.id==='presenter-overlook'){if(!world)return;enterOtherWorld('overlook');}
+ else if(b.id==='presenter-overlook'){if(!world)return;enterOtherWorld('concert');}
 });
 $('#escort-auto-tour').onclick=()=>{const details=document.querySelector<HTMLDetailsElement>('.escort-options');if(details)details.open=false;if(afterlifeAutoTour)stopAfterlifeAutoTour();else startAfterlifeAutoTour(afterlifeAutoProgress>=.99);};
-$('#escort-follow').onclick=()=>{world?.followEscort();announce('Following your remembered loved one and lantern toward the concert.');};
+$('#escort-follow').onclick=()=>{world?.followEscort();announce('Following your remembered loved one and lantern into the Grand Opera Auditorium.');};
 $('#escort-tracker').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-uw-jump]');if(b?.dataset.uwJump)enterOtherWorld(b.dataset.uwJump as UnderworldDest);});
 $('#interact-chip').onclick=()=>{
- if(world?.exploringUnderworld){const act=contextAction();if(act?.npcId)underworldDest=act.npcId as UnderworldDest;openAfterlifeDiscovery();return;}
+ if(world?.exploringUnderworld){openAfterlifeDiscovery();return;}
  const act=contextAction();if(!act||!world)return;
  if(act.livingNeighbor){const neighbor=act.livingNeighbor;showDrawer(heading('A neighborhood conversation',`<p class="detail-lead">A moment together</p><p>You: ${neighbor.question}</p><p>Neighbor: ${neighbor.answer}</p><p class="source-note">An imagined conversation with a neighbor in the living town.</p>`));return;}
  if(act.kind==='ps5'){openPs5Game();return;}
@@ -309,8 +303,7 @@ $('#interact-chip').onclick=()=>{
  window.setTimeout(()=>{toast.hidden=true;},2400);
  announce(act.message);
 };
-$('#escort-overlook').onclick=()=>enterOtherWorld('overlook');
-$('#escort-replay').onclick=()=>{world?.replayEscort();world?.followEscort();announce('Replaying the loved one lantern walk to the Grand Concert.');};
+$('#escort-replay').onclick=()=>{world?.replayEscort();world?.followEscort();announce('Replaying the loved one lantern walk into the Grand Opera Auditorium.');};
 let wasSkyFlight=false;
 function syncSkyFlight(){
  const active=!!world?.skyFlightActive,controls=$('#sky-flight-controls');
@@ -333,14 +326,12 @@ function syncEscortTracker(){
  if(lastEscortMsg!==stageMsg){lastEscortMsg=stageMsg;$('#escort-status-text').textContent=stageMsg;}
  if(lastUwDest!==underworldDest){lastUwDest=underworldDest;bar.querySelectorAll<HTMLButtonElement>('[data-uw-jump]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.uwJump===underworldDest)));}
 }
-function underworldStoryId(){return underworldDest==='overlook'?'sky-overlook':underworldDest;}
+function underworldStoryId(){return underworldDest==='terrace'?'terrace':'concert';}
 type RoomAction={npcId?:string;livingNeighbor?:{id:string;question:string;answer:string};label:string;kind:'candle'|'hearth'|'wheel'|'music'|'shop'|'ps5';message:string};
 function contextAction():RoomAction|null{
  if(readingMode||ending||dialog.open||checkpoint.open||ps5Modal.open||cdModal.open||world?.studying||world?.skyFlightActive)return null;
  if(world?.exploringUnderworld){
-  const npcId=nearbyShopkeeper(world.camera.position);if(npcId)return {npcId,label:'Talk · '+npcConversation(npcId)!.name,kind:'shop',message:'A neighbor shares a story.'};
-  if(['customs','bakery','flower-shop','alebrije-gallery','cafe'].includes(underworldDest))return null;
-  if(underworldDest==='concert')return {label:'🎸 Ring Concert Bell',kind:'music',message:'Marigold concert glow shimmers across Plaza de los Ancestros.'};
+  if(underworldDest==='concert')return {label:'🎸 Ring Concert Bell',kind:'music',message:'Marigold concert glow shimmers across the Grand Opera Auditorium.'};
   return {label:'🕯️ Light Spirit Lamp',kind:'candle',message:'Your remembrance lamp brightens across the World of the Dead.'};
  }
  if(exploring&&world){const neighbor=world.nearbyLivingNeighbor();if(neighbor)return {livingNeighbor:neighbor,label:'Talk to a neighbor',kind:'shop',message:neighbor.answer};}
@@ -386,7 +377,7 @@ function syncCheckpointHud(){
 }
 let walkedPlaceAt=0,walkedPlaceSignature='';
 function updateWalkedPlace(){const now=performance.now();if(now-walkedPlaceAt<100)return;walkedPlaceAt=now;if(!world||world.studying||fieldQuestions.active||dialog.open)return;if(world.exploringUnderworld){if(!document.body.classList.contains('underworld-exploring')){document.body.classList.add('underworld-exploring');$('#touch-controls').hidden=false;$('#exit-underworld').hidden=false;inputObserver?.disable();syncOtherWorldButton();syncWorldSoundtrack(true);}const nearest=world.underworldPlaces.map(p=>({p,d:Math.hypot(world!.camera.position.x-p.position[0],world!.camera.position.y-p.position[1],world!.camera.position.z-p.position[2])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<5&&!afterlifeStoryUI.open&&!scoreTourEnabled)underworldDest=nearest.p.id as UnderworldDest;const signature='afterlife:'+underworldDest;if(signature!==walkedPlaceSignature){walkedPlaceSignature=signature;$('#hear-host').hidden=false;$('#hear-host').textContent='Read about this place';$('#chapter-title').textContent=underworldLabels[underworldDest];$('#chapter-description').textContent=hostStories[underworldStoryId()]?.en||'';syncCheckpointHud();}}else if(exploring||document.body.classList.contains('underworld-exploring')){if(document.body.classList.contains('underworld-exploring')){document.body.classList.remove('underworld-exploring');$('#exit-underworld').hidden=true;setExplore(true);syncOtherWorldButton();syncWorldSoundtrack(false);}let best='',distance=6;for(const stop of stops){const p=journeyPose(stop.progress).position,d=Math.hypot(world.camera.position.x-p[0],world.camera.position.y-p[1],world.camera.position.z-p[2]);if(d<distance){distance=d;best=stop.id;}}const leftDirect=!!best&&!!experience.dataset.nightPlace&&!directPlaceForCheckpoint(experience.dataset.nightPlace,best);if(leftDirect)delete experience.dataset.nightPlace;if(best&&(best!==currentChapter||leftDirect)){currentChapter=best;if(leftDirect)$('#place-name').textContent=stops.find(p=>p.id===best)!.name;$('#chapter-title').textContent=stops.find(p=>p.id===best)!.name;$('#chapter-description').textContent=hostStories[best]?.en||'';$('#hear-host').hidden=!hostStories[best];$('#hear-host').textContent='Read about this place';syncCheckpointHud();}}}
-function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!ending;const tour=$('#tour-play'),escortTour=$<HTMLButtonElement>('#escort-auto-tour');if(!scoreTourEnabled){tour.textContent=inDead?(afterlifeAutoTour?'Pause':'Afterlife tour'):currentChapter==='threshold'?'Tour':'Continue tour';tour.setAttribute('aria-pressed',String(inDead?afterlifeAutoTour:tourPlaying));tour.setAttribute('aria-label',inDead?'Start or pause the World of the Dead guided tour':'Continue the town tour from here');}escortTour.textContent=afterlifeAutoTour?'⏸ Pause Tour':'▶ Guided City Tour';escortTour.setAttribute('aria-pressed',String(afterlifeAutoTour));const btn=$('#other-world-button');btn.setAttribute('aria-pressed',String(inDead));btn.textContent=inDead?'← Living':'✨ Afterlife';btn.setAttribute('aria-label',inDead?'Return to the Living World':'Cross to the World of the Dead');}
+function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!ending;const tour=$('#tour-play'),escortTour=$<HTMLButtonElement>('#escort-auto-tour');if(!scoreTourEnabled){tour.textContent=inDead?(afterlifeAutoTour?'Pause':'Opera tour'):currentChapter==='threshold'?'Tour':'Continue tour';tour.setAttribute('aria-pressed',String(inDead?afterlifeAutoTour:tourPlaying));tour.setAttribute('aria-label',inDead?'Start or pause the Grand Opera & World of the Dead tour':'Continue the town tour from here');}escortTour.textContent=afterlifeAutoTour?'⏸ Pause Tour':'▶ Grand Opera World Tour';escortTour.setAttribute('aria-pressed',String(afterlifeAutoTour));const btn=$('#other-world-button');btn.setAttribute('aria-pressed',String(inDead));btn.textContent=inDead?'← Living':'✨ Afterlife';btn.setAttribute('aria-label',inDead?'Return to the Living World':'Cross to the World of the Dead');}
 function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,keepStory=false){
  if(!keepStory)afterlifeStoryUI.close();
  fieldQuestions.close(false);
@@ -410,7 +401,7 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,keepS
  $('#exit-underworld').textContent='← Living World';
  $('#exit-underworld').hidden=false;$('#touch-controls').hidden=false;
  syncOtherWorldButton();syncConcertUI();syncCheckpointHud();syncEscortTracker();
- $('#chapter-title').textContent=underworldLabels[focus];$('#chapter-description').textContent=hostStories[focus==='overlook'?'sky-overlook':focus]?.en||'';walkedPlaceSignature='afterlife:'+focus;
+ $('#chapter-title').textContent=underworldLabels[focus];$('#chapter-description').textContent=hostStories[underworldStoryId()]?.en||'';walkedPlaceSignature='afterlife:'+focus;
  if(presenterOpen){presenterTopicId='';renderPresenterPanel();}
  announce(`World of the Dead: ${underworldLabels[focus]}. Walk with WASD or arrows and drag to look.`);
 }
@@ -807,9 +798,8 @@ function openMenu(){
  showDrawer(heading('Worlds & Places',`
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:14px">
   <button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button>
-  <button id="menu-afterlife-tour" class="quiet-button">▶ Afterlife Guided Tour</button>
+  <button id="menu-afterlife-tour" class="quiet-button">▶ Grand Opera World Tour</button>
   <button id="menu-afterlife-concert" class="quiet-button">Teatro de los Recuerdos</button>
-  <button id="menu-afterlife-overlook" class="quiet-button">Sky Overlook · Living Memories</button>
   <button class="quiet-button" data-night-place="memorial-market">Remembrance Store</button>
   <button id="menu-ps5-game" class="quiet-button">🎮 Playroom PS5 Game</button>
   <button id="menu-cd-inspect" class="quiet-button">💿 Inspect 3D Game CD</button>
@@ -824,7 +814,7 @@ function openMenu(){
  </details>
  <details id="menu-dead" open>
   <summary>World of the Dead · ${underworldOrder.length} places</summary>
-  <p class="source-note">Arrival Terrace, the grand Teatro de los Recuerdos, Living Memories Overlook, Spirit Street shops, Marigold Falls, and customs bridge.</p>
+  <p class="source-note">Arrival Terrace, Grand Opera Royal Entrance, Teatro de los Recuerdos Auditorium, and Procession Court &amp; Theme Skyline.</p>
   <nav class="study-map" aria-label="World of the Dead checkpoints">${underworldOrder.map((id,i)=>`<button class="study-index-link" data-underworld-place="${id}"${world?.exploringUnderworld&&underworldDest===id?' aria-current="step"':''}>${i+1}. ${underworldLabels[id]}<span>Visit</span></button>`).join('')}</nav>
  </details>
  <h3>After dark · open doors</h3>
@@ -925,7 +915,6 @@ content.addEventListener('click',e=>{
  else if(b.id==='menu-afterlife-tour'){dialog.close();startAfterlifeAutoTour(true);}
  else if(b.id==='menu-ps5-game'){openPs5Game();}
  else if(b.id==='menu-cd-inspect'){dialog.close();openCdModal();}
- else if(b.id==='menu-afterlife-overlook'){enterOtherWorld('overlook');}
  else if(b.id==='menu-afterlife-concert'){enterOtherWorld('concert');}
  else if(b.dataset.followEscort){dialog.close();enterOtherWorld('terrace');world?.followEscort();}
  else if(b.id==='menu-reading')toggleRead(true);

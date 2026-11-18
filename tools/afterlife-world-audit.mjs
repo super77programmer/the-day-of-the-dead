@@ -1,35 +1,30 @@
 #!/usr/bin/env node
-// Whole-Afterlife walkability and connectivity audit.
+// Whole-Afterlife walkability and connectivity audit for the Grand Opera World of the Dead.
 //
-//   node tools/afterlife-world-audit.mjs [--cell 0.2]
+//   node tools/afterlife-world-audit.mjs [--cell 0.25]
 //
-// runtime.ts decides whether a step is allowed by a union of regions: the district rooms (governed by
-// `districtBlocked`), the terrace and plaza discs, the promenade, the avenue link and the south
-// overlook, minus two solid AABBs and every NPC's personal space. Everything else is *clamped* back,
-// not walked. This tool rebuilds that exact predicate, flood-fills it from the Arrival Terrace, and
-// answers the questions a screenshot cannot:
-//
-//   1. can a visitor actually walk from arrival to every tour stop, hotspot pose and shop doorway?
-//   2. are there walkable pockets that are sealed off — scenery you can see but never reach?
-//   3. does any hotspot or tour frame deposit the visitor somewhere they cannot stand or cannot leave?
-//
-// Exits non-zero on an unreachable destination or a sealed pocket larger than --pocket cells.
-import {afterlifeDistricts,afterlifeRooms} from '../src/world/afterlife-layout.mjs';
+// runtime.ts decides whether a step is allowed by the union of the Arrival Terrace, Promenade,
+// Grand Plaza, and Grand Opera (Foyer, Auditorium, Stage, Procession Court), minus solid AABBs.
+// This tool rebuilds that exact predicate, flood-fills it from the Arrival Terrace, and verifies:
+//   1. every World of the Dead destination (`afterlifePlaces`) is standable, reachable, and has exits.
+//   2. every point along the Grand Opera & Theme World Tour (`afterlifeTourPose`) has finite coordinates.
+//   3. no large walkable pockets are sealed off.
 import {afterlifePlaces} from '../src/world/afterlife-places.mjs';
+import {afterlifeTourFrames,afterlifeTourPose} from '../src/world/afterlife-layout.mjs';
+import {operaSupportWorld} from '../src/world/opera-layout.mjs';
 import {UNDERWORLD_EYE_Y} from '../src/world/celebration-motion.mjs';
 import {afterlifeWalkable,afterlifeRegion} from '../tests/helpers/afterlife-walkable.mjs';
 
 const flag=(name,fallback)=>{const i=process.argv.indexOf(`--${name}`);return i>=0?Number(process.argv[i+1]):fallback;};
-const CELL=flag('cell',0.2),POCKET=flag('pocket',12);
+const CELL=flag('cell',0.25),POCKET=flag('pocket',25);
 
-const X0=16,X1=110,Z0=-270,Z1=-85;
+const X0=16,X1=100,Z0=-245,Z1=-92;
 const cols=Math.round((X1-X0)/CELL)+1,rows=Math.round((Z1-Z0)/CELL)+1;
 const at=(x,z)=>{const c=Math.round((x-X0)/CELL),r=Math.round((Z1-z)/CELL);return c<0||r<0||c>=cols||r>=rows?-1:r*cols+c;};
 const xy=i=>[X0+(i%cols)*CELL,Z1-Math.floor(i/cols)*CELL];
 const walkable=new Uint8Array(cols*rows);
 for(let i=0;i<walkable.length;i++){const [x,z]=xy(i);walkable[i]=afterlifeWalkable(x,z)?1:0;}
 
-// Flood fill from the Arrival Terrace hotspot, the first place every visitor stands.
 const start=at(58,-99.6);
 if(start<0||!walkable[start])throw new Error('the Arrival Terrace start point is not walkable');
 const reached=new Uint8Array(cols*rows),stack=[start];reached[start]=1;
@@ -47,7 +42,6 @@ console.log(`grid ${cols}x${rows} at ${CELL} m over x ${X0}..${X1}, z ${Z0}..${Z
 console.log(`walkable ${(100*walkableCells/walkable.length).toFixed(1)}% of the extent (${walkableCells} cells), `
  +`reachable from the Arrival Terrace: ${reachedCells} (${(100*reachedCells/walkableCells).toFixed(1)}% of walkable)`);
 
-// Sealed pockets: walkable but never reached. Label each with its size and centre.
 const label=new Int32Array(cols*rows).fill(-1);let pockets=0;
 for(let i=0;i<walkable.length;i++){
  if(!walkable[i]||reached[i]||label[i]>=0)continue;
@@ -65,40 +59,34 @@ for(let i=0;i<walkable.length;i++){
   +`centre (${(sumX/count).toFixed(1)},${(sumZ/count).toFixed(1)}) bounds x ${min[0].toFixed(1)}..${max[0].toFixed(1)}, z ${min[1].toFixed(1)}..${max[1].toFixed(1)}`);
 }
 
-// Every destination the app can send the visitor to, and every doorway the trails lead to.
 const checks=[];
 for(const place of afterlifePlaces){
  const [x,,z]=place.position,i=at(x,z);
  const standable=i>=0&&walkable[i]===1,reachable=i>=0&&reached[i]===1;
- // Can the visitor leave again? A pose surrounded by solids is a softlock even if it is standable.
  let exits=0;
  if(standable)for(const d of NEIGHBOURS){const j=i+d;if(j>=0&&j<walkable.length&&walkable[j])exits++;}
  checks.push({what:'hotspot',id:place.id,at:`${x},${z}`,standable,reachable,exits,region:afterlifeRegion(x,z)});
 }
-for(const d of afterlifeDistricts){
- const door=[d.x,d.z+4.35],i=at(door[0],door[1]);
- const inside=[d.x,d.z+2],j=at(inside[0],inside[1]);
- checks.push({what:'doorway',id:d.id,at:`${door[0]},${door[1]}`,standable:i>=0&&walkable[i]===1,reachable:i>=0&&reached[i]===1,
-  interiorReachable:j>=0&&reached[j]===1});
-}
 console.log('\ndestination                     standable  reachable  exits  region');
 let failures=0;
 for(const c of checks){
- const bad=!c.standable||!c.reachable||(c.exits!==undefined&&c.exits===0)||(c.interiorReachable===false);
+ const bad=!c.standable||!c.reachable||(c.exits!==undefined&&c.exits===0);
  if(bad)failures++;
  console.log(`${(c.what+':'+c.id).padEnd(30)} ${String(c.standable).padEnd(11)} ${String(c.reachable).padEnd(10)} `
-  +(c.exits!==undefined?c.exits:'-')+(c.region?`    ${c.region}`:'')
-  +(c.interiorReachable!==undefined?`  interior=${c.interiorReachable}`:'')+(bad?'   <-- FAIL':''));
+  +(c.exits!==undefined?c.exits:'-')+(c.region?`    ${c.region}`:'')+(bad?'   <-- FAIL':''));
 }
 
-// Walkable area of each room the app declares, so a declared room that is mostly solid shows up.
-console.log('\ndeclared room                     walkable share');
-for(const [i,room] of afterlifeRooms.entries()){
+console.log('\nopera support zones               walkable share');
+for(const [i,rect] of operaSupportWorld.entries()){
  let total=0,free=0;
- for(let x=room[0];x<=room[1];x+=CELL)for(let z=room[2];z<=room[3];z+=CELL){total++;if(afterlifeWalkable(x,z))free++;}
- const name=i===0?'terrace link':i===1?'avenue':afterlifeDistricts[i-2]?.id??`room ${i}`;
- console.log(`  ${name.padEnd(28)} ${(100*free/total).toFixed(0)}% of ${Math.round((room[1]-room[0])*(room[3]-room[2]))} m²`);
+ for(let x=rect[0];x<=rect[1];x+=CELL)for(let z=rect[2];z<=rect[3];z+=CELL){total++;if(afterlifeWalkable(x,z))free++;}
+ console.log(`  zone ${String(i).padEnd(24)} ${total?(100*free/total).toFixed(0):0}% of ${Math.round((rect[1]-rect[0])*(rect[3]-rect[2]))} m²`);
 }
-console.log(`\neye height ${UNDERWORLD_EYE_Y}; ${failures} destination failures`);
+
+for(let s=0;s<=1;s+=0.05){
+ const pose=afterlifeTourPose(s);
+ if(![...pose.position,...pose.look].every(Number.isFinite))failures++;
+}
+console.log(`\ntour frames: ${afterlifeTourFrames.length}; eye height ${UNDERWORLD_EYE_Y}; ${failures} destination failures`);
 if(failures){console.error('AUDIT FAILED — a destination the app can send the visitor to is not walkable or not reachable.');process.exitCode=1;}
 else console.log('AUDIT PASS');

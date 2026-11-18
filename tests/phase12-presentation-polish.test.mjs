@@ -85,16 +85,16 @@ test('Elder memory keeper and Cemetery mourners are grounded and clear of static
   assert.notEqual(posAttr.getY(0),y0,'Embers rise continuously when motion is on');
 });
 
-test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lantern escort stay clean & bounded',async()=>{
+test('Focused World of the Dead Grand Opera, lead guitarist, 5-piece band, and lantern escort stay clean & bounded',async()=>{
   const {createPalette}=await import(await sourceURL(path.join(root,'src/world/materials.ts')));
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
 
   const scene=new T.Scene(),p=createPalette();
   const uwd=createWorldOfTheDead(scene,p);
-  assert.deepEqual(uwd.places.slice(0,4).map(pl=>pl.id),['terrace','concert','overlook','waterfalls']);
-  assert.equal(uwd.expandedPlaces.length,15);
+  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','foyer','concert','court']);
+  assert.equal(uwd.expandedPlaces.length,4);
 
-  for(const name of ['Afterlife Sky Overlook','Grand Afterlife Plaza','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
+  for(const name of ['World of the Dead Arrival Terrace','Grand Afterlife Plaza','Teatro de los Recuerdos · indoor opera house','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
     assert.ok(scene.getObjectByName(name),`${name} built inside World of the Dead`);
   }
 
