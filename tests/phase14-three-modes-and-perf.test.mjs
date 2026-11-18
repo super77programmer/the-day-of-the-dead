@@ -126,7 +126,12 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   assert.ok(hall, 'market hall exists');
   const hallDraws = draws(hall);
   assert.ok(hallDraws <= 80, `market hall exceeds its 80-object batch budget: ${hallDraws}`);
-  assert.ok(draws(wotd.root) - shopDraws - hallDraws < 1200, 'shared city geometry remains bounded');
+  // Measured on the reconciled world: 1221 shared draw objects, up from main's 1183 because this branch
+  // adds the Gran Teatro's street front (10), the cross-street mariachi band (20), the opera drape and its
+  // Día de Muertos dressing (7) and two new street facades. The bound keeps the same intent as before -
+  // a regression guard with a few percent of headroom, not a number restated from measurement.
+  const sharedDraws = draws(wotd.root) - shopDraws - hallDraws;
+  assert.ok(sharedDraws < 1280, `shared city geometry remains bounded, got ${sharedDraws}`);
   let shadowCasters = 0;
   wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');

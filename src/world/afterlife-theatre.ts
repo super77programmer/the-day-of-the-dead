@@ -243,7 +243,9 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  // proscenium axis, so its halves meet over the centre of the stage.
  // The drape is deliberately NOT a collider: it hangs across the proscenium, and adding it to `solids`
  // would wall the stage off from the performers and the visitor's carried camera.
- const CURTAIN_Z=-4.42,CURTAIN_HALF=8.55,CURTAIN_GATHER=.84,CURTAIN_TRAVEL=.55;
+ // Half-width: the inner proscenium frame is 17.4 m wide, so two 8.66 m halves shut to 17.32 m and
+ // leave no gap at the jambs; gathered they scale to .16 and fold back beside the arch.
+ const CURTAIN_Z=-4.42,CURTAIN_HALF=8.66,CURTAIN_GATHER=.84,CURTAIN_TRAVEL=.55;
  // Height and centre are main's proscenium: the opening runs y .8..13.4, so the drape hangs from the
  // valance line down past the stage floor and covers the whole arch when shut.
  const CURTAIN_PLEATS=9,CURTAIN_Y=6.9,CURTAIN_H=12.6;

@@ -24,4 +24,9 @@ export const operaWallSolids=[
  * `marqueeLantern` is the fixture that carries the warm light over the approach; `maxHeight` is the
  * ceiling for everything built on the roof, which the companion flight passes over.
  */
-export const operaExterior={front:11.5,halfWidth:10,wallTop:9.6,maxHeight:12.5,columns:[-6.7,-3.7,3.7,6.7],columnZ:12.0,marqueeLantern:[0,5.15,12.35]};
+export const operaExterior={
+ front:11.5,
+ /** The d40 front was 20 m wide against a 9.6 m wall. The hall main built is 24.2 m x 16 m, so the
+  *  street front is widened to clear its corners (|x| 12.1) and raised so it is not a skirting board
+  *  against a 16 m wall: entablature and attic now sit above the wall on a 18.4 m front. */
+ halfWidth:12.1,wallTop:16.0,maxHeight:22.6,columns:[-8.9,-5.0,5.0,8.9],columnZ:12.0,marqueeLantern:[0,5.15,12.35]};
