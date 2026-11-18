@@ -132,10 +132,11 @@ test('Mexican villa craft, flickering town candles, animated evening vigil resid
   const headC=sampleVisitor.children[0].children.find(c=>c.position.y>1.4).rotation.y;
   assert.equal(headB,headC,'Evening residents freeze cleanly when motion is off');
 
-  // Verify focused Coco-inspired World of the Dead Arrival Terrace & Plaza de los Ancestros.
+  // Verify focused Coco-inspired World of the Dead Arrival Terrace & Grand Opera.
   const uScene=new T.Scene(),underworld=createWorldOfTheDead(uScene,world.p);
-  assert.ok(underworld.root.getObjectByName('Afterlife Sky Overlook'),'Afterlife Sky Overlook built');
+  assert.ok(underworld.root.getObjectByName('World of the Dead Arrival Terrace'),'World of the Dead Arrival Terrace built');
   assert.ok(underworld.root.getObjectByName('Grand Afterlife Plaza'),'Grand Afterlife Plaza built');
+  assert.ok(underworld.root.getObjectByName('Teatro de los Recuerdos · indoor opera house'),'Grand Opera built');
   underworld.setVisible(true);
   underworld.update(1,true,1,1,0,1,new T.Vector3(58,83.75,-104));
   underworld.dispose();

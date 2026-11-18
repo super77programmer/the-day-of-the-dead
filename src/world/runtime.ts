@@ -1,4 +1,5 @@
-import {createRendererWithDiagnostics} from './renderer-diagnostics.mjs';
+import {createRendererWithDiagnostics,configureShaderDiagnostics} from './renderer-diagnostics.mjs';
+import {applySurfaceResize} from './surface-size.mjs';
 import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
@@ -12,7 +13,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
-import {escortFollowPose,afterlifeTourPose,inAfterlifeDistrict,districtBlocked} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifeTourPose} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
@@ -25,6 +26,7 @@ import {updateCharacterLife,releaseCharacterLife} from './anatomy';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,underworldArrivalFrame,underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame,underworldRecipientWalk} from './celebration-motion.mjs';
+import {operaParterreFloorAt} from './opera-layout.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createWorldOfTheDead} from './world-of-the-dead';
 import {waitForTownTextures} from './town-materials';
@@ -50,7 +52,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
   const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
-  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);
+  const shaderDiagnostics=configureShaderDiagnostics(renderer,graphicsBackend);
+  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnostics);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -103,6 +106,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       // Threshold just under white: flames, halos, lit windows and fireworks bloom; plaster, roofs and faces stay crisp.
       composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.36:.28,.62,.96));
       composer.addPass(new OutputPass());
+      composer.setPixelRatio(profile.ratio);
+      composer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));
+      dirty=true;
       resize();
     }catch{
       if(!disposed){composer?.dispose();composer=undefined;bloomDisabled=true;if(quality==='high')quality='balanced';resize();if(quality==='balanced')onQualityFallback?.('Candle glow could not load. The balanced view is ready; choose Candle glow to try again.');}
@@ -124,15 +130,19 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);realmVeil.style.opacity=String(frame.veil);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
+  let surfaceState:{width:number;height:number;ratio:number}|undefined;
   const resize=()=>{
     const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);profile=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier});
     const restoreShadows=!renderer.shadowMap.enabled&&profile.shadows;renderer.shadowMap.enabled=profile.shadows;
     if(sun.shadow.mapSize.x!==profile.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.needsUpdate=true;}
     if(restoreShadows){sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
-    camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);if(renderer.getPixelRatio()!==profile.ratio)renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);if(composer){composer.setPixelRatio(profile.ratio);composer.setSize(w,h);}dirty=true;
+    if((w<=700||!profile.bloom)&&composer){composer.dispose();composer=undefined;}else if(profile.bloom&&!bloomDisabled&&!composer&&!loadingComposer)void ensureComposer();
+    const surfacePlan=applySurfaceResize(surfaceState,{width:w,height:h,ratio:profile.ratio},{renderer,composer});
+    surfaceState=surfacePlan.state;
+    if(surfacePlan.sizeChanged){camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);}
+    if(surfacePlan.changed||restoreShadows)dirty=true;
     worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
     host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
-    if((w<=700||!profile.bloom)&&composer){composer.dispose();composer=undefined;}else if(profile.bloom&&!bloomDisabled&&!composer&&!loadingComposer)void ensureComposer();
   };
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const applyPose=()=>{
@@ -242,13 +252,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
         const onTheatre=worldOfTheDead.theatreSupport.some(([x0,x1,z0,z1])=>nx>=x0+.3&&nx<=x1-.3&&nz>=z0+.3&&nz<=z1-.3);
         const dist=Math.hypot(nx-tb.x,nz-tb.z),distPlaza=Math.hypot(nx-pb.x,nz-pb.z);
         const onPromenade=Math.abs(nx-58)<=3.2&&nz<=-110&&nz>=-117.5;
-        const onSouthOverlook=Math.abs(nx-58)<=8.5&&nz>=-99&&nz<=-93.5;
-        // The avenue corridor connects the plaza to the terrace through the district row.
-        const onAvenue=nx>=64&&nx<=70&&nz>=-108&&nz<=-103;
-        if(inAfterlifeDistrict(nx,nz)){
-          if(!districtBlocked(nx,nz))camera.position.set(nx,UNDERWORLD_EYE_Y,nz);
-        }else if(onTheatre||onAvenue||onSouthOverlook||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
-          camera.position.set(nx,tb.floorY,nz);
+        if(onTheatre||dist<=tb.radius||onPromenade||distPlaza<=plazaRadius){
+          const eyeY=onTheatre?UNDERWORLD_EYE_Y+operaParterreFloorAt(nx,nz):tb.floorY;
+          camera.position.set(nx,eyeY,nz);
         }else if(nz<-115.5){
           camera.position.set(pb.x+(nx-pb.x)/(distPlaza||1)*plazaRadius,pb.floorY,pb.z+(nz-pb.z)/(distPlaza||1)*plazaRadius);
         }else if(nz<-111){
@@ -508,6 +514,22 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
     theatreViewBounds(){return underworldExplore?theatreBounds(camera,host.clientWidth,host.clientHeight):[];},
+    pickPlayroomAction(clientX:number,clientY:number):'cd'|'ps5'|null{
+      if(underworldExplore||camera.position.x>-14||camera.position.x<-27.5||camera.position.y<2.5||camera.position.z>-18||camera.position.z<-7)return null;
+      const rect=renderer.domElement.getBoundingClientRect();
+      if(!rect.width||!rect.height)return null;
+      const ndc=new T.Vector2(((clientX-rect.left)/rect.width)*2-1,-((clientY-rect.top)/rect.height)*2+1);
+      const rc=new T.Raycaster();rc.far=12;rc.setFromCamera(ndc,camera);
+      const hits=rc.intersectObjects(scene.children,true);
+      for(const h of hits){
+        let o:T.Object3D|null=h.object;
+        while(o){
+          if(o.userData?.playroomAction==='cd'||o.userData?.playroomAction==='ps5')return o.userData.playroomAction;
+          o=o.parent;
+        }
+      }
+      return null;
+    },
     project(point:T.Vector3){project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
       disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);

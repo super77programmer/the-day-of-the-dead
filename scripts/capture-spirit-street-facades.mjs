@@ -18,10 +18,10 @@ import fs from 'node:fs';
 const out=(process.argv[2]||'artifacts/spirit-street-facades').replace(/\/?$/,'/'),origin=process.env.APP_URL??'http://127.0.0.1:5173/';
 fs.mkdirSync(out,{recursive:true});
 export const facadeViews=[
- ['cantina-avenue',[86.5,83.75,-108.5],[78,86.6,-113.5]],
- ['cantina-side',[85.2,83.75,-113],[80,86.1,-113]],
+ ['cantina-avenue',[86.5,83.75,-104.5],[78,86.6,-109.5]],
+ ['cantina-side',[85.2,83.75,-109],[80,86.1,-109]],
  ['cantina-front',[82.6,83.75,-103.7],[76,85.6,-104.7]],
- ['cantina-roof',[88,93.5,-104],[76,88.5,-113]],
+ ['cantina-roof',[88,93.5,-100],[76,88.5,-109]],
  ['workshop-avenue',[85.5,83.75,-137.5],[94,86.6,-142.5]],
  ['workshop-side',[86.8,83.75,-142],[92,86.1,-142]],
  ['workshop-front',[89.4,83.75,-136.7],[96,85.6,-137.7]],

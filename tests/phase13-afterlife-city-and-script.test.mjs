@@ -52,7 +52,7 @@ test('7-member presentation script, 3s cursor hold, context interactions, and fo
     assert.ok(t.talkingPoints.length>=3,'Each presenter has data & general-knowledge points');
   }
   const mainTs=await readFile(path.join(root,'src/main.ts'),'utf8');
-  assert.ok(mainTs.includes('cursorHoldUntil=performance.now()+3000'),'3s cursor hold delay configured');
+  assert.ok(mainTs.includes('cursorHoldUntil=performance.now()+1000'),'1s cursor hold delay configured');
   assert.ok(!mainTs.includes('pauseYouTubeForNarration'),'built-in narration no longer interrupts songs');
   assert.ok(mainTs.includes('id="escort-tracker"')&&mainTs.includes('id="interact-chip"'),'Afterlife escort tracker & context interaction chip wired');
   assert.ok(!mainTs.includes('id="afterlife-nav"'),'Removed bloated 8-district Afterlife SVG minimap');
@@ -63,8 +63,8 @@ test('Focused Afterlife layout has zero coplanar floor overlaps across terrace a
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
   const scene=new THREE.Scene();
   const wotd=createWorldOfTheDead(scene,createPalette());
-  assert.equal(wotd.places.length,15,'World of the Dead retains four landmarks and adds eleven district destinations');
-  assert.deepEqual(wotd.places.slice(0,4).map(p=>p.id),['terrace','concert','overlook','waterfalls']);
+  assert.equal(wotd.places.length,4,'World of the Dead focuses exclusively on the Grand Opera arrival, foyer, auditorium, and procession court');
+  assert.deepEqual(wotd.places.map(p=>p.id),['terrace','foyer','concert','court']);
 
   wotd.setVisible(true);
   wotd.update(2.5,true,1,1,0,1,new THREE.Vector3(58,83.75,-104));

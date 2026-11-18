@@ -1,3 +1,13 @@
+/** Keep shader diagnostics enabled for hardware/unknown GPUs; skip synchronous info-log checks only on known software renderers. */
+export function shouldCheckShaderErrors(backend){
+ return backend!=='software';
+}
+export function configureShaderDiagnostics(renderer, backend){
+ const check=shouldCheckShaderErrors(backend);
+ if(renderer?.debug)renderer.debug.checkShaderErrors=check;
+ return check;
+}
+
 /** Preserve the browser's context-creation reason for the reading-view diagnostics. */
 export function createRendererWithDiagnostics(canvas, createRenderer){
  const messages=[];

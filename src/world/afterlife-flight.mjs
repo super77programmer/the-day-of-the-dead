@@ -1,8 +1,8 @@
 import {CatmullRomCurve3,Vector3} from 'three';
 
-// A sweeping aerial circuit above the expanded Grand Opera House dome and Afterlife quarters.
-const points=[[58,95,-97],[58,101.5,-112],[56,103.8,-128],[67,103.6,-146],[83,101,-152],[96,98,-136],[94,97,-114],[83,100,-101],[65,98,-97],[58,95,-97]];
-const looks=[[58,83,-104],[58,83,-126],[58,83,-132],[76,83,-138],[86,83,-147],[86,83,-130],[86,83,-110],[76,83,-105],[58,83,-105],[58,83,-104]];
+// Sweeping aerial circuit soaring high above the 10x Grand Opera House celestial dome (peak y=136) and Afterlife quarters.
+const points=[[58,98,-97],[58,128,-132],[42,150,-195],[58,154,-274],[106,144,-248],[114,122,-176],[104,104,-130],[88,100,-101],[66,99,-97],[58,98,-97]];
+const looks=[[58,83,-104],[58,96,-195],[58,98,-220],[58,96,-215],[68,94,-196],[86,86,-146],[86,83,-122],[76,83,-105],[58,83,-105],[58,83,-104]];
 const curve=items=>new CatmullRomCurve3(items.map(v=>new Vector3(...v)),false,'centripetal');
 const positionCurve=curve(points),lookCurve=curve(looks);
 export const afterlifeFlightDuration=70;

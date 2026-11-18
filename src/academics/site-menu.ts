@@ -26,12 +26,11 @@ export function readSavedMode(storage:Storage|null):SiteMode{try{return storage?
 export function saveMode(storage:Storage|null,mode:SiteMode){try{storage?.setItem(MODE_KEY,mode);}catch{/* private browsing */}}
 
 const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string][]=[
- ['math','Mathematics','The procession bridge','ƒ','math'],
- ['english','English Language Arts','The open home','❡','story'],
- ['social','Social Studies','The lantern market','✦','culture'],
- ['french','French','The celebration courtyard','«»','production'],
- ['german','German','The celebration courtyard','†','production'],
- ['ict','ICT','The design studio','◧','design'],
+ ['math','Mathematics','Playroom PS5 · Sunset Drive','ƒ','math'],
+ ['english','English Language Arts','The open home · Ancient Story Book','❡','story'],
+ ['social','Social Studies','When entering the world · Brochure','✦','culture'],
+ ['languages','Foreign Language','French & German · Courtyard','«»','production'],
+ ['ict','ICT','The Playroom · 3D CD & Box','◧','design'],
  ['science','Biology & Chemistry','The movement pavilion','☠','anatomy'],
 ];
 
@@ -125,7 +124,7 @@ export function createSiteMenu(host:Host){
  syncMode();
  return {atStop,syncMode,openPanel,closePanel,visitSubject,hideCard,get panelOpen(){return !panelHost.hidden;}};
 }
-const stopSubjects:Record<string,string>={plaza:'math',home:'english',market:'social',celebration:'french',preparation:'ict',graves:'science'};
+const stopSubjects:Record<string,string>={playroom:'math',home:'english',threshold:'social',celebration:'languages',graves:'science'};
 export type HubApi={close:()=>void;open:(view:PanelView)=>Promise<void>;visitSubject:(id:string)=>Promise<void>;host:Host;goToPlace:(p:Place)=>Promise<boolean>;returnPlace:()=>Place|null;backToWorld:()=>Promise<void>};
 let export_api:HubApi|undefined;
 export const hubApi=()=>export_api;

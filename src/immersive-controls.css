@@ -123,10 +123,11 @@ body.underworld-exploring #presenter-panel{top:calc(102px + env(safe-area-inset-
 .afterlife-chips button[aria-pressed=true],.afterlife-chips button:hover{background:#f4b353;color:#251829;border-color:#f4b353}
 
 /* Interactive Room & Shop Action Pill */
-#interact-chip{position:fixed;left:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:7;min-height:32px;padding:4px 12px;border-radius:17px;border:1px solid rgba(244,179,83,.48);background:rgba(28,18,36,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffdf9c;font:600 12.5px 'Source Sans 3',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer;transition:background .16s ease,transform .16s ease}
-#interact-chip:hover{background:#f4b353;color:#251829;transform:translateY(-1px)}
+#interact-chip,#playroom-cd-chip{position:fixed;left:14px;bottom:calc(58px + env(safe-area-inset-bottom));z-index:7;min-height:32px;padding:4px 12px;border-radius:17px;border:1px solid rgba(244,179,83,.48);background:rgba(28,18,36,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#ffdf9c;font:600 12.5px 'Source Sans 3',sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer;transition:background .16s ease,transform .16s ease}
+#playroom-cd-chip{bottom:calc(96px + env(safe-area-inset-bottom))}
+#interact-chip:hover,#playroom-cd-chip:hover{background:#f4b353;color:#251829;transform:translateY(-1px)}
 body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset-bottom))}
-#interact-chip[hidden]{display:none}
+#interact-chip[hidden],#playroom-cd-chip[hidden]{display:none}
 
 .presenter-speaker-meta{font:600 12px 'Source Sans 3',sans-serif;color:#f4b353;margin:0 0 6px}
 .presenter-speaker-meta span{color:#d8c6b2;font-weight:400}
@@ -246,4 +247,67 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 .ps5-boost-btn{border-color:#ffcf5866;color:#ffdf8e}
 .ps5-boost-btn:hover,.ps5-boost-btn:active{background:#ffcf58;color:#1a1026}
 .ps5-hint{margin:0;font-size:12px;color:#b8a7cf;text-align:center}
+
+/* ── Unified Bottom-Center Minimized-Expanding Dock ── */
+.world-header{display:none!important}
+#bottom-dock-shell{position:fixed;z-index:42;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 24px);pointer-events:none}
+#bottom-dock-shell>*{pointer-events:auto}
+#dock-peek{display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 6px;border-radius:999px;border:1px solid rgba(255,241,215,.18);background:rgba(16,12,24,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.38);opacity:.66;transition:opacity .22s ease,background .22s ease,border-color .22s ease,transform .22s ease}
+#bottom-dock-shell:hover #dock-peek,#bottom-dock-shell:focus-within #dock-peek,#bottom-dock-shell.is-expanded #dock-peek{opacity:1;background:rgba(20,14,30,.92);border-color:rgba(244,179,83,.45)}
+#dock-expand-toggle{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;border-radius:999px;color:#f5ead7;font:600 12.5px 'Source Sans 3',sans-serif;letter-spacing:.02em;white-space:nowrap}
+#dock-expand-toggle:hover{color:#ffd27e}
+#dock-expand-toggle .dock-chevron{font-size:11px;opacity:.85;transition:transform .22s ease}
+#bottom-dock-shell:hover #dock-expand-toggle .dock-chevron,#bottom-dock-shell:focus-within #dock-expand-toggle .dock-chevron,#bottom-dock-shell.is-expanded #dock-expand-toggle .dock-chevron{transform:rotate(180deg)}
+
+#dock-expand-tray{display:flex;flex-direction:column;align-items:center;gap:8px;max-height:0;opacity:0;overflow:hidden;pointer-events:none;padding:0 10px;border-radius:20px;border:1px solid transparent;background:rgba(18,13,26,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 14px 38px rgba(0,0,0,.55);transform:translateY(8px);transition:max-height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .22s ease,transform .22s ease,border-color .22s ease}
+#bottom-dock-shell:hover #dock-expand-tray,#bottom-dock-shell:focus-within #dock-expand-tray,#bottom-dock-shell.is-expanded #dock-expand-tray{max-height:360px;opacity:1;overflow:visible;pointer-events:auto;padding:10px 12px;border-color:rgba(244,179,83,.34);transform:translateY(0)}
+
+#dock-primary-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+#experience[data-chapter=threshold]:not([data-touring=true]) #dock-primary-row{display:none}
+#dock-nav-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px;padding:10px 0 6px;margin-top:8px;border-top:1px solid rgba(255,241,215,.14);width:100%}
+#dock-nav-strip .quiet-button{min-height:32px;padding:0 11px;border-radius:999px;font:600 12.5px 'Source Sans 3',sans-serif;background:rgba(255,243,220,.08);border:1px solid rgba(255,243,220,.16);color:#f9edda;text-shadow:none;display:inline-flex;align-items:center;gap:5px}
+#dock-nav-strip .quiet-button svg{width:15px;height:15px}
+#dock-nav-strip .quiet-button:hover:not(:disabled),#dock-nav-strip .quiet-button[aria-pressed=true]{background:#e86f15;color:#fff;border-color:#e86f15}
+
+/* PS5 Two-Mode tabs & Teacher Mode math breakdown */
+.ps5-mode-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:#120a24;border:1px solid #ffcf5838}
+.ps5-mode-btn{min-height:28px;padding:3px 12px;border-radius:999px;border:0;background:transparent;color:#d6c8eb;font:600 12px 'Source Sans 3',sans-serif;cursor:pointer;transition:background .15s ease,color .15s ease}
+.ps5-mode-btn[aria-pressed=true]{background:#e86f15;color:#fff}
+.ps5-teacher-pane{position:absolute;inset:0;overflow:auto;padding:18px 20px;background:rgba(20,12,36,.96);color:#f5ead7;font:400 13.5px/1.5 'Source Sans 3',sans-serif}
+.ps5-teacher-pane[hidden]{display:none}
+.ps5-teacher-pane h3{margin:0 0 6px;font:600 22px 'Fraunces',serif;color:#ffcf7a}
+.ps5-teacher-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.ps5-teacher-card{padding:12px 14px;border-radius:12px;border:1px solid #ffcf5836;background:#20143b}
+.ps5-teacher-card b{display:block;color:#ffcf7a;margin-bottom:4px;font-size:13px}
+.ps5-teacher-card code{display:block;font:600 12.5px ui-monospace,monospace;color:#82f3ff;background:#110a24;padding:5px 8px;border-radius:6px;margin:4px 0}
+
+/* 3D CD Inspection Modal */
+#cd-inspect-modal{border:1px solid rgba(232,111,21,.55);border-radius:18px;padding:0;width:min(760px,calc(100vw - 24px));max-width:760px;background:#ffffff;color:#1b1714;box-shadow:0 24px 64px rgba(0,0,0,.62);overflow:hidden}
+#cd-inspect-modal::backdrop{background:rgba(12,8,20,.72);backdrop-filter:blur(7px)}
+.cd-modal-shell{display:grid;gap:14px;padding:18px 20px}
+.cd-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e6ddd0;padding-bottom:10px}
+.cd-modal-head h2{margin:0;font:600 22px 'Fraunces',serif;color:#1b1714}
+.cd-modal-stage{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
+@media(max-width:640px){.cd-modal-stage{grid-template-columns:1fr}}
+.cd-modal-card{border:1px solid #e4dbcd;border-radius:12px;padding:10px;background:#faf7f2;text-align:center}
+.cd-modal-card img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;background:#110d1b}
+.cd-modal-card figcaption{margin-top:6px;font-size:12.5px;color:#5e554d;font-weight:600}
+.cd-modal-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #e6ddd0;padding-top:10px}
+
+/* Reset previously edge-pinned widgets so everything sits cleanly inside #bottom-dock-shell */
+#bottom-dock-shell #visit-dock{position:static;left:auto;bottom:auto;transform:none;max-width:none;opacity:1;padding:2px 4px;box-shadow:none;background:rgba(255,243,220,.06)}
+#bottom-dock-shell #dock-more{position:static;right:auto;bottom:auto;width:32px;height:32px;font-size:17px;opacity:1;box-shadow:none}
+#bottom-dock-shell #exit-underworld,#bottom-dock-shell #finish-journey{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;min-height:32px;padding:4px 12px;font-size:12.5px;border-radius:999px;box-shadow:none}
+#bottom-dock-shell #concert-player.concert-dock-player{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;width:auto;min-width:170px;max-width:260px;box-shadow:none;border-radius:999px}
+#bottom-dock-shell #concert-player:not(.minimized){border-radius:14px;width:250px}
+#bottom-dock-shell #interact-chip,#bottom-dock-shell #altar-objects{position:static!important;left:auto!important;bottom:auto!important;min-height:30px;padding:3px 11px;font-size:12px;border-radius:999px;box-shadow:none}
+#bottom-dock-shell .intro-actions{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;max-width:min(760px,calc(100vw - 48px));padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;gap:6px}
+#bottom-dock-shell .intro-actions>button,#bottom-dock-shell .intro-actions #skip-intro{min-height:34px;padding:6px 13px;font-size:12.5px}
+#bottom-dock-shell #visit-tools{position:static;right:auto;bottom:auto;width:min(420px,calc(100vw - 32px));max-height:min(54dvh,420px);margin-bottom:2px}
+#experience.ending #bottom-dock-shell{display:none}
+@media(max-width:700px){
+ #bottom-dock-shell{max-width:calc(100vw - 16px);bottom:calc(8px + env(safe-area-inset-bottom))}
+ #dock-expand-tray{max-width:calc(100vw - 16px)}
+ #bottom-dock-shell #visit-tools{width:calc(100vw - 24px);max-height:52dvh}
+}
 

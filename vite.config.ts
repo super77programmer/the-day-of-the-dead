@@ -26,6 +26,7 @@ export default defineConfig({
           if(id.includes('/node_modules/three/examples/'))return 'three-addons';
           if(id.includes('/node_modules/three/'))return 'three';
           if(id.includes('/node_modules/gsap/'))return 'gsap';
+          if(id.includes('/src/world/world-of-the-dead')||id.includes('/src/world/afterlife-')||id.includes('/src/world/spirit-street-')||id.includes('/src/world/crowd-lod')||id.includes('/src/world/opera-layout')||id.includes('/src/world/theatre-'))return 'afterlife-world';
         },
       },
     },

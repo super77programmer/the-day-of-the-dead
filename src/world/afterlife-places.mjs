@@ -1,12 +1,8 @@
-import {afterlifeStopOrder} from '../afterlife-journey.mjs';
-import {afterlifeExtraPlaces} from './afterlife-layout.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
-import {memoryWindowViewPosition,memoryWindowLook} from './memory-window-layout.mjs';
+
 export const afterlifePlaces=[
  {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,83.75,-99.6],look:[58,83.4,-103.2]},
- {id:'overlook',name:'Sky Overlook · Living World Below',position:memoryWindowViewPosition,look:memoryWindowLook},
- {id:'concert',name:'Gran Teatro de los Recuerdos · Opera House',position:concertPosition,look:concertLook},
- {id:'waterfalls',name:'Marigold Falls & Skyline',position:[46,83.75,-121],look:[38,91,-160]},
- ...afterlifeExtraPlaces,
+ {id:'foyer',name:'Grand Opera · Royal Entrance & Marquee',position:[58,83.75,-110.5],look:[58,86.2,-138.0]},
+ {id:'concert',name:'Gran Teatro de los Recuerdos · Grand Opera Auditorium',position:concertPosition,look:concertLook},
+ {id:'court',name:'Grand Opera · Procession Court & Theme Skyline',position:[31.5,83.75,-126.0],look:[58,92.0,-210.0]},
 ];
-afterlifePlaces.sort((a,b)=>afterlifeStopOrder.indexOf(a.id)-afterlifeStopOrder.indexOf(b.id));

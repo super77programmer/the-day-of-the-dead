@@ -12,6 +12,8 @@ if(!globalThis.document){
 const load=async f=>import(await sourceURL(new URL(`../src/world/${f}`,import.meta.url).pathname));
 const {createPalette}=await load('materials.ts'),{createLantern}=await load('lantern.ts'),{createWorldOfTheDead}=await load('world-of-the-dead.ts');
 const {escortFollowPose}=await import('../src/world/afterlife-layout.mjs');
+const {underworldRecipientWalk}=await import('../src/world/celebration-motion.mjs');
+const {operaParterreFloorAt}=await import('../src/world/opera-layout.mjs');
 
 /** The body is the largest mesh of the lantern: it must be a solid, depth-writing surface. */
 function body(group){let best,size=0;group.traverse(o=>{if(!o.isMesh)return;o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*o.scale.x;if(o.material.isMeshStandardMaterial&&r>size){size=r;best=o;}});return best;}
@@ -78,6 +80,8 @@ test('the carried lantern is visible from the camera that follows her, not hidde
   const hit=ray.intersectObjects(body,false)[0];
   assert.ok(!hit,`the lantern is hidden behind her ${hit?hit.object.geometry.type:''} at progress ${progress}; `
    +'carry it clear of her silhouette from the follow camera');
-  assert.ok(centre.y>82.3&&centre.y<83.7,'the lantern is carried at a readable chest height');
+  const walk=underworldRecipientWalk(progress);
+  const lift=operaParterreFloorAt(walk.x,walk.z);
+  assert.ok(centre.y>82.3+lift&&centre.y<83.7+lift,'the lantern is carried at a readable chest height above the sloped floor');
  }
 });

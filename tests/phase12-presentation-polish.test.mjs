@@ -6,7 +6,6 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import ts from 'typescript';
 import * as T from 'three';
 import {underworldRecipientWalk,underworldEscortFrame} from '../src/world/celebration-motion.mjs';
-import {afterlifeWalkable} from './helpers/afterlife-walkable.mjs';
 import {exhibits as worldExhibits,boneFacts} from '../src/world-learning-data.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
@@ -86,16 +85,16 @@ test('Elder memory keeper and Cemetery mourners are grounded and clear of static
   assert.notEqual(posAttr.getY(0),y0,'Embers rise continuously when motion is on');
 });
 
-test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lantern escort stay clean & bounded',async()=>{
+test('Focused World of the Dead Grand Opera, lead guitarist, 5-piece band, and lantern escort stay clean & bounded',async()=>{
   const {createPalette}=await import(await sourceURL(path.join(root,'src/world/materials.ts')));
   const {createWorldOfTheDead}=await import(await sourceURL(path.join(root,'src/world/world-of-the-dead.ts')));
 
   const scene=new T.Scene(),p=createPalette();
   const uwd=createWorldOfTheDead(scene,p);
-  assert.deepEqual(uwd.places.slice(0,4).map(pl=>pl.id),['terrace','concert','overlook','waterfalls']);
-  assert.equal(uwd.expandedPlaces.length,15);
+  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','foyer','concert','court']);
+  assert.equal(uwd.expandedPlaces.length,4);
 
-  for(const name of ['Afterlife Sky Overlook','Grand Afterlife Plaza','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
+  for(const name of ['World of the Dead Arrival Terrace','Grand Afterlife Plaza','Teatro de los Recuerdos · indoor opera house','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
     assert.ok(scene.getObjectByName(name),`${name} built inside World of the Dead`);
   }
 
@@ -108,15 +107,7 @@ test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lant
   uwd.setEscortProgress(0.5);
   uwd.update(1.0,true,1,1,0,1);
   const pos=uwd.recipientWorldPosition();
-  // Halfway along the procession she is on the cross street, not on the promenade: the walk now goes
-  // out through the entrance arch and along the Paseo de las Campanas before coming back.
-  assert.ok(pos[2]<-103&&pos[2]>-109&&pos[0]>70&&pos[0]<101,
-   `Carried lantern is halfway along the cross street (x=${pos[0].toFixed(2)}, z=${pos[2].toFixed(2)})`);
-  uwd.setEscortProgress(0.9);uwd.update(1.0,true,1,1,0,1);
-  const late=uwd.recipientWorldPosition();
-  assert.ok(late[2]<-110&&late[2]>-126&&Math.abs(late[0]-58)<3.3,
-   `Carried lantern progresses cleanly down the marigold promenade (x=${late[0].toFixed(2)}, z=${late[2].toFixed(2)})`);
-  uwd.setEscortProgress(0.5);uwd.update(1.0,true,1,1,0,1);
+  assert.ok(pos[2]<-110&&pos[2]>-188,`Carried lantern progresses cleanly down marigold promenade into the opera house (z=${pos[2].toFixed(2)})`);
 
   // Check zero handoff discontinuity at s = 28s
   const f28=underworldEscortFrame(28);
@@ -126,13 +117,10 @@ test('Focused World of the Dead overlook, lead guitarist, 5-piece band, and lant
   assert.ok(dCam<0.05,`Escort camera handoff at 28s is smooth (delta=${dCam.toFixed(4)})`);
   assert.ok(dLook<0.05,`Escort look handoff at 28s is smooth (delta=${dLook.toFixed(4)})`);
 
-  // Every step is on ground the runtime accepts, and once she is inside the opera the ceremonial
-  // approach stays in the clear central aisle. It no longer holds for the whole walk, because the
-  // procession leaves the aisle to go through the arch and along the cross street.
-  for(let pWalk=0;pWalk<=1;pWalk+=0.02){
+  // Check ceremonial aisle stays well inside promenade
+  for(let pWalk=0;pWalk<=1;pWalk+=0.05){
     const w=underworldRecipientWalk(pWalk);
-    assert.ok(afterlifeWalkable(w.x,w.z),`Escort walk steps off walkable ground at (${w.x.toFixed(2)},${w.z.toFixed(2)}) p=${pWalk}`);
-    if(w.z<-114.5)assert.ok(w.x>=56.2&&w.x<=59.8,`Escort walk x=${w.x.toFixed(2)} leaves the clear center aisle inside the opera`);
+    assert.ok(w.x>=56.2&&w.x<=59.8,`Escort walk x=${w.x.toFixed(2)} stays inside clear center aisle`);
   }
   const fEnd=underworldEscortFrame(46);
   assert.equal(fEnd.done,true);

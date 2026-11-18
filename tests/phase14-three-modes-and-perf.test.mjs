@@ -109,40 +109,17 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   const wotd = createWorldOfTheDead(scene, createPalette());
   wotd.setVisible(true);
 
-  // Budget static scene growth per district, including its articulated keeper.
-  // An expanded city cannot be fairly measured against the former five-shop
-  // total, but each independently batched shop must stay bounded.
-  const shops = wotd.root.children.filter(o => o.name.endsWith(' · open interior'));
-  assert.equal(shops.length, 10);
   const draws = root => { let n = 0; root.traverseVisible(o => { if (o.isMesh || o.isPoints) n++; }); return n; };
-  let shopDraws = 0;
-  for (const shop of shops) {
-    const count = draws(shop); shopDraws += count;
-    assert.ok(count < 55, `${shop.name} exceeds its 55-object batch budget: ${count}`);
-  }
-  // The market hall is one more independently batched and culled building, with its own bound
-  // (tests/gran-mercado.test.mjs also caps its triangles); the shared city keeps its old limit.
-  const hall = wotd.root.children.find(o => o.name === 'Gran Mercado de las Ofrendas · market hall');
-  assert.ok(hall, 'market hall exists');
-  const hallDraws = draws(hall);
-  assert.ok(hallDraws <= 80, `market hall exceeds its 80-object batch budget: ${hallDraws}`);
-  // Measured on the reconciled world: 1221 shared draw objects, up from main's 1183 because this branch
-  // adds the Gran Teatro's street front (10), the cross-street mariachi band (20), the opera drape and its
-  // Día de Muertos dressing (7) and two new street facades. The bound keeps the same intent as before -
-  // a regression guard with a few percent of headroom, not a number restated from measurement.
-  const sharedDraws = draws(wotd.root) - shopDraws - hallDraws;
-  assert.ok(sharedDraws < 1280, `shared city geometry remains bounded, got ${sharedDraws}`);
+  assert.ok(draws(wotd.root) < 1600, `Grand Opera + Theme geometry stays compact (got ${draws(wotd.root)})`);
   let shadowCasters = 0;
   wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
 
-  // Preserve the original draw budget for actual camera views, not the sum of
-  // every mutually distant destination before the first culling update.
   const camera = new T.PerspectiveCamera(58, 16 / 9, .08, 950), frustum = new T.Frustum();
   for (const [position, look] of [
     [[58,83.75,-117.5],[58,84.5,-133.5]],
-    [[86,83.75,-117],[86,85,-138]],
-    [[76,83.75,-146],[76,83,-151]],
+    [[58,84.25,-188.0],[58,86.2,-234.0]],
+    [[31.5,83.75,-126.0],[58,84.5,-126.0]],
   ]) {
     camera.position.fromArray(position); camera.lookAt(...look); camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -153,9 +130,9 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   }
   for (const name of [
     'CalaveraThreshold',
-    'Afterlife Sky Overlook',
     'World of the Dead Arrival Terrace',
     'Grand Afterlife Plaza',
+    'Teatro de los Recuerdos · indoor opera house',
     'Gran Alebrije Guardián',
     'Afterlife opera singer',
     'Afterlife lead guitarist',

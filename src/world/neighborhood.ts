@@ -25,6 +25,7 @@ import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createCrowdLod} from './crowd-lod';
+import {buildInstancedStreetCrowd,generateLivingCrowdSpecs} from './street-crowd-extra';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -635,6 +636,7 @@ export function createNeighborhood(scene:T.Object3D) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
+  const livingExtraCrowd=buildInstancedStreetCrowd(dynamic,generateLivingCrowdSpecs(320,colliders),'Living town extra street crowd',[4,1,-28],72);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
@@ -642,7 +644,7 @@ export function createNeighborhood(scene:T.Object3D) {
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
-      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
+      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,livingExtraCrowd.bodies,livingExtraCrowd.lanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
     },
@@ -828,10 +830,14 @@ export function createNeighborhood(scene:T.Object3D) {
         }
         skyLanterns.visible=progress>.16&&(!cull||(!cull.inRoom&&canSee(skyLanternSphere,camera,cull,180)));
         if(skyLanterns.visible)poseSkyLanterns(time);
+        const crowdVis=progress>.157&&(!cull||!cull.inRoom);
+        livingExtraCrowd.bodies.visible=crowdVis;livingExtraCrowd.lanterns.visible=crowdVis;
+        if(crowdVis)livingExtraCrowd.update(residentTime,motion);
         poseFlames(time,camera,cull);
       }else{
         flagBatches.forEach(fb=>{fb.batch.visible=false;});
         drift.visible=false;skyLanterns.visible=false;
+        livingExtraCrowd.bodies.visible=false;livingExtraCrowd.lanterns.visible=false;
         flameBatches.forEach(fb=>{fb.im.visible=false;});
       }
       if(host.group.visible){

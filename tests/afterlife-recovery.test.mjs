@@ -1,8 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 import {checkpointForPosition,readVisit,writeVisit} from '../src/visit-checkpoint.mjs';
+import {concertPosition} from '../src/world/afterlife-concert.mjs';
+
 const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8'),runtime=await readFile(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
-// Execute the actual getter and controller without constructing a WebGL context.
 const getter=runtime.match(/get isReleasing\(\)\{([^}]+)\}/)[1];
 const releasing=new Function('lantern','underworldExplore',getter);
 const persistStart=main.indexOf('function persistVisit(');
@@ -10,23 +11,27 @@ assert.ok(persistStart>=0,'the recovery check must execute the current save cont
 const body=main.slice(persistStart,main.indexOf("let clueQuestion='';"));
 const capture=new Function('world','storage','checkpointForPosition','readVisit','writeVisit','scoreTourEnabled',`let visitSaveAt=0,savedVisit=null,exploring=false,tourPlaying=false,ending=false,dialog={open:false},performance={now:()=>3000},quality='auto',ambient=true,studyGameMode=false;${body};persistVisit();return readVisit(storage);`);
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};};
+
 test('retained welcome lantern does not block saving after the player gains Afterlife control',()=>{
- const world={camera:{position:{x:76,y:83.75,z:-134}},underworldPlaces:[{id:'cafe',position:[76,83.75,-134]}],exploringUnderworld:true,studying:false,get isReleasing(){return releasing({},this.exploringUnderworld);}};
+ const [cx,cy,cz]=concertPosition;
+ const world={camera:{position:{x:cx,y:cy,z:cz}},underworldPlaces:[{id:'concert',position:concertPosition}],exploringUnderworld:true,studying:false,get isReleasing(){return releasing({},this.exploringUnderworld);}};
  const result=capture(world,memory(),checkpointForPosition,readVisit,writeVisit,false);
- assert.equal(result.world,'afterlife');assert.equal(result.checkpoint,'cafe');assert.deepEqual(result.discovered,['afterlife:cafe']);
+ assert.equal(result.world,'afterlife');assert.equal(result.checkpoint,'concert');assert.deepEqual(result.discovered,['afterlife:concert']);
  assert.equal(capture(world,memory(),checkpointForPosition,readVisit,writeVisit,true),null,'guided score still cannot capture movement');
  assert.equal(releasing({},false),true,'an actual Living World release remains blocking');assert.equal(releasing(undefined,false),false);
 });
+
 test('entering the Afterlife cancels a pending Living World placement before it can run',()=>{
  const enter=main.slice(main.indexOf('function enterOtherWorld('),main.indexOf('function syncConcertUI('));
  const stop=main.slice(main.indexOf('function stopTravel(){'),main.indexOf('function placeAt('));
  const cancel=main.match(/function cancelDirectVisit\(\)\{[^\n]+/)[0];
  const noop=()=>{},node={style:{},classList:{add:noop,remove:noop}};let pending=()=>{realm='living';},realm='living';
- const env={afterlifeStoryUI:{close:noop},hostStories:{},fieldQuestions:{close:noop},world:{setLanternName:noop,visitUnderworldPlace:()=>{realm='afterlife';}},detachMusicTour:noop,dialog:{open:false},checkpoint:{open:false},readingMode:false,exploring:false,pauseTour:noop,cancelHostStory:noop,heldTravel:new Set(),ending:false,progress:1,memory:null,syncWorldSoundtrack:noop,document:{body:node},$:()=>node,syncOtherWorldButton:noop,syncConcertUI:noop,syncCheckpointHud:noop,syncEscortTracker:noop,presenterOpen:false,announce:noop,underworldLabels:{terrace:'Terrace'},gsap:{killTweensOf:noop},window:{},scrollWindowTo:noop,scrollForDistance:()=>0,ScrollTrigger:{update:noop},clearTimeout:()=>{pending=null;}};
+ const env={afterlifeStoryUI:{close:noop},hostStories:{},fieldQuestions:{close:noop},world:{setLanternName:noop,visitUnderworldPlace:()=>{realm='afterlife';}},detachMusicTour:noop,dialog:{open:false},checkpoint:{open:false},readingMode:false,exploring:false,pauseTour:noop,cancelHostStory:noop,heldTravel:new Set(),ending:false,progress:1,memory:null,syncWorldSoundtrack:noop,document:{body:node},$:()=>node,syncOtherWorldButton:noop,syncConcertUI:noop,syncCheckpointHud:noop,syncEscortTracker:noop,stopAfterlifeAutoTour:noop,underworldStoryId:()=>null,presenterOpen:false,announce:noop,underworldLabels:{terrace:'Terrace'},gsap:{killTweensOf:noop},window:{},scrollWindowTo:noop,scrollForDistance:()=>0,ScrollTrigger:{update:noop},clearTimeout:()=>{pending=null;}};
  const code=ts.transpileModule(cancel+'\n'+stop+'\n'+enter,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  new Function(...Object.keys(env),`let directVisitTimer=1,arrival,desiredDistance,manualUntil,underworldDest,hotspotLayoutAt,walkedPlaceSignature,travel={distance:0,velocity:2},timeline,narrative={};${code};enterOtherWorld();`)(...Object.values(env));
  pending?.();assert.equal(realm,'afterlife');assert.equal(node.style.opacity,'1');
 });
+
 test('direct checkpoint handoff applies the guided destination before adopting walking mode',()=>{
  const method=runtime.slice(runtime.indexOf("    setMode(value:"),runtime.indexOf("    setPaused(value:"));
  const code=ts.transpileModule('const api={'+method+'};api.setMode("explore");',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
