@@ -151,8 +151,10 @@ export function createAfterlifeDistricts(
  miradorArch.name='Mirador cantera memory arch';
  if(typeof document!=='undefined')sign(mirador,'EL MIRADOR\nRecuerdos del Mundo Vivo',39.0,FLOOR_TOP+4.3,-96.22,3.8,0.68);
  cylinder(mirador,stone,38.8,FLOOR_TOP+0.55,-94.0,0.22,1.1);
- const scope=cylinder(mirador,gold,38.8,FLOOR_TOP+1.22,-93.85,0.06,0.75);
+ const scopePivot=new T.Group();scopePivot.name='Mirador brass spyglass';scopePivot.position.set(38.8,FLOOR_TOP+1.16,-94.0);dynamicGroup.add(scopePivot);
+ const scope=cylinder(scopePivot,gold,0,0.06,0.15,0.06,0.75);
  scope.rotation.x=Math.PI/2+0.34;
+ ball(scopePivot,emberGlow,0,-0.06,0.48,0.048);
  addRectSolid(solids,38.35,39.25,-94.45,-93.55,'Mirador spyglass pedestal');
  box(mirador,stone,41.6,FLOOR_TOP+0.45,-94.4,1.6,0.9,0.8);
  for(let c=0;c<5;c++){
@@ -635,7 +637,7 @@ export function createAfterlifeDistricts(
  for(const r of residents)compactResident(r,own);
 
  function update(time:number,motion:number,cameraPos?:T.Vector3){
-  if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;}
+  if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
   for(const ch of fallsGroup.children){
    if(typeof ch.userData.fallIdx==='number'){
     const f=ch.userData.fallIdx;

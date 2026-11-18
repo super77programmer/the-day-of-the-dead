@@ -316,6 +316,41 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const paperBundle=new T.Group();helper.rig.torso.add(paperBundle);box(paperBundle,p.paperTeal,0,0,0,.30,.045,.18);box(paperBundle,p.pink,0,.027,0,.28,.018,.16);helper.prop=paperBundle;
   const wateringCan=new T.Group();gardener.rig.torso.add(wateringCan);cylinder(wateringCan,m.iron,0,0,0,.10,.18);line(wateringCan,m.iron,[v(0,-.01,.08),v(0,.06,.25)],.028);mesh(wateringCan,ringGeometry,m.iron,-.11,.04,0,.09,.10,.05);gardener.prop=wateringCan;
 
+  // Live water shimmer on the stone fountain & drifting petals around the serenata square (+3 draws in actors)
+  const rippleGeo=new T.RingGeometry(.68,.75,24);rippleGeo.rotateX(-Math.PI/2);
+  const rippleMat=new T.MeshBasicMaterial({color:'#bdeeff',transparent:true,opacity:.45,depthWrite:false});
+  const fountainRipples=new T.InstancedMesh(rippleGeo,rippleMat,2);fountainRipples.name='Plazuela fountain water ripples';fountainRipples.frustumCulled=false;actors.add(fountainRipples);
+  const dropCount=28,dropPos=new Float32Array(dropCount*3);
+  const dropGeo=new T.BufferGeometry();dropGeo.setAttribute('position',new T.BufferAttribute(dropPos,3).setUsage(T.DynamicDrawUsage));
+  const fountainSplash=new T.Points(dropGeo,new T.PointsMaterial({color:'#d8f6ff',size:.075,transparent:true,opacity:.78,depthWrite:false}));
+  fountainSplash.name='Plazuela fountain droplets';fountainSplash.frustumCulled=false;actors.add(fountainSplash);
+  const plazuelaPetalCount=18,plazuelaPetals=new T.InstancedMesh(new T.PlaneGeometry(.09,.06),p.orange,plazuelaPetalCount);
+  plazuelaPetals.name='Plazuela drifting marigold petals';plazuelaPetals.frustumCulled=false;actors.add(plazuelaPetals);
+  const fxDummy=new T.Object3D();
+  const posePlazuelaFx=(time:number)=>{
+    for(let i=0;i<2;i++){
+      const s=.72+((time*.48+i*.5)%1)*.85;
+      fxDummy.position.set(-38,.642,-28);fxDummy.rotation.set(0,0,0);fxDummy.scale.set(s,1,s);fxDummy.updateMatrix();
+      fountainRipples.setMatrixAt(i,fxDummy.matrix);
+    }
+    fountainRipples.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<dropCount;i++){
+      const ph=((i/dropCount)+time*1.15)%1,a=(i%8)*Math.PI/4+Math.sin(i*1.9)*.18,rad=.53+ph*.20;
+      dropPos[i*3]=-38+Math.cos(a)*rad;
+      dropPos[i*3+1]=1.56-ph*ph*.92;
+      dropPos[i*3+2]=-28+Math.sin(a)*rad;
+    }
+    dropGeo.attributes.position.needsUpdate=true;
+    for(let i=0;i<plazuelaPetalCount;i++){
+      const ang=i*2.399+time*.18,rad=2.4+(i%5)*1.45,y=1.1+((i*.41+time*.24)%3.2);
+      fxDummy.position.set(-38+Math.cos(ang)*rad,y,-28+Math.sin(ang)*rad);
+      fxDummy.rotation.set(Math.sin(time*1.7+i)*.9,ang+time*.9,Math.cos(time*1.3+i)*.7);
+      fxDummy.scale.setScalar(1);fxDummy.updateMatrix();
+      plazuelaPetals.setMatrixAt(i,fxDummy.matrix);
+    }
+    plazuelaPetals.instanceMatrix.needsUpdate=true;
+  };
+
   const down=v(0,-1,0),direction=new T.Vector3(),pole=new T.Vector3(),bend=new T.Vector3(),elbowPoint=new T.Vector3(),distal=new T.Vector3(),upper=new T.Vector3(),inverse=new T.Quaternion();
   function reach(rig:EverydayResident,index:number,x:number,y:number,z:number){
     const arm=rig.arms[index],elbow=rig.elbows[index];direction.set(x,y,z).sub(arm.position);const distance=T.MathUtils.clamp(direction.length(),.04,.52);direction.normalize();
@@ -324,6 +359,7 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     arm.quaternion.setFromUnitVectors(down,upper.copy(elbowPoint).normalize());distal.set(x,y,z).sub(arm.position).sub(elbowPoint).applyQuaternion(inverse.copy(arm.quaternion).invert()).normalize();elbow.quaternion.setFromUnitVectors(down,distal);
   }
   function pose(time:number){
+    posePlazuelaFx(time);
     for(const person of people){
       const {rig,role,phase,prop}=person,q=Math.sin(time*.60+phase);rig.head.rotation.y=q*.10;
       if(person.errand){

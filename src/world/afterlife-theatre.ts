@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,line,mesh,sign} from './objects';
+import {ball,batchRigid,box,cylinder,line,mesh,sign} from './objects';
 import {archFrameGeo,archWallGeo} from './architecture';
 import {operaStairFlights,operaUpperBridges,operaWallSolids} from './opera-layout.mjs';
 
@@ -471,10 +471,11 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  const relaxedGuests=guests.filter((_,i)=>i%3===0);
  const programGuests=guests.filter((_,i)=>i%3===1);
  const applauseGuests=guests.filter((_,i)=>i%3===2);
+ const applauseBatches:T.InstancedMesh[]=[];
  for(const side of [-1,1]){
   batch('Opera audience arms relaxed',limbGeo,p.dark,poses(side*.225,.80,-.06,.058,.36,.058,-.35,0,-side*.10),relaxedGuests);
   batch('Opera audience arms program',limbGeo,p.dark,poses(side*.19,.86,-.15,.056,.34,.056,-.95,-side*.22,0),programGuests);
-  batch('Opera audience arms applause',limbGeo,p.dark,poses(side*.18,.94,-.17,.056,.34,.056,-1.25,-side*.32,side*.12),applauseGuests);
+  applauseBatches.push(batch('Opera audience arms applause',limbGeo,p.dark,poses(side*.18,.94,-.17,.056,.34,.056,-1.25,-side*.32,side*.12),applauseGuests));
  }
  batch('Opera audience concert playbills',cube,p.cream,poses(0,.90,-.30,.24,.18,.018,-.38,0,0),programGuests);
  batch('Opera audience marigold crowns',crownGeo,p.orange,poses(0,1.42,-.01,.115,.08,.115,Math.PI/2,0,0),guests.filter((_,i)=>i%4===1),true);
@@ -552,6 +553,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   }
  }
  const dropCrystal=mesh(chandelier,ownGeo(new T.OctahedronGeometry(.75,0)),p.cream,0,-8.8,0);dropCrystal.scale.y=1.9;
+ batchRigid(chandelier);
 
  // 10. Concert Grand Piano & Stage Guitar Stands on the elevated y = 2.0 m grand stage
  const piano=new T.Group();piano.name='Opera concert grand piano';piano.position.set(6.2,stageY,-109.2);group.add(piano);
@@ -594,6 +596,16 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   cylinder(group,ivory,side*17.8,stageY+11.0,-130.2,.45,22.0);
  }
  group.userData.groundWallSolids=operaWallSolids;
- return {group,spaces,solids,seats,reservedSeat,floorBounds:{x0:-39.6,x1:39.6,z0:-141.6,z1:11.2},
+ const update=(time:number,motion:boolean,musicEnergy=0)=>{
+  if(!motion)return;
+  const clapLift=Math.abs(Math.sin(time*(3.4+musicEnergy*3.6)))*(.026+musicEnergy*.034);
+  for(let i=0;i<applauseBatches.length;i++){
+   applauseBatches[i].position.y=clapLift;
+   applauseBatches[i].rotation.x=Math.sin(time*(6.8+musicEnergy*5))*.015;
+  }
+  chandelier.rotation.y=time*.045;
+  chandelier.rotation.z=Math.sin(time*.55)*.012;
+ };
+ return {group,chandelier,spaces,solids,seats,reservedSeat,floorBounds:{x0:-39.6,x1:39.6,z0:-141.6,z1:11.2},update,
   dispose(){ownedGeometry.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());}};
 }

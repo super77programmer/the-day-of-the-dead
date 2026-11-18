@@ -474,19 +474,26 @@ document.addEventListener('click',e=>{
 });
 function syncCheckpointHud(){
  const hud=$('#checkpoint-hud'),label=$('#cp-label'),prev=$<HTMLButtonElement>('#cp-prev'),next=$<HTMLButtonElement>('#cp-next');
+ const tray=document.getElementById('dock-expand-tray');
  syncDistrictJumpBar();
  if(!worldAvailable||ending||readingMode){hud.hidden=true;return;}
  if(world?.exploringUnderworld){
   hud.hidden=false;
   const idx=Math.max(0,underworldOrder.indexOf(underworldDest));
+  if(tray)tray.style.setProperty('--dock-progress',`${Math.round(((idx+1)/underworldOrder.length)*100)}%`);
   label.textContent=`${idx+1}/${underworldOrder.length} · ${underworldShort[underworldDest]}`;label.title=`${idx+1} of ${underworldOrder.length} · ${underworldLabels[underworldDest]}`;
   prev.disabled=false;prev.setAttribute('aria-label',idx===0?'Return to Living World':'Previous Other World checkpoint');
   next.disabled=idx>=underworldOrder.length-1;next.setAttribute('aria-label','Next Other World checkpoint');
   return;
  }
- if(currentChapter==='threshold'&&!tourPlaying&&!exploring){hud.hidden=true;return;}
+ if(currentChapter==='threshold'&&!tourPlaying&&!exploring){
+  hud.hidden=true;
+  if(tray)tray.style.setProperty('--dock-progress','0%');
+  return;
+ }
  hud.hidden=false;
  const idx=Math.max(0,stops.findIndex(s=>s.id===currentChapter));
+ if(tray)tray.style.setProperty('--dock-progress',`${Math.round(((idx+1)/stops.length)*100)}%`);
  const stop=stops[idx]??stops[0];
  label.textContent=`${idx+1}/${stops.length} · ${shortName(stop.id)}`;label.title=`${idx+1} of ${stops.length} · ${stop.name}`;
  prev.disabled=idx<=0;prev.setAttribute('aria-label','Previous checkpoint');
@@ -939,7 +946,7 @@ function openDetail(id:string){
  if(id==='chocolate-brazier'){showDrawer(heading('Pan de Muerto & Chocolate Caliente',`<p class="detail-lead">Lantern Market Evening Brazier</p><p>Steaming copper kettles of spiced <span lang="es">chocolate caliente</span> and fresh <span lang="es">pan de muerto</span> dusted with sugar warm visitors strolling the canal market before heading toward the cemetery vigil.</p>`));return;}
  if(id==='canal-flowers'){showDrawer(heading('Canal de Flores y Velas',`<p class="detail-lead">Lantern Quarter Waterway</p><p>Drifting <span lang="es">cempasúchil</span> marigold petals and floating paper-cup candles glide across the stone canal, reflecting paper lanterns and mariachi serenatas overhead.</p>`));return;}
  if(id==='cemetery-copal'){showDrawer(heading('Copal Incense & Candle Vigil',`<p class="detail-lead">Panteón Municipal</p><p>Fragrant white <span lang="es">copal</span> resin burns in clay censers (<span lang="es">copaleros</span>) beside marigold-draped graves and earthen <span lang="es">tumbas de tierra</span>, purifying the night air and guiding loved ones home.</p>`));return;}
- if(id==='underworld-overlook'){showDrawer(heading('Sky Overlook · Living World Below',`<p class="detail-lead">Arrival Terrace Balcony</p><p>Look through a memory window of the family ofrenda and cemetery vigil.</p><div style="margin:12px 0"><button class="primary-button" data-underworld-place="overlook">Stand at Balcony</button></div>`));return;}
+ if(id==='underworld-overlook'){showDrawer(heading('El Mirador · Living World Below',`<p class="detail-lead">Arrival Terrace Memory Balcony</p><p>Peer through the sweeping brass spyglass beside the rising golden memory threads to glimpse the family ofrenda and candlelit cemetery vigil below.</p><div style="margin:12px 0"><button class="primary-button" data-underworld-place="sky-overlook">Stand at Balcony</button></div>`));return;}
  if(id==='underworld-concert'){showDrawer(heading('Plaza de los Ancestros · Band & Gala',`<p class="detail-lead">Afterlife Concert Stage</p><p>Your lantern arrives beside the featured guitarist, Diva singer, and full Calavera mariachi band.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="primary-button" data-concert-play="1">Play Track 2</button><button class="quiet-button" data-follow-escort="true">Follow Loved One</button></div>`));return;}
  if(id==='burial-vigil'){showDrawer(heading('Traditional Graveside Burial Vigil',`<p class="detail-lead">Fresh Tumba de Tierra</p><p>Before permanent masonry headstones are built, a freshly mounded earthen grave (<span lang="es">tumba de tierra</span>) is swept clean, adorned with a cross of fresh marigold blossoms, wooden <span lang="es">coronas</span> wreaths on easels, glowing veladoras, a smoking copal censer, and a woven <span lang="es">petate</span> mat where grieving loved ones kneel side by side through the night.</p><p class="source-note">Rooted in living cemetery customs across Oaxaca, Michoacán, and central Mexico.</p>`));return;}
  if(id==='tomb-shrine'){showDrawer(heading('The guitarist’s tomb & altar',`<p class="detail-lead">Inside Panteón del Cantor</p><p>Inspired by cinema’s candlelit musician shrines—including the iconic grave altar scene in <em>Coco</em>—this fictional mausoleum places the carved wooden coffin, an inlaid ivory-and-gold guitar, a framed portrait, a charro sombrero, pan de muerto, and glowing tiers of marigolds at the heart of one quiet room.</p><p>Walk all the way around the sarcophagus bier or look up into the vaulted dome and hanging paper banners. Music carries memory across generations: a song remembered keeps someone’s story present in the family.</p><p class="source-note">Original imagined architecture for this site; real family mausoleums and cemetery vigils belong to the families who care for them.</p>`));return;}
@@ -1131,6 +1138,10 @@ visitControls.attachNavElement(document.getElementById('site-menu-button')!);
 if(presenterWindow)void siteMenu.openPanel({view:'guide'});
 syncChapter(true);
 document.addEventListener('keydown',e=>{
+ if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.body.classList.contains('hub-open')&&!fieldQuestions.active&&worldAvailable&&!readingMode&&!ending&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLTextAreaElement)&&!(e.target instanceof HTMLSelectElement)){
+  const jBtn=document.getElementById('district-jump-toggle');
+  if(jBtn&&!jBtn.hidden){e.preventDefault();jBtn.click();return;}
+ }
  if(afterlifeAutoTour&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){stopAfterlifeAutoTour();announce('Guided tour paused for free walking.');return;}
  if(document.body.classList.contains('hub-open')||fieldQuestions.active||!world||e.ctrlKey||e.metaKey||e.altKey||world.studying||world.exploringUnderworld||readingMode||ending||exploring||dialog.open||checkpoint.open||ps5Modal.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||(e.target instanceof Element&&!!e.target.closest('#visit-tools')))return;
  if(e.key==='Home'||e.key==='End'){e.preventDefault();jumpTo(e.key==='Home'?'threshold':'garden',false,undefined,true);return;}

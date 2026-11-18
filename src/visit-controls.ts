@@ -32,9 +32,10 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  jumpToggle.id='district-jump-toggle';
  jumpToggle.type='button';
  jumpToggle.textContent='Districts';
+ jumpToggle.title='Quick jump to districts (J)';
  jumpToggle.setAttribute('aria-expanded','false');
  jumpToggle.setAttribute('aria-controls','district-jump-bar');
- jumpToggle.setAttribute('aria-label','Quick jump to districts');
+ jumpToggle.setAttribute('aria-label','Quick jump to districts (shortcut J)');
 
  const jumpBar=document.createElement('div');
  jumpBar.id='district-jump-bar';

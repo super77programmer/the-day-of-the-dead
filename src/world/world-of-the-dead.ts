@@ -633,6 +633,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   ]);
   const skyCrownNode=theatre.group.getObjectByName('Opera Sky Crown Belvedere');
   if(skyCrownNode)skipStatic.add(skyCrownNode);
+  skipStatic.add(theatre.chandelier);
   root.traverse(o=>{if(o instanceof T.Mesh&&o.material===p.flame)skipStatic.add(o);});
   const mergeStaticContainer=(container:T.Object3D,localSkip?:Set<T.Object3D>)=>{
     container.updateMatrixWorld(true);
@@ -855,6 +856,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       poseAfterFlags(time);towerMat.uniforms.time.value=time;
       afterSpotBeam.rotation.z=Math.sin(time*.65)*(.08+musicEnergy*.08);
       sideSpotBeams.forEach((b,bi)=>{b.rotation.z=(bi===0?.12:-.12)+Math.cos(time*.8+bi)*(.07+musicEnergy*.06);});
+      theatre.update(time,motion,musicEnergy);
       ventHalo.rotation.z=time*.35;
       fillVentPetals(time);ventPetalGeo.attributes.position.needsUpdate=true;
       cascadeGondola.position.set(14.5+Math.sin(time*.25)*.45,UNDERWORLD_Y-1.0+Math.sin(time*1.4)*.03,-146.5+Math.sin(time*.18)*4.5);
