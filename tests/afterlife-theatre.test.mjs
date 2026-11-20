@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {afterlifeTourPose} from '../src/world/afterlife-layout.mjs';
+import {advanceAfterlifeTour,afterlifeTourPose} from '../src/world/afterlife-layout.mjs';
 import {operaWallSolids} from '../src/world/opera-layout.mjs';
 
 const {createAfterlifeTheatre}=await import(await sourceURL(new URL('../src/world/afterlife-theatre.ts',import.meta.url).pathname));
@@ -114,4 +114,20 @@ test('the roof opens onto the painted inner dome from the stalls',()=>{
  const dome=theatre.group.getObjectByName('Opera painted celestial dome');
  assert.equal(ray.intersectObject(roof).length,0);
  assert.ok(ray.intersectObject(dome).length>0);
+});
+
+test('the standalone opera tour completes without sprinting through the aisle', () => {
+ let progress = 0;
+ let position = afterlifeTourPose(progress).position;
+ const frame = 1 / 60;
+ let elapsed = 0;
+ while (progress < 1 && elapsed < 180) {
+  progress = advanceAfterlifeTour(progress, frame);
+  const next = afterlifeTourPose(progress).position;
+  const speed = Math.hypot(...next.map((value, axis) => value - position[axis])) / frame;
+  assert.ok(speed <= 3.51, 'camera pace exceeded 3.5 model metres per second');
+  position = next;
+  elapsed += frame;
+ }
+ assert.equal(progress, 1);
 });

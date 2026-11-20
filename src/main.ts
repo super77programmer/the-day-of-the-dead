@@ -1,3 +1,4 @@
+import {advanceAfterlifeTour} from './world/afterlife-layout.mjs';
 import {disableWorldDestinations,restoreDrawerFocus,createWorldRetryButton} from './world-entry-ui.mjs';
 declare const __APP_BUILD__:string;
 import {placeHotspots,hotspotInViewingArea} from './hotspot-layout.mjs';
@@ -405,7 +406,7 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,keepS
  $('#farewell').hidden=true;
  $('#explore').hidden=true;
  $('#exit-underworld').textContent='← Living World';
- $('#exit-underworld').hidden=false;$('#touch-controls').hidden=false;
+ $('#exit-underworld').hidden=false;$('#touch-controls').hidden=false;$('#finish-journey').hidden=true;
  syncOtherWorldButton();syncConcertUI();syncCheckpointHud();syncEscortTracker();
  $('#chapter-title').textContent=underworldLabels[focus];$('#chapter-description').textContent=hostStories[underworldStoryId()]?.en||'';walkedPlaceSignature='afterlife:'+focus;
  if(presenterOpen){presenterTopicId='';renderPresenterPanel();}
@@ -503,29 +504,25 @@ function advanceMusicTour(now:number){
  const t=playbackTime(clock,now),key=clock.index+':'+t.toFixed(3)+':'+clock.state;
  if(clock.state!==1&&scoreAppliedKey===key)return;scoreAppliedKey=key;
  const frame=musicTour.frame({...clock,time:t});world.setScoreTime(t);
- if(frame.phase==='living'){
-  if(typeof bridgeCaption!=='undefined')bridgeCaption.hidden=true;
-  if(scorePhase!=='living'){world.releaseScore?.();world.cancelFinale?.();world.setMode?.('guided');document.body.classList.remove('underworld-exploring');$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;}
-  progress=route.progressAt(frame.distance!);travel={distance:frame.distance!,velocity:0};world.setProgress(progress);syncChapter();
- }else if(frame.phase==='crossing'){
-  if(typeof world.startScoreCrossing!=='function'){finishJourney();return;}
-  if(!memory)world.setMemory(true);
-  if(scorePhase!=='crossing'){
-   if(exploring)setExplore(false);
-   afterlifeStoryUI.close();document.body.classList.remove('underworld-exploring');$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;
-   world.startScoreCrossing(memory?.dedication??'');
-  }
-  world.setScoreCrossing(frame.seconds!);
-  bridgeCaption.hidden=false;bridgeCaption.textContent='Across the marigold bridge';
- }else if(frame.phase==='afterlife'){
-  bridgeCaption.hidden=true;
-  if(scorePhase!=='afterlife'){
-   afterlifeStoryUI.close();document.body.classList.add('underworld-exploring');$('#exit-underworld').hidden=false;$('#touch-controls').hidden=true;
-   syncOtherWorldButton();syncCheckpointHud();syncEscortTracker();
-  }
-  world.setAfterlifeTour(frame.progress!);
+ if(frame.phase==='waiting')return;
+ if(frame.phase!=='living'){
+  finishGuidedLivingTour();
+  return;
  }
- scorePhase=frame.phase;
+ bridgeCaption.hidden=true;
+ if(scorePhase!=='living'){
+  world.releaseScore();
+  world.cancelFinale();
+  world.setMode('guided');
+  document.body.classList.remove('underworld-exploring');
+  $('#exit-underworld').hidden=true;
+  $('#touch-controls').hidden=true;
+ }
+ progress=route.progressAt(frame.distance!);
+ travel={distance:frame.distance!,velocity:0};
+ world.setProgress(progress);
+ syncChapter();
+ scorePhase='living';
 }
 function stopConcertMusic(){detachMusicTour();concertPlayer.stop();$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.add('minimized');const btn=$('#concert-player-toggle');btn.textContent='▴';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Expand player');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play local soundtrack (Track 1 → Track 2)');button.textContent='♪ Soundtrack';const status=content.querySelector('#concert-status');if(status)status.textContent='Soundtrack stopped. Your soundtrack files are kept.';syncConcertUI();musicLibrary.sync();hotspotLayoutAt=0;}
 function playConcertMusic(startIndex=0,minimized?:boolean){
@@ -640,7 +637,7 @@ function syncChapter(force=false){
  cancelHostStory();$('#hear-host').hidden=!hostStories[chapter.id];$('#hear-host').innerHTML='Read about this place '+icon('book');
  const copy=captions[chapter.id]??captions.cemetery;hotspotLayoutAt=0;experience.dataset.chapter=chapter.id;$('#chapter-title').textContent=copy.title;$('#chapter-description').textContent=copy.description;$('#chapter-action').textContent=copy.action??'';$('#chapter-action').hidden=!copy.action;$('#place-name').textContent=chapter.name;
  $('.world-header .wordmark').tabIndex=chapter.id==='threshold'?-1:0;
- $('#previous').toggleAttribute('disabled',chapter.id==='threshold');$('#next').setAttribute('aria-label',chapter.id==='garden'?'Cross to the World of the Dead':'Next place');$('#explore').hidden=chapter.id==='threshold'||!!world?.exploringUnderworld;$('#finish-journey').hidden=chapter.id!=='garden'||ending;
+ $('#previous').toggleAttribute('disabled',chapter.id==='threshold');$('#next').setAttribute('aria-label',chapter.id==='garden'?'Cross to the World of the Dead':'Next place');$('#explore').hidden=chapter.id==='threshold'||!!world?.exploringUnderworld;$('#finish-journey').hidden=chapter.id!=='garden'||ending||!!world?.exploringUnderworld;
  document.querySelectorAll<HTMLElement>('[data-stop]').forEach(b=>{if(b.dataset.stop===chapter.id){b.setAttribute('aria-current','step');const strip=b.parentElement;if(strip&&strip.scrollWidth>strip.clientWidth){strip.scrollLeft+=b.getBoundingClientRect().left-strip.getBoundingClientRect().left-(strip.clientWidth-b.clientWidth)/2;}}else b.removeAttribute('aria-current');});
  syncConcertUI();syncOtherWorldButton();syncCheckpointHud();syncEscortTracker();syncContextAction();
  if(presenterOpen&&!presenterTopicId)renderPresenterPanel();
@@ -691,7 +688,7 @@ function advanceJourney(_time:number,deltaMS:number){
   if(!world.exploringUnderworld||world.studying||ending||readingMode||dialog.open||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden){return;}
   const cursorActive=pointerIsDown||!$('#visit-tools').hidden||presenterOpen;
   if(cursorActive)return;
-  afterlifeAutoProgress=Math.min(1,afterlifeAutoProgress+(deltaMS/92000)*tourSpeed);
+  afterlifeAutoProgress=advanceAfterlifeTour(afterlifeAutoProgress,deltaMS/1000*tourSpeed);
   world.setAfterlifeTour(afterlifeAutoProgress);
   if(afterlifeAutoProgress>=1){stopAfterlifeAutoTour();announce('World of the Dead guided tour complete.');}
   return;
@@ -706,7 +703,7 @@ function advanceJourney(_time:number,deltaMS:number){
    if(lastCursorHold!==holdStr){lastCursorHold=holdStr;experience.dataset.cursorHold=holdStr;}
    const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive});
    if(step.closeStory)cancelHostStory();
-   if(step.done){pauseTour();enterOtherWorld('terrace');return;}
+   if(step.done){finishGuidedLivingTour();return;}
    if(step.hold){if(step.snap!==undefined)placeAt(route.progressAt(step.snap));else if(travel.velocity)stopTravel();return;}
    desiredDistance=step.target!;
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
@@ -888,6 +885,12 @@ function cancelCrossing(){
 }
 function exitEnding(){crossingRequest++;ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;document.body.classList.remove('underworld-exploring');hotspotLayoutAt=0;syncEscortTracker();world?.cancelFinale();if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);}
 function persistVisitCheckpoint(id:string,realm:'living'|'afterlife'){const value=savedVisit??{version:1,world:'living',checkpoint:'street',discovered:[]};if(writeVisit(storage,{...value,world:realm,checkpoint:id,directPlace:undefined}))savedVisit=readVisit(storage);}
+function finishGuidedLivingTour(){
+ if(!world||ending||world.exploringUnderworld)return;
+ placeAt(1);
+ theatreCrossingPending=true;
+ finishJourney();
+}
 function finishJourney(){
  if(!world||ending)return;detachMusicTour();concertPlayer.pause();visitControls.close();cancelHostStory();stopTravel();showMemory(true);
 }
@@ -902,7 +905,7 @@ function beginCrossing(){
  if(!reduced.matches){gsap.fromTo($('#world'),{opacity:0},{opacity:1,duration:.65,ease:'power2.out',onComplete:depart});}else depart();
 }
 $('#finish-journey').onclick=finishJourney;$('#skip-finale').onclick=skipCrossing;$('#farewell-underworld').onclick=()=>{enterOtherWorld('terrace');};$('#exit-underworld').onclick=()=>exitUnderworldExplore();$('#farewell-replay').onclick=()=>{guideTour.reset();persistVisitCheckpoint('threshold','living');jumpTo('threshold',true,()=>$('#enter-guided').focus({preventScroll:true}),true);};$('#farewell-garden').onclick=()=>jumpTo('garden',true,undefined,true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&!ps5Modal.open&&!cdModal.open&&performance.now()-ps5ClosingAt>120){if(world?.studying)closeStudy();else if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();$('#dock-more').focus({preventScroll:true});}else if(crossingActive())cancelCrossing();else if(world?.exploringUnderworld)exitUnderworldExplore();else if(exploring)setExplore(false);else if(hostUI.open){cancelHostStory();($('#hear-host').hidden?$('#menu-button'):$('#hear-host')).focus({preventScroll:true});}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&!ps5Modal.open&&!cdModal.open&&performance.now()-ps5ClosingAt>120){if(world?.studying)closeStudy();else if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();$('#dock-more').focus({preventScroll:true});}else if(crossingActive())cancelCrossing();else if(afterlifeAutoTour){stopAfterlifeAutoTour();$('#tour-play').focus({preventScroll:true});}else if(world?.exploringUnderworld)exitUnderworldExplore();else if(exploring)setExplore(false);else if(hostUI.open){cancelHostStory();($('#hear-host').hidden?$('#menu-button'):$('#hear-host')).focus({preventScroll:true});}}});
 content.addEventListener('click',e=>{
  const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b)return;
  if(b.dataset.jump){dialog.close();if(readingMode)toggleRead(false,false);jumpTo(b.dataset.jump,true,undefined,true);}

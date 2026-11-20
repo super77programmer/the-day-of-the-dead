@@ -41,6 +41,28 @@ export const afterlifeTourFrames=[
  [1.00,concertPosition,concertLook],
 ];
 
+// Keep the authored stops and turns. Give long aisle segments the time their
+// distance needs, accounting for smoothstep's 1.5× peak speed.
+const tourLegSeconds = afterlifeTourFrames.slice(1).map(([end, position], i) => {
+ const [start, previous] = afterlifeTourFrames[i];
+ const distance = Math.hypot(...position.map((value, axis) => value - previous[axis]));
+ return Math.max((end - start) * 92, 1.5 * distance / 3.5);
+});
+
+export function advanceAfterlifeTour(progress, elapsedSeconds) {
+ let remaining = elapsedSeconds;
+ for (const [i, seconds] of tourLegSeconds.entries()) {
+  const start = afterlifeTourFrames[i][0], end = afterlifeTourFrames[i+1][0];
+  if (progress >= end) continue;
+  const fractionLeft = (end - progress) / (end - start);
+  const secondsLeft = fractionLeft * seconds;
+  if (remaining <= secondsLeft) return Math.min(end, progress + remaining / seconds * (end - start));
+  remaining -= secondsLeft;
+  progress = end;
+ }
+ return 1;
+}
+
 export function afterlifeTourPose(progress){
  const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
  const i=afterlifeTourFrames.findIndex((a,j)=>j<afterlifeTourFrames.length-1&&p>=a[0]&&p<=afterlifeTourFrames[j+1][0]);
