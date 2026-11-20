@@ -19,7 +19,7 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const {m,solid,frontage,bloom,pot,lantern}=createTownBuilder(market,p);
   const domestic=createDomesticSurfaces(p);
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
-  const height=4.65;
+  const height=4.65,ceilingFace=height-.07;
 
   // 496 m², 72% larger than the previous store, with a generous high ceiling.
   // Preserve the approach and doorway while extending north into clear ground.
@@ -77,27 +77,54 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   buildHomeRoof(market,p,cx,cz,roomW+.6,roomD+.6,height+.13,.85,'artisan-quarter');
   sign(market,'MERCADO DE RECUERDOS\nFotografías · Velas · Ofrendas',72.84,3.77,entryZ,4.2,.72,-Math.PI/2);
 
+  // Match the support length to the visible underside of the ceiling.
+  function ceilingRod(parent:T.Group,x:number,z:number,bottom:number,width=.04){
+    box(parent,m.iron,x,(ceilingFace+bottom)/2,z,width,ceilingFace-bottom,width).name='Market ceiling hanger';
+    box(parent,m.iron,x,ceilingFace-.026,z,.17,.052,.17);
+  }
   // A recognizable frontage and suspended lanterns, with stems meeting the ceiling.
   function hangingLantern(parent:T.Group,x:number,y:number,z:number){
     lantern(parent,x,y,z);
-    const top=height-.07,bottom=y+.27;
-    box(parent,m.iron,x,(top+bottom)/2,z-.05,.025,top-bottom,.025);
+    ceilingRod(parent,x,z-.05,y+.27,.028);
   }
   const paperAlpha=paperTexture();paperAlpha.colorSpace=T.SRGBColorSpace;
   const paperMats=[p.pink,p.paperTeal,p.orange,p.purple].map(src=>new T.MeshStandardMaterial({color:src.color,map:paperAlpha,alphaTest:.45,side:T.DoubleSide,roughness:.9}));
-  const paperGeo=new T.PlaneGeometry(.46,.58);
-  const flags:{mesh:T.Mesh;baseRotZ:number;phase:number}[]=[];
+  const paperGeo=new T.PlaneGeometry(.46,.58).translate(0,-.29,0);
+  const pennants=paperMats.map(()=>[] as {at:T.Vector3;phase:number}[]);
   for(const row of [0,1]){
     const z0=-50.9+row*3.8,x0=72.5,x1=76.5,y=3.05-row*.12;
-    line(market,m.iron,[v(x0,y,z0),v((x0+x1)/2,y-.16,z0),v(x1,y,z0)],.014);
-    for(let i=0;i<7;i++){
-      const t=(i+.5)/7,fx=x0+(x1-x0)*t,fy=y-.16-Math.sin(t*Math.PI)*.16-.30;
-      const fm=mesh(market,paperGeo,paperMats[(i+row)%4],fx,fy,z0,.46,.58,.01);
-      fm.rotation.y=-Math.PI/2;fm.rotation.z=(i%2?.10:-.10);
-      flags.push({mesh:fm,baseRotZ:fm.rotation.z,phase:i*.7+row*2.1});
+    const points=[v(x0,y,z0),v((x0+x1)/2,y-.16,z0),v(x1,y,z0)];
+    const cord=new T.CatmullRomCurve3(points);
+    line(market,m.iron,points,.014);
+    box(market,m.iron,(72.98+x0)/2,y,z0,72.98-x0,.055,.055).name='Market bunting wall bracket';
+    ceilingRod(market,x1,z0,y);
+    for(let i=0;i<7;i++)pennants[(i+row)%4].push({at:cord.getPoint((i+.5)/7),phase:i*.7+row*2.1});
+  }
+  const pennantPose=new T.Object3D();
+  const flagBatches=pennants.map((row,i)=>{
+    const mesh=new T.InstancedMesh(paperGeo,paperMats[i],row.length);
+    mesh.name='Market suspended papel picado';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    living.add(mesh);
+    return {mesh,row};
+  });
+  function swayPennants(time:number){
+    for(const {mesh,row} of flagBatches){
+      row.forEach(({at,phase},index)=>{
+        pennantPose.position.copy(at);
+        pennantPose.rotation.x=Math.sin(time*1.3+phase)*.16;
+        pennantPose.updateMatrix();
+        mesh.setMatrixAt(index,pennantPose.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  lantern(market,72.7,2.62,-51.6);lantern(market,72.7,2.62,-46.4);
+  swayPennants(0);
+  for(const {mesh} of flagBatches){mesh.computeBoundingSphere();if(mesh.boundingSphere)mesh.boundingSphere.radius+=.12;}
+  for(const z of [-51.6,-46.4]){
+    const entranceMount=new T.Group();entranceMount.position.set(72.86,0,z);entranceMount.rotation.y=-Math.PI/2;market.add(entranceMount);
+    box(entranceMount,m.iron,0,2.89,-.08,.18,.28,.18).name='Entry lantern wall plate';
+    lantern(entranceMount,0,2.62,0);
+  }
   for(const [lx,lz] of [[73.4,-52.4],[73.4,-45.6]])pot(market,lx,0,lz,.24);
 
   // ---------------------------------------------------------------------------
@@ -127,7 +154,7 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let i=0;i<4;i++)buildPaintedPortrait(photoHall,p,88.82,1.86,-56.4+i*1.6,i+21,.52,.66,-Math.PI/2);
 
   // Printing bench against the west wall: a press, a tray of developer, a stack
-  // of blank paper and a warm lamp. Nothing here is a light object.
+  // of blank paper and a pendant wired to the ceiling.
   const printBench=new T.Group();printBench.name='Photograph printing bench';photoHall.add(printBench);
   solid(box(printBench,m.wood,75.6,.86,-54.4,3.4,.10,1.3),'photograph printing bench');
   for(const lx of [74.3,76.9])for(const lz of [-54.95,-53.85])box(printBench,m.wood,lx,.42,lz,.10,.84,.10);
@@ -137,8 +164,9 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(printBench,p.dark,76.3,.94,-54.5,.72,.06,.52);
   box(printBench,m.window,76.3,.985,-54.5,.66,.02,.46);
   for(let i=0;i<5;i++)box(printBench,p.cream,74.4+i*.06,.93,-53.95,.34,.02,.44);
-  // A warm emissive lamp over the bench, and a tray of prints in the dark corner.
-  box(printBench,m.iron,75.6,2.42,-54.4,.05,.62,.05);
+  // Keep the flame in its globe, with a shade and a continuous suspension rod.
+  ceilingRod(printBench,75.6,-54.4,2.24,.05);
+  cylinder(printBench,m.iron,75.6,2.24,-54.4,.24,.10).name='Printing pendant shade';
   mesh(printBench,new T.SphereGeometry(.17,10,8),m.window,75.6,2.06,-54.4);
   ball(printBench,p.flame,75.6,2.02,-54.4,.09,.12,.09);
   box(printBench,m.iron,73.9,.30,-56.9,.9,.22,.7);
@@ -148,13 +176,14 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Drying line of fresh prints, strung across the north bay at head height plus.
   for(const row of [0,1]){
     const lz=-57.0+row*3.0;
-    line(photoHall,m.iron,[v(81.9,2.44,lz),v(85.2,2.36,lz),v(88.4,2.44,lz)],.012);
+    line(photoHall,m.iron,[v(81.9,2.44,lz),v(88.4,2.44,lz)],.012).name='Photograph drying wire';
+    for(const x of [81.9,88.4])ceilingRod(photoHall,x,lz,2.43,.032);
     for(let i=0;i<8;i++){
       const fx=82.2+i*.78;
-      box(photoHall,p.cream,fx,2.20,lz,.36,.28,.012);
+      box(photoHall,p.cream,fx,2.24,lz,.36,.28,.012);
       const printMat=printMaterials[i%printMaterials.length];
-      mesh(photoHall,printGeometry,printMat,fx,2.19,lz+.009);
-      box(photoHall,m.iron,fx,2.36,lz,.02,.06,.02);
+      mesh(photoHall,printGeometry,printMat,fx,2.23,lz+.009);
+      box(photoHall,m.iron,fx,2.411,lz,.026,.065,.02);
     }
   }
 
@@ -262,7 +291,7 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(altarBay,m.iron,87.9,.86,-44.3,.42,.05,.05);
   box(altarBay,m.iron,88.2,.86,-43.9,.05,.05,.40);
   for(let i=0;i<3;i++)box(altarBay,p.paperTeal,86.7+i*.18,.92,-44.0,.16,.02,.44);
-  lantern(altarBay,88.6,2.62,-44.2);
+  hangingLantern(altarBay,86.9,2.48,-44.52);
 
   // The new north sales hall has two display islands, a broad central aisle,
   // a rear browse aisle and low perimeter stock. Nothing spans the circulation.
@@ -305,15 +334,17 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // ---------------------------------------------------------------------------
-  // Emissive fittings show the source of warmth without adding point-light work.
-  // The neighborhood's ambient lighting shades the room; emissive glass alone
-  // does not illuminate neighboring surfaces. Keep the shared eight-light budget.
+  // At the preparer's table and across the photo room, the neighborhood
+  // positions its two shared practical lights at the actual fittings.
+  const preparationLight=v(86.9,2.43,-44.2),printerLight=v(75.6,2.04,-54.4);
   // ---------------------------------------------------------------------------
   for(const [lx,lz] of [[76.0,-68.0],[81.0,-68.0],[86.6,-68.0],[76.0,-61.2],[81.0,-61.2],[86.6,-61.2],[76.0,-56.6],[81.0,-56.6],[86.6,-56.6],[76.0,-42.4],[81.0,-42.4],[86.6,-47.6],[76.0,-49.0],[86.6,-49.0]] as [number,number][])
     hangingLantern(market,lx,3.36,lz);
   for(const [sx,sz,rot] of [[73.2,-53.6,Math.PI/2],[73.2,-44.8,Math.PI/2],[88.8,-53.6,-Math.PI/2],[88.8,-44.8,-Math.PI/2],[78.0,-70.8,0],[84.0,-70.8,0],[78.0,-40.2,Math.PI],[84.0,-40.2,Math.PI]] as [number,number,number][]){
     const sconce=new T.Group();sconce.position.set(sx,0,sz);sconce.rotation.y=rot;market.add(sconce);
-    box(sconce,m.iron,0,2.06,.06,.06,.30,.06);
+    box(sconce,m.iron,0,2.10,-.095,.18,.30,.24).name='Market sconce wall plate';
+    box(sconce,m.iron,0,2.10,.05,.08,.055,.28);
+    box(sconce,m.iron,0,2.06,.16,.06,.30,.06);
     box(sconce,m.window,0,2.30,.10,.10,.34,.22);
     // Concentric with the glass at local z=+0.10, matching the workshop's sconces.
     // It was authored at z=+0.05, i.e. 5 cm toward the wall, which left the flame
@@ -382,8 +413,14 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addVisitor(78.6,-59.0,-Math.PI*.35,p.pink,87,'shopper');
   addVisitor(84.8,-58.5,Math.PI*.35,p.cream,88,'shopper');
   addVisitor(84.6,-46.8,Math.PI*.75,p.ochre,90,'shopper');
-  // One visitor walking the main aisle east, so the room is not static.
-  const walker=addVisitor(80.4,-49.0,Math.PI/2,p.rose,82,'shopper');
+  // The shopper browses beside the photo tables, clear of the doorway and the
+  // centre of the cross aisle. Keep a body space even when animation is off.
+  const walker=addVisitor(81.55,-54.6,0,p.rose,82,'shopper');
+  const visitorSpaces=actors.map(({rig,role})=>{
+    const {x,z}=rig.group.position,r=.28;
+    return {minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:.06,maxY:role==='child'?1.28:1.85,name:rig.group.name};
+  });
+  const walkerSpace=visitorSpaces[visitorSpaces.length-1];
 
   // Keep the enlarged store in the artisan zone, including roof eaves. Geometry
   // is merged into spatial batches by the neighborhood builder.
@@ -393,9 +430,18 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   const center=v(cx,1.5,cz);
   return {
+    visitorSpaces,
+    placePracticalLights(camera:T.Vector3,print:T.PointLight,prep:T.PointLight){
+      if(camera.x<72.5||camera.x>89||camera.z<-71||camera.z>-40||camera.y>height)return false;
+      print.position.copy(printerLight);
+      print.color.set('#ffc477');print.intensity=44;print.distance=15;
+      prep.position.copy(preparationLight);
+      prep.color.set('#ffdcaa');prep.intensity=41;prep.distance=15;
+      return true;
+    },
     update(time:number,motion:boolean,camera:T.Vector3){
       if(!motion||camera.distanceToSquared(center)>82*82)return;
-      flags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.3+f.phase)*.09;});
+      swayPennants(time);
       for(const a of actors){
         const t=time*2.0+a.phase;
         if(a.role==='child'){
@@ -428,9 +474,12 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.arms[1].rotation.x=Math.sin(t*.9+Math.PI)*.10;
         }
       }
-      // The aisle walker paces east and west without ever leaving the aisle.
-      walker.group.position.x=80.4+Math.sin(time*.24)*2.2;
-      walker.group.rotation.y=Math.cos(time*.24)>0?Math.PI/2:-Math.PI/2;
+      const speed=Math.cos(time*.32), stride=Math.sin(time*4.3)*Math.abs(speed);
+      walker.group.position.z=-54.6+Math.sin(time*.32)*3.2;
+      walker.group.rotation.y=Math.PI*T.MathUtils.smoothstep(-speed,-.16,.16);
+      walker.legs[0].rotation.x=stride*.26;walker.legs[1].rotation.x=-stride*.26;
+      walker.arms[0].rotation.x=-stride*.16;walker.arms[1].rotation.x=stride*.16;
+      walkerSpace.minZ=walker.group.position.z-.28;walkerSpace.maxZ=walker.group.position.z+.28;
     },
   };
 }

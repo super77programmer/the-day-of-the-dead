@@ -13,7 +13,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
-import {escortFollowPose,afterlifeTourPose} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifeTourPose,operaSeatReveal,operaSeatRevealDuration} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
@@ -158,7 +158,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
-    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;val.needsUpdate=true;}}}});
+    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
   },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();}});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
@@ -214,11 +214,23 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.3+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
     else if(underworldExplore){
-      if(escortAnimating&&motion){
-        escortProgress=escortClock?.sample(now)??escortProgress;
-        if(escortProgress>=1)escortAnimating=false;
+      if(escortAnimating&&motion)escortProgress=escortClock?.sample(now)??escortProgress;
+      const seatedSeconds=escortProgress>=1 ? escortClock?.seatedSeconds(now)??operaSeatRevealDuration : 0;
+      if(escortFollowing&&motion){
+        const pose=escortFollowPose(escortProgress);
+        camera.position.fromArray(pose.position);
+        if(escortProgress>=1){
+          const reveal=operaSeatReveal(seatedSeconds);
+          target.fromArray(reveal.look);
+          if(camera.fov!==reveal.fov){camera.fov=reveal.fov;camera.updateProjectionMatrix();}
+        }else target.fromArray(pose.look);
+        camera.lookAt(target);
+        camera.getWorldDirection(forward);
+        yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       }
-      if(escortFollowing&&motion){const pose=escortFollowPose(escortProgress);camera.position.fromArray(pose.position);target.fromArray(pose.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);if(!escortAnimating)escortFollowing=false;}
+      if(escortProgress>=1&&(!escortFollowing||seatedSeconds>=operaSeatRevealDuration)){
+        escortAnimating=false;escortFollowing=false;escortClock=undefined;
+      }
       if(skyFlight){
         const seconds=skyFlight.clock.sample(now);
         if(seconds>=afterlifeFlightDuration){stopSkyFlight();}
@@ -443,7 +455,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setLanternName(name:string){worldOfTheDead.setLanternName(name||'Nuestra Familia');dirty=true;},
     escortStatus(){
       const walk=underworldRecipientWalk(escortProgress);
-      return {progress:escortProgress,stage:walk.stage,arrived:walk.arrived,position:worldOfTheDead.recipientWorldPosition()};
+      return {progress:escortProgress,stage:walk.stage,arrived:walk.arrived&&!escortAnimating,position:worldOfTheDead.recipientWorldPosition()};
     },
     get followingEscort(){return escortFollowing;},
     replayEscort(){

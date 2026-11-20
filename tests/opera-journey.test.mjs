@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
-import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
+import {escortFollowPose,operaSeatReveal,operaSeatRevealDuration} from '../src/world/afterlife-layout.mjs';
 import {concertPosition} from '../src/world/afterlife-concert.mjs';
 import {afterlifeFlightPose} from '../src/world/afterlife-flight.mjs';
 import {afterlifeWalkable} from './helpers/afterlife-walkable.mjs';
@@ -52,4 +52,28 @@ test('singers, dancers and pianist perform on the indoor stage, and the flight c
   assert.ok(p.x>48&&p.x<68&&p.y>=84.0&&p.z>=-240&&p.z<=-230,actor.name+' left the supported stage');
  }
  for(let time=0;time<=70;time+=.1){const [x,y,z]=afterlifeFlightPose(time).position;if(x>=18&&x<=98&&z>=-268&&z<=-162)assert.ok(y>136.0,'flight clips the 10x opera-house dome');}
+});
+
+test('the seated reveal holds the companion in frame on desktop and portrait before returning to the stage',()=>{
+ world.setEscortProgress(1);
+ world.update(0,false,1,1,0,1,new T.Vector3(...concertPosition),1);
+ world.root.updateMatrixWorld(true);
+ const reveal=operaSeatReveal(2);
+ const companion=world.root.getObjectByName('Remembered loved one receiving the lantern');
+ const lantern=companion.getObjectByName('Carried remembered lantern').getWorldPosition(new T.Vector3());
+ for(const aspect of [16/9,390/844]){
+  const camera=new T.PerspectiveCamera(reveal.fov,aspect,.08,950);
+  camera.position.fromArray(concertPosition);camera.lookAt(...reveal.look);camera.updateMatrixWorld();
+  const projection=lantern.clone().project(camera);
+  assert.ok(Math.abs(projection.x)<.85&&Math.abs(projection.y)<.85&&projection.z<1);
+  const ray=new T.Raycaster(camera.position,lantern.clone().sub(camera.position).normalize(),.08,lantern.distanceTo(camera.position)+.2);
+  const meshes=[];world.root.traverseVisible(mesh=>{if(mesh.isMesh&&mesh.material.visible&&!mesh.material.transparent)meshes.push(mesh);});
+  const hit=ray.intersectObjects(meshes,false)[0];
+  let parent=hit?.object;
+  while(parent&&parent!==companion)parent=parent.parent;
+  assert.equal(parent?.name,companion.name,'the visible lantern should be in front of other geometry');
+ }
+ const performance=operaSeatReveal(operaSeatRevealDuration);
+ assert.equal(performance.look[0],concertPosition[0]);
+ assert.ok(performance.look[2]<concertPosition[2]&&performance.fov<reveal.fov);
 });

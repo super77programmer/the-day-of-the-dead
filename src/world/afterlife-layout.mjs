@@ -78,7 +78,22 @@ export function afterlifeTourPose(progress){
 export function escortFollowPose(progress){
  const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);
  const followZ=Math.min(-97,walk.z+3.2);
- const follow=[58,UNDERWORLD_EYE_Y+operaParterreFloorAt(58,followZ),followZ];
+ const handSide=.55*Math.sin(Math.PI*Math.min(1,progress/.9));
+ const follow=[58+handSide,UNDERWORLD_EYE_Y+operaParterreFloorAt(58,followZ),followZ];
  const floorLift=operaParterreFloorAt(walk.x,walk.z);
  return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5+floorLift+2.1*seat,walk.z-2.2+(-234.0-(walk.z-2.2))*seat]};
+}
+
+export const operaSeatRevealDuration=4.8;
+
+/** Keep the camera in the aisle seat while acknowledging the companion, then the stage. */
+export function operaSeatReveal(seconds){
+ const entrance=Math.min(1,Math.max(0,seconds/1.55));
+ const returnToStage=Math.min(1,Math.max(0,(seconds-2.4)/(operaSeatRevealDuration-2.4)));
+ const smooth=t=>t*t*(3-2*t);
+ const glance=smooth(entrance)*(1-smooth(returnToStage));
+ const yaw=-Math.PI*.5*glance;
+ const [x,y,z]=concertPosition;
+ const pitch=(3.25/46)*(1-glance)+.06*glance;
+ return {look:[x+Math.sin(yaw)*8,y+pitch*8,z-Math.cos(yaw)*8],fov:62-14*smooth(returnToStage)};
 }

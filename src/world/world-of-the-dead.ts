@@ -610,10 +610,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         recipient.rotation.y=walk.yaw;carriedLantern.visible=true;
         carriedLantern.scale.setScalar(.8);carriedLantern.position.set(walk.arrived?-.16:-.46,(walk.arrived?.92:1.10)+(motion?Math.sin(time*3.2)*.02:0),.30);
         for(let side=0;side<2;side++){rArms[side].rotation.x=-.92;rArms[side].rotation.z=(side===0?-1:1)*.06;rElbows[side].rotation.x=-.68;}
+        head.rotation.y=walk.arrived?-.36:0;
         head.rotation.x=walk.arrived?-.06+Math.sin(time*2)*.04:0;
         torso.rotation.z=walk.arrived?Math.sin(time*2.2)*.045:Math.sin(time*5.2)*.03;
       }else{
         elder.setSeated(false);
+        head.rotation.y=0;
         recipient.position.set(0,.06,.8);recipient.rotation.y=0;
         // Once the visitor hands over the lantern she keeps it in both hands, here on the terrace.
         givenEase=motion?T.MathUtils.clamp(givenEase+(lanternGiven?1:-1)*npcDt*1.6,0,1):lanternGiven?1:0;const held=givenEase*givenEase*(3-2*givenEase);
