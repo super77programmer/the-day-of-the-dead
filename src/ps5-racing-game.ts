@@ -1,11 +1,13 @@
 import * as T from 'three';
+import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
+import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
 
 export interface Ps5RacingSession {
   dispose(): void;
 }
 
 const BEST_KEY = 'dotd-ps5-sunset-drive-best';
-const LANES = [-2.9, 0, 2.9];
+const LANES = raceRoad.laneCentres;
 
 export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void): Ps5RacingSession {
   container.innerHTML = '';
@@ -48,28 +50,51 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   teacherPane.className = 'ps5-teacher-pane';
   teacherPane.hidden = true;
   teacherPane.innerHTML = `
-    <p class="ps5-kicker">TEACHER MODE · DDE 6 &amp; SIX-FUNCTION PARABOLA BRIDGE</p>
-    <h3>Equations, Domains &amp; Game Math Breakdown</h3>
-    <p>Every jump and bridge span in our game is driven directly by algebraic functions—never guessed keyframes. In <b>Play Mode</b>, pressing <b>Space / Jump</b> launches the car along a true parabola <code>y(t) = -11.2t² + 11.2t</code> (vertex height <code>2.8 m</code> at <code>t = 0.5 s</code>), while the Procession Bridge joins six continuous piecewise functions from <code>(0, 0)</code> to <code>(24, 2)</code>.</p>
+    <h3>Measure the car and the road</h3>
+    <p>The Sunset Drive highway is flat. Each road tile is <b>${raceRoad.tileLength} m</b> long and <b>${raceRoad.width} m</b> wide, with lane centres <b>${LANES[1]-LANES[0]} m</b> apart in the game model. The practice bridge below uses a tile-length route with changing height.</p>
+    <section class="ps5-teacher-card">
+      <h4>Bridge test drive</h4>
+      <p>Move the car along the centre of the road, then compare its position with the graph. Distance is measured horizontally from the start. The bridge is a separate test drive inside DDE 6.</p>
+      <div class="ps5-bridge-view"></div>
+      <label for="ps5-t-slider">Distance along bridge</label>
+      <input type="range" id="ps5-t-slider" min="0" max="${raceRoad.tileLength}" step="0.2" value="0">
+      <output id="ps5-t-out" for="ps5-t-slider"></output>
+      <button type="button" class="quiet-button" id="ps5-trace">Drive the bridge</button>
+      <div class="ps5-road-graph">${routeGraphSVG()}</div>
+    </section>
     <div class="ps5-teacher-grid">
-      <article class="ps5-teacher-card"><b>1. Linear Ascent · [0, 6]</b><code>f₁(x) = 0.25x</code><span>Starts at (0, 0), climbs smoothly with slope 0.25 to (6, 1.5).</span></article>
-      <article class="ps5-teacher-card"><b>2. Constant Step · [6, 10]</b><code>f₂(x) = 1.5</code><span>Horizontal rest landing across 4 m; slope = 0.</span></article>
-      <article class="ps5-teacher-card"><b>3. Parabolic Arch · [10, 14]</b><code>f₃(x) = -0.35(x - 12)² + 5.1</code><span>Downward parabola, vertex (12, 5.1), crossing (10, 3.7) &amp; (14, 3.7).</span></article>
-      <article class="ps5-teacher-card"><b>4. Linear Descent · [14, 16]</b><code>f₄(x) = -0.85(x - 14) + 3.7</code><span>Connects (14, 3.7) straight down to (16, 2.0).</span></article>
-      <article class="ps5-teacher-card"><b>5. Hanging Chain · [16, 22]</b><code>f₅(x) = 0.08(x - 19)² + 1.28</code><span>Upward parabola with minimum vertex at (19, 1.28), joining at (16, 2) &amp; (22, 2).</span></article>
-      <article class="ps5-teacher-card"><b>6. Final Landing · [22, 24]</b><code>f₆(x) = 2</code><span>Arrives level at the World of the Dead gate (24, 2).</span></article>
+      ${routeFunctions.map(({id,kind,equation,domain,range,through,work}) => `
+        <article class="ps5-teacher-card" data-road-piece="${id}">
+          <b>Road piece ${id} · ${kind === 'line' ? 'Straight slope' : 'Parabolic hill'}</b>
+          <code>${equation}</code>
+          <span>${domain} · ${range}</span>
+          <p>Measured endpoints ${through.map(point => '('+point.join(', ')+')').join(' and ')}.</p>
+          <details><summary>Derive the equation</summary><ol>${work.map(line=>`<li>${line}</li>`).join('')}</ol></details>
+        </article>`).join('')}
     </div>
-    <div class="ps5-teacher-card">
-      <b>Live Function Evaluator (x ∈ [0, 24])</b>
-      <label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px">
-        <span>x = <strong id="ps5-t-x">12.0</strong> m</span>
-        <input type="range" id="ps5-t-slider" min="0" max="24" step="0.2" value="12" style="flex:1;min-width:160px;accent-color:#e86f15">
-        <code id="ps5-t-out">f₃(12.0) = 5.10 m</code>
-      </label>
-    </div>
-    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+    <section class="ps5-teacher-card">
+      <h4>Measure the car’s jump</h4>
+      <p>In Play Mode, press Space or Jump. The car lands after ${raceJump.duration} s and peaks at ${raceJump.peakHeight} m halfway through. The table and graph sample the same simulated height that moves the car.</p>
+      <svg class="ps5-jump-graph" viewBox="0 0 480 176" role="img" aria-label="Jump height against time. Starts at zero, peaks at 2.8 metres at 0.43 seconds, lands at 0.86 seconds.">
+        <path d="M40 24V131H448" fill="none" stroke="#b0a1cb"/>
+        <polyline points="${Array.from({length:41},(_,i)=>`${40+408*i/40},${131-36*raceJumpHeight(raceJump.duration*i/40)}`).join(' ')}" fill="none" stroke="#82f3ff" stroke-width="3"/>
+        ${jumpSamples.map(({seconds,height})=>`<circle cx="${40+408*seconds/raceJump.duration}" cy="${131-36*height}" r="4" fill="#ffcf7a"/>`).join('')}
+        <text x="40" y="16">Height (m)</text><text x="40" y="151">0</text><text x="226" y="151">0.43</text><text x="420" y="151">0.86</text><text x="380" y="171">Time (s)</text>
+      </svg>
+      <table class="ps5-measurements">
+        <thead><tr><th scope="col">Elapsed time (s)</th><th scope="col">Height above road (m)</th></tr></thead>
+        <tbody>${jumpSamples.map(({seconds,height})=>`<tr><td>${seconds.toFixed(3)}</td><td>${height.toFixed(2)}</td></tr>`).join('')}</tbody>
+      </table>
+      <p>Ground contact at t = 0 and t = 0.86 gives the form <code>h(t) = a t(0.86 − t)</code>. At t = 0.43, the measured height 2.8 gives a = 2.8 ÷ 0.43² ≈ 15.1433.</p>
+      <code>h(t) = 11.2(t/0.86)(1 − t/0.86), 0 ≤ t ≤ 0.86</code>
+      <p>The domain is elapsed time. The bridge uses horizontal distance instead. The bridge joins meet at equal heights even when their slopes change.</p>
+    </section>
+    <div class="ps5-teacher-links">
       <button type="button" class="primary-button" id="ps5-back-play">Return to Play Mode</button>
-      <a class="quiet-button" href="/game.html" target="_blank" rel="noreferrer" style="text-decoration:none;display:inline-flex;align-items:center">Open 2D Math Bridge Course ↗</a>
+      <a class="quiet-button" href="/game.html" target="_blank" rel="noreferrer">Open 2D Math Bridge Course</a>
+      <a class="quiet-button" href="/project/car-road-math.pdf" target="_blank" rel="noreferrer">Car and road worksheet</a>
+      <a class="quiet-button" href="/project/car-road-measurements.csv" download>Download measurements (CSV)</a>
+      <a class="quiet-button" href="/project/math.pdf" target="_blank" rel="noreferrer">Task Sheet 2 calculations</a>
     </div>
   `;
 
@@ -113,7 +138,8 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   const teacherModeBtn = hud.querySelector('#ps5-mode-teacher') as HTMLButtonElement;
   const backPlayBtn = teacherPane.querySelector('#ps5-back-play') as HTMLButtonElement;
   const tSlider = teacherPane.querySelector('#ps5-t-slider') as HTMLInputElement;
-  const tX = teacherPane.querySelector('#ps5-t-x')!;
+  const bridgeView = teacherPane.querySelector<HTMLElement>('.ps5-bridge-view')!;
+  const traceBtn = teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')!;
   const tOut = teacherPane.querySelector('#ps5-t-out')!;
   const muteBtn = hud.querySelector('#ps5-mute') as HTMLButtonElement;
   const pauseBtn = hud.querySelector('#ps5-pause') as HTMLButtonElement;
@@ -185,7 +211,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   scene.add(sunRing);
 
   // Scrolling Highway Tiles
-  const SEG_LEN = 24;
+  const SEG_LEN = raceRoad.tileLength;
   const SEG_COUNT = 8;
   const roadMat = new T.MeshStandardMaterial({ color: '#1b1a2f', roughness: 0.85 });
   const curbMat = new T.MeshBasicMaterial({ color: '#ff5eb3' });
@@ -205,7 +231,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     scene.add(seg);
     segments.push(seg);
 
-    const asphalt = new T.Mesh(new T.BoxGeometry(10.6, 0.2, SEG_LEN), roadMat);
+    const asphalt = new T.Mesh(new T.BoxGeometry(raceRoad.width, 0.2, SEG_LEN), roadMat);
     asphalt.position.set(0, -0.1, 0);
     seg.add(asphalt);
 
@@ -367,33 +393,80 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   let boosting = false;
   let braking = false;
   let jumpT = 0;
-  const JUMP_DUR = 0.86;
-  const JUMP_HEIGHT = 2.8;
   let spawnTimer = 0.6;
   let coinTimer = 0.35;
   let disposed = false;
   let rafId = 0;
   let lastNow = performance.now();
 
-  const evalBridge = (x: number): [string, number] => {
-    if (x <= 6) return [`f₁(${x.toFixed(1)}) = ${(0.25 * x).toFixed(2)} m`, 0.25 * x];
-    if (x <= 10) return [`f₂(${x.toFixed(1)}) = 1.50 m`, 1.5];
-    if (x <= 14) return [`f₃(${x.toFixed(1)}) = ${(-0.35 * (x - 12) ** 2 + 5.1).toFixed(2)} m`, -0.35 * (x - 12) ** 2 + 5.1];
-    if (x <= 16) return [`f₄(${x.toFixed(1)}) = ${(-0.85 * (x - 14) + 3.7).toFixed(2)} m`, -0.85 * (x - 14) + 3.7];
-    if (x <= 22) return [`f₅(${x.toFixed(1)}) = ${(0.08 * (x - 19) ** 2 + 1.28).toFixed(2)} m`, 0.08 * (x - 19) ** 2 + 1.28];
-    return [`f₆(${x.toFixed(1)}) = 2.00 m`, 2.0];
-  };
+  const bridgeScene = new T.Scene();
+  bridgeScene.background = new T.Color('#19132d');
+  bridgeScene.add(new T.HemisphereLight('#fff2d5', '#43346b', 2.4));
+  const bridgeCamera = new T.OrthographicCamera(-15, 15, 5.6, -5.6, .1, 80);
+  bridgeCamera.position.set(12, 10, 25);
+  bridgeCamera.lookAt(12, 1.5, 0);
+  const bridgeCar = player.clone(true);
+  bridgeCar.rotation.y = -Math.PI / 2;
+  bridgeScene.add(bridgeCar);
+  for (const piece of routeFunctions) {
+    const from = piece.through[0][0];
+    const to = piece.through[1][0];
+    const positions = [], indices = [];
+    for (let i = 0; i <= 24; i++) {
+      const { x, height } = measureBridge(from + (to-from)*i/24);
+      positions.push(x, height, -2.2, x, height, 2.2);
+      if (i > 0) {
+        const j = i * 2;
+        indices.push(j-2, j-1, j, j, j-1, j+1);
+      }
+    }
+    const mesh = new T.BufferGeometry();
+    mesh.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    mesh.setIndex(indices);
+    mesh.computeVertexNormals();
+    bridgeScene.add(new T.Mesh(mesh, new T.MeshStandardMaterial({
+      color: piece.kind === 'line' ? '#e29b52' : '#da72a9', side: T.DoubleSide,
+    })));
+  }
+
+  let traceDistance: number | null = null;
+  let bridgeDirty = true;
   const updateTeacherCalc = () => {
-    const x = Number(tSlider.value) || 0;
-    tX.textContent = x.toFixed(1);
-    tOut.textContent = evalBridge(x)[0];
+    const { x, height, piece } = measureBridge(tSlider.valueAsNumber);
+    bridgeCar.position.set(x, height, 0);
+    tOut.textContent = `x = ${x.toFixed(1)} m · height = ${height.toFixed(2)} m · piece ${piece.id}`;
+    for (const card of teacherPane.querySelectorAll<HTMLElement>('[data-road-piece]')) {
+      card.classList.toggle('is-active', Number(card.dataset.roadPiece) === piece.id);
+    }
+    bridgeDirty = true;
   };
-  tSlider.oninput = updateTeacherCalc;
+  const stopTrace = () => { traceDistance = null; traceBtn.textContent = 'Drive the bridge'; };
+  tSlider.oninput = () => { stopTrace(); updateTeacherCalc(); };
+  traceBtn.onclick = () => {
+    if (traceDistance !== null) { stopTrace(); return; }
+    traceDistance = tSlider.valueAsNumber >= raceRoad.tileLength ? 0 : tSlider.valueAsNumber;
+    traceBtn.textContent = 'Pause bridge drive';
+  };
   updateTeacherCalc();
 
   const setMode = (teacher: boolean) => {
+    if (teacherMode === teacher) return;
     teacherMode = teacher;
     teacherPane.hidden = !teacher;
+    controlsBar.hidden = teacher;
+    pauseBtn.disabled = teacher;
+    boosting = false;
+    braking = false;
+    if (teacher) {
+      stage.classList.add('ps5-measuring');
+      bridgeView.append(renderer.domElement);
+      teacherPane.scrollTop = 0;
+    } else {
+      stopTrace();
+      stage.classList.remove('ps5-measuring');
+      stage.prepend(renderer.domElement);
+    }
+    onResize();
     playModeBtn.setAttribute('aria-pressed', String(!teacher));
     playModeBtn.setAttribute('aria-selected', String(!teacher));
     teacherModeBtn.setAttribute('aria-pressed', String(teacher));
@@ -423,7 +496,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     speedEl.textContent = String(Math.round(speedKmh));
     heartsEl.textContent = hearts > 0 ? '❤️'.repeat(hearts) : '💥';
     zoneEl.textContent = shownScore < 800 ? 'Sunset Blvd' : shownScore < 2000 ? 'Marigold Bridge' : 'Spirit Highway';
-    eqEl.textContent = jumpT > 0 ? `y=${player.position.y.toFixed(1)}m (-11.2t²+11.2t)` : 'y = 0 m';
+    eqEl.textContent = jumpT > 0 ? `${player.position.y.toFixed(2)} m at ${jumpT.toFixed(2)} s` : 'y = 0 m';
   };
 
   const triggerJump = () => {
@@ -553,6 +626,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
 
   const onResize = () => {
     if (disposed) return;
+    if (teacherMode) {
+      renderer.setSize(bridgeView.clientWidth || 480, bridgeView.clientHeight || 180);
+      bridgeDirty = true;
+      return;
+    }
     const w = Math.max(320, stage.clientWidth || 720);
     const h = Math.max(200, stage.clientHeight || 405);
     camera.aspect = w / h;
@@ -595,7 +673,20 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
 
-    if (!paused && !gameOver && !teacherMode) {
+    if (teacherMode) {
+      if (traceDistance !== null) {
+        traceDistance = Math.min(raceRoad.tileLength, traceDistance + 2.4 * dt);
+        tSlider.value = String(traceDistance);
+        updateTeacherCalc();
+        if (traceDistance >= raceRoad.tileLength) stopTrace();
+      }
+      if (bridgeDirty) {
+        renderer.render(bridgeScene, bridgeCamera);
+        bridgeDirty = false;
+      }
+      return;
+    }
+    if (!paused && !gameOver) {
       const difficulty = Math.min(22, score * 0.0055);
       const isBoosting = boosting || boostEnergy > 0;
       if (boostEnergy > 0) boostEnergy = Math.max(0, boostEnergy - dt);
@@ -606,12 +697,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       // Parabolic jump physics y(u) = 4 * H * u * (1 - u)
       if (jumpT > 0) {
         jumpT += dt;
-        if (jumpT >= JUMP_DUR) {
+        if (jumpT >= raceJump.duration) {
           jumpT = 0;
           player.position.y = 0;
         } else {
-          const u = jumpT / JUMP_DUR;
-          player.position.y = 4 * JUMP_HEIGHT * u * (1 - u);
+          player.position.y = raceJumpHeight(jumpT);
         }
       } else {
         player.position.y = 0;
@@ -624,7 +714,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       player.position.x = playerX;
       player.rotation.z = -dx * 0.08;
       player.rotation.y = -dx * 0.04;
-      player.rotation.x = jumpT > 0 ? Math.cos((jumpT / JUMP_DUR) * Math.PI) * 0.22 : 0;
+      player.rotation.x = jumpT > 0 ? Math.cos((jumpT / raceJump.duration) * Math.PI) * 0.22 : 0;
       camera.position.x = playerX * 0.35;
       camera.position.y = 3.3 + player.position.y * 0.45;
       const nextFov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, dt * 6);
@@ -730,7 +820,9 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       renderer.dispose();
       const geos = new Set<T.BufferGeometry>();
       const mats = new Set<T.Material>();
-      scene.traverse(obj => {
+      const resources = new T.Group();
+      resources.add(scene, bridgeScene);
+      resources.traverse(obj => {
         if (obj instanceof T.Mesh) {
           geos.add(obj.geometry);
           if (Array.isArray(obj.material)) obj.material.forEach(m => mats.add(m));

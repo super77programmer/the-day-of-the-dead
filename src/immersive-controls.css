@@ -311,3 +311,24 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
  #bottom-dock-shell #visit-tools{width:calc(100vw - 24px);max-height:52dvh}
 }
 
+
+.ps5-stage.ps5-measuring{height:clamp(280px,65vh,650px)}
+.ps5-controls[hidden]{display:none}
+.ps5-bridge-view{width:100%;aspect-ratio:2.68;overflow:hidden;border-radius:8px;background:#19132d}
+.ps5-teacher-pane h4{margin:0 0 6px;color:#ffcf7a;font-size:1.15rem}
+.ps5-teacher-card.is-active{border-color:#ffcf7a}
+.ps5-teacher-pane input[type=range]{width:100%;accent-color:#ffcf7a}
+.ps5-teacher-pane output{display:block;margin:4px 0 10px;color:#ffebbc;font-variant-numeric:tabular-nums}
+.ps5-road-graph{margin-top:12px}
+.ps5-teacher-pane .route-graph,.ps5-jump-graph{display:block;width:100%;height:auto}
+.ps5-jump-graph text{fill:#f5ead7;font-size:13px}
+.ps5-measurements{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+.ps5-measurements th,.ps5-measurements td{padding:5px 8px;border-bottom:1px solid #ffcf5836}
+.ps5-teacher-links{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+#experience[data-study="story"] #bottom-dock-shell{display:none}
+.ps5-road-graph .rg-bg{fill:#211839}
+.ps5-road-graph .rg-grid{stroke:#665578;stroke-width:1}
+.ps5-road-graph .rg-axis{stroke:#af9dc2;stroke-width:1.5}
+.ps5-road-graph .rg-tick,.ps5-road-graph .rg-point,.ps5-road-graph .rg-label{fill:#f5ead7;font:13px 'Source Sans 3',sans-serif}
+.ps5-road-graph .rg-dot{fill:#ffebbc}
+.ps5-road-graph .rg-vertex{fill:#82f3ff}
