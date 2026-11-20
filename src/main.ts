@@ -182,7 +182,12 @@ function startAfterlifeAutoTour(restart=false){
  if(!world.exploringUnderworld){enterOtherWorld('concert');}
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  afterlifeStoryUI.close();visitControls.close();cancelHostStory();
- if(restart)afterlifeAutoProgress=0;
+ if(scoreTourEnabled)detachMusicTour();
+ if(restart||afterlifeAutoProgress===0){
+  // Join the itinerary at the visitor's current landmark.
+  const landmarkProgress: Record<UnderworldDest, number> = {concert: 0, terrace: 0.48, foyer: 0.54, court: 0.75};
+  afterlifeAutoProgress=landmarkProgress[underworldDest];
+ }
  afterlifeAutoTour=true;cursorHoldUntil=0;pointerIsDown=false;cursorPausedTour=false;userPausedTour=false;
  experience.dataset.touring='true';syncOtherWorldButton();
  announce('Grand Opera & World of the Dead tour started. Use Pause or move to walk freely.');
@@ -191,7 +196,7 @@ function pauseTour(byUser=true){userPausedTour=byUser;cursorPausedTour=false;sto
 $('#tour-play').onclick=()=>{
  cursorHoldUntil=0;pointerIsDown=false;cursorPausedTour=false;userPausedTour=false;
  if(!scoreTourEnabled&&world?.exploringUnderworld){
-  if(afterlifeAutoTour)stopAfterlifeAutoTour();else startAfterlifeAutoTour(afterlifeAutoProgress>=.99);
+  if(afterlifeAutoTour)stopAfterlifeAutoTour();else startAfterlifeAutoTour(afterlifeAutoProgress>=1);
   return;
  }
  if(scoreTourEnabled&&tourPlaying&&concertPlayer.clock.state===1)pauseTour(true);
@@ -289,7 +294,7 @@ $('#presenter-panel').addEventListener('click',e=>{
  else if(b.dataset.ptopic){presenterTopicId=b.dataset.ptopic;renderPresenterPanel();}
  else if(b.id==='presenter-overlook'){if(!world)return;enterOtherWorld('concert');}
 });
-$('#escort-auto-tour').onclick=()=>{const details=document.querySelector<HTMLDetailsElement>('.escort-options');if(details)details.open=false;if(afterlifeAutoTour)stopAfterlifeAutoTour();else startAfterlifeAutoTour(afterlifeAutoProgress>=.99);};
+$('#escort-auto-tour').onclick=()=>{const details=document.querySelector<HTMLDetailsElement>('.escort-options');if(details)details.open=false;if(afterlifeAutoTour)stopAfterlifeAutoTour();else startAfterlifeAutoTour(afterlifeAutoProgress>=1);};
 $('#escort-follow').onclick=()=>{world?.followEscort();announce('Following your remembered loved one and lantern into the Grand Opera Auditorium.');};
 $('#escort-tracker').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-uw-jump]');if(b?.dataset.uwJump)enterOtherWorld(b.dataset.uwJump as UnderworldDest);});
 $('#interact-chip').onclick=()=>{
@@ -392,6 +397,7 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,keepS
  if(progress<.215)placeAt(.91);
  world.setLanternName(memory?.dedication||'Nuestra Familia');
  underworldDest=focus;
+ afterlifeAutoProgress=0;
  if(preservePose)world.adoptAfterlifeInPlace();else world.visitUnderworldPlace(focus);
  syncWorldSoundtrack(true);
  document.body.classList.add('underworld-exploring');
@@ -683,7 +689,7 @@ function advanceJourney(_time:number,deltaMS:number){
  const now=performance.now();
  if(afterlifeAutoTour){
   if(!world.exploringUnderworld||world.studying||ending||readingMode||dialog.open||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden){return;}
-  const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
+  const cursorActive=pointerIsDown||!$('#visit-tools').hidden||presenterOpen;
   if(cursorActive)return;
   afterlifeAutoProgress=Math.min(1,afterlifeAutoProgress+(deltaMS/92000)*tourSpeed);
   world.setAfterlifeTour(afterlifeAutoProgress);
@@ -859,7 +865,7 @@ dialog.addEventListener('close',()=>{if(dialog.open)return;if(!ending&&!world?.i
 $('#checkpoint-close').onclick=()=>checkpoint.close();
 checkpoint.addEventListener('close',()=>{if(checkpoint.open)return;wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open);refreshCityAudio();if(dialog.open||hostUI.open)return;if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}$('#menu-button').focus({preventScroll:true});});
 $('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-other-world')enterOtherWorld('terrace');else if(b.id==='checkpoint-candle')showMemory();else if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'){if(currentChapter==='garden')finishJourney();else{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}}});
-function exitUnderworldExplore(restoreSoundtrack=true){detachMusicTour();world?.cancelFinale();world?.exploreUnderworld(false);if(restoreSoundtrack)syncWorldSoundtrack(false);document.body.classList.remove('underworld-exploring');hotspotLayoutAt=0;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;syncEscortTracker();if(!readingMode&&!exploring)inputObserver?.enable();syncChapter(true);if(ending){$('#farewell').hidden=false;$('#farewell').focus({preventScroll:true});}}
+function exitUnderworldExplore(restoreSoundtrack=true){stopAfterlifeAutoTour();afterlifeAutoProgress=0;detachMusicTour();world?.cancelFinale();world?.exploreUnderworld(false);if(restoreSoundtrack)syncWorldSoundtrack(false);document.body.classList.remove('underworld-exploring');hotspotLayoutAt=0;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;syncEscortTracker();if(!readingMode&&!exploring)inputObserver?.enable();syncChapter(true);if(ending){$('#farewell').hidden=false;$('#farewell').focus({preventScroll:true});}}
 /** A crossing is under way from either route: the lantern has left and the visitor has not yet arrived. */
 /** The realm shows what the visitor made at each stop; the saved state is the single source. */
 function syncAfterlifeActivities(){world?.setAfterlifeActivities(afterlifeStory.activities as Record<string,Record<string,unknown>>);world?.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);}
@@ -969,7 +975,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(heldTravel.delete(e.key)){e.preventDefault();if(!heldTravel.size)stopTravel();}});
 window.addEventListener('pointermove',e=>{
- if(!tourPlaying&&!cursorPausedTour&&!afterlifeAutoTour)return;
+ if(!tourPlaying&&!cursorPausedTour)return;
  if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
  if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;cursorHoldUntil=performance.now()+1000;}
 },{passive:true});

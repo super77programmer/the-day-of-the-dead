@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
+import {afterlifeTourPose} from '../src/world/afterlife-layout.mjs';
 import {operaWallSolids} from '../src/world/opera-layout.mjs';
 
 const {createAfterlifeTheatre}=await import(await sourceURL(new URL('../src/world/afterlife-theatre.ts',import.meta.url).pathname));
@@ -93,4 +94,24 @@ test('opera fixtures are attached, geometry finite, and the large audience uses 
  assert.ok(triangles<450000,'the opera-house architecture and audience exceed their geometry budget: '+triangles);
  const chandelier=theatre.group.getObjectByName('Opera suspended chandelier');const bounds=new T.Box3().setFromObject(chandelier);
  assert.ok(bounds.min.y>24.0,'the chandelier stays well above audience and stage sightlines');
+});
+
+test('the opera tour passes through door openings with clearance below their crowns',()=>{
+ for(let n=0;n<=5000;n++){
+  const [wx,wy,wz]=afterlifeTourPose(n/5000).position;
+  const x=wx-58,y=wy-82,z=wz+126;
+  for(const solid of theatre.solids){
+   const inside=x>solid.x0-.12&&x<solid.x1+.12&&z>solid.z0-.12&&z<solid.z1+.12
+    &&y>solid.bottom-.12&&y<solid.top+.12;
+   assert.ok(!inside,'tour camera intersects '+solid.name+' at '+n/5000);
+  }
+ }
+});
+
+test('the roof opens onto the painted inner dome from the stalls',()=>{
+ ray.set(new T.Vector3(8,2,-78),new T.Vector3(0,1,0));ray.far=100;
+ const roof=theatre.group.getObjectByName('Opera enclosed coffered ceiling');
+ const dome=theatre.group.getObjectByName('Opera painted celestial dome');
+ assert.equal(ray.intersectObject(roof).length,0);
+ assert.ok(ray.intersectObject(dome).length>0);
 });
