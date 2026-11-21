@@ -85,6 +85,13 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   // =========================================================================
   // Shared Superstore Helpers: Portals, Staircases, Mezzanine Balustrades,
+  function suspendShopLantern(parent:T.Group,x:number,y:number,z:number,underside:number){
+    lantern(parent,x,y,z);
+    const bracket=y+.27;
+    const hanger=box(parent,m.iron,x,(underside+bracket)/2,z-.05,.027,underside-bracket,.027);
+    hanger.name='Shop pendant ceiling support';
+    box(parent,m.iron,x,underside-.024,z-.05,.14,.048,.14);
+  }
   // Skylight Cupolas, Checkout Counters, Sconces, and Guitar Instruments.
   // =========================================================================
   function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
@@ -386,7 +393,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,ly,lz] of [
     [60.4,2.82,-41.3],[56.2,2.82,-40.8],[63.5,2.82,-40.2],[66.4,2.82,-43.2],[68.0,2.72,-40.7],
     [57.5,6.40,-43.0],[61.8,6.40,-40.7],[66.4,6.40,-40.7],[60.5,6.40,-38.2],
-  ] as const)lantern(potteryHome,lx,ly,lz);
+  ] as const){
+    const atrium=lx>59.6&&lx<64&&lz>-41.9&&lz<-39.5;
+    suspendShopLantern(potteryHome,lx,ly,lz,ly>4||atrium?superH-.07:3.46);
+  }
   for(const [sx,sz] of [[52.96,-42.4],[52.96,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
     buildSconce(potteryHome,sx,2.06,sz);
     buildSconce(potteryHome,sx,5.50,sz);
@@ -585,7 +595,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   for(const [lx,ly,lz] of [
     [65.5,2.82,-51.1],[67.4,2.82,-61.0],[67.4,2.82,-76.0],[67.4,6.45,-69.0],[67.4,6.45,-79.0],[64.0,6.45,-66.0],[70.6,6.45,-66.0],
-  ] as const)lantern(alebrijeHome,lx,ly,lz);
+  ] as const)suspendShopLantern(alebrijeHome,lx,ly,lz,ly>4||lz>-58.2?aHallH-.07:3.46);
   alebrijeHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
@@ -735,7 +745,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,ly,lz] of [
     [53.5,2.92,-60.5],[53.5,2.92,-69.5],[53.5,2.92,-76.5],[48.2,2.82,-61.0],[59.8,2.72,-79.6],
     [53.5,6.45,-63.0],[53.5,6.45,-70.0],[53.5,6.45,-79.5],[49.5,6.45,-79.5],[57.5,6.45,-79.5],
-  ] as const)lantern(luthierHome,lx,ly,lz);
+  ] as const)suspendShopLantern(luthierHome,lx,ly,lz,ly>4||lz>-75.2?superH-.07:3.46);
   luthierHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });

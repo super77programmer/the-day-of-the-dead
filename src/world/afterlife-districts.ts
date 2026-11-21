@@ -305,27 +305,41 @@ export function createAfterlifeDistricts(
   addRectSolid(solids,71.05,71.75,lz-0.35,lz+0.35,'Spirit Street west lamp');
   addRectSolid(solids,91.45,92.15,lz-0.35,lz+0.35,'Spirit Street east lamp');
  }
+ const pennantLines=new T.Group();pennantLines.name='Spirit Street supported pennant lines';street.add(pennantLines);
  const bannerColors=[p.pink,p.paperTeal,p.orange,p.yellow,p.purple];
  for(const [bi,bz] of [-112.0,-120.0,-128.0,-136.0,-144.0,-150.5].entries()){
-  box(street,p.dark,81.5,FLOOR_TOP+5.2,bz,21.0,0.03,0.03);
+  // Stone-set posts carry a sagged cable; the paper hangs from that same curve.
+  for(const x of [71,92]){
+   cylinder(pennantLines,stone,x,FLOOR_TOP+.11,bz,.23,.22);
+   cylinder(pennantLines,kit.wood,x,FLOOR_TOP+2.6,bz,.048,5.20);
+   ball(pennantLines,gold,x,FLOOR_TOP+5.2,bz,.080);
+   addRectSolid(solids,x-.18,x+.18,bz-.18,bz+.18,'Spirit Street pennant mast');
+  }
+  const cableY=(u:number)=>FLOOR_TOP+5.14-Math.sin(u*Math.PI)*.48;
+  for(let j=0;j<12;j++){
+   const from=j/12,to=(j+1)/12,a=cableY(from),b=cableY(to);
+   const cable=box(pennantLines,p.dark,71+21*(from+to)/2,(a+b)/2,bz,Math.hypot(21/12,b-a)+.02,.025,.025);
+   cable.rotation.z=Math.atan2(b-a,21/12);
+  }
   for(let k=0;k<13;k++){
    const bx=72.2+k*1.55;
-   const sag=Math.sin((k/12)*Math.PI)*0.48;
-   box(street,bannerColors[(k+bi)%bannerColors.length],bx,FLOOR_TOP+4.92-sag,bz,0.68,0.56,0.04);
+   box(pennantLines,bannerColors[(k+bi)%bannerColors.length],bx,cableY((bx-71)/21)-.267,bz,0.68,0.56,0.04);
   }
  }
  // Perimeter wrought-iron guard rails around the expanded district edges
  kit.rail(street,70.15,FLOOR_TOP,-107.1,21.0,0.9,true);
  kit.rail(street,70.15,FLOOR_TOP,-142.2,42.4,0.9,true);
  kit.rail(street,81.75,FLOOR_TOP,-96.65,23.2,0.9,false);
- kit.rail(street,88.25,FLOOR_TOP,-163.35,36.2,0.9,false);
- kit.rail(street,106.35,FLOOR_TOP,-135.5,55.8,0.9,true);
+ kit.rail(street,88.25,FLOOR_TOP,-163.35,36.2,.9,false);
+ for(const [low,high] of [[-163.4,-123.65],[-121.35,-107.6]])
+  kit.rail(street,106.35,FLOOR_TOP,(low+high)/2,high-low,.9,true);
  kit.rail(street,100.0,FLOOR_TOP,-107.65,12.8,0.9,false);
  addRectSolid(solids,69.8,70.4,-117.8,-96.3,'Spirit Street west rail south');
  addRectSolid(solids,69.8,70.4,-163.7,-121.0,'Spirit Street west rail north');
  addRectSolid(solids,69.8,93.7,-96.8,-96.2,'Spirit Street south perimeter rail');
  addRectSolid(solids,69.8,106.7,-163.8,-163.2,'Spirit Street north perimeter rail');
- addRectSolid(solids,106.1,106.7,-163.7,-107.3,'Spirit Street east perimeter rail');
+ addRectSolid(solids,106.1,106.7,-163.7,-123.65,'Spirit Street east rail north of the court');
+ addRectSolid(solids,106.1,106.7,-121.35,-107.3,'Spirit Street east rail south of the court');
  addRectSolid(solids,93.3,106.7,-107.8,-107.2,'Spirit Street south-east terrace rail');
 
  for(const bz of [-112.0,-125.0,-138.0,-148.0]){
@@ -338,6 +352,53 @@ export function createAfterlifeDistricts(
   bouquet(street,p,71.2,FLOOR_TOP+0.84,pz,0.48);
   addRectSolid(solids,70.72,71.68,pz-0.48,pz+0.48,'Spirit Street marigold urn');
  }
+
+ // Lantern Court joins the east alley between the bakery and florist.
+ const lanternCourt=new T.Group();lanternCourt.name='Patio de los Faroles';staticGroup.add(lanternCourt);
+ lanternCourt.position.set(106.5,FLOOR_TOP,-122.5);
+ lanternCourt.rotation.y=-Math.PI/2;
+ addFloor('Lantern Court stone floor',106.5,121,-134.5,-110.5,stone,false);
+ floorRects.push({x0:106,x1:121,z0:-134.5,z1:-110.5,name:'Lantern Court walkable terrace'});
+ const courtSolid=(x0:number,x1:number,z0:number,z1:number,name:string)=>
+  addRectSolid(solids,106.5-z1,106.5-z0,-122.5+x0,-122.5+x1,name);
+ box(lanternCourt,p.terra,0,.012,-3.0,1.8,.025,5.98);
+ for(const [x,z,length,along] of [
+  [-11.85,-7.25,14.15,true],[11.85,-7.25,14.15,true],[0,-14.35,23.7,false],
+  [-6.61,-.18,10.45,false],[6.61,-.18,10.45,false],
+ ] as const){
+  kit.rail(lanternCourt,x,0,z,length,.94,along);
+  const halfX=along?.26:length/2,halfZ=along?length/2:.26;
+  courtSolid(x-halfX,x+halfX,z-halfZ,z+halfZ,'Lantern Court edge rail');
+ }
+ for(const [x,z] of [[-9.8,-2],[9.8,-2],[-9.8,-12.5],[9.8,-12.5]]){
+  kit.streetLamp(lanternCourt,x,0,z,3.3,[-1,1]);
+  courtSolid(x-.24,x+.24,z-.24,z+.24,'Lantern Court lamp footing');
+ }
+ for(const x of [-5.2,5.2]){
+  const z=-9.55;
+  for(const side of [-1,1])for(const depth of [0,-1.54]){
+   const px=x+side*1.45,pz=z+depth;
+   box(lanternCourt,kit.wood,px,1.35,pz,.16,2.70,.16);
+   courtSolid(px-.09,px+.09,pz-.09,pz+.09,'Lantern Court canopy post');
+  }
+  box(lanternCourt,kit.wood,x,2.68,z-.77,3.2,.16,1.85);
+  box(lanternCourt,x<0?p.purple:p.paperTeal,x,2.80,z-.77,3.62,.12,2.2);
+  box(lanternCourt,kit.wood,x,.53,z-.27,2.6,1.06,.48);
+  box(lanternCourt,stone,x,1.07,z-.27,2.73,.09,.55);
+  courtSolid(x-1.36,x+1.36,z-.57,z+.02,'Lantern Court food stall counter');
+  for(let i=0;i<4;i++)ball(lanternCourt,p.bread,x+(i-1.5)*.46,1.20,z-.28,.16,.11,.14);
+  box(lanternCourt,p.iron,x,2.42,z-.18,.03,.48,.03);
+  box(lanternCourt,p.flame,x,2.11,z-.18,.13,.20,.13);
+  box(lanternCourt,p.iron,x,2.23,z-.18,.20,.07,.20);
+  box(lanternCourt,p.iron,x,1.99,z-.18,.20,.07,.20);
+  if(typeof document!=='undefined')sign(lanternCourt,x<0?'CHOCOLATE CALIENTE':'PAN DE MUERTO',x,2.20,z+.06,2.4,.36);
+ }
+ if(typeof document!=='undefined')sign(lanternCourt,'PATIO DE LOS FAROLES',0,2.93,-.74,3.05,.44);
+ for(const x of [-1.78,1.78]){
+  box(lanternCourt,kit.wood,x,1.48,-.78,.16,2.96,.18);
+  courtSolid(x-.1,x+.1,-.87,-.69,'Lantern Court sign post');
+ }
+ box(lanternCourt,kit.wood,0,2.94,-.78,3.72,.12,.14);
 
  // ── 4. SIX RECREATED GRAND TWO-STOREY OPEN COLONIAL WORKSHOPS & HALLS ──
  type ShopSpec={
@@ -633,6 +694,17 @@ export function createAfterlifeDistricts(
    phase:bi*1.9,
    shopkeeper:true,
   });
+ }
+ for(const [id,x,z,role,variant] of [
+  ['bread-counter',116.87,-117.30,'baker',4],['chocolate-counter',116.87,-127.7,'baker',1],
+  ['came-for-bread',115.0,-117.9,'stargazer',7],['came-for-chocolate',114.85,-127.02,'stargazer',9],
+ ] as const){
+  const npc=createSpiritNeighbor(p,[p.ochre,p.teal,p.purple,p.rose][variant%4],variant);
+  const yaw=role==='baker'?-Math.PI/2:Math.PI/2;
+  npc.group.name='Lantern Court '+id;
+  npc.group.position.set(x,FLOOR_TOP,z);npc.group.rotation.y=yaw;
+  dynamicGroup.add(npc.group);
+  residents.push({id,name:npc.group.name,role,...npc,homeX:x,homeZ:z,baseYaw:yaw,phase:variant*.7,shopkeeper:true});
  }
  for(const r of residents)compactResident(r,own);
 

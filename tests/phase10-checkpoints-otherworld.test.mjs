@@ -87,7 +87,7 @@ test('Tomb, Tomb 4 side altars, SE cemetery tree clearance, and World of the Dea
 
   // Verify World of the Dead exported places and properly anchored welcoming citizens
   const placeIds=underworld.places.map(p=>p.id);
-  assert.deepEqual(placeIds,['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
+  assert.deepEqual(placeIds,['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','lantern-court','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
   const welcomers=[];
   scene.traverse(o=>{if(o.name==='Afterlife welcoming citizen')welcomers.push(o);});
   assert.ok(welcomers.length>=6,'Afterlife welcoming citizens present');

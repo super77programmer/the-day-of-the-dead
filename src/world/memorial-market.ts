@@ -435,11 +435,11 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   return {
     visitorSpaces,
     placePracticalLights(camera:T.Vector3,print:T.PointLight,prep:T.PointLight){
-      if(camera.x<72.5||camera.x>89||camera.z<-71||camera.z>-40||camera.y>height)return false;
+      if(camera.x<69||camera.x>90||camera.z<-72||camera.z>-39||camera.y>height+1)return false;
       print.position.copy(printerLight);
-      print.color.set('#ffc477');print.intensity=44;print.distance=15;
+      print.color.set('#ffc477');print.intensity=53;print.distance=24;print.decay=1.55;
       prep.position.copy(preparationLight);
-      prep.color.set('#ffdcaa');prep.intensity=41;prep.distance=15;
+      prep.color.set('#ffdcaa');prep.intensity=52;prep.distance=25;prep.decay=1.55;
       return true;
     },
     update(time:number,motion:boolean,camera:T.Vector3){

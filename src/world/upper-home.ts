@@ -319,11 +319,11 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const cdDisc=new T.Group();cdDisc.position.set(.13,.13,.04);cdDisc.rotation.x=.22;cdStand.add(cdDisc);
   const discShape=new T.RingGeometry(.0144,.115,64);
   const discRing=mesh(cdDisc,discShape,new T.MeshStandardMaterial({color:'#8a9bb0',metalness:.55,roughness:.28,side:T.DoubleSide}),0,0,0);
-  if(ddeDiscArtwork){
-    const artwork=new T.TextureLoader().load(ddeDiscArtwork);artwork.colorSpace=T.SRGBColorSpace;
-    const discLabel=mesh(cdDisc,discShape,new T.MeshBasicMaterial({map:artwork,alphaTest:.5,side:T.FrontSide,toneMapped:false}),0,0,.002);
-    discLabel.name='The Day of the Dead game disc artwork';
-  }
+  const discLabelMaterial=ddeDiscArtwork?new T.MeshBasicMaterial({
+    alphaTest:.5,side:T.FrontSide,toneMapped:false,transparent:true,opacity:0,depthWrite:false,
+  }):null;
+  if(discLabelMaterial)mesh(cdDisc,discShape,discLabelMaterial,0,0,.002).name='The Day of the Dead game disc artwork';
+  let discArtworkRequested=false;
   discRing.name='3D Optical Game Disc';
   cdStand.traverse(o=>{o.userData.playroomAction='cd';});
 
@@ -754,6 +754,14 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const upstairsCenter=new T.Vector3(-16.5,4.8,-12.5);
   return {
     update(time:number,motion:boolean,camera?:T.Vector3) {
+      if(ddeDiscArtwork&&discLabelMaterial&&!discArtworkRequested&&camera&&camera.y>3.1&&camera.distanceToSquared(upstairsCenter)<12*12){
+        discArtworkRequested=true;
+        new T.TextureLoader().load(ddeDiscArtwork,artwork=>{
+          artwork.colorSpace=T.SRGBColorSpace;
+          discLabelMaterial.map=artwork;discLabelMaterial.opacity=1;
+          discLabelMaterial.transparent=false;discLabelMaterial.depthWrite=true;discLabelMaterial.needsUpdate=true;
+        });
+      }
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
       cdDisc.rotation.z=t*.65;
