@@ -321,7 +321,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const discRing=mesh(cdDisc,discShape,new T.MeshStandardMaterial({color:'#8a9bb0',metalness:.55,roughness:.28,side:T.DoubleSide}),0,0,0);
   if(ddeDiscArtwork){
     const artwork=new T.TextureLoader().load(ddeDiscArtwork);artwork.colorSpace=T.SRGBColorSpace;
-    const discLabel=mesh(cdDisc,discShape,new T.MeshBasicMaterial({map:artwork,side:T.FrontSide,toneMapped:false}),0,0,.002);
+    const discLabel=mesh(cdDisc,discShape,new T.MeshBasicMaterial({map:artwork,alphaTest:.5,side:T.FrontSide,toneMapped:false}),0,0,.002);
     discLabel.name='The Day of the Dead game disc artwork';
   }
   discRing.name='3D Optical Game Disc';
