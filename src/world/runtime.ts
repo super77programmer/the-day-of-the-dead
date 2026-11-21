@@ -132,7 +132,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   let surfaceState:{width:number;height:number;ratio:number}|undefined;
   const resize=()=>{
-    const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);profile=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier});
+    const w=host.clientWidth,h=host.clientHeight;
+    // The reading view hides this canvas. Retain its buffers until it has a real viewport again.
+    if(!w||!h)return;
+    profile=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier});
     const restoreShadows=!renderer.shadowMap.enabled&&profile.shadows;renderer.shadowMap.enabled=profile.shadows;
     if(sun.shadow.mapSize.x!==profile.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.needsUpdate=true;}
     if(restoreShadows){sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
@@ -398,7 +401,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setPaused(value:boolean){
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
-      paused=value;skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
+      paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
       if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();}renderFrame();
       if(value){cancelTick();freeze.width=renderer.domElement.width;freeze.height=renderer.domElement.height;freeze.getContext('2d')!.drawImage(renderer.domElement,0,0);}
       else scheduleTick();

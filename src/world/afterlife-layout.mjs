@@ -74,6 +74,24 @@ export function afterlifeTourPose(progress){
  return {position,look:[position[0]+8*Math.sin(yaw)*Math.cos(pitch),position[1]+8*Math.sin(pitch),position[2]-8*Math.cos(yaw)*Math.cos(pitch)]};
 }
 
+/** Return to the paused pose, or rejoin nearby after the visitor walks away. */
+export function rejoinAfterlifeTour(position,preferred,fallback){
+ const distance=progress=>{
+  const point=afterlifeTourPose(progress).position;
+  return Math.hypot(point[0]-position[0],point[1]-position[1],point[2]-position[2]);
+ };
+ if(distance(preferred)<=.25)return preferred;
+ let best=fallback,cost=Infinity;
+ for(let i=0;i<=400;i++){
+  const progress=i/402,offset=distance(progress);
+  if(offset>3)continue;
+  // Parts of the return overlap the outbound aisle. Prefer the paused leg on ties.
+  const score=offset+Math.abs(progress-preferred)*.6;
+  if(score<cost){cost=score;best=progress;}
+ }
+ return best;
+}
+
 /** Stay behind the loved one on the walkable terrace, promenade, foyer, and sloped opera aisle. */
 export function escortFollowPose(progress){
  const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);

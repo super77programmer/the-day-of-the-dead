@@ -18,7 +18,7 @@ test('pausing and resuming prepares the current view before the synchronous rend
   dirty:false,visible:true,motion:true,scoreControlled:false,lantern:undefined,
   lanternFinale:false,underworldExplore:false,mode:'guided',
   studies:{active:false},camera,worldCull,scoreTime:null,elapsed:0,progress:.42,memory:false,
-  releaseControls(){},applyPose(){events.push('pose');},
+  resize(){events.push('resize');},releaseControls(){},applyPose(){events.push('pose');},
   levels:{update(){}},updateFrustum(){events.push('frustum');},
   world:{update(...args){assert.equal(args[4],camera.position);assert.equal(args[5],worldCull);events.push('world');}},
   updateLettering(){},renderFrame(){events.push('render');},
@@ -28,6 +28,6 @@ test('pausing and resuming prepares the current view before the synchronous rend
  const setPaused=new Function(...Object.keys(fixture),`return (${code}).setPaused;`)(...Object.values(fixture));
  setPaused(true);assert.deepEqual(events,['pose','frustum','world','render']);
  events.length=0;setPaused(true);assert.deepEqual(events,[],'repeated pause avoids another synchronous frame');
- setPaused(false);assert.deepEqual(events,['pose','frustum','world','render']);
+ setPaused(false);assert.deepEqual(events,['resize','pose','frustum','world','render']);
  assert.equal(fixture.freeze.hidden,true);
 });

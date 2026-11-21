@@ -19,7 +19,7 @@ test('the guided tour waits at the memory altar before crossing and keeps the sk
 
 test('Escape cancels an active crossing before any other Escape behaviour except a study',()=>{
  const handler=main.slice(main.indexOf("if(e.key==='Escape'"));
- assert.ok(handler.indexOf('crossingActive())cancelCrossing()')<handler.indexOf('world?.exploringUnderworld)exitUnderworldExplore()'));
+ assert.ok(handler.indexOf('crossingActive())cancelCrossing()')<handler.indexOf('world?.exploringUnderworld)returnToLivingWorld()'));
  const cancel=body('cancelCrossing');
  for(const step of ['world.cancelFinale()','exitEnding()','afterlifeStoryUI.close()','placeAt(1)','syncWorldSoundtrack(false)','inputObserver?.enable()','announce('])assert.ok(cancel.includes(step),step);
 });

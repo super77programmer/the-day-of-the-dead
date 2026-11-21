@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {advanceAfterlifeTour,afterlifeTourPose} from '../src/world/afterlife-layout.mjs';
+import {advanceAfterlifeTour,afterlifeTourPose,rejoinAfterlifeTour} from '../src/world/afterlife-layout.mjs';
 import {operaWallSolids} from '../src/world/opera-layout.mjs';
 
 const {createAfterlifeTheatre}=await import(await sourceURL(new URL('../src/world/afterlife-theatre.ts',import.meta.url).pathname));
@@ -130,4 +130,15 @@ test('the standalone opera tour completes without sprinting through the aisle', 
   elapsed += frame;
  }
  assert.equal(progress, 1);
+});
+
+test('resume uses the exact paused pose, rejoins nearby after walking, and keeps the same aisle leg on ties',()=>{
+ const paused=.93;
+ const position=afterlifeTourPose(paused).position;
+ assert.equal(rejoinAfterlifeTour(position,paused,0),paused);
+ const moved=afterlifeTourPose(.952).position;
+ const joined=rejoinAfterlifeTour(moved,paused,0);
+ assert.ok(joined>.9,'remain on the return leg of the overlapping aisle');
+ assert.ok(Math.hypot(...afterlifeTourPose(joined).position.map((v,i)=>v-moved[i]))<.4);
+ assert.equal(rejoinAfterlifeTour([250,96,-250],paused,.75),.75,'use the nearest named landmark when off the itinerary');
 });
