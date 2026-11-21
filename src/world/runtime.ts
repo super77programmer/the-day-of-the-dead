@@ -13,7 +13,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
-import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt,afterlifeSpiritPose,afterlifeSpiritChapterAt} from './afterlife-layout.mjs';
+import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt,afterlifeSpiritPose,afterlifeSpiritChapterAt,operaSeatReveal,operaSeatRevealDuration} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
@@ -129,13 +129,16 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
   const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
   const scheduleTick=()=>{if(!disposed&&!paused&&visible&&warmed&&request===0)request=requestAnimationFrame(tick);};
-  const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;};
+  const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;lastRendered=0;statsTime=statsFrames=0;};
   const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);realmVeil.style.opacity=String(frame.veil);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   let surfaceState:{width:number;height:number;ratio:number}|undefined;
   const resize=()=>{
-    const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);profile=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier});
+    const w=host.clientWidth,h=host.clientHeight;
+    // The reading view hides this canvas. Retain its buffers until it has a real viewport again.
+    if(!w||!h)return;
+    profile=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier});
     const restoreShadows=!renderer.shadowMap.enabled&&profile.shadows;renderer.shadowMap.enabled=profile.shadows;
     if(sun.shadow.mapSize.x!==profile.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.needsUpdate=true;}
     if(restoreShadows){sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
@@ -161,7 +164,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
-    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;val.needsUpdate=true;}}}});
+    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
   },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();}});
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
@@ -217,11 +220,23 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.3+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
     else if(underworldExplore){
-      if(escortAnimating&&motion){
-        escortProgress=escortClock?.sample(now)??escortProgress;
-        if(escortProgress>=1)escortAnimating=false;
+      if(escortAnimating&&motion)escortProgress=escortClock?.sample(now)??escortProgress;
+      const seatedSeconds=escortProgress>=1 ? escortClock?.seatedSeconds(now)??operaSeatRevealDuration : 0;
+      if(escortFollowing&&motion){
+        const pose=escortFollowPose(escortProgress);
+        camera.position.fromArray(pose.position);
+        if(escortProgress>=1){
+          const reveal=operaSeatReveal(seatedSeconds);
+          target.fromArray(reveal.look);
+          if(camera.fov!==reveal.fov){camera.fov=reveal.fov;camera.updateProjectionMatrix();}
+        }else target.fromArray(pose.look);
+        camera.lookAt(target);
+        camera.getWorldDirection(forward);
+        yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       }
-      if(escortFollowing&&motion){const pose=escortFollowPose(escortProgress);camera.position.fromArray(pose.position);target.fromArray(pose.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);if(!escortAnimating)escortFollowing=false;}
+      if(escortProgress>=1&&(!escortFollowing||seatedSeconds>=operaSeatRevealDuration)){
+        escortAnimating=false;escortFollowing=false;escortClock=undefined;
+      }
       if(skyFlight){
         const seconds=skyFlight.clock.sample(now);
         if(seconds>=afterlifeFlightDuration){stopSkyFlight();}
@@ -431,13 +446,24 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setPaused(value:boolean){
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
-      paused=value;skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
+      paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
       if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();}renderFrame();
-      if(value){cancelTick();freeze.width=renderer.domElement.width;freeze.height=renderer.domElement.height;freeze.getContext('2d')!.drawImage(renderer.domElement,0,0);}
+      if(value){
+        cancelTick();
+        const {width,height}=renderer.domElement;
+        if(freeze.width!==width)freeze.width=width;
+        if(freeze.height!==height)freeze.height=height;
+        const context=freeze.getContext('2d');
+        context?.clearRect(0,0,width,height);
+        context?.drawImage(renderer.domElement,0,0);
+      }
       else scheduleTick();
       freeze.hidden=!value;
     },
-    setMotion(value:boolean){dirty=true;motion=value;escortClock?.setRunning(escortRunning(),performance.now());if(!motion)stopSkyFlight();crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());lantern?.timeline.paused(lanternFinale||!value||paused||scoreControlled);scheduleTick();},
+    setMotion(value:boolean){dirty=true;motion=value;escortClock?.setRunning(escortRunning(),performance.now());if(!motion){
+      stopSkyFlight();
+      if(lanternFinale&&!scoreControlled&&!finaleNotified)this.skipFinale();
+    }crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());lantern?.timeline.paused(lanternFinale||!value||paused||scoreControlled);scheduleTick();},
     /** Saved activity state for the Afterlife stops; safe to call before the realm is built. */
     setAfterlifeActivities(states:Record<string,Record<string,unknown>>){lanternGiven=states.terrace?.given===true;worldOfTheDead.setActivities(states);dirty=true;scheduleTick();},
     setRemembranceProgress(value:number){remembranceProgress=T.MathUtils.clamp(value,0,1);worldOfTheDead.setConnection(Math.max(remembranceProgress,memory?1:0));dirty=true;scheduleTick();},
@@ -460,14 +486,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       finaleOrigin.copy(camera.position);camera.getWorldDirection(direction);finaleLook.copy(camera.position).addScaledVector(direction,8);
       lantern=createLantern(scene,world.p,label,true,32);lantern.timeline.pause();
       crossingClock=createCrossingClock(32,performance.now(),visible&&!paused&&motion&&!scoreControlled);lanternProgress=progress;
-      if(!motion){
-        lantern.timeline.progress(1);escortProgress=0;const end=underworldArrivalFrame(32);
-        lantern.group.visible=false;worldOfTheDead.setVisible(true);
-        camera.position.fromArray(end.camera);camera.fov=60;camera.far=950;camera.lookAt(end.look[0],end.look[1],end.look[2]);camera.updateProjectionMatrix();
-        (scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);
-        worldOfTheDead.update(scoreTime??elapsed,false,1,1,0,1,camera.position,0);
-        host.dataset.finale='32.0';host.dataset.worldOfTheDead='terrace';finaleNotified=true;complete();
-      }else scheduleTick();
+      if(!motion)this.skipFinale();
+      else scheduleTick();
     },
     skipFinale(){
       if(!lantern)return;
@@ -488,7 +508,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setLanternName(name:string){worldOfTheDead.setLanternName(name||'Nuestra Familia');dirty=true;},
     escortStatus(){
       const walk=underworldRecipientWalk(escortProgress);
-      return {progress:escortProgress,stage:walk.stage,arrived:walk.arrived,position:worldOfTheDead.recipientWorldPosition()};
+      return {progress:escortProgress,stage:walk.stage,arrived:walk.arrived&&!escortAnimating,position:worldOfTheDead.recipientWorldPosition()};
     },
     get followingEscort(){return escortFollowing;},
     replayEscort(){

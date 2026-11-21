@@ -44,3 +44,22 @@ test('size-only updates resize surfaces without redundant setPixelRatio calls',(
  assert.equal(plan.ratioChanged,false);
  assert.deepEqual(calls,[['r.size',1024,640],['c.size',1024,640]]);
 });
+
+test('rotation and quality changes resize the drawing buffer at most once per change',()=>{
+ const sizes=[[390,844,1],[844,390,1.25],[1280,800,.85],[1150,680,1.2]];
+ let previous,allocations=0,intermediate=0;
+ const renderer={
+  domElement:{style:{}},setDrawingBufferSize(){allocations++;},
+  setPixelRatio(){intermediate++;},setSize(){intermediate++;}
+ };
+ for(let change=0;change<1000;change++){
+  const [width,height,ratio]=sizes[change%sizes.length];
+  const next={width,height,ratio};
+  previous=applySurfaceResize(previous,next,{renderer}).state;
+  assert.equal(renderer.domElement.style.width,width+'px');
+  assert.equal(renderer.domElement.style.height,height+'px');
+  for(let event=0;event<5;event++)assert.equal(applySurfaceResize(previous,next,{renderer}).changed,false);
+ }
+ assert.equal(allocations,1000);
+ assert.equal(intermediate,0,'no allocation at a mixed old and new size');
+});

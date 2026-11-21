@@ -440,7 +440,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const householdNeighbors:{id:string;x:number;z:number;floor:number;height:number;eyeY:number;role:string}[]=[];
   dynamic.updateMatrixWorld(true);dynamic.traverse(node=>{if(!node.userData.householdRole&&!node.userData.householdGreetingRole)return;const at=node.getWorldPosition(new T.Vector3()),floor=Number(node.userData.floorHeight)||0,seated=!!node.userData.householdSeated;householdNeighbors.push({id:node.name,x:at.x,z:at.z,floor,height:seated?1.25:1.65,eyeY:floor+(seated?1.10:1.5),role:node.userData.householdRole??node.userData.householdGreetingRole});});
   const householdSpaces=householdNeighbors.map(a=>({minX:a.x-.28,maxX:a.x+.28,minZ:a.z-.28,maxZ:a.z+.28,minY:a.floor+.02,maxY:a.floor+a.height,name:'household resident '+a.id}));
-  const npcColliders=[...city.personalSpaces,...artisans.personalSpaces,...pedestrianSpaces,...householdSpaces];
+  const npcColliders=[...city.personalSpaces,...artisans.personalSpaces,...pedestrianSpaces,...householdSpaces,...memorialMarket.visitorSpaces];
   const updateNpcSpaces=()=>pedestrianAgents.forEach((a,i)=>{const s=pedestrianSpaces[i];s.minX=a.x-a.radius;s.maxX=a.x+a.radius;s.minZ=a.z-a.radius;s.maxZ=a.z+a.radius;});
   // Extract every flame/bulb mesh (p.flame) from staticRoot into animated InstancedMesh batches so ALL 300+ candles & lanterns flicker without static-batch freeze or extra shadow cost.
   type FlameEntry={pos:T.Vector3;quat:T.Quaternion;scl:T.Vector3;phase:number;isCandle:boolean};
@@ -728,7 +728,9 @@ export function createNeighborhood(scene:T.Object3D) {
       courtLight.distance=inVilla?18:(inArtisanQuarter||inMemorialMarket?24:15);courtLight.decay=inVilla?1.55:2;
       chancelLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffcb82':'#ffb96b');
       courtLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffa95c':'#ffd39b');
-      if(inTomb){
+      if(memorialMarket.placePracticalLights(camera,chancelLight,courtLight)){
+        // Both points sit inside supported lamp fittings.
+      }else if(inTomb){
         chancelLight.position.copy(tombLightPosition);courtLight.position.copy(tombPortalPosition);
         chancelLight.intensity=18+interactionBoost*.4;courtLight.intensity=13;
       }else if(inCemetery){

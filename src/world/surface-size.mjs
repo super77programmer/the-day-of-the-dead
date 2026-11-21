@@ -24,15 +24,18 @@ export function planSurfaceResize(previous, next){
 export function applySurfaceResize(surface, next, targets){
  const plan=planSurfaceResize(surface, next);
  if(!plan.changed)return plan;
- if(plan.setPixelRatio){
-  if(targets.renderer?.getPixelRatio?.()!==plan.state.ratio)targets.renderer?.setPixelRatio?.(plan.state.ratio);
-  targets.composer?.setPixelRatio?.(plan.state.ratio);
+ const {renderer,composer}=targets;
+ const {width,height,ratio}=plan.state;
+ if(plan.setSize&&plan.setPixelRatio&&renderer?.setDrawingBufferSize&&renderer?.domElement?.style){
+  // Three.js setPixelRatio would otherwise allocate at the old dimensions first.
+  renderer.setDrawingBufferSize(width,height,ratio);
+  renderer.domElement.style.width=width+'px';
+  renderer.domElement.style.height=height+'px';
+ }else{
+  if(plan.setPixelRatio&&renderer?.getPixelRatio?.()!==ratio)renderer?.setPixelRatio?.(ratio);
+  if(plan.setSize)renderer?.setSize?.(width,height);
  }
- if(plan.setSize){
-  targets.renderer?.setSize?.(plan.state.width,plan.state.height);
-  // EffectComposer.setPixelRatio already calls composer.setSize internally; only call setSize when ratio did not trigger it.
-  if(!plan.setPixelRatio)targets.composer?.setSize?.(plan.state.width,plan.state.height);
-  else targets.composer?.setSize?.(plan.state.width,plan.state.height);
- }
+ if(plan.setPixelRatio)composer?.setPixelRatio?.(ratio);
+ if(plan.setSize)composer?.setSize?.(width,height);
  return plan;
 }

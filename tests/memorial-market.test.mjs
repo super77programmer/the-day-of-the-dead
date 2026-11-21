@@ -45,7 +45,7 @@ const {createEverydayResident} = await import(await sourceURL(src('everyday-resi
 const staticRoot = new T.Group();
 const dynamic = new T.Group();
 const resident = (color, variant, child) => createEverydayResident(palette, color, variant, child ? {skirt: true} : {});
-buildMemorialMarket(staticRoot, dynamic, palette, resident);
+const fittings=buildMemorialMarket(staticRoot, dynamic, palette, resident);
 staticRoot.updateMatrixWorld(true);
 dynamic.updateMatrixWorld(true);
 
@@ -570,4 +570,36 @@ test('the much larger store keeps geometry growth below its floor-area growth', 
   assert.ok(meshes<3000,`${meshes} meshes: repeated decoration exceeds the store budget`);
   assert.ok(triangles<190000,`${triangles} triangles: avoid scaling detail with floor area`);
   assert.ok(materials.size<80,`${materials.size} materials: portrait prints should share materials`);
+});
+
+test('photo wires and the printing lamp reach real ceiling supports', () => {
+  const boxOf=object=>new T.Box3().setFromObject(object);
+  const room=market.getObjectByName('Photograph room');
+  const ceiling=colliders.find(c=>c.name==='memorial market ceiling');
+  const hangers=room.children.filter(o=>o.name==='Market ceiling hanger').map(boxOf);
+  for(const wire of room.children.filter(o=>o.name==='Photograph drying wire')){
+    const wireBounds=boxOf(wire);
+    const ends=hangers.filter(bound=>bound.intersectsBox(wireBounds));
+    assert.equal(ends.length,2);
+    assert.ok(ends.every(bound=>Math.abs(bound.max.y-ceiling.minY)<.005));
+  }
+  const bench=room.getObjectByName('Photograph printing bench');
+  const stem=boxOf(bench.getObjectByName('Market ceiling hanger'));
+  assert.ok(Math.abs(stem.max.y-ceiling.minY)<.005);
+  assert.ok(stem.intersectsBox(boxOf(bench.getObjectByName('Printing pendant shade'))));
+});
+
+test('market work lights reuse the two existing slots and the walker clears the main aisles', () => {
+  const print=new T.PointLight(),prep=new T.PointLight();
+  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(80,1.75,-50),print,prep),true);
+  assert.deepEqual(print.position.toArray(),[75.6,2.04,-54.4]);
+  assert.deepEqual(prep.position.toArray(),[86.9,2.43,-44.2]);
+  assert.ok(print.intensity>0&&prep.intensity>0);
+  const all=[...colliders,...fittings.visitorSpaces];
+  for(let time=0;time<20;time+=.2){
+    fittings.update(time,true,new T.Vector3(80.5,1.75,-52));
+    for(let x=73;x<87.5;x+=.25)assert.equal(blockedAt(x,-49,all),false,'west entry aisle');
+    for(let z=-49;z>-58.6;z-=.25)assert.equal(blockedAt(80.5,z,all),false,'north-south aisle');
+  }
 });

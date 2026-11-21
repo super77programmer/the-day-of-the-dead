@@ -13,11 +13,11 @@ function declaration(name){
 }
 const javascript=code=>ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 
-test('crossing waits indefinitely for an explicit dedication submit and preserves the entered name',()=>{
+for(const retained of [null,{dedication:'A saved name'}])test(`the guided tour waits for Release with ${retained?'a saved dedication':'a fresh profile'}`,()=>{
  const dom=new JSDOM('<section id="drawer-content"></section>'),document=dom.window.document;
  const content=document.querySelector('section'),calls=[],storage=new Map();
  const context=vm.createContext({document,content,world:{setMemory(){},setLanternName(){},exploringUnderworld:false},ending:false,
-  memory:null,memoryDeparture:false,readingMode:false,currentChapter:'street',
+  memory:retained,memoryDeparture:false,theatreCrossingPending:false,readingMode:false,currentChapter:'garden',placeAt:position=>calls.push('garden:'+position),
   storage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},saveMemory,
   afterlifeStory:{beginLantern(){}},syncAfterlifeActivities(){},announce(){},
   detachMusicTour:()=>calls.push('detach'),concertPlayer:{pause:()=>calls.push('pause')},visitControls:{close(){}},
@@ -27,11 +27,13 @@ test('crossing waits indefinitely for an explicit dedication submit and preserve
   $:selector=>document.querySelector(selector),dialog:{close:()=>calls.push('close')},
   beginCrossing:()=>calls.push('depart'),jumpTo:()=>calls.push('jump'),
   setTimeout:()=>assert.fail('dedication must not start a countdown')});
- vm.runInContext(javascript(declaration('showMemory')+'\n'+declaration('finishJourney')),context);
+ vm.runInContext(javascript(['showMemory','finishJourney','finishGuidedLivingTour'].map(declaration).join('\n')),context);
  const start=source.indexOf("content.addEventListener('submit',"),end=source.indexOf('\ndocument.querySelectorAll',start);
  vm.runInContext(javascript(source.slice(start,end)),context);
- vm.runInContext('finishJourney()',context);
- assert.deepEqual(calls,['detach','pause','form']);
+ vm.runInContext('finishGuidedLivingTour()',context);
+ assert.deepEqual(calls,['garden:1','detach','pause','form']);
+ assert.equal(context.theatreCrossingPending,true);
+ assert.equal(document.querySelector('input').value, retained?.dedication??'');
  assert.equal(document.activeElement.id,'dedication');
  const input=document.querySelector('input');input.value='Abuela María';
  input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
@@ -48,7 +50,7 @@ test('music tour seeks to its retained distance before applying a frame',()=>{
   concertPlayer:{clock:{duration:120,state:2,index:0,time:0},seek:t=>seeks.push(t)},
   concertIndex:0,scoreTourEnabled:true,dialog:{open:false},checkpoint:{open:false},readingMode:false,
   document:{hidden:false},pendingResumeDistance:75,musicTour:{timeAtDistance:(d,duration)=>d/duration,frame:()=>{sampled++;return{phase:'crossing'};}},
-  playbackTime:()=>0,scoreAppliedKey:'',finishJourney:()=>departures++});
+  playbackTime:()=>0,scoreAppliedKey:'',finishGuidedLivingTour:()=>departures++});
  vm.runInContext(javascript(declaration('advanceMusicTour')),context);
  vm.runInContext('advanceMusicTour(0)',context);
  assert.deepEqual(seeks,[75/120]);assert.equal(sampled,0);assert.equal(applied,0);

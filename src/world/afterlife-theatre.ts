@@ -26,7 +26,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  const ebony=ownMat(new T.MeshStandardMaterial({color:'#211821',roughness:.24,metalness:.16}));
  const carpet=ownMat(new T.MeshStandardMaterial({color:'#5a1932',roughness:.96}));
  const ivory=ownMat(new T.MeshStandardMaterial({color:'#f4e7cf',roughness:.78}));
- const domeSky=ownMat(new T.MeshStandardMaterial({color:'#221c3e',roughness:.68,emissive:'#1d163c',emissiveIntensity:.75}));
+ const domeSky=ownMat(new T.MeshStandardMaterial({side:T.DoubleSide,color:'#302549',roughness:.68,emissive:'#1d163c',emissiveIntensity:.75}));
  const warmGlow=ownMat(new T.MeshBasicMaterial({color:'#ffd894',toneMapped:false}));
  const gilding=p.gold;
 
@@ -189,12 +189,19 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  // Central royal carpet aisle running from foyer arch straight to stage apron steps
  box(group,carpet,0,.079,-69.0,2.6,.018,66.0).name='Opera central carpet aisle';
 
- // 3. Soaring 40 m Coffered Ceiling with Open Gilded Roof Vent Shaft (x=-4.2..+4.2, z=-54.0..-46.0) + 54 m Celestial Dome
- box(group,ivory,cx,wallH+.22,-98.0,hallW+.8,.44,88.0).name='Opera enclosed coffered ceiling';
- box(group,ivory,cx,wallH+.22,-41.0,hallW+.8,.44,10.0);
- box(group,ivory,-22.3,wallH+.22,-50.0,36.2,.44,8.0);
- box(group,ivory,22.3,wallH+.22,-50.0,36.2,.44,8.0);
- // Ornate Open Roof Vent Cupola framing the clear central spirit exit shaft (x=-3.2..+3.2, z=-53.0..-47.0, y=40..43.2)
+ // 3. Soaring 40 m Coffered Ceiling + 26 m-Radius Celestial Dome & Oculus (apex y = 54 m) + Open Gilded Roof Vent Shaft
+ const domeX=0,domeZ=-78,domeR=26.0;
+ // Cut the lantern opening into the roof so the audience can see the dome, plus the open roof vent shaft at z=-50.
+ const roof=new T.Shape();
+ roof.moveTo(xMin-.4,-zMax-.4);roof.lineTo(xMax+.4,-zMax-.4);
+ roof.lineTo(xMax+.4,-zMin+.4);roof.lineTo(xMin-.4,-zMin+.4);roof.closePath();
+ const oculus=new T.Path();oculus.absarc(domeX,-domeZ,domeR-.35,0,Math.PI*2,true);roof.holes.push(oculus);
+ const ventHole=new T.Path();
+ ventHole.moveTo(-3.6,46.2);ventHole.lineTo(-3.6,51.6);ventHole.lineTo(3.6,51.6);ventHole.lineTo(3.6,46.2);ventHole.closePath();
+ roof.holes.push(ventHole);
+ const ceiling=mesh(group,ownGeo(new T.ExtrudeGeometry(roof,{depth:.44,bevelEnabled:false,curveSegments:20})),ivory,0,wallH,0);
+ ceiling.rotation.x=-Math.PI/2;ceiling.name='Opera enclosed coffered ceiling';
+ // Ornate Open Roof Vent Cupola framing the clear central spirit exit shaft (x=-3.6..+3.6, z=-51.6..-46.2, y=40..43.2)
  const ventGroup=new T.Group();ventGroup.name='Opera auditorium open roof vent';ventGroup.position.set(0,wallH,-50.0);group.add(ventGroup);
  for(const vz of [-4.25,4.25])box(ventGroup,ivory,0,1.25,vz,8.8,2.5,.36);
  for(const vx of [-4.25,4.25])box(ventGroup,ivory,vx,1.25,0,.36,2.5,8.8);
@@ -208,21 +215,32 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   mesh(ventGroup,round,warmGlow,gx,2.62,gz,.24,.32,.24);
   mesh(ventGroup,round,warmGlow,gx,.10,gz,.22,.22,.22);
  }
-
- const domeX=0,domeZ=-78,domeR=26.0;
  const domeRing=mesh(group,ownGeo(new T.TorusGeometry(domeR,.48,6,32)),gilding,domeX,wallH-.35,domeZ);domeRing.rotation.x=Math.PI/2;domeRing.name='Opera dome gilded ring';
- const domeDrum=mesh(group,ownGeo(new T.CylinderGeometry(domeR,domeR+.45,4.2,28,1,true)),ivory,domeX,wallH+1.9,domeZ);domeDrum.name='Opera dome clerestory drum';
+ const drumLining=ownMat(ivory.clone());drumLining.side=T.DoubleSide;
+ const domeDrum=mesh(group,ownGeo(new T.CylinderGeometry(domeR,domeR+.45,4.2,28,1,true)),drumLining,domeX,wallH+1.9,domeZ);domeDrum.name='Opera dome clerestory drum';
  const domeCap=mesh(group,ownGeo(new T.SphereGeometry(domeR,24,10,0,Math.PI*2,0,Math.PI/2)),domeSky,domeX,wallH+3.6,domeZ);domeCap.scale.y=.38;domeCap.name='Opera painted celestial dome';
  for(let i=0;i<16;i++){
   const a=i/16*Math.PI*2;
-  const rib=box(group,gilding,domeX+Math.cos(a)*(domeR*.49),wallH+4.6,domeZ+Math.sin(a)*(domeR*.49),.28,.28,domeR*.96);
-  rib.rotation.y=-a;
+  const points=Array.from({length:8},(_,j)=>{
+   const angle=j/7*Math.PI/2,r=(domeR-.3)*Math.cos(angle);
+   return new T.Vector3(domeX+r*Math.cos(a),wallH+3.6+(domeR*.38-.18)*Math.sin(angle),domeZ+r*Math.sin(a));
+  });
+  line(group,gilding,points,.10);
   if(i%2===0)mesh(group,round,warmGlow,domeX+Math.cos(a)*(domeR-.5),wallH+1.6,domeZ+Math.sin(a)*(domeR-.5),.32,.42,.32);
  }
  ball(group,gilding,domeX,wallH+13.4,domeZ,3.4,.50,3.4);
  mesh(group,round,warmGlow,domeX,wallH+12.9,domeZ,1.9,.36,1.9);
- for(const z of [-132,-116,-100,-84,-68,-56])box(group,gilding,cx,wallH-.08,z,hallW-1.2,.24,.28);
- for(const x of [-30,-18,-6,6,18,30])box(group,gilding,x,wallH-.08,cz,.28,.24,hallD-1.2);
+ // End each coffer at the gilded rim rather than drawing a lattice across the sky.
+ const rim=domeR-.35;
+ for(const z of [-132,-116,-100,-84,-68,-52]){
+  const chord=Math.sqrt(Math.max(0,rim**2-(z-domeZ)**2)),edge=xMax-.6;
+  for(const side of [-1,1])box(group,gilding,side*(edge+chord)/2,wallH-.08,z,edge-chord,.24,.28);
+ }
+ for(const x of [-30,-18,-6,6,18,30]){
+  const chord=Math.sqrt(Math.max(0,rim**2-x*x));
+  for(const [lo,hi] of [[zMin+.6,domeZ-chord],[domeZ+chord,zMax-.6]])
+   box(group,gilding,x,wallH-.08,(lo+hi)/2,.28,.24,hi-lo);
+ }
 
  // 4. Four-Tier Monumental Gilded Opera Box Loges along West (x=-40) & East (x=+40) Walls
  const wallBayCenters=[-130,-118,-106,-94,-82,-70,-58,-46];
@@ -538,7 +556,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
 
  // 9. Colossal 4-Tier 16 m Crystal & Gold Chandelier suspended beneath the 54 m Celestial Dome (min.y > 24 m)
  const chandelier=new T.Group();chandelier.name='Opera suspended chandelier';chandelier.position.set(domeX,35.5,domeZ);group.add(chandelier);
- mesh(chandelier,tube,gilding,0,7.5,0,.14,15.0,.14);
+ mesh(chandelier,tube,gilding,0,8.95,0,.14,17.9,.14);
  mesh(chandelier,tube,gilding,0,.45,0,1.2,1.4,1.2);
  mesh(chandelier,tube,warmGlow,0,-.55,0,1.0,1.1,1.0);
  const crystalGeo=ownGeo(new T.OctahedronGeometry(.32,0));

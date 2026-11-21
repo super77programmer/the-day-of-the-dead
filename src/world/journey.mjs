@@ -211,6 +211,15 @@ for(let i=1;i<angles.length;i++){
   while(angles[i][0]-angles[i-1][0]>Math.PI)angles[i][0]-=Math.PI*2;
   while(angles[i][0]-angles[i-1][0]<-Math.PI)angles[i][0]+=Math.PI*2;
 }
+// A camera that is meant to hold a heading must not turn away and back
+// because the following room has a different heading.
+function monotoneCubic(p0,p1,p2,p3,u){
+  const before=p1-p0,delta=p2-p1,after=p3-p2;
+  const incoming=before*delta<=0?0:2*before*delta/(before+delta);
+  const outgoing=delta*after<=0?0:2*delta*after/(delta+after);
+  return (2*u**3-3*u*u+1)*p1+(u**3-2*u*u+u)*incoming
+    +(-2*u**3+3*u*u)*p2+(u**3-u*u)*outgoing;
+}
 export function journeyPose(progress) {
   const p=clamp(Number.isFinite(progress)?progress:0,0,1);
   let i=frames.findIndex((f,j)=>j<frames.length-1 && p>=f[0] && p<=frames[j+1][0]);
@@ -218,15 +227,13 @@ export function journeyPose(progress) {
   const a=frames[i],b=frames[i+1],u=(p-a[0])/(b[0]-a[0]);
   const interpolate=(field)=>a[field].map((_,axis)=>{
     const p0=frames[Math.max(0,i-1)][field][axis],p1=a[field][axis],p2=b[field][axis],p3=frames[Math.min(frames.length-1,i+2)][field][axis];
-    const d0=p1-p0,d1=p2-p1,d2=p3-p2;
-    const m1=d0*d1<=0?0:2*d0*d1/(d0+d1),m2=d1*d2<=0?0:2*d1*d2/(d1+d2);
-    return (2*u*u*u-3*u*u+1)*p1+(u*u*u-2*u*u+u)*m1+(-2*u*u*u+3*u*u)*p2+(u*u*u-u*u)*m2;
+    return monotoneCubic(p0,p1,p2,p3,u);
   });
   const position=interpolate(1);
   if((p>=.575&&p<=.61)||(p>=.699&&p<=.729))position[1]=1.75+clamp((position[2]+14.2)/5.4,0,1)*3.3;
   const [yaw,pitch]=[0,1].map(axis=>{
     const p0=angles[Math.max(0,i-1)][axis],p1=angles[i][axis],p2=angles[i+1][axis],p3=angles[Math.min(angles.length-1,i+2)][axis];
-    return .5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
+    return monotoneCubic(p0,p1,p2,p3,u);
   });
   const target=[position[0]+Math.sin(yaw)*Math.cos(pitch)*8,position[1]+Math.sin(pitch)*8,position[2]-Math.cos(yaw)*Math.cos(pitch)*8];
   return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
