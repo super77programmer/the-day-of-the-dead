@@ -23,9 +23,10 @@ test('visit round trips and backups preserve existing activities and discoveries
  storage.setItem(visitKey,'broken');assert.equal(readVisit(storage),null);assert.equal(writeVisit({setItem(){throw Error();}},visit),false);
 });
 
-test('retired workshop and removed Spirit Street checkpoints resume cleanly without crashing',()=>{
+test('retired workshop and removed Afterlife checkpoints resume cleanly without crashing',()=>{
  for(const id of ['pottery-studio','alebrije-workshop','luthier-home']){const v=normaliseVisit({version:1,world:'living',checkpoint:id,discovered:['living:'+id]});assert.equal(v.checkpoint,'artisan-courtyard');assert.deepEqual(v.discovered,['living:artisan-courtyard']);}
- for(const id of ['bakery','cafe','overlook','waterfalls']){const v=normaliseVisit({version:1,world:'afterlife',checkpoint:id,discovered:['afterlife:'+id]});assert.equal(v.checkpoint,'terrace');assert.deepEqual(v.discovered,[]);}
+ for(const id of ['overlook','missing-portal','old-plaza']){const v=normaliseVisit({version:1,world:'afterlife',checkpoint:id,discovered:['afterlife:'+id]});assert.equal(v.checkpoint,'terrace');assert.deepEqual(v.discovered,[]);}
+ for(const id of ['sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','waterfalls','upper-galleries','sky-crown']){const v=normaliseVisit({version:1,world:'afterlife',checkpoint:id,discovered:['afterlife:'+id]});assert.equal(v.checkpoint,id);assert.deepEqual(v.discovered,['afterlife:'+id]);}
 });
 
 test('direct interior destinations are optional, validated and distinct from guided checkpoints',()=>{

@@ -91,8 +91,8 @@ test('Focused World of the Dead Grand Opera, lead guitarist, 5-piece band, and l
 
   const scene=new T.Scene(),p=createPalette();
   const uwd=createWorldOfTheDead(scene,p);
-  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','foyer','concert','court']);
-  assert.equal(uwd.expandedPlaces.length,4);
+  assert.deepEqual(uwd.places.map(pl=>pl.id),['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
+  assert.equal(uwd.expandedPlaces.length,14);
 
   for(const name of ['World of the Dead Arrival Terrace','Grand Afterlife Plaza','Teatro de los Recuerdos · indoor opera house','Afterlife lead guitarist','Afterlife mariachi musician','Carried remembered lantern']){
     assert.ok(scene.getObjectByName(name),`${name} built inside World of the Dead`);

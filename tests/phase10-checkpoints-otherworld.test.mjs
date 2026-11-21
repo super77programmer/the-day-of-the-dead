@@ -80,14 +80,14 @@ test('Tomb, Tomb 4 side altars, SE cemetery tree clearance, and World of the Dea
   assert.ok(Math.abs(tombsPose.position[0]-61.25)<.2,'tombs camera centered along Tomb 4 lane');
   assert.ok(tombsPose.target[2]<-30.5,'tombs camera frames Tomb 4 and its flanking altars');
 
-  // Verify SE tree collider keeps > 1.8m clear of Tomb 4's east side altar (x ~ 62.6, z ~ -31.4)
-  const seTreeBox=world.colliders.find(c=>c.maxX>64&&c.minZ<-34&&c.maxZ<-31);
+  // Verify SE tree collider keeps > 1.7m clear of Tomb 4's east side altar (x ~ 62.6, z ~ -31.4)
+  const seTreeBox=world.colliders.find(c=>c.name==='remembrance tree trunk'&&c.maxX>64&&c.minZ<-32&&c.maxZ>-35);
   assert.ok(seTreeBox,'Moved SE cemetery tree collider exists east of Tomb 4');
   assert.ok(seTreeBox.minX-62.6>=.5,'SE cemetery tree clears Tomb 4 east side altar');
 
   // Verify World of the Dead exported places and properly anchored welcoming citizens
   const placeIds=underworld.places.map(p=>p.id);
-  assert.deepEqual(placeIds,['terrace','foyer','concert','court']);
+  assert.deepEqual(placeIds,['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
   const welcomers=[];
   scene.traverse(o=>{if(o.name==='Afterlife welcoming citizen')welcomers.push(o);});
   assert.ok(welcomers.length>=6,'Afterlife welcoming citizens present');
@@ -105,7 +105,7 @@ test('Main UI exposes checkpoint HUD, seamless Living->Other World transition, a
   assert.ok(mainCode.includes('id="checkpoint-hud"'),'Visible #checkpoint-hud stepper exists');
   assert.ok(mainCode.includes('syncCheckpointHud'),'Checkpoint HUD sync helper wired');
   assert.ok(mainCode.includes('Math.abs(route.distanceAt(stop.progress)-travel.distance)>1.2'),'Checkpoint matching uses exact route meter distance (<1.2m)');
-  assert.ok(mainCode.includes("world!.startFinale(memory?.dedication??'',()=>{afterlifeStoryUI.start(true);});"),'Finishing Living World enters World of the Dead');
+  assert.ok(mainCode.includes("world!.startFinale(memory?.dedication??'',()=>{enterOtherWorld('terrace',true,false);});"),'Finishing Living World enters World of the Dead without blocking story card');
   assert.ok(mainCode.includes('world.exploringUnderworld')&&mainCode.includes('heldTravel'),'Keyboard scroll-rail listener yields to World of the Dead walking');
   assert.ok(!mainCode.includes('Complete Song 1 Checkpoint'),'Removed legacy Song 1 checkpoint lockout wording');
   assert.ok(cssCode.includes('#checkpoint-hud'),'Checkpoint HUD styled cleanly above dock');

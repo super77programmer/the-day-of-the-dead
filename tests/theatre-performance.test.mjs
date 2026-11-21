@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {theatreDancePose} from '../src/world/theatre-performance.mjs';
+import {theatreDancePose,DANCE_PHRASES,phrasePose} from '../src/world/theatre-performance.mjs';
+import {SCORE_SECONDS} from '../src/world/opera-score.mjs';
 import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {concertPosition} from '../src/world/afterlife-concert.mjs';
@@ -26,4 +27,16 @@ test('dance phrases stay finite, continuous and clear of the seated galleries',(
   assert.ok(Math.hypot(next.dx-p.dx,next.dz-p.dz)<.001,'no position jump');
   for(const side of [-1,1])for(let row=0;row<4;row++)assert.ok(Math.hypot(x+p.dx-side*3.2,z+p.dz-(-3.8+row*1.8))>1.08,'dancer clears spectator space');
  }
+});
+test('four-phrase opera choreography stays distinct, periodic across the score cycle, and drives visible dancer footwork',async()=>{
+ assert.deepEqual(DANCE_PHRASES,['entrada','aria','zapateado','finale']);
+ const a=theatreDancePose(17.5,0),b=theatreDancePose(17.5+SCORE_SECONDS,0);
+ for(const k of Object.keys(a))assert.ok(Math.abs(a[k]-b[k])<1e-9,`cycle wraps cleanly on ${k}`);
+ // Distinct phrases at matched cycle instant (1/2 bar offset so sine lobes are active)
+ const entrada=phrasePose('entrada',21.25,0),aria=phrasePose('aria',21.25,0),zap=phrasePose('zapateado',21.25,0),fin=phrasePose('finale',21.25,0);
+ assert.ok(Math.hypot(entrada.dx-aria.dx,entrada.dz-aria.dz)>.03);
+ assert.ok(Math.abs(zap.leftArm-fin.leftArm)>.1||Math.abs(zap.elbow-fin.elbow)>.1);
+ const fs=await import('node:fs/promises');
+ const src=await fs.readFile(new URL('../src/world/world-of-the-dead.ts',import.meta.url),'utf8');
+ assert.match(src,/stepLegs\(c,pose\.step,\.45,\.7\)/,'opera dancers lift feet clearly off the stage deck');
 });

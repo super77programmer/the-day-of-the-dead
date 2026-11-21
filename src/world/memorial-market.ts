@@ -385,12 +385,15 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const cashier=addVisitor(76.4,-46.6,0,p.purple,71,'cashier');
   cashier.arms[0].rotation.x=-.55;cashier.elbows[0].rotation.x=-.70;
   // The queue, four deep, facing the cashier. Spacing 0.86 m matches the floor
-  // marks so the line reads as a line rather than a crowd.
-  addVisitor(76.4,-43.4,Math.PI,p.teal,72,'shopper');
-  addVisitor(76.4,-42.5,Math.PI,p.rose,73,'shopper');
+  // marks so the line reads as a real checkout line.
+  const q1=addVisitor(76.4,-43.4,Math.PI,p.teal,72,'shopper');
+  box(q1.torso,p.ochre,0,.96,.22,.22,.16,.18);
+  const q2=addVisitor(76.4,-42.5,Math.PI,p.rose,73,'shopper');
+  box(q2.torso,p.orange,0,.96,.22,.24,.16,.20);
   const queuedChild=addVisitor(75.9,-41.7,Math.PI,p.yellow,74,'child',true);
   queuedChild.arms[1].rotation.x=-1.15;
-  addVisitor(76.5,-40.9,Math.PI*.94,p.cream,75,'shopper');
+  const q4=addVisitor(76.5,-40.9,Math.PI*.94,p.cream,75,'shopper');
+  box(q4.torso,p.purple,0,.96,.22,.20,.16,.18);
   // Two visitors at the photograph tables, and one waiting at the printer.
   const viewer=addVisitor(84.4,-55.4,Math.PI,p.paperTeal,76,'mourner'); // faces the table at z=-56.2
   viewer.arms[0].rotation.x=-.95;viewer.elbows[0].rotation.x=-1.05;
@@ -468,10 +471,18 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.elbows[0].rotation.x=-.60+Math.sin(t*1.25+.4)*.22;
           a.rig.elbows[1].rotation.x=-.60+Math.sin(t*1.25+.4)*.22;
         }else{
-          // Shoppers in the queue shift their weight; the aisle walker sways.
+          // Shoppers in the queue shift their weight and glance at displays; front buyer offers parcel.
+          const isQueueFront=a.rig===q1;
           a.rig.group.rotation.y=a.baseRot+Math.sin(t*.45)*.055;
-          a.rig.arms[0].rotation.x=Math.sin(t*.9)*.10;
-          a.rig.arms[1].rotation.x=Math.sin(t*.9+Math.PI)*.10;
+          a.rig.head.rotation.y=Math.sin(t*.38+.6)*.18;
+          if(isQueueFront){
+            const offer=Math.max(0,Math.sin(t*.55));
+            a.rig.arms[0].rotation.x=-.72-offer*.25;
+            a.rig.arms[1].rotation.x=-.70-offer*.25;
+          }else{
+            a.rig.arms[0].rotation.x=Math.sin(t*.9)*.10;
+            a.rig.arms[1].rotation.x=Math.sin(t*.9+Math.PI)*.10;
+          }
         }
       }
       const speed=Math.cos(time*.32), stride=Math.sin(time*4.3)*Math.abs(speed);

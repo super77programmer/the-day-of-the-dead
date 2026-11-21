@@ -93,7 +93,8 @@ test('Go-to-the-opera-together flow, 15-stop Afterlife copy, and courtyard hotsp
  const minimalCss=await readFile(path.join(root,'src/minimal-visit.css'),'utf8');
  const immersiveCss=await readFile(path.join(root,'src/immersive-controls.css'),'utf8');
  assert.match(mainTs,/theatreCrossingPending=true/);
- assert.match(mainTs,/if\(goToTheatre\)[\s\S]*afterlifeStory\.act\('terrace','give:'\+givenName\)[\s\S]*afterlifeStoryUI\.startAt\('concert'\)/);
+ assert.match(mainTs,/if\(goToTheatre\)[\s\S]*afterlifeStory\.act\('terrace','give:'\+givenName\)[\s\S]*enterOtherWorld\('concert',false,true\)/);
+ assert.doesNotMatch(mainTs,/afterlifeStoryUI\.start/);
  assert.doesNotMatch(mainTs,/of 10 optional Afterlife discoveries/);
  assert.doesNotMatch(mainTs,/HeyGen/);
  assert.match(neighborhoodTs,/addHotspot\('pottery-studio',\[60\.4,1\.6,-41\.3\],'artisan-courtyard'/);

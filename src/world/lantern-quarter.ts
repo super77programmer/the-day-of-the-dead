@@ -247,6 +247,51 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     boat.position.set(cfg.x,-.84,cfg.centerZ+Math.sin(cfg.phase)*cfg.amp);
     return {boat,cfg};
   });
+
+  // Drifting marigold blossoms & bobbing floating canal paper lanterns (2 instanced draws).
+  const canalPetalCount=36,canalLanternCount=12;
+  const canalPetals=new T.InstancedMesh(lowSphere,p.orange,canalPetalCount);
+  canalPetals.name='Canal drifting marigold petals';canalPetals.castShadow=false;canalPetals.instanceMatrix.setUsage(T.DynamicDrawUsage);living.add(canalPetals);
+  const canalFloats=new T.InstancedMesh(lanternGeo,p.flame,canalLanternCount);
+  canalFloats.name='Canal floating paper candles';canalFloats.castShadow=false;canalFloats.instanceMatrix.setUsage(T.DynamicDrawUsage);living.add(canalFloats);
+  const canalSeeds=Array.from({length:canalPetalCount},(_,i)=>({x:16.2+(i%6)*1.85,z:-66+((i*2.37)%30),speed:.22+(i%4)*.07,phase:i*1.17}));
+  const floatSeeds=Array.from({length:canalLanternCount},(_,i)=>({x:16.4+(i%3)*3.6+Math.sin(i)*0.7,z:-65+i*2.55,phase:i*1.41}));
+  const cObj=new T.Object3D();
+  const poseCanalFloats=(time:number)=>{
+    for(let i=0;i<canalPetalCount;i++){
+      const s=canalSeeds[i],dz=((s.z+66+time*s.speed)%30)-66;
+      cObj.position.set(s.x+Math.sin(time*.5+s.phase)*.35,-.815+Math.sin(time*1.8+s.phase)*.008,dz);
+      cObj.rotation.set(0,time*.4+s.phase,0);cObj.scale.set(.12,.045,.10);cObj.updateMatrix();
+      canalPetals.setMatrixAt(i,cObj.matrix);
+    }
+    canalPetals.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<canalLanternCount;i++){
+      const s=floatSeeds[i],dz=((s.z+66+time*.16)%30)-66;
+      cObj.position.set(s.x+Math.sin(time*.35+s.phase)*.28,-.75+Math.sin(time*2.1+s.phase)*.015,dz);
+      cObj.rotation.set(Math.sin(time*1.3+s.phase)*.05,s.phase,Math.cos(time*1.2+s.phase)*.05);
+      cObj.scale.set(.14,.16,.14);cObj.updateMatrix();
+      canalFloats.setMatrixAt(i,cObj.matrix);
+    }
+    canalFloats.instanceMatrix.needsUpdate=true;
+  };
+  poseCanalFloats(0);
+
+  // Warm copper chocolate-caliente kettle & rising steam/ember motes at the Pan de Muerto stall.
+  cylinder(district,p.terra,40.95,1.44,-48.32,.18,.28);
+  cylinder(district,p.gold,40.95,1.59,-48.32,.14,.04);
+  const steamCount=18,steamPos=new Float32Array(steamCount*3);
+  const fillSteam=(time:number)=>{
+    for(let i=0;i<steamCount;i++){
+      const ph=((i/steamCount)+time*.24)%1;
+      steamPos[i*3]=40.95+Math.sin(time*2.1+i*1.7)*.14*ph;
+      steamPos[i*3+1]=1.64+ph*1.25;
+      steamPos[i*3+2]=-48.32+Math.cos(time*1.8+i*1.3)*.12*ph;
+    }
+  };
+  fillSteam(0);
+  const steamGeo=new T.BufferGeometry();steamGeo.setAttribute('position',new T.BufferAttribute(steamPos,3).setUsage(T.DynamicDrawUsage));
+  const steamPts=new T.Points(steamGeo,new T.PointsMaterial({color:'#ffd694',size:.11,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending}));
+  steamPts.name='Pan de muerto stall warm steam';living.add(steamPts);
   // Taller lantern posts stay at the edges, leaving the court's view and floor open.
   for(const [xx,zz] of [[30,-54.8],[31.2,-40.2],[40.1,-59.4],[42.2,-37.9]]){
     solid(cylinder(district,p.iron,xx,1.65,zz,.075,3.3),'lantern post');
@@ -312,6 +357,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   return {update(time:number,motion:boolean,camera:T.Vector3) {
     if(!motion)return;
     if(camera.distanceToSquared(canalView)<76*76){
+      poseCanalFloats(time);
       trajineras.forEach(({boat,cfg},i)=>{
         const pPhase=time*cfg.speed+cfg.phase;
         boat.position.set(cfg.x+Math.sin(pPhase*.7)*.22,-.84+Math.sin(time*1.35+i)*.03,cfg.centerZ+Math.sin(pPhase)*cfg.amp);
@@ -320,6 +366,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       });
     }
     if(camera.distanceToSquared(center)>72*72)return;
+    fillSteam(time);steamGeo.attributes.position.needsUpdate=true;
     marketFlags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.45+f.phase)*.11;});
     const pulse=time*2.6;
     marketSinger.torso.rotation.z=Math.sin(pulse*.6)*.05;marketSinger.torso.rotation.y=Math.sin(pulse*.45)*.15;

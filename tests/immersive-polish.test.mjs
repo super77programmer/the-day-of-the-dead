@@ -13,6 +13,9 @@ test('quiet visit controls keep primary actions accessible and move world travel
  const {createVisitControls}=await import(await sourceURL(new URL('../src/visit-controls.ts',import.meta.url).pathname)),controls=createVisitControls(document.querySelector('main'));
  assert.ok(document.querySelector('#bottom-dock-shell #dock-peek'));
  assert.ok(document.querySelector('#bottom-dock-shell #dock-expand-tray #visit-dock'));
+ assert.equal(document.querySelector('#bottom-dock-shell').classList.contains('is-expanded'),true,'bottom dock and Tour button start visible by default');
+ document.body.dispatchEvent(new win.MouseEvent('pointerdown',{bubbles:true}));
+ assert.equal(document.querySelector('#bottom-dock-shell').classList.contains('is-expanded'),true,'clicking outside does not hide the bottom Tour bar');
  const nav=document.createElement('button');nav.id='site-menu-button';controls.attachNavElement(nav);
  assert.equal(nav.parentElement?.id,'dock-nav-strip');
  assert.deepEqual([...document.querySelector('#visit-dock').children].map(o=>o.id),['checkpoint-hud','tour-play','explore']);
@@ -38,4 +41,5 @@ test('story-room quiz is removed while PS5 game and 10x opera house remain wired
  assert.ok(!mainTs.includes('id="project-hud"')&&!mainTs.includes('id="study-game"')&&!mainTs.includes('openStudyKeepsake'));
  assert.ok(!projectTs.includes('study-quiz')&&!projectTs.includes('project-hud'));
  assert.ok(mainTs.includes('/game.html')&&mainTs.includes('createWorldStudyUI')&&studyUiTs.includes("panel.id='world-study'"));
+ assert.ok(!mainTs.includes('createAfterlifeJourneyUI')&&!mainTs.includes('afterlifeStoryUI'),'#afterlife-journey popup is removed from main app flow');
 });

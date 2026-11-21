@@ -78,5 +78,37 @@
     "es": "Este pabellón imaginario recibe historias, no boletos. Elige un recuerdo e imagina a la persona o el momento que te ayuda a recordar.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
+  },
+  "foyer": {
+    "title": "Royal Marble Foyer",
+    "spanishTitle": "Vestíbulo Real de Mármol",
+    "en": "Beneath gilded Corinthian colonnades and coffered arches, guests step out of Calle de los Espíritus into Teatro de los Recuerdos, where ushers welcome every family story.",
+    "es": "Bajo columnatas doradas y arcos artesonados, los visitantes cruzan de la Calle de los Espíritus al Teatro de los Recuerdos, donde cada historia familiar tiene un lugar.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "court": {
+    "title": "Procession Court & Parade",
+    "spanishTitle": "Patio de la Procesión",
+    "en": "Just outside the opera's western arch, towering Catrina and Catrín mojigangas dance beside a marigold float while musicians march beneath the glowing skyline.",
+    "es": "Junto al arco occidental del teatro, las mojigangas de la Catrina y el Catrín bailan junto al carro de cempasúchil bajo el cielo encendido de la ciudad.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "upper-galleries": {
+    "title": "Highest Clerestory Sky Gallery",
+    "spanishTitle": "Galería Alta del Claristorio",
+    "en": "Ascending six sweeping Imperial staircases past four horseshoe balcony tiers brings you 38 meters above the parterre, beside the 16-meter crystal chandelier and painted celestial dome.",
+    "es": "Subiendo por seis escalinatas imperiales a través de cuatro pisos de palcos llegas a 38 metros sobre la platea, junto al gran candelabro de cristal y la bóveda celeste.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "sky-crown": {
+    "title": "Grand Opera Sky Crown Belvedere",
+    "spanishTitle": "Mirador de la Corona del Teatro",
+    "en": "Above the clerestory skylight, the rooftop belvedere opens 40.5 meters in the sky—framing the soaring Gran Alebrije Guardián, Cascadas de Cempasúchil, fireworks, and the entire remembered city.",
+    "es": "Sobre el tragaluz del claristorio, el mirador de la azotea se abre a 40.5 metros de altura frente al Gran Alebrije Guardián, las cascadas de cempasúchil y toda la ciudad luminosa.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
   }
 }

@@ -15,9 +15,9 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const toggle=document.createElement('button');
  toggle.id='dock-expand-toggle';
  toggle.type='button';
- toggle.setAttribute('aria-expanded','false');
+ toggle.setAttribute('aria-expanded','true');
  toggle.setAttribute('aria-controls','dock-expand-tray');
- toggle.innerHTML='<span id="dock-peek-label">Controls</span><span class="dock-chevron" aria-hidden="true">▴</span>';
+ toggle.innerHTML='<span id="dock-peek-label">Controls</span><span class="dock-chevron" aria-hidden="true">▾</span>';
 
  const tray=document.createElement('div');
  tray.id='dock-expand-tray';
@@ -28,9 +28,30 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const checkpointHud=get('checkpoint-hud');
  dock.append(checkpointHud,get('tour-play'),get('explore'));
 
+ const jumpToggle=document.createElement('button');
+ jumpToggle.id='district-jump-toggle';
+ jumpToggle.type='button';
+ jumpToggle.textContent='Districts';
+ jumpToggle.title='Quick jump to districts (J)';
+ jumpToggle.setAttribute('aria-expanded','false');
+ jumpToggle.setAttribute('aria-controls','district-jump-bar');
+ jumpToggle.setAttribute('aria-label','Quick jump to districts (shortcut J)');
+
+ const jumpBar=document.createElement('div');
+ jumpBar.id='district-jump-bar';
+ jumpBar.hidden=true;
+ jumpBar.setAttribute('role','navigation');
+ jumpBar.setAttribute('aria-label','District quick jump');
+ jumpToggle.onclick=()=>{
+  const next=jumpBar.hidden;
+  jumpBar.hidden=!next;
+  jumpToggle.setAttribute('aria-expanded',String(next));
+  jumpToggle.setAttribute('aria-pressed',String(next));
+ };
+
  const dockRow=document.createElement('div');
  dockRow.id='dock-primary-row';
- dockRow.append(dock,more);
+ dockRow.append(dock,jumpToggle,more);
  for(const id of ['exit-underworld','finish-journey','concert-player']){
   const el=opt(id);
   if(el)dockRow.append(el);
@@ -38,7 +59,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
 
  const introActions=mount.querySelector<HTMLElement>('.intro-actions');
  if(introActions)tray.append(introActions);
- tray.append(dockRow);
+ tray.append(jumpBar,dockRow);
 
  for(const id of ['interact-chip','altar-objects']){
   const el=opt(id);
@@ -83,11 +104,14 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  shell.append(panel,tray,peek);
  mount.append(shell);
 
- let open=false,expanded=false;
+ let open=false,expanded=true;
+ shell.classList.add('is-expanded');
  function setExpanded(value:boolean){
   expanded=value;
-  shell.classList.toggle('is-expanded',value||open);
-  toggle.setAttribute('aria-expanded',String(value||open));
+  const shown=value||open;
+  shell.classList.toggle('is-expanded',shown);
+  shell.classList.toggle('is-collapsed',!shown);
+  toggle.setAttribute('aria-expanded',String(shown));
  }
  toggle.onclick=()=>{setExpanded(!expanded);};
 
@@ -107,7 +131,9 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
 
  function setOpen(value:boolean,focus=false){
   open=value;gsap.killTweensOf(panel);more.setAttribute('aria-expanded',String(value));panel.hidden=!value;
-  shell.classList.toggle('is-expanded',expanded||value);
+  const shown=expanded||value;
+  shell.classList.toggle('is-expanded',shown);
+  shell.classList.toggle('is-collapsed',!shown);
   if(value){
    opened();
    description.textContent=get('chapter-description').textContent;
@@ -120,12 +146,12 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  }
  more.onclick=()=>setOpen(!open);
  close.onclick=()=>setOpen(false,true);
- const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'&&open){e.stopImmediatePropagation();setOpen(false,true);}else if(e.key==='Escape'&&expanded){setExpanded(false);}};
- const onPointerDown=(e:PointerEvent)=>{if(open&&!panel.contains(e.target as Node)&&!more.contains(e.target as Node))setOpen(false);if(expanded&&!shell.contains(e.target as Node))setExpanded(false);};
+ const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'&&open){e.stopImmediatePropagation();setOpen(false,true);}};
+ const onPointerDown=(e:PointerEvent)=>{if(open&&!panel.contains(e.target as Node)&&!more.contains(e.target as Node))setOpen(false);};
  document.addEventListener('keydown',onKey,true);
  document.addEventListener('pointerdown',onPointerDown);
  return {
-  close(){setOpen(false);setExpanded(false);},
+  close(){setOpen(false);},
   attachNavElement(el:HTMLElement){navStrip.append(el);},
   dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);}
  };

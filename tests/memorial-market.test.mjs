@@ -329,8 +329,8 @@ test('the store and its lane are declared in the movement bounds, and the Lanter
   assert.ok(overlaps(band, link), 'the lane link does not overlap the northern circulation band');
   assert.ok(overlaps(link, lane), 'the lane link does not overlap the east lane');
   // And the total is what tests/city.test.mjs itemises.
-  assert.ok(Math.abs(footprintArea(cityGroundRooms) - 3714.64) < 1.0,
-    `cityGroundRooms is ${footprintArea(cityGroundRooms).toFixed(2)} m2, expected 3714.64 m2`);
+  assert.ok(Math.abs(footprintArea(cityGroundRooms) - 4318.68) < 1.0,
+    `cityGroundRooms is ${footprintArea(cityGroundRooms).toFixed(2)} m2, expected 4318.68 m2`);
 });
 
 test('every shaded flame stays inside its fitting at the maximum flicker excursion', () => {

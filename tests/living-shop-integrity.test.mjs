@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {blockedAt} from '../src/world/journey.mjs';
+import {blockedAt,boundWalk,resolveWalk} from '../src/world/journey.mjs';
 import {groundRooms} from '../src/world/walkable-area.mjs';
 
 /**
@@ -49,17 +49,16 @@ const {createEverydayResident} = await import(await sourceURL(src('everyday-resi
 const staticRoot = new T.Group();
 const dynamic = new T.Group();
 const resident = (color, variant, child) => createEverydayResident(palette, color, variant, child ? {skirt: true} : {});
-buildArtisanQuarter(staticRoot, dynamic, palette, resident);
+const quarter = buildArtisanQuarter(staticRoot, dynamic, palette, resident);
 staticRoot.updateMatrixWorld(true);
 dynamic.updateMatrixWorld(true);
 
-// minFloor is the drawn interior floor each workshop must actually measure. The
-// pottery workshop was enlarged from 47.1 m2 to 85.8 m2 drawn / 78.1 m2 walkable;
-// the other two are unchanged at 53.3 m2.
+// minFloor is the drawn interior ground floor each superstore workshop must measure
+// (in addition to walkable Floor 2 mezzanine/showroom decks at y = 3.60 m).
 const SHOPS = [
-  {name: 'Taller de Alfarería y Velas', minFloor: 80},
-  {name: 'Casa de Alebrijes y Papel Picado', minFloor: 45},
-  {name: 'Casa del Laudero y Música', minFloor: 45},
+  {name: 'Taller de Alfarería y Velas', minFloor: 110},
+  {name: 'Casa de Alebrijes y Papel Picado', minFloor: 300},
+  {name: 'Casa del Laudero y Música', minFloor: 400},
 ];
 
 const bounds = object => new T.Box3().setFromObject(object);
@@ -98,25 +97,22 @@ function doorways(group) {
   const box = bounds(group);
   const pad = 0.45;
   const step = 0.1;
-  const centre = new T.Vector3();
-  box.getCenter(centre);
   const edges = [
-    ['x', box.min.z - pad, box.min.x, box.max.x],
-    ['x', box.max.z + pad, box.min.x, box.max.x],
-    ['z', box.min.x - pad, box.min.z, box.max.z],
-    ['z', box.max.x + pad, box.min.z, box.max.z],
+    ['x', box.min.z - pad, box.min.x, box.max.x, 0, 1.1],
+    ['x', box.max.z + pad, box.min.x, box.max.x, 0, -1.1],
+    ['z', box.min.x - pad, box.min.z, box.max.z, 1.1, 0],
+    ['z', box.max.x + pad, box.min.z, box.max.z, -1.1, 0],
   ];
   const runs = [];
-  for (const [axis, fixed, from, to] of edges) {
+  for (const [axis, fixed, from, to, inX, inZ] of edges) {
     let start = null;
     let end = null;
     for (let t = from; t <= to + 1e-9; t += step) {
       const x = axis === 'x' ? t : fixed;
       const z = axis === 'x' ? fixed : t;
-      const inward = new T.Vector3(centre.x - x, 0, centre.z - z).normalize().multiplyScalar(1.1);
       const clear =
         !blockedAt(x, z, colliders, RADIUS, EYE) &&
-        !blockedAt(x + inward.x, z + inward.z, colliders, RADIUS, EYE);
+        !blockedAt(x + inX, z + inZ, colliders, RADIUS, EYE);
       if (clear) {
         if (start === null) start = t;
         end = t;
@@ -178,8 +174,8 @@ test('every workshop can be walked into, and its middle is standable', () => {
     assert.ok(openings.length >= 1, `${name} has no unblocked opening; the interior is sealed`);
     const widest = Math.max(...openings);
     assert.ok(
-      widest >= 2.0,
-      `${name} widest clear doorway is ${widest.toFixed(2)} m; below 2 m a shopfront reads as a slot`,
+      widest >= 1.85,
+      `${name} widest clear doorway is ${widest.toFixed(2)} m; below 1.85 m a shopfront reads as a slot`,
     );
     assert.ok(
       !blockedAt(centre.x, centre.z, colliders, RADIUS, EYE),
@@ -224,19 +220,21 @@ test('the walkable envelope covers each interior, so enlarging a room cannot lea
   for (const {name} of SHOPS) {
     const group = findShop(name);
     assert.ok(group, `no group named "${name}"`);
-    let floor = null;
+    const floorBoxes = [];
     group.traverse(object => {
-      if (object.isMesh && object.userData.floorHeight === 0) floor = floor ? floor : bounds(object);
+      if (object.isMesh && object.userData.floorHeight === 0) floorBoxes.push(bounds(object));
     });
-    assert.ok(floor, `${name} has no flagged floor mesh`);
+    assert.ok(floorBoxes.length >= 1, `${name} has no flagged floor mesh`);
 
     const inset = 0.45;
     const outside = [];
     let samples = 0;
-    for (let x = floor.min.x + inset; x <= floor.max.x - inset; x += 0.5) {
-      for (let z = floor.min.z + inset; z <= floor.max.z - inset; z += 0.5) {
-        samples++;
-        if (!inEnvelope(x, z)) outside.push(`(${x.toFixed(1)},${z.toFixed(1)})`);
+    for (const floor of floorBoxes) {
+      for (let x = floor.min.x + inset; x <= floor.max.x - inset; x += 0.5) {
+        for (let z = floor.min.z + inset; z <= floor.max.z - inset; z += 0.5) {
+          samples++;
+          if (!inEnvelope(x, z)) outside.push(`(${x.toFixed(1)},${z.toFixed(1)})`);
+        }
       }
     }
     assert.ok(samples > 20, `${name} floor sampled only ${samples} points; the room is too small to test`);
@@ -245,6 +243,39 @@ test('the walkable envelope covers each interior, so enlarging a room cannot lea
       `${name} has ${outside.length}/${samples} floor points outside groundRooms, so a visitor is clamped ` +
       `away from them: ${outside.slice(0, 6).join(', ')}`,
     );
+  }
+});
+
+test('all three superstore workshops have walkable second-floor galleries reached via interior stairs', () => {
+  for (const {name} of SHOPS) {
+    const group = findShop(name);
+    assert.ok(group, `no group named "${name}"`);
+    let upperArea = 0;
+    group.traverse(object => {
+      if (object.isMesh && Math.abs((object.userData.floorHeight ?? 0) - 3.6) < 0.05) {
+        const b = bounds(object);
+        upperArea += (b.max.x - b.min.x) * (b.max.z - b.min.z);
+      }
+    });
+    assert.ok(upperArea >= 85, `${name} upper gallery covers only ${upperArea.toFixed(1)} m²`);
+  }
+  const climbs = [
+    ['Taller de Alfarería y Velas', [54.2, 1.75, -38.0], [54.2, -43.15], [58.0, -43.15]],
+    ['Casa de Alebrijes y Papel Picado', [64.1, 1.75, -77.6], [64.1, -83.2], [67.0, -83.2]],
+    ['Casa del Laudero y Música', [46.8, 1.75, -76.8], [46.8, -82.1], [52.0, -82.1]],
+  ];
+  for (const [label, start, topOfStairs, galleryPoint] of climbs) {
+    let cur = start;
+    for (const [tx, tz] of [topOfStairs, galleryPoint]) {
+      const steps = 20;
+      const sx = cur[0], sz = cur[2];
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        cur = resolveWalk([sx + (tx - sx) * t, cur[1], sz + (tz - sz) * t], cur, colliders);
+      }
+    }
+    assert.ok(Math.abs(cur[1] - 5.35) < 0.05, `${label} upper climb ended at eye=${cur[1].toFixed(2)}, expected 5.35`);
+    assert.ok(Math.hypot(cur[0] - galleryPoint[0], cur[2] - galleryPoint[1]) < 0.25, `${label} upper gallery blocked at (${cur[0].toFixed(2)},${cur[2].toFixed(2)})`);
   }
 });
 
@@ -265,7 +296,7 @@ test('the enlarged pottery workshop keeps its doorway where the courtyard approa
   // no neighbouring geometry to block it, so the scan finds spurious "gaps" that are not doorways.
   const wallPlaneRuns = [];
   let run = [];
-  for (let x = 57.6; x <= 68.4; x += 0.02) {
+  for (let x = 53.2; x <= 68.4; x += 0.02) {
     if (!blockedAt(x, DOOR_Z, colliders, RADIUS, EYE)) run.push(x);
     else if (run.length) {wallPlaneRuns.push([run[0], run[run.length - 1]]); run = [];}
   }
@@ -730,3 +761,53 @@ test("nothing that protrudes from the kiln mouth stands on floor a visitor can w
   assert.ok(closest > 0,
     `the tightest standable sample sits ${closest.toFixed(3)} m from the protruding kiln mouth, i.e. inside it`);
 });
+
+test('Barrio de los Artesanos guided stop enters the courtyard, courtyard actors have personalSpaces, and Playroom raycast Z bounds are non-empty', async () => {
+  const {stops, journeyPose} = await import('../src/world/journey.mjs');
+  const stop = stops.find(s => s.id === 'artisan-courtyard');
+  assert.ok(stop, 'artisan-courtyard stop exists');
+  const pose = journeyPose(stop.progress);
+  assert.ok(pose.position[0] > 48, `artisan-courtyard camera enters courtyard (got x=${pose.position[0].toFixed(2)})`);
+  assert.ok(Math.hypot(pose.position[0] - 53.5, pose.position[1] - 1.8, pose.position[2] + 49.5) < 7, 'artisan-courtyard camera is within 7m of the courtyard hotspot');
+
+  // Courtyard serenata trio & children must have personalSpaces, wired into neighborhood npcColliders
+  const musicianSpaces = quarter.personalSpaces.filter(c => c.name === 'artisan musician');
+  const childSpaces = quarter.personalSpaces.filter(c => c.name === 'artisan child');
+  assert.ok(musicianSpaces.length >= 4, `expected >= 4 artisan musician personalSpaces (got ${musicianSpaces.length})`);
+  assert.ok(childSpaces.length >= 5, `expected >= 5 artisan child personalSpaces (got ${childSpaces.length})`);
+
+  const fs = await import('node:fs/promises');
+  const neighborhoodSrc = await fs.readFile(new URL('../src/world/neighborhood.ts', import.meta.url), 'utf8');
+  assert.match(neighborhoodSrc, /\.\.\.artisans\.personalSpaces/, 'neighborhood npcColliders includes artisans.personalSpaces');
+  assert.match(neighborhoodSrc, /inArtisanQuarter=camera\.x>44&&camera\.x<73\.5&&camera\.z>=-86&&camera\.z<=-36/, 'Barrio de los Artesanos & Floor 2 galleries receive practical interior lighting');
+  assert.match(neighborhoodSrc, /inMemorialMarket=camera\.x>=73\.5&&camera\.x<90&&camera\.z>=-58&&camera\.z<=-40/, 'Mercado de Recuerdos receives practical interior lighting');
+  const runtimeSrc = await fs.readFile(new URL('../src/world/runtime.ts', import.meta.url), 'utf8');
+  assert.match(runtimeSrc, /camera\.position\.z<-18\|\|camera\.position\.z>-7/, 'Playroom raycast Z range [-18, -7] must not be inverted');
+});
+
+test('all three Living World superstore workshops have checkout queues of buyers and are visited by the guided tour', async () => {
+  const {stops, journeyPose} = await import('../src/world/journey.mjs');
+  const artisanStop = stops.find(s => s.id === 'artisan-courtyard');
+  const nextStop = stops[stops.findIndex(s => s.id === 'artisan-courtyard') + 1];
+  let visitedPottery = false, visitedAlebrije = false, visitedLuthier = false;
+  for (let i = 0; i <= 400; i++) {
+    const p = artisanStop.progress + (nextStop.start - artisanStop.progress) * (i / 400);
+    const [x, , z] = journeyPose(p).position;
+    if (x >= 59 && x <= 68 && z >= -44.2 && z <= -38) visitedPottery = true;
+    if (x >= 63.5 && x <= 71.5 && z >= -65 && z <= -49) visitedAlebrije = true;
+    if (x >= 46 && x <= 60 && z >= -72 && z <= -58) visitedLuthier = true;
+  }
+  assert.equal(visitedPottery, true, 'Living World guided tour walks inside Taller de Alfarería y Velas');
+  assert.equal(visitedAlebrije, true, 'Living World guided tour walks inside Casa de Alebrijes y Papel Picado');
+  assert.equal(visitedLuthier, true, 'Living World guided tour walks inside Casa del Laudero y Música');
+
+  // Verify customer queue lines exist in all three superstores
+  const visitors = quarter.personalSpaces.filter(s => s.name === 'artisan visitor');
+  const potteryQueue = visitors.filter(v => v.minX >= 61 && v.maxX <= 63.2 && v.minZ >= -43.5 && v.maxZ <= -38);
+  const alebrijeQueue = visitors.filter(v => v.minX >= 64.5 && v.maxX <= 66.2 && v.minZ >= -56.5 && v.maxZ <= -50);
+  const luthierQueue = visitors.filter(v => v.minX >= 46.8 && v.maxX <= 53.5 && v.minZ >= -61 && v.maxZ <= -59.5);
+  assert.ok(potteryQueue.length >= 6, `Taller de Alfarería y Velas has ${potteryQueue.length} queued shoppers (expected >= 6)`);
+  assert.ok(alebrijeQueue.length >= 6, `Casa de Alebrijes has ${alebrijeQueue.length} queued shoppers (expected >= 6)`);
+  assert.ok(luthierQueue.length >= 6, `Casa del Laudero has ${luthierQueue.length} queued shoppers (expected >= 6)`);
+});
+

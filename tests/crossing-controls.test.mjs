@@ -12,7 +12,7 @@ test('the guided tour waits at the memory altar before crossing and keeps the sk
  assert.match(body('beginCrossing'),/world!\.startFinale/);
  assert.match(main,/\$\('#skip-finale'\)\.onclick=skipCrossing;/);
  const skip=body('skipCrossing');
- assert.match(skip,/detachMusicTour\(\);world\.cancelFinale\(\);afterlifeStoryUI\.start\(true\);syncWorldSoundtrack\(true\)/);
+ assert.match(skip,/detachMusicTour\(\);world\.cancelFinale\(\);enterOtherWorld\('terrace'\);syncWorldSoundtrack\(true\)/);
  assert.match(skip,/world\.skipFinale\(\)/);
  assert.match(body('detachMusicTour'),/\$\('#skip-finale'\)\.hidden=true/);
 });
@@ -21,5 +21,5 @@ test('Escape cancels an active crossing before any other Escape behaviour except
  const handler=main.slice(main.indexOf("if(e.key==='Escape'"));
  assert.ok(handler.indexOf('crossingActive())cancelCrossing()')<handler.indexOf('world?.exploringUnderworld)returnToLivingWorld()'));
  const cancel=body('cancelCrossing');
- for(const step of ['world.cancelFinale()','exitEnding()','afterlifeStoryUI.close()','placeAt(1)','syncWorldSoundtrack(false)','inputObserver?.enable()','announce('])assert.ok(cancel.includes(step),step);
+ for(const step of ['world.cancelFinale()','exitEnding()','placeAt(1)','syncWorldSoundtrack(false)','inputObserver?.enable()','announce('])assert.ok(cancel.includes(step),step);
 });

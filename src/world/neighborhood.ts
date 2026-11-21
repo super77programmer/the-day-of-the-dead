@@ -190,11 +190,11 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('concert',[2.35,2.25,-45.2],'plaza','Plaza Concert · Live Singer');
   addHotspot('concert-market',[35,2.05,-55.2],'market','Lantern Market Serenata Concert');
   addHotspot('concert-plazuela',[-41.5,1.85,-29.2],'plazuela','Plazuela Courtyard Serenata');
-  addHotspot('concert-afterlife',[58,83.8,-121.5],'any','Grand Afterlife Concert Stage');
-  addHotspot('marigold-waterfalls',[46,83.75,-121],'underworld','Cascadas de Cempasúchil');
-  addHotspot('afterlife-alebrije',[58,85.6,-132.0],'underworld','Gran Alebrije Guardián');
-  addHotspot('underworld-overlook',[51.8,83.9,-92.0],'underworld','Look Down · Living World Below');
-  addHotspot('underworld-concert',[58,84.4,-128.0],'underworld','Grand Concert & Guitarist');
+  addHotspot('concert-afterlife',[58,84.8,-234.0],'any','Grand Afterlife Concert Stage');
+  addHotspot('marigold-waterfalls',[20.0,84.6,-148.0],'underworld','Cascadas de Cempasúchil');
+  addHotspot('afterlife-alebrije',[58,125.2,-178.0],'underworld','Gran Alebrije Guardián');
+  addHotspot('underworld-overlook',[39.0,84.2,-94.0],'underworld','El Mirador · Living World Below');
+  addHotspot('underworld-concert',[58,84.6,-188.0],'underworld','Grand Concert & Guitarist');
   addHotspot('family-shoemaker',[-48.55,1.65,-21.775],'plazuela','Visit the family shoemaker');
   addHotspot('host-west-study',[-24.6,4.6,-12.2],'west-study','West Study · books & paper flowers');
   addHotspot('music-salon',[-6.0,1.5,-12.6],'music-salon','Villa music & reading salon');
@@ -388,6 +388,9 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
   addHotspot('alebrije-workshop',[65.2,1.6,-51.1],'artisan-courtyard','Casa de Alebrijes y Papel');
   addHotspot('luthier-home',[55.1,1.6,-60.3],'artisan-courtyard','Casa del Laudero y Música');
+  addHotspot('chocolate-brazier',[40.95,1.5,-48.32],'market','Pan de Muerto & Chocolate Caliente');
+  addHotspot('canal-flowers',[33.5,1.35,-49.5],'market','Canal de Flores y Velas');
+  addHotspot('cemetery-copal',[48.0,1.45,-26.5],'cemetery','Copal incense & candle vigil');
   addHotspot('night-cathedral',[-46,2.4,15.5],'any','Enter the cathedral');
   addHotspot('night-offerings',[-46,2.7,26.6],'any','The room of memories');
   addHotspot('night-tomb',[57.4,2.2,-21],'any','Enter the guitarist’s tomb');
@@ -437,7 +440,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const householdNeighbors:{id:string;x:number;z:number;floor:number;height:number;eyeY:number;role:string}[]=[];
   dynamic.updateMatrixWorld(true);dynamic.traverse(node=>{if(!node.userData.householdRole&&!node.userData.householdGreetingRole)return;const at=node.getWorldPosition(new T.Vector3()),floor=Number(node.userData.floorHeight)||0,seated=!!node.userData.householdSeated;householdNeighbors.push({id:node.name,x:at.x,z:at.z,floor,height:seated?1.25:1.65,eyeY:floor+(seated?1.10:1.5),role:node.userData.householdRole??node.userData.householdGreetingRole});});
   const householdSpaces=householdNeighbors.map(a=>({minX:a.x-.28,maxX:a.x+.28,minZ:a.z-.28,maxZ:a.z+.28,minY:a.floor+.02,maxY:a.floor+a.height,name:'household resident '+a.id}));
-  const npcColliders=[...city.personalSpaces,...pedestrianSpaces,...householdSpaces,...memorialMarket.visitorSpaces];
+  const npcColliders=[...city.personalSpaces,...artisans.personalSpaces,...pedestrianSpaces,...householdSpaces,...memorialMarket.visitorSpaces];
   const updateNpcSpaces=()=>pedestrianAgents.forEach((a,i)=>{const s=pedestrianSpaces[i];s.minX=a.x-a.radius;s.maxX=a.x+a.radius;s.minZ=a.z-a.radius;s.maxZ=a.z+a.radius;});
   // Extract every flame/bulb mesh (p.flame) from staticRoot into animated InstancedMesh batches so ALL 300+ candles & lanterns flicker without static-batch freeze or extra shadow cost.
   type FlameEntry={pos:T.Vector3;quat:T.Quaternion;scl:T.Vector3;phase:number;isCandle:boolean};
@@ -616,6 +619,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const doorsSphere=new T.Sphere(new T.Vector3(-3.85,1.5,-21),4.5);
   const driftSphere=new T.Sphere(new T.Vector3(0,2.3,-28.5),30);
   const skyLanternSphere=new T.Sphere(new T.Vector3(27,17,-36),44);
+  const copalSphere=new T.Sphere(new T.Vector3(56,2.5,-26),24);
   // Spatial material batches retain Three.js' conservative native frustum
   // bounds. A doorway or sampled roof ray cannot safely hide an entire cell:
   // the same batch can contain walls, stairs and visible neighboring facades.
@@ -636,6 +640,20 @@ export function createNeighborhood(scene:T.Object3D) {
     skyLanterns.instanceMatrix.needsUpdate=true;
   };
   poseSkyLanterns(0);
+  const copalOrigins=[[54.0,1.25,-32.2],[48.0,0.85,-26.5],[66.4,1.25,-21.0]] as const;
+  const copalCount=30,copalPos=new Float32Array(copalCount*3);
+  const fillCopal=(time:number)=>{
+    for(let i=0;i<copalCount;i++){
+      const o=copalOrigins[i%3],ph=((i/10)+time*.18)%1;
+      copalPos[i*3]=o[0]+Math.sin(time*1.3+i*1.7)*(.08+ph*.26);
+      copalPos[i*3+1]=o[1]+ph*2.6;
+      copalPos[i*3+2]=o[2]+Math.cos(time*1.1+i*1.9)*(.08+ph*.22);
+    }
+  };
+  fillCopal(0);
+  const copalGeo=new T.BufferGeometry();copalGeo.setAttribute('position',new T.BufferAttribute(copalPos,3).setUsage(T.DynamicDrawUsage));
+  const copalWisps=new T.Points(copalGeo,new T.PointsMaterial({color:'#e5ddff',size:.22,transparent:true,opacity:.48,depthWrite:false,blending:T.AdditiveBlending}));
+  copalWisps.name='Cemetery copal incense wisps';copalWisps.frustumCulled=false;dynamic.add(copalWisps);
   const livingExtraCrowd=buildInstancedStreetCrowd(dynamic,generateLivingCrowdSpecs(320,colliders),'Living town extra street crowd',[4,1,-28],72);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
@@ -696,16 +714,18 @@ export function createNeighborhood(scene:T.Object3D) {
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
       const inVilla=camera.x>-28&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-3.0;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
+      const inArtisanQuarter=camera.x>44&&camera.x<73.5&&camera.z>=-86&&camera.z<=-36;
+      const inMemorialMarket=camera.x>=73.5&&camera.x<90&&camera.z>=-58&&camera.z<=-40;
       const inEastHomes=camera.x>22&&camera.x<42&&camera.z>-14&&camera.z<18;
       const inCemetery=camera.x>42&&camera.z>-36&&camera.z<-2;
       const inTomb=camera.x>59&&camera.z>-25&&camera.z<-17;
       const inCelebration=camera.x>-22&&camera.x<-8&&camera.z>-33&&camera.z<-23;
       const inPlaza=Math.abs(camera.x)<12&&camera.z<-31&&camera.z>-53;
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
-      const inMarket=camera.x>14&&camera.z<-36&&camera.z>-64;
+      const inMarket=camera.x>14&&camera.x<=44&&camera.z<-36&&camera.z>-64;
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
-      chancelLight.distance=inVilla?18:16;chancelLight.decay=inVilla?1.55:2;
-      courtLight.distance=inVilla?18:15;courtLight.decay=inVilla?1.55:2;
+      chancelLight.distance=inVilla?18:(inArtisanQuarter||inMemorialMarket?24:16);chancelLight.decay=inVilla?1.55:2;
+      courtLight.distance=inVilla?18:(inArtisanQuarter||inMemorialMarket?24:15);courtLight.decay=inVilla?1.55:2;
       chancelLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffcb82':'#ffb96b');
       courtLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffa95c':'#ffd39b');
       if(memorialMarket.placePracticalLights(camera,chancelLight,courtLight)){
@@ -729,6 +749,17 @@ export function createNeighborhood(scene:T.Object3D) {
         chancelLight.distance=22;courtLight.distance=24;
         chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,4.1,-28);
         chancelLight.intensity=38+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=48;
+      }else if(inArtisanQuarter){
+        const lightY=camera.y>3.6?5.8:2.55;
+        chancelLight.position.set(camera.x,lightY,camera.z);
+        if(camera.z<-56&&camera.x>61)courtLight.position.set(67,lightY,-68);
+        else if(camera.z<-56)courtLight.position.set(54,lightY,-70);
+        else if(camera.z>-45&&camera.x>52)courtLight.position.set(61,lightY,-41);
+        else courtLight.position.set(54.5,2.8,-49.5);
+        chancelLight.intensity=24+interactionBoost*.4+(motion?Math.sin(time*3.1)*1.2:0);courtLight.intensity=22;
+      }else if(inMemorialMarket){
+        chancelLight.position.set(camera.x,2.75,camera.z);courtLight.position.set(81.0,2.85,-49.0);
+        chancelLight.intensity=24+interactionBoost*.4;courtLight.intensity=20;
       }else if(inMarket){
         chancelLight.position.copy(marketStagePosition);courtLight.position.copy(canalBridgePosition);
         chancelLight.intensity=28+(motion?Math.cos(time*2.5)*1.5:0);courtLight.intensity=24;
@@ -832,13 +863,15 @@ export function createNeighborhood(scene:T.Object3D) {
         }
         skyLanterns.visible=progress>.16&&(!cull||(!cull.inRoom&&canSee(skyLanternSphere,camera,cull,180)));
         if(skyLanterns.visible)poseSkyLanterns(time);
+        copalWisps.visible=progress>.16&&(!cull||(!cull.inRoom&&canSee(copalSphere,camera,cull,42)));
+        if(copalWisps.visible){fillCopal(time);copalGeo.attributes.position.needsUpdate=true;}
         const crowdVis=progress>.157&&(!cull||!cull.inRoom);
         livingExtraCrowd.bodies.visible=crowdVis;livingExtraCrowd.lanterns.visible=crowdVis;
         if(crowdVis)livingExtraCrowd.update(residentTime,motion);
         poseFlames(time,camera,cull);
       }else{
         flagBatches.forEach(fb=>{fb.batch.visible=false;});
-        drift.visible=false;skyLanterns.visible=false;
+        drift.visible=false;skyLanterns.visible=false;copalWisps.visible=false;
         livingExtraCrowd.bodies.visible=false;livingExtraCrowd.lanterns.visible=false;
         flameBatches.forEach(fb=>{fb.im.visible=false;});
       }

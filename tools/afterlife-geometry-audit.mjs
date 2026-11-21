@@ -35,7 +35,7 @@ const degenerate=[];let meshes=0,instances=0;
 
 function exposedGround(minX,maxX,minZ,maxZ){
  let open=0,sampled=0,example=null;
- for(let x=Math.max(minX,16);x<=Math.min(maxX,100);x+=CELL)
+ for(let x=Math.max(minX,16);x<=Math.min(maxX,108);x+=CELL)
   for(let z=Math.max(minZ,-245);z<=Math.min(maxZ,-92);z+=CELL){
    sampled++;
    if(afterlifeWalkable(x,z)&&!coveredByCollider(x,z)){open++;example??=[x,z];}
@@ -43,7 +43,7 @@ function exposedGround(minX,maxX,minZ,maxZ){
  return {open,sampled,example};
 }
 
-const SKIP=/pedestrian|neighbor|citizen|musician|guitarist|vocalist|choreographer|usher|dancer|float|mojiganga|marcher|Marigold petal carpet|Cempasúchil blooms|Sky gondolas|Distance proxy|Metropolis|Skyline|Waterfall|Alebrije|Firework|Sky portal|Candle|Lantern|Balcony|Chandelier|Seat|Stall|Arch|Column|Pillar|Balustrade|Banner|Curtain|Marquee|Poster|Wall|Floor|Step|Terrace|Plaza|Bridge/i;
+const SKIP=/pedestrian|neighbor|citizen|shopkeeper|musician|guitarist|vocalist|choreographer|usher|dancer|float|mojiganga|marcher|Marigold petal carpet|Cempasúchil blooms|Sky gondolas|Distance proxy|Metropolis|Skyline|Waterfall|Alebrije|Firework|Sky portal|Candle|Lantern|Balcony|Chandelier|Seat|Stall|Arch|Column|Pillar|Balustrade|Banner|Curtain|Marquee|Poster|Wall|Floor|Step|Terrace|Plaza|Bridge/i;
 const allBoxes=[];
 function collect(object,owner,pathList){
  if(!object.visible)return;

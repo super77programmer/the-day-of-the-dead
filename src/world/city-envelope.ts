@@ -76,12 +76,12 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  street(39,3.5,72,4);for(let i=0;i<8;i++)house(16+i*6.15,9.3,6.10,5.8,Math.PI,i%3!==2);
  // Quiet street beyond the cemetery, with a planted edge rather than exposed empty land.
  street(73,-16,4.2,47,false);for(let i=0;i<6;i++)house(77,-33+i*6.15,6.10,6,-Math.PI/2,i%3!==1);
- street(43,-70,85,4);for(let i=0;i<12;i++)house(5+i*6.15,-73.4,6.10,5.8,0,i%4!==2);
+ street(11,-70,62,4);for(let i=0;i<6;i++)house(5+i*6.15,-73.4,6.10,5.8,0,i%4!==2);
  for(let i=0;i<3;i++)house(-13.5+i*6.2,-60.7,6.10,5.8,0,i%3!==1);
  // Secondary rows complete blocks and leave planted courts between their rear walls.
  street(-16,-82,69,3.6);for(const z of [-86,-99])for(let i=0;i<10;i++)house(-43+i*6.3,z,6.2,5.8,0,i%3!==0,'city-distant-blocks');
  for(const z of [23,36])for(let i=0;i<13;i++)house(-40+i*6.3,z,6.2,6,Math.PI,i%3!==1,'city-distant-blocks');
- for(let i=0;i<7;i++)house(93,-48+i*7.2,7.1,6,-Math.PI/2,i%3!==2,'city-distant-blocks');
+ for(let i=2;i<7;i++)house(93,-48+i*7.2,7.1,6,-Math.PI/2,i%3!==2,'city-distant-blocks');
  buildEveningArchitecture(root,p);
  const leafGeometry=new T.IcosahedronGeometry(1,1);
  for(const [x,z] of [[-53.9,-12],[-69,-7],[-52,0],[-38,0],[-26,-.5],[8,.8],[28,.8],[49,.8],[66,-2],[68,-14],[68,-30],[16,-66],[5,-63],[-18,-62],[-83,-34]]){
@@ -89,7 +89,7 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   for(let i=0;i<5;i++){const a=i*2.399,xx=x+Math.cos(a)*.75,zz=z+Math.sin(a)*.75;line(g,m.wood,[v(x,1.8,z),v(xx,3.5,zz)],.055);for(let j=0;j<5;j++){const aa=a+j;mesh(g,leafGeometry,j%2?m.leaf:p.leaf,xx+Math.cos(aa)*.32,3.55+(j%2)*.24,zz+Math.sin(aa)*.32,.43,.31,.36);}}
   g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-courtyards';});
  }
- for(const [x,z] of [[-54,-48],[-54,-22],[-70,-42],[-65,.65],[-20,1.32],[4,6.2],[29,6.2],[52,6.2],[69.7,-30],[69.7,-6],[16,-68],[50,-68]]){
+ for(const [x,z] of [[-54,-48],[-54,-22],[-70,-42],[-65,.65],[-20,1.32],[4,6.2],[29,6.2],[52,6.2],[69.7,-30],[69.7,-6],[16,-68],[43.8,-68],[43.8,-86],[62.2,-87]]){
   const g=new T.Group();root.add(g);cylinder(g,m.limestone,x,-.04,z,.13,.25);cylinder(g,m.iron,x,1.65,z,.047,3.4);box(g,m.window,x,3.3,z,.20,.32,.20);box(g,p.flame,x,3.27,z,.08,.15,.08);for(const xx of [-.10,.10])for(const zz of [-.10,.10])box(g,m.iron,x+xx,3.3,z+zz,.02,.36,.02);box(g,m.iron,x,3.12,z,.25,.035,.25);box(g,m.iron,x,3.52,z,.31,.07,.31);g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-lamps';});
  }
  // The low stone-and-iron boundary belongs to the complete town, beyond every
