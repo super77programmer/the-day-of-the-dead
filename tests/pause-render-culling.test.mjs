@@ -11,9 +11,9 @@ test('pausing and resuming prepares the current view before the synchronous rend
  visit(source);assert.ok(method,'runtime exposes pause control');
  // Execute the production method with renderer-free fixtures. Full scene
  // posing here used to bypass the distance/LOD culling used by normal frames.
- const events=[],camera={},worldCull={frustum:{},far:30,inRoom:true,detail:1};
+ const events=[];let allocations=0;let width=0,height=0;const camera={},worldCull={frustum:{},far:30,inRoom:true,detail:1};
  const fixture={
-  host:{dataset:{}},paused:false,freeze:{hidden:true,getContext:()=>({drawImage(){}})},
+  host:{dataset:{}},paused:false,freeze:{hidden:true,get width(){return width;},set width(n){width=n;allocations++;},get height(){return height;},set height(n){height=n;allocations++;},getContext:()=>({drawImage(){},clearRect(){}})},
   skyFlight:undefined,escortClock:undefined,crossingClock:undefined,
   dirty:false,visible:true,motion:true,scoreControlled:false,lantern:undefined,
   lanternFinale:false,underworldExplore:false,mode:'guided',
@@ -30,4 +30,30 @@ test('pausing and resuming prepares the current view before the synchronous rend
  events.length=0;setPaused(true);assert.deepEqual(events,[],'repeated pause avoids another synchronous frame');
  setPaused(false);assert.deepEqual(events,['resize','pose','frustum','world','render']);
  assert.equal(fixture.freeze.hidden,true);
+ for(let i=0;i<100;i++){setPaused(true);setPaused(false);}
+ assert.equal(allocations,2,'a hundred menu cycles reuse the same snapshot buffer');
+});
+
+test('turning motion off mid-crossing finishes it once and leaves the destination usable',async()=>{
+ const source=await readFile(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
+ const start=source.indexOf('    setMotion(value:boolean)');
+ const end=source.indexOf('    /** Saved activity state',start);
+ const code=ts.transpileModule('const api={'+source.slice(start,end)+'skipFinale};',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ let arrivals=0;
+ const noop=()=>{};
+ const env={visible:true,paused:false,stopSkyFlight:noop,scheduleTick:noop};
+ const run=new Function(...Object.keys(env),`
+  let dirty=false,motion=true,escortClock,crossingClock,scoreControlled=false,lanternFinale=true,lantern,finaleNotified=false;
+  function skipFinale(){finaleNotified=true;}
+  ${code}
+  let transitions=0;
+  for(let i=0;i<100;i++){
+   const before=finaleNotified;
+   api.setMotion(false);api.setMotion(true);
+   if(!before&&finaleNotified)transitions++;
+  }
+  return transitions;
+ `);
+ arrivals=run(...Object.values(env));
+ assert.equal(arrivals,1);
 });
