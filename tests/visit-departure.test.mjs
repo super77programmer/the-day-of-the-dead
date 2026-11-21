@@ -5,6 +5,8 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {JSDOM} from 'jsdom';
 import {saveMemory} from '../src/memories.mjs';
+import {journeyPose,stops} from '../src/world/journey.mjs';
+import {createRouteMeasure} from '../src/world/travel.mjs';
 
 const source=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
 function declaration(name){
@@ -48,7 +50,7 @@ test('music tour seeks to its retained distance before applying a frame',()=>{
  let sampled=0,applied=0,departures=0;const seeks=[];
  const context=vm.createContext({world:{setScoreTime(){},setProgress(){applied++;},studying:false},
   concertPlayer:{clock:{duration:120,state:2,index:0,time:0},seek:t=>seeks.push(t)},
-  concertIndex:0,scoreTourEnabled:true,dialog:{open:false},checkpoint:{open:false},readingMode:false,
+  concertIndex:0,scoreTourEnabled:true,dialog:{open:false},checkpoint:{open:false},cdModal:{open:false},ps5Modal:{open:false},readingMode:false,
   document:{hidden:false},pendingResumeDistance:75,musicTour:{timeAtDistance:(d,duration)=>d/duration,frame:()=>{sampled++;return{phase:'crossing'};}},
   playbackTime:()=>0,scoreAppliedKey:'',finishGuidedLivingTour:()=>departures++});
  vm.runInContext(javascript(declaration('advanceMusicTour')),context);
@@ -56,4 +58,30 @@ test('music tour seeks to its retained distance before applying a frame',()=>{
  assert.deepEqual(seeks,[75/120]);assert.equal(sampled,0);assert.equal(applied,0);
  vm.runInContext('advanceMusicTour(1)',context);
  assert.equal(departures,1,'the soundtrack reaches the same visitor-controlled departure gate');
+});
+
+test('the guided tour stops at the Playroom once and holds the scene during the disc interaction',()=>{
+ const route=createRouteMeasure(journeyPose);
+ const ddeStopProgress=stops.find(stop=>stop.id==='playroom').progress;
+ const ddeStopDistance=route.distanceAt(ddeStopProgress);
+ const calls=[];
+ const context=vm.createContext({
+  world:{setScoreTime(){},setProgress:()=>calls.push('move')},
+  concertPlayer:{clock:{duration:120,state:1,index:0}},concertIndex:0,scoreTourEnabled:true,
+  dialog:{open:false},checkpoint:{open:false},cdModal:{open:false},ps5Modal:{open:false},
+  readingMode:false,document:{hidden:false},pendingResumeDistance:null,
+  musicTour:{frame:()=>({phase:'living',distance:ddeStopDistance+1})},
+  playbackTime:(_clock,now)=>now/1000,scoreAppliedKey:'',scorePhase:'living',
+  bridgeCaption:{},ddeTourStopOffered:false,ddeStopProgress,ddeStopDistance,
+  travel:{distance:ddeStopDistance-1},route,syncChapter(){},
+  $:selector=>selector,
+  placeAt:progress=>{calls.push(progress);context.travel.distance=route.distanceAt(progress);},
+  openCdModal:opener=>{calls.push(opener);context.cdModal.open=true;},
+ });
+ vm.runInContext(javascript(declaration('advanceMusicTour')),context);
+ vm.runInContext('advanceMusicTour(1000);advanceMusicTour(2000)',context);
+ assert.deepEqual(calls,[ddeStopProgress,'#tour-play']);
+ context.cdModal.open=false;
+ vm.runInContext('advanceMusicTour(3000)',context);
+ assert.deepEqual(calls,[ddeStopProgress,'#tour-play','move']);
 });

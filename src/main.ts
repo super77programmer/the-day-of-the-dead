@@ -49,6 +49,7 @@ import {mountPs5RacingGame, type Ps5RacingSession} from './ps5-racing-game';
 import {createReadingMotion} from './reading-motion';
 import {presentationTopics,presentationTopicFor} from './presentation-notes';
 import './immersive-controls.css';
+import {mountDdeDiscStop} from './dde-disc-stop';
 import './reading-editorial.css';
 import './minimal-visit.css';
 import type {World} from './world/runtime';
@@ -68,7 +69,7 @@ app.innerHTML=`
  <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><details class="escort-options"><summary>Opera &amp; Tour</summary><div class="escort-actions"><button id="escort-auto-tour" type="button">▶ World of the Dead Tour</button><button id="escort-follow" type="button">Follow Loved One</button><button type="button" data-uw-jump="sky-overlook">El Mirador</button><button type="button" data-uw-jump="spirit-street">Calle de los Espíritus</button><button type="button" data-uw-jump="foyer">Grand Entrance</button><button type="button" data-uw-jump="concert">Opera Parterre</button><button type="button" data-uw-jump="upper-galleries">Highest Galleries</button><button type="button" data-uw-jump="sky-crown">Sky Crown Belvedere</button><button id="escort-replay" type="button">Replay Walk</button><button id="sky-flight-start" type="button">Fly above the Opera</button><p id="sky-flight-message" hidden></p></div></details></div>
  <section id="sky-flight-controls" hidden aria-label="Flying tour controls"><span id="sky-flight-status" role="status">Flying above the city</span><button id="sky-flight-pause" type="button" aria-pressed="false">Pause and look around</button><button id="sky-flight-end" type="button">Return to walking</button><p>Pause to look around: drag the view or use the arrow keys.</p></section>
  <button id="interact-chip" hidden type="button"></button>
- <button id="playroom-cd-chip" hidden type="button">💿 Inspect 3D Game CD</button>
+ <button id="playroom-cd-chip" hidden type="button">Inspect game disc</button>
  <button id="altar-objects" hidden type="button">Explore ofrenda objects</button>
  <section class="chapter-caption" aria-live="polite" aria-atomic="true"><h1 id="chapter-title">Follow the light.</h1><p id="chapter-description"></p><button id="chapter-action" class="text-link" hidden></button><button id="hear-host" class="text-link" hidden aria-controls="host-story">Hear the host ${icon('book')}</button></section>
  <p class="sr-only" lang="en">Welcome to the Day of the Dead. <span lang="es">Bienvenidos al Día de Muertos.</span></p>
@@ -91,27 +92,37 @@ app.innerHTML=`
 <dialog id="drawer" aria-labelledby="drawer-title"><button class="drawer-close round-button" aria-label="Close details">${icon('close')}</button><div id="drawer-content"></div></dialog>
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
-<dialog id="cd-inspect-modal" aria-label="3D Game CD Case & Disc Inspection"><div id="cd-inspect-mount"></div></dialog>
+<dialog id="cd-inspect-modal" aria-labelledby="dde-disc-title"><div id="cd-inspect-mount"></div></dialog>
 <div id="lantern-message" hidden role="status"></div><p id="announcement" class="sr-only" role="status"></p>`;
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
 const ps5Modal=$<HTMLDialogElement>('#ps5-modal'),ps5Mount=$('#ps5-mount');
 const cdModal=$<HTMLDialogElement>('#cd-inspect-modal'),cdMount=$('#cd-inspect-mount');
 let ps5Session:Ps5RacingSession|null=null,ps5ClosingAt=0,ps5ReturnFocus:HTMLElement|null=null;
-function openCdModal(){
+let discSession:ReturnType<typeof mountDdeDiscStop>|undefined;
+let discReturnFocus:HTMLElement|null=null,discHandoff=false;
+function openCdModal(opener?:HTMLElement){
+ if(!world||cdModal.open||ps5Modal.open)return;
+ discReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
+ discHandoff=false;
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
- checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
- world?.setPaused(true);
- cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e86f15">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 151 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; Play PS5 Game 🎮</button></div></div>`;
- if(!cdModal.open)cdModal.showModal();
- cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
- cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
- cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();openPs5Game();};
+ checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world.clearInput();inputObserver?.disable();
+ world.setPaused(true);
+ discSession=mountDdeDiscStop(cdMount,{
+  reducedMotion:reduced.matches||!ambient,
+  play:()=>{if(!cdModal.open)return;discHandoff=true;cdModal.close();openPs5Game(discReturnFocus,true);},
+  walk:()=>{cdModal.close();if(!exploring)setExplore(true);},
+ });
+ cdModal.showModal();discSession.focus();refreshCityAudio();
 }
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
 cdModal.addEventListener('close',()=>{
+ if(cdModal.open)return;
+ discSession?.dispose();discSession=undefined;
  world?.setPaused(readingMode||dialog.open||checkpoint.open||ps5Modal.open);
  if(!readingMode&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!exploring&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
+ if(!discHandoff)restoreDrawerFocus(discReturnFocus,document);
+ discReturnFocus=null;refreshCityAudio();
 });
 function cleanupPs5Game(){
  ps5ClosingAt=performance.now();
@@ -120,24 +131,27 @@ function cleanupPs5Game(){
  world?.setPaused(readingMode||dialog.open||checkpoint.open);
  if(!readingMode&&!dialog.open&&!checkpoint.open&&!exploring&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
  refreshCityAudio();
- if(ps5ReturnFocus&&ps5ReturnFocus.isConnected&&!ps5ReturnFocus.hasAttribute('disabled'))ps5ReturnFocus.focus({preventScroll:true});
+ restoreDrawerFocus(ps5ReturnFocus,document);
  ps5ReturnFocus=null;
 }
 function closePs5Game(){
  if(ps5Modal.open){ps5Modal.close();return;}
  cleanupPs5Game();
 }
-function openPs5Game(){
- if(!ps5Modal.open)ps5ReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+function openPs5Game(opener?:HTMLElement|null,startMath=false){
+ if(!ps5Modal.open)ps5ReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
  document.body.classList.add('ps5-open');
- if(!ps5Modal.open)ps5Modal.showModal();
  ps5Session?.dispose();
+ if(!ps5Modal.open)ps5Modal.showModal();
  ps5Session=mountPs5RacingGame(ps5Mount,closePs5Game);
+ const modeButton=ps5Mount.querySelector<HTMLButtonElement>(startMath?'#ps5-mode-teacher':'#ps5-mode-play');
+ if(startMath)modeButton?.click();
+ modeButton?.focus({preventScroll:true});
  refreshCityAudio();
- announce('Started DDE 6 Sunset Drive on the Playroom PS5. Use A/D or arrow keys to steer and W or Up for Nitro Boost.');
+ announce(startMath?'DDE 6 math activity is open. Choose Play Mode whenever you are ready to drive.':'Started DDE 6 Sunset Drive on the Playroom PS5. Use A/D or arrow keys to steer and W or Up for Nitro Boost.');
 }
 ps5Modal.addEventListener('cancel',()=>{ps5ClosingAt=performance.now();});
 ps5Modal.addEventListener('close',cleanupPs5Game);
@@ -174,6 +188,9 @@ const stopDwellMs:Record<string,number>={
   workshop:4400,kitchen:4600,preparation:4600,avenue:4200,cemetery:4800,graves:4600,
   home:5600,family:5800,celebration:5800,plaza:6000,tomb:5800,tombs:5600,garden:6000,
 };
+const ddeStopProgress=stops.find(s=>s.id==='playroom')!.progress;
+const ddeStopDistance=route.distanceAt(ddeStopProgress);
+let ddeTourStopOffered=false;
 const autoTour=createTourPlayback(stops.map(s=>({distance:route.distanceAt(s.progress),dwellMs:stopDwellMs[s.id]??4500})));
 const afterlifeRoute=createRouteMeasure(afterlifePose);
 const afterlifeSpiritRoute=createRouteMeasure(afterlifeSpiritPose);
@@ -443,7 +460,7 @@ function contextAction():RoomAction|null{
   return {label:'🕯️ Light Spirit Lamp',kind:'candle',message:'Your remembrance lamp brightens across the World of the Dead.'};
  }
  if(exploring&&world){const neighbor=world.nearbyLivingNeighbor();if(neighbor)return {livingNeighbor:neighbor,label:'Talk to a neighbor',kind:'shop',message:neighbor.answer};}
- if(currentChapter==='playroom'||(exploring&&world&&Math.hypot(world.camera.position.x+22.1,world.camera.position.y-4.9,world.camera.position.z+12.35)<5.0))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
+ if((!exploring&&currentChapter==='playroom')||(exploring&&world&&Math.hypot(world.camera.position.x+22.1,world.camera.position.y-4.9,world.camera.position.z+12.35)<5.0))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
  if(['home','preparation','kitchen','cemetery','tomb','tombs','garden'].includes(currentChapter))return {label:'🕯️ Light Altar Candle',kind:'candle',message:'The warm altar candlelight flares gently in response to your presence.'};
  if(['hearth-parlor','family','overlook'].includes(currentChapter))return {label:'🔥 Warm Hearth Glow',kind:'hearth',message:'Embers brighten across the family hearth.'};
  if(currentChapter==='workshop')return {label:'🏺 Spin Potter’s Wheel',kind:'wheel',message:'Beeswax & kiln light gleam warmly inside the craft studio.'};
@@ -616,6 +633,7 @@ function startMusicTour(restart=false){
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  if(exploring)setExplore(false);setGuide(false);presenterOpen=false;renderPresenterPanel();world.setPaused(false);
  if(restarting){
+  ddeTourStopOffered=false;
   if(rejoining&&!reduced.matches)$('#world').style.opacity='0';
   scorePhase='';scoreAppliedKey='';scoreCompleted=false;world.releaseScore();world.cancelFinale();world.setMode('guided');
   document.body.classList.remove('underworld-exploring');$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;
@@ -642,7 +660,7 @@ function detachMusicTour(){pendingResumeDistance=null;cursorPausedTour=false;use
 function advanceMusicTour(now:number){
  if(!world)return;const clock=concertPlayer.clock;
  if(concertIndex!==null&&clock.duration>0)world.setScoreTime(playbackTime(clock,now));
- if(world.studying||!scoreTourEnabled||dialog.open||checkpoint.open||readingMode||document.hidden){if(typeof lastCursorHold!=='undefined'&&lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
+ if(world.studying||!scoreTourEnabled||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||readingMode||document.hidden){if(typeof lastCursorHold!=='undefined'&&lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
  if(![0,1,2].includes(clock.state)||clock.duration<=0)return;
  const cursorActive=typeof pointerIsDown!=='undefined'&&(pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen);
  if(typeof lastCursorHold!=='undefined'){const holdStr=cursorActive?'true':'false';if(lastCursorHold!==holdStr){lastCursorHold=holdStr;experience.dataset.cursorHold=holdStr;}}
@@ -665,6 +683,13 @@ function advanceMusicTour(now:number){
   document.body.classList.remove('underworld-exploring');
   $('#exit-underworld').hidden=true;
   $('#touch-controls').hidden=true;
+ }
+ if(!ddeTourStopOffered&&clock.state===1&&travel.distance<=ddeStopDistance&&frame.distance!>=ddeStopDistance){
+  ddeTourStopOffered=true;
+  scorePhase='living';
+  placeAt(ddeStopProgress);
+  openCdModal($('#tour-play'));
+  return;
  }
  progress=route.progressAt(frame.distance!);
  travel={distance:frame.distance!,velocity:0};
@@ -718,7 +743,7 @@ $('#sound-library').onclick=()=>musicLibrary.open();
 $('#reading-music').onclick=()=>musicLibrary.open();
 function updateSoundButtons(){for(const id of ['music-button','sound-toggle']){const button=document.querySelector<HTMLButtonElement>('#'+id);if(button){button.setAttribute('aria-pressed',String(sound));if(id==='sound-toggle')button.lastElementChild!.textContent=sound?'On':'Off';}}}
 let lastCityAudioAt=0;
-function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||document.hidden,ducked:false,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
+function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:false,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
 const hostUI=createHostStoryUI({mount:experience,prepare:()=>{stopTravel();checkpointDelay?.kill();seenCheckpoints.add(currentChapter);},closed:()=>{document.body.classList.remove('host-story-open');hotspotLayoutAt=0;($('#hear-host').hidden?$('#menu-button'):$('#hear-host')).focus({preventScroll:true});}});
 function cancelHostStory(){hostUI.cancel();document.body.classList.remove('host-story-open');hotspotLayoutAt=0;}
 function showHostStory(id:string){if(scoreTourEnabled)pauseTour();if(checkpoint.open)checkpoint.close();hostUI.show(id);document.body.classList.add('host-story-open');hotspotLayoutAt=0;}
@@ -876,8 +901,8 @@ function advanceJourney(_time:number,deltaMS:number){
  }
  advanceMusicTour(now);if(scoreTourEnabled)return;
  const stop=stops.find(s=>s.id===currentChapter);
- guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now});
- if(world.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden){if(lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
+ guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now});
+ if(world.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||document.hidden){if(lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
  if(tourPlaying){
    const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
    const holdStr=cursorActive?'true':'false';
@@ -1016,7 +1041,7 @@ function openMenu(){
   <button id="menu-afterlife-concert" class="quiet-button">Teatro de los Recuerdos</button>
   <button class="quiet-button" data-night-place="memorial-market">Remembrance Store</button>
   <button id="menu-ps5-game" class="quiet-button">🎮 Playroom PS5 Game</button>
-  <button id="menu-cd-inspect" class="quiet-button">💿 Inspect 3D Game CD</button>
+  <button id="menu-cd-inspect" class="quiet-button">Inspect game disc</button>
  </div>
  ${studyGameMode?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><a class="study-file" href="/game.html" target="_blank" rel="noreferrer" style="padding:8px 12px;border:1px solid rgba(170,145,115,.35);border-radius:10px">Math Bridge 2D Challenge &amp; Deliverables ↗</a></div>`:''}
  <button id="menu-about" class="text-link">What is Día de Muertos? ${icon('arrow')}</button>
@@ -1073,9 +1098,9 @@ $('.journey-stops').addEventListener('click',e=>{
  else if(b.dataset.afterlifeStop)enterOtherWorld(b.dataset.afterlifeStop as UnderworldDest);
 });
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
-dialog.addEventListener('close',()=>{if(dialog.open)return;if(!ending&&!world?.isReleasing)theatreCrossingPending=false;musicLibrary.stopExternal();document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open);refreshCityAudio();if(checkpoint.open||hostUI.open)return;if(world?.studying){$('#study-next')?.focus({preventScroll:true});return;}if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}restoreDrawerFocus(returnFocus,document);});
+dialog.addEventListener('close',()=>{if(dialog.open)return;if(!ending&&!world?.isReleasing)theatreCrossingPending=false;musicLibrary.stopExternal();document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open||cdModal.open||ps5Modal.open);refreshCityAudio();if(checkpoint.open||cdModal.open||ps5Modal.open||hostUI.open)return;if(world?.studying){$('#study-next')?.focus({preventScroll:true});return;}if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}restoreDrawerFocus(returnFocus,document);});
 $('#checkpoint-close').onclick=()=>checkpoint.close();
-checkpoint.addEventListener('close',()=>{if(checkpoint.open)return;wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open);refreshCityAudio();if(dialog.open||hostUI.open)return;if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}$('#menu-button').focus({preventScroll:true});});
+checkpoint.addEventListener('close',()=>{if(checkpoint.open)return;wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open||cdModal.open||ps5Modal.open);refreshCityAudio();if(dialog.open||cdModal.open||ps5Modal.open||hostUI.open)return;if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}$('#menu-button').focus({preventScroll:true});});
 $('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-other-world')enterOtherWorld('terrace');else if(b.id==='checkpoint-candle')showMemory();else if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'){if(currentChapter==='garden')finishJourney();else{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}}});
 function exitUnderworldExplore(restoreSoundtrack=true){stopAfterlifeAutoTour();afterlifeAutoProgress=0;detachMusicTour();world?.cancelFinale();world?.exploreUnderworld(false);if(restoreSoundtrack)syncWorldSoundtrack(false);document.body.classList.remove('underworld-exploring');renderFooterStops('living');hotspotLayoutAt=0;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;syncEscortTracker();if(!readingMode&&!exploring)inputObserver?.enable();syncChapter(true);if(ending){$('#farewell').hidden=false;$('#farewell').focus({preventScroll:true});}}
 function returnToLivingWorld(){
@@ -1146,7 +1171,7 @@ content.addEventListener('click',e=>{
  else if(b.id==='menu-other-world'){theatreCrossingPending=false;finishJourney();}
  else if(b.id==='menu-afterlife-tour'){dialog.close();startAfterlifeAutoTour(true);}
  else if(b.id==='menu-ps5-game'){openPs5Game();}
- else if(b.id==='menu-cd-inspect'){dialog.close();openCdModal();}
+ else if(b.id==='menu-cd-inspect'){dialog.close();jumpTo('playroom',false,()=>openCdModal($('#menu-button')),true);}
  else if(b.id==='menu-afterlife-concert'){enterOtherWorld('concert');}
  else if(b.dataset.followEscort){dialog.close();enterOtherWorld('terrace');world?.followEscort();}
  else if(b.id==='menu-reading')toggleRead(true);
@@ -1194,12 +1219,12 @@ visitControls.attachNavElement(document.getElementById('site-menu-button')!);
 if(presenterWindow)void siteMenu.openPanel({view:'guide'});
 syncChapter(true);
 document.addEventListener('keydown',e=>{
- if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.body.classList.contains('hub-open')&&!fieldQuestions.active&&worldAvailable&&!readingMode&&!ending&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLTextAreaElement)&&!(e.target instanceof HTMLSelectElement)){
+ if(e.code==='KeyJ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.body.classList.contains('hub-open')&&!fieldQuestions.active&&worldAvailable&&!readingMode&&!ending&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!cdModal.open&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLTextAreaElement)&&!(e.target instanceof HTMLSelectElement)){
   const jBtn=document.getElementById('district-jump-toggle');
   if(jBtn&&!jBtn.hidden){e.preventDefault();jBtn.click();return;}
  }
  if(afterlifeAutoTour&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){stopAfterlifeAutoTour();announce('Guided tour paused for free walking.');return;}
- if(document.body.classList.contains('hub-open')||fieldQuestions.active||!world||e.ctrlKey||e.metaKey||e.altKey||world.studying||world.exploringUnderworld||readingMode||ending||exploring||dialog.open||checkpoint.open||ps5Modal.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||(e.target instanceof Element&&!!e.target.closest('#visit-tools')))return;
+ if(document.body.classList.contains('hub-open')||fieldQuestions.active||!world||e.ctrlKey||e.metaKey||e.altKey||world.studying||world.exploringUnderworld||readingMode||ending||exploring||dialog.open||checkpoint.open||ps5Modal.open||cdModal.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||(e.target instanceof Element&&!!e.target.closest('#visit-tools')))return;
  if(e.key==='Home'||e.key==='End'){e.preventDefault();jumpTo(e.key==='Home'?'threshold':'garden',false,undefined,true);return;}
  if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)&&!(e.target instanceof HTMLAnchorElement)){e.preventDefault();if(!e.repeat)$('#tour-play').click();return;}
  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();if(scoreTourEnabled){detachMusicTour();concertPlayer.resume();}pauseTour();cancelHostStory();gsap.killTweensOf(window);arrival=undefined;heldTravel.add(e.key);manualUntil=0;}
@@ -1228,7 +1253,7 @@ $('#world').addEventListener('click',e=>{
  if(!world||readingMode||ending||dialog.open||checkpoint.open||ps5Modal.open||cdModal.open||world.studying||world.exploringUnderworld)return;
  if(Math.hypot(e.clientX-playroomDownX,e.clientY-playroomDownY)>8)return;
  const act=world.pickPlayroomAction(e.clientX,e.clientY);
- if(act==='cd')openCdModal();
+ if(act==='cd')openCdModal($('#playroom-cd-chip'));
  else if(act==='ps5')openPs5Game();
 });
 const clearPointerHold=()=>{pointerIsDown=false;};
@@ -1258,9 +1283,9 @@ async function startWorld(){
   world.onExploreInput(()=>{if(afterlifeAutoTour)stopAfterlifeAutoTour();if(scoreTourEnabled){const inDead=world?.exploringUnderworld;detachMusicTour();if(!inDead)setExplore(true);if(!userStoppedSoundtrack)concertPlayer.resume();}if(hostUI.open)cancelHostStory();});
   let lastLanternPlaying:boolean|null=null;
   const homeOfferingExtras=new Set(['water','flowers','candles','skull']);
-  world.onFrame(()=>{syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();studyUI.nearby(null,true);fieldQuestions.update(null,true);}else{studyUI.hide();fieldQuestions.update(null,true);}const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position);const range=world!.exploringUnderworld?28:11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
+  world.onFrame(()=>{syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();studyUI.nearby(null,true);fieldQuestions.update(null,true);}else{studyUI.hide();fieldQuestions.update(null,true);}const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position);const range=world!.exploringUnderworld?28:11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
   const sizeRail=()=>{railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight;rail.style.height=`${railSpan}px`;};sizeRail();
-  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(world?.studying||world?.exploringUnderworld||fieldQuestions.active||tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
+  timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(world?.studying||world?.exploringUnderworld||fieldQuestions.active||tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
   inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#world-study,#inspect-discovery,#host-story,#bottom-dock-shell,#visit-dock,#dock-more,#visit-tools,#presenter-panel,#escort-tracker,#checkpoint-hud,#concert-player,#touch-controls,#sky-flight-controls,input,textarea,select,.journey-stops',onStopDelay:.09,onStop:()=>{if(manualUntil&&!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onRelease:()=>{if(!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onChangeY:self=>{
     if(fieldQuestions.active||world?.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||world?.exploringUnderworld)return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(Math.abs(delta)<2)return;if(progress>.9995&&delta>0){finishJourney();return;}pauseTour();heldTravel.clear();manualUntil=performance.now()+110;gsap.killTweensOf(window);arrival=undefined;

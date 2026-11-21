@@ -1,3 +1,4 @@
+import {ddeDiscArtwork} from '../dde-disc-assets';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,box,candle,cylinder,flower,mesh} from './objects';
@@ -316,9 +317,14 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const cdBack=mesh(cdCase,new T.PlaneGeometry(.26,.23),new T.MeshBasicMaterial({map:cdBackTex}),0,0,-.013);
   cdBack.rotation.y=Math.PI;
   const cdDisc=new T.Group();cdDisc.position.set(.13,.13,.04);cdDisc.rotation.x=.22;cdStand.add(cdDisc);
-  const discRing=mesh(cdDisc,new T.RingGeometry(.032,.115,32),new T.MeshStandardMaterial({color:'#e8f4ff',metalness:.85,roughness:.18,side:T.DoubleSide}),0,0,0);
-  const discLabel=mesh(cdDisc,new T.RingGeometry(.032,.072,32),new T.MeshBasicMaterial({map:cdFrontTex,side:T.DoubleSide}),0,0,.002);
-  discRing.name='3D Optical Game Disc';discLabel.name='3D Optical Game Disc Artwork';
+  const discShape=new T.RingGeometry(.0144,.115,64);
+  const discRing=mesh(cdDisc,discShape,new T.MeshStandardMaterial({color:'#8a9bb0',metalness:.55,roughness:.28,side:T.DoubleSide}),0,0,0);
+  if(ddeDiscArtwork){
+    const artwork=new T.TextureLoader().load(ddeDiscArtwork);artwork.colorSpace=T.SRGBColorSpace;
+    const discLabel=mesh(cdDisc,discShape,new T.MeshBasicMaterial({map:artwork,side:T.FrontSide,toneMapped:false}),0,0,.002);
+    discLabel.name='The Day of the Dead game disc artwork';
+  }
+  discRing.name='3D Optical Game Disc';
   cdStand.traverse(o=>{o.userData.playroomAction='cd';});
 
   // Original stylized driving demo on the household television
