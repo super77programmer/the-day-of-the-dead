@@ -48,7 +48,7 @@ test('music tour seeks to its retained distance before applying a frame',()=>{
  let sampled=0,applied=0,departures=0;const seeks=[];
  const context=vm.createContext({world:{setScoreTime(){},setProgress(){applied++;},studying:false},
   concertPlayer:{clock:{duration:120,state:2,index:0,time:0},seek:t=>seeks.push(t)},
-  concertIndex:0,scoreTourEnabled:true,dialog:{open:false},checkpoint:{open:false},readingMode:false,
+  concertIndex:0,scoreTourEnabled:true,dialog:{open:false},checkpoint:{open:false},cdModal:{open:false},ps5Modal:{open:false},readingMode:false,
   document:{hidden:false},pendingResumeDistance:75,musicTour:{timeAtDistance:(d,duration)=>d/duration,frame:()=>{sampled++;return{phase:'crossing'};}},
   playbackTime:()=>0,scoreAppliedKey:'',finishGuidedLivingTour:()=>departures++});
  vm.runInContext(javascript(declaration('advanceMusicTour')),context);

@@ -62,15 +62,22 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);const realmVeil=document.createElement('div');realmVeil.className='realm-veil';realmVeil.setAttribute('aria-hidden','true');host.append(realmVeil);
-  const hemi=new T.HemisphereLight('#7f90f0','#8a4a2a',1.18);scene.add(hemi);
+  const hemi=new T.HemisphereLight('#91a3e3','#a36b53',1.40);scene.add(hemi);
   const sun=new T.DirectionalLight('#b4c0ff',1.3);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
   const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
-  // Warm candle-light that travels with the visitor: near things glow amber, the distance stays blue, as in the key art.
-  const warmth=new T.PointLight('#ff9a42',7,17,1.7),afterWarmth=warmth.clone();scene.add(warmth);const warmAhead=new T.Vector3();
-  function updateHalos(time:number,moving:boolean){const h=renderer.domElement.height;if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterlifeScene.add(afterHalos.points);}camera.getWorldDirection(warmAhead);warmAhead.y=0;warmAhead.normalize().multiplyScalar(2.6);warmth.position.copy(camera.position).add(warmAhead);warmth.position.y-=.25;afterWarmth.position.copy(warmth.position);const breathe=moving?1+Math.sin(time*5.1)*.035+Math.sin(time*8.7)*.02:1;warmth.intensity=7*breathe;afterWarmth.intensity=6*breathe;if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}}
-  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target,afterWarmth);
+  // Scene fill comes from the sky. Warm highlights stay on their lamps and candles.
+  function updateHalos(time:number,moving:boolean){
+    const h=renderer.domElement.height;
+    if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){
+      afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});
+      afterlifeScene.add(afterHalos.points);
+    }
+    if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}
+    else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}
+  }
+  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target);
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
   const afterSky=createNightSky(afterlifeScene,{offset:[46,62,-76],fireworks:false,moon:false});
@@ -425,10 +432,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
     onActivityAnswer(callback:(choice:number)=>void){onActivityAnswer=callback;},
-    openStudy(id:string){clearInput();if(studies.active){studies.close();clearStudyBackdrop();applyPose();}if(mode==='guided')applyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);studyReturnPose={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
+    openStudy(id:string,firstPage=0){clearInput();if(studies.active){studies.close();clearStudyBackdrop();applyPose();}if(mode==='guided')applyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);studyReturnPose={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
     closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();if(mode==='explore'&&studyReturnPose){camera.position.copy(studyReturnPose.position);camera.quaternion.copy(studyReturnPose.rotation);camera.fov=studyReturnPose.fov;camera.updateProjectionMatrix();}else applyPose();host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;scheduleTick();},
     studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,
-    studyNearby(){return studies.nearby(camera);},
+    studyNearby(optional=false){return studies.nearby(camera,optional);},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
     get camera(){return camera;},
     get isReleasing(){return !!lantern&&!underworldExplore;},
@@ -545,7 +552,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       camera.position.fromArray(place.position);
       target.fromArray(place.look);
       // On a tall phone screen the story sheet covers the lower half, so the subject is framed in the upper half.
-      if(host.clientHeight>host.clientWidth*1.15){if(destination==='terrace')camera.position.z+=1.7;if(destination==='overlook'){camera.position.z-=1.6;target.x+=1.8;}target.y-=Math.hypot(target.x-camera.position.x,target.z-camera.position.z)*.315;}
+      if(destination!=='court'&&host.clientHeight>host.clientWidth*1.15){if(destination==='terrace')camera.position.z+=1.7;if(destination==='overlook'){camera.position.z-=1.6;target.x+=1.8;}target.y-=Math.hypot(target.x-camera.position.x,target.z-camera.position.z)*.315;}
       camera.fov=destination==='overlook'?58:62;camera.far=950;camera.updateProjectionMatrix();
       camera.lookAt(target);
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);

@@ -1,3 +1,4 @@
+import {processionPosition,processionLook} from './afterlife-concert.mjs';
 import {underworldEscortFrame,underworldRecipientWalk,UNDERWORLD_EYE_Y,UNDERWORLD_Y} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
 import {operaLocalFloorAt,operaParterreFloorAt} from './opera-layout.mjs';
@@ -172,7 +173,7 @@ const walkRawFrames=[
  // 31..33: foyer -> court
  [[50.0,83.75,-119.4],[42.0,84.2,-119.4],58],
  [[44.0,83.75,-119.4],[31.5,84.5,-124.0],58],
- [[31.5,83.75,-126.0],[52.0,92.0,-196.0],60], // stop 33: court
+ [processionPosition,processionLook,60], // stop 33: court
  // 34..35: court -> waterfalls
  [[27.0,83.75,-133.5],[26.5,84.5,-146.5],58],
  [[26.5,83.805,-146.5],[12.0,86.5,-154.0],60], // stop 35: waterfalls
@@ -232,7 +233,7 @@ const spiritRawFrames=[
  [[58.0,86.4,-118.5],[58.0,84.8,-132.0],59], // 2: over Grand Plaza parade
  [[46.0,86.2,-124.0],[34.0,84.6,-126.0],58], // 3
  // 4..6: Procession Court, Close-up Cascadas de Cempasúchil, & El Mirador
- [[34.5,86.2,-131.0],[31.5,84.2,-124.5],58], // 4: court
+ [[34.5,86.2,-131.0],[37.7,84.1,-125.0],58], // 4: court
  [[26.5,85.8,-145.5],[12.0,85.5,-151.0],60], // 5: waterfalls
  [[32.0,86.4,-120.0],[39.0,84.5,-104.0],58], // 6
  [[39.5,86.2,-101.5],[39.5,83.2,-93.5],58],  // 7: sky-overlook (El Mirador)

@@ -1,10 +1,11 @@
 import type {HubApi} from './site-menu';
 import {guideSections,speakerSlots,paces,totalSeconds} from './guide-data.mjs';
+import {groupRoster} from './data.mjs';
 
 type Section=(typeof guideSections)[number];
 type Saved={names:string[];slots:Record<string,number>;done:string[];lines:Record<string,string>;pace:string;current:number};
 const KEY='dia-team-guide-v1';
-const defaultGroup2Names=['Malek Wessam','Kareem Mokhless','Ahmad Rami','Kareem Hazem','Omar Hani','Maya Tamer','Sara Kadry'];
+const defaultGroup2Names=groupRoster.map(person=>person.name);
 const blank=(withRoster=false):Saved=>({names:Array.from({length:speakerSlots},(_,i)=>withRoster?defaultGroup2Names[i]??'':''),slots:{},done:[],lines:{},pace:'standard',current:0});
 function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.names))return {...blank(),...raw,names:blank().names.map((_,i)=>String(raw.names[i]||'').slice(0,40))};}catch{/* start fresh */}return blank(true);}
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
@@ -24,7 +25,7 @@ const slotOf=(s:Section)=>state.slots[s.id]??s.slot;
 const speaker=(s:Section)=>state.names[slotOf(s)-1]?.trim()||`Speaker ${slotOf(s)}`;
 const linesOf=(s:Section)=>state.lines[s.id]??s.script;
 
-async function preview(index:number){const s=guideSections[index],api=api_;if(isPresenterWindow){channel?.postMessage({type:'section',index,navigate:true});api?.host.announce('Sent to the main window.');return;}if(!api)return;api.close();await api.goToPlace({realm:s.target.realm as 'living'|'dead',id:s.target.id,name:s.scene});showHud();}
+async function preview(index:number){const s=guideSections[index],api=api_;if(isPresenterWindow){channel?.postMessage({type:'section',index,navigate:true});api?.host.announce('Sent to the main window.');return;}if(!api)return;api.close();const arrived=await api.goToPlace({realm:s.target.realm as 'living'|'dead',id:s.target.id,name:s.scene});if(!arrived){api.host.announce('You can keep presenting from the guide while 3D is unavailable.');await api.open({view:'guide'});return;}showHud();}
 function go(index:number,navigate:boolean){state.current=Math.max(0,Math.min(guideSections.length-1,index));timer.sectionAt=elapsed();save();channel?.postMessage({type:'section',index:state.current,navigate});}
 channel?.addEventListener('message',ev=>{const d=ev.data;if(d?.type==='timer'&&typeof d.banked==='number'){if(isPresenterWindow)return;timer.running=!!d.running;applyTimer({banked:d.banked,sectionAt:d.sectionAt});rerender?.();return;}if(d?.type==='section'&&typeof d.index==='number'){state=load();state.current=d.index;if(d.navigate&&!isPresenterWindow)void preview(d.index);else rerender?.();}});
 let rerender:(()=>void)|null=null;
@@ -33,7 +34,7 @@ function showHud(){
  hud?.remove();hud=document.createElement('div');hud.className='guide-hud';hud.setAttribute('role','region');hud.setAttribute('aria-label','Presentation guide');document.body.append(hud);
  let open=false;
  const paint=()=>{if(!hud)return;const s=guideSections[state.current],next=guideSections[state.current+1],used=elapsed()-timer.sectionAt,left=secondsFor(s)-used;
-  hud.innerHTML=`<div class="gh-row"><button class="gh-time${left<0?' is-over':''}" data-gh="timer" aria-label="${timer.running?'Pause':'Start'} timer">${timer.running?'❚❚':'▶'} ${clock(elapsed())}</button><div class="gh-now"><b>${state.current+1}. ${esc(s.title)}</b><span>${esc(speaker(s))} · <span data-gh-left>${clock(left)}</span> left</span></div><button class="hub-btn" data-gh="lines" aria-expanded="${open}">${open?'Hide lines':'Lines'}</button><button class="hub-btn is-primary" data-gh="next"${next?'':' disabled'}>Next →</button><button class="hub-btn is-quiet" data-gh="guide">Guide</button><button class="gh-x" data-gh="close" aria-label="Hide the presentation bar">×</button></div>${open?`<div class="gh-lines"><p>${esc(linesOf(s))}</p>${next?`<p class="gh-next">Next: ${esc(speaker(next))} · ${esc(next.scene)}</p>`:''}</div>`:''}`;};
+  hud.innerHTML=`<div class="gh-row"><button class="gh-time${left<0?' is-over':''}" data-gh="timer" aria-label="${timer.running?'Pause':'Start'} timer">${timer.running?'❚❚':'▶'} ${clock(elapsed())}</button><div class="gh-now"><b>${state.current+1}. ${esc(s.title)}</b><span>${esc(speaker(s))} · <span data-gh-left>${clock(left)}</span> left</span></div><button class="hub-btn" data-gh="lines" aria-expanded="${open}">${open?'Hide lines':'Lines'}</button><button class="hub-btn is-primary" data-gh="next"${next?'':' disabled'}>Next →</button><button class="hub-btn is-quiet" data-gh="guide">Guide</button><button class="gh-x" data-gh="close" aria-label="Hide the presentation bar">×</button></div>${open?`<div class="gh-lines"><p>${esc(linesOf(s))}</p>${s.subject?'<button type="button" class="hub-btn" data-gh="exhibit">Open project material</button>':''}${next?`<p class="gh-next">Next: ${esc(speaker(next))} · ${esc(next.scene)}</p>`:''}</div>`:''}`;};
   /* Tick text in place: never rebuild the controls while the teacher waits or reads. */
   const tickHud=()=>{if(!hud)return;const used=elapsed()-timer.sectionAt,l=secondsFor(guideSections[state.current])-used;
     const btn=hud.querySelector<HTMLElement>('.gh-time');if(btn){btn.classList.toggle('is-over',l<0);btn.innerHTML=`${timer.running?'❚❚':'▶'} ${clock(elapsed())}`;btn.setAttribute('aria-label',`${timer.running?'Pause':'Start'} timer`);}
@@ -41,6 +42,7 @@ function showHud(){
  hud.onclick=ev=>{const t=ev.target instanceof Element?ev.target.closest<HTMLElement>('[data-gh]'):null;if(!t)return;const a=t.dataset.gh;
   if(a==='timer')toggleTimer();else if(a==='lines')open=!open;else if(a==='close'){hideHud();return;}
   else if(a==='guide'){hideHud();void api_?.open({view:'guide'});return;}
+  else if(a==='exhibit'){const subject=guideSections[state.current].subject;if(subject)void api_?.visitSubject(subject);return;}
   else if(a==='next'){const id=guideSections[state.current].id;if(!state.done.includes(id))state.done.push(id);go(state.current+1,false);void preview(state.current);return;}
   paint();};
  paint();clearInterval(hudTick);hudTick=window.setInterval(()=>{if(hud?.querySelector('.gh-lines:hover'))return;tickHud();},1000);
@@ -53,7 +55,7 @@ function applyTimer(d:{banked:number;sectionAt:number}){timer.banked=d.banked;ti
 
 export function renderTeamGuide(root:HTMLElement,api:HubApi){
  api_=api;hideHud();state=load();
- root.innerHTML=`<div class="hp-shell is-guide"><header class="hp-bar"><div><p class="hp-kicker">Presentation Mode</p><h1 id="hp-title" tabindex="-1">Team Guide</h1></div><div class="tg-bar-actions"><button class="hub-btn" data-tg="window">Open presenter window</button><button class="hub-btn" data-tg="print">Print script</button><button class="hub-btn hp-back" data-hp-close>← Back to the 3D world</button></div></header><div class="tg-layout"><aside class="tg-side"></aside><main class="tg-main"></main></div></div>`;
+ root.innerHTML=`<div class="hp-shell is-guide"><header class="hp-bar"><div><p class="hp-kicker">Presentation Mode</p><h1 id="hp-title" tabindex="-1">Presenter journey</h1></div><div class="tg-bar-actions"><button class="hub-btn is-primary" data-tg="start">Start presentation</button><button class="hub-btn" data-tg="window">Open presenter window</button><button class="hub-btn" data-tg="print">Print script</button><button class="hub-btn hp-back" data-hp-close>← Back to the 3D world</button></div></header><div class="tg-layout"><aside class="tg-side"></aside><main class="tg-main"></main></div></div>`;
  const side=root.querySelector<HTMLElement>('.tg-side')!,main=root.querySelector<HTMLElement>('.tg-main')!;
  const paintSide=()=>{const total=totalSeconds(scale());
   side.innerHTML=`<section class="tg-timer"><p class="tg-clock" data-clock>${clock(elapsed())}</p><p class="tg-of">of ${clock(total)} planned</p><div class="tg-timer-actions"><button class="hub-btn is-primary" data-tg="timer">${timer.running?'Pause':'Start'}</button><button class="hub-btn" data-tg="reset">Reset</button></div><label class="tg-pace">Length<select data-tg-pace>${paces.map(p=>`<option value="${p[0]}"${p[0]===state.pace?' selected':''}>${p[1]}</option>`).join('')}</select></label></section>
@@ -76,8 +78,9 @@ export function renderTeamGuide(root:HTMLElement,api:HubApi){
   const a=t.closest<HTMLElement>('[data-tg]')?.dataset.tg;if(!a)return;const s=guideSections[state.current];
   if(a==='timer'){toggleTimer();paintSide();}
   else if(a==='reset'){resetTimer();paint();}
+  else if(a==='start'){go(0,false);resetTimer();toggleTimer();void preview(0);}
   else if(a==='preview')void preview(state.current);
-  else if(a==='exhibit'&&s.subject)void api.open({view:'exhibit',subject:s.subject});
+  else if(a==='exhibit'&&s.subject)void api.visitSubject(s.subject);
   else if(a==='done'){state.done=state.done.includes(s.id)?state.done.filter(x=>x!==s.id):[...state.done,s.id];save();paint();}
   else if(a==='next'){if(!state.done.includes(s.id))state.done.push(s.id);go(state.current+1,true);paint();root.scrollTop=0;}
   else if(a==='prev'){go(state.current-1,true);paint();root.scrollTop=0;}

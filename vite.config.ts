@@ -22,11 +22,13 @@ export default defineConfig({
         documents:resolve(__dirname,'documents.html'),
       },
       output:{
+        // Route data is used by the entry screen. Keep the scene and Three.js lazy.
+        onlyExplicitManualChunks:true,
         manualChunks(id){
           if(id.includes('/node_modules/three/examples/'))return 'three-addons';
           if(id.includes('/node_modules/three/'))return 'three';
           if(id.includes('/node_modules/gsap/'))return 'gsap';
-          if(id.includes('/src/world/world-of-the-dead')||id.includes('/src/world/afterlife-')||id.includes('/src/world/spirit-street-')||id.includes('/src/world/crowd-lod')||id.includes('/src/world/opera-layout')||id.includes('/src/world/theatre-'))return 'afterlife-world';
+          if(/\/src\/world\/(?:world-of-the-dead|afterlife-districts|afterlife-theatre|afterlife-craft|spirit-street-facades)\.ts$/.test(id))return 'afterlife-world';
         },
       },
     },

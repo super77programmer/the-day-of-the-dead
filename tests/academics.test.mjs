@@ -8,6 +8,7 @@ import {routeFunctions,routePoints,routeVertices,routeGraphSVG} from '../src/aca
 import {timeline,causeEffect,bones,joints,embalming,storyboard,frenchVocabulary,cdSpec,storyElements,sources} from '../src/academics/data.mjs';
 import {storyPages,storyParts,storyWordCount,storyTitle} from '../src/story-pages.mjs';
 import {guideSections,speakerSlots,totalSeconds,paces} from '../src/academics/guide-data.mjs';
+import {classroomRoute} from '../src/academics/classroom-route.mjs';
 import {skeletonSVG} from '../src/academics/skeleton-svg.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -91,10 +92,10 @@ test('the skeleton labels at least ten bones, with three joint types and the emb
  assert.ok(embalming.materials.some(m=>m[0].includes('Formaldehyde'))&&embalming.note.includes('not part of Día de Muertos'));
 });
 
-test('the team guide follows the journey, never names a real speaker, and its timings add up',()=>{
+test('the team guide covers the subjects, assigns roster slots, and its timings add up',()=>{
  assert.ok(guideSections.length>=8);
- for(const id of ['math','english','social','french','ict','science'])assert.ok(guideSections.some(s=>s.subject===id),`${id} has a checkpoint`);
- for(const s of guideSections){assert.ok(s.slot>=1&&s.slot<=speakerSlots);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));assert.doesNotMatch(JSON.stringify(s),/Ahmed|Presenter \d ·/);}
+ for(const id of ['math','english','social','french','german','ict','science'])assert.ok(guideSections.some(s=>s.subject===id),`${id} has a checkpoint`);
+ for(const s of guideSections){assert.ok(s.slot>=1&&s.slot<=speakerSlots);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));}
  assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));assert.equal(totalSeconds(),300);
  assert.equal(paces.length,3);
  assert.ok(guideSections.findIndex(s=>s.target.realm==='dead')>guideSections.findIndex(s=>s.id==='crossing'),'the Afterlife comes after the crossing');
@@ -104,9 +105,11 @@ test('every checkpoint and subject points at a real place in the world',async()=
  const {stops}=await import('../src/world/journey.mjs');const {afterlifeStopOrder}=await import('../src/afterlife-journey.mjs');
  const ids=new Set(stops.map(s=>s.id));
  for(const s of guideSections){if(s.target.realm==='living')assert.ok(ids.has(s.target.id),s.target.id);else assert.ok(afterlifeStopOrder.includes(s.target.id),s.target.id);}
- const pages=await read('src/academics/subject-pages.ts'),menu=await read('src/academics/site-menu.ts');
+ const pages=await read('src/academics/subject-pages.ts');
  for(const [,stop] of pages.matchAll(/stop:'([a-z-]+)'/g))assert.ok(ids.has(stop),stop);
- for(const [,stop] of menu.match(/stopSubjects[^=]*=\{([^}]+)\}/)[1].matchAll(/([a-z-]+):'/g))assert.ok(ids.has(stop),stop);
+ const progression=new Map(stops.map(s=>[s.id,s.progress]));
+ let previous=0;
+ for(const {stop} of classroomRoute){const position=progression.get(stop);assert.ok(position>=previous,stop+' follows the previous classroom stop');previous=position;}
 });
 
 test('every download offered on the site exists, and group tasks are not presented as finished',async()=>{
@@ -120,6 +123,6 @@ test('every download offered on the site exists, and group tasks are not present
 
 test('the menu offers three experiences, six subjects and the presentation resources',async()=>{
  const menu=await read('src/academics/site-menu.ts');
- for(const label of ['3D Journey','Academic 3D Journey','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
+ for(const label of ['Academic 3D Journey','Presenter journey','Free roam','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
  assert.ok(menu.includes("aria-expanded")&&menu.includes('smb-lines'));
 });
