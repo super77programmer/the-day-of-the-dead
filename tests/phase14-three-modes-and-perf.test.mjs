@@ -169,7 +169,7 @@ test('Living town trims off-frustum/tiny shadow casters and keeps desktop glow o
   assert.ok(shadowTris < 850000, `Expected trimmed shadow triangles (< 850k), got ${Math.round(shadowTris)}`);
 });
 
-test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, decorated living room, and remade upstairs (DDE 6 kept)', async () => {
+test('Separate walking controls and an optional minimized music dock, crisp MSAA/bloom/fog, decorated living room, and remade upstairs (DDE 6 kept)', async () => {
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
   const controlsCss = await readFile(path.join(root, 'src/immersive-controls.css'), 'utf8');
   const runtimeTs = await readFile(path.join(root, 'src/world/runtime.ts'), 'utf8');
@@ -178,7 +178,12 @@ test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, d
   const entranceTs = await readFile(path.join(root, 'src/world/entrance-home.ts'), 'utf8');
 
   assert.ok(mainTs.includes('class="concert-dock-player minimized"'), '#concert-player starts minimized');
-  assert.ok(mainTs.includes("$('#skip-intro').onclick=")&&/async function startFreeRoam[\s\S]{0,400}autoStartEntrySoundtrack\(\)/.test(mainTs), 'music starts from an explicit entrance gesture');
+  const freeRoam=mainTs.slice(mainTs.indexOf('async function startFreeRoam'),mainTs.indexOf('siteMenu=createSiteMenu'));
+  assert.ok(freeRoam.includes("jumpTo('street',false,()=>setExplore(true))"), 'cold Free roam places the visitor before enabling walking');
+  assert.ok(!freeRoam.includes('autoStartEntrySoundtrack'), 'Free roam starts quietly');
+  const visitControlsTs=await readFile(path.join(root,'src/visit-controls.ts'),'utf8');
+  assert.ok(visitControlsTs.includes("shell.append(get('touch-controls'),panel,tray,peek)"), 'the walking pad has a separate dock row');
+  assert.match(controlsCss,/#bottom-dock-shell #touch-controls\{position:static/);
   assert.ok(mainTs.includes('playConcertMusic(0,true)'), 'autoStartEntrySoundtrack launches minimized');
   assert.ok(mainTs.includes('createConcertPlayer'), 'one native media owner controls the soundtrack');
   assert.ok(controlsCss.includes('right:64px;transform:none'), '#concert-player moves clear of bottom-left #visit-dock inside town');

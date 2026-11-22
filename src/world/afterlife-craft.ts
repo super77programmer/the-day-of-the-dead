@@ -124,14 +124,15 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   // Dramatic 3.4 m Winged Dragon-Owl Alebrije suspended in the soaring double-height atrium (y = 5.4 m)
   const aerial=name('Suspended flying gallery alebrije');
   aerial.position.set(0,5.4,.6);aerial.scale.setScalar(1.35);
-  cylinder(aerial,p.gold,0,.82,0,.018,1.64);
+  cylinder(aerial,p.gold,0,1.22,0,.018,2.45).name='Gallery sculpture ceiling cable';
   ball(aerial,p.paperTeal,0,0,0,.32,.26,.55);
   ball(aerial,p.pink,0,.24,.46,.22,.22,.24);
   for(const side of [-1,1]){
    const w=box(aerial,p.orange,side*.65,.12,0,.95,.05,.52);w.rotation.z=side*.24;
    const h=cylinder(aerial,p.gold,side*.12,.42,.42,.03,.26);h.rotation.z=-side*.35;
   }
-  sign(g,'Alebrijes · sueños pintados a mano',0,2.9,-5.25,5.6,.42);
+  box(g,p.wood,0,2.66,-6.20,6.32,.79,.11);
+  sign(g,'ALEBRIJES · PINTADOS A MANO',0,2.66,-6.14,6.16,.64);
  }
 
  if(id==='cafe'){

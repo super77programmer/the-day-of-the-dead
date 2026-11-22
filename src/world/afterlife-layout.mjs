@@ -1,4 +1,4 @@
-import {processionPosition,processionLook} from './afterlife-concert.mjs';
+import {processionPosition,processionLook,skyCrownPosition,skyCrownLook,skyCrownFov} from './afterlife-concert.mjs';
 import {underworldEscortFrame,underworldRecipientWalk,UNDERWORLD_EYE_Y,UNDERWORLD_Y} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
 import {operaLocalFloorAt,operaParterreFloorAt} from './opera-layout.mjs';
@@ -124,9 +124,9 @@ const operaAscentFrames=[
  [[58.0,121.55,-162.5],[58.0,124.2,-155.5],58],
  [[58.0,122.90,-159.0],[58.0,124.4,-154.5],58],
  [[58.0,124.25,-155.0],[53.0,124.4,-155.0],58],
- [[53.0,124.25,-155.0],[53.0,124.5,-166.5],58],
- [[53.0,124.25,-166.5],[58.0,124.5,-210.0],62],
- [[58.0,124.25,-166.5],[58.0,124.5,-215.0],62], // stop: sky-crown
+ [[53.0,124.25,-155.0],[46.5,124.4,-155.5],58],
+ [[47.5,124.25,-155.5],skyCrownLook,66],
+ [skyCrownPosition,skyCrownLook,skyCrownFov], // stop: sky-crown
 ];
 
 const walkRawFrames=[

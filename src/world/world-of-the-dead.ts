@@ -4,7 +4,7 @@ import {stepLegs} from './character-motion';
 import {theatreDancePose} from './theatre-performance.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {afterlifePlaces} from './afterlife-places.mjs';
-import {concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
+import {galleryPendant,guardianFlightStart,concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
@@ -603,7 +603,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   });
   underpinnings.name='Afterlife district stone foundations';root.add(underpinnings);
   const giantSculpt=createSculptedAlebrije(tealGlowMat,pinkGlowMat,petalGlowMat,6.2);
-  const giantAlebrije=giantSculpt.group;giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58,UNDERWORLD_Y+58,-158);metropolis.add(giantAlebrije);
+  const giantAlebrije=giantSculpt.group;giantAlebrije.name='Gran Alebrije Guardián';giantAlebrije.position.set(58+Math.sin(guardianFlightStart)*44,UNDERWORLD_Y+58+Math.sin(guardianFlightStart*2)*6.5,-158+Math.sin(guardianFlightStart*2)*16);metropolis.add(giantAlebrije);
 
   // Escort soaring Alebrijes circling the distant NW & NE Metropolis skyline & Horizon Waterfalls
   const escortAlebrijes=[
@@ -811,6 +811,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     places,
     expandedPlaces:places,
     cityPlaces:places,
+    guardianPosition(){return root.visible&&metropolis.visible&&giantAlebrije.visible?giantAlebrije.position:undefined;},
     setMusicEnergy(value:number){musicEnergy=value;},
     setConnection(_value:number){},
     setLanternName(name:string){drawCarriedName(name);recipient.userData.dedication=name;},
@@ -831,9 +832,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       metropolis.visible=horizonReveal>.01;
       const inCourt=!!cameraPos&&cameraPos.x<43.4&&cameraPos.x>19.2&&cameraPos.z>-134&&cameraPos.z<-118.1&&cameraPos.y<89;
-      if(inCourt)terraceLight.position.set(35,UNDERWORLD_Y+2.64,-118.24);
+      const inGallery=!!cameraPos&&cameraPos.x>93&&cameraPos.x<106.5&&Math.abs(cameraPos.z+145)<5.9&&cameraPos.y<90;
+      if(inGallery)terraceLight.position.fromArray(galleryPendant);
+      else if(inCourt)terraceLight.position.set(35,UNDERWORLD_Y+2.64,-118.24);
       else terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);
-      terraceLight.intensity=(inCourt?47:34)+receive*22+worldReveal*25+musicEnergy*6;
+      terraceLight.distance=inGallery?17:102;
+      terraceLight.intensity=inGallery?72:(inCourt?47:34)+receive*22+worldReveal*25+musicEnergy*6;
       portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
@@ -980,7 +984,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       if(!frustum||frustum.intersectsSphere(plazaPetalSphere)){fillPlazaPetals(time);plazaPetalGeo.attributes.position.needsUpdate=true;}
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       if(giantAlebrije.visible){
-        const ga=time*.28;
+        const ga=time*.28+guardianFlightStart;
         giantAlebrije.position.set(58+Math.sin(ga)*44,UNDERWORLD_Y+58+Math.sin(ga*2)*6.5,-158+Math.sin(ga*2)*16);
         giantAlebrije.rotation.y=Math.atan2(Math.cos(ga)*34,Math.cos(ga*2)*24);
         giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
