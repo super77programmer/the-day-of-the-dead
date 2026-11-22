@@ -1,4 +1,4 @@
-import {processionPosition,processionLook,skyCrownPosition,skyCrownLook,skyCrownFov} from './afterlife-concert.mjs';
+import {processionPosition,processionLook,skyCrownPosition,skyCrownLook,skyCrownFov,cascadesPosition,cascadesLook,clerestoryPosition,clerestoryLook} from './afterlife-concert.mjs';
 import {underworldEscortFrame,underworldRecipientWalk,UNDERWORLD_EYE_Y,UNDERWORLD_Y} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
 import {operaLocalFloorAt,operaParterreFloorAt} from './opera-layout.mjs';
@@ -119,7 +119,7 @@ const operaAscentFrames=[
  [[60.4,121.55,-160.2],[60.4,121.5,-164.4],58],
  // 5th Highest Clerestory Sky Gallery (y = 37.8 m)
  [[60.4,121.55,-164.4],[58.0,108.0,-226.0],62],
- [[58.0,121.55,-164.4],[58.0,104.0,-226.0],62], // stop: upper-galleries
+ [clerestoryPosition,clerestoryLook,58], // stop: upper-galleries
  // Flight 6 (37.8 -> 40.5 m) -> Sky Crown Belvedere (z = -170..-154)
  [[58.0,121.55,-162.5],[58.0,124.2,-155.5],58],
  [[58.0,122.90,-159.0],[58.0,124.4,-154.5],58],
@@ -176,7 +176,7 @@ const walkRawFrames=[
  [processionPosition,processionLook,60], // stop 33: court
  // 34..35: court -> waterfalls
  [[27.0,83.75,-133.5],[26.5,84.5,-146.5],58],
- [[26.5,83.805,-146.5],[12.0,86.5,-154.0],60], // stop 35: waterfalls
+ [cascadesPosition,cascadesLook,68], // stop 35: waterfalls
  // 36..42: waterfalls -> foyer -> central aisle -> concert
  [[27.0,83.75,-133.5],[31.5,84.0,-124.0],58],
  [[32.0,83.75,-121.0],[44.0,84.2,-119.4],58],
@@ -234,7 +234,7 @@ const spiritRawFrames=[
  [[46.0,86.2,-124.0],[34.0,84.6,-126.0],58], // 3
  // 4..6: Procession Court, Close-up Cascadas de Cempasúchil, & El Mirador
  [[34.5,86.2,-131.0],[37.7,84.1,-125.0],58], // 4: court
- [[26.5,85.8,-145.5],[12.0,85.5,-151.0],60], // 5: waterfalls
+ [[27.0,85.8,-145.8],cascadesLook,68], // 5: waterfalls
  [[32.0,86.4,-120.0],[39.0,84.5,-104.0],58], // 6
  [[39.5,86.2,-101.5],[39.5,83.2,-93.5],58],  // 7: sky-overlook (El Mirador)
  // 8..16: Calle de los Espíritus, Plaza crowds & all 6 Recreated Big 2-Storey Workshops!

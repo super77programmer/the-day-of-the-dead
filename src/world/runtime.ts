@@ -10,7 +10,7 @@ import {createFarVista} from './far-vista';
 import {createRealmThreshold} from './realm-threshold';
 import {createDeferredRealm} from './deferred-realm.mjs';
 import {afterlifePlaces} from './afterlife-places.mjs';
-import {skyCrownFov} from './afterlife-concert.mjs';
+import {afterlifeStopFov} from './afterlife-concert.mjs';
 import {afterlifeFlightDuration,afterlifeFlightPose} from './afterlife-flight.mjs';
 import {createFrameGate} from '../frame-gate.mjs';
 import {prepareFirstView} from '../startup-readiness.mjs';
@@ -553,8 +553,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       camera.position.fromArray(place.position);
       target.fromArray(place.look);
       // On a tall phone screen the story sheet covers the lower half, so the subject is framed in the upper half.
-      if(destination!=='court'&&destination!=='sky-crown'&&host.clientHeight>host.clientWidth*1.15){if(destination==='terrace')camera.position.z+=1.7;if(destination==='overlook'){camera.position.z-=1.6;target.x+=1.8;}target.y-=Math.hypot(target.x-camera.position.x,target.z-camera.position.z)*.315;}
-      camera.fov=destination==='overlook'?58:destination==='sky-crown'?skyCrownFov:62;camera.far=950;camera.updateProjectionMatrix();
+      const scenicView=destination==='court'||destination==='sky-crown'||destination==='waterfalls'||destination==='upper-galleries';
+      if(!scenicView&&host.clientHeight>host.clientWidth*1.15){
+        if(destination==='terrace')camera.position.z+=1.7;
+        if(destination==='sky-overlook'){camera.position.z-=1.6;target.x+=1.8;}
+        target.y-=Math.hypot(target.x-camera.position.x,target.z-camera.position.z)*.315;
+      }
+      camera.fov=afterlifeStopFov(destination,host.clientWidth,host.clientHeight);camera.far=950;camera.updateProjectionMatrix();
       camera.lookAt(target);
       camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);
       (scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);
