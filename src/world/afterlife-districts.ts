@@ -259,8 +259,8 @@ export function createAfterlifeDistricts(
  const poseCascade=(time:number)=>{
   for(let i=0;i<spillCount;i++){
    const run=(i*.6180339+time*(.12+(i%7)*.011))%1;
-   const end=15.4+(i%5)*.16;
-   spill[i*3]=13.7+(end-13.7)*run+Math.sin(i*1.7+time*2)*.17;
+   const end=16.75+(i%5)*.13;
+   spill[i*3]=16.34+(end-16.34)*run+Math.sin(i*1.7+time*2)*.14;
    spill[i*3+1]=UNDERWORLD_Y+13.45-(14.15+(i%3)*.3)*run*run;
    spill[i*3+2]=-154.3+(i%6)*2.55+Math.sin(i*2.4+time)*.50;
   }
@@ -269,8 +269,8 @@ export function createAfterlifeDistricts(
  poseCascade(0);
  for(let i=0;i<6;i++){
   const z=-154.3+i*2.55;
-  box(cliff,stone,13.25,UNDERWORLD_Y+13.25,z,1.55,.44,1.85);
-  const rim=mesh(cliff,new T.RingGeometry(.60,.65,16),emberGlow,14.38,UNDERWORLD_Y-1.025,z,1,1.48,1);
+  box(cliff,stone,14.9,UNDERWORLD_Y+13.15,z,2.74,.44,1.85);
+  const rim=mesh(cliff,new T.RingGeometry(.60,.65,16),emberGlow,16.1,UNDERWORLD_Y-1.025,z,1,1.48,1);
   rim.rotation.x=-Math.PI/2;
  }
  for(let k=0;k<12;k++){

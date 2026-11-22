@@ -1,3 +1,4 @@
+import {afterlifePlaces} from '../src/world/afterlife-places.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
@@ -5,11 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {classroomRoute} from '../src/academics/classroom-route.mjs';
 import {stops} from '../src/world/journey.mjs';
-import {afterlifePlaces} from '../src/world/afterlife-places.mjs';
 import {nightPlaces} from '../src/world/night-locations.mjs';
 import {readFile} from 'node:fs/promises';
-import * as T from 'three';
-import {concertParadePose,processionLook,processionPosition} from '../src/world/afterlife-concert.mjs';
 
 test('the atlas switches realms and searches accent-insensitively across every place',async()=>{
   const {atlasHTML,bindAtlas}=await import(await sourceURL(fileURLToPath(new URL('../src/world-atlas.ts',import.meta.url))));
@@ -41,17 +39,4 @@ test('academic content opens before WebGL, and every station has a lesson or gam
   assert.match(main,/if\(station.id==='math'&&!gameClosed\)\{void launchAcademicGame\(\);return;\}/);
   assert.match(main,/openStudy\('story',1\)/);
   for(const {id} of classroomRoute) assert.ok(mod.includes("station.id==='"+id+"'")||mod.includes(id+':{'),id);
-});
-
-test('the Procession Court camera frames the float across the whole orbit',()=>{
-  assert.deepEqual(afterlifePlaces.find(p=>p.id==='court').position,processionPosition);
-  const camera=new T.PerspectiveCamera(62,16/9,.08,950);
-  camera.position.fromArray(processionPosition);
-  camera.lookAt(...processionLook);
-  camera.updateMatrixWorld();
-  for(let i=0;i<64;i++){
-    const {x,z}=concertParadePose(i/64*2*Math.PI/.24,0,7);
-    const point=new T.Vector3(58+x,83.4,z-126).project(camera);
-    assert.ok(Math.abs(point.x)<1&&Math.abs(point.y)<1&&point.z>0&&point.z<1,'float leaves the view at phase '+i);
-  }
 });

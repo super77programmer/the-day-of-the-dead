@@ -2,8 +2,21 @@
 export const concertPosition = [58, 84.25, -188.0];
 export const concertLook = [58, 86.2, -234.0];
 
-export const processionPosition = [31.5,83.75,-132.25];
-export const processionLook = [36.2,84.25,-124.4];
+export const processionPosition = [22.4,83.75,-130.25];
+export const processionLook = [38.6,83.6,-126];
+
+export const cascadesPosition = [29.1,83.805,-146.7];
+export const cascadesLook = [16.6,88,-146.7];
+export const clerestoryPosition = [58,121.55,-169.92];
+export const clerestoryLook = [58,93.1,-232];
+
+export function afterlifeStopFov(id,width,height){
+ if(id==='sky-crown')return skyCrownFov;
+ if(id==='waterfalls')return 68;
+ if(id==='upper-galleries')return 58;
+ if(id==='court'&&height>width*1.15)return 74;
+ return id==='sky-overlook'?58:62;
+}
 
 export const skyCrownPosition = [42.8,124.25,-155.65];
 export const skyCrownLook = [18,135,-174];
