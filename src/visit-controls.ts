@@ -112,6 +112,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   shell.classList.toggle('is-expanded',shown);
   shell.classList.toggle('is-collapsed',!shown);
   toggle.setAttribute('aria-expanded',String(shown));
+  syncPeekLabel();
  }
  toggle.onclick=()=>{setExpanded(!expanded);};
 
@@ -120,7 +121,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   const cp=opt('cp-label')?.textContent?.trim();
   const chapter=mount.getAttribute('data-chapter');
   const touring=mount.getAttribute('data-touring')==='true';
-  const nextText=(chapter==='threshold'&&!touring)?'Día de Muertos · Controls':(cp||'Controls');
+  const nextText=expanded||open?'Controls':(chapter==='threshold'&&!touring)?'Día de Muertos · Controls':(cp||'Controls');
   if(label.textContent!==nextText)label.textContent=nextText;
  };
  syncPeekLabel();
@@ -134,6 +135,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   const shown=expanded||value;
   shell.classList.toggle('is-expanded',shown);
   shell.classList.toggle('is-collapsed',!shown);
+  syncPeekLabel();
   if(value){
    opened();
    description.textContent=get('chapter-description').textContent;

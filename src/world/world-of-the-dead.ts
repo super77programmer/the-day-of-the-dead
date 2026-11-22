@@ -293,7 +293,33 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   box(grandPlaza,obsidianMat,-1.9,-.30,-12.25,24.8,.60,48.0);
   box(grandPlaza,obsidianMat,0,-.30,-89.0,81.2,.60,107.2);
   box(grandPlaza,obsidianMat,-26.5,-.30,0,25,.60,16);
-  box(grandPlaza,p.terra,-26.5,.02,0,25,.09,16);
+  // A paved court over a ribbed stone plinth, with a clear center aisle.
+  box(grandPlaza,p.stone,-26.5,.005,0,25,.11,16).name='Procession Court stone paving';
+  for(const x of [-36.7,-31.6,-26.5,-21.4,-16.3]){
+    box(grandPlaza,obsidianMat,x,-4.55,0,1.5,8.6,15.45);
+    box(grandPlaza,p.stone,x,-1.18,0,1.94,.37,15.75);
+  }
+  for(let i=0;i<14;i++){
+    const z=-6.5+i;
+    box(grandPlaza,i%2?p.dark:p.terra,-26.5,.064,z,2.15,.018,.965);
+    for(const x of [-28.6,-24.4])box(grandPlaza,p.gold,x,.069,z,.115,.016,.82);
+  }
+  for(const x of [-37.9,-30.5,-23.0,-15.4]){
+    box(grandPlaza,p.wood,x,.17,7.73,.44,.27,.53);
+    cylinder(grandPlaza,p.iron,x,1.35,7.76,.055,2.6);
+    box(grandPlaza,p.dark,x,2.46,7.76,.35,.055,.35);
+    box(grandPlaza,p.window,x,2.64,7.76,.26,.31,.26);
+    box(grandPlaza,p.gold,x,2.83,7.76,.36,.075,.36);
+  }
+  for(const [x,width,z] of [[-26.5,25,7.77],[-37.5,3,-7.77],[-20,12,-7.77]]){
+    box(grandPlaza,p.gold,x,1.04,z,width,.08,.26);
+    box(grandPlaza,obsidianMat,x,.18,z,width,.17,.28);
+  }
+  box(grandPlaza,p.gold,-38.82,1.04,0,.26,.08,16);
+  box(grandPlaza,obsidianMat,-38.82,.18,0,.30,.16,16);
+  // The gate immediately beside the court leads to the theatre foyer.
+  arch(grandPlaza,p,-14.18,0,6.6,1.90,3.90,Math.PI/2);
+  box(grandPlaza,p.gold,-14.19,4.03,6.6,.22,.14,2.38);
   // Parapets edge the outdoor court; east side meets the theatre's west door and north leaves x = -36..-26 open for Mirador de las Cascadas.
   box(grandPlaza,p.stone,-37.5,.5,-7.8,3,1,.24);
   box(grandPlaza,p.stone,-20.0,.5,-7.8,12,1,.24);
@@ -804,7 +830,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       crowdLod.update(cameraPos,lodDetail,.55);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       metropolis.visible=horizonReveal>.01;
-      terraceLight.intensity=34+receive*22+worldReveal*25+musicEnergy*6;
+      const inCourt=!!cameraPos&&cameraPos.x<43.4&&cameraPos.x>19.2&&cameraPos.z>-134&&cameraPos.z<-118.1&&cameraPos.y<89;
+      if(inCourt)terraceLight.position.set(35,UNDERWORLD_Y+2.64,-118.24);
+      else terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);
+      terraceLight.intensity=(inCourt?47:34)+receive*22+worldReveal*25+musicEnergy*6;
       portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){

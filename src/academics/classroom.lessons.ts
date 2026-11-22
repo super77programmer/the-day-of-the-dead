@@ -102,7 +102,7 @@ export function createClassroomLessons() {
     if (station.id==='story') {
       // The 3D book has a title folio before the full story. Keep its pages
       // and the reflowable reading text in sync.
-      let page=0, textOpen=!options.physicalBook;
+      let page=options.guided?1:0, textOpen=!options.physicalBook;
       function renderStory(focus?:string) {
         const part=storyParts[page-1];
         const [image,alt]=illustratedChapters[part?.chapter??'The empty frame'];

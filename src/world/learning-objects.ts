@@ -388,9 +388,9 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const temporaryTextures:T.Texture[]=[],temporaryMaterials:T.Material[]=[];
  function releaseTemporary(){temporaryTextures.splice(0).forEach(t=>t.dispose());temporaryMaterials.splice(0).forEach(m=>m.dispose());}
  function highlightBone(){boneMeshes.forEach((mesh,i)=>mesh.material=i===selectedBone?gold:boneMaterial);}
- function open(id:string,motion=true){
+ function open(id:string,motion=true,firstPage=0){
   const ex=exhibitById(id),loc=exhibitLocations.find(l=>l.id===id);if(!ex||!loc)return false;
-  active=id;page=0;challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
+  active=id;page=Math.min(ex.pages.length-1,Math.max(0,firstPage));challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
   detail.position.fromArray(loc.position);detail.rotation.y=loc.yaw;detail.visible=true;
   if(id==='story'){
    animateBook=motion&&!isReducedMotion();bookOpen=animateBook?0:1;turnProgress=1;

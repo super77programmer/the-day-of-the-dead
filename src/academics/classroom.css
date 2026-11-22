@@ -125,3 +125,6 @@ body[data-classroom] #bottom-dock-shell { visibility: hidden; }
   .world-cover + .world-shade + #journey-rail + #experience[data-chapter=threshold] .entry-welcome { top: 15%; }
   .entry-welcome h1 { font-size: clamp(1.8rem,7vw,3.4rem); }
 }
+
+#experience[data-academic-cut]::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-index: 9; background: #1c1428; animation: classroom-cut 220ms ease-out forwards; }
+@keyframes classroom-cut { from { opacity: 0; } to { opacity: 1; } }

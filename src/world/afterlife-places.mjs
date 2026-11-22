@@ -1,4 +1,4 @@
-import {concertPosition,concertLook} from './afterlife-concert.mjs';
+import {concertPosition,concertLook,processionPosition,processionLook} from './afterlife-concert.mjs';
 
 export const afterlifePlaces=[
  {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,83.75,-99.6],look:[58,83.4,-103.2],dwellMs:6500},
@@ -11,7 +11,7 @@ export const afterlifePlaces=[
  {id:'cafe',name:'Café del Reencuentro',position:[79.5,83.805,-155.5],look:[79.5,84.5,-161.0],dwellMs:6500},
  {id:'lantern-court',name:'Patio de los Faroles · Lantern Court',position:[111.5,83.805,-122.5],look:[116.7,84.7,-122.5],dwellMs:6000},
  {id:'foyer',name:'Grand Opera · Royal Marble Foyer',position:[58.0,83.75,-119.4],look:[58.0,86.2,-162.0],dwellMs:6000},
- {id:'court',name:'Grand Opera · Procession Court & Parade',position:[31.5,83.75,-126.0],look:[52.0,92.0,-196.0],dwellMs:7000},
+ {id:'court',name:'Grand Opera · Procession Court & Parade',position:processionPosition,look:processionLook,dwellMs:7000},
  {id:'waterfalls',name:'Cascadas de Cempasúchil Overlook',position:[26.5,83.805,-146.5],look:[12.0,86.5,-154.0],dwellMs:7000},
  {id:'concert',name:'Teatro de los Recuerdos · Parterre',position:concertPosition,look:concertLook,dwellMs:10000},
  {id:'upper-galleries',name:'Grand Opera · Highest Clerestory Gallery',position:[58.0,121.55,-164.4],look:[58.0,104.0,-226.0],dwellMs:8000},

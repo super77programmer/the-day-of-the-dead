@@ -247,12 +247,30 @@ export function createAfterlifeDistricts(
   ball(cliff,emberGlow,lx,ly+0.55,lz,0.18);
  }
  const fallsGroup=new T.Group();fallsGroup.name='Animated close-up marigold falls';dynamicGroup.add(fallsGroup);
+ // The cascade falls as petals from a stepped rock lip, with shallow basins below.
+ const spillCount=220;
+ const spill=new Float32Array(spillCount*3);
+ const spillGeo=own(new T.BufferGeometry());
+ spillGeo.setAttribute('position',new T.BufferAttribute(spill,3).setUsage(T.DynamicDrawUsage));
+ const spillMaterial=own(new T.PointsMaterial({color:'#ffc15b',size:.24,toneMapped:false}));
+ const spillMesh=new T.Points(spillGeo,spillMaterial);spillMesh.name='Cascade petal shower';
+ spillMesh.frustumCulled=false;fallsGroup.add(spillMesh);
+ const poseCascade=(time:number)=>{
+  for(let i=0;i<spillCount;i++){
+   const run=(i*.6180339+time*(.12+(i%7)*.011))%1;
+   const end=15.4+(i%5)*.16;
+   spill[i*3]=13.7+(end-13.7)*run+Math.sin(i*1.7+time*2)*.17;
+   spill[i*3+1]=UNDERWORLD_Y+13.45-(14.15+(i%3)*.3)*run*run;
+   spill[i*3+2]=-154.3+(i%6)*2.55+Math.sin(i*2.4+time)*.50;
+  }
+  spillGeo.attributes.position.needsUpdate=true;
+ };
+ poseCascade(0);
  for(let i=0;i<6;i++){
-  const fz=-154.0+i*2.6;
-  const stream=box(fallsGroup,marigoldGlow,13.6,UNDERWORLD_Y+6.2,fz,0.75,15.0,1.45);
-  stream.userData.fallIdx=i;
-  const splash=ball(fallsGroup,emberGlow,14.5,UNDERWORLD_Y-0.8,fz,1.0,0.45,1.0);
-  splash.userData.splashIdx=i;
+  const z=-154.3+i*2.55;
+  box(cliff,stone,13.25,UNDERWORLD_Y+13.25,z,1.55,.44,1.85);
+  const rim=mesh(cliff,new T.RingGeometry(.60,.65,16),emberGlow,14.38,UNDERWORLD_Y-1.025,z,1,1.48,1);
+  rim.rotation.x=-Math.PI/2;
  }
  for(let k=0;k<12;k++){
   flower(cliff,p,15.5+(k%2)*0.8,UNDERWORLD_Y+0.3,-154.5+k*1.5,0.28,k%3===0?p.pink:p.orange);
@@ -513,7 +531,34 @@ export function createAfterlifeDistricts(
   for(let bz=-hd+1.8;bz<=hd-1.8;bz+=2.2)box(shell,kit.wood,0,hallH-0.28,bz,s.w-0.5,0.22,0.28);
   box(shell,kit.roof,0,hallH+0.16,0,s.w+0.5,0.22,s.d+0.5);
   kit.eave(shell,0,hallH+0.10,hd+0.25,s.w+0.8,0,0.85);
-  kit.dome(shell,0,hallH+0.3,0,1.45,idx%2?p.orange:p.teal,kit.stone);
+  box(shell,kit.stone,0,8.08,hd+.032,s.w-.2,.22,.27);
+  box(shell,p.gold,0,8.22,hd+.058,s.w-.4,.066,.12);
+  // The storefronts share local materials and have their own roof silhouettes.
+  if(s.id==='customs'||s.id==='alebrije-gallery'){
+   kit.dome(shell,0,hallH+.3,0,1.5,s.id==='customs'?p.teal:p.rose,kit.stone);
+  }else if(s.id==='bakery'||s.id==='cafe'){
+   for(const side of [-1,1]){
+    box(shell,wallMat,side*(hw-1.28),hallH+.64,hd-1.04,2.3,.91,2.1);
+    box(shell,p.terra,side*(hw-1.28),hallH+1.16,hd-1.04,2.42,.18,2.22);
+   }
+  }else{
+   for(const side of [-1,1])kit.dome(shell,side*(hw-2.05),hallH+.28,-.55,.93,s.id==='flower-shop'?p.orange:p.teal,kit.stone);
+  }
+  for(const side of [-1,1]){
+   const x=side*(hw-.72);
+   box(shell,kit.stone,x,4.51,hd+.077,.36,8.70,.21);
+   box(shell,p.gold,x,7.88,hd+.163,.48,.18,.10);
+   box(shell,p.terra,side*(doorW/2+(wingW-.48)/2),1.12,hd+.018,wingW-.48,.14,.11);
+  }
+  // Lattice and tile panels sit against a wall, above the aisles.
+  for(const side of [-1,1]){
+   box(shell,p.terra,side*(hw-.33),1.16,0,.052,.55,s.d-.84);
+   box(shell,kit.stone,side*(hw-.305),1.46,0,.036,.10,s.d-.86);
+   for(const z of [-hd*.42,0,hd*.42]){
+    for(const rib of [-.37,0,.37])box(shell,kit.wood,side*(hw-.26),2.45,z+rib,.04,1.38,.045);
+    box(shell,gold,side*(hw-.25),2.45,z,.048,.046,1.17);
+   }
+  }
 
   // Tall glowing upper-storey arched windows on front & side walls + lower facade colonnade portales
   for(const wx of [-hw+2.2,0,hw-2.2])kit.window(shell,wx,5.9,hd+0.04,1.25,1.95,{balcony:true,shutters:wx!==0});
@@ -526,8 +571,12 @@ export function createAfterlifeDistricts(
    }
   }
   // Front colonnaded veranda & striped awning + flanking marigold urns
-  const awningColor=idx%2===0?p.rose:p.teal;
+  const awningColor=[p.teal,p.terra,p.rose,p.purple,p.blue,p.ochre][idx];
   const awning=box(shell,awningColor,0,3.85,hd+0.85,doorW+1.6,0.12,1.65);awning.rotation.x=0.22;
+  for(let band=-3;band<=3;band++){
+   const stripe=box(shell,band%2?p.gold:awningColor,band*.91,3.69,hd+1.65,.91,.24,.065);
+   stripe.rotation.x=.22;
+  }
   for(const side of [-1,1]){
    kit.column(shell,side*(doorW/2+0.6),0,hd+1.25,3.9,0.22,kit.stone);
    cylinder(shell,stone,side*(doorW/2+1.45),0.36,hd+0.85,0.30,0.72);
@@ -710,16 +759,9 @@ export function createAfterlifeDistricts(
 
  function update(time:number,motion:number,cameraPos?:T.Vector3){
   if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
-  for(const ch of fallsGroup.children){
-   if(typeof ch.userData.fallIdx==='number'){
-    const f=ch.userData.fallIdx;
-    ch.position.y=UNDERWORLD_Y+6.2-Math.sin(time*1.6+f*0.9)*0.35*motion;
-   }else if(typeof ch.userData.splashIdx==='number'){
-    const s=ch.userData.splashIdx;
-    const pulse=1+Math.sin(time*3.2+s*1.1)*0.16*motion;
-    ch.scale.set(pulse,1+0.2*Math.cos(time*3.2+s),pulse);
-   }
-  }
+  const nearFalls=!cameraPos||Math.abs(cameraPos.x-26.5)<95&&Math.abs(cameraPos.z+145)<95;
+  fallsGroup.visible=nearFalls;
+  if(nearFalls&&motion>0)poseCascade(time);
   for(const r of residents){
    const baseY=r.homeY??FLOOR_TOP;
    let wx=r.homeX,wz=r.homeZ,yaw=r.baseYaw;

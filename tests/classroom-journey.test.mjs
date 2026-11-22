@@ -4,6 +4,7 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {JSDOM} from 'jsdom';
 import {classroomRoute,createClassroomProgress} from '../src/academics/classroom-route.mjs';
+import {classroomArrival} from '../src/academics/arrival.mjs';
 import {storyParts} from '../src/story-pages.mjs';
 import {sourceURL} from './helpers/source-loader.mjs';
 
@@ -47,15 +48,15 @@ test('the 3D story opens as a complete book and both language exhibits must be r
     lesson.show(station('story'),{...options,physicalBook:{turn:delta=>turned+=delta}});
     assert.ok(lesson.open);
     assert.equal(document.activeElement,page());
-    assert.ok(action('previous').disabled);
+    assert.equal(page().textContent,storyParts[0].chapter,'the academic book opens on the first folio');
     assert.equal(action('next').textContent,'Turn page');
-    for (const part of storyParts) {
-      next();
+    for (const [index,part] of storyParts.entries()) {
+      if(index>0)next();
       assert.equal(page().textContent,part.chapter);
       assert.ok(document.querySelector('.class-large-text').textContent.includes(part.text));
       assert.equal(done,0);
     }
-    assert.equal(turned,storyParts.length);
+    assert.equal(turned,storyParts.length-1);
     assert.equal(action('next').textContent,'Finish reading and continue');
     next();
     assert.equal(done,1);
@@ -101,4 +102,14 @@ test('the classroom art and film controls point to checked-in student materials'
     'project/interviews/de.mp4','project/interviews/de.vtt','project/interviews/fr.mp4','project/interviews/fr.vtt']){
     await access(new URL('../public/'+name,import.meta.url));
   }
+});
+
+test('subject arrivals walk short legs, cut long legs and bypass motion in the reading fallback',()=>{
+  const state={now:500,sceneReady:true,motion:true,direct:false};
+  assert.deepEqual(classroomArrival(8,state),{kind:'walk',deadline:7000});
+  assert.equal(classroomArrival(105,state).kind,'cut');
+  assert.equal(classroomArrival(.001,state).kind,'now');
+  assert.equal(classroomArrival(105,{...state,motion:false}).kind,'now');
+  assert.equal(classroomArrival(105,{...state,sceneReady:false}).kind,'now');
+  assert.equal(classroomArrival(105,{...state,direct:true}).kind,'now');
 });

@@ -2,6 +2,9 @@
 export const concertPosition = [58, 84.25, -188.0];
 export const concertLook = [58, 86.2, -234.0];
 
+export const processionPosition = [31.5,83.75,-132.25];
+export const processionLook = [36.2,84.25,-124.4];
+
 /** Two animated side lanes keep parade figures outside the opera's stage sightline from the concert spawn.
  * Time is continuous, including at the 2π wrap; the parade stays on its outdoor procession court. */
 export function concertParadePose(time,index,count){
