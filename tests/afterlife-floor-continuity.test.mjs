@@ -177,3 +177,8 @@ test('every upper Opera flight, gallery tier, 5th clerestory, and Sky Crown Belv
  assert.ok(checked>80,`checked ${checked} upper Opera tour samples`);
  assert.equal(gaps.length,0,`Upper Opera tour samples missing drawn floor: ${gaps.slice(0,8).map(g=>`s=${g.s.toFixed(3)}(${g.px.toFixed(2)},${g.worldY.toFixed(2)},${g.pz.toFixed(2)})`).join(', ')}`);
 });
+
+test('the clerestory bridge beside Flight 6 keeps its own floor height',()=>{
+ assert.equal(operaLocalFloorAt(60.4,-160.734,37.8),37.8);
+ assert.ok(operaLocalFloorAt(58,-160.734,37.8)>38.3);
+});
