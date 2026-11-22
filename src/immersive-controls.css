@@ -334,3 +334,10 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 .ps5-road-graph .rg-tick,.ps5-road-graph .rg-point,.ps5-road-graph .rg-label{fill:#f5ead7;font:13px 'Source Sans 3',sans-serif}
 .ps5-road-graph .rg-dot{fill:#ffebbc}
 .ps5-road-graph .rg-vertex{fill:#82f3ff}
+
+/* Reserve walking space above the entire dock, including its optional music and tools rows. */
+#experience #bottom-dock-shell #touch-controls{position:static;align-self:flex-end;flex:none;pointer-events:none}
+#bottom-dock-shell #touch-controls button{pointer-events:auto}
+#experience:has(#touch-controls:not([hidden])) #bottom-dock-shell #visit-tools{max-height:min(46dvh,calc(100dvh - 240px))}
+#experience:has(#touch-controls:not([hidden])) #bottom-dock-shell.is-expanded #dock-expand-tray{max-height:min(40dvh,180px);overflow-y:auto}
+#experience #bottom-dock-shell #resume-visit{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center}

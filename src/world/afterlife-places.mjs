@@ -1,4 +1,4 @@
-import {concertPosition,concertLook,processionPosition,processionLook} from './afterlife-concert.mjs';
+import {concertPosition,concertLook,processionPosition,processionLook,skyCrownPosition,skyCrownLook} from './afterlife-concert.mjs';
 
 export const afterlifePlaces=[
  {id:'terrace',name:'Arrival Terrace · Loved One Reception',position:[58,83.75,-99.6],look:[58,83.4,-103.2],dwellMs:6500},
@@ -15,5 +15,5 @@ export const afterlifePlaces=[
  {id:'waterfalls',name:'Cascadas de Cempasúchil Overlook',position:[26.5,83.805,-146.5],look:[12.0,86.5,-154.0],dwellMs:7000},
  {id:'concert',name:'Teatro de los Recuerdos · Parterre',position:concertPosition,look:concertLook,dwellMs:10000},
  {id:'upper-galleries',name:'Grand Opera · Highest Clerestory Gallery',position:[58.0,121.55,-164.4],look:[58.0,104.0,-226.0],dwellMs:8000},
- {id:'sky-crown',name:'Teatro de los Recuerdos · Sky Crown Belvedere',position:[58.0,124.25,-166.5],look:[58.0,124.5,-215.0],dwellMs:10000},
+ {id:'sky-crown',name:'Teatro de los Recuerdos · Sky Crown Belvedere',position:skyCrownPosition,look:skyCrownLook,dwellMs:10000},
 ];

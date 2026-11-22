@@ -5,6 +5,12 @@ export const concertLook = [58, 86.2, -234.0];
 export const processionPosition = [31.5,83.75,-132.25];
 export const processionLook = [36.2,84.25,-124.4];
 
+export const skyCrownPosition = [42.8,124.25,-155.65];
+export const skyCrownLook = [18,135,-174];
+export const skyCrownFov = 72;
+export const guardianFlightStart = 5*Math.PI/3;
+export const galleryPendant = [101.65,85.65,-145];
+
 /** Two animated side lanes keep parade figures outside the opera's stage sightline from the concert spawn.
  * Time is continuous, including at the 2π wrap; the parade stays on its outdoor procession court. */
 export function concertParadePose(time,index,count){

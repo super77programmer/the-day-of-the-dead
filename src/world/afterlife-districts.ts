@@ -4,6 +4,7 @@ import type {Palette} from './materials';
 import {ball,batchRigid,bouquet,box,cylinder,flower,mesh,sign} from './objects';
 import {archFrameGeo,archWallGeo,createArchitectureKit} from './architecture';
 import {furnishAfterlife} from './afterlife-craft';
+import {galleryPendant} from './afterlife-concert.mjs';
 import {createSpiritNeighbor} from './spirit-neighbor';
 
 export type DistrictRect={x0:number;x1:number;z0:number;z1:number;name?:string};
@@ -598,6 +599,12 @@ export function createAfterlifeDistricts(
   }else{
    box(shell,kit.wood,0,0.46,-1.7,6.8,0.92,0.96);
    box(shell,kit.stone,0,0.94,-1.7,6.9,0.06,1.02);
+  }
+  if(s.id==='alebrije-gallery'){
+   const socketY=galleryPendant[1]-FLOOR_TOP,lz=s.cx-galleryPendant[0];
+   cylinder(shell,p.iron,0,(hallH+socketY+.26)/2,lz,.025,hallH-socketY-.26).name='Gallery pendant ceiling stem';
+   cylinder(shell,p.iron,0,socketY+.22,lz,.26,.12).name='Gallery pendant brass shade';
+   ball(shell,emberGlow,0,socketY,lz,.105).name='Gallery pendant light';
   }
   furnishAfterlife(shell,p,s.id);
 

@@ -101,7 +101,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  recording.append(recRow);
 
  panel.append(heading,navStrip,description,actions,navigation,sound,tools,recording,get('escort-tracker'));
- shell.append(panel,tray,peek);
+ shell.append(get('touch-controls'),panel,tray,peek);
  mount.append(shell);
 
  let open=false,expanded=true;
