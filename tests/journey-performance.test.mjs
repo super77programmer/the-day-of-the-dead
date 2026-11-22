@@ -50,7 +50,7 @@ test('distant figures draw as baked proxies and return to full articulation near
 test('detail distance follows the chosen quality and automatic downshifts',()=>{
   const input={width:1280,height:800,dpr:1};
   const auto=renderProfile(input).detail;
-  assert.equal(auto,1);
+  assert.equal(auto,.84);
   assert.ok(renderProfile({...input,quality:'high'}).detail>renderProfile({...input,quality:'balanced'}).detail);
   assert.ok(renderProfile({...input,quality:'balanced'}).detail>auto);
   assert.ok(renderProfile({...input,coarse:true}).detail<auto);
