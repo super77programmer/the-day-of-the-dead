@@ -128,3 +128,40 @@ body[data-classroom] #bottom-dock-shell { visibility: hidden; }
 
 #experience[data-academic-cut]::after { content: ''; pointer-events: none; position: fixed; inset: 0; z-index: 9; background: #1c1428; animation: classroom-cut 220ms ease-out forwards; }
 @keyframes classroom-cut { from { opacity: 0; } to { opacity: 1; } }
+
+.class-resource, .math-evidence { margin-block: 12px; border-block-start: 1px solid #aa847066; padding-block: 4px; }
+.class-resource summary, .math-evidence summary { display: list-item; min-height: 44px; padding-block: 10px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
+.class-defs { margin: 12px 0; }
+.class-defs div { padding: 8px 0; border-bottom: 1px solid #aa847044; }
+.class-defs dt { font-weight: 700; }
+.class-defs dd { margin: 3px 0 0; }
+.class-secondary { display: block; min-height: 44px; margin-block: 12px; padding-inline: 12px; border: 1px solid #84595070; border-radius: 8px; }
+.class-timeline { list-style: none; padding: 0; }
+.class-timeline li { display: grid; grid-template-columns: 6.8rem 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid #aa847044; }
+.class-timeline h3, .class-timeline p { margin: 0; }
+.class-timeline li > b { color: var(--class-plum); }
+.class-causes, .class-joints, .class-muscles { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-block: 12px; }
+.class-causes > section, .class-joints > figure, .class-muscles > figure, .class-hand-in { padding: 12px; margin: 0; background: #efdfc8; border-radius: 8px; }
+.class-causes h4, .class-hand-in h3 { margin: 0; }
+.class-muscles { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.class-figure { margin-inline: 0; }
+.class-figure .science-diagram { max-width: 500px; background: #efdfc8; border-radius: 8px; }
+.class-table { width: 100%; border-collapse: collapse; text-align: left; }
+.class-table caption { text-align: left; font-weight: 700; padding-bottom: 8px; }
+.class-table th, .class-table td { padding: 6px; border-bottom: 1px solid #aa847066; }
+.class-graph .route-graph { display: block; width: 100%; max-height: 320px; }
+.class-graph .rg-bg { fill: #30263a; }
+.class-graph .rg-grid, .class-graph .rg-axis { stroke: #8e7a95; }
+.class-graph .rg-tick, .class-graph .rg-point, .class-graph .rg-label { fill: #fff3de; font: 600 15px 'Source Sans 3', sans-serif; }
+.class-graph .rg-dot, .class-graph .rg-vertex { fill: #fff3de; }
+.class-swatches { padding: 0; list-style: none; }
+.class-swatches li { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.class-swatches li span { width: 20px; height: 20px; border: 1px solid #573c48; border-radius: 4px; }
+.math-evidence-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block: 6px; }
+.math-evidence-links a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; }
+@media (max-width: 600px) {
+ .class-timeline li { grid-template-columns: 4.5rem 1fr; }
+ .class-causes, .class-joints { grid-template-columns: 1fr; }
+ .class-joints figure { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+ .class-table th, .class-table td { padding: 5px 3px; font-size: .9rem; }
+}

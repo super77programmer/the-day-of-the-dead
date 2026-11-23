@@ -1,3 +1,4 @@
+import {mathEvidenceHTML} from './academics/math-evidence.mjs';
 import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
@@ -119,6 +120,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       <button type="button" class="quiet-button" id="ps5-trace">Drive the bridge</button>
       ${options.completeAcademic?`<div class="ps5-academic-gate"><p id="ps5-academic-status" role="status">Drive from start to finish to continue the academic tour.</p><button type="button" id="ps5-continue-academic" class="primary-button" hidden>Continue academic tour</button></div>`:''}
       <div class="ps5-road-graph">${routeGraphSVG()}</div>
+      ${mathEvidenceHTML()}
     </section>
     <div class="ps5-teacher-grid">
       ${routeFunctions.map(({id,kind,equation,domain,range,through,work}) => `

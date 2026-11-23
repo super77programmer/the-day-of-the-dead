@@ -50,6 +50,8 @@ test('the 3D story opens as a complete book and both language exhibits must be r
     assert.equal(document.activeElement,page());
     assert.equal(page().textContent,storyParts[0].chapter,'the academic book opens on the first folio');
     assert.equal(action('next').textContent,'Turn page');
+    assert.ok(document.querySelector('a[href="/project/story.docx"][download]'));
+    assert.match(document.querySelector('.class-resource').textContent,/Abuela Rosa.*Point of view.*Internal.*bicycle/s);
     for (const [index,part] of storyParts.entries()) {
       if(index>0)next();
       assert.equal(page().textContent,part.chapter);
@@ -63,7 +65,7 @@ test('the 3D story opens as a complete book and both language exhibits must be r
     lesson.close(false);
 
     lesson.show(station('production'),options);
-    assert.deepEqual([...document.querySelectorAll('[data-class-lang]')].map(b=>b.dataset.classLang),['de','fr']);
+    assert.deepEqual([...document.querySelectorAll('[data-class-lang]')].map(b=>b.dataset.classLang),['de','fr','comic']);
     assert.ok(action('next').disabled);
     document.querySelector('[data-class-lang="fr"]').click();
     assert.ok(action('next').disabled);
@@ -71,12 +73,22 @@ test('the 3D story opens as a complete book and both language exhibits must be r
     next();
     assert.ok(action('next').disabled);
     assert.equal(document.activeElement.dataset.classLang,'fr');
-    document.querySelector('[data-class-lang="de"]').click();
+    document.querySelector('[data-class-lang="comic"]').click();
+    assert.equal(document.querySelector('video'),null);
     for (let i=1;i<=4;i++){
       assert.match(document.querySelector('figcaption').textContent,new RegExp(`Page ${i} of 4`));
-      if(i===4)assert.ok(document.querySelector('video track[srclang="de"]'));
       next();
     }
+    assert.equal(document.activeElement.dataset.classLang,'comic');
+    assert.ok(action('next').disabled,'the comic is separate from the interview');
+    document.querySelector('[data-class-lang="de"]').click();
+    assert.equal(document.querySelector('video source').getAttribute('src'),'/project/interviews/de.mp4');
+    assert.ok(document.querySelector('track[srclang="de"][default]'));
+    assert.ok(action('next').disabled);
+    const transcript=document.querySelector('#class-german-transcript');
+    transcript.open=true;
+    transcript.dispatchEvent(new window.Event('toggle'));
+    next();
     assert.equal(document.activeElement.dataset.classLang,'de');
     assert.equal(action('next').disabled,false);
     next();
@@ -84,11 +96,41 @@ test('the 3D story opens as a complete book and both language exhibits must be r
 
     lesson.show(station('math'),{...options,launchGame:()=>exited++});
     assert.equal(action('next').textContent,'Open DDE 6');
+    assert.equal(document.querySelectorAll('.class-table tbody tr').length,6);
+    assert.ok(document.querySelector('.math-evidence a[href="/documents.html?doc=math"]'));
     next();
     assert.equal(done,2,'opening the game does not finish the math station');
     assert.equal(exited,1);
     lesson.close(false);
     assert.equal(lesson.open,false);
+
+    lesson.show(station('culture'),options);
+    next();
+    assert.match(document.querySelector('.class-timeline').textContent,/1972.*2021/s);
+    next();
+    assert.equal(document.querySelectorAll('.class-causes section').length,3);
+    assert.ok(document.querySelector('a[href="/documents.html?doc=brochure"]'));
+
+    lesson.show(station('design'),options);
+    for(const file of ['cd-front.png','cd-back.png','game-disc.png']){
+      assert.equal(document.querySelector('.class-art').getAttribute('src'),'/project/'+file);
+      if(file!=='game-disc.png')next();
+    }
+
+    lesson.show(station('anatomy'),options);
+    next();
+    assert.equal(document.querySelectorAll('.class-joints svg').length,3);
+    assert.equal(document.querySelectorAll('.class-muscles svg').length,2);
+
+    lesson.show(station('chemistry'),options);
+    assert.ok(document.querySelector('svg[aria-label*="cross-linked"]'));
+
+    lesson.show(station('rhetoric'),options);
+    assert.match(document.querySelector('.class-content').textContent,/3–5 minute|all seven members/);
+    assert.ok(document.querySelector('a[href="/project/video-script.pdf"]'));
+
+    lesson.summary(classroomRoute.length,{restart(){},leave(){},presentation(){}});
+    assert.match(document.querySelector('.class-hand-in').textContent,/Google Classroom/);
   } finally {
     keys.forEach((key,i)=>previous[i]?Object.defineProperty(globalThis,key,previous[i]):delete globalThis[key]);
     window.close();
@@ -99,7 +141,7 @@ test('the classroom art and film controls point to checked-in student materials'
   for(const name of ['academics/german-comic.jpg','academics/pamphlet-page-1.jpg','academics/pamphlet-page-2.jpg',
     'academics/story-empty-frame.jpg','academics/story-town-lantern.jpg','academics/story-marigold-bridge.jpg',
     'academics/story-remembrance-acts.jpg','academics/story-bicycle-home.jpg','project/car-road-math.pdf',
-    'project/interviews/de.mp4','project/interviews/de.vtt','project/interviews/fr.mp4','project/interviews/fr.vtt']){
+    'project/interviews/de.mp4','project/interviews/de.vtt','project/interviews/fr.mp4','project/interviews/fr.vtt','project/game-disc.png','project/video-script.pdf','project/story.docx']){
     await access(new URL('../public/'+name,import.meta.url));
   }
 });

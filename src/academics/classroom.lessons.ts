@@ -1,9 +1,12 @@
-import { bones, germanComic, groupRoster, joints } from './data.mjs';
-import { exhibitById } from '../world-learning-data.mjs';
+import { bones, causeEffect, cdSpec, embalming, germanComic, joints, sources, storyElements, timeline } from './data.mjs';
+import { mathEvidenceHTML } from './math-evidence.mjs';
+import { routeFunctions, routeGraphSVG } from './route-graph.mjs';
+import { jointDiagram, muscleDiagram, preservationDiagram } from './science-illustrations.mjs';
 import { storyParts, storyTitle } from '../story-pages.mjs';
 import { skeletonSVG } from './skeleton-svg.mjs';
 import interviews from '../language-interviews.json';
 import './classroom.css';
+import './science-illustrations.css';
 
 export type ClassroomStation = { id:string; stop:string; subject:string; title:string; speaker:string };
 type LessonOptions = {
@@ -28,11 +31,10 @@ type ViewOptions = {
 };
 
 const countries = [
-  { id:'de', label:'Deutsch', medium:'Comic', title:germanComic.title,
-    people:groupRoster.filter(person=>person.language==='German').map(person=>person.name).join(' & ') },
-  { id:'fr', label:'Français', medium:'Animated interview', title:'Reportage au Mexique',
-    people:groupRoster.filter(person=>person.language==='French').map(person=>person.name).join(', ') },
+  { id:'de', label:'Deutsch', medium:'German interview' },
+  { id:'fr', label:'Français', medium:'French interview' },
 ] as const;
+type Language=typeof countries[number]['id'];
 const illustratedChapters:Record<string,[string,string]> = {
   'The empty frame':['empty-frame','An unfilled photograph frame beside flowers and candles'],
   'Through the town':['town-lantern','A lantern-lit street in Lucía’s town'],
@@ -47,6 +49,13 @@ const sciencePoster = '/project/science-poster.pdf';
 const teacherDocuments = '<a href="/documents.html" target="_blank" rel="noopener">All project documents</a>';
 const folio = (url:string,alt:string) => `<img class="class-art" src="${url}" alt="${alt}" decoding="async">`;
 const pdf = (file:string,label:string) => `<a href="/project/${file}" target="_blank" rel="noopener">${label}</a>`;
+const print = (id:string,label:string) => `<a href="/documents.html?doc=${id}" target="_blank" rel="noopener">${label}</a>`;
+const storyDownload='<a href="/project/story.docx" download>Download the story in Word</a>';
+const definitions=(rows:readonly (readonly string[])[])=>`<dl class="class-defs">${rows.map(([term,meaning])=>`<div><dt>${term}</dt><dd>${meaning}</dd></div>`).join('')}</dl>`;
+const handIn = `<section class="class-hand-in"><h3>School hand-in</h3><p>Tour progress saves on this device. Submit school work in Google Classroom after your group has checked it.</p>
+ <ul><li>The group leader submits the story in Word and the requested digital group files and video links, and coordinates the printed brochure, Task Sheet 2 and graph.</li>
+ <li>Each student submits their own Step 9 language video and Step 10 science reflection through the assigned Classroom activities.</li></ul></section>`;
+
 
 export function createClassroomLessons() {
   const panel = document.createElement('dialog');
@@ -115,7 +124,9 @@ export function createClassroomLessons() {
           options.physicalBook?.turn(delta);
           renderStory(`[data-lesson-action="${delta===1?'next':'previous'}"]:not(:disabled)`);
         };
-        view(part?.chapter??storyTitle,content,{
+        const storyRecap=storyElements.filter(([term])=>['Characters','Point of view','Conflict','Climax'].includes(term))
+          .map(([term,meaning]):[string,string]=>[term,term==='Characters'?'Lucía wants to honour her grandmother, Abuela Rosa. Mamá trusts Lucía to choose a photograph.':meaning]);
+        view(part?.chapter??storyTitle,content+`<div class="class-links">${storyDownload}</div><details class="class-resource"><summary>Characters, point of view, conflict and climax</summary>${definitions(storyRecap)}</details>`,{
           book:!!options.physicalBook,focus,
           previous:{label:'Previous page',run:()=>turn(-1),disabled:page===0},
           next:page===storyParts.length?{...finish,label:options.guided?'Finish reading and continue':'Finish reading'}:{label:'Turn page',run:()=>turn(1)},
@@ -127,36 +138,41 @@ export function createClassroomLessons() {
     }
 
     if (station.id==='production') {
-      const seen=new Set<'fr'|'de'>();
+      const seen=new Set<Language>();
       let comicPage=0;
-      function chooseLanguage(focus?:'fr'|'de') {
-        view(station.title,`<p class="class-intro">Choose a language. After the film or comic, come back here for the other story.</p>
-          <div class="class-language-choices">${countries.map(({ id,label,medium,title,people })=>`
+      function chooseLanguage(focus?:Language|'comic') {
+        view(station.title,`<p class="class-intro">Watch the two captioned animations. Each imagines a TV interview between a journalist and a tourist visiting Mexico for Día de Muertos.</p>
+          <div class="class-language-choices">${countries.map(({ id,label,medium })=>`
             <button type="button" data-class-lang="${id}" class="class-language-card">
-              ${folio(id==='de'?germanComic.image:'/project/interviews/fr.jpg', '')}
-              <span><small>${medium}${seen.has(id)?' · Reviewed':''}</small><strong>${label}</strong><span>${title}</span><small>${people}</small></span>
-            </button>`).join('')}</div>`,
+              ${folio(`/project/interviews/${id}.jpg`,'')}
+              <span><small>${medium}${seen.has(id)?' · Reviewed':''}</small><strong lang="${id}">${label}</strong><span>${interviews[id].title}</span></span>
+            </button>`).join('')}</div>
+          <button class="class-secondary" type="button" data-class-lang="comic">Read the German comic</button>
+          <details class="class-resource"><summary>What to record and submit</summary>
+          <h3>Step 5 · Group interviews</h3><p>The site currently shows the captioned fallback films. Use the final Task Sheet 3 animations for your group submission. The recording studios let you practise or add your own voices and check the result against the captions. The separate Step 8 and 9 videos need real students speaking.</p>
+          <div class="class-links"><a href="/?studio=fr" target="_blank" rel="noopener">Open French recording studio</a><a href="/?studio=de" target="_blank" rel="noopener">Open German recording studio</a></div>
+          <h3>Step 9 · Individual video</h3><p>Speak in your assigned language. Explain the celebration in Mexico, mention offerings, marigolds and decorated skulls, and say which tradition you like most and why. Submit your own video link in Google Classroom.</p></details>`,
           {media:true,focus:focus?`[data-class-lang="${focus}"]`:undefined,
             next:options.guided?{...finish,disabled:seen.size<2}:undefined});
-        panel.querySelector<HTMLButtonElement>('[data-class-lang="de"]')!.onclick=showComic;
-        panel.querySelector<HTMLButtonElement>('[data-class-lang="fr"]')!.onclick=showFrench;
+        for(const {id} of countries) panel.querySelector<HTMLButtonElement>(`[data-class-lang="${id}"]`)!.onclick=()=>showFilm(id);
+        panel.querySelector<HTMLButtonElement>('[data-class-lang="comic"]')!.onclick=()=>{comicPage=0;showComic();};
       }
-      function reviewed(id:'de'|'fr') { seen.add(id); chooseLanguage(id); }
-      function showFrench() {
-        const film=interviews.fr;
+      function showFilm(id:Language) {
+        const film=interviews[id],language=id==='fr'?'French':'German';
         view(film.title,`<div class="class-spread class-film-spread"><div>
-          <video class="class-film" controls playsinline preload="none" poster="/project/interviews/fr.jpg">
-            <source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" src="/project/interviews/fr.vtt" srclang="fr" label="Français" default>
-          </video><p class="class-folio">This copy has French captions. The group supplies its own voices.</p>
-          </div><div class="class-prose"><h3>Le journaliste et le touriste</h3><p>Look for the offerings the tourist describes and their advice about permission and respect.</p>
-          <details id="class-french-transcript"><summary>Read the full interview &amp; translation</summary>
-          <ol class="class-transcript">${film.turns.map(turn=>`<li><b>${turn.role==='reporter'?film.reporter:film.tourist}</b><span lang="fr">${turn.text}</span><small>${turn.translation}</small></li>`).join('')}</ol></details>
-          ${pdf('french-interview.pdf','French script and storyboard')}</div></div>`,
-        {media:true,previous:{label:'Back to languages',run:()=>chooseLanguage('fr')},
-          next:{label:'Mark French reviewed',run:()=>reviewed('fr'),disabled:!seen.has('fr')}});
-        const reviewing=()=>{panel.querySelector<HTMLButtonElement>('[data-lesson-action="next"]')!.disabled=false;};
-        panel.querySelector('video')!.addEventListener('ended',reviewing,{once:true});
-        panel.querySelector('details')!.addEventListener('toggle',event=>{if((event.target as HTMLDetailsElement).open)reviewing();});
+          <video class="class-film" controls playsinline preload="none" poster="/project/interviews/${id}.jpg">
+            <source src="/project/interviews/${id}.mp4" type="video/mp4"><track kind="captions" src="/project/interviews/${id}.vtt" srclang="${id}" label="${film.language}" default>
+          </video><p class="class-folio">Captioned animation. Student voices are pending on the site.</p>
+          </div><div class="class-prose"><h3>Journalist and tourist</h3><p>Listen or read for the offerings the tourist describes and their advice about asking permission.</p>
+          <details class="class-resource" id="class-${id==='fr'?'french':'german'}-transcript"><summary>Read the full interview and translation</summary>
+          <ol class="class-transcript">${film.turns.map(turn=>`<li><b>${turn.role==='reporter'?film.reporter:film.tourist}</b><span lang="${id}">${turn.text}</span><small>${turn.translation}</small></li>`).join('')}</ol></details>
+          ${pdf(`${language.toLowerCase()}-interview.pdf`,`${language} script and supporting materials`)}</div></div>`,
+        {media:true,previous:{label:'Back to languages',run:()=>chooseLanguage(id)},
+          next:{label:`Mark ${language} reviewed`,run:()=>{seen.add(id);chooseLanguage(id);},disabled:!seen.has(id)}});
+        const nextButton=panel.querySelector<HTMLButtonElement>('[data-lesson-action="next"]')!;
+        const reviewed=()=>{nextButton.disabled=false;};
+        panel.querySelector('video')!.addEventListener('ended',reviewed,{once:true});
+        panel.querySelector('details')!.addEventListener('toggle',event=>{if((event.target as HTMLDetailsElement).open)reviewed();});
       }
       function showComic() {
         const rows=[[76,293],[369,308],[677,285],[962,318]];
@@ -165,41 +181,46 @@ export function createClassroomLessons() {
         view(germanComic.title,`<div class="class-spread class-comic-spread">
           <figure><div class="class-comic-crop" style="aspect-ratio:853/${height};--comic-offset:${-100*top/1280}%">
             <img src="${germanComic.image}" alt="Original comic, panels ${pair[0].panel} and ${pair[1].panel}" width="853" height="1280" decoding="async">
-          </div><figcaption>Page ${comicPage+1} of ${rows.length} · ${germanComic.authors}</figcaption></figure>
+          </div><figcaption>Page ${comicPage+1} of ${rows.length}</figcaption></figure>
           <div class="class-prose"><h3>Dialogue</h3><ol class="class-transcript" start="${pair[0].panel}">${pair.map(panel=>`<li>${panel.stage?`<em lang="de">${panel.stage}</em>`:''}
              ${panel.lines.map(line=>`<b>${line.speaker}</b><span lang="de">${line.de}</span><small>${line.en}</small>`).join('')}</li>`).join('')}</ol>
-          ${comicPage===rows.length-1?`<details><summary>German animation and script</summary><video class="class-film" controls playsinline preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" src="/project/interviews/de.vtt" srclang="de" label="Deutsch" default></video>${pdf('german-interview.pdf','German comic and full script')}</details>`:''}
-          </div></div>`,
-          {media:true,previous:{label:comicPage?'Previous comic page':'Back to languages',run:()=>{if(comicPage){comicPage--;showComic();}else chooseLanguage('de');}},
-            auxiliary:comicPage?{label:'Back to languages',run:()=>chooseLanguage('de')}:undefined,
-            next:comicPage===rows.length-1?{label:'Mark German reviewed',run:()=>reviewed('de')}:{label:'Next comic page',run:()=>{comicPage++;showComic();}}});
+          ${pdf('german-interview.pdf','Download the German comic and script')}</div></div>`,
+          {media:true,previous:{label:comicPage?'Previous comic page':'Back to languages',run:()=>{if(comicPage){comicPage--;showComic();}else chooseLanguage('comic');}},
+            auxiliary:comicPage<rows.length-1&&comicPage?{label:'Back to languages',run:()=>chooseLanguage('comic')}:undefined,
+            next:comicPage===rows.length-1?{label:'Back to languages',run:()=>chooseLanguage('comic')}:{label:'Next comic page',run:()=>{comicPage++;showComic();}}});
       }
       chooseLanguage();
       return;
     }
 
     if (station.id==='math') {
-      view(station.title,`<div class="class-spread">
-        ${folio('/project/ps5-cover.png','The Day of the Dead game case')}
-        <div class="class-prose"><h3>DDE 6 · Bridge test drive</h3>
-        <p>Drive from 0 to 24 metres. The car follows three straight slopes and three parabolic hills. Compare the height on screen with the graph as you cross each join.</p>
-        <p>${options.guided?'Finish the full drive to unlock the next stop.':'Play the game or review the equations whenever you like.'}</p>
-        <div class="class-links">${pdf('math.pdf','Task Sheet 2 equations')}${pdf('car-road-math.pdf','Jump and road measurements')}</div></div>
-      </div>`,{next:options.launchGame?{label:'Open DDE 6',run:options.launchGame}:undefined});
+      view(station.title,`<div class="class-graph">${routeGraphSVG()}</div><p>In <b>Teacher Mode</b> the bridge height depends on horizontal distance <b>x</b>. In <b>Play Mode</b> the separate Jump action models height against time <b>t</b>. The jump is an extra demonstration.</p>
+        <table class="class-table"><caption>Three straight lines and three parabolas</caption><thead><tr><th scope="col">Piece</th><th scope="col">Equation</th><th scope="col">Domain</th></tr></thead><tbody>${routeFunctions.map(f=>`<tr>
+        <th scope="row">${f.id} · ${f.kind==='line'?'Line':'Parabola'}</th><td>${f.equation}</td><td>${f.domain}</td></tr>`).join('')}</tbody></table>
+        <div class="class-links">${pdf('car-road-math.pdf','Jump and road measurements')}</div>
+        <div class="class-links"><a href="/?dde=math" target="_blank" rel="noopener">Open the bridge directly</a></div>${mathEvidenceHTML()}`,
+        {next:options.launchGame?{label:'Open DDE 6',run:options.launchGame}:undefined});
       return;
     }
 
     if (station.id==='design') {
+      const gallery=[
+        {file:'cd-front.png',title:'Front case insert',alt:'Square case cover with the game title and calavera emblem',description:'120 × 120 mm · 1417 × 1417 px at 300 ppi. The front combines marigold bridge imagery with the game title and emblem.'},
+        {file:'cd-back.png',title:'Back case inlay',alt:'Back case inlay with Lucía’s story, ofrenda photograph, credits, barcode and spines',description:'150 × 118 mm · 1772 × 1394 px at 300 ppi, including the spines. The inlay carries Lucía’s story, the barcode, logo, credits and copyright.'},
+        {file:'game-disc.png',title:'The finished disc',alt:'Original circular disc artwork with a centre hole, a lantern-lit city and the white PS5 band',description:'The flattened 1417 × 1417 px export shows the artwork, centre hole and white band. Use the printer’s disc template for the cutout and safe areas.'},
+      ];
       let side=0;
       function renderDesign() {
-        const front=side===0;
-        const art=front?'/project/cd-front.png':'/project/cd-back.png';
-        view(front?'Inspect the disc artwork':'Read the back of the case',`<div class="class-spread">${folio(art,front?'The group’s game disc with a lantern-lit city, marigolds and white PS5 band':'The group’s back-cover artwork and game summary')}
-          <div class="class-prose"><h3>${front?'GIMP layers, colour and transparency':'Synopsis, identification and print layout'}</h3>
-          <p>${front?'Marigold orange against deep blue makes the title stand out. Look for the lanterns, city silhouette and the game’s title on the front of the case.':'The back cover gives the player the premise, artwork, and project credits. It is laid out as a separate inlay for printing.'}</p>
-          <div class="class-links">${pdf('cd-proof.pdf','Full front and back cover proof')}</div></div></div>`,
-          {previous:front?undefined:{label:'Back to disc',run:()=>{side=0;renderDesign();}},
-            next:front?{label:'See the back cover',run:()=>{side=1;renderDesign();}}:finish});
+        const art=gallery[side];
+        view(art.title,`<div class="class-spread">${folio('/project/'+art.file,art.alt)}
+          <div class="class-prose"><h3>Artwork and print dimensions</h3><p>${art.description}</p>
+          <p>The case uses three source images across its two sides: the marigold bridge, a calavera emblem and an ofrenda. Image layers, title and summary text, gradients and trim guides are kept separate in the case files.</p>
+          <ul class="class-swatches" aria-label="Game artwork palette">${cdSpec.colours.map(([hex,name])=>`<li><span style="background:${hex}"></span>${name} <code>${hex}</code></li>`).join('')}</ul>
+          <p>Marigold orange and midnight blue form a complementary warm–cool contrast.</p>
+          <div class="class-links"><a href="/project/${art.file}" download>Download this artwork</a>${pdf('cd-proof.pdf','Front and back print proof')}
+          <a href="/project/cd-front.ora" download>Front case layers</a><a href="/project/cd-back.ora" download>Back case layers</a></div></div></div>`,
+          {previous:side?{label:gallery[side-1].title,run:()=>{side--;renderDesign();}}:undefined,
+            next:side<gallery.length-1?{label:gallery[side+1].title,run:()=>{side++;renderDesign();}}:finish});
       }
       renderDesign();
       return;
@@ -208,12 +229,16 @@ export function createClassroomLessons() {
     if (station.id==='culture') {
       let side=0;
       function renderBrochure() {
-        view(side?'How traditions travel':'An invitation to remember',`<div class="class-spread">${folio(`/academics/pamphlet-page-${side+1}.jpg`,side?'Inside of the group brochure, with a timeline and cause-and-effect diagram':'Outside of the group’s three-panel festival brochure')}
-          <div class="class-prose"><h3>${side?'A US timeline through 2021':'Social Studies · The group’s travel brochure'}</h3>
-           ${side?`<p>Early public arts events in Los Angeles and San Francisco took place in 1972. The brochure traces how migration, community art and media helped reshape public celebrations through 2021.</p><p>The cause-and-effect diagram links family traditions, migration and community spaces to local forms of public remembrance.</p>`:'<p>Start with the group’s travel invitation. The brochure introduces ofrendas and family remembrance, then follows the celebration across the border.</p>'}
-           ${pdf('brochure.pdf','Open the full-size brochure')}</div></div>`,
-          {previous:side?{label:'Outside spread',run:()=>{side=0;renderBrochure();}}:undefined,
-            next:side?finish:{label:'Open the brochure',run:()=>{side=1;renderBrochure();}}});
+        const history=timeline.filter(event=>parseInt(event.year,10)>=1972||event.year==='About 2000');
+        const cards=(label:string,rows:string[][])=>`<section><h4>${label}</h4>${definitions(rows)}</section>`;
+        const resources=`<div class="class-links">${pdf('brochure.pdf','Download the tri-fold brochure')}${print('brochure','Print the brochure')}</div>`;
+        const content=side===0?`<div class="class-spread">${folio('/academics/pamphlet-page-1.jpg','Outside of the group’s three-panel travel brochure')}
+          <div class="class-prose"><h3>A guide for visitors</h3><p>The brochure introduces ofrendas and family remembrance. Read how the celebration reached wider audiences in the United States and how traditions blend there.</p>${resources}</div></div>`
+          :side===1?`<p>Families had observed the tradition for generations. The dates below trace documented public events and wider participation.</p><ol class="class-timeline">${history.map(event=>`<li><b>${event.year}</b><div><h3>${event.title}</h3><p>${event.place} · ${event.text}</p>${event.source?`<a href="${sources[event.source as keyof typeof sources].url}" target="_blank" rel="noopener">Source</a>`:''}</div></li>`).join('')}</ol>${resources}`
+          :`<div class="class-causes" role="group" aria-label="How cultures blended in the United States">${cards('Causes',causeEffect.causes)}${cards('Traditions meet',causeEffect.blend)}${cards('Effects',causeEffect.effects)}</div>${folio('/academics/pamphlet-page-2.jpg','Inside brochure spread showing the timeline and cause-and-effect diagram')}${resources}`;
+        view(['An invitation to remember','US timeline through 2021','How cultures blended'][side],content,
+          {previous:side?{label:'Previous',run:()=>{side--;renderBrochure();}}:undefined,
+            next:side===2?finish:{label:side?'See causes and effects':'Open the brochure',run:()=>{side++;renderBrochure();}}});
       }
       renderBrochure();
       return;
@@ -223,11 +248,14 @@ export function createClassroomLessons() {
       let tab=0;
       const sets=[
         { title:'Skeleton', text:'The skeleton supports the body, protects organs, and gives muscles levers to pull against.', art:skeletonSVG(), details:`<p>Follow the labels on the diagram or choose a bone to see its role.</p><label for="class-bone">Inspect a bone</label><select id="class-bone">${bones.map(({id,name})=>`<option value="${id}">${name}</option>`).join('')}</select><p id="class-bone-detail" role="status"></p>` },
-        { title:'Joints and muscles', text:'Muscles pull on bones through tendons. Ligaments connect bone to bone and help stabilise joints.', art:folio('/academics/key-art.jpg','Illustrated characters from the group’s game'), details:`<dl>${joints.map(({name,where,move})=>`<dt>${name}</dt><dd>${where} · ${move}</dd>`).join('')}</dl>` },
+        { title:'Joints and muscles', text:'Muscles pull on bones through tendons. Ligaments connect bone to bone and help stabilise joints.', art:skeletonSVG({labels:false,interactive:false}), details:`<div class="class-joints">${joints.map(({id,name,where,move})=>`<figure>${jointDiagram(id)}<figcaption><strong>${name}</strong><br>${where} · ${move}</figcaption></figure>`).join('')}</div>
+          <h4>Bend and straighten the avatar’s elbow</h4><div class="class-muscles">
+          <figure>${muscleDiagram(true)}<figcaption><strong>Bend</strong> · Biceps contracts; triceps relaxes.</figcaption></figure>
+          <figure>${muscleDiagram(false)}<figcaption><strong>Straighten</strong> · Triceps contracts; biceps relaxes.</figcaption></figure></div>` },
       ];
       function renderAnatomy() {
         const current=sets[tab];
-        view(current.title,`<div class="class-spread class-science-spread"><div class="class-skeleton">${current.art}</div><div class="class-prose"><h3>${current.title}</h3><p>${current.text}</p>${current.details}<a href="${sciencePoster}" target="_blank" rel="noopener">Open the group’s science poster</a></div></div>`,
+        view(current.title,`<div class="class-spread class-science-spread"><div class="class-skeleton">${current.art}</div><div class="class-prose"><h3>${current.title}</h3><p>${current.text}</p>${tab?'':current.details}</div></div>${tab?current.details:''}<div class="class-links"><a href="${sciencePoster}" target="_blank" rel="noopener">Open the group’s science poster</a>${print('poster','Print A3 poster')}</div>`,
           {previous:tab?{label:'Back to the skeleton',run:()=>{tab=0;renderAnatomy();}}:undefined,
             next:tab?finish:{label:'See how the joints move',run:()=>{tab=1;renderAnatomy();}}});
         const select=panel.querySelector<HTMLSelectElement>('#class-bone');
@@ -252,20 +280,23 @@ export function createClassroomLessons() {
       return;
     }
 
+    if(station.id==='chemistry'){
+      view('How preservation slows decay',`<p>${embalming.note} ${embalming.why}</p>
+        <figure class="class-figure">${preservationDiagram()}<figcaption>${embalming.chemistry}</figcaption></figure>
+        <h3>Materials and their roles</h3>${definitions(embalming.materials)}
+        <h3>What trained professionals consider</h3>${definitions(embalming.steps)}<p>${embalming.safety}</p>
+        <div class="class-links">${pdf('science-poster.pdf','Biology and Chemistry poster')}${print('poster','Print A3 poster')}${pdf('research.pdf','Sources and research')}</div>`,{next:finish});
+      return;
+    }
     const specifics:Record<string,{ image:[string,string]; heading:string; pages:{ title:string;text:string }[]; links:string }> = {
-      chemistry:{
-        image:['/academics/ofrenda.jpg','Candles and offerings arranged on an altar'],
-        heading:'Chemistry · Materials and preservation',
-        pages:exhibitById('chemistry')!.pages.slice(2,5),
-        links:pdf('science-poster.pdf','Biology and Chemistry poster')+pdf('research.pdf','Sources and research'),
-      },
       rhetoric:{
         image:['/academics/story-empty-frame.jpg','The empty frame that opens Lucía’s story'],
         heading:'The promotional film',
         pages:[
-          {title:'Hook the audience',text:'“If you had one frame and a whole lifetime of memories, what would you put in it?” Then use emotion, shared language, and measurable evidence to explain the game.'},
+          {title:'Plan a 3–5 minute group promo',text:'Introduce all seven members and show each one on camera speaking. Include English and Arabic. Each person describes the game and gives an opinion in at least three sentences in their assigned French or German.'},
+          {title:'Four persuasive devices',text:'<b>Rhetorical question:</b> “What would you put in Lucía’s empty frame?” <b>Emotive language:</b> describe why Abuela Rosa’s laugh matters. <b>Evidence:</b> show two equations giving the same height at a bridge join. <b>Inclusive repetition:</b> “Together we walk, together we learn, together we remember.”'},
           {title:'Counterclaim and response',text:'A game could reduce a tradition to decoration. Our response is to explain the meaning of offerings, show that customs vary, and make it clear where the game is fictional.'},
-          {title:'Arabic presentation lines',text:'<span lang="ar" dir="rtl">في لعبتنا نتعرّف على تقاليد يوم الموتى في المكسيك. نصمّم طريقًا من ست دوالّ، ونروي قصةً عن الذكريات والعائلة.</span>'},
+          {title:'Film, review and submit',text:'<span lang="ar" dir="rtl">في لعبتنا نتعرّف على تقاليد يوم الموتى في المكسيك. نصمّم طريقًا من ست دوالّ، ونروي قصةً عن الذكريات والعائلة.</span><br>Check that each student, language insert, persuasive device, and the response to the counterclaim can be heard. The group leader submits the final authorized video link in Google Classroom.'},
         ],
         links:pdf('video-script.pdf','Group recording script')+pdf('presentation.pdf','Class presentation'),
       },
@@ -284,7 +315,7 @@ export function createClassroomLessons() {
     let page=0;
     function renderReview() {
       const current=item.pages[page];
-      view(current.title,`<div class="class-spread">${folio(...item.image)}<div class="class-prose"><h3>${item.heading}</h3><p>${current.text}</p><div class="class-links">${item.links}</div></div></div>`,
+      view(current.title,`<div class="class-spread">${folio(...item.image)}<div class="class-prose"><h3>${item.heading}</h3><p>${current.text}</p><div class="class-links">${item.links}</div></div></div>${station.id==='reflection'&&page===item.pages.length-1?handIn:''}`,
         {previous:page?{label:'Previous',run:()=>{page--;renderReview();}}:undefined,
           next:page===item.pages.length-1?finish:{label:'Continue reading',run:()=>{page++;renderReview();}}});
     }
@@ -295,7 +326,7 @@ export function createClassroomLessons() {
     leave=actions.leave;
     panel.className='';
     panel.innerHTML=`<div class="class-shell"><header class="class-header"><div><p class="class-subject">Class 10E</p><h2 id="classroom-title" tabindex="-1">Academic journey complete</h2></div></header>
-      <div class="class-content"><p>You finished all ${total} project stops, including the full DDE 6 bridge drive and both language stories.</p><div class="class-links">${teacherDocuments}</div></div>
+      <div class="class-content"><p>You finished all ${total} project stops, including the full DDE 6 bridge drive and both language interviews.</p>${handIn}<div class="class-links">${teacherDocuments}</div></div>
       <footer class="class-actions"><button type="button" data-class-summary="restart">Start again</button><button type="button" data-class-summary="presentation">Open presentation guide</button><button type="button" class="class-primary" data-class-summary="leave">Return to walking</button></footer></div>`;
     for (const [name, run] of Object.entries(actions)) panel.querySelector<HTMLButtonElement>(`[data-class-summary="${name}"]`)!.onclick=run;
     if (!panel.open) panel.showModal();
