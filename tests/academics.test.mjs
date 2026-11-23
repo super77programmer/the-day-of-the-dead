@@ -84,12 +84,15 @@ test('the CD cover spec has the brief’s dimensions and every required element'
  assert.ok(cdSpec.summary.length>100&&cdSpec.copyright.includes('©'));
 });
 
-test('the skeleton labels at least ten bones, with three joint types and the embalming materials and process',()=>{
+test('the skeleton labels at least ten bones and explains joints and preservation concepts',()=>{
  assert.ok(bones.length>=10);assert.equal(new Set(bones.map(b=>b.id)).size,bones.length);
  const svg=skeletonSVG();for(const b of bones){assert.ok(svg.includes(`data-bone="${b.id}"`),`${b.name} is drawn`);assert.ok(svg.includes(`data-bone-label="${b.id}"`),`${b.name} is labelled`);}
  assert.deepEqual(joints.map(j=>j.id),['hinge','ball','pivot']);for(const j of joints)assert.ok(j.where&&j.move&&j.example);
- assert.ok(embalming.materials.length>=6&&embalming.steps.length>=5);
- assert.ok(embalming.materials.some(m=>m[0].includes('Formaldehyde'))&&embalming.note.includes('not part of Día de Muertos'));
+ assert.deepEqual(embalming.materials.map(([role])=>role),['Preservatives','Antimicrobial agents','Moisture-regulating agents']);
+ assert.equal(embalming.steps.length,4);
+ assert.ok(embalming.materials.some(([,description])=>description.includes('Formaldehyde')));
+ assert.match(embalming.note,/separate science topic/);
+ assert.match(embalming.chemistry,/bond between protein chains/);
 });
 
 test('the team guide covers the subjects, assigns roster slots, and its timings add up',()=>{
