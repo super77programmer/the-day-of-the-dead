@@ -11,7 +11,7 @@ const sourceUrls=new Map();
 async function loadTs(filePath){
  const abs=path.resolve(root,filePath);
  if(sourceUrls.has(abs))return import(sourceUrls.get(abs));
- let code=ts.transpileModule(await readFile(abs,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+ let code=ts.transpileModule(await readFile(abs,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/^import ['"][^'"]+\.css['"];?$/gm,'');
  for(const spec of new Set([...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(m=>m[1]))){
   let target;
   if(spec.startsWith('.')){
@@ -120,12 +120,13 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
  assert.equal(germanComic.panels.length,8);
  const deHtml=subjectBodyHTML('german');
  assert.ok(deHtml.includes('/academics/german-comic.jpg'));
+ assert.ok(deHtml.indexOf('interviews/de.mp4')<deHtml.indexOf('/academics/german-comic.jpg'),'the interview is visible before the companion comic');
  assert.ok(deHtml.includes('Karim legt die Zitrone neben ein Foto auf dem Altar.'));
  assert.ok(deHtml.includes('Malek schaltet das Mikrofon aus und singt kurz.'));
  assert.ok(deHtml.includes('Malek Wessam')&&deHtml.includes('Kareem Mokhless'));
  assert.equal(germanComic.taskSheet1.length,4);
  assert.doesNotMatch(JSON.stringify(germanVocabulary),/das Altaar|der Studierende|das Zuckerfest/);
- assert.match(panelsTs,/german:\['german-comic','german-script','german-task1'\]/);
+ assert.match(panelsTs,/german:\['german-video','german-comic','german-script','german-task1'\]/);
 
  // All subjects include Task Sheet 1 requirements we can complete autonomously
  const mathHtml=subjectBodyHTML('math');
