@@ -60,10 +60,10 @@
 .class-transcript span { margin-bottom: 2px; }
 .class-transcript small { color: #675159; font-size: .9rem; }
 .class-transcript small + b { margin-top: 7px; }
-.class-skeleton { background: #e9ddc6; border-radius: 9px; padding: 8px; }
-.class-skeleton svg { display: block; width: 100%; max-height: 410px; color: #473748; }
-.class-skeleton .class-bone-selected path, .class-skeleton .class-bone-selected circle { stroke: #aa4c31; stroke-width: 3px; }
-.class-skeleton .class-bone-selected text { fill: #aa4c31; font-weight: 700; }
+.class-skeleton { background: #231a31; border-radius: 9px; padding: 8px; }
+.class-skeleton svg { display: block; width: 100%; max-height: 410px; color: #fff3dc; }
+.class-skeleton .class-bone-selected :is(path, circle, line, ellipse, rect) { stroke: #ffb865; stroke-width: 3px; }
+.class-skeleton .class-bone-selected text { fill: #ffb865; font-weight: 700; }
 #classroom-lesson.classroom-book { margin: auto auto min(18px,3dvh); max-height: min(48dvh, 430px); width: min(740px,calc(100vw - 24px)); background: #fbf0dff7; }
 .classroom-book .class-shell { padding: 12px clamp(12px, 3vw, 22px); }
 .classroom-book .class-header { padding-bottom: 7px; align-items: center; }
