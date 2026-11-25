@@ -52,6 +52,7 @@ import './immersive-controls.css';
 import './reading-editorial.css';
 import './minimal-visit.css';
 import type {World} from './world/runtime';
+import {createVideoMode} from './video-mode';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin,Observer);
 const icon=(name:string)=>{
   const paths:Record<string,string>={arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',back:'<path d="M19 12H5m6-6-6 6 6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',book:'<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',flower:'<path d="M12 9c-5-8-11-1-5 3-9 3-3 11 2 5 1 9 10 6 7 0 8 1 9-8 1-8 3-8-5-11-5 0Z"/><circle cx="12" cy="13" r="2"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/>'};
@@ -269,6 +270,7 @@ $('#tour-play').onclick=()=>{
 };
 $('#tour-speed').onchange=e=>{tourSpeed=Number((e.target as HTMLSelectElement).value);};
 let travel={distance:0,velocity:0},desiredDistance=0,inputObserver:Observer|undefined,arrival:(()=>void)|undefined;
+const videoModeActive=()=>document.body.classList.contains('video-mode');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),sound=false,readingMusicConsent=false,studyGameMode=false;
@@ -876,7 +878,7 @@ function advanceJourney(_time:number,deltaMS:number){
  }
  advanceMusicTour(now);if(scoreTourEnabled)return;
  const stop=stops.find(s=>s.id===currentChapter);
- guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now});
+ guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden||videoModeActive(),now});
  if(world.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||document.hidden){if(lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
  if(tourPlaying){
    const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
@@ -1177,6 +1179,136 @@ window.addEventListener('blur',clearTouch);
 
 $('#error-read').onclick=()=>toggleRead(true);$('#reload').onclick=()=>location.reload();
 function worldError(message:string){retryWorldButton.hidden=false;if(!startupFailure)startupFailure=message;worldFailed=true;worldAvailable=false;disableWorldEntries('3D unavailable for this visit');disableWorldDestinations(content,'3D is unavailable for this visit. The reading view is available.');$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
+const videoMode=createVideoMode({
+ world:()=>world,
+ ready:async()=>{
+  if(threeDisabled||worldFailed)return false;
+  if(dialog.open)dialog.close();
+  if(ps5Modal.open)ps5Modal.close();
+  if(cdModal.open)cdModal.close();
+  if(checkpoint.open)checkpoint.close();
+  checkpointDelay?.kill();
+  if(world?.studying)closeStudy();
+  cancelHostStory();
+  if(ending)exitEnding();
+  if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();}
+  if(readingMode)await enterWorld();
+  else if(!worldAvailable)await prepareWorld();
+  world?.setPaused(false);
+  return !!world&&worldAvailable&&!readingMode;
+ },
+ announce,
+ visitStop:async(stop)=>{
+  if(threeDisabled||worldFailed)return false;
+  if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();
+  if(!world||!worldAvailable||readingMode)return false;
+  if(dialog.open)dialog.close();
+  if(checkpoint.open)checkpoint.close();
+  checkpointDelay?.kill();
+  if(world.studying)closeStudy();
+  jumpTo(stop,false,()=>{syncChapter(true);checkpointDelay?.kill();},true);
+  inputObserver?.disable();
+  return true;
+ },
+ visitAfterlife:async(place)=>{
+  if(threeDisabled||worldFailed)return false;
+  if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();
+  if(!world||!worldAvailable||readingMode)return false;
+  if(dialog.open)dialog.close();
+  if(checkpoint.open)checkpoint.close();
+  if(world.studying)closeStudy();
+  enterOtherWorld((underworldOrder.includes(place as UnderworldDest)?place:'terrace') as UnderworldDest);
+  inputObserver?.disable();
+  return true;
+ },
+ visitNightPlace:async(id)=>{
+  if(threeDisabled||worldFailed)return false;
+  if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();
+  if(!world||!worldAvailable||readingMode)return false;
+  await visitNightPlace(id);
+  inputObserver?.disable();
+  return experience.dataset.nightPlace===id;
+ },
+ openMathCourse:()=>{void visitStudy('math').then(()=>{inputObserver?.disable();});},
+ concert:realm=>{if(realm==='living')enterLivingTownConcert(sound);else enterWorldOfDeadConcert(sound);inputObserver?.disable();},
+ replayCrossing:()=>{
+  if(!world)return;
+  if(crossingActive())cancelCrossing();
+  if(world.exploringUnderworld)exitUnderworldExplore(false);
+  if(world.studying)closeStudy();
+  theatreCrossingPending=false;
+  beginCrossing();
+  inputObserver?.disable();
+ },
+ skipCrossing:()=>{skipCrossing();inputObserver?.disable();},
+ escortReplay:()=>{
+  if(!world)return;
+  if(crossingActive())cancelCrossing();
+  if(!world.exploringUnderworld)enterOtherWorld('terrace');
+  world.replayEscort();
+  world.followEscort();
+  syncEscortTracker();
+  inputObserver?.disable();
+  announce('Replaying the loved one lantern walk into the Grand Opera Auditorium.');
+ },
+ skyFlight:()=>{
+  if(!world)return;
+  if(world.skyFlightActive){world.stopSkyFlight();syncSkyFlight();announce('Flight ended. You are back where you started.');return;}
+  clearTouch();
+  if(!world.exploringUnderworld){announce('Sky flight is available in the World of the Dead — choose Afterlife first.');return;}
+  if(world.studying){announce('Close the study before the flight.');return;}
+  if(!ambient){announce('Turn Motion on in Places & Settings before the flight.');return;}
+  if(!world.startSkyFlight()){announce('The flight could not start right now.');return;}
+  visitControls.close();
+  $('#touch-controls').hidden=true;
+  syncSkyFlight();
+  announce('Flying above the city. Choose Sky flight again to land.');
+ },
+ townTour:()=>{
+  if(!world)return;
+  if(world.exploringUnderworld)exitUnderworldExplore(false);
+  if(world.studying)closeStudy();
+  if($('#world').dataset.mode==='explore')world.setMode('guided');
+  $('#tour-play').click();
+  inputObserver?.disable();
+ },
+ afterlifeTour:()=>{
+  if(!world)return;
+  if(afterlifeAutoTour){stopAfterlifeAutoTour();return;}
+  startAfterlifeAutoTour(true);
+  inputObserver?.disable();
+ },
+ setInput:value=>{
+  if(!value){
+   inputObserver?.disable();
+   heldTravel.clear();
+   manualUntil=0;
+   stopTravel();
+   clearTouch();
+   world?.clearInput();
+  }else{
+   if(!readingMode){
+    if(world&&!exploring&&!world.exploringUnderworld&&!ending&&$('#world').dataset.mode==='explore')world.setMode('guided');
+    world?.setPaused(false);
+    if(!dialog.open&&!checkpoint.open&&!exploring&&!world?.studying&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
+   }
+  }
+ },
+ pauseTour:()=>pauseTour(),
+ setVolume:value=>cityAudio.setVolume(value),
+ volume:()=>cityAudio.volume,
+ toggleSound:()=>toggleSound(),
+ soundOn:()=>sound,
+ dismiss:()=>{
+  if(dialog.open||ps5Modal.open||cdModal.open)return false;
+  if(world?.studying){closeStudy();inputObserver?.disable();return true;}
+  if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();return true;}
+  if(crossingActive()){cancelCrossing();inputObserver?.disable();return true;}
+  if(afterlifeAutoTour){stopAfterlifeAutoTour();return true;}
+  if(hostUI.open){cancelHostStory();return true;}
+  return false;
+ },
+});
 siteMenu=createSiteMenu({
  mode:()=>studyGameMode?'academic':'journey',
  setMode:(mode:SiteMode)=>{if((mode==='academic')!==studyGameMode)setStudyGameMode(mode==='academic');else{saveMode(storage,mode);siteMenu?.syncMode();}},
@@ -1188,6 +1320,7 @@ siteMenu=createSiteMenu({
  openCultureGuide:()=>toggleRead(true),
  pause:(value:boolean)=>{if(value){crossingAudioPause.hold(crossingActive()&&!scoreTourEnabled);checkpointDelay?.kill();if(checkpoint.open)checkpoint.close();cancelHostStory();if(scoreTourEnabled||tourPlaying)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();clearTouch();inputObserver?.disable();world?.setPaused(true);}else{crossingAudioPause.release(crossingActive()&&!document.hidden&&playbackIntent!=='pause');if(!readingMode){world?.setPaused(false);if(!dialog.open&&!checkpoint.open&&!exploring&&!world?.studying&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();}}},
  place:()=>world?.exploringUnderworld?{realm:'dead',id:underworldDest,name:underworldLabels[underworldDest]}:{realm:'living',id:currentChapter,name:stops.find(s=>s.id===currentChapter)?.name??'the town'},
+ videoMode:()=>videoMode.toggle(),
  announce,
 });
 visitControls.attachNavElement(document.getElementById('site-menu-button')!);
@@ -1199,7 +1332,7 @@ document.addEventListener('keydown',e=>{
   if(jBtn&&!jBtn.hidden){e.preventDefault();jBtn.click();return;}
  }
  if(afterlifeAutoTour&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){stopAfterlifeAutoTour();announce('Guided tour paused for free walking.');return;}
- if(document.body.classList.contains('hub-open')||fieldQuestions.active||!world||e.ctrlKey||e.metaKey||e.altKey||world.studying||world.exploringUnderworld||readingMode||ending||exploring||dialog.open||checkpoint.open||ps5Modal.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||(e.target instanceof Element&&!!e.target.closest('#visit-tools')))return;
+ if(document.body.classList.contains('hub-open')||videoModeActive()||fieldQuestions.active||!world||e.ctrlKey||e.metaKey||e.altKey||world.studying||world.exploringUnderworld||readingMode||ending||exploring||dialog.open||checkpoint.open||ps5Modal.open||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||(e.target instanceof Element&&!!e.target.closest('#visit-tools')))return;
  if(e.key==='Home'||e.key==='End'){e.preventDefault();jumpTo(e.key==='Home'?'threshold':'garden',false,undefined,true);return;}
  if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)&&!(e.target instanceof HTMLAnchorElement)){e.preventDefault();if(!e.repeat)$('#tour-play').click();return;}
  if(['ArrowDown','ArrowUp','PageDown','PageUp'].includes(e.key)){e.preventDefault();if(scoreTourEnabled){detachMusicTour();concertPlayer.resume();}pauseTour();cancelHostStory();gsap.killTweensOf(window);arrival=undefined;heldTravel.add(e.key);manualUntil=0;}
@@ -1258,12 +1391,12 @@ async function startWorld(){
   world.onExploreInput(()=>{if(afterlifeAutoTour)stopAfterlifeAutoTour();if(scoreTourEnabled){const inDead=world?.exploringUnderworld;detachMusicTour();if(!inDead)setExplore(true);if(!userStoppedSoundtrack)concertPlayer.resume();}if(hostUI.open)cancelHostStory();});
   let lastLanternPlaying:boolean|null=null;
   const homeOfferingExtras=new Set(['water','flowers','candles','skull']);
-  world.onFrame(()=>{syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();studyUI.nearby(null,true);fieldQuestions.update(null,true);}else{studyUI.hide();fieldQuestions.update(null,true);}const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position);const range=world!.exploringUnderworld?28:11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
+  world.onFrame(()=>{syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();studyUI.nearby(null,true);fieldQuestions.update(null,true);}else{studyUI.hide();fieldQuestions.update(null,true);}const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||document.hidden||videoModeActive(),now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position);const range=world!.exploringUnderworld?28:11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
   const sizeRail=()=>{railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight;rail.style.height=`${railSpan}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(world?.studying||world?.exploringUnderworld||fieldQuestions.active||tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
-  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#world-study,#inspect-discovery,#host-story,#bottom-dock-shell,#visit-dock,#dock-more,#visit-tools,#presenter-panel,#escort-tracker,#checkpoint-hud,#concert-player,#touch-controls,#sky-flight-controls,input,textarea,select,.journey-stops',onStopDelay:.09,onStop:()=>{if(manualUntil&&!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onRelease:()=>{if(!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onChangeY:self=>{
-    if(fieldQuestions.active||world?.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||world?.exploringUnderworld)return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(Math.abs(delta)<2)return;if(progress>.9995&&delta>0){finishJourney();return;}pauseTour();heldTravel.clear();manualUntil=performance.now()+110;gsap.killTweensOf(window);arrival=undefined;
+  inputObserver=Observer.create({target:window,type:'wheel,touch',preventDefault:true,allowClicks:true,lockAxis:true,ignore:'dialog,#reading,#world-study,#inspect-discovery,#host-story,#video-panel,#bottom-dock-shell,#visit-dock,#dock-more,#visit-tools,#presenter-panel,#escort-tracker,#checkpoint-hud,#concert-player,#touch-controls,#sky-flight-controls,input,textarea,select,.journey-stops',onStopDelay:.09,onStop:()=>{if(manualUntil&&!tourPlaying&&!heldTravel.size){manualUntil=0;stopTravel();}},onRelease:()=>{if(!tourPlaying&&!heldTravel.size&&!videoModeActive()){manualUntil=0;stopTravel();}},onChangeY:self=>{
+    if(fieldQuestions.active||world?.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||world?.exploringUnderworld||videoModeActive())return;if(hostUI.open)cancelHostStory();const delta=self.event.type==='wheel'?self.deltaY:-self.deltaY;if(Math.abs(delta)<2)return;if(progress>.9995&&delta>0){finishJourney();return;}pauseTour();heldTravel.clear();manualUntil=performance.now()+110;gsap.killTweensOf(window);arrival=undefined;
     desiredDistance=Math.max(0,Math.min(route.length,scrollIntent(travel.distance,desiredDistance,delta*tourSpeed)));scrollWindowTo(scrollForDistance(desiredDistance));ScrollTrigger.update();
   }});
   gsap.ticker.add(advanceJourney);
@@ -1281,6 +1414,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch
 window.addEventListener('pagehide',e=>{musicLibrary.stopExternal();readingMotion.leave();stopFilmMusic();stopConcertMusic();cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});
 
 const requestedStudio=new URLSearchParams(location.search).get('studio');if(requestedStudio==='fr'||requestedStudio==='de')queueMicrotask(()=>project.languages(requestedStudio));
+const requestedFilm=new URLSearchParams(location.search).get('film');if(requestedFilm==='1'&&!presenterWindow)queueMicrotask(()=>void videoMode.enter());
 
 function persistVisitSettings(){const value=savedVisit??{version:1,world:'living',checkpoint:'street',discovered:[]};saveCurrentVisit({...value,settings:{quality,motion:ambient,challenges:studyGameMode}});}
 document.addEventListener('change',e=>{if(['quality','dock-quality'].includes((e.target as HTMLElement).id))persistVisitSettings();});
