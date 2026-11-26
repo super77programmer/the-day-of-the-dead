@@ -20,7 +20,11 @@ import {
   RHYTHM_CHARTS,
   CINEMATIC_LOCATIONS,
   CINEMATIC_SHOTS,
+  PROTAGONIST_PROFILE,
+  FILM_GAME_CONTINUITY_SCENES,
 } from '../src/adventure/data.mjs';
+import { measureBridge } from '../src/ps5-race-math.mjs';
+import { routeFunctions } from '../src/academics/route-graph.mjs';
 import { resolveNpcDialogue } from '../src/adventure/dialogues.mjs';
 import {
   SAVE_KEY,
@@ -95,9 +99,14 @@ test('EventBus supports subscribe, once, unsubscribe, and clean disposal', () =>
   assert.equal(bus.listenerCount('a'), 0);
 });
 
-test('Structured dataset covers 10 chapters, 13 NPCs, 6 offerings, 4 memories, 14 locations, and 12 studio shots', () => {
+test('Structured dataset covers 10 chapters, 19 NPCs (including 6 Class 10E hosts), 6 offerings, 4 memories, 16 locations, and 12 film studio shots', () => {
   assert.equal(ADVENTURE_CHAPTERS.length, 10);
-  assert.equal(ADVENTURE_NPCS.length, 13);
+  assert.equal(ADVENTURE_NPCS.length, 19);
+  assert.equal(PROTAGONIST_PROFILE.name, 'Ahmed');
+  assert.ok(FILM_GAME_CONTINUITY_SCENES.length >= 16);
+  for (const hostId of ['mokhles', 'maya', 'omar', 'hazem', 'sara', 'malek']) {
+    assert.ok(ADVENTURE_NPCS.some(n => n.id === hostId), `Missing film host NPC: ${hostId}`);
+  }
   assert.equal(OFRENDA_ITEMS.length, 6);
   assert.equal(OPTIONAL_COLLECTIBLES.length, 8);
   assert.equal(BRIDGE_MATH_CHALLENGES.platforms.length, 7);
@@ -105,7 +114,7 @@ test('Structured dataset covers 10 chapters, 13 NPCs, 6 offerings, 4 memories, 1
   assert.ok(PAPEL_PICADO_OPTIONS.palettes.length >= 3);
   assert.ok(PAPEL_PICADO_OPTIONS.patterns.length >= 3);
   assert.ok(RHYTHM_CHARTS.bpm > 0);
-  assert.equal(CINEMATIC_LOCATIONS.length, 14);
+  assert.equal(CINEMATIC_LOCATIONS.length, 16);
   assert.equal(CINEMATIC_SHOTS.length, 12);
   assert.ok(ADVENTURE_QUESTS.length >= 10);
 
@@ -530,3 +539,226 @@ test('3D Adventure World & Mode C / Mode F UI integrate cleanly without leaking 
     globalThis.localStorage = prevLocalStorage;
   }
 });
+
+test('Unified Cinematic & Video Studio integrates Guided World Director, 16:9 letterbox, V/H clean feed, layered Escape, and approved filming script', async () => {
+  const { filmingScriptShots, guideSections } = await import('../src/academics/guide-data.mjs');
+  assert.equal(filmingScriptShots.length, 8);
+  assert.deepEqual(
+    filmingScriptShots.map(s => s.sectionId),
+    guideSections.map(s => s.id),
+    'Filming script beats align 1-to-1 with the 8 classroom presentation checkpoints'
+  );
+
+  const dom = new JSDOM('<!doctype html><html><body><canvas id="c" width="1280" height="720"></canvas></body></html>', {
+    url: 'http://localhost:4173/?film=1',
+    pretendToBeVisual: true,
+  });
+  stubCanvas2D(dom.window);
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevLocalStorage = globalThis.localStorage;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+
+  let app = null;
+  try {
+    const THREE = await import('three');
+    const { createPalette } = await import(
+      await sourceURL(new URL('../src/world/materials.ts', import.meta.url).pathname)
+    );
+    const { createNightOfMemoriesApp } = await import(
+      await sourceURL(new URL('../src/adventure/ui.ts', import.meta.url).pathname)
+    );
+
+    const scene = new THREE.Scene();
+    const livingRoot = new THREE.Group();
+    const afterlifeScene = new THREE.Scene();
+    const palette = createPalette();
+    const calls = [];
+    let customDriver = null;
+
+    app = createNightOfMemoriesApp({
+      worldContext: {
+        scene,
+        livingRoot,
+        afterlifeScene,
+        palette,
+        walkingColliders: [],
+        setRealmState() {},
+        prepareOtherWorld() {},
+      },
+      canvas: dom.window.document.getElementById('c'),
+      setCustomCameraDriver: fn => { customDriver = fn; },
+      setGraphicsQuality: () => {},
+      setMotionEnabled: () => {},
+      worldDirector: {
+        visitStop: async (id, animate) => { calls.push(`stop:${id}:${animate}`); return true; },
+        visitAfterlife: async place => { calls.push(`dead:${place}`); return true; },
+        visitNightPlace: async id => { calls.push(`night:${id}`); return true; },
+        openMathCourse: () => { calls.push('math'); },
+        concert: realm => { calls.push(`concert:${realm}`); },
+        replayCrossing: () => { calls.push('crossing'); },
+        skipCrossing: () => { calls.push('skip-crossing'); },
+        escortReplay: () => { calls.push('escort'); },
+        skyFlight: () => { calls.push('flight'); },
+        pauseTour: () => { calls.push('pause'); },
+        dismiss: () => false,
+        nudgeCamera: (r, f, u) => { calls.push(`nudge:${r.toFixed(2)},${f.toFixed(2)},${u.toFixed(2)}`); },
+        setMasterVolume: v => { calls.push(`vol:${v}`); },
+        getMasterVolume: () => 0.8,
+        toggleSiteSound: () => { calls.push('sound-toggle'); },
+        isSiteSoundOn: () => true,
+      },
+      onExitAdventure: () => { calls.push('exit'); },
+    });
+
+    // Enter Studio directly in Guided World deck (matching ?film=1)
+    app.enterStudioMode(undefined, 'world');
+    assert.equal(app.mode, 'studio');
+    assert.equal(app.studioDeck, 'world');
+    assert.equal(customDriver, null, 'Guided World deck delegates camera to World runtime');
+    assert.equal(dom.window.document.body.classList.contains('video-mode'), true);
+    assert.equal(dom.window.document.body.classList.contains('video-guides'), true);
+
+    // Trigger set-piece & world director buttons
+    dom.window.document.querySelector('[data-wd-act="crossing"]').click();
+    dom.window.document.querySelector('[data-wd-act="escort"]').click();
+    dom.window.document.querySelector('[data-wd-act="flight"]').click();
+    dom.window.document.querySelector('[data-wd-act="math"]').click();
+    dom.window.document.querySelector('[data-wd-night="cathedral"]').click();
+    dom.window.document.querySelector('[data-wd-stop="home"]').click();
+    dom.window.document.querySelector('[data-wd-dead="spirit-street"]').click();
+    assert.ok(calls.includes('crossing') && calls.includes('escort') && calls.includes('flight') && calls.includes('math'));
+    assert.ok(calls.includes('night:cathedral') && calls.includes('stop:home:true') && calls.includes('dead:spirit-street'));
+
+    // Switch back to Shots 01-12 deck inside the SAME unified Studio bar
+    dom.window.document.querySelector('[data-stu-deck="shots"]').click();
+    assert.equal(app.studioDeck, 'shots');
+    assert.equal(typeof customDriver, 'function', 'Shots 01-12 deck re-attaches customCameraDriver');
+
+    // Verify KeyV toggles clean feed and Escape restores HUD before exiting Studio
+    const rootEl = dom.window.document.querySelector('.nom-root');
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { code: 'KeyV', key: 'v', bubbles: true }));
+    assert.equal(rootEl.classList.contains('nom-clean-hud'), true);
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    assert.equal(rootEl.classList.contains('nom-clean-hud'), false, 'First Escape restores hidden Studio bar');
+    assert.equal(app.mode, 'studio');
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+    assert.equal(app.mode, 'inactive', 'Second Escape exits Studio cleanly');
+    assert.equal(dom.window.document.body.classList.contains('video-mode'), false);
+    assert.equal(dom.window.document.body.classList.contains('video-guides'), false);
+
+    // Verify Adventure HUD includes Interactive Gameplay Record button [F8]
+    app.enterAdventureMode({ chapterId: 'ch5' });
+    const recBtn = dom.window.document.querySelector('[data-hud-open="record"]');
+    assert.ok(recBtn && recBtn.textContent.includes('[F8]'), 'Adventure HUD exposes [F8] interactive gameplay record button');
+
+    app.dispose();
+    app = null;
+  } finally {
+    app?.dispose();
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+    globalThis.localStorage = prevLocalStorage;
+  }
+});
+
+test('4:49 Film-to-Game Continuity: Six-Function Bridge math, Class 10E stations & all 12 film presets verify cleanly', () => {
+  // 1. Canonical 6-function bridge continuity at x = 0, 4, 8, 12, 16, 20, 24 + peaks (6,4), (14,3), (22,4)
+  assert.equal(routeFunctions.length, 6);
+  const expectedPoints = [
+    [0, 0],
+    [4, 2],
+    [6, 4],
+    [8, 2],
+    [12, 1],
+    [14, 3],
+    [16, 1],
+    [20, 2],
+    [22, 4],
+    [24, 2],
+  ];
+  for (const [x, y] of expectedPoints) {
+    assert.ok(Math.abs(measureBridge(x).height - y) < 1e-6, `Bridge height mismatch at x=${x}`);
+  }
+
+  // 2. Store completeBridgeCarDrive unlocks Bridge of Destiny & math academic credit
+  const store = createAdventureStore({ storage: createMemoryStorage() });
+  store.completeBridgeCarDrive();
+  const st = store.getState();
+  assert.equal(st.filmContinuity.completedBridgeCar, true);
+  assert.equal(st.academicCompleted.math, true);
+  assert.equal(st.bridgeMath.trajectory, true);
+  assert.equal(st.bridgeMath.arch, true);
+  assert.equal(st.bridgeMath.linear, true);
+  assert.ok(st.completedQuests.includes('q5_bridge'));
+
+  // 3. All 12 film-continuity preset shots step cleanly & 0 PointLights / 0 shadow casters in afterlifeScene
+  const dom = new JSDOM('<!doctype html><html><body><canvas id="c" width="1280" height="720"></canvas></body></html>', {
+    url: 'https://example.org/?qa=1',
+    pretendToBeVisual: true,
+  });
+  stubCanvas2D(dom.window);
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevLocalStorage = globalThis.localStorage;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+
+  let app = null;
+  try {
+    THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
+    const scene = new THREE.Scene();
+    const livingRoot = new THREE.Group();
+    scene.add(livingRoot);
+    const afterlifeScene = new THREE.Scene();
+    const neighborhood = createNeighborhood(livingRoot);
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.25, 250);
+    let customDriver = null;
+
+    app = createNightOfMemoriesApp({
+      worldContext: {
+        scene,
+        livingRoot,
+        afterlifeScene,
+        palette: neighborhood.p,
+        walkingColliders: neighborhood.colliders,
+        setRealmState() {},
+        prepareOtherWorld() {},
+      },
+      canvas: dom.window.document.getElementById('c'),
+      setCustomCameraDriver: fn => { customDriver = fn; },
+      setGraphicsQuality: () => {},
+      setMotionEnabled: () => {},
+      onExitAdventure: () => {},
+    });
+
+    // Verify 0 PointLights and 0 castShadow meshes added to afterlifeScene
+    let afterlifePointLights = 0;
+    let afterlifeShadowMeshes = 0;
+    afterlifeScene.traverse(o => {
+      if (o.isPointLight) afterlifePointLights++;
+      if (o.isMesh && o.castShadow) afterlifeShadowMeshes++;
+    });
+    assert.equal(afterlifePointLights, 0, 'Afterlife adventure layer must add 0 PointLights');
+    assert.equal(afterlifeShadowMeshes, 0, 'Afterlife adventure layer must add 0 shadow-casting meshes');
+
+    // Step every one of the 12 film-scene recording presets (shot_01..shot_12)
+    for (const shot of CINEMATIC_SHOTS) {
+      app.enterStudioMode(shot.id, 'shots');
+      assert.equal(typeof customDriver, 'function');
+      customDriver(0.5, 2.0, camera);
+    }
+
+    app.dispose();
+    app = null;
+  } finally {
+    app?.dispose();
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+    globalThis.localStorage = prevLocalStorage;
+  }
+});
+

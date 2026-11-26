@@ -109,6 +109,21 @@ export function createInitialAdventureState() {
       social: false,
       languages: false,
     },
+    filmContinuity: {
+      inspectedPoster: false,
+      inspectedBrochure: false,
+      learnedTimeline: false,
+      metMokhles: false,
+      metMaya: false,
+      inspectedSciencePoster: false,
+      completedOmarScience: false,
+      inspectedMathPoster: false,
+      completedBridgeCarSections: /** @type {string[]} */ ([]),
+      completedBridgeCar: false,
+      completedSaraFrench: false,
+      reviewedGermanContent: false,
+      metMalek: false,
+    },
     collectibles: /** @type {string[]} */ ([]),
     inventory: [
       {
@@ -333,6 +348,11 @@ export function migrateSavePayload(raw) {
       ...base.academicCompleted,
       ...(raw.academicCompleted && typeof raw.academicCompleted === 'object' ? raw.academicCompleted : {}),
     },
+    filmContinuity: {
+      ...base.filmContinuity,
+      ...(raw.filmContinuity && typeof raw.filmContinuity === 'object' ? raw.filmContinuity : {}),
+      completedBridgeCarSections: uniq(raw.filmContinuity?.completedBridgeCarSections),
+    },
     collectibles: uniq(raw.collectibles),
     inventory: Array.isArray(raw.inventory) && raw.inventory.length > 0 ? raw.inventory : base.inventory,
     achievements: uniq(raw.achievements),
@@ -422,6 +442,38 @@ export function reconcileState(state) {
     }
   }
 
+  // Sync Film Continuity keepsake documents into protected satchel
+  if (state.filmContinuity?.inspectedBrochure) {
+    addItem(
+      'inv_film_brochure',
+      'Class 10E Tri-Fold Invitation Brochure',
+      'Project Deliverables',
+      '📜',
+      'Two-sided invitation pamphlet & 1848–2021 cultural timeline presented by Mokhles at the angled stone arch.',
+      true
+    );
+  }
+  if (state.filmContinuity?.inspectedSciencePoster) {
+    addItem(
+      'inv_film_science_poster',
+      'A3 Science Poster (206 Bones & Chemistry)',
+      'Project Deliverables',
+      '🦴',
+      'Omar’s biology & preservation chemistry reference: 16 labelled skeletal regions, 3 joint types, and hydroxyapatite/collagen.',
+      true
+    );
+  }
+  if (state.filmContinuity?.inspectedMathPoster || state.filmContinuity?.completedBridgeCar) {
+    addItem(
+      'inv_film_math_poster',
+      'Task Sheet 2 · Six-Function Bridge Proof',
+      'Project Deliverables',
+      '📐',
+      'Hazem’s verified 3 linear + 3 quadratic piecewise bridge derivations (0 ≤ x ≤ 24) and car jump measurements.',
+      true
+    );
+  }
+
   // Festival Readiness
   state.festivalReadiness = computeFestivalReadiness(state);
   if (state.festivalReadiness >= 100) {
@@ -434,11 +486,26 @@ export function reconcileState(state) {
     awardAchievement('ach_ofrenda_complete');
   }
 
-  // Chapter 5 Math Bridge
+  // Chapter 5 Math Bridge (unlocked via either 3D curve sliders OR Hazem's 6-Function Bridge Car Game)
+  if (state.filmContinuity?.completedBridgeCar) {
+    state.bridgeMath.trajectory = true;
+    state.bridgeMath.arch = true;
+    state.bridgeMath.linear = true;
+    state.bridgeMath.params = {
+      trajA: -0.5,
+      trajH: 6,
+      trajK: 4,
+      archA: -0.5,
+      archH: 14,
+      archK: 3,
+      linM: 0.25,
+      linB: -3,
+    };
+  }
   if (state.bridgeMath.trajectory && state.bridgeMath.arch && state.bridgeMath.linear) {
     state.academicCompleted.math = true;
     awardAchievement('ach_math_architect');
-    if (state.bridgeMath.crossedPlatforms || state.flags.crossedBridge) {
+    if (state.bridgeMath.crossedPlatforms || state.flags.crossedBridge || state.filmContinuity?.completedBridgeCar) {
       completeQuest('q5_bridge');
     }
   }
@@ -761,6 +828,26 @@ export function createAdventureStore({ storage = globalThis.localStorage, bus = 
     return res;
   }
 
+  function completeBridgeCarDrive(sections = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6']) {
+    mutate(s => {
+      s.filmContinuity.inspectedMathPoster = true;
+      s.filmContinuity.completedBridgeCarSections = uniq([
+        ...s.filmContinuity.completedBridgeCarSections,
+        ...sections,
+      ]);
+      if (s.filmContinuity.completedBridgeCarSections.length >= 6) {
+        s.filmContinuity.completedBridgeCar = true;
+      }
+      s.bridgeMath.trajectory = true;
+      s.bridgeMath.arch = true;
+      s.bridgeMath.linear = true;
+      s.bridgeMath.crossedPlatforms = true;
+      s.academicCompleted.math = true;
+    });
+    bus?.emit('bridge:updated', { kind: 'car-bridge', result: { ok: true }, bridgeMath: state.bridgeMath });
+    return { ok: true, bridgeMath: state.bridgeMath, filmContinuity: state.filmContinuity };
+  }
+
   function completeMemory(memoryId) {
     const def = FORGOTTEN_MEMORIES.find(m => m.id === memoryId);
     if (!def) return { ok: false };
@@ -912,6 +999,7 @@ export function createAdventureStore({ storage = globalThis.localStorage, bus = 
     toggleLanternSwitch,
     savePapelPicadoDesign,
     submitBridgeMechanism,
+    completeBridgeCarDrive,
     completeMemory,
     recordRhythmPerformance,
     collectOptionalToken,

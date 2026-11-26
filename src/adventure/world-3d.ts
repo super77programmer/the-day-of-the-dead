@@ -1,12 +1,12 @@
 import * as T from 'three';
 import { createEverydayResident, type EverydayResident } from '../world/everyday-resident';
-import { shawlGeo } from '../world/anatomy';
 import { box, ball, cylinder, bouquet, candle, calavera, mesh, person, sign } from '../world/objects';
 import { stepLegs, elbowSwing } from '../world/character-motion';
 import type { Palette } from '../world/materials';
 import { resolveWalk } from '../world/journey.mjs';
 import { UNDERWORLD_Y, underworldBridgePoint } from '../world/celebration-motion.mjs';
 import { operaLocalFloorAt, operaParterreFloorAt, operaUpperWalkable } from '../world/opera-layout.mjs';
+import { measureBridge } from '../ps5-race-math.mjs';
 import {
   ADVENTURE_NPCS,
   BRIDGE_MATH_CHALLENGES,
@@ -15,6 +15,7 @@ import {
   OFRENDA_ITEMS,
   OPTIONAL_COLLECTIBLES,
   PAPEL_PICADO_OPTIONS,
+  PROTAGONIST_PROFILE,
   WORLD_INTERACTABLES,
 } from './data.mjs';
 
@@ -146,6 +147,59 @@ export function buildPapelPicadoTexture(design: { paletteId: string; patternId: 
   return tex;
 }
 
+function buildPosterTexture(opts: {
+  bg: string;
+  accent: string;
+  badge: string;
+  title: string;
+  lines: string[];
+}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 340;
+  const c = canvas.getContext('2d');
+  if (c) {
+    c.fillStyle = opts.bg;
+    c.fillRect(0, 0, 256, 340);
+    c.strokeStyle = opts.accent;
+    c.lineWidth = 8;
+    c.strokeRect(10, 10, 236, 320);
+    c.fillStyle = opts.accent;
+    c.fillRect(22, 22, 212, 34);
+    c.fillStyle = '#0f172a';
+    c.font = 'bold 14px system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.fillText(opts.badge, 128, 44);
+    c.fillStyle = '#fffbeb';
+    c.font = 'bold 19px Georgia, serif';
+    c.fillText(opts.title, 128, 86);
+    c.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(32, 102);
+    c.lineTo(224, 102);
+    c.stroke();
+    c.fillStyle = '#e2e8f0';
+    c.font = '13px system-ui, sans-serif';
+    opts.lines.forEach((line, idx) => {
+      c.fillText(line, 128, 132 + idx * 28);
+    });
+    // Festive marigold corner rosettes
+    for (const [cx, cy] of [
+      [30, 310],
+      [226, 310],
+    ]) {
+      c.fillStyle = '#fb923c';
+      c.beginPath();
+      c.arc(cx, cy, 11, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 export function createAdventureWorld3D(ctx: AdventureWorldContext) {
   const { livingRoot, afterlifeScene, palette: p, walkingColliders, worldOfTheDead } = ctx;
 
@@ -159,41 +213,38 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
   afterlifeLayer.visible = false;
   afterlifeScene.add(afterlifeLayer);
 
-  // ---- 1. Articulated Player Character ("Lucía") ------------------------------------------
-  const playerBase: EverydayResident = createEverydayResident(p, p.blue, 0, { skirt: true });
+  // ---- 1. Articulated Protagonist ("Ahmed" — Beige Jacket, White Shirt, Dark Trousers) -----
+  const ahmedJacketMat = new T.MeshStandardMaterial({ color: PROTAGONIST_PROFILE.jacketColor, roughness: 0.72 });
+  const ahmedShirtMat = new T.MeshStandardMaterial({ color: PROTAGONIST_PROFILE.shirtColor, roughness: 0.65 });
+  const ahmedTrousersMat = new T.MeshStandardMaterial({ color: PROTAGONIST_PROFILE.trousersColor, roughness: 0.8 });
+
+  // variant = 1 gives masculine proportions + full-length sleeves in beige jacket material
+  const playerBase: EverydayResident = createEverydayResident(p, ahmedJacketMat, 1, { skirt: false });
   const playerRig: ArticulatedRig = playerBase;
   playerRig.group.name = 'AdventurePlayerAvatar';
 
-  // Anatomically sculpted Fiesta Rebozo Shawl draped over shoulders (fitted directly to torsoGeo(1.25))
-  const rebozoMat = new T.MeshStandardMaterial({ color: '#c83e6b', roughness: 0.78 });
-  mesh(playerRig.torso, shawlGeo(1.25), rebozoMat, 0, 0, 0);
-  // Embroidered golden sash belt at true waist (y = 0.88) + folklorico peplum tier so hip-skirt seam never clips
-  const waistSash = new T.Mesh(
-    new T.TorusGeometry(0.148, 0.016, 6, 16),
-    new T.MeshStandardMaterial({ color: '#f5b841', roughness: 0.45 })
-  );
-  waistSash.rotation.x = Math.PI / 2;
-  waistSash.position.set(0, 0.885, 0);
-  waistSash.scale.set(1.0, 0.68, 1.0);
-  playerRig.torso.add(waistSash);
-  const navySkirtMat = new T.MeshStandardMaterial({ color: '#1a234a', roughness: 0.82 });
-  const waistPeplum = new T.Mesh(
-    new T.CylinderGeometry(0.148, 0.275, 0.44, 16),
-    navySkirtMat
-  );
-  waistPeplum.position.set(0, 0.67, 0);
-  waistPeplum.scale.set(1.0, 1.0, 0.90);
-  playerRig.torso.add(waistPeplum);
-  for (const leg of playerRig.legs) {
-    for (const ch of leg.children) {
-      if ((ch as T.Mesh).isMesh) (ch as T.Mesh).material = navySkirtMat;
-    }
+  // Crisp white inner shirt front + open beige jacket lapels & marigold lapel pin
+  box(playerRig.torso, ahmedShirtMat, 0, 1.11, 0.096, 0.115, 0.37, 0.024);
+  for (const side of [-1, 1]) {
+    const lapel = box(playerRig.torso, ahmedJacketMat, side * 0.068, 1.12, 0.104, 0.036, 0.36, 0.022);
+    lapel.rotation.z = side * 0.08;
   }
+  ball(playerRig.torso, p.orange, -0.072, 1.23, 0.116, 0.018);
 
-  // Braided Marigold Hair Crown (3 warm cempasúchil blossoms)
-  ball(playerRig.head, p.orange, 0.09, 0.125, 0.04, 0.036);
-  ball(playerRig.head, p.yellow, 0.055, 0.145, 0.06, 0.03);
-  ball(playerRig.head, p.pink, 0.11, 0.095, 0.01, 0.028);
+  // Coordinated dark trousers on pelvis, thighs, and shins
+  const ahmedBelt = new T.Mesh(
+    new T.CylinderGeometry(0.148, 0.15, 0.05, 14),
+    ahmedTrousersMat
+  );
+  ahmedBelt.position.set(0, 0.875, 0);
+  playerRig.torso.add(ahmedBelt);
+  for (const leg of playerRig.legs) {
+    leg.traverse(ch => {
+      if ((ch as T.Mesh).isMesh && ch.position.y > -0.38) {
+        (ch as T.Mesh).material = ahmedTrousersMat;
+      }
+    });
+  }
 
   // Warm Hip-Satchel & Brass Lantern Orb (gives warm silhouette from behind on dark streets)
   const hipLantern = new T.Group();
@@ -254,13 +305,73 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
   const beaconGoldMat = new T.MeshBasicMaterial({ color: '#ffd166', toneMapped: false });
   const beaconTealMat = new T.MeshBasicMaterial({ color: '#2dd4bf', toneMapped: false });
 
+  // Coordinated wardrobe materials for the 6 film teammates
+  const filmWardrobeMats: Record<string, { top: T.Material; bottom?: T.Material; inner?: T.Material }> = {
+    mokhles: {
+      top: new T.MeshStandardMaterial({ color: '#1f2430', roughness: 0.78 }),
+      bottom: new T.MeshStandardMaterial({ color: '#141821', roughness: 0.82 }),
+      inner: new T.MeshStandardMaterial({ color: '#334155', roughness: 0.75 }),
+    },
+    maya: {
+      top: new T.MeshStandardMaterial({ color: '#9f2b48', roughness: 0.72 }),
+      bottom: new T.MeshStandardMaterial({ color: '#1e1b38', roughness: 0.8 }),
+      inner: new T.MeshStandardMaterial({ color: '#fde68a', roughness: 0.68 }),
+    },
+    omar: {
+      top: new T.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.62 }), // Crisp white outer shirt!
+      bottom: new T.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 }),
+      inner: new T.MeshStandardMaterial({ color: '#1e293b', roughness: 0.74 }),
+    },
+    hazem: {
+      top: new T.MeshStandardMaterial({ color: '#164e63', roughness: 0.72 }),
+      bottom: new T.MeshStandardMaterial({ color: '#172554', roughness: 0.82 }),
+      inner: new T.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.68 }),
+    },
+    sara: {
+      top: new T.MeshStandardMaterial({ color: '#312e81', roughness: 0.72 }),
+      bottom: new T.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.82 }),
+      inner: new T.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.68 }),
+    },
+    malek: {
+      top: new T.MeshStandardMaterial({ color: '#17153b', roughness: 0.74 }),
+      bottom: new T.MeshStandardMaterial({ color: '#0f172a', roughness: 0.82 }),
+      inner: new T.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.55 }),
+    },
+  };
+
   for (const npc of ADVENTURE_NPCS) {
-    const mat = (p as any)[npc.paletteRole] ?? p.orange;
+    const customW = filmWardrobeMats[npc.id];
+    const mat = customW?.top ?? (p as any)[npc.paletteRole] ?? p.orange;
     let rig: ArticulatedRig;
     if (npc.calavera) {
       rig = person(p, mat, Boolean(npc.hat), npc.variant);
+      // Expressive joyful calavera eye sparkles & warm marigold smile accent (non-horror, celebratory!)
+      const eyeGlowMat = new T.MeshBasicMaterial({ color: '#fde047' });
+      ball(rig.head, eyeGlowMat, -0.036, 0.02, 0.106, 0.011);
+      ball(rig.head, eyeGlowMat, 0.036, 0.02, 0.106, 0.011);
+      ball(rig.head, p.orange, -0.068, -0.01, 0.088, 0.014);
+      ball(rig.head, p.orange, 0.068, -0.01, 0.088, 0.014);
     } else {
-      rig = createEverydayResident(p, mat, npc.variant, { skirt: npc.feminine });
+      // Force odd long-sleeve masculine variant for male film hosts & even long-sleeve variant=2 for Maya/Sara
+      const effVariant =
+        npc.id === 'mokhles' || npc.id === 'omar' || npc.id === 'hazem' || npc.id === 'malek'
+          ? 1
+          : npc.id === 'maya' || npc.id === 'sara'
+            ? 2
+            : npc.variant;
+      rig = createEverydayResident(p, mat, effVariant, { skirt: npc.feminine });
+      if (customW?.inner) {
+        box(rig.torso, customW.inner, 0, 1.11, 0.096, 0.105, 0.35, 0.022);
+      }
+      if (customW?.bottom) {
+        for (const leg of rig.legs) {
+          leg.traverse(ch => {
+            if ((ch as T.Mesh).isMesh && ch.position.y > -0.38) {
+              (ch as T.Mesh).material = customW.bottom!;
+            }
+          });
+        }
+      }
     }
     rig.group.name = `AdventureNPC_${npc.id}`;
     rig.group.position.set(npc.position[0], npc.position[1], npc.position[2]);
@@ -308,6 +419,46 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       const astrolabe = new T.Mesh(new T.TorusGeometry(0.085, 0.012, 6, 16), p.gold);
       astrolabe.position.set(0.14, 1.02, 0.16);
       rig.torso.add(astrolabe);
+    } else if (npc.id === 'mokhles') {
+      // Tri-fold brochure & rolled invitation poster in hand
+      const brochureProp = new T.Group();
+      box(brochureProp, p.cream, -0.05, 0, 0.2, 0.11, 0.16, 0.012).rotation.y = 0.25;
+      box(brochureProp, p.orange, 0.05, 0, 0.2, 0.11, 0.16, 0.012).rotation.y = -0.25;
+      brochureProp.position.set(0.08, 0.98, 0.02);
+      rig.torso.add(brochureProp);
+    } else if (npc.id === 'maya') {
+      // Warm altar candle & marigold wreath
+      const mayaCandle = new T.Group();
+      cylinder(mayaCandle, p.cream, 0, 0, 0.2, 0.028, 0.11);
+      ball(mayaCandle, p.flame, 0, 0.075, 0.2, 0.026);
+      mayaCandle.position.set(0.1, 0.96, 0.02);
+      rig.torso.add(mayaCandle);
+    } else if (npc.id === 'omar') {
+      // Anatomical bone & chemistry flask prop
+      const sciProp = new T.Group();
+      cylinder(sciProp, p.cream, -0.08, 0, 0.2, 0.016, 0.18).rotation.z = 0.45;
+      cylinder(sciProp, p.paperTeal, 0.09, -0.02, 0.2, 0.036, 0.09);
+      sciProp.position.set(0, 0.98, 0.02);
+      rig.torso.add(sciProp);
+    } else if (npc.id === 'hazem') {
+      // Golden parabolic arch caliper & Task Sheet 2 board
+      const archProp = new T.Group();
+      const miniParabola = new T.Mesh(new T.TorusGeometry(0.09, 0.012, 6, 16, Math.PI), p.gold);
+      miniParabola.position.set(0.1, 1.0, 0.2);
+      archProp.add(miniParabola);
+      rig.torso.add(archProp);
+    } else if (npc.id === 'sara') {
+      // International festival microphone
+      const micProp = new T.Group();
+      cylinder(micProp, p.iron, 0.11, 0.98, 0.2, 0.012, 0.14).rotation.x = 0.35;
+      ball(micProp, p.gold, 0.11, 1.05, 0.22, 0.024);
+      rig.torso.add(micProp);
+    } else if (npc.id === 'malek') {
+      // Radiant portal guardian lantern
+      const portalLantern = new T.Group();
+      box(portalLantern, p.gold, 0.14, 0.96, 0.2, 0.09, 0.13, 0.09);
+      ball(portalLantern, p.flame, 0.14, 0.96, 0.2, 0.042);
+      rig.torso.add(portalLantern);
     }
 
     // Subtle ground marigold ring beneath each named character
@@ -422,6 +573,11 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
   }
 
   // ---- 4. World Interactables & Collectibles Meshes ---------------------------------------
+  let miniBridgeCar: T.Group | null = null;
+  const whiteStoneMat = new T.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.68 });
+  const warmRiserMat = new T.MeshBasicMaterial({ color: '#ffbf47' });
+  const glazedDoorMat = new T.MeshBasicMaterial({ color: '#ffe599', transparent: true, opacity: 0.72 });
+
   const interactableMeshes = new Map<string, T.Group>();
   for (const inter of WORLD_INTERACTABLES) {
     if (inter.type === 'ofrenda') continue; // Built above
@@ -438,6 +594,137 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       cylinder(g, p.wood, 0, 0.52, 0, 0.14, 1.04);
       box(g, p.gold, 0, 1.08, 0, 0.48, 0.06, 0.36);
       box(g, p.cream, 0, 1.13, 0, 0.38, 0.02, 0.28);
+    } else if (inter.type === 'poster-arch') {
+      // 00:22 MV Hyde Park White Angled Architectural Arch + Invitation Poster
+      const pierL = box(g, whiteStoneMat, -0.58, 1.32, 0, 0.24, 2.64, 0.32);
+      pierL.rotation.z = -0.14;
+      const pierR = box(g, whiteStoneMat, 0.58, 1.42, 0, 0.24, 2.84, 0.32);
+      pierR.rotation.z = -0.14;
+      const lintel = box(g, whiteStoneMat, 0.02, 2.72, 0, 1.68, 0.24, 0.36);
+      lintel.rotation.z = -0.11;
+      box(g, warmRiserMat, 0, 0.04, 0, 1.52, 0.05, 0.42);
+      const posterTex = buildPosterTexture({
+        bg: '#1e1b4b',
+        accent: '#fbbf24',
+        badge: 'CLASS 10E · GROUP 2',
+        title: 'Paths of Remembrance',
+        lines: [
+          'Día de los Muertos Vigil',
+          'November 1–2 · Courtyard',
+          'Ofrenda · Science · Math',
+          'French & Afterlife Concert',
+          'Interactive Brochure →',
+        ],
+      });
+      const posterPlane = new T.Mesh(
+        new T.PlaneGeometry(0.56, 0.76),
+        new T.MeshBasicMaterial({ map: posterTex, side: T.DoubleSide })
+      );
+      posterPlane.position.set(-0.32, 1.48, 0.18);
+      posterPlane.rotation.z = -0.06;
+      g.add(posterPlane);
+      g.rotation.y = -0.55;
+    } else if (inter.type === 'science-poster') {
+      // 02:19 Omar's A3 Science Poster Stand + 206-Bone Calavera & Joint Model
+      cylinder(g, p.wood, -0.32, 0.85, -0.12, 0.035, 1.7).rotation.z = -0.1;
+      cylinder(g, p.wood, 0.32, 0.85, -0.12, 0.035, 1.7).rotation.z = 0.1;
+      box(g, whiteStoneMat, 0, 1.32, 0, 0.92, 0.72, 0.05);
+      const sciTex = buildPosterTexture({
+        bg: '#0f172a',
+        accent: '#2dd4bf',
+        badge: 'BIOLOGY & CHEMISTRY',
+        title: '206 Living Bones',
+        lines: [
+          '16 Labelled Skeletal Parts',
+          'Hinge · Ball & Socket · Pivot',
+          'Biceps / Triceps Pairs',
+          'Ca₁₀(PO₄)₆(OH)₂ + Collagen',
+          'CH₂O Protein Cross-Linking',
+        ],
+      });
+      const sciPlane = new T.Mesh(
+        new T.PlaneGeometry(0.84, 0.64),
+        new T.MeshBasicMaterial({ map: sciTex, side: T.DoubleSide })
+      );
+      sciPlane.position.set(0, 1.32, 0.032);
+      g.add(sciPlane);
+      const modelSkull = calavera(p, true);
+      modelSkull.scale.setScalar(0.11);
+      modelSkull.position.set(0, 1.82, 0);
+      g.add(modelSkull);
+      g.rotation.y = 0.35;
+    } else if (inter.type === 'math-car-bridge') {
+      // 03:04–03:59 Hazem's Mathematics Poster + Animated 3D Six-Function Bridge Car Display
+      box(g, whiteStoneMat, 0, 0.44, 0, 1.56, 0.88, 0.56);
+      box(g, warmRiserMat, 0, 0.9, 0, 1.6, 0.04, 0.6);
+      // 6-piece piecewise bridge miniature ribbon (x ∈ [0..24] mapped to [-0.68..0.68])
+      const trackPts: T.Vector3[] = [];
+      for (let i = 0; i <= 48; i++) {
+        const xModel = (i / 48) * 24;
+        const { height } = measureBridge(xModel);
+        trackPts.push(new T.Vector3(-0.68 + (xModel / 24) * 1.36, 0.95 + height * 0.085, 0));
+      }
+      const trackTube = new T.Mesh(
+        new T.TubeGeometry(new T.CatmullRomCurve3(trackPts), 48, 0.024, 6, false),
+        new T.MeshBasicMaterial({ color: '#fbbf24' })
+      );
+      g.add(trackTube);
+      // Animated miniature Festival Roadster
+      const car = new T.Group();
+      box(car, p.orange, 0, 0.035, 0, 0.14, 0.042, 0.075);
+      box(car, p.cream, -0.01, 0.068, 0, 0.075, 0.032, 0.062);
+      ball(car, warmRiserMat, 0.072, 0.038, 0.022, 0.012);
+      ball(car, warmRiserMat, 0.072, 0.038, -0.022, 0.012);
+      car.position.set(-0.68, 0.96, 0);
+      g.add(car);
+      miniBridgeCar = car;
+      // Upright Task Sheet 2 Mathematics Poster board behind the track
+      box(g, whiteStoneMat, 0, 1.52, -0.22, 0.98, 0.72, 0.04);
+      const mathTex = buildPosterTexture({
+        bg: '#172554',
+        accent: '#f59e0b',
+        badge: 'TASK SHEET 2 · MATH',
+        title: 'Six-Function Bridge',
+        lines: [
+          'f₁: y = 0.5x  [0, 4]',
+          'f₂: y = -0.5(x-6)²+4  [4, 8]',
+          'f₃: y = -0.25x+4  [8, 12]',
+          'f₄: y = -0.5(x-14)²+3 [12,16]',
+          'f₅, f₆ → Goal (24, 2) ✓',
+        ],
+      });
+      const mathPlane = new T.Mesh(
+        new T.PlaneGeometry(0.9, 0.64),
+        new T.MeshBasicMaterial({ map: mathTex, side: T.DoubleSide })
+      );
+      mathPlane.position.set(0, 1.52, -0.19);
+      g.add(mathPlane);
+      g.rotation.y = 0.18;
+    } else if (inter.type === 'french-pavilion') {
+      // 04:34 Sara's International French Conversation & German Cultural Stand
+      box(g, whiteStoneMat, -0.52, 1.15, 0, 0.14, 2.3, 0.18);
+      box(g, whiteStoneMat, 0.52, 1.15, 0, 0.14, 2.3, 0.18);
+      box(g, whiteStoneMat, 0, 2.32, 0, 1.24, 0.16, 0.22);
+      const frTex = buildPosterTexture({
+        bg: '#1e1b4b',
+        accent: '#a855f7',
+        badge: 'FRANÇAIS · DEUTSCH',
+        title: 'Voix de la Fête',
+        lines: [
+          '« Que voyez-vous sur',
+          'les offrandes ? »',
+          'Polite « vous » & respect',
+          'Des soucis · Bougies',
+          '+ German Oma Showcase',
+        ],
+      });
+      const frPlane = new T.Mesh(
+        new T.PlaneGeometry(0.86, 1.08),
+        new T.MeshBasicMaterial({ map: frTex, side: T.DoubleSide })
+      );
+      frPlane.position.set(0, 1.38, 0.04);
+      g.add(frPlane);
+      g.rotation.y = 0.68;
     } else if (inter.type === 'workshop') {
       box(g, p.woodLight, 0, 0.42, 0, 1.25, 0.84, 0.68);
       box(g, p.pink, -0.25, 0.86, 0, 0.38, 0.02, 0.28);
@@ -758,6 +1045,150 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     return beam;
   });
 
+  // Joyful calavera eye sparkles on stage ensemble dancers + concentric beat-reactive stage rings
+  for (const dRig of stageDancers) {
+    const dEyeMat = new T.MeshBasicMaterial({ color: '#fde047' });
+    ball(dRig.head, dEyeMat, -0.036, 0.02, 0.106, 0.011);
+    ball(dRig.head, dEyeMat, 0.036, 0.02, 0.106, 0.011);
+  }
+  const stagePulseRings: T.Mesh[] = [1.5, 2.5].map((rad, idx) => {
+    const ring = new T.Mesh(
+      new T.RingGeometry(rad, rad + 0.14, 32),
+      new T.MeshBasicMaterial({
+        color: idx === 0 ? '#fbbf24' : '#f472b6',
+        side: T.DoubleSide,
+        transparent: true,
+        opacity: 0.35,
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.04, 1.8);
+    stageEnsembleGroup.add(ring);
+    return ring;
+  });
+
+  // ---- 6b. Stylized MV Hyde Park Architecture & Hero Bridge Car ---------------------------
+  const mvHydeParkGroup = new T.Group();
+  mvHydeParkGroup.name = 'MVHydeParkContinuityLayer';
+  livingLayer.add(mvHydeParkGroup);
+
+  // 00:02 Illuminated Stone Stairs & Arrival Terrace (flanking arrival threshold x = ±3.55, z = -1.8..-5.0)
+  for (const side of [-1, 1]) {
+    const stairBank = new T.Group();
+    stairBank.position.set(side * 3.62, 0, -3.4);
+    for (let st = 0; st < 4; st++) {
+      const sy = 0.09 + st * 0.18;
+      const sz = 1.2 - st * 0.68;
+      box(stairBank, whiteStoneMat, 0, sy * 0.5, sz, 0.92, sy, 0.66);
+      box(stairBank, warmRiserMat, -side * 0.02, sy - 0.02, sz + 0.33, 0.88, 0.032, 0.03);
+    }
+    // Low limestone balustrade & cypress garden planter
+    box(stairBank, whiteStoneMat, side * 0.38, 0.58, 0.1, 0.14, 0.95, 2.8);
+    cylinder(stairBank, p.terra, -side * 0.18, 0.24, 1.55, 0.22, 0.44);
+    cylinder(stairBank, p.green, -side * 0.18, 0.82, 1.55, 0.18, 0.85);
+    mvHydeParkGroup.add(stairBank);
+  }
+
+  // 00:12 Nighttime Pedestrian Pathway: curved cream-stone low walls, warm bollards & glazed terrace doors
+  for (const zMark of [-7.5, -13.5, -19.5]) {
+    for (const side of [-1, 1]) {
+      const xBollard = side * 3.24;
+      // Warm architectural stone bollard
+      box(mvHydeParkGroup, whiteStoneMat, xBollard, 0.38, zMark, 0.2, 0.76, 0.2);
+      ball(mvHydeParkGroup, warmRiserMat, xBollard, 0.82, zMark, 0.085);
+      // Curved stone garden border segment
+      const wallSeg = box(mvHydeParkGroup, whiteStoneMat, side * 3.48, 0.28, zMark - 2.2, 0.22, 0.56, 2.8);
+      wallSeg.rotation.y = side * 0.06;
+    }
+  }
+  // Glazed French Terrace Doors with warm amber interior glow along courtyard & pavilion facades
+  for (const [gx, gy, gz, ry] of [
+    [-3.38, 1.22, -15.6, Math.PI / 2],
+    [-14.8, 1.22, -23.9, 0],
+    [35.2, 1.22, -36.8, 0],
+  ] as [number, number, number, number][]) {
+    const doorFrame = new T.Group();
+    doorFrame.position.set(gx, gy, gz);
+    doorFrame.rotation.y = ry;
+    box(doorFrame, whiteStoneMat, 0, 0, 0, 1.52, 2.28, 0.12);
+    box(doorFrame, glazedDoorMat, -0.32, -0.04, 0.07, 0.54, 1.96, 0.02);
+    box(doorFrame, glazedDoorMat, 0.32, -0.04, 0.07, 0.54, 1.96, 0.02);
+    mvHydeParkGroup.add(doorFrame);
+  }
+
+  // 01:43 White Stone Garden Arches framing Courtyard, Plaza Colonnade & Bridge Approach
+  for (const [ax, az, rotY, spanW] of [
+    [-8.6, -24.6, 0.35, 2.6],
+    [7.6, -36.2, -0.25, 2.8],
+    [56.0, -7.9, 0.0, 4.2],
+  ] as [number, number, number, number][]) {
+    const archG = new T.Group();
+    archG.position.set(ax, 0, az);
+    archG.rotation.y = rotY;
+    box(archG, whiteStoneMat, -spanW * 0.5, 1.55, 0, 0.28, 3.1, 0.32);
+    box(archG, whiteStoneMat, spanW * 0.5, 1.55, 0, 0.28, 3.1, 0.32);
+    box(archG, whiteStoneMat, 0, 3.18, 0, spanW + 0.44, 0.26, 0.38);
+    box(archG, warmRiserMat, 0, 3.03, 0, spanW - 0.1, 0.04, 0.16);
+    bouquet(archG, p, -spanW * 0.5, 0, 0.24, 0.36);
+    bouquet(archG, p, spanW * 0.5, 0, 0.24, 0.36);
+    mvHydeParkGroup.add(archG);
+  }
+
+  // Hero 3D Festival Car for Shot 06 ("Mathematical Car Gameplay") driving along the 3D Bridge
+  const heroBridgeCar = new T.Group();
+  heroBridgeCar.visible = false;
+  box(heroBridgeCar, p.orange, 0, 0.26, 0, 1.05, 0.28, 1.85);
+  box(heroBridgeCar, whiteStoneMat, 0, 0.48, 0.08, 0.88, 0.24, 0.96);
+  ball(heroBridgeCar, warmRiserMat, -0.36, 0.28, -0.94, 0.09);
+  ball(heroBridgeCar, warmRiserMat, 0.36, 0.28, -0.94, 0.09);
+  for (const [wx, wz] of [
+    [-0.52, -0.58],
+    [0.52, -0.58],
+    [-0.52, 0.58],
+    [0.52, 0.58],
+  ]) {
+    const wheel = cylinder(heroBridgeCar, p.dark, wx, 0.16, wz, 0.18, 0.12);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  livingLayer.add(heroBridgeCar);
+
+  // ---- 6c. Section 5 Afterlife Architectural Trim & Interior Furnishings (0 PointLights) ---
+  const afterlifePolishGroup = new T.Group();
+  afterlifePolishGroup.name = 'AfterlifeContinuityPolish';
+  afterlifeLayer.add(afterlifePolishGroup);
+
+  // Warm marigold emissive promenade medallions along Arrival Terrace & Spirit Street
+  for (const [mx, my, mz] of [
+    [54.2, 82.04, -103.0],
+    [61.8, 82.04, -103.0],
+    [82.0, 82.08, -122.0],
+    [86.5, 82.08, -136.0],
+  ] as [number, number, number][]) {
+    const med = new T.Mesh(
+      new T.RingGeometry(0.45, 0.62, 20),
+      new T.MeshBasicMaterial({ color: '#ffb703', side: T.DoubleSide, transparent: true, opacity: 0.46 })
+    );
+    med.rotation.x = -Math.PI / 2;
+    med.position.set(mx, my, mz);
+    afterlifePolishGroup.add(med);
+  }
+  // Extra storytelling interior display props inside Panadería & Galería alcoves
+  const panaderiaShelf = new T.Group();
+  panaderiaShelf.position.set(98.4, 82.055, -113.8);
+  box(panaderiaShelf, p.wood, 0, 0.42, 0, 0.92, 0.84, 0.48);
+  ball(panaderiaShelf, p.bread, -0.22, 0.9, 0, 0.14, 0.09, 0.14);
+  ball(panaderiaShelf, p.bread, 0.22, 0.9, 0, 0.14, 0.09, 0.14);
+  candle(panaderiaShelf, p, 0, 0.86, 0.14, 0.18);
+  afterlifePolishGroup.add(panaderiaShelf);
+
+  const galeriaPedestal = new T.Group();
+  galeriaPedestal.position.set(98.2, 82.055, -145.6);
+  cylinder(galeriaPedestal, p.stone, 0, 0.46, 0, 0.26, 0.92);
+  ball(galeriaPedestal, p.paperTeal, 0, 1.04, 0, 0.14, 0.11, 0.2);
+  ball(galeriaPedestal, p.pink, 0, 1.16, 0.08, 0.09);
+  candle(galeriaPedestal, p, -0.22, 0.94, 0.12, 0.16);
+  afterlifePolishGroup.add(galeriaPedestal);
+
   // Golden Cempasúchil Wayfinder Trail (guides player subtly toward active objective without clutter)
   const wayfinderGroup = new T.Group();
   const wayfinderMotes: T.Mesh[] = [];
@@ -895,13 +1326,33 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
         state.bridgeMath?.linear
     );
 
-    // Update NPC quest beacon colors/visibility
+    // Restore NPC base world coordinates (in case a Studio shot temporarily staged a group scene)
+    heroBridgeCar.visible = false;
     for (const [npcId, entry] of npcEntries.entries()) {
+      entry.rig.group.position.set(entry.def.position[0], entry.def.position[1], entry.def.position[2]);
       let showBeacon = false;
       let isTurnIn = false;
       if (npcId === 'abuela-elena') {
         showBeacon = !state.flags?.metElena || (state.placedOfrendaItems?.length ?? 0) < 6 || state.chapter === 'ch10';
         isTurnIn = (state.collectedOfrendaItems?.length ?? 0) > (state.placedOfrendaItems?.length ?? 0);
+      } else if (npcId === 'mokhles') {
+        showBeacon = !state.filmContinuity?.learnedTimeline;
+      } else if (npcId === 'maya') {
+        showBeacon = (state.placedOfrendaItems?.length ?? 0) < 6;
+        isTurnIn = (state.collectedOfrendaItems?.length ?? 0) > (state.placedOfrendaItems?.length ?? 0);
+      } else if (npcId === 'omar') {
+        showBeacon = !state.filmContinuity?.completedOmarScience && !state.academicCompleted?.science;
+      } else if (npcId === 'hazem') {
+        showBeacon = !state.filmContinuity?.completedBridgeCar && !state.completedQuests?.includes('q5_bridge');
+        isTurnIn = Boolean(state.filmContinuity?.completedBridgeCar);
+      } else if (npcId === 'sara') {
+        showBeacon = !state.filmContinuity?.completedSaraFrench && !state.academicCompleted?.languages;
+      } else if (npcId === 'malek') {
+        showBeacon = !state.flags?.crossedBridge;
+        isTurnIn = Boolean(
+          state.filmContinuity?.completedBridgeCar ||
+            (state.bridgeMath?.trajectory && state.bridgeMath?.arch && state.bridgeMath?.linear)
+        );
       } else if (npcId === 'mateo') {
         showBeacon = !state.flags?.metMateo || !state.academicCompleted?.ela;
       } else if (npcId === 'rosa') {
@@ -1065,6 +1516,23 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
 
     rig.torso.rotation.x = T.MathUtils.lerp(rig.torso.rotation.x, targetTorsoX, blend);
     rig.torso.rotation.y = T.MathUtils.lerp(rig.torso.rotation.y, targetTorsoY, blend);
+    // Expressive head nod & gaze warmth for dialogue, music, and celebration
+    const headPitch =
+      stateKind === 'talk'
+        ? Math.sin(time * 4.2) * 0.065
+        : stateKind === 'play-guitar'
+          ? 0.08 + Math.sin(time * 4.0) * 0.05
+          : stateKind === 'dance' || stateKind === 'celebrating'
+            ? Math.sin(time * 4.8) * 0.06
+            : Math.sin(time * 1.4) * 0.015;
+    const headYaw =
+      stateKind === 'talk'
+        ? Math.cos(time * 2.7) * 0.09
+        : stateKind === 'dance'
+          ? Math.sin(time * 2.2) * 0.14
+          : 0;
+    rig.head.rotation.x = T.MathUtils.lerp(rig.head.rotation.x, headPitch, blend);
+    rig.head.rotation.y = T.MathUtils.lerp(rig.head.rotation.y, headYaw, blend);
     rig.arms[0].rotation.x = T.MathUtils.lerp(rig.arms[0].rotation.x, armL_X, blend);
     rig.arms[1].rotation.x = T.MathUtils.lerp(rig.arms[1].rotation.x, armR_X, blend);
     rig.arms[0].rotation.z = T.MathUtils.lerp(rig.arms[0].rotation.z, armL_Z, blend);
@@ -1560,7 +2028,10 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
 
     // Stage Ensemble Dancers & Beat Spotlights in Afterlife Opera House
     if (currentRealm === 'afterlife') {
-      const beatEnergy = Math.max(rhythmStageEnergy, activeCutscene?.choreography === 'concert' ? 0.85 : 0.25);
+      const beatEnergy = Math.max(
+        rhythmStageEnergy,
+        activeCutscene?.choreography === 'concert' || activeCutscene?.choreography === 'rhythm_concert' ? 0.85 : 0.25
+      );
       for (let i = 0; i < stageDancers.length; i++) {
         animateArticulatedRig(stageDancers[i], 'dance', elapsed * (1 + beatEnergy * 0.45) + i * 1.7, beatEnergy, dt);
         stageDancers[i].group.rotation.y = Math.sin(elapsed * 1.8 + i * Math.PI) * (0.35 + beatEnergy * 0.55);
@@ -1570,6 +2041,22 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
         beam.rotation.z = Math.sin(elapsed * 1.6 + i * 1.2) * 0.16;
         (beam.material as T.MeshBasicMaterial).opacity = 0.09 + beatEnergy * 0.16 + Math.sin(elapsed * 5.2 + i) * 0.04;
       }
+      for (let i = 0; i < stagePulseRings.length; i++) {
+        const ring = stagePulseRings[i];
+        const pulse = 1 + ((elapsed * 1.2 + i * 0.5) % 1) * (0.28 + beatEnergy * 0.35);
+        ring.scale.setScalar(pulse);
+        (ring.material as T.MeshBasicMaterial).opacity = Math.max(0.08, (0.42 + beatEnergy * 0.25) * (1.45 - pulse));
+      }
+    }
+
+    // Animate Hazem's miniature 3D Six-Function Bridge Roadster
+    if (currentRealm === 'living' && miniBridgeCar) {
+      const uCar = (elapsed * 0.16) % 1;
+      const xModel = uCar * 24;
+      const { height } = measureBridge(xModel);
+      const { height: hNext } = measureBridge(Math.min(24, xModel + 0.25));
+      miniBridgeCar.position.set(-0.68 + (xModel / 24) * 1.36, 0.965 + height * 0.085, 0);
+      miniBridgeCar.rotation.z = Math.atan2((hNext - height) * 0.085, (0.25 / 24) * 1.36);
     }
 
     // Animate 13 Named NPCs
@@ -1662,7 +2149,11 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
               ? 'Toggle'
               : inter.type === 'ofrenda'
                 ? 'Inspect / Place Offerings on'
-                : 'Use';
+                : inter.type === 'math-car-bridge'
+                  ? 'Drive / Inspect'
+                  : inter.type === 'poster-arch' || inter.type === 'science-poster' || inter.type === 'french-pavilion'
+                    ? 'Inspect'
+                    : 'Use';
         best = {
           kind: 'interactable',
           id: inter.id,
@@ -1724,22 +2215,118 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     // Hide floating quest beacons during cinematic takes for broadcast-clean visuals!
     for (const [, entry] of npcEntries) entry.beacon.visible = false;
 
-    if (kind === 'bridge_match_walk' || kind === 'match-cut-walk') {
-      const z = T.MathUtils.lerp(-8.4, -18.5, u);
-      const y = 0.56 + Math.max(0, (Math.abs(z) - 8.8) * 0.36);
-      playerRig.group.position.set(56.0, y, z);
+    heroBridgeCar.visible = false;
+
+    if (kind === 'opening_stairs_walk' || kind === 'bridge_match_walk' || kind === 'match-cut-walk') {
+      // Shot 01 (00:02–00:12): Ahmed walks along the illuminated stone stairs & nighttime pedestrian pathway
+      const z = T.MathUtils.lerp(-4.2, -11.4, u);
+      playerRig.group.position.set(0.15, 0.0, z);
       playerRig.group.rotation.y = Math.PI;
       animateArticulatedRig(playerRig, 'walk', elapsed, 0.72, dt);
-    } else if (kind === 'portal_activation' || kind === 'portal-activate') {
+      const mokhles = npcEntries.get('mokhles');
+      if (mokhles) {
+        mokhles.rig.group.position.set(1.15, 0, -10.8);
+        mokhles.rig.group.rotation.y = -0.35;
+        animateArticulatedRig(mokhles.rig, 'wave', elapsed, 0, dt);
+      }
+    } else if (kind === 'poster_placement') {
+      // Shot 02 (00:22): Mokhles attaches the invitation poster to the white angled arch as Ahmed arrives
+      const z = T.MathUtils.lerp(-8.8, -10.3, u);
+      playerRig.group.position.set(0.35, 0.0, z);
+      playerRig.group.rotation.y = Math.PI - 0.55;
+      animateArticulatedRig(playerRig, u < 0.72 ? 'walk' : 'interacting', elapsed, 0.58, dt);
+      const mokhles = npcEntries.get('mokhles');
+      if (mokhles) {
+        mokhles.rig.group.position.set(1.45, 0.0, -10.55);
+        mokhles.rig.group.rotation.y = 0.85;
+        animateArticulatedRig(mokhles.rig, u < 0.55 ? 'interacting' : 'talk', elapsed + 0.4, 0, dt);
+      }
+    } else if (kind === 'brochure_inspect') {
+      // Shot 03 (00:32–00:55): Ahmed & Mokhles inspect the interactive brochure & historical timeline
+      playerRig.group.position.set(0.75, 0.0, -10.35);
+      playerRig.group.rotation.y = 1.15;
+      animateArticulatedRig(playerRig, 'talk', elapsed, 0, dt);
+      const mokhles = npcEntries.get('mokhles');
+      if (mokhles) {
+        mokhles.rig.group.position.set(1.48, 0.0, -10.75);
+        mokhles.rig.group.rotation.y = -1.85;
+        animateArticulatedRig(mokhles.rig, 'talk', elapsed + 0.7, 0, dt);
+      }
+    } else if (kind === 'ofrenda_construction') {
+      // Shot 04 (01:23): Maya & Ahmed place all 6 family offerings onto the Courtyard Ofrenda
+      const orderedIds = OFRENDA_ITEMS.map(o => o.id);
+      const litCount = Math.min(6, 1 + Math.floor(u * 6));
+      orderedIds.forEach((id, idx) => {
+        const m = ofrendaPlacedMeshes.get(id);
+        if (m) m.visible = idx < litCount;
+      });
+      playerRig.group.position.set(-12.5, 0.0, -28.6);
+      playerRig.group.rotation.y = 2.65;
+      animateArticulatedRig(playerRig, u > 0.75 ? 'celebrating' : 'interacting', elapsed, 0, dt);
+      const maya = npcEntries.get('maya');
+      if (maya) {
+        maya.rig.group.position.set(-11.2, 0.0, -27.9);
+        maya.rig.group.rotation.y = -1.35;
+        animateArticulatedRig(maya.rig, 'talk', elapsed + 0.5, 0, dt);
+      }
+    } else if (kind === 'science_exhibit') {
+      // Shot 05 (02:19): Omar in crisp white outer shirt explains the A3 Science Poster & 206-bone exhibit
+      playerRig.group.position.set(36.7, 0.0, -40.3);
+      playerRig.group.rotation.y = 2.05;
+      animateArticulatedRig(playerRig, 'talk', elapsed, 0, dt);
+      const omar = npcEntries.get('omar');
+      if (omar) {
+        omar.rig.group.position.set(37.4, 0.0, -41.1);
+        omar.rig.group.rotation.y = -0.55;
+        animateArticulatedRig(omar.rig, 'talk', elapsed + 0.4, 0, dt);
+      }
+    } else if (kind === 'math_car_gameplay' || kind === 'math_gameplay' || kind === 'math-live') {
+      // Shot 06 (03:04–03:59): Hazem beside Math Poster while hero Festival Car drives all 6 functions!
       rebuildMathCurves({
         trajectory: true,
         arch: true,
         linear: true,
         params: { trajA: -0.5, trajH: 6, trajK: 4, archA: -0.5, archH: 14, archK: 3, linM: 0.25, linB: -3 },
       });
-      playerRig.group.position.set(56.0, 6.42, -23.4);
+      steadyAssistDeck.visible = true;
+      heroBridgeCar.visible = true;
+      const xModel = u * 24;
+      const { height } = measureBridge(xModel);
+      const { height: hAhead } = measureBridge(Math.min(24, xModel + 0.4));
+      const carZ = -7.8 - (xModel / 24) * 15.8;
+      const carY = 0.58 + (xModel / 24) * 4.2 + height * 0.36;
+      const aheadY = 0.58 + (Math.min(24, xModel + 0.4) / 24) * 4.2 + hAhead * 0.36;
+      heroBridgeCar.position.set(56.0, carY, carZ);
+      heroBridgeCar.rotation.set(Math.atan2(aheadY - carY, 0.26), 0, 0);
+
+      playerRig.group.position.set(53.9, 0.0, -7.2);
+      playerRig.group.rotation.y = Math.PI - 0.35;
+      animateArticulatedRig(playerRig, u > 0.8 ? 'celebrating' : 'talk', elapsed, 0, dt);
+      const hazem = npcEntries.get('hazem');
+      if (hazem) {
+        hazem.rig.group.position.set(53.3, 0.0, -6.4);
+        hazem.rig.group.rotation.y = 2.65;
+        animateArticulatedRig(hazem.rig, 'talk', elapsed + 0.3, 0, dt);
+      }
+    } else if (kind === 'portal_activation' || kind === 'portal-activate') {
+      // Shot 07 (04:34 → Crossing): Guardian Malek activates the Sky Portal as Ahmed crosses
+      rebuildMathCurves({
+        trajectory: true,
+        arch: true,
+        linear: true,
+        params: { trajA: -0.5, trajH: 6, trajK: 4, archA: -0.5, archH: 14, archK: 3, linM: 0.25, linB: -3 },
+      });
+      const z = T.MathUtils.lerp(-11.2, -23.2, u);
+      const y = T.MathUtils.lerp(1.5, 6.42, u);
+      playerRig.group.position.set(56.0, y, z);
       playerRig.group.rotation.y = Math.PI;
-      animateArticulatedRig(playerRig, 'celebrating', elapsed, 0, dt);
+      animateArticulatedRig(playerRig, u < 0.85 ? 'walk' : 'celebrating', elapsed, 0.72, dt);
+      const malek = npcEntries.get('malek');
+      if (malek) {
+        malek.rig.group.position.set(57.8, 0.0, -10.2);
+        malek.rig.group.rotation.y = -2.6;
+        animateArticulatedRig(malek.rig, 'wave', elapsed + 0.3, 0, dt);
+      }
     } else if (kind === 'skyline_reveal') {
       playerRig.group.position.set(58.0, 82.0, -102.4);
       playerRig.group.rotation.y = Math.PI;
@@ -1766,17 +2353,6 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     } else if (kind === 'memory_recovery' || kind === 'memory-shrine') {
       playerRig.group.position.set(40.1, 82.055, -99.5);
       playerRig.group.rotation.y = 2.25;
-      animateArticulatedRig(playerRig, 'interacting', elapsed, 0, dt);
-    } else if (kind === 'math_gameplay' || kind === 'math-live') {
-      const sweepK = 1.6 + u * 2.4;
-      rebuildMathCurves({
-        trajectory: u > 0.72,
-        arch: u > 0.85,
-        linear: u > 0.92,
-        params: { trajA: -0.5, trajH: 6, trajK: sweepK, archA: -0.5, archH: 14, archK: 1.5 + u * 1.5, linM: 0.25, linB: -3 },
-      });
-      playerRig.group.position.set(54.2, 0.0, -8.6);
-      playerRig.group.rotation.y = Math.PI - 0.3;
       animateArticulatedRig(playerRig, 'interacting', elapsed, 0, dt);
     } else if (kind === 'platforming_run' || kind === 'platform-leaps') {
       rebuildMathCurves({
@@ -1806,6 +2382,7 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       playerRig.group.rotation.y = Math.PI;
       animateArticulatedRig(playerRig, 'celebrating', elapsed, 0, dt);
     } else if (kind === 'festival_finale' || kind === 'finale-dance') {
+      // Shot 12 (Final Celebration): All 7 Class 10E hosts + Abuela Elena celebrate around the Courtyard Ofrenda!
       readiness25Group.visible = true;
       readiness50Group.visible = true;
       readiness75Group.visible = true;
@@ -1814,8 +2391,23 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       playerRig.group.position.set(-12.7, 0, -28.9);
       playerRig.group.rotation.y = 2.85;
       animateArticulatedRig(playerRig, 'celebrating', elapsed, 0, dt);
-      const elena = npcEntries.get('abuela-elena');
-      if (elena) animateArticulatedRig(elena.rig, 'dance', elapsed + 0.4, 0, dt);
+      const finaleRing: [string, number, number, number][] = [
+        ['abuela-elena', -12.0, -29.5, -0.55],
+        ['maya', -11.1, -28.2, -1.2],
+        ['mokhles', -14.6, -28.6, 0.95],
+        ['omar', -15.2, -29.6, 0.75],
+        ['hazem', -11.3, -29.8, -0.85],
+        ['sara', -14.1, -30.1, 0.45],
+        ['malek', -12.9, -30.4, 0.1],
+      ];
+      finaleRing.forEach(([id, fx, fz, fyaw], idx) => {
+        const ent = npcEntries.get(id);
+        if (ent) {
+          ent.rig.group.position.set(fx, 0, fz);
+          ent.rig.group.rotation.y = fyaw;
+          animateArticulatedRig(ent.rig, idx % 2 === 0 ? 'dance' : 'celebrating', elapsed + idx * 0.35, 0, dt);
+        }
+      });
     }
   }
 

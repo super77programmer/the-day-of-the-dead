@@ -1,0 +1,84 @@
+/* Video & Cinematic Studio mode: hide audience chrome and frame clean 16:9 exports. */
+body.video-mode .world-header,
+body.video-mode .journey-footer,
+body.video-mode .movement-tools,
+body.video-mode .chapter-caption,
+body.video-mode #hotspots,
+body.video-mode #touch-controls,
+body.video-mode #escort-tracker,
+body.video-mode #interact-chip,
+body.video-mode #playroom-cd-chip,
+body.video-mode #altar-objects,
+body.video-mode #sky-flight-controls,
+body.video-mode #farewell,
+body.video-mode #finish-journey,
+body.video-mode #skip-finale,
+body.video-mode #exit-underworld,
+body.video-mode #checkpoint-hud,
+body.video-mode #lantern-message,
+body.video-mode #concert-player,
+body.video-mode #film-player,
+body.video-mode #presenter-panel,
+body.video-mode .guide-hud,
+body.video-mode #host-story,
+body.video-mode #afterlife-journey,
+body.video-mode #subject-card,
+body.video-mode #bottom-dock-shell,
+body.video-mode #visit-dock,
+body.video-mode #dock-more,
+body.video-mode #visit-tools,
+body.video-mode .site-menu-button,
+body.video-mode .intro-actions,
+body.video-mode #afterlife-bridge-caption,
+body.video-mode #journey-rail,
+body.video-mode .skip-link {
+  display: none !important;
+}
+
+body.video-mode #experience .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* 16:9 framing guides: letterbox bars show exactly what a 16:9 crop keeps. */
+body.video-guides::before,
+body.video-guides::after {
+  content: "";
+  position: fixed;
+  background: #000;
+  z-index: 70;
+  pointer-events: none;
+}
+
+@media (max-aspect-ratio: 16/9) {
+  body.video-guides::before {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc((100vh - 100vw * 9 / 16) / 2);
+  }
+  body.video-guides::after {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc((100vh - 100vw * 9 / 16) / 2);
+  }
+}
+
+@media (min-aspect-ratio: 16/9) {
+  body.video-guides::before {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: calc((100vw - 100vh * 16 / 9) / 2);
+  }
+  body.video-guides::after {
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: calc((100vw - 100vh * 16 / 9) / 2);
+  }
+}

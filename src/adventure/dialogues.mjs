@@ -383,6 +383,171 @@ export function resolveNpcDialogue(npcId, state) {
       };
     }
 
+    case 'mokhles': {
+      const fc = state.filmContinuity ?? {};
+      return {
+        npcId,
+        speaker: 'Mokhles',
+        role: 'Historical Guide & Brochure Curator',
+        pages: [
+          'Ahmed! You made it up the illuminated terrace steps just in time — I just attached our Paths of Remembrance invitation poster to this white angled arch.',
+          'Día de los Muertos blends Indigenous Mesoamerican remembrance traditions with Catholic All Saints and All Souls observances. From early Chicano public art vigils in 1972 to UNESCO recognition in 2008 and USPS stamps in 2021, families kept memory joyful and community-centered.',
+          'Take a copy of our Class 10E two-sided tri-fold brochure! Flip through the historical timeline here, then walk with me toward the Celebration Courtyard where Maya and Abuela Elena are preparing the ofrenda.',
+        ],
+        choices: [
+          {
+            label: fc.learnedTimeline
+              ? 'Inspect Poster, Interactive Brochure & Timeline (✓)'
+              : 'Inspect Poster, Brochure & Historical Timeline',
+            action: 'open_brochure',
+          },
+          { label: 'Walk to Maya & Abuela Elena’s Courtyard', action: 'guide_to_maya' },
+        ],
+        academicNote:
+          'Social Studies Continuity (00:22–00:55): Migration, Chicano art centers (1972), UNESCO heritage recognition (2008), and community festivals spread Día de los Muertos publicly while challenging commercial Halloween stereotypes.',
+      };
+    }
+
+    case 'maya': {
+      const unplacedCount = (state.collectedOfrendaItems?.length ?? 0) - placedCount;
+      return {
+        npcId,
+        speaker: 'Maya',
+        role: 'Festival Organizer & Ofrenda Expert',
+        pages: [
+          placedCount >= 6
+            ? 'Ahmed, look how radiant our completed Courtyard Ofrenda is! Every portrait, marigold garland, pan de muerto, sugar calaverita, poem letter, and guitar keepsake tells one living family story.'
+            : `Welcome to the Celebration Courtyard, Ahmed! Beside Abuela Elena stands our three-tier ofrenda (${placedCount}/6 offerings placed, ${readiness}% town readiness).`,
+          'An ofrenda is an altar of welcome, never worship or sorrow: marigolds guide with color and scent, candles light the path, pan de muerto shares the family table, and framed portraits keep memories personal.',
+          placedCount < 6
+            ? 'Help Rosa, Diego, Sofia, and Mateo gather festival supplies around the plaza, collect the six family offerings, and place each one onto this altar!'
+            : 'Now follow the curved garden colonnade east to Omar’s Science Pavilion, Hazem’s Six-Function Bridge, Sara’s French Pavilion, and Malek at the Portal!',
+        ],
+        choices: [
+          {
+            label:
+              unplacedCount > 0
+                ? `Inspect Ofrenda & Place ${unplacedCount} Offering(s)`
+                : 'Inspect Ofrenda Offerings & Meanings',
+            action: 'open_ofrenda_maya',
+          },
+          ...(readiness < 100
+            ? [{ label: 'Coordinate Festival Supplies across Town', action: 'meet_maya' }]
+            : [{ label: 'Visit Omar & Hazem’s Stations Next', action: 'focus_quest:q5_bridge' }]),
+        ],
+        academicNote:
+          'Cultural & Literary Continuity (01:23): Mirrors our short story "The Lantern on the Marigold Bridge" — remembering is an active promise shared across generations.',
+      };
+    }
+
+    case 'omar': {
+      const done = state.filmContinuity?.completedOmarScience || state.academicCompleted?.science;
+      return {
+        npcId,
+        speaker: 'Omar',
+        role: 'Scientist · Anatomy & Chemistry Host',
+        pages: [
+          'Hey Ahmed! Because joyful calaveras are an iconic symbol of Día de los Muertos, we studied the real human skeleton and preservation chemistry on our A3 Science Poster right beside me.',
+          'An adult skeleton has 206 bones — our diagram labels 16 key skeletal parts and demonstrates how antagonistic muscle pairs like the biceps and triceps pull across hinge, ball-and-socket, and pivot joints.',
+          'For Chemistry, we compare living bone composite (calcium hydroxyapatite + collagen) with museum/medical preservation where formaldehyde cross-links proteins — noting clearly that embalming is studied as science, not as a Día de los Muertos custom.',
+        ],
+        choices: [
+          {
+            label: done
+              ? 'Review Science Poster, 16 Bones, Joints & Chemistry (✓)'
+              : 'Inspect Science Poster, Skeleton Joints & Chemistry Lab',
+            action: 'open_omar_science',
+          },
+          { label: 'Continue to Hazem at the Math Bridge', action: 'focus_quest:q5_bridge' },
+        ],
+        academicNote:
+          'Biology & Chemistry Continuity (02:19): 206 adult bones, antagonistic muscles across hinge/ball-and-socket/pivot joints, Ca₁₀(PO₄)₆(OH)₂ + collagen, and CH₂O protein cross-linking.',
+      };
+    }
+
+    case 'hazem': {
+      const carDone = state.filmContinuity?.completedBridgeCar;
+      const m = state.bridgeMath ?? {};
+      const ready = carDone || (m.trajectory && m.arch && m.linear);
+      return {
+        npcId,
+        speaker: 'Hazem',
+        role: 'Mathematical Bridge Engineer',
+        pages: [
+          'Ahmed, welcome to the Bridge of Destiny! Look at our Mathematics Poster and bridge road model: the entire 24-unit span is engineered from six connected piecewise functions — three straight lines and three downward quadratic parabolas.',
+          'Every parabola uses vertex form y = a(x − h)² + k with negative curvature a = −0.5 so it forms a smooth arch you can drive over — like f₂: y = −0.5(x − 6)² + 4 on [4, 8], f₄: y = −0.5(x − 14)² + 3 on [12, 16], and f₆: y = −0.5(x − 22)² + 4 on [20, 24]. At x = 4, 8, 12, 16, and 20, neighboring equations meet at exact heights 2, 2, 1, 1, and 2 with zero gaps!',
+          ready
+            ? 'You completed the Six-Function Bridge drive and verified Task Sheet 2! Guardian Malek is ready right across the threshold to open the Sky Portal.'
+            : 'Step up to the console to inspect Task Sheet 2 and drive our Festival Car across all three linear and three quadratic sections to unlock the portal!',
+        ],
+        choices: [
+          {
+            label: carDone
+              ? 'Replay Six-Function Bridge Car Game & Math Poster (✓)'
+              : 'Drive Six-Function Bridge Car Game & Inspect Math Poster',
+            action: 'open_hazem_bridge',
+          },
+          { label: 'Open 3D Arch Curve Sliders (with Prof. Javier)', action: 'open_math_bridge' },
+          ...(ready
+            ? [{ label: 'Speak with Malek / Cross the Sky Portal →', action: 'start_bridge_crossing' }]
+            : []),
+        ],
+        academicNote:
+          'Mathematics Continuity (03:04–03:59): Continuous piecewise domain 0 ≤ x ≤ 24, range 0 ≤ y ≤ 4, plus measured parabolic car jump h(t) = 11.2(t/0.86)(1 − t/0.86) peaking at 2.8 m.',
+      };
+    }
+
+    case 'sara': {
+      const done = state.filmContinuity?.completedSaraFrench || state.academicCompleted?.languages;
+      return {
+        npcId,
+        speaker: 'Sara',
+        role: 'International Festival Host (Français / Deutsch)',
+        pages: [
+          'Bonsoir, Ahmed ! In our international festival pavilion, a French journalist and visitor share an eight-turn cultural conversation about how families honor loved ones.',
+          'Listen for polite French register — « vous », « je voudrais », « des soucis » (marigolds), and « demander la permission » before taking photographs. We also keep our separate German reportage and comic (« Eine Zitrone für Oma ») right in the companion tab!',
+        ],
+        choices: [
+          {
+            label: done
+              ? 'Open French Conversation & Separate German Showcase (✓)'
+              : 'Join French Cultural Conversation (+ German Tab)',
+            action: 'open_sara_languages',
+          },
+          { label: 'Keep exploring the courtyard', action: 'noop' },
+        ],
+        academicNote:
+          'Foreign Languages Continuity (04:34): Polite conditional « je voudrais » and formal « vous » express cultural respect while refuting Halloween misconceptions.',
+      };
+    }
+
+    case 'malek': {
+      const m = state.bridgeMath ?? {};
+      const readyToCross = Boolean(
+        state.filmContinuity?.completedBridgeCar || (m.trajectory && m.arch && m.linear)
+      );
+      return {
+        npcId,
+        speaker: 'Malek',
+        role: 'Guardian of the Portal',
+        pages: [
+          readyToCross
+            ? 'Ahmed, look above the Memorial Garden — Hazem’s six-function bridge is locked in golden resonance, and the Calavera Sky Portal is wide open!'
+            : 'Welcome to the threshold, Ahmed! I guard the Calavera Sky Portal that links our candlelit town to the luminous City of Memories.',
+          'In real Mexican tradition, families scatter cempasúchil petals from the street to the home altar so loved ones find their way by color and scent. Our glowing sky-bridge is an artistic tribute to that tradition — step forward whenever you are ready to cross into the Afterlife!',
+        ],
+        choices: [
+          ...(readyToCross
+            ? [{ label: 'Trigger Cinematic Crossing into the Afterlife! →', action: 'start_malek_crossing' }]
+            : [
+                { label: 'Complete Hazem’s Six-Function Bridge Car First', action: 'open_hazem_bridge' },
+                { label: 'Trigger Guided Portal Crossing Preview Now', action: 'start_malek_crossing' },
+              ]),
+        ],
+        academicNote: CULTURAL_NOTE,
+      };
+    }
+
     default:
       return {
         npcId,

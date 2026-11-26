@@ -12,10 +12,12 @@ import {
   CINEMATIC_SHOTS,
   CULTURAL_NOTE,
   FESTIVAL_READINESS_MILESTONES,
+  FILM_GAME_CONTINUITY_SCENES,
   FORGOTTEN_MEMORIES,
   OFRENDA_ITEMS,
   OPTIONAL_COLLECTIBLES,
   PAPEL_PICADO_OPTIONS,
+  PROTAGONIST_PROFILE,
   RHYTHM_CHARTS,
 } from './data.mjs';
 import { resolveNpcDialogue } from './dialogues.mjs';
@@ -23,6 +25,30 @@ import { createAdventureStore, evaluateBridgeMechanism } from './state.mjs';
 import { createFestivalStageSynth, createRhythmSession } from './rhythm-engine.mjs';
 import { buildPapelPicadoTexture, createAdventureWorld3D, type AdventureWorldContext, type NearbyPromptTarget } from './world-3d';
 import { saveRecording } from '../project-recording';
+import { routeFunctions, routeGraphSVG } from '../academics/route-graph.mjs';
+import { measureBridge, raceJump, raceJumpHeight } from '../ps5-race-math.mjs';
+import { boneFacts } from '../world-learning-data.mjs';
+import languageInterviews from '../language-interviews.json';
+
+export interface StudioWorldDirector {
+  visitStop: (id: string, animate?: boolean) => Promise<boolean>;
+  visitAfterlife: (place: string) => Promise<boolean>;
+  visitNightPlace: (id: string) => Promise<boolean>;
+  openMathCourse: () => void;
+  concert: (realm: 'living' | 'dead') => void;
+  replayCrossing: () => void;
+  skipCrossing: () => void;
+  escortReplay: () => void;
+  skyFlight: () => void;
+  pauseTour: () => void;
+  dismiss: () => boolean;
+  nudgeCamera: (right: number, forward: number, up: number) => void;
+  setMasterVolume: (v: number) => void;
+  getMasterVolume: () => number;
+  toggleSiteSound: () => void;
+  isSiteSoundOn: () => boolean;
+  onModeVisibilityChange?: (studioActive: boolean, deck: 'shots' | 'world') => void;
+}
 
 export interface NightOfMemoriesHostHooks {
   worldContext: AdventureWorldContext;
@@ -31,6 +57,7 @@ export interface NightOfMemoriesHostHooks {
   setGraphicsQuality: (quality: string) => void;
   setMotionEnabled: (motion: boolean) => void;
   setAudioMuted?: (muted: boolean) => void;
+  worldDirector?: StudioWorldDirector;
   onExitAdventure: () => void;
 }
 
@@ -54,12 +81,18 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   const world3d = createAdventureWorld3D(hooks.worldContext);
 
   let mode: 'inactive' | 'adventure' | 'studio' = 'inactive';
+  let studioDeck: 'shots' | 'world' = 'shots';
   let cleanHud = false;
   let aspectGuide: 'none' | '16:9' | '9:16' = 'none';
   let studioDemoOverlay = true;
   let studioAmbientAudio = true;
   let studioFormatPref: 'auto' | 'mp4' | 'webm' = 'auto';
   let selectedStudioShotId = CINEMATIC_SHOTS[0]?.id ?? 'shot_01';
+  let guidedSeqRunning = false;
+  let guidedSeqToken = 0;
+  let guidedSeqTimer: ReturnType<typeof setTimeout> | null = null;
+  let guidedStatusText = 'Ready — run the 7-shot world tour, replay set-pieces, or jump to any stop.';
+  let nudgeFrame = 0;
   let activeDialogue: { data: any; pageIndex: number } | null = null;
   let activeModal: string | null = null; // 'journal' | 'inventory' | 'map' | 'pause' | 'invitation' | 'ofrenda' | 'workshop' | 'math' | 'memory:<id>' | 'rhythm' | 'academic:<id>' | 'finale'
   let nearestTarget: NearbyPromptTarget | null = null;
@@ -105,8 +138,11 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
 
   const studioBarEl = document.createElement('section');
   studioBarEl.className = 'nom-studio-bar';
-  studioBarEl.setAttribute('aria-label', 'Cinematic Recording Studio');
+  studioBarEl.setAttribute('aria-label', 'Cinematic & Video Studio');
   studioBarEl.hidden = true;
+  for (const evt of ['wheel', 'touchstart', 'touchmove'] as const) {
+    studioBarEl.addEventListener(evt, ev => ev.stopPropagation(), { passive: true });
+  }
 
   const aspectGuideEl = document.createElement('div');
   aspectGuideEl.className = 'nom-aspect-guide';
@@ -169,7 +205,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     let joyId: number | null = null;
     joyZone?.addEventListener('pointerdown', e => {
       joyId = e.pointerId;
-      joyZone.setPointerCapture(e.pointerId);
+      try { joyZone.setPointerCapture(e.pointerId); } catch {}
     });
     joyZone?.addEventListener('pointermove', e => {
       if (joyId !== e.pointerId) return;
@@ -199,7 +235,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       lookId = e.pointerId;
       lx = e.clientX;
       ly = e.clientY;
-      lookZone.setPointerCapture(e.pointerId);
+      try { lookZone.setPointerCapture(e.pointerId); } catch {}
     });
     lookZone?.addEventListener('pointermove', e => {
       if (lookId !== e.pointerId) return;
@@ -296,7 +332,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       FESTIVAL_READINESS_MILESTONES[0];
 
     hudEl.innerHTML = `
-      <div class="nom-chapter-pill">Chapter ${ch.number}/10 · ${escapeHtml(ch.title)}</div>
+      <div class="nom-chapter-pill">${escapeHtml(PROTAGONIST_PROFILE.name)} · Chapter ${ch.number}/10 · ${escapeHtml(ch.title)}</div>
       <h2 class="nom-quest-title">${escapeHtml(q.title)}</h2>
       <p class="nom-quest-step">${escapeHtml(currentQuestProgressLabel(state))}</p>
       <div id="nom-wayfinder-readout" style="font-size:11.5px;color:#fcd34d;margin:-4px 0 8px;font-weight:600"></div>
@@ -318,6 +354,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
         <button type="button" class="nom-chip-btn" data-hud-open="journal">[J] Journal</button>
         <button type="button" class="nom-chip-btn" data-hud-open="inventory">[I] Bag</button>
         <button type="button" class="nom-chip-btn" data-hud-open="map">[M] Map & Chapters</button>
+        <button type="button" class="nom-chip-btn ${studioRecording?.active ? 'is-recording' : ''}" data-hud-open="record">${studioRecording?.active ? '■ [F8] Save Clip' : '● [F8] Rec'}</button>
         <button type="button" class="nom-chip-btn" data-hud-open="studio">[F9] Studio</button>
         <button type="button" class="nom-chip-btn" data-hud-open="pause">[Esc] Menu</button>
       </div>
@@ -327,6 +364,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       btn.addEventListener('click', () => {
         const target = (btn as HTMLElement).dataset.hudOpen!;
         if (target === 'studio') enterStudioMode();
+        else if (target === 'record') toggleAVRecording('gameplay');
         else openModal(target);
       });
     });
@@ -459,6 +497,49 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
           ? 'Steady Bridge Assist ON: Continuous golden bridge deck enabled!'
           : 'Steady Bridge Assist OFF: Platforming jump pads active.'
       );
+    } else if (action === 'open_brochure') {
+      store.mutate(s => {
+        s.flags.readInvitation = true;
+        s.filmContinuity.inspectedPoster = true;
+      });
+      openModal('brochure');
+    } else if (action === 'guide_to_maya') {
+      store.mutate(s => {
+        s.flags.readInvitation = true;
+        s.filmContinuity.inspectedPoster = true;
+        s.filmContinuity.inspectedBrochure = true;
+        s.filmContinuity.learnedTimeline = true;
+      });
+      showToast('Historical Briefing Complete! Follow the golden marigold trail to Maya at the Courtyard Ofrenda.');
+    } else if (action === 'open_ofrenda_maya' || action === 'meet_maya') {
+      store.mutate(s => {
+        s.flags.readInvitation = true;
+        s.flags.metElena = true;
+        s.filmContinuity.metMaya = true;
+        for (const qid of ['q2_town_welcome', 'q3_flowers', 'q3_bakery', 'q3_workshop', 'q3_lanterns', 'q4_ofrenda']) {
+          if (!s.acceptedQuests.includes(qid)) s.acceptedQuests.push(qid);
+        }
+        s.activeQuestId = 'q4_ofrenda';
+      });
+      if (action === 'open_ofrenda_maya') openModal('ofrenda');
+      else showToast('Maya unlocked all Festival Supply stations! Collect & place all 6 offerings onto the Ofrenda.');
+    } else if (action === 'open_omar_science') {
+      store.mutate(s => {
+        s.filmContinuity.inspectedSciencePoster = true;
+      });
+      openModal('omar-science');
+    } else if (action === 'open_hazem_bridge') {
+      store.mutate(s => {
+        s.filmContinuity.inspectedMathPoster = true;
+      });
+      openModal('car-bridge');
+    } else if (action === 'open_sara_languages') {
+      openModal('sara-languages');
+    } else if (action === 'start_malek_crossing') {
+      store.mutate(s => {
+        s.filmContinuity.metMalek = true;
+      });
+      triggerSkyBridgeCrossing();
     } else if (action === 'start_bridge_crossing') {
       triggerSkyBridgeCrossing();
     } else if (action === 'meet_camila') {
@@ -599,7 +680,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       return;
     }
 
-    const target = nearestTarget ?? world3d.findNearestTarget();
+    const target = world3d.findNearestTarget();
+    nearestTarget = target;
     if (!target) return;
 
     world3d.triggerPlayerActionAnim(target.kind === 'npc' ? 'interacting' : 'picking-up', 0.65);
@@ -639,12 +721,36 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
           s.tutorial.interacted = true;
         });
         openModal('invitation');
+      } else if (inter.type === 'poster-arch') {
+        store.mutate(s => {
+          s.flags.readInvitation = true;
+          s.filmContinuity.inspectedPoster = true;
+          s.tutorial.interacted = true;
+        });
+        openModal('brochure');
       } else if (inter.type === 'ofrenda') {
         openModal('ofrenda');
       } else if (inter.type === 'workshop') {
         openModal('workshop');
+      } else if (inter.type === 'science-poster') {
+        store.mutate(s => {
+          s.filmContinuity.inspectedSciencePoster = true;
+          s.tutorial.interacted = true;
+        });
+        openModal('omar-science');
+      } else if (inter.type === 'math-car-bridge') {
+        store.mutate(s => {
+          s.filmContinuity.inspectedMathPoster = true;
+          s.tutorial.interacted = true;
+        });
+        openModal('car-bridge');
       } else if (inter.type === 'math-bridge') {
         openModal('math');
+      } else if (inter.type === 'french-pavilion') {
+        store.mutate(s => {
+          s.tutorial.interacted = true;
+        });
+        openModal('sara-languages');
       } else if (inter.type === 'memory') {
         openModal(`memory:${inter.memoryId}`);
       } else if (inter.type === 'rhythm-stage') {
@@ -658,6 +764,14 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   promptEl.addEventListener('click', triggerPrimaryInteract);
 
   // ---- Modals (Journal, Inventory, Map, Workshop, Math, Memories, Rhythm, Pause, Finale) ---
+  let bridgeCarCleanup: (() => void) | null = null;
+  function stopBridgeCarLoop() {
+    if (bridgeCarCleanup) {
+      bridgeCarCleanup();
+      bridgeCarCleanup = null;
+    }
+  }
+
   function stopRhythmLoop() {
     if (rhythmRaf) {
       cancelAnimationFrame(rhythmRaf);
@@ -670,11 +784,13 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
 
   function closeModal() {
     stopRhythmLoop();
+    stopBridgeCarLoop();
     activeModal = null;
     modalBackdropEl.hidden = true;
     modalBackdropEl.classList.remove('nom-concert-stage-mode', 'nom-math-live-mode');
     modalBackdropEl.innerHTML = '';
     world3d.setForceCelebrate(false);
+    nearestTarget = world3d.findNearestTarget();
     renderHudAndTutorial();
     updateTouchLayerVisibility();
   }
@@ -683,6 +799,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     world3d.clearInput();
     closeDialogue();
     stopRhythmLoop();
+    stopBridgeCarLoop();
     activeModal = id;
     modalBackdropEl.hidden = false;
     modalBackdropEl.classList.toggle('nom-concert-stage-mode', id === 'rhythm');
@@ -710,16 +827,852 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
             <p style="margin-bottom:0;color:#fcd34d">— Con cariño, <strong>Abuela Elena</strong></p>
           </div>
           <p style="font-size:12.5px;color:#cbd5e1;margin-top:12px">${escapeHtml(CULTURAL_NOTE)}</p>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
-            <button type="button" class="nom-btn secondary" id="nom-inv-teleport">Guide Me to Abuela Elena’s Courtyard</button>
+          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px">
+            <button type="button" class="nom-btn secondary" id="nom-inv-brochure">📜 Inspect Mokhles’s Brochure &amp; Timeline</button>
+            <button type="button" class="nom-btn secondary" id="nom-inv-teleport">Guide Me to Maya &amp; Abuela Elena’s Courtyard</button>
             <button type="button" class="nom-btn" data-close-modal>Walk There Along the Street</button>
           </div>
         </div>
       `;
+      modalBackdropEl.querySelector('#nom-inv-brochure')?.addEventListener('click', () => {
+        store.mutate(s => {
+          s.filmContinuity.inspectedPoster = true;
+        });
+        openModal('brochure');
+      });
       modalBackdropEl.querySelector('#nom-inv-teleport')?.addEventListener('click', () => {
         world3d.teleportPlayer('living', [-10.4, 0.0, -28.6], 0.75);
         closeModal();
       });
+    }
+
+    // 1b. Mokhles's Angled Arch Poster, Interactive Brochure & Historical Timeline (00:22–00:55)
+    else if (activeModal === 'brochure') {
+      const base = (import.meta as any).env?.BASE_URL || '/';
+      const timelineMilestones = [
+        {
+          era: 'Pre-Hispanic & Colonial Synthesis',
+          title: 'Indigenous Mesoamerican Roots & November 1–2',
+          detail:
+            'Centuries of Indigenous Mesoamerican remembrance traditions interacted with Catholic All Saints’ and All Souls’ Days, shaping family-centered offerings, cempasúchil pathways, and shared meals.',
+        },
+        {
+          era: '1848 & Cross-Border Ties',
+          title: 'Family Continuity Across Mexico & the US Southwest',
+          detail:
+            'After 1848 and through twentieth-century migration, Mexican-origin communities in California, Texas, Arizona, Illinois, and Colorado sustained home altars and cemetery vigils across borders.',
+        },
+        {
+          era: '1972 Community Art Renewal',
+          title: 'Self Help Graphics (East LA) & Galería de la Raza (SF)',
+          detail:
+            'Chicano/a artists in East Los Angeles and San Francisco brought Día de los Muertos into public community workshops, silkscreen posters, and collaborative neighborhood altars.',
+        },
+        {
+          era: '2000 → 2008 → 2021',
+          title: 'Public Festivals & 2008 UNESCO Heritage Inscription',
+          detail:
+            'Around 2000, large public gatherings such as Hollywood Forever grew; in 2008 UNESCO inscribed Mexico’s Indigenous festivity as Intangible Cultural Heritage; through 2021 bilingual city parades and school exhibits expanded worldwide.',
+        },
+      ];
+
+      let brochureTab: 'poster' | 'pamphlet' | 'timeline' = 'pamphlet';
+      let pamphletSide: 1 | 2 = 1;
+      let selectedEraIdx = 0;
+
+      const drawBrochureModal = () => {
+        const fc = store.getState().filmContinuity;
+        modalBackdropEl.innerHTML = `
+          <div class="nom-modal" role="dialog" aria-modal="true" aria-label="Festival Poster, Brochure & Historical Timeline">
+          <div class="nom-modal-head">
+            <h2 class="nom-modal-title">✦ Mokhles’s Historical Briefing · Poster, Brochure &amp; Timeline</h2>
+            <button type="button" class="nom-chip-btn" data-close-modal>Close [Esc]</button>
+          </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+              <button type="button" class="nom-chip-btn" data-br-tab="poster" style="${brochureTab === 'poster' ? 'border-color:#fbbf24;color:#fef08a' : ''}">1. Angled Arch Poster (00:22)</button>
+              <button type="button" class="nom-chip-btn" data-br-tab="pamphlet" style="${brochureTab === 'pamphlet' ? 'border-color:#fbbf24;color:#fef08a' : ''}">2. Interactive Tri-Fold Brochure (00:55)</button>
+              <button type="button" class="nom-chip-btn" data-br-tab="timeline" style="${brochureTab === 'timeline' ? 'border-color:#fbbf24;color:#fef08a' : ''}">3. Historical Timeline (00:32)</button>
+              <a class="nom-chip-btn" href="${base}project/brochure.pdf" target="_blank" rel="noopener" style="text-decoration:none">§ Open Official brochure.pdf ↗</a>
+            </div>
+            ${
+              brochureTab === 'poster'
+                ? `
+              <div class="nom-card" style="border-color:#fbbf24;padding:16px">
+                <div style="font-size:11px;color:#fcd34d;text-transform:uppercase;font-weight:700">MV Hyde Park Angled Stone Arch · 00:22</div>
+                <h3 style="margin:4px 0 8px;color:#fffbeb">Night of Memories — Día de los Muertos Cultural Showcase</h3>
+                <p style="font-size:13px;color:#e2e8f0;margin:0 0 8px">
+                  Mokhles placed this invitation poster on the illuminated white stone arch to welcome Ahmed into our town-wide celebration of remembrance, science, mathematics, languages, and music.
+                </p>
+                <p style="font-size:12.5px;color:#cbd5e1;margin:0">${escapeHtml(CULTURAL_NOTE)}</p>
+              </div>`
+                : brochureTab === 'pamphlet'
+                  ? `
+              <div class="nom-card" style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+                  <strong style="color:#fde047">Two-Sided Travel &amp; Cultural Brochure (Side ${pamphletSide}/2)</strong>
+                  <div style="display:flex;gap:6px">
+                    <button type="button" class="nom-chip-btn" data-pamphlet-side="1" style="${pamphletSide === 1 ? 'border-color:#fbbf24' : ''}">Outside Spread (Panels 1–3)</button>
+                    <button type="button" class="nom-chip-btn" data-pamphlet-side="2" style="${pamphletSide === 2 ? 'border-color:#fbbf24' : ''}">Inside Spread (Timeline &amp; Map)</button>
+                  </div>
+                </div>
+                <img src="${base}academics/pamphlet-page-${pamphletSide}.jpg" alt="Group Día de los Muertos brochure side ${pamphletSide}" style="width:100%;max-height:330px;object-fit:contain;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:#0f172a" />
+                <p style="font-size:12px;color:#cbd5e1;margin:8px 0 0">
+                  ${
+                    pamphletSide === 1
+                      ? 'Outside tri-fold panels: Welcome threshold, Indigenous & Catholic synthesis on November 1–2, and respectful community etiquette.'
+                      : 'Inside tri-fold spread: US community geography (California, Texas, Arizona, Illinois, Colorado), 1972–2021 public art milestones, and Cause → Practice → Effect.'
+                  }
+                </p>
+              </div>`
+                  : `
+              <div class="nom-grid-2" style="margin-bottom:10px">
+                <div style="display:grid;gap:6px">
+                  ${timelineMilestones
+                    .map(
+                      (m, idx) => `
+                    <button type="button" class="nom-card" data-era-idx="${idx}" style="text-align:left;cursor:pointer;${selectedEraIdx === idx ? 'border-color:#fbbf24;background:rgba(251,191,36,0.12)' : ''}">
+                      <div style="font-size:11px;color:#fcd34d;font-weight:700">${escapeHtml(m.era)}</div>
+                      <strong style="font-size:13px;color:#f8fafc">${escapeHtml(m.title)}</strong>
+                    </button>`
+                    )
+                    .join('')}
+                </div>
+                <div class="nom-card" style="border-color:#2dd4bf">
+                  <div style="font-size:11px;color:#5eead4;font-weight:700;text-transform:uppercase">${escapeHtml(timelineMilestones[selectedEraIdx].era)}</div>
+                  <h3 style="margin:6px 0;color:#fffbeb;font-size:15px">${escapeHtml(timelineMilestones[selectedEraIdx].title)}</h3>
+                  <p style="font-size:13px;color:#e2e8f0;line-height:1.55">${escapeHtml(timelineMilestones[selectedEraIdx].detail)}</p>
+                  <div style="font-size:12px;color:#fde68a;margin-top:10px">
+                    <strong>Cause → Practice → Effect:</strong> Cross-border family ties &amp; community art workshops → locally adapted ofrendas → intergenerational cultural memory.
+                  </div>
+                </div>
+              </div>`
+            }
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px">
+              <span style="font-size:12px;color:${fc.learnedTimeline ? '#4ade80' : '#fcd34d'}">
+                ${fc.learnedTimeline ? '✓ Brochure & Historical Timeline Verified' : 'Inspect the brochure & timeline, then continue to Maya’s Ofrenda!'}
+              </span>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="nom-btn secondary" id="br-walk-maya">Teleport to Maya (Courtyard Ofrenda)</button>
+                <button type="button" class="nom-btn" id="br-complete-history">Complete Historical Briefing ✓</button>
+              </div>
+            </div>
+          </div>
+        `;
+        wireCloseModalButtons();
+        modalBackdropEl.querySelectorAll('[data-br-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            brochureTab = (btn as HTMLElement).dataset.brTab as any;
+            store.mutate(s => {
+              s.filmContinuity.inspectedBrochure = true;
+              if (brochureTab === 'timeline') s.filmContinuity.learnedTimeline = true;
+            });
+            drawBrochureModal();
+          });
+        });
+        modalBackdropEl.querySelectorAll('[data-pamphlet-side]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pamphletSide = Number((btn as HTMLElement).dataset.pamphletSide) as 1 | 2;
+            store.mutate(s => {
+              s.filmContinuity.inspectedBrochure = true;
+            });
+            drawBrochureModal();
+          });
+        });
+        modalBackdropEl.querySelectorAll('[data-era-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedEraIdx = Number((btn as HTMLElement).dataset.eraIdx);
+            store.mutate(s => {
+              s.filmContinuity.learnedTimeline = true;
+            });
+            drawBrochureModal();
+          });
+        });
+        modalBackdropEl.querySelector('#br-complete-history')?.addEventListener('click', () => {
+          store.mutate(s => {
+            s.flags.readInvitation = true;
+            s.filmContinuity.inspectedPoster = true;
+            s.filmContinuity.inspectedBrochure = true;
+            s.filmContinuity.learnedTimeline = true;
+          });
+          synth.playGuitarPluck(523.25, store.getState().settings.sfxVolume * 0.75, 0.45);
+          world3d.syncFromState(store.getState());
+          closeModal();
+          showToast('Brochure & Historical Timeline Complete! Next stop: Maya at the Courtyard Ofrenda (01:23).');
+        });
+        modalBackdropEl.querySelector('#br-walk-maya')?.addEventListener('click', () => {
+          store.mutate(s => {
+            s.flags.readInvitation = true;
+            s.filmContinuity.inspectedPoster = true;
+            s.filmContinuity.inspectedBrochure = true;
+            s.filmContinuity.learnedTimeline = true;
+          });
+          world3d.teleportPlayer('living', [-10.4, 0.0, -28.6], 0.75);
+          world3d.syncFromState(store.getState());
+          closeModal();
+          showToast('Arrived at the Courtyard Ofrenda — speak with Maya!');
+        });
+      };
+      drawBrochureModal();
+      return;
+    }
+
+    // 1c. Omar's Science Poster, 16-Bone Skeleton, Joint Mechanics & Chemistry Lab (02:19)
+    else if (activeModal === 'omar-science') {
+      const base = (import.meta as any).env?.BASE_URL || '/';
+      let sciTab: 'poster' | 'anatomy' | 'chemistry' = 'anatomy';
+      let boneIdx = 0;
+      let jointKind: 'hinge' | 'ball' | 'pivot' = 'hinge';
+      let jointAngle = 65;
+      let selectedChemIdx = 0;
+
+      const chemModules = [
+        {
+          title: 'Bone Composite Matrix · Hydroxyapatite & Collagen',
+          formula: 'Ca₁₀(PO₄)₆(OH)₂ + Type I Collagen',
+          note: 'Calcium hydroxyapatite mineral crystals provide compressive stiffness, while triple-helix collagen fibers give tensile toughness so bones act as resilient levers rather than brittle chalk.',
+        },
+        {
+          title: 'Cempasúchil (Tagetes erecta) Phytochemistry',
+          formula: 'α-Terthienyl & Carotenoid Lutein Esters',
+          note: 'Warm golden lutein pigments create the iconic marigold glow on the ofrenda, while root thiophenes such as α-terthienyl show biological activity in soil ecology.',
+        },
+        {
+          title: 'Conceptual Specimen Preservation Chemistry',
+          formula: 'CH₂O (Formaldehyde) Protein Cross-Linking',
+          note: 'In anatomical museum models, formaldehyde cross-links amino acid side chains to slow enzymatic decay, stabilized with methanol or humectants (distinct from Día de los Muertos family remembrance).',
+        },
+        {
+          title: 'Copal & Cellulose Incense Combustion',
+          formula: '(C₆H₁₀O₅)ₙ + 6nO₂ → 6nCO₂ + 5nH₂O + Energy',
+          note: 'Ideal complete combustion yields carbon dioxide and water vapor; real aromatic resins also release airborne particulates and volatile terpenes.',
+        },
+      ];
+
+      const jointSpecs = {
+        hinge: {
+          name: 'Hinge Joint (Elbow · Humeroulnar)',
+          desc: 'Permits flexion and extension in one primary plane as antagonistic biceps brachii (flexor) and triceps brachii (extensor) pull across tendons.',
+        },
+        ball: {
+          name: 'Ball-and-Socket Joint (Shoulder · Glenohumeral)',
+          desc: 'Rounded humeral head articulates with the scapular glenoid cavity, allowing multi-axial flexion, abduction, and circumduction.',
+        },
+        pivot: {
+          name: 'Pivot Joint (Forearm · Proximal Radioulnar)',
+          desc: 'Head of the radius rotates within the radial notch and annular ligament around the ulna to pronate and supinate the palm.',
+        },
+      };
+
+      const drawScienceModal = () => {
+        const [bName, bRole] = boneFacts[boneIdx] ?? boneFacts[0];
+        const rad = (jointAngle * Math.PI) / 180;
+        const armX = 110 + Math.cos(-rad * 0.85) * 62;
+        const armY = 78 + Math.sin(-rad * 0.85) * 62;
+        modalBackdropEl.innerHTML = `
+          <div class="nom-modal" role="dialog" aria-modal="true" aria-label="Omar Science Poster, Skeletal Anatomy & Chemistry Lab">
+            <div class="nom-modal-head">
+              <h2 class="nom-modal-title">✦ Omar’s Science Station · Anatomy, Joints &amp; Chemistry (02:19)</h2>
+              <button type="button" class="nom-chip-btn" data-close-modal>Close [Esc]</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+              <button type="button" class="nom-chip-btn" data-sci-tab="poster" style="${sciTab === 'poster' ? 'border-color:#38bdf8;color:#bae6fd' : ''}">1. Actual Science Poster</button>
+              <button type="button" class="nom-chip-btn" data-sci-tab="anatomy" style="${sciTab === 'anatomy' ? 'border-color:#38bdf8;color:#bae6fd' : ''}">2. 16-Bone Skeleton &amp; 3 Joints</button>
+              <button type="button" class="nom-chip-btn" data-sci-tab="chemistry" style="${sciTab === 'chemistry' ? 'border-color:#38bdf8;color:#bae6fd' : ''}">3. Chemistry &amp; Preservation</button>
+              <a class="nom-chip-btn" href="${base}project/science-poster.pdf" target="_blank" rel="noopener" style="text-decoration:none">§ Open science-poster.pdf ↗</a>
+            </div>
+            ${
+              sciTab === 'poster'
+                ? `
+              <div class="nom-card" style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <strong style="color:#7dd3fc">Official Group A3 Biology &amp; Chemistry Poster</strong>
+                  <span style="font-size:12px;color:#cbd5e1">Adult: <strong>206 bones</strong> (Newborn ~270 fusing with growth) · Skull 22 · Hand 27 · Foot 26</span>
+                </div>
+                <object data="${base}project/science-poster.pdf#view=FitH" type="application/pdf" style="width:100%;height:300px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:#0f172a">
+                  <p style="padding:14px;font-size:13px">Preview ready — <a href="${base}project/science-poster.pdf" target="_blank" rel="noopener" style="color:#38bdf8">open science-poster.pdf in a new tab</a>.</p>
+                </object>
+              </div>`
+                : sciTab === 'anatomy'
+                  ? `
+              <div class="nom-grid-2" style="margin-bottom:10px">
+                <div class="nom-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                    <strong style="color:#fde047">16 Labelled Skeletal Parts (${boneIdx + 1}/16)</strong>
+                    <div style="display:flex;gap:4px">
+                      <button type="button" class="nom-chip-btn" id="sci-bone-prev">◀ Prev</button>
+                      <button type="button" class="nom-chip-btn" id="sci-bone-next">Next ▶</button>
+                    </div>
+                  </div>
+                  <div style="padding:10px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(251,191,36,0.3);margin-bottom:8px">
+                    <div style="font-size:15px;font-weight:800;color:#fffbeb">✦ ${escapeHtml(bName)}</div>
+                    <p style="font-size:12.5px;color:#cbd5e1;margin:4px 0 0">${escapeHtml(bRole)}</p>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:4px">
+                    ${boneFacts
+                      .map(
+                        ([nm], idx) =>
+                          `<button type="button" class="nom-chip-btn" data-bone-idx="${idx}" style="font-size:11px;padding:3px 7px;${idx === boneIdx ? 'border-color:#fbbf24;color:#fef08a' : ''}">${escapeHtml(nm)}</button>`
+                      )
+                      .join('')}
+                  </div>
+                </div>
+                <div class="nom-card">
+                  <strong style="color:#38bdf8">Interactive Synovial Joint Simulator</strong>
+                  <div style="display:flex;gap:5px;margin:6px 0">
+                    <button type="button" class="nom-chip-btn" data-joint-kind="hinge" style="${jointKind === 'hinge' ? 'border-color:#38bdf8' : ''}">Hinge</button>
+                    <button type="button" class="nom-chip-btn" data-joint-kind="ball" style="${jointKind === 'ball' ? 'border-color:#38bdf8' : ''}">Ball &amp; Socket</button>
+                    <button type="button" class="nom-chip-btn" data-joint-kind="pivot" style="${jointKind === 'pivot' ? 'border-color:#38bdf8' : ''}">Pivot</button>
+                  </div>
+                  <svg viewBox="0 0 220 120" style="width:100%;height:110px;background:#09101d;border-radius:8px;border:1px solid rgba(56,189,248,0.25)">
+                    <line x1="38" y1="78" x2="110" y2="78" stroke="#f8fafc" stroke-width="8" stroke-linecap="round" />
+                    <line x1="110" y1="78" x2="${armX.toFixed(1)}" y2="${armY.toFixed(1)}" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" />
+                    <circle cx="110" cy="78" r="8" fill="#fbbf24" />
+                    <path d="M 65 72 Q 92 ${Math.max(34, 68 - jointAngle * 0.22).toFixed(1)} ${(110 + (armX - 110) * 0.42).toFixed(1)} ${(78 + (armY - 78) * 0.42).toFixed(1)}" fill="none" stroke="#f43f5e" stroke-width="3" stroke-dasharray="4 2" />
+                    <text x="12" y="20" fill="#bae6fd" font-size="11" font-family="sans-serif">${escapeHtml(jointSpecs[jointKind].name)} · ${jointAngle}°</text>
+                  </svg>
+                  <label style="display:block;font-size:12px;margin-top:6px;color:#e2e8f0">
+                    Articulation Angle (${jointAngle}°):
+                    <input type="range" id="sci-joint-slider" min="10" max="135" step="5" value="${jointAngle}" style="width:100%" />
+                  </label>
+                  <p style="font-size:11.5px;color:#cbd5e1;margin:4px 0 0">${escapeHtml(jointSpecs[jointKind].desc)}</p>
+                </div>
+              </div>`
+                  : `
+              <div class="nom-grid-2" style="margin-bottom:10px">
+                <div style="display:grid;gap:6px">
+                  ${chemModules
+                    .map(
+                      (cm, idx) => `
+                    <button type="button" class="nom-card" data-chem-idx="${idx}" style="text-align:left;cursor:pointer;${selectedChemIdx === idx ? 'border-color:#38bdf8;background:rgba(56,189,248,0.12)' : ''}">
+                      <strong style="font-size:12.5px;color:#f8fafc">${escapeHtml(cm.title)}</strong>
+                      <div style="font-size:11px;color:#7dd3fc;margin-top:2px"><code>${escapeHtml(cm.formula)}</code></div>
+                    </button>`
+                    )
+                    .join('')}
+                </div>
+                <div class="nom-card" style="border-color:#38bdf8">
+                  <div style="font-size:11px;color:#7dd3fc;font-weight:700;text-transform:uppercase">Chemical Equation &amp; Structure</div>
+                  <h3 style="margin:6px 0;color:#fffbeb;font-size:15px">${escapeHtml(chemModules[selectedChemIdx].title)}</h3>
+                  <div style="padding:8px 10px;border-radius:8px;background:#09101d;color:#fde047;font-family:monospace;font-size:13px;margin-bottom:8px">
+                    ${escapeHtml(chemModules[selectedChemIdx].formula)}
+                  </div>
+                  <p style="font-size:13px;color:#e2e8f0;line-height:1.55;margin:0">${escapeHtml(chemModules[selectedChemIdx].note)}</p>
+                </div>
+              </div>`
+            }
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
+              <span style="font-size:12px;color:${store.getState().filmContinuity.completedOmarScience ? '#4ade80' : '#bae6fd'}">
+                ${store.getState().filmContinuity.completedOmarScience ? '✓ Omar’s Science Station Completed!' : 'Explore the 16 bones, 3 joint types & preservation chemistry, then verify below.'}
+              </span>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="nom-btn secondary" id="sci-jump-hazem">Next: Hazem’s Bridge Math (03:04)</button>
+                <button type="button" class="nom-btn" id="sci-complete-btn">Complete Science Exhibits ✓</button>
+              </div>
+            </div>
+          </div>
+        `;
+        wireCloseModalButtons();
+        modalBackdropEl.querySelectorAll('[data-sci-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sciTab = (btn as HTMLElement).dataset.sciTab as any;
+            drawScienceModal();
+          });
+        });
+        modalBackdropEl.querySelector('#sci-bone-prev')?.addEventListener('click', () => {
+          boneIdx = (boneIdx - 1 + boneFacts.length) % boneFacts.length;
+          drawScienceModal();
+        });
+        modalBackdropEl.querySelector('#sci-bone-next')?.addEventListener('click', () => {
+          boneIdx = (boneIdx + 1) % boneFacts.length;
+          drawScienceModal();
+        });
+        modalBackdropEl.querySelectorAll('[data-bone-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            boneIdx = Number((btn as HTMLElement).dataset.boneIdx);
+            drawScienceModal();
+          });
+        });
+        modalBackdropEl.querySelectorAll('[data-joint-kind]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            jointKind = (btn as HTMLElement).dataset.jointKind as any;
+            drawScienceModal();
+          });
+        });
+        modalBackdropEl.querySelector('#sci-joint-slider')?.addEventListener('input', e => {
+          jointAngle = Number((e.target as HTMLInputElement).value);
+          drawScienceModal();
+        });
+        modalBackdropEl.querySelectorAll('[data-chem-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedChemIdx = Number((btn as HTMLElement).dataset.chemIdx);
+            drawScienceModal();
+          });
+        });
+        modalBackdropEl.querySelector('#sci-complete-btn')?.addEventListener('click', () => {
+          store.mutate(s => {
+            s.filmContinuity.inspectedSciencePoster = true;
+            s.filmContinuity.completedOmarScience = true;
+            s.academicCompleted.science = true;
+          });
+          synth.playGuitarPluck(659.25, store.getState().settings.sfxVolume * 0.8, 0.5);
+          world3d.syncFromState(store.getState());
+          closeModal();
+          showToast('Omar’s Biology & Chemistry Station Complete! Next stop: Hazem at the Bridge of Destiny.');
+        });
+        modalBackdropEl.querySelector('#sci-jump-hazem')?.addEventListener('click', () => {
+          store.mutate(s => {
+            s.filmContinuity.inspectedSciencePoster = true;
+            s.filmContinuity.completedOmarScience = true;
+            s.academicCompleted.science = true;
+          });
+          world3d.teleportPlayer('living', [54.2, 0.0, -6.9], 0.15);
+          world3d.syncFromState(store.getState());
+          closeModal();
+          showToast('Arrived at the Bridge of Destiny — speak with Hazem or inspect the Six-Function Car Station!');
+        });
+      };
+      drawScienceModal();
+      return;
+    }
+
+    // 1d. Hazem's Math Poster & Integrated Six-Function Bridge Car Game (03:04–03:59)
+    else if (activeModal === 'car-bridge') {
+      const base = (import.meta as any).env?.BASE_URL || '/';
+      stopBridgeCarLoop();
+      modalBackdropEl.innerHTML = `
+        <div class="nom-modal" role="dialog" aria-modal="true" aria-label="Hazem Six-Function Mathematical Bridge Car Game" style="max-width:920px">
+          <div class="nom-modal-head">
+            <h2 class="nom-modal-title">✦ Hazem’s Six-Function Bridge Car Course &amp; Task Sheet 2 (03:04–03:59)</h2>
+            <button type="button" class="nom-chip-btn" data-close-modal>Close [Esc]</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
+            <span style="font-size:12.5px;color:#e2e8f0">
+              Drive across <strong>3 Linear + 3 Quadratic</strong> continuous bridge segments (<code>0 ≤ x ≤ 24</code>) from <code>(0, 0)</code> to <code>(24, 2)</code>!
+            </span>
+            <div style="display:flex;flex-wrap:wrap;gap:5px">
+              <a class="nom-chip-btn" href="${base}project/math.pdf" target="_blank" rel="noopener" style="text-decoration:none">§ math.pdf ↗</a>
+              <a class="nom-chip-btn" href="${base}project/car-road-math.pdf" target="_blank" rel="noopener" style="text-decoration:none">§ car-road-math.pdf ↗</a>
+              <a class="nom-chip-btn" href="${base}project/route-graph.pdf" target="_blank" rel="noopener" style="text-decoration:none">§ route-graph.pdf ↗</a>
+              <a class="nom-chip-btn" href="${base}project/car-road-measurements.csv" target="_blank" rel="noopener" style="text-decoration:none">§ measurements.csv ↗</a>
+            </div>
+          </div>
+
+          <div class="nom-card" style="padding:10px;border-color:#fbbf24;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+              <div>
+                <span id="cb-piece-badge" style="font-size:11px;font-weight:800;color:#fcd34d;text-transform:uppercase">Piece 1 of 6 · Linear</span>
+                <div id="cb-eq-live" style="font-size:16px;font-weight:800;color:#fffbeb;font-family:monospace">y = 0.5x &nbsp; (0 ≤ x ≤ 4)</div>
+              </div>
+              <div style="text-align:right;font-size:12px;color:#bae6fd;font-family:monospace">
+                <div id="cb-coords-live">x = 0.00 m · y = 0.00 m · Jump h(t) = 0.00 m</div>
+                <div id="cb-status-live" style="color:#fde68a">Hold [→ / D] or Drive ▶ to traverse all 6 functions!</div>
+              </div>
+            </div>
+
+            <canvas id="cb-canvas" width="840" height="220" style="width:100%;height:200px;border-radius:10px;background:#070d19;border:1px solid rgba(56,189,248,0.35);display:block"></canvas>
+
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="nom-chip-btn" id="cb-btn-left">◀ Reverse [A / ←]</button>
+                <button type="button" class="nom-btn" id="cb-btn-right">Drive Forward ▶ [D / →]</button>
+                <button type="button" class="nom-chip-btn" id="cb-btn-jump">▲ Parabolic Jump [Space]</button>
+                <button type="button" class="nom-chip-btn" id="cb-btn-auto">▶ Auto-Drive All 6 Functions</button>
+                <button type="button" class="nom-chip-btn" id="cb-btn-reset">↺ Reset (0,0)</button>
+              </div>
+              <div id="cb-seg-pills" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+            </div>
+          </div>
+
+          <div class="nom-grid-2">
+            <div class="nom-card" style="padding:10px">
+              <strong style="font-size:12.5px;color:#fde047">Official Task Sheet 2 Piecewise Route Graph</strong>
+              <div style="margin-top:6px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.12)">
+                ${routeGraphSVG({ width: 420, height: 185 })}
+              </div>
+              <p style="font-size:11.5px;color:#cbd5e1;margin:6px 0 0">
+                Continuous joins verified at <code>(4,2)</code>, <code>(8,2)</code>, <code>(12,1)</code>, <code>(16,1)</code>, <code>(20,2)</code> → Goal <code>(24,2)</code>. Jump arc: <code>h(t) = 11.2(t/${raceJump.duration})(1 - t/${raceJump.duration})</code> (peak <code>${raceJump.peakHeight} m</code>).
+              </p>
+            </div>
+            <div class="nom-card" style="padding:10px;max-height:255px;overflow:auto">
+              <strong style="font-size:12.5px;color:#38bdf8">6 Equations, Domains &amp; 03:42 Real-World Quadratics</strong>
+              <div style="display:grid;gap:4px;margin-top:6px;font-size:11.5px">
+                ${routeFunctions
+                  .map(
+                    (fn: any, i: number) => `
+                  <div data-fn-row="${i}" style="padding:4px 7px;border-radius:6px;background:rgba(15,23,42,0.7);border-left:3px solid ${fn.kind === 'Linear' ? '#2dd4bf' : '#f59e0b'}">
+                    <strong>f${i + 1} (${escapeHtml(fn.kind)}):</strong> <code>${escapeHtml(fn.equation)}</code> · <span style="color:#94a3b8">${escapeHtml(fn.domain)}</span>
+                  </div>`
+                  )
+                  .join('')}
+                <div style="padding:5px 7px;border-radius:6px;background:rgba(251,191,36,0.1);margin-top:3px">
+                  <strong>03:42 Everyday Quadratics:</strong> Basketball <code>h(t) = -4.9t² + 6t + 2</code> · Garden max area <code>A(x) = -2x² + 20x</code> (<code>50 m²</code> at <code>x = 5</code>) · Plaza Arch <code>y = -0.25(x - 6)² + 9</code>.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
+            <span id="cb-unlock-banner" style="font-size:12.5px;font-weight:700;color:${state.filmContinuity.completedBridgeCar ? '#4ade80' : '#fcd34d'}">
+              ${
+                state.filmContinuity.completedBridgeCar
+                  ? '✓ Bridge of Destiny & Next Destination Unlocked! Visit Sara (French Showcase) or Malek (Portal).'
+                  : 'Drive to x = 24.0 m (Goal Portal) to lock all Bridge Equations & unlock the next destination!'
+              }
+            </span>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="nom-btn secondary" id="cb-go-sara">Teleport to Sara (04:34 French)</button>
+              <button type="button" class="nom-btn" data-close-modal>Return to 3D Bridge</button>
+            </div>
+          </div>
+        </div>
+      `;
+      wireCloseModalButtons();
+
+      const canvas = modalBackdropEl.querySelector('#cb-canvas') as HTMLCanvasElement;
+      const ctx2d = canvas.getContext('2d')!;
+      const badgeEl = modalBackdropEl.querySelector('#cb-piece-badge') as HTMLElement;
+      const eqEl = modalBackdropEl.querySelector('#cb-eq-live') as HTMLElement;
+      const coordsEl = modalBackdropEl.querySelector('#cb-coords-live') as HTMLElement;
+      const statusEl = modalBackdropEl.querySelector('#cb-status-live') as HTMLElement;
+      const pillsEl = modalBackdropEl.querySelector('#cb-seg-pills') as HTMLElement;
+      const bannerEl = modalBackdropEl.querySelector('#cb-unlock-banner') as HTMLElement;
+
+      let carX = 0;
+      let carVx = 0;
+      let holdLeft = false;
+      let holdRight = false;
+      let autoDrive = false;
+      let jumpTime = -1;
+      let finishedOnce = Boolean(store.getState().filmContinuity.completedBridgeCar);
+      const visitedSegs = new Set<number>([0]);
+
+      const triggerCarJump = () => {
+        if (jumpTime < 0) {
+          jumpTime = 0;
+          synth.playGuitarPluck(523.25, store.getState().settings.sfxVolume * 0.55, 0.25);
+        }
+      };
+
+      const onCarKeyDown = (ev: KeyboardEvent) => {
+        if (ev.code === 'ArrowRight' || ev.code === 'KeyD') {
+          holdRight = true;
+          autoDrive = false;
+        } else if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') {
+          holdLeft = true;
+          autoDrive = false;
+        } else if (ev.code === 'Space' || ev.code === 'ArrowUp' || ev.code === 'KeyW') {
+          ev.preventDefault();
+          triggerCarJump();
+        }
+      };
+      const onCarKeyUp = (ev: KeyboardEvent) => {
+        if (ev.code === 'ArrowRight' || ev.code === 'KeyD') holdRight = false;
+        if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') holdLeft = false;
+      };
+      window.addEventListener('keydown', onCarKeyDown);
+      window.addEventListener('keyup', onCarKeyUp);
+
+      const bindHoldBtn = (sel: string, setter: (v: boolean) => void) => {
+        const b = modalBackdropEl.querySelector(sel) as HTMLElement | null;
+        if (!b) return;
+        b.addEventListener('pointerdown', () => {
+          autoDrive = false;
+          setter(true);
+        });
+        b.addEventListener('pointerup', () => setter(false));
+        b.addEventListener('pointerleave', () => setter(false));
+        b.addEventListener('pointercancel', () => setter(false));
+      };
+      bindHoldBtn('#cb-btn-left', v => { holdLeft = v; });
+      bindHoldBtn('#cb-btn-right', v => { holdRight = v; });
+      modalBackdropEl.querySelector('#cb-btn-jump')?.addEventListener('click', triggerCarJump);
+      modalBackdropEl.querySelector('#cb-btn-auto')?.addEventListener('click', () => {
+        if (carX >= 23.9) carX = 0;
+        autoDrive = !autoDrive;
+      });
+      modalBackdropEl.querySelector('#cb-btn-reset')?.addEventListener('click', () => {
+        carX = 0;
+        carVx = 0;
+        autoDrive = false;
+        jumpTime = -1;
+      });
+      modalBackdropEl.querySelector('#cb-go-sara')?.addEventListener('click', () => {
+        world3d.teleportPlayer('living', [-19.6, 0.0, -29.0], 0.45);
+        closeModal();
+        showToast('Arrived at Sara’s International Festival Pavilion (04:34)!');
+      });
+
+      const mapX = (x: number) => 46 + (x / 24) * 748;
+      const mapY = (y: number) => 182 - y * 28;
+
+      let lastTs = performance.now();
+      let carRaf = 0;
+      const stepCar = (now: number) => {
+        const dt = Math.min(0.4, Math.max(0.005, (now - lastTs) / 1000));
+        lastTs = now;
+
+        const prevCarX = carX;
+        const targetDir = autoDrive ? 1 : (holdRight ? 1 : 0) - (holdLeft ? 1 : 0);
+        if (targetDir !== 0) {
+          carVx = Math.max(-7.5, Math.min(8.2, carVx + targetDir * 18 * dt));
+        } else {
+          carVx *= Math.pow(0.08, dt);
+          if (Math.abs(carVx) < 0.04) carVx = 0;
+        }
+        carX = Math.max(0, Math.min(24, carX + carVx * dt));
+
+        let jumpH = 0;
+        if (jumpTime >= 0) {
+          jumpTime += dt;
+          if (jumpTime >= raceJump.duration) {
+            jumpTime = -1;
+          } else {
+            jumpH = raceJumpHeight(jumpTime);
+          }
+        }
+
+        const segIdx = Math.min(5, Math.floor(carX / 4));
+        const loSeg = Math.min(segIdx, Math.min(5, Math.floor(prevCarX / 4)));
+        const hiSeg = Math.max(segIdx, Math.min(5, Math.floor(prevCarX / 4)));
+        for (let s = loSeg; s <= hiSeg; s++) visitedSegs.add(s);
+        const fnMeta = routeFunctions[segIdx];
+        const { height: roadY } = measureBridge(carX);
+        const { height: aheadY } = measureBridge(Math.min(24, carX + 0.2));
+        const slopeAngle = Math.atan2(aheadY - roadY, 0.2);
+
+        if (carX >= 23.85 && !finishedOnce) {
+          finishedOnce = true;
+          autoDrive = false;
+          store.completeBridgeCarDrive();
+          synth.playSuccessArpeggio(store.getState().settings.sfxVolume * 0.85);
+          world3d.syncFromState(store.getState());
+          statusEl.textContent = '✦ Goal (24, 2) Reached! All 6 Functions Verified & Bridge Unlocked!';
+          statusEl.style.color = '#4ade80';
+          bannerEl.textContent = '✓ Bridge of Destiny & Next Destination Unlocked! Visit Sara (French Showcase) or Malek (Portal).';
+          bannerEl.style.color = '#4ade80';
+          showToast('Six-Function Bridge Drive Complete! Bridge of Destiny & Portal Crossing Unlocked!');
+        }
+
+        badgeEl.textContent = `Piece ${fnMeta.id} of 6 · ${fnMeta.kind}`;
+        eqEl.textContent = `${fnMeta.equation}   (${fnMeta.domain})`;
+        coordsEl.textContent = `x = ${carX.toFixed(2)} m · y = ${roadY.toFixed(2)} m · Jump h(t) = ${jumpH.toFixed(2)} m`;
+
+        pillsEl.innerHTML = routeFunctions
+          .map((_: any, idx: number) => {
+            const done = visitedSegs.has(idx) || finishedOnce;
+            const cur = idx === segIdx;
+            return `<span style="font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid ${cur ? '#fbbf24' : done ? '#4ade80' : '#475569'};color:${cur ? '#fef08a' : done ? '#86efac' : '#94a3b8'};background:${cur ? 'rgba(251,191,36,0.18)' : 'rgba(15,23,42,0.7)'}">f${idx + 1}${done ? '✓' : ''}</span>`;
+          })
+          .join('');
+
+        // Render interactive 2D bridge + marigold stars + roadster
+        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+        // Subtle coordinate grid
+        ctx2d.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx2d.lineWidth = 1;
+        for (let gx = 0; gx <= 24; gx += 4) {
+          const px = mapX(gx);
+          ctx2d.beginPath();
+          ctx2d.moveTo(px, 16);
+          ctx2d.lineTo(px, 196);
+          ctx2d.stroke();
+          ctx2d.fillStyle = '#94a3b8';
+          ctx2d.font = '11px monospace';
+          ctx2d.fillText(`x=${gx}`, px - 12, 210);
+        }
+        for (let gy = 0; gy <= 5; gy++) {
+          const py = mapY(gy);
+          ctx2d.beginPath();
+          ctx2d.moveTo(36, py);
+          ctx2d.lineTo(804, py);
+          ctx2d.stroke();
+        }
+
+        // Draw each of the 6 piecewise segments
+        for (let s = 0; s < 6; s++) {
+          const xStart = s * 4;
+          const xEnd = xStart + 4;
+          ctx2d.beginPath();
+          for (let step = 0; step <= 24; step++) {
+            const sx = xStart + (step / 24) * (xEnd - xStart);
+            const sy = measureBridge(sx).height;
+            const px = mapX(sx);
+            const py = mapY(sy);
+            if (step === 0) ctx2d.moveTo(px, py);
+            else ctx2d.lineTo(px, py);
+          }
+          ctx2d.strokeStyle = s === segIdx ? '#fde047' : s % 2 === 0 ? '#2dd4bf' : '#fb923c';
+          ctx2d.lineWidth = s === segIdx ? 5.5 : 3.5;
+          ctx2d.stroke();
+        }
+
+        // Draw continuous join nodes (0,0), (4,2), (8,2), (12,1), (16,1), (20,2), (24,2)
+        for (const jx of [0, 4, 8, 12, 16, 20, 24]) {
+          const jy = measureBridge(jx).height;
+          ctx2d.beginPath();
+          ctx2d.arc(mapX(jx), mapY(jy), jx === 24 ? 7 : 4.5, 0, Math.PI * 2);
+          ctx2d.fillStyle = jx === 24 ? '#38bdf8' : '#fffbeb';
+          ctx2d.fill();
+        }
+
+        // Draw Festival Roadster at (carX, roadY + jumpH * 0.45)
+        const cx = mapX(carX);
+        const cy = mapY(roadY + jumpH * 0.45);
+        ctx2d.save();
+        ctx2d.translate(cx, cy - 8);
+        ctx2d.rotate(-slopeAngle * 0.65);
+        ctx2d.fillStyle = '#f97316';
+        ctx2d.fillRect(-16, -8, 32, 11);
+        ctx2d.fillStyle = '#fef3c7';
+        ctx2d.fillRect(-9, -15, 18, 8);
+        ctx2d.fillStyle = '#0f172a';
+        ctx2d.beginPath();
+        ctx2d.arc(-10, 4, 5, 0, Math.PI * 2);
+        ctx2d.arc(10, 4, 5, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.restore();
+
+        carRaf = requestAnimationFrame(stepCar);
+      };
+      carRaf = requestAnimationFrame(stepCar);
+
+      bridgeCarCleanup = () => {
+        cancelAnimationFrame(carRaf);
+        window.removeEventListener('keydown', onCarKeyDown);
+        window.removeEventListener('keyup', onCarKeyUp);
+      };
+      return;
+    }
+
+    // 1e. Sara's French Cultural Conversation + Separate German Showcase (04:34)
+    else if (activeModal === 'sara-languages') {
+      const base = (import.meta as any).env?.BASE_URL || '/';
+      const frData = (languageInterviews as any).fr;
+      const deData = (languageInterviews as any).de;
+      let langTrack: 'fr' | 'de' = 'fr';
+
+      const drawSaraModal = () => {
+        const fc = store.getState().filmContinuity;
+        const activePack = langTrack === 'fr' ? frData : deData;
+        modalBackdropEl.innerHTML = `
+          <div class="nom-modal" role="dialog" aria-modal="true" aria-label="Sara International Festival Languages">
+            <div class="nom-modal-head">
+              <h2 class="nom-modal-title">✦ Sara’s International Pavilion · French Encounter (04:34) &amp; German Track</h2>
+              <button type="button" class="nom-chip-btn" data-close-modal>Close [Esc]</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px">
+              <div style="display:flex;gap:6px">
+                <button type="button" class="nom-chip-btn" data-sara-tab="fr" style="${langTrack === 'fr' ? 'border-color:#fbbf24;color:#fef08a' : ''}">FR · French Cultural Conversation (04:34)</button>
+                <button type="button" class="nom-chip-btn" data-sara-tab="de" style="${langTrack === 'de' ? 'border-color:#38bdf8;color:#bae6fd' : ''}">DE · Separate German Track &amp; Comic</button>
+              </div>
+              <div style="display:flex;gap:6px">
+                <a class="nom-chip-btn" href="${base}project/${langTrack === 'fr' ? 'french-interview.pdf' : 'german-interview.pdf'}" target="_blank" rel="noopener" style="text-decoration:none">§ Open ${langTrack === 'fr' ? 'french-interview.pdf' : 'german-interview.pdf'} ↗</a>
+              </div>
+            </div>
+
+            <div class="nom-grid-2" style="margin-bottom:10px">
+              <div class="nom-card">
+                <strong style="color:#fde047">${escapeHtml(activePack.title)} (${escapeHtml(activePack.language)})</strong>
+                <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:6px;background:#09101d;max-height:190px">
+                  <source src="${base}academics/media/${langTrack}.mp4" type="video/mp4" />
+                  <track kind="captions" src="${base}academics/media/${langTrack}.vtt" srclang="${langTrack}" default />
+                </video>
+                ${
+                  langTrack === 'de'
+                    ? `<div style="margin-top:8px">
+                        <strong style="font-size:12px;color:#7dd3fc">8-Panel Comic · “Eine Zitrone für Oma” (Malek &amp; Mokhles)</strong>
+                        <img src="${base}academics/german-comic.jpg" alt="Eine Zitrone für Oma German comic" style="width:100%;max-height:150px;object-fit:contain;border-radius:8px;margin-top:4px;border:1px solid rgba(56,189,248,0.3)" />
+                      </div>`
+                    : `<p style="font-size:12px;color:#cbd5e1;margin:8px 0 0">Hosted by Sara Kadry with our French track presenters (Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer &amp; Sara Kadry).</p>`
+                }
+              </div>
+              <div class="nom-card" style="max-height:310px;overflow:auto">
+                <strong style="color:#38bdf8">8-Turn Cultural Dialogue (${langTrack.toUpperCase()} + English)</strong>
+                ${activePack.turns
+                  .map(
+                    (t: any) => `
+                  <div style="margin:7px 0;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.08);font-size:12px">
+                    <strong style="color:#fde68a">${escapeHtml(t.role === 'reporter' ? activePack.reporter : activePack.tourist)}:</strong> ${escapeHtml(t.text)}
+                    <div style="color:#94a3b8;font-size:11px;margin-top:2px"><em>EN:</em> ${escapeHtml(t.translation)}</div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="nom-card">
+              <strong style="font-size:13px;color:#fef08a">
+                ${
+                  langTrack === 'fr'
+                    ? 'French Cultural Check: Which respectful French greeting & register welcomes festival guests and honors remembrance?'
+                    : 'German Cultural Check: How does the tourist explain Día de los Muertos in German?'
+                }
+              </strong>
+              <div style="display:grid;gap:6px;margin-top:8px">
+                ${
+                  langTrack === 'fr'
+                    ? `
+                  <button type="button" class="nom-btn secondary" data-sara-ans="fr-correct" style="text-align:left">« Bonsoir ! Bienvenue — c’est une fête de mémoire qui célèbre la vie de nos proches avec respect. » (Courteous « vous »)</button>
+                  <button type="button" class="nom-btn secondary" data-sara-ans="fr-wrong" style="text-align:left">« Salut, c’est seulement une fête d’horreur sans histoire familiale. »</button>`
+                    : `
+                  <button type="button" class="nom-btn secondary" data-sara-ans="de-correct" style="text-align:left">„Es ist kein trauriges Fest, sondern Erinnerung mit Kerzen, Ringelblumen und Lieblingsessen.“</button>
+                  <button type="button" class="nom-btn secondary" data-sara-ans="de-wrong" style="text-align:left">„Es hat nichts mit Familie oder Erinnerung zu tun.“</button>`
+                }
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
+              <span style="font-size:12px;color:${fc.completedSaraFrench ? '#4ade80' : '#fcd34d'}">
+                French Encounter: <strong>${fc.completedSaraFrench ? 'Completed ✓' : 'Pending'}</strong> · Separate German Track: <strong>${fc.reviewedGermanContent ? 'Explored ✓' : 'Available in Tab 2'}</strong>
+              </span>
+              <button type="button" class="nom-btn secondary" id="sara-jump-malek">Next: Malek at the Sky Portal →</button>
+            </div>
+          </div>
+        `;
+        wireCloseModalButtons();
+        modalBackdropEl.querySelectorAll('[data-sara-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            langTrack = (btn as HTMLElement).dataset.saraTab as 'fr' | 'de';
+            if (langTrack === 'de') {
+              store.mutate(s => {
+                s.filmContinuity.reviewedGermanContent = true;
+              });
+            }
+            drawSaraModal();
+          });
+        });
+        modalBackdropEl.querySelectorAll('[data-sara-ans]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ans = (btn as HTMLElement).dataset.saraAns;
+            if (ans === 'fr-correct') {
+              store.mutate(s => {
+                s.filmContinuity.completedSaraFrench = true;
+                s.academicCompleted.languages = true;
+              });
+              synth.playGuitarPluck(587.33, store.getState().settings.sfxVolume * 0.8, 0.5);
+              world3d.syncFromState(store.getState());
+              showToast('Sara’s French Cultural Encounter Complete! Speak with Guardian Malek at the Portal!');
+              drawSaraModal();
+            } else if (ans === 'de-correct') {
+              store.mutate(s => {
+                s.filmContinuity.reviewedGermanContent = true;
+              });
+              synth.playGuitarPluck(659.25, store.getState().settings.sfxVolume * 0.8, 0.45);
+              showToast('German Cultural Showcase & Comic Verified!');
+              drawSaraModal();
+            } else {
+              showToast('Remember: Día de los Muertos honors loved ones with warmth, courtesy, and joyful remembrance!');
+            }
+          });
+        });
+        modalBackdropEl.querySelector('#sara-jump-malek')?.addEventListener('click', () => {
+          world3d.teleportPlayer('living', [58.0, 0.0, -10.2], -0.65);
+          closeModal();
+          showToast('Arrived at the Portal Threshold — speak with Guardian Malek!');
+        });
+      };
+      drawSaraModal();
+      return;
     }
 
     // 2. Courtyard Ofrenda Inspector & Physical Placement (Chapter 4)
@@ -1344,7 +2297,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
         modalBackdropEl.innerHTML = `
           <div class="nom-modal" role="dialog" aria-modal="true" aria-label="Rhythm of the Dead Performance">
             <div class="nom-modal-head">
-              <h2 class="nom-modal-title">🎶 Rhythm of the Dead · Teatro de los Recuerdos</h2>
+              <h2 class="nom-modal-title">♪ Rhythm of the Dead · Teatro de los Recuerdos</h2>
               <button type="button" class="nom-chip-btn" data-close-modal>Exit Stage</button>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:12px">
@@ -1820,12 +2773,16 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     else if (activeModal === 'map') {
       const pose = world3d.getPlayerPose();
       const fastLandmarks: { label: string; world: 'living' | 'afterlife'; pos: [number, number, number]; yaw: number }[] = [
-        { label: '🏠 Courtyard Ofrenda', world: 'living', pos: [-10.4, 0.0, -28.6], yaw: 0.75 },
+        { label: '📜 00:22 Mokhles & Poster Arch', world: 'living', pos: [1.35, 0.0, -11.05], yaw: -0.65 },
+        { label: '🏠 01:23 Maya & Courtyard Ofrenda', world: 'living', pos: [-10.6, 0.0, -28.0], yaw: 0.75 },
+        { label: '🔬 02:19 Omar’s Science Station', world: 'living', pos: [37.6, 0.0, -40.8], yaw: -0.45 },
+        { label: '🏎️ 03:04 Hazem’s Car Bridge Math', world: 'living', pos: [54.2, 0.0, -6.9], yaw: 0.15 },
+        { label: '🇫🇷 04:34 Sara’s French Pavilion', world: 'living', pos: [-19.6, 0.0, -29.0], yaw: 0.45 },
+        { label: '🌌 Malek’s Sky Portal Threshold', world: 'living', pos: [58.0, 0.0, -10.2], yaw: -0.65 },
         { label: '🏮 Main Plaza (Mateo)', world: 'living', pos: [0.5, 0.0, -36.2], yaw: -0.18 },
         { label: '🌼 Rosa’s Flower Shop', world: 'living', pos: [-24.5, 0.0, -27.5], yaw: 1.57 },
         { label: '🍞 Diego’s Panadería', world: 'living', pos: [25.2, 0.0, -21.4], yaw: -1.57 },
         { label: '✂️ Sofia’s Papel Workshop', world: 'living', pos: [49.5, 0.0, -44.2], yaw: -1.57 },
-        { label: '📐 Bridge of Destiny', world: 'living', pos: [55.2, 0.0, -9.2], yaw: 0.0 },
         { label: '🌉 Arrival Terrace (Camila)', world: 'afterlife', pos: [58.0, 82.0, -101.2], yaw: 0 },
         { label: '🏺 Panadería Spirit Shrine', world: 'afterlife', pos: [92.5, 82.055, -115.6], yaw: -1.57 },
         { label: '🎨 Galería de Alebrijes', world: 'afterlife', pos: [92.5, 82.055, -143.2], yaw: -1.57 },
@@ -1836,15 +2793,15 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       modalBackdropEl.innerHTML = `
         <div class="nom-modal" role="dialog" aria-modal="true" aria-label="Festival Map & Chapter Replay">
           <div class="nom-modal-head">
-            <h2 class="nom-modal-title">🗺️ Town &amp; City of Memories Map · Fast Travel</h2>
+            <h2 class="nom-modal-title">🗺️ Town &amp; City of Memories Map · Film Continuity &amp; Fast Travel</h2>
             <button type="button" class="nom-chip-btn" data-close-modal>Close [Esc]</button>
           </div>
           <p style="margin-top:0;font-size:12.5px;color:#cbd5e1">
-            Current Realm: <strong>${pose.world === 'afterlife' ? 'City of Memories (Afterlife)' : 'Living World Town'}</strong> ·
-            Coordinates: <code>(${pose.position[0].toFixed(1)}, ${pose.position[2].toFixed(1)})</code> ·
-            Instant Fast Travel eliminates any backtracking!
+            Protagonist: <strong>${escapeHtml(PROTAGONIST_PROFILE.fullName)}</strong> ·
+            Realm: <strong>${pose.world === 'afterlife' ? 'City of Memories (Afterlife)' : 'Living World Town'}</strong> ·
+            Coords: <code>(${pose.position[0].toFixed(1)}, ${pose.position[2].toFixed(1)})</code>
           </p>
-          <h3 style="font-size:13.5px;color:#2dd4bf;margin:8px 0 6px">🧭 1-Click Landmark Fast Travel</h3>
+          <h3 style="font-size:13.5px;color:#2dd4bf;margin:8px 0 6px">🧭 1-Click Film Station &amp; Landmark Fast Travel</h3>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
             ${fastLandmarks
               .map(
@@ -1852,6 +2809,20 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                   `<button type="button" class="nom-chip-btn" data-fast-lm="${idx}">${escapeHtml(lm.label)}</button>`
               )
               .join('')}
+          </div>
+          <h3 style="font-size:13.5px;color:#38bdf8;margin:8px 0 6px">🎬 4:49 Film-to-Game Continuity Sequence (${FILM_GAME_CONTINUITY_SCENES.length} Scenes)</h3>
+          <div class="nom-grid-2" style="margin-bottom:12px;max-height:175px;overflow:auto">
+            ${FILM_GAME_CONTINUITY_SCENES.map(
+              sc => `
+              <div class="nom-card" style="padding:8px 10px">
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:#fcd34d">
+                  <strong>⏱ ${escapeHtml(sc.timestamp)}</strong>
+                  <span>${escapeHtml(sc.host)}</span>
+                </div>
+                <div style="font-size:12px;font-weight:700;color:#f8fafc;margin-top:2px">${escapeHtml(sc.title)}</div>
+                <div style="font-size:11px;color:#cbd5e1;margin-top:2px">${escapeHtml(sc.gameplay)}</div>
+              </div>`
+            ).join('')}
           </div>
           <h3 style="font-size:13.5px;color:#fde047;margin:8px 0 6px">📖 10 Story Chapters (Direct Access &amp; Replay)</h3>
           <div class="nom-grid-2">
@@ -2097,9 +3068,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     const list =
       pref === 'mp4'
         ? [...mp4AvcCandidates, 'video/mp4', ...webmCandidates]
-        : pref === 'webm'
-          ? [...webmCandidates, ...mp4AvcCandidates]
-          : [...mp4AvcCandidates, ...webmCandidates];
+        : [...webmCandidates, ...mp4AvcCandidates];
     return list.find(t => MediaRecorder.isTypeSupported(t));
   }
 
@@ -2168,12 +3137,16 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       } finally {
         combinedTracks.forEach(t => t.stop());
         studioRecording = null;
+        if (mode === 'adventure') {
+          synth.setAmbientScore(false);
+        }
         showToast(
           saved
             ? `Saved ${ext.toUpperCase()} (${hasAudio ? 'Video + Game Audio' : 'Video'}) for CapCut!`
             : 'No usable video frames were captured.'
         );
         renderStudioBar();
+        renderHudAndTutorial();
       }
     };
     recorder.start(250);
@@ -2193,20 +3166,151 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     };
   }
 
+  function toggleAVRecording(contextTag?: string) {
+    if (studioRecording?.active) {
+      studioRecording.stop();
+      return;
+    }
+    try {
+      if (studioAmbientAudio) {
+        synth.setAmbientScore(true, Math.max(0.45, store.getState().settings.musicVolume));
+      }
+      const tag =
+        contextTag ||
+        (mode === 'adventure'
+          ? `gameplay-${store.getState().chapter}`
+          : studioDeck === 'world'
+            ? 'world-tour'
+            : selectedStudioShotId || 'custom');
+      studioRecording = startStudioAVRecording(`night-of-memories-${tag}-${Date.now()}`);
+      if (studioRecording) {
+        showToast(
+          `Recording 30 FPS ${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'} ${
+            studioRecording.hasAudio ? '+ Live Game Audio' : '(Video)'
+          } — press [F8] to save`
+        );
+        renderStudioBar();
+        renderHudAndTutorial();
+      }
+    } catch {
+      studioRecording = null;
+      showToast('This browser could not start MediaRecorder. Use your device screen recorder instead.');
+    }
+  }
+
+  function stopNudge() {
+    if (nudgeFrame) {
+      cancelAnimationFrame(nudgeFrame);
+      nudgeFrame = 0;
+    }
+  }
+
+  function stopGuidedSequence(statusMsg?: string) {
+    guidedSeqToken++;
+    if (guidedSeqTimer) {
+      clearTimeout(guidedSeqTimer);
+      guidedSeqTimer = null;
+    }
+    if (guidedSeqRunning) {
+      guidedSeqRunning = false;
+      hooks.worldDirector?.pauseTour();
+    }
+    if (statusMsg) {
+      guidedStatusText = statusMsg;
+    }
+  }
+
+  async function runGuidedWorldSequence() {
+    if (!hooks.worldDirector) return;
+    stopGuidedSequence();
+    hooks.worldDirector.dismiss();
+    const token = ++guidedSeqToken;
+    guidedSeqRunning = true;
+    const steps: { title: string; holdMs: number; go: () => Promise<unknown> }[] = [
+      { title: 'Town Threshold', holdMs: 4500, go: () => hooks.worldDirector!.visitStop('threshold', false) },
+      { title: 'Street of Candles', holdMs: 5500, go: () => hooks.worldDirector!.visitStop('street', true) },
+      { title: 'Family Home Ofrenda', holdMs: 6500, go: () => hooks.worldDirector!.visitStop('home', true) },
+      { title: 'Plaza & Math Bridge', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('plaza', true) },
+      { title: 'Memorial Garden & Portal', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('garden', true) },
+      { title: 'Arrival Terrace · World of the Dead', holdMs: 7000, go: () => hooks.worldDirector!.visitAfterlife('terrace') },
+      { title: 'Gran Teatro de los Recuerdos', holdMs: 7000, go: () => hooks.worldDirector!.visitAfterlife('concert') },
+    ];
+    renderStudioBar();
+    for (let i = 0; i < steps.length; i++) {
+      if (token !== guidedSeqToken || mode !== 'studio' || studioDeck !== 'world') return;
+      const step = steps[i];
+      guidedStatusText = `Guided Shot ${i + 1}/${steps.length} · ${step.title}`;
+      renderStudioBar();
+      await step.go();
+      if (token !== guidedSeqToken || mode !== 'studio' || studioDeck !== 'world') return;
+      await new Promise<void>(resolve => {
+        guidedSeqTimer = setTimeout(() => {
+          guidedSeqTimer = null;
+          resolve();
+        }, step.holdMs);
+      });
+    }
+    if (token === guidedSeqToken) {
+      guidedSeqRunning = false;
+      guidedStatusText = 'Guided 7-shot sequence complete — ready for next take.';
+      renderStudioBar();
+    }
+  }
+
+  function applyStudioDeck(deck: 'shots' | 'world', playDefaultShot = false) {
+    stopNudge();
+    stopGuidedSequence();
+    studioDeck = deck;
+    hooks.worldDirector?.onModeVisibilityChange?.(mode === 'studio', deck);
+    if (deck === 'shots') {
+      hooks.worldDirector?.dismiss();
+      world3d.setVisible(true);
+      world3d.syncFromState(store.getState());
+      world3d.setStudioMode(true);
+      hooks.setCustomCameraDriver(frameDriver);
+      if (playDefaultShot) {
+        world3d.playPresetShot(selectedStudioShotId, world3d.studioState.speed);
+      }
+    } else {
+      hooks.setCustomCameraDriver(null);
+      world3d.setStudioMode(false);
+      world3d.setVisible(false);
+      studioDemoHudEl.hidden = true;
+    }
+    renderStudioBar();
+  }
+
   function updateStudioDemoOverlay(elapsed: number) {
     const prog = world3d.getCutsceneProgress();
     const activeShot = prog ? (CINEMATIC_SHOTS.find(s => s.id === prog.id) as any) : null;
-    if (mode !== 'studio' || !studioDemoOverlay || cleanHud || !activeShot?.overlayDemo) {
+    if (mode !== 'studio' || studioDeck !== 'shots' || !studioDemoOverlay || cleanHud || !activeShot?.overlayDemo) {
       studioDemoHudEl.hidden = true;
       return;
     }
     studioDemoHudEl.hidden = false;
-    if (activeShot.overlayDemo === 'math') {
-      const kVal = (1.6 + prog!.progress * 2.4).toFixed(2);
+    if (activeShot.overlayDemo === 'brochure') {
+      const eras = ['Pre-Hispanic & Colonial Synthesis', '1848 Cross-Border Family Ties', '1972 Self Help Graphics & SF', '2008 UNESCO Heritage Inscription'];
+      const era = eras[Math.min(eras.length - 1, Math.floor(prog!.progress * eras.length))];
       studioDemoHudEl.innerHTML = `
-        <div style="font-size:11px;color:#fcd34d;font-weight:700;text-transform:uppercase">Bridge of Destiny · Live Equation Sync</div>
-        <div style="font-size:15px;font-weight:800;color:#fffbeb;margin:4px 0">y = -0.5(x - 6)² + <span style="color:#38bdf8">${kVal}</span></div>
-        <div style="font-size:12px;color:#cbd5e1">Vertex (6, ${kVal}) → Target Crown (6, 4.00) ${prog!.progress > 0.72 ? '✅ LOCKED' : '⏳ Aligning...'}</div>
+        <div style="font-size:11px;color:#fcd34d;font-weight:700;text-transform:uppercase">00:32–00:55 · Mokhles’s Tri-Fold Brochure &amp; Timeline</div>
+        <div style="font-size:14.5px;font-weight:800;color:#fffbeb;margin:4px 0">${escapeHtml(era)}</div>
+        <div style="font-size:12px;color:#cbd5e1">Deliverable: <code>brochure.pdf</code> · Two-sided 6-panel cultural guide</div>
+      `;
+    } else if (activeShot.overlayDemo === 'science') {
+      studioDemoHudEl.innerHTML = `
+        <div style="font-size:11px;color:#7dd3fc;font-weight:700;text-transform:uppercase">02:19 · Omar’s Biology &amp; Chemistry Exhibit</div>
+        <div style="font-size:14.5px;font-weight:800;color:#fffbeb;margin:4px 0">Ca₁₀(PO₄)₆(OH)₂ · 206 Adult Bones · 3 Synovial Joint Types</div>
+        <div style="font-size:12px;color:#cbd5e1">Deliverable: <code>science-poster.pdf</code> · Hinge, Ball-and-Socket &amp; Pivot</div>
+      `;
+    } else if (activeShot.overlayDemo === 'car-math' || activeShot.overlayDemo === 'math') {
+      const xNow = prog!.progress * 24;
+      const segIdx = Math.min(5, Math.floor(xNow / 4));
+      const fnNow = routeFunctions[segIdx];
+      const yNow = measureBridge(xNow).height;
+      studioDemoHudEl.innerHTML = `
+        <div style="font-size:11px;color:#fcd34d;font-weight:700;text-transform:uppercase">03:04–03:59 · Hazem’s Six-Function Bridge Car Course</div>
+        <div style="font-size:15px;font-weight:800;color:#fffbeb;margin:4px 0;font-family:monospace">${escapeHtml(fnNow.equation)} <span style="color:#38bdf8;font-size:12px">(${escapeHtml(fnNow.domain)})</span></div>
+        <div style="font-size:12px;color:#cbd5e1">Piece ${fnNow.id} of 6 (${escapeHtml(fnNow.kind)}) · Car at <code>(${xNow.toFixed(1)}, ${yNow.toFixed(2)})</code> ${xNow >= 22 ? '✅ PORTAL UNLOCKED' : ''}</div>
       `;
     } else if (activeShot.overlayDemo === 'rhythm') {
       const combo = Math.min(48, 12 + Math.floor(prog!.progress * 36));
@@ -2224,7 +3328,9 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   }
 
   function updateAspectGuide() {
-    if (aspectGuide === 'none' || mode === 'inactive') {
+    const show169Letterbox = mode === 'studio' && aspectGuide === '16:9';
+    document.body.classList.toggle('video-guides', show169Letterbox);
+    if (aspectGuide !== '9:16' || mode === 'inactive') {
       aspectGuideEl.hidden = true;
       return;
     }
@@ -2233,13 +3339,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     const vh = window.innerHeight;
     let w = vw * 0.9;
     let h = vh * 0.84;
-    if (aspectGuide === '16:9') {
-      if (w / h > 16 / 9) w = h * (16 / 9);
-      else h = w * (9 / 16);
-    } else {
-      if (w / h > 9 / 16) w = h * (9 / 16);
-      else h = w * (16 / 9);
-    }
+    if (w / h > 9 / 16) w = h * (9 / 16);
+    else h = w * (16 / 9);
     aspectGuideEl.innerHTML = `<div class="nom-aspect-box" style="width:${Math.round(w)}px;height:${Math.round(h)}px"></div>`;
   }
 
@@ -2254,24 +3355,11 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     const curShot = (CINEMATIC_SHOTS.find(s => s.id === selectedStudioShotId) ?? CINEMATIC_SHOTS[0]) as any;
     const isPaused = world3d.isCutscenePaused();
     const isPlaying = world3d.isCutscenePlaying();
+    const volPct = Math.round((hooks.worldDirector?.getMasterVolume() ?? store.getState().settings.musicVolume ?? 0.8) * 100);
 
-    studioBarEl.innerHTML = `
-      <div class="nom-studio-row" style="justify-content:space-between">
-        <div>
-          <strong style="color:#38bdf8;font-size:13px">🎬 Mode F · Cinematic Recording Studio (Mountain View / CapCut 16:9)</strong>
-          <span style="font-size:11px;color:#fde68a;margin-left:8px">${escapeHtml(curShot?.note ?? '')}</span>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="nom-chip-btn" id="stu-audio-toggle">${studioAmbientAudio ? '🔊 Score: ON' : '🔇 Score: OFF'}</button>
-          <button type="button" class="nom-chip-btn" id="stu-demo-ui">${studioDemoOverlay ? '✨ UI Demo: ON' : '🖼️ Clean Plate'}</button>
-          <button type="button" class="nom-chip-btn" id="stu-toggle-hud">[H] ${cleanHud ? 'Show Bar' : 'Hide HUD'}</button>
-          <button type="button" class="nom-btn ${studioRecording ? 'danger' : ''}" id="stu-rec">
-            ${studioRecording ? `⏹ Stop & Save (${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM+Audio'})` : '⏺ Record Video + Audio'}
-          </button>
-          <button type="button" class="nom-chip-btn" id="stu-back-adv">Play Adventure</button>
-          <button type="button" class="nom-chip-btn" id="stu-exit">Exit</button>
-        </div>
-      </div>
+    const deckBodyHtml =
+      studioDeck === 'shots'
+        ? `
       <div class="nom-studio-row">
         <label style="font-size:12px">Shot (01–12):
           <select id="stu-shot" class="nom-studio-select">
@@ -2282,7 +3370,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
           </select>
         </label>
         <button type="button" class="nom-chip-btn" id="stu-play-shot">▶ Play</button>
-        <button type="button" class="nom-chip-btn" id="stu-pause-shot">${isPlaying && isPaused ? '▶ Resume' : '⏸ Pause'}</button>
+        <button type="button" class="nom-chip-btn" id="stu-pause-shot">${isPlaying && isPaused ? '▶ Resume' : 'II Pause'}</button>
         <button type="button" class="nom-chip-btn" id="stu-replay-shot">↺ Replay</button>
         <label style="font-size:12px">Location:
           <select id="stu-loc" class="nom-studio-select">
@@ -2290,20 +3378,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
             ${CINEMATIC_LOCATIONS.map(l => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('')}
           </select>
         </label>
-        <label style="font-size:12px">Frame:
-          <select id="stu-aspect" class="nom-studio-select">
-            <option value="16:9" ${aspectGuide === '16:9' ? 'selected' : ''}>16:9 CapCut Safe</option>
-            <option value="9:16" ${aspectGuide === '9:16' ? 'selected' : ''}>9:16 Vertical</option>
-            <option value="none" ${aspectGuide === 'none' ? 'selected' : ''}>Full Viewport</option>
-          </select>
-        </label>
-        <label style="font-size:12px">Codec:
-          <select id="stu-format" class="nom-studio-select">
-            <option value="auto" ${studioFormatPref === 'auto' ? 'selected' : ''}>Auto (MP4 / WebM+Opus)</option>
-            <option value="mp4" ${studioFormatPref === 'mp4' ? 'selected' : ''}>Prefer MP4 (H.264/AAC)</option>
-            <option value="webm" ${studioFormatPref === 'webm' ? 'selected' : ''}>WebM (VP9/VP8 + Opus)</option>
-          </select>
-        </label>
+        <button type="button" class="nom-chip-btn" id="stu-demo-ui">${studioDemoOverlay ? '✦ UI Demo: ON' : '○ Clean Plate'}</button>
+        <span style="font-size:11px;color:#fde68a">${escapeHtml(curShot?.note ?? '')}</span>
       </div>
       <div class="nom-studio-row" style="font-size:11.5px">
         <label>Orbit: <input type="range" id="stu-orbit" min="-3.14" max="3.14" step="0.05" value="${st.orbitYaw}"></label>
@@ -2311,14 +3387,111 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
         <label>Pan Y: <input type="range" id="stu-pany" min="-4" max="6" step="0.2" value="${st.panY}"></label>
         <label id="stu-fov-lbl">FOV (${st.fov}°): <input type="range" id="stu-fov" min="32" max="76" step="1" value="${st.fov}"></label>
         <label id="stu-speed-lbl">Speed (${st.speed.toFixed(2)}x): <input type="range" id="stu-speed" min="0.25" max="2.0" step="0.25" value="${st.speed}"></label>
-        <button type="button" class="nom-chip-btn" id="stu-freeze">${st.freezeWorld ? '▶ Unfreeze Crowd' : '⏸ Freeze Crowd'}</button>
+        <button type="button" class="nom-chip-btn" id="stu-freeze">${st.freezeWorld ? '▶ Unfreeze Crowd' : 'II Freeze Crowd'}</button>
+      </div>`
+        : `
+      <div class="nom-studio-row">
+        <button type="button" class="nom-btn" id="stu-guided-seq">${guidedSeqRunning ? '■ Stop 7-Shot Sequence' : '▶ Guided 7-Shot Sequence'}</button>
+        <button type="button" class="nom-chip-btn" data-wd-act="crossing">↻ Replay Crossing</button>
+        <button type="button" class="nom-chip-btn" data-wd-act="skip-crossing">» Skip</button>
+        <button type="button" class="nom-chip-btn" data-wd-act="escort">✦ Lantern Walk</button>
+        <button type="button" class="nom-chip-btn" data-wd-act="flight">✦ Sky Flight</button>
+        <button type="button" class="nom-chip-btn" data-wd-act="concert-living">♪ Plaza Concert</button>
+        <button type="button" class="nom-chip-btn" data-wd-act="concert-dead">♪ Opera Stage</button>
+        <span id="stu-guided-status" style="font-size:11.5px;color:#fde68a">${escapeHtml(guidedStatusText)}</span>
       </div>
+      <div class="nom-studio-row" style="font-size:11.5px;justify-content:space-between">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
+          <button type="button" class="nom-chip-btn" data-wd-stop="threshold">Threshold</button>
+          <button type="button" class="nom-chip-btn" data-wd-stop="street">Street</button>
+          <button type="button" class="nom-chip-btn" data-wd-stop="home">Home Ofrenda</button>
+          <button type="button" class="nom-chip-btn" data-wd-act="math">6-Function Bridge</button>
+          <button type="button" class="nom-chip-btn" data-wd-stop="garden">Portal</button>
+          <button type="button" class="nom-chip-btn" data-wd-night="memorial-market">Market</button>
+          <button type="button" class="nom-chip-btn" data-wd-night="cathedral">Cathedral</button>
+          <button type="button" class="nom-chip-btn" data-wd-night="tomb">Mausoleum</button>
+          <button type="button" class="nom-chip-btn" data-wd-night="offerings">Offerings</button>
+          <button type="button" class="nom-chip-btn" data-wd-dead="terrace">Afterlife</button>
+          <button type="button" class="nom-chip-btn" data-wd-dead="spirit-street">Spirit Street</button>
+        </div>
+        <div class="nom-nudge-group" aria-label="Smooth camera nudge">
+          <span style="color:#94a3b8;margin-right:2px">Move:</span>
+          <button type="button" class="nom-chip-btn" data-nudge="-1,0,0" aria-label="Move camera left">Left</button>
+          <button type="button" class="nom-chip-btn" data-nudge="0,1,0" aria-label="Move camera forward">Fwd</button>
+          <button type="button" class="nom-chip-btn" data-nudge="0,-1,0" aria-label="Move camera backward">Back</button>
+          <button type="button" class="nom-chip-btn" data-nudge="1,0,0" aria-label="Move camera right">Right</button>
+          <button type="button" class="nom-chip-btn" data-nudge="0,0,1" aria-label="Raise camera">Up</button>
+          <button type="button" class="nom-chip-btn" data-nudge="0,0,-1" aria-label="Lower camera">Down</button>
+        </div>
+      </div>`;
+
+    studioBarEl.innerHTML = `
+      <div class="nom-studio-row" style="justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="color:#38bdf8;font-size:13px">✦ Cinematic &amp; Video Studio</strong>
+          <div class="nom-deck-tabs" role="tablist" aria-label="Studio camera deck">
+            <button type="button" role="tab" aria-selected="${studioDeck === 'shots'}" class="nom-deck-tab ${studioDeck === 'shots' ? 'active' : ''}" data-stu-deck="shots">▸ Shots 01–12</button>
+            <button type="button" role="tab" aria-selected="${studioDeck === 'world'}" class="nom-deck-tab ${studioDeck === 'world' ? 'active' : ''}" data-stu-deck="world">▸ Guided World &amp; Replays</button>
+          </div>
+          <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px">Frame:
+            <select id="stu-aspect" class="nom-studio-select">
+              <option value="16:9" ${aspectGuide === '16:9' ? 'selected' : ''}>16:9 Letterbox</option>
+              <option value="9:16" ${aspectGuide === '9:16' ? 'selected' : ''}>9:16 Vertical</option>
+              <option value="none" ${aspectGuide === 'none' ? 'selected' : ''}>Full Viewport</option>
+            </select>
+          </label>
+          <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px">Codec:
+            <select id="stu-format" class="nom-studio-select">
+              <option value="auto" ${studioFormatPref === 'auto' ? 'selected' : ''}>Auto (WebM / MP4)</option>
+              <option value="mp4" ${studioFormatPref === 'mp4' ? 'selected' : ''}>MP4 (H.264)</option>
+              <option value="webm" ${studioFormatPref === 'webm' ? 'selected' : ''}>WebM (Opus)</option>
+            </select>
+          </label>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="nom-chip-btn" id="stu-audio-toggle">${studioAmbientAudio ? '♪ Score' : '× Mute'}</button>
+          <input type="range" id="stu-vol" min="0" max="100" step="5" value="${volPct}" aria-label="Studio volume" style="width:64px">
+          <button type="button" class="nom-chip-btn" id="stu-fullscreen" aria-label="Toggle fullscreen">Full</button>
+          <button type="button" class="nom-chip-btn" id="stu-toggle-hud">[V/H] ${cleanHud ? 'Show' : 'Clean'}</button>
+          <button type="button" class="nom-btn ${studioRecording ? 'danger' : ''}" id="stu-rec">
+            ${studioRecording ? `■ Stop & Save (${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'})` : '● Record Video + Audio'}
+          </button>
+          <button type="button" class="nom-chip-btn" id="stu-back-adv">Play Adventure</button>
+          <button type="button" class="nom-chip-btn" id="stu-exit">Exit</button>
+        </div>
+      </div>
+      ${deckBodyHtml}
     `;
+
+    studioBarEl.querySelectorAll<HTMLButtonElement>('[data-stu-deck]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextDeck = btn.dataset.stuDeck as 'shots' | 'world';
+        if (nextDeck && nextDeck !== studioDeck) {
+          applyStudioDeck(nextDeck, nextDeck === 'shots');
+        }
+      });
+    });
 
     studioBarEl.querySelector('#stu-audio-toggle')?.addEventListener('click', () => {
       studioAmbientAudio = !studioAmbientAudio;
-      synth.setAmbientScore(studioAmbientAudio, Math.max(0.45, store.getState().settings.musicVolume));
+      const v = Math.max(0.45, store.getState().settings.musicVolume);
+      synth.setAmbientScore(studioAmbientAudio, v);
+      if (hooks.worldDirector && hooks.worldDirector.isSiteSoundOn() !== studioAmbientAudio) {
+        hooks.worldDirector.toggleSiteSound();
+      }
       renderStudioBar();
+    });
+    studioBarEl.querySelector('#stu-vol')?.addEventListener('input', e => {
+      const v = Number((e.target as HTMLInputElement).value) / 100;
+      store.mutate(s => {
+        s.settings.musicVolume = v;
+      }, { autosave: false });
+      hooks.worldDirector?.setMasterVolume(v);
+      if (studioAmbientAudio) synth.setAmbientScore(true, Math.max(0.05, v));
+    });
+    studioBarEl.querySelector('#stu-fullscreen')?.addEventListener('click', () => {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen?.().catch(() => showToast('Fullscreen is not available in this browser.'));
     });
     studioBarEl.querySelector('#stu-demo-ui')?.addEventListener('click', () => {
       studioDemoOverlay = !studioDemoOverlay;
@@ -2334,52 +3507,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       renderStudioBar();
     });
     studioBarEl.querySelector('#stu-rec')?.addEventListener('click', () => {
-      if (studioRecording?.active) {
-        studioRecording.stop();
-        return;
-      }
-      try {
-        const shotTag = selectedStudioShotId || 'custom';
-        studioRecording = startStudioAVRecording(`night-of-memories-${shotTag}-${Date.now()}`);
-        if (studioRecording) {
-          showToast(
-            `Recording 30 FPS ${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'} ${
-              studioRecording.hasAudio ? '+ Live Game Audio' : '(Video)'
-            }...`
-          );
-          renderStudioBar();
-        }
-      } catch {
-        studioRecording = null;
-        showToast('This browser could not start MediaRecorder. Use your device screen recorder instead.');
-      }
-    });
-    studioBarEl.querySelector('#stu-loc')?.addEventListener('change', e => {
-      const val = (e.target as HTMLSelectElement).value;
-      if (val) world3d.jumpStudioLocation(val);
-    });
-    const runSelectedShot = () => {
-      const sid = (studioBarEl.querySelector('#stu-shot') as HTMLSelectElement).value;
-      if (!sid) return;
-      selectedStudioShotId = sid;
-      world3d.playPresetShot(sid, st.speed, () => {
-        if (mode === 'studio') renderStudioBar();
-      });
-      renderStudioBar();
-    };
-    studioBarEl.querySelector('#stu-shot')?.addEventListener('change', runSelectedShot);
-    studioBarEl.querySelector('#stu-play-shot')?.addEventListener('click', runSelectedShot);
-    studioBarEl.querySelector('#stu-pause-shot')?.addEventListener('click', () => {
-      if (world3d.isCutscenePlaying()) {
-        world3d.setCutscenePaused();
-        renderStudioBar();
-      }
-    });
-    studioBarEl.querySelector('#stu-replay-shot')?.addEventListener('click', () => {
-      world3d.playPresetShot(selectedStudioShotId, st.speed, () => {
-        if (mode === 'studio') renderStudioBar();
-      });
-      renderStudioBar();
+      toggleAVRecording();
     });
     studioBarEl.querySelector('#stu-aspect')?.addEventListener('change', e => {
       aspectGuide = (e.target as HTMLSelectElement).value as any;
@@ -2388,23 +3516,124 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     studioBarEl.querySelector('#stu-format')?.addEventListener('change', e => {
       studioFormatPref = (e.target as HTMLSelectElement).value as any;
     });
-    studioBarEl.querySelector('#stu-orbit')?.addEventListener('input', e => {
-      st.orbitYaw = Number((e.target as HTMLInputElement).value);
-    });
-    studioBarEl.querySelector('#stu-dolly')?.addEventListener('input', e => {
-      st.dolly = Number((e.target as HTMLInputElement).value);
-    });
-    studioBarEl.querySelector('#stu-pany')?.addEventListener('input', e => {
-      st.panY = Number((e.target as HTMLInputElement).value);
-    });
-    studioBarEl.querySelector('#stu-fov')?.addEventListener('input', e => {
-      st.fov = Number((e.target as HTMLInputElement).value);
-    });
-    studioBarEl.querySelector('#stu-speed')?.addEventListener('input', e => {
-      world3d.setCutsceneSpeed(Number((e.target as HTMLInputElement).value));
-    });
     studioBarEl.querySelector('#stu-back-adv')?.addEventListener('click', () => enterAdventureMode({ resume: true }));
     studioBarEl.querySelector('#stu-exit')?.addEventListener('click', exitToWebsite);
+
+    if (studioDeck === 'shots') {
+      studioBarEl.querySelector('#stu-loc')?.addEventListener('change', e => {
+        const val = (e.target as HTMLSelectElement).value;
+        if (val) world3d.jumpStudioLocation(val);
+      });
+      const runSelectedShot = () => {
+        const sid = (studioBarEl.querySelector('#stu-shot') as HTMLSelectElement).value;
+        if (!sid) return;
+        selectedStudioShotId = sid;
+        world3d.playPresetShot(sid, st.speed, () => {
+          if (mode === 'studio') renderStudioBar();
+        });
+        renderStudioBar();
+      };
+      studioBarEl.querySelector('#stu-shot')?.addEventListener('change', runSelectedShot);
+      studioBarEl.querySelector('#stu-play-shot')?.addEventListener('click', runSelectedShot);
+      studioBarEl.querySelector('#stu-pause-shot')?.addEventListener('click', () => {
+        if (world3d.isCutscenePlaying()) {
+          world3d.setCutscenePaused();
+          renderStudioBar();
+        }
+      });
+      studioBarEl.querySelector('#stu-replay-shot')?.addEventListener('click', () => {
+        world3d.playPresetShot(selectedStudioShotId, st.speed, () => {
+          if (mode === 'studio') renderStudioBar();
+        });
+        renderStudioBar();
+      });
+      studioBarEl.querySelector('#stu-orbit')?.addEventListener('input', e => {
+        st.orbitYaw = Number((e.target as HTMLInputElement).value);
+      });
+      studioBarEl.querySelector('#stu-dolly')?.addEventListener('input', e => {
+        st.dolly = Number((e.target as HTMLInputElement).value);
+      });
+      studioBarEl.querySelector('#stu-pany')?.addEventListener('input', e => {
+        st.panY = Number((e.target as HTMLInputElement).value);
+      });
+      studioBarEl.querySelector('#stu-fov')?.addEventListener('input', e => {
+        st.fov = Number((e.target as HTMLInputElement).value);
+      });
+      studioBarEl.querySelector('#stu-speed')?.addEventListener('input', e => {
+        world3d.setCutsceneSpeed(Number((e.target as HTMLInputElement).value));
+      });
+    } else {
+      studioBarEl.querySelector('#stu-guided-seq')?.addEventListener('click', () => {
+        if (guidedSeqRunning) {
+          stopGuidedSequence('Guided sequence paused.');
+          renderStudioBar();
+        } else {
+          void runGuidedWorldSequence();
+        }
+      });
+      studioBarEl.querySelectorAll<HTMLButtonElement>('[data-wd-stop]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.wdStop!;
+          stopGuidedSequence(`Living World · ${btn.textContent}`);
+          hooks.worldDirector?.dismiss();
+          void hooks.worldDirector?.visitStop(id, true);
+          renderStudioBar();
+        });
+      });
+      studioBarEl.querySelectorAll<HTMLButtonElement>('[data-wd-dead]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.wdDead!;
+          stopGuidedSequence(`World of the Dead · ${btn.textContent}`);
+          hooks.worldDirector?.dismiss();
+          void hooks.worldDirector?.visitAfterlife(id);
+          renderStudioBar();
+        });
+      });
+      studioBarEl.querySelectorAll<HTMLButtonElement>('[data-wd-night]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.wdNight!;
+          stopGuidedSequence(`Night Interior · ${btn.textContent}`);
+          hooks.worldDirector?.dismiss();
+          void hooks.worldDirector?.visitNightPlace(id);
+          renderStudioBar();
+        });
+      });
+      studioBarEl.querySelectorAll<HTMLButtonElement>('[data-wd-act]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.wdAct!;
+          stopGuidedSequence(`Set-piece · ${btn.textContent}`);
+          if (act === 'crossing') hooks.worldDirector?.replayCrossing();
+          else if (act === 'skip-crossing') hooks.worldDirector?.skipCrossing();
+          else if (act === 'escort') hooks.worldDirector?.escortReplay();
+          else if (act === 'flight') hooks.worldDirector?.skyFlight();
+          else if (act === 'math') hooks.worldDirector?.openMathCourse();
+          else if (act === 'concert-living') hooks.worldDirector?.concert('living');
+          else if (act === 'concert-dead') hooks.worldDirector?.concert('dead');
+          renderStudioBar();
+        });
+      });
+      studioBarEl.querySelectorAll<HTMLButtonElement>('[data-nudge]').forEach(btn => {
+        const [rx, fy, uz] = (btn.dataset.nudge || '0,0,0').split(',').map(Number);
+        const startHold = (ev: PointerEvent) => {
+          ev.preventDefault();
+          stopNudge();
+          stopGuidedSequence('Manual camera framing');
+          let last = performance.now();
+          const step = (now: number) => {
+            const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+            last = now;
+            hooks.worldDirector?.nudgeCamera(rx * 5.2 * dt, fy * 5.2 * dt, uz * 3.2 * dt);
+            nudgeFrame = requestAnimationFrame(step);
+          };
+          hooks.worldDirector?.nudgeCamera(rx * 0.14, fy * 0.14, uz * 0.1);
+          nudgeFrame = requestAnimationFrame(step);
+        };
+        btn.addEventListener('pointerdown', startHold);
+        btn.addEventListener('pointerup', stopNudge);
+        btn.addEventListener('pointercancel', stopNudge);
+        btn.addEventListener('pointerleave', stopNudge);
+      });
+    }
   }
 
   // ---- Per-Frame Camera & Gameplay Driver -------------------------------------------------
@@ -2429,7 +3658,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
         if (wfEl && target) {
           const pose = world3d.getPlayerPose().position;
           const dist = Math.round(Math.hypot(target.pos[0] - pose[0], target.pos[2] - pose[2]));
-          wfEl.textContent = dist <= 3 ? `✨ Arrived: ${target.label}` : `🧭 ${dist}m → ${target.label} (follow golden petals)`;
+          wfEl.textContent = dist <= 3 ? `✦ Arrived: ${target.label}` : `▸ ${dist}m → ${target.label} (follow golden petals)`;
         }
       }
     }
@@ -2451,7 +3680,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     if (playingCutscene && mode === 'adventure') {
       cutsceneBarEl.hidden = false;
       cutsceneBarEl.innerHTML = `
-        <span>✨ Cinematic Sequence Playing</span>
+        <span>✦ Cinematic Sequence Playing</span>
         <button type="button" class="nom-chip-btn" id="nom-skip-cutscene">Skip [Space / E]</button>
       `;
       cutsceneBarEl.querySelector('#nom-skip-cutscene')?.addEventListener('click', () => world3d.skipCutscene(), {
@@ -2500,28 +3729,52 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       }
     }
 
-    if (e.code === 'KeyH') {
+    if ((e.code === 'KeyH' || (mode === 'studio' && e.code === 'KeyV')) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
       cleanHud = !cleanHud;
       root.classList.toggle('nom-clean-hud', cleanHud);
       if (mode === 'studio') renderStudioBar();
       return;
     }
 
+    if (e.code === 'F8' && !e.repeat) {
+      e.preventDefault();
+      toggleAVRecording(mode === 'adventure' ? 'gameplay' : undefined);
+      return;
+    }
+
     if (e.code === 'Escape') {
+      if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
       if (activeModal) closeModal();
       else if (activeDialogue) closeDialogue();
-      else if (mode === 'studio') exitToWebsite();
-      else openModal('pause');
+      else if (mode === 'studio') {
+        if (guidedSeqRunning) {
+          stopGuidedSequence('Guided sequence stopped.');
+          renderStudioBar();
+        } else if (studioDeck === 'world' && hooks.worldDirector?.dismiss()) {
+          guidedStatusText = 'Returned to Studio framing.';
+          renderStudioBar();
+        } else if (cleanHud) {
+          cleanHud = false;
+          root.classList.remove('nom-clean-hud');
+          renderStudioBar();
+        } else {
+          exitToWebsite();
+        }
+      } else openModal('pause');
       return;
     }
 
     if (mode === 'studio') {
-      if (e.code === 'Space' && world3d.isCutscenePlaying()) {
+      if (e.code === 'F9' && !e.repeat) {
+        e.preventDefault();
+        enterAdventureMode({ resume: true });
+      } else if (studioDeck === 'shots' && e.code === 'Space' && world3d.isCutscenePlaying()) {
         e.preventDefault();
         world3d.setCutscenePaused();
         renderStudioBar();
-      } else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) {
+      } else if (studioDeck === 'shots' && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         world3d.replayLastShot();
         renderStudioBar();
@@ -2584,10 +3837,16 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keyup', onKeyUp, true);
   window.addEventListener('resize', updateAspectGuide);
+  window.addEventListener('blur', stopNudge);
 
   // ---- Mode Entry & Exit API --------------------------------------------------------------
   function enterAdventureMode(options: { resume?: boolean; chapterId?: string } = {}) {
-    synth.setAmbientScore(false);
+    stopNudge();
+    stopGuidedSequence();
+    hooks.worldDirector?.dismiss();
+    if (!studioRecording?.active) {
+      synth.setAmbientScore(false);
+    }
     const loadRes = store.load();
     if (loadRes.warning) showToast(loadRes.warning);
 
@@ -2600,6 +3859,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
 
     const st = store.getState();
     mode = 'adventure';
+    document.body.classList.remove('video-mode', 'video-guides');
+    hooks.worldDirector?.onModeVisibilityChange?.(false, studioDeck);
     aspectGuide = 'none';
     updateAspectGuide();
     root.hidden = false;
@@ -2635,10 +3896,13 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     }
   }
 
-  function enterStudioMode(initialShotId?: string) {
+  function enterStudioMode(initialShotId?: string, initialDeck?: 'shots' | 'world') {
+    stopNudge();
+    stopGuidedSequence();
     store.load();
     const st = store.getState();
     mode = 'studio';
+    document.body.classList.add('video-mode');
     if (aspectGuide === 'none') aspectGuide = '16:9';
     root.hidden = false;
     root.classList.remove('nom-cutscene-active');
@@ -2649,23 +3913,22 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     promptEl.hidden = true;
     touchLayerEl.hidden = true;
 
-    world3d.setVisible(true);
-    world3d.syncFromState(st);
-    world3d.setStudioMode(true);
     if (studioAmbientAudio) {
       synth.setAmbientScore(true, Math.max(0.45, st.settings.musicVolume));
     }
     if (!detachPointer) {
       detachPointer = world3d.attachPointerListeners(hooks.canvas);
     }
-    hooks.setCustomCameraDriver(frameDriver);
+
     selectedStudioShotId = initialShotId || CINEMATIC_SHOTS[0].id;
-    renderStudioBar();
+    const targetDeck: 'shots' | 'world' = initialDeck ?? (initialShotId ? 'shots' : studioDeck);
+    applyStudioDeck(targetDeck, targetDeck === 'shots');
     updateAspectGuide();
-    world3d.playPresetShot(selectedStudioShotId, world3d.studioState.speed);
   }
 
   function exitToWebsite() {
+    stopNudge();
+    stopGuidedSequence();
     if (studioRecording?.active) {
       studioRecording.stop();
     }
@@ -2680,6 +3943,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     closeDialogue();
     closeModal();
     mode = 'inactive';
+    document.body.classList.remove('video-mode', 'video-guides');
+    hooks.worldDirector?.onModeVisibilityChange?.(false, studioDeck);
     root.hidden = true;
     root.classList.remove('nom-cutscene-active');
     studioBarEl.hidden = true;
@@ -2699,10 +3964,17 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     get mode() {
       return mode;
     },
+    get studioDeck() {
+      return studioDeck;
+    },
+    get isRecording() {
+      return !!studioRecording?.active;
+    },
     store,
     world3d,
     enterAdventureMode,
     enterStudioMode,
+    toggleAVRecording,
     exitToWebsite,
     dispose() {
       exitToWebsite();
@@ -2711,6 +3983,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('resize', updateAspectGuide);
+      window.removeEventListener('blur', stopNudge);
       root.remove();
     },
   };
