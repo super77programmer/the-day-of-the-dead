@@ -18,9 +18,10 @@ export type Host={
  openCultureGuide:()=>void;
  pause:(value:boolean)=>void;
  place:()=>Place;
+ videoMode:()=>void;
  announce:(text:string)=>void;
 };
-export type PanelView={view:'read';subject?:string;section?:string}|{view:'exhibit';subject:string}|{view:'guide'}|{view:'documents'};
+export type PanelView={view:'read';subject?:string;section?:string}|{view:'exhibit';subject:string}|{view:'guide'}|{view:'documents'}|{view:'walkthrough'};
 const MODE_KEY='dia-site-mode-v1';
 export function readSavedMode(storage:Storage|null):SiteMode{try{return storage?.getItem(MODE_KEY)==='academic'?'academic':'journey';}catch{return 'journey';}}
 export function saveMode(storage:Storage|null,mode:SiteMode){try{storage?.setItem(MODE_KEY,mode);}catch{/* private browsing */}}
@@ -59,7 +60,7 @@ export function createSiteMenu(host:Host){
    <h2>Subjects</h2>
    <ul class="sm-subjects">${subjectLinks.map(([id,name,place,glyph])=>`<li><button data-subject="${id}"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span><span><b>${name}</b><small>${place}</small></span></button><button class="sm-read" data-read="${id}" aria-label="Read ${name}">Read</button></li>`).join('')}</ul>
    <h2>Presentation Resources</h2>
-   <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
+   <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads and printable copies</small></button></li><li><button data-open="walkthrough"><b>Group Task Sheet</b><small>Eight steps, checks and honest status</small></button></li><li><button data-video><b>Video production mode</b><small>Clean 16:9 footage for editing</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
   </nav>`;
  }
  function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;button.setAttribute('aria-expanded','true');document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
@@ -109,7 +110,8 @@ export function createSiteMenu(host:Host){
   else if(t.dataset.subject)void visitSubject(t.dataset.subject);
   else if(t.dataset.read)void openPanel({view:'read',subject:t.dataset.read});
   else if(t.dataset.open==='places'){closeMenu(false);closePanel();host.openPlaces();}
-  else if(t.dataset.open)void openPanel({view:t.dataset.open as 'guide'|'documents'});});
+  else if(t.dataset.video!==undefined){closeMenu(false);closePanel();hideCard();host.videoMode();}
+  else if(t.dataset.open)void openPanel({view:t.dataset.open as 'guide'|'documents'|'walkthrough'});});
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!menu.hidden){ev.stopPropagation();closeMenu();}else if(!panelHost.hidden&&!document.querySelector('dialog[open]')){ev.stopPropagation();closePanel();}},true);
 
  /** Called by the journey whenever the visitor reaches a stop. Only the Academic journey shows exhibits. */

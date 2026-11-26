@@ -91,13 +91,18 @@ test('the skeleton labels at least ten bones, with three joint types and the emb
  assert.ok(embalming.materials.some(m=>m[0].includes('Formaldehyde'))&&embalming.note.includes('not part of Día de Muertos'));
 });
 
-test('the team guide follows the journey, never names a real speaker, and its timings add up',()=>{
- assert.ok(guideSections.length>=8);
+test('the team guide follows the agreed speaking order and finishes under three minutes',()=>{
+ const order=['Ahmed Ramy','Karim Mokhles','Maya Tamer','Omar Hani','Karim Hazem','Sara Kadry','Malek Wessam','Ahmed Ramy'];
+ assert.equal(guideSections.length,order.length);
+ assert.deepEqual(guideSections.map(s=>s.speaker),order);
  for(const id of ['math','english','social','french','ict','science'])assert.ok(guideSections.some(s=>s.subject===id),`${id} has a checkpoint`);
- for(const s of guideSections){assert.ok(s.slot>=1&&s.slot<=speakerSlots);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));assert.doesNotMatch(JSON.stringify(s),/Ahmed|Presenter \d ·/);}
- assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));assert.equal(totalSeconds(),300);
+ for(const s of guideSections){assert.equal(s.slot>=1&&s.slot<=speakerSlots,true);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));assert.ok(s.pronounce?.length>=2,`${s.id} has pronunciation guidance`);}
+ assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));
+ assert.ok(totalSeconds()<180,`the classroom route lasts ${totalSeconds()}s, must be under 180s`);
  assert.equal(paces.length,3);
- assert.ok(guideSections.findIndex(s=>s.target.realm==='dead')>guideSections.findIndex(s=>s.id==='crossing'),'the Afterlife comes after the crossing');
+ // The Afterlife chapter opens the dead realm; every section hands over to the next speaker by name.
+ assert.equal(guideSections.findIndex(s=>s.target.realm==='dead'),guideSections.findIndex(s=>s.id==='afterlife'));
+ for(const [i,s] of guideSections.entries()){if(i<guideSections.length-1)assert.ok(s.transition,`${s.id} hands over`);else assert.equal(s.transition,'');}
 });
 
 test('every checkpoint and subject points at a real place in the world',async()=>{
