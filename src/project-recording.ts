@@ -1,6 +1,6 @@
 import type {World} from './world/runtime';
 
-export function saveRecording(blob:Blob,name:string){const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+export function saveRecording(blob:Blob,name:string){const url=URL.createObjectURL(blob),link=document.createElement('a');link.style.display='none';link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);}
 export function beginRecording(stream:MediaStream,name:string,onStop:(saved:boolean)=>void,onReady?: (blob:Blob,name:string)=>void){
  const mime=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
  let recorder:MediaRecorder;try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}catch(error){stream.getTracks().forEach(track=>track.stop());throw error;}const chunks:BlobPart[]=[];let failed=false;

@@ -1520,8 +1520,8 @@ export const ACADEMIC_LAB_DATA = {
         },
         {
           speaker: 'Vous (Réponse polie)',
-          fr: 'Avec plaisir ! Nous honorons nos grands-parents avec des soucis orange, du pan de muerto et leurs chansons préférées.',
-          en: 'With pleasure! We honor our grandparents with orange marigolds, pan de muerto, and their favorite songs.',
+          fr: 'Avec plaisir ! Nous honorons nos grands-parents avec des roses d’Inde orange, du pan de muerto et leurs chansons préférées.',
+          en: 'With pleasure! We honor our grandparents with orange Mexican marigolds, pan de muerto, and their favorite songs.',
         },
         {
           speaker: 'Luc (Journaliste)',
@@ -1540,8 +1540,8 @@ export const ACADEMIC_LAB_DATA = {
       lines: [
         {
           speaker: 'Clara (Korrespondentin)',
-          de: 'Auf unserem Familientisch liegt eine frische Zitrone aus Omas Garten neben Kerzen und Ringelblumen.',
-          en: 'On our family table rests a fresh lemon from Grandma’s garden beside candles and marigolds.',
+          de: 'Auf unserem Familientisch liegt eine frische Zitrone aus Omas Garten neben Kerzen und orangefarbenen Studentenblumen.',
+          en: 'On our family table rests a fresh lemon from Grandma’s garden beside candles and orange Mexican marigolds.',
         },
         {
           speaker: 'Erinnerung',

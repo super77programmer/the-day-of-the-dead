@@ -752,6 +752,23 @@ test('4:49 Film-to-Game Continuity: Six-Function Bridge math, Class 10E stations
       customDriver(0.5, 2.0, camera);
     }
 
+    // Verify CapCut Shot & 7-Speaker Production Guide renders inside Studio Bar
+    const capcutGuide = dom.window.document.querySelector('.nom-capcut-guide');
+    assert.ok(capcutGuide, 'Studio Bar must render the CapCut Shot & 7-Speaker Production Guide');
+    assert.match(capcutGuide.textContent || '', /01 Ahmad Rami/);
+    assert.match(capcutGuide.textContent || '', /group-recording-pack\.pdf/);
+
+    // Verify portrait mobile camera widens vertical FOV cleanly when aspect < 1
+    app.enterAdventureMode();
+    app.world3d.skipCutscene();
+    const portraitCam = new THREE.PerspectiveCamera(58, 390 / 844, 0.1, 950);
+    customDriver(0.016, 3.0, portraitCam);
+    assert.ok(portraitCam.fov > 64, `Portrait camera FOV (${portraitCam.fov}) should widen above 64° on 390x844`);
+
+    // Verify celebration burst runs without adding PointLights or throwing
+    app.world3d.triggerCelebrationBurst([0, 1, -18]);
+    customDriver(0.1, 3.1, portraitCam);
+
     app.dispose();
     app = null;
   } finally {
@@ -762,3 +779,31 @@ test('4:49 Film-to-Game Continuity: Six-Function Bridge math, Class 10E stations
   }
 });
 
+test('Phase 3 Exhibition Readiness: persistent menu, voiced interview paths, math evidence & Listening Room parity', async () => {
+  const fs = await import('node:fs');
+  const uiSrc = fs.readFileSync(new URL('../src/adventure/ui.ts', import.meta.url), 'utf8');
+  const musicHtml = fs.readFileSync(new URL('../music.html', import.meta.url), 'utf8');
+  const musicTs = fs.readFileSync(new URL('../src/music-check.ts', import.meta.url), 'utf8');
+  const siteMenuTs = fs.readFileSync(new URL('../src/academics/site-menu.ts', import.meta.url), 'utf8');
+
+  // 1. Voiced French & German interview paths + lexical parity in Adventure modal
+  assert.match(uiSrc, /project\/interviews\/\$\{langTrack\}\.mp4/);
+  assert.match(uiSrc, /project\/interviews\/\$\{langTrack\}\.vtt/);
+  assert.doesNotMatch(uiSrc, /academics\/media\/\$\{langTrack\}/);
+  assert.match(uiSrc, /Studentenblumen/);
+  assert.match(uiSrc, /mathEvidenceHTML\(\)/);
+
+  // 2. Persistent top-right #site-menu-floating + mobile .sm-close button
+  assert.match(siteMenuTs, /site-menu-floating/);
+  assert.match(siteMenuTs, /class="sm-close"/);
+
+  // 3. Listening Room & Soundcheck preserves Concert Player DOM hooks + exposes procedural suites
+  assert.match(musicHtml, /data-track="0"/);
+  assert.match(musicHtml, /data-track="1"/);
+  assert.match(musicHtml, /id="player"/);
+  assert.match(musicHtml, /id="status"/);
+  assert.match(musicHtml, /href="\/"/);
+  assert.match(musicTs, /createConcertPlayer/);
+  assert.match(musicTs, /createCityAudio/);
+  assert.match(musicTs, /musicTracks/);
+});

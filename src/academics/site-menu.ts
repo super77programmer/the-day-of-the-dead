@@ -32,11 +32,11 @@ export function saveMode(storage:Storage|null,mode:SiteMode){try{storage?.setIte
 
 const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string][]=[
  ['math','Mathematics','Playroom PS5 · Sunset Drive','ƒ','math'],
- ['english','English Language Arts','The open home · Ancient Story Book','❡','story'],
- ['social','Social Studies','When entering the world · Brochure','✦','culture'],
+ ['english','English Language Arts','The open home · Ancient Story Book','E','story'],
+ ['social','Social Studies','When entering the world · Brochure','S','culture'],
  ['languages','Foreign Language','French & German · Courtyard','«»','production'],
- ['ict','ICT','The Playroom · 3D CD & Box','◧','design'],
- ['science','Biology & Chemistry','The movement pavilion','☠','anatomy'],
+ ['ict','ICT','The Playroom · 3D CD & Box','I','design'],
+ ['science','Biology & Chemistry','The movement pavilion','B','anatomy'],
 ];
 
 export function createSiteMenu(host:Host){
@@ -44,11 +44,15 @@ export function createSiteMenu(host:Host){
  button.id='site-menu-button';button.type='button';button.className='site-menu-button';
  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','site-menu');
  button.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
+ const floatingButton=document.createElement('button');
+ floatingButton.id='site-menu-floating';floatingButton.type='button';floatingButton.className='site-menu-button site-menu-floating';
+ floatingButton.setAttribute('aria-haspopup','dialog');floatingButton.setAttribute('aria-expanded','false');floatingButton.setAttribute('aria-controls','site-menu');
+ floatingButton.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
  const menu=document.createElement('div');
  menu.id='site-menu';menu.className='site-menu';menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-modal','true');menu.setAttribute('aria-label','Site menu');
  const scrim=document.createElement('div');scrim.className='site-menu-scrim';scrim.hidden=true;
  const panelHost=document.createElement('div');panelHost.id='hub-panel';panelHost.className='hub-panel';panelHost.hidden=true;
- document.body.append(scrim,menu,panelHost,button);
+ document.body.append(scrim,menu,panelHost,button,floatingButton);
 
  let returnPlace:Place|null=null,panels:typeof import('./panels')|null=null,pausedByHub=false;
  const loadPanels=async()=>panels??=await import('./panels');
@@ -56,7 +60,7 @@ export function createSiteMenu(host:Host){
  function render(){
   const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read',guiding=!panelHost.hidden&&panelHost.dataset.view==='guide',adv=!!host.isAdventureActive?.();
   const exp=(id:string,title:string,note:string,on:boolean)=>`<button class="sm-exp${on?' is-current':''}" data-exp="${id}"${on?' aria-current="page"':''}><b>${title}</b><span>${note}</span></button>`;
-  menu.innerHTML=`<div class="sm-head"><p class="sm-brand">Día de Muertos<span>Paths of Remembrance</span></p></div>
+  menu.innerHTML=`<div class="sm-head"><p class="sm-brand">Día de Muertos<span>Paths of Remembrance</span></p><button type="button" class="sm-close" data-close aria-label="Close menu">×</button></div>
   <nav class="sm-scroll" aria-label="Site">
    <h2>Experiences</h2>
    <div class="sm-exps">${exp('academic','Academic 3D Journey','A required school tour through the project',mode==='academic'&&!reading&&!guiding&&!adv)}${exp('present','Presenter journey','A named running order, notes and timer',guiding)}${exp('adventure','Night of Memories (3D Adventure)','10-chapter story game: Ofrenda, Bridge of Destiny & Rhythm',adv)}${exp('journey','Free roam','Walk both worlds and open any exhibit you like',mode==='journey'&&!reading&&!guiding&&!adv)}${exp('read','Read','Every subject explained, with search',reading)}</div>
@@ -66,7 +70,9 @@ export function createSiteMenu(host:Host){
    <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="walkthrough"><b>Group Task Sheet</b><small>Eight steps, checks and honest status</small></button></li><li><button data-open="studio" data-video><b>Cinematic &amp; Video Studio</b><small>Guided 7-shot tour, Shots 01–12 &amp; 16:9 audio recording</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads, filming script and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
   </nav>`;
  }
- function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;button.setAttribute('aria-expanded','true');document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
+ function syncAriaExpanded(open:boolean){button.setAttribute('aria-expanded',String(open));floatingButton.setAttribute('aria-expanded',String(open));}
+ function visibleMenuTrigger(){return floatingButton.getClientRects().length>0?floatingButton:button;}
+ function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;syncAriaExpanded(true);document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
  let lastFocused:HTMLElement|null=null,panelReturnFocus:HTMLElement|null=null;
  /** Keep keyboard focus inside the menu or full-screen hub panel while open, and restore it on close. */
  const trap=(ev:KeyboardEvent)=>{
@@ -80,12 +86,14 @@ export function createSiteMenu(host:Host){
   else if(!ev.shiftKey&&(document.activeElement===last||!activeRoot.contains(document.activeElement))){ev.preventDefault();first.focus();}
  };
  document.addEventListener('keydown',trap,true);
- function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;button.setAttribute('aria-expanded','false');document.body.classList.remove('site-menu-open');if(lastFocused&&!lastFocused.isConnected)lastFocused=null;if(focus)lastFocused?.focus({preventScroll:true})??button.focus({preventScroll:true});}
- button.onclick=()=>menu.hidden?openMenu():closeMenu();scrim.onclick=()=>closeMenu();
+ function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;syncAriaExpanded(false);document.body.classList.remove('site-menu-open');if(lastFocused&&(!lastFocused.isConnected||lastFocused.getClientRects().length===0))lastFocused=null;if(focus)(lastFocused??visibleMenuTrigger()).focus({preventScroll:true});}
+ button.onclick=()=>menu.hidden?openMenu():closeMenu();
+ floatingButton.onclick=()=>menu.hidden?openMenu():closeMenu();
+ scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}
- async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected?prev:button;}closeMenu(false);const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');setPaused(true);m.renderPanel(panelHost,view,api);}
- function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:button;panelReturnFocus=null;target.focus({preventScroll:true});}
+ async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');setPaused(true);m.renderPanel(panelHost,view,api);}
+ function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
 
  async function goToPlace(place:Place){return place.realm==='dead'?host.visitAfterlife(place.id):host.visitStop(place.id);}
  async function visitSubject(id:string){

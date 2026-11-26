@@ -75,14 +75,35 @@ export function createFestivalStageSynth() {
     return masterGain || c?.destination || null;
   }
 
+  let audioClockHealthy = true;
+
+  async function resumeContext() {
+    const c = ensureContext();
+    if (!c) return null;
+    if (c.state === 'suspended' && typeof c.resume === 'function') {
+      await Promise.race([c.resume().catch(() => {}), new Promise(r => setTimeout(r, 120))]);
+    }
+    const t0 = c.currentTime;
+    await new Promise(r => setTimeout(r, 55));
+    audioClockHealthy = c.state === 'running' && c.currentTime > t0;
+    return c;
+  }
+
   function getAudioStream() {
     const c = ensureContext();
-    if (!c || typeof c.createMediaStreamDestination !== 'function') return null;
+    if (!c || c.state !== 'running' || !audioClockHealthy || typeof c.createMediaStreamDestination !== 'function') return null;
     const existingTrack = mediaDest?.stream?.getAudioTracks?.()?.[0];
     if (!mediaDest || existingTrack?.readyState === 'ended') {
       try {
         mediaDest = c.createMediaStreamDestination();
         if (masterGain) masterGain.connect(mediaDest);
+        // Sub-audible DC keepalive so MediaRecorder muxes continuous Opus packets even between musical notes
+        if (typeof c.createConstantSource === 'function') {
+          const keepAlive = c.createConstantSource();
+          keepAlive.offset.value = 0.000001;
+          keepAlive.connect(mediaDest);
+          keepAlive.start();
+        }
       } catch {
         mediaDest = null;
       }
@@ -235,6 +256,7 @@ export function createFestivalStageSynth() {
   return {
     getAudioTime,
     getAudioStream,
+    resumeContext,
     playGuitarPluck,
     playPercussionHit,
     playSuccessArpeggio,
