@@ -16,6 +16,9 @@ export type Host={
  inspect:(study:string)=>void;
  openPlaces:()=>void;
  openCultureGuide:()=>void;
+ startAdventure?:()=>void;
+ startCinematicStudio?:()=>void;
+ isAdventureActive?:()=>boolean;
  pause:(value:boolean)=>void;
  place:()=>Place;
  announce:(text:string)=>void;
@@ -50,16 +53,16 @@ export function createSiteMenu(host:Host){
  const loadPanels=async()=>panels??=await import('./panels');
 
  function render(){
-  const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read';
+  const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read',adv=!!host.isAdventureActive?.();
   const exp=(id:string,title:string,note:string,on:boolean)=>`<button class="sm-exp${on?' is-current':''}" data-exp="${id}"${on?' aria-current="page"':''}><b>${title}</b><span>${note}</span></button>`;
   menu.innerHTML=`<div class="sm-head"><p class="sm-brand">Día de Muertos<span>Paths of Remembrance</span></p></div>
   <nav class="sm-scroll" aria-label="Site">
    <h2>Experiences</h2>
-   <div class="sm-exps">${exp('journey','3D Journey','The cinematic walk through both worlds',mode==='journey'&&!reading)}${exp('academic','Academic 3D Journey','The same world with six subject exhibits',mode==='academic'&&!reading)}${exp('read','Read','Every subject explained, with search',reading)}</div>
+   <div class="sm-exps">${exp('journey','3D Journey','The cinematic walk through both worlds',mode==='journey'&&!reading&&!adv)}${exp('academic','Academic 3D Journey','The same world with six subject exhibits',mode==='academic'&&!reading&&!adv)}${exp('adventure','Night of Memories (3D Adventure)','10-chapter story game: Ofrenda, Bridge of Destiny & Rhythm',adv)}${exp('read','Read','Every subject explained, with search',reading)}</div>
    <h2>Subjects</h2>
    <ul class="sm-subjects">${subjectLinks.map(([id,name,place,glyph])=>`<li><button data-subject="${id}"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span><span><b>${name}</b><small>${place}</small></span></button><button class="sm-read" data-read="${id}" aria-label="Read ${name}">Read</button></li>`).join('')}</ul>
    <h2>Presentation Resources</h2>
-   <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
+   <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="studio"><b>Cinematic Recording Mode</b><small>Preset Shots 01–12, CapCut camera rig &amp; clean HUD</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
   </nav>`;
  }
  function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;button.setAttribute('aria-expanded','true');document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
@@ -105,10 +108,12 @@ export function createSiteMenu(host:Host){
  menu.addEventListener('click',ev=>{const t=ev.target instanceof Element?ev.target.closest<HTMLElement>('button'):null;if(!t)return;
   if(t.dataset.close!==undefined)closeMenu();
   else if(t.dataset.exp==='read')void openPanel({view:'read'});
+  else if(t.dataset.exp==='adventure'){closeMenu(false);closePanel();hideCard();host.startAdventure?.();}
   else if(t.dataset.exp){const mode=t.dataset.exp as SiteMode;closeMenu(false);closePanel();hideCard();host.setMode(mode);void host.showWorld().then(()=>{host.announce(mode==='academic'?'Academic 3D Journey. Subject exhibits are open along the route.':'3D Journey. Exhibits are put away.');if(mode==='academic')atStop(host.place().id,true);});}
   else if(t.dataset.subject)void visitSubject(t.dataset.subject);
   else if(t.dataset.read)void openPanel({view:'read',subject:t.dataset.read});
   else if(t.dataset.open==='places'){closeMenu(false);closePanel();host.openPlaces();}
+  else if(t.dataset.open==='studio'){closeMenu(false);closePanel();hideCard();host.startCinematicStudio?.();}
   else if(t.dataset.open)void openPanel({view:t.dataset.open as 'guide'|'documents'});});
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!menu.hidden){ev.stopPropagation();closeMenu();}else if(!panelHost.hidden&&!document.querySelector('dialog[open]')){ev.stopPropagation();closePanel();}},true);
 

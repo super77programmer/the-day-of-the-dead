@@ -52,6 +52,7 @@ import './immersive-controls.css';
 import './reading-editorial.css';
 import './minimal-visit.css';
 import type {World} from './world/runtime';
+import type {createNightOfMemoriesApp} from './adventure/ui';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin,Observer);
 const icon=(name:string)=>{
   const paths:Record<string,string>={arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',back:'<path d="M19 12H5m6-6-6 6 6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',book:'<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',flower:'<path d="M12 9c-5-8-11-1-5 3-9 3-3 11 2 5 1 9 10 6 7 0 8 1 9-8 1-8 3-8-5-11-5 0Z"/><circle cx="12" cy="13" r="2"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/>'};
@@ -76,7 +77,7 @@ app.innerHTML=`
  <div class="journey-footer"><button id="previous" class="round-button" aria-label="Previous place">${icon('back')}</button><div class="tour-controls"><button id="tour-play" aria-pressed="false" disabled>Tour</button><label>Speed <select id="tour-speed"><option value="1">1×</option><option value="1.8" selected>1.8×</option><option value="2.5">2.5×</option><option value="3">3×</option></select></label></div><div class="journey-position"><span id="place-name">The threshold</span><div class="journey-stops" aria-label="Places in the journey">${stops.map(s=>`<button data-stop="${s.id}" aria-label="Go to ${s.name}" title="${s.name}"${s.id==='threshold'?' aria-current="step"':''}><span></span></button>`).join('')}</div></div><button id="next" class="round-button" aria-label="Enter the neighborhood">${icon('arrow')}</button></div>
  <div class="movement-tools"><button id="explore" class="quiet-button" hidden>${icon('compass')}<span>Explore</span></button><button id="music-button" class="quiet-button" aria-pressed="false"><span aria-hidden="true">♪</span><span>Music</span></button><select id="dock-track" aria-label="Original soundtrack"><option value="auto">Auto (by place)</option>${musicTracks.map(t=>`<option value="${t.id}">${t.title}</option>`).join('')}</select><button id="sound-library" class="quiet-button">Listening room</button><button id="present-button" class="quiet-button" aria-label="Toggle presentation notes" aria-pressed="false" aria-controls="presenter-panel">Notes</button><button id="dock-motion" class="quiet-button" aria-pressed="true">Motion: On</button><select id="dock-quality" aria-label="3D quality"><option value="auto">Automatic</option><option value="balanced">Balanced</option><option value="high">Candle glow</option><option value="low">Lighter</option></select><button id="film-music" class="quiet-button">♫ Godfather</button><button id="concert-music" class="quiet-button" aria-pressed="false">♪ Soundtrack</button><button id="other-world-button" class="quiet-button">✨ Other World</button><span id="movement-hint">Scroll to follow the light</span></div>
  <div id="touch-controls" hidden aria-label="Walking controls"><button data-walk="left" aria-label="Turn left">${icon('back')}</button><div><button data-walk="forward" aria-label="Walk forward">${icon('arrow')}</button><button data-walk="back" aria-label="Walk backward">${icon('back')}</button></div><button data-walk="right" aria-label="Turn right">${icon('arrow')}</button></div>
- <div class="intro-actions" aria-label="Choose your visit"><button id="enter-guided" disabled aria-label="Guided journey" title="Follow both songs through the town and Afterlife">Start guided tour</button><button id="enter-world-game" disabled aria-label="Academic 3D Journey" title="The same world with six subject exhibits">Academic 3D Journey</button><button id="skip-intro" disabled aria-label="Free exploration" title="Explore without questions">Explore</button><button id="intro-other-world" disabled title="Name your lantern and enter the city">World of the Dead</button><button id="intro-theatre" disabled title="Dedicate a lantern and attend with your remembered companion">Go to the opera together</button></div>
+ <div class="intro-actions" aria-label="Choose your visit"><button id="enter-guided" disabled aria-label="Guided journey" title="Follow both songs through the town and Afterlife">Start guided tour</button><button id="enter-world-game" disabled aria-label="Academic 3D Journey" title="The same world with six subject exhibits">Academic 3D Journey</button><button id="enter-night-of-memories" disabled aria-label="Night of Memories 3D Adventure" title="Play the 10-chapter story game: Ofrenda, Bridge of Destiny &amp; Rhythm of the Dead">Night of Memories</button><button id="skip-intro" disabled aria-label="Free exploration" title="Explore without questions">Explore</button><button id="intro-other-world" disabled title="Name your lantern and enter the city">World of the Dead</button><button id="intro-theatre" disabled title="Dedicate a lantern and attend with your remembered companion">Go to the opera together</button></div>
  <button id="finish-journey" class="primary-button" hidden>Cross the Marigold Bridge ${icon('arrow')}</button>
  <button id="skip-finale" class="quiet-button" hidden>Skip crossing</button>
  <button id="exit-underworld" class="quiet-button" hidden>← Living World</button>
@@ -149,6 +150,7 @@ function clearTouch(){touchPointers.clear();world?.setTouch(0,0);}
 initializeReadingGuide(reading,{visit:(id:string)=>{void enterWorld(id);}});
 const checkpoint=$<HTMLDialogElement>('#checkpoint'),seenCheckpoints=new Set<string>();let checkpointDelay:gsap.core.Tween|undefined,wordMotion:gsap.core.Timeline|undefined;
 let siteMenu:ReturnType<typeof createSiteMenu>|undefined;
+let nightOfMemories:ReturnType<typeof createNightOfMemoriesApp>|undefined;
 let world:World|undefined,progress=0,currentChapter='threshold',exploring=false,readingMode=false,ambient=true,quality='auto',returnFocus:HTMLElement|null=null;
 let crossingRequest=0, memoryDeparture=false, theatreCrossingPending=false;
 let ending=false,tourPlaying=false,tourSpeed=1.8,manualUntil=0,programmaticScrollUntil=0;
@@ -727,6 +729,66 @@ function setGuide(value:boolean){guideTour.setEnabled(value);world?.setGuide(val
 $('#guide-button').onclick=()=>setGuide(!guideTour.enabled);
 $('#enter-guided').onclick=()=>{setStudyGameMode(false);presenterOpen=false;renderPresenterPanel();startMusicTour();};
 $('#enter-world-game').onclick=()=>{setStudyGameMode(true);setGuide(false);if(presenterOpen){presenterOpen=false;renderPresenterPanel();}autoStartEntrySoundtrack();jumpTo('street',true,()=>setExplore(true));};
+async function ensureNightOfMemories(){
+ if(threeDisabled||worldFailed)return null;
+ if(!worldAvailable&&!await prepareWorld())return null;
+ if(!world)return null;
+ if(!nightOfMemories){
+  const {createNightOfMemoriesApp}=await import('./adventure/ui');
+  nightOfMemories=createNightOfMemoriesApp({
+   worldContext:world.adventureContext,
+   canvas:world.rendererDom,
+   setCustomCameraDriver:driver=>world?.setCustomCameraDriver(driver),
+   setGraphicsQuality:q=>{quality=q;world?.setQuality(q);const dq=document.querySelector<HTMLSelectElement>('#dock-quality');if(dq)dq.value=q;},
+   setMotionEnabled:m=>{ambient=m;world?.setMotion(m);},
+   onExitAdventure:()=>{
+    if(!readingMode){
+     experience.hidden=false;
+     rail.hidden=false;
+     world?.setPaused(false);
+     world?.exploreUnderworld(false);
+     syncChapter(true);
+     inputObserver?.enable();
+    }
+    siteMenu?.syncMode();
+   },
+  });
+  if(new URLSearchParams(location.search).has('qa'))(window as unknown as {__adventure:unknown}).__adventure=nightOfMemories;
+ }
+ return nightOfMemories;
+}
+async function launchNightOfMemories(chapterId?:string){
+ const adv=await ensureNightOfMemories();
+ if(!adv){announce('Night of Memories requires 3D WebGL. The reading view remains available.');return;}
+ if(dialog.open)dialog.close();
+ if(checkpoint.open)checkpoint.close();
+ if(readingMode)toggleRead(false,false);
+ if(world?.studying)closeStudy();
+ pauseTour();detachMusicTour();stopTravel();heldTravel.clear();clearTouch();
+ inputObserver?.disable();
+ world?.setPaused(false);
+ experience.hidden=true;
+ rail.hidden=true;
+ autoStartEntrySoundtrack();
+ adv.enterAdventureMode({chapterId});
+ siteMenu?.syncMode();
+}
+async function launchCinematicStudio(shotId?:string){
+ const adv=await ensureNightOfMemories();
+ if(!adv){announce('Cinematic Recording Studio requires 3D WebGL.');return;}
+ if(dialog.open)dialog.close();
+ if(checkpoint.open)checkpoint.close();
+ if(readingMode)toggleRead(false,false);
+ if(world?.studying)closeStudy();
+ pauseTour();detachMusicTour();stopTravel();heldTravel.clear();clearTouch();
+ inputObserver?.disable();
+ world?.setPaused(false);
+ experience.hidden=true;
+ rail.hidden=true;
+ adv.enterStudioMode(shotId);
+ siteMenu?.syncMode();
+}
+$('#enter-night-of-memories').onclick=()=>{void launchNightOfMemories();};
 $('#intro-theatre').onclick=()=>{setStudyGameMode(false);autoStartEntrySoundtrack();theatreCrossingPending=true;finishJourney();};
 $('#intro-other-world').onclick=()=>{setStudyGameMode(false);autoStartEntrySoundtrack();theatreCrossingPending=false;finishJourney();};
 $('#other-world-button').onclick=()=>{if(!world)return;theatreCrossingPending=false;if(world.exploringUnderworld&&!ending)returnToLivingWorld();else finishJourney();};
@@ -1011,6 +1073,8 @@ function showMemory(departing=false){
 function openMenu(){
  showDrawer(heading('Worlds & Places',`
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:14px">
+  <button id="menu-night-of-memories" class="primary-button">🌼 Night of Memories (10 Chapters)</button>
+  <button id="menu-cinematic-studio" class="quiet-button">🎬 Cinematic Recording Studio</button>
   <button id="menu-other-world" class="primary-button">Enter World of the Dead ✨</button>
   <button id="menu-afterlife-tour" class="quiet-button">▶ Grand Opera World Tour</button>
   <button id="menu-afterlife-concert" class="quiet-button">Teatro de los Recuerdos</button>
@@ -1147,6 +1211,8 @@ content.addEventListener('click',e=>{
  else if(b.id==='menu-afterlife-tour'){dialog.close();startAfterlifeAutoTour(true);}
  else if(b.id==='menu-ps5-game'){openPs5Game();}
  else if(b.id==='menu-cd-inspect'){dialog.close();openCdModal();}
+ else if(b.id==='menu-night-of-memories'){dialog.close();void launchNightOfMemories();}
+ else if(b.id==='menu-cinematic-studio'){dialog.close();void launchCinematicStudio();}
  else if(b.id==='menu-afterlife-concert'){enterOtherWorld('concert');}
  else if(b.dataset.followEscort){dialog.close();enterOtherWorld('terrace');world?.followEscort();}
  else if(b.id==='menu-reading')toggleRead(true);
@@ -1179,14 +1245,17 @@ $('#error-read').onclick=()=>toggleRead(true);$('#reload').onclick=()=>location.
 function worldError(message:string){retryWorldButton.hidden=false;if(!startupFailure)startupFailure=message;worldFailed=true;worldAvailable=false;disableWorldEntries('3D unavailable for this visit');disableWorldDestinations(content,'3D is unavailable for this visit. The reading view is available.');$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
 siteMenu=createSiteMenu({
  mode:()=>studyGameMode?'academic':'journey',
- setMode:(mode:SiteMode)=>{if((mode==='academic')!==studyGameMode)setStudyGameMode(mode==='academic');else{saveMode(storage,mode);siteMenu?.syncMode();}},
- showWorld:async()=>{if(threeDisabled||worldFailed)return false;if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();return !!world&&worldAvailable&&!readingMode;},
- visitStop:async(stop:string)=>{if(threeDisabled||worldFailed)return false;if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();if(!world||!worldAvailable||readingMode)return false;if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();if(world.studying)closeStudy();jumpTo(stop,false,()=>{syncChapter(true);checkpointDelay?.kill();},true);return true;},
- visitAfterlife:async(place:string)=>{if(threeDisabled||worldFailed)return false;if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();if(!world||!worldAvailable||readingMode)return false;if(dialog.open)dialog.close();if(world.studying)closeStudy();enterOtherWorld((underworldOrder.includes(place as UnderworldDest)?place:'terrace') as UnderworldDest);return true;},
+ setMode:(mode:SiteMode)=>{if(nightOfMemories?.isActive)nightOfMemories.exitToWebsite();if((mode==='academic')!==studyGameMode)setStudyGameMode(mode==='academic');else{saveMode(storage,mode);siteMenu?.syncMode();}},
+ showWorld:async()=>{if(nightOfMemories?.isActive)nightOfMemories.exitToWebsite();if(threeDisabled||worldFailed)return false;if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();return !!world&&worldAvailable&&!readingMode;},
+ visitStop:async(stop:string)=>{if(nightOfMemories?.isActive)nightOfMemories.exitToWebsite();if(threeDisabled||worldFailed)return false;if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();if(!world||!worldAvailable||readingMode)return false;if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();if(world.studying)closeStudy();jumpTo(stop,false,()=>{syncChapter(true);checkpointDelay?.kill();},true);return true;},
+ visitAfterlife:async(place:string)=>{if(nightOfMemories?.isActive)nightOfMemories.exitToWebsite();if(threeDisabled||worldFailed)return false;if(readingMode)await enterWorld();else if(!worldAvailable)await prepareWorld();if(!world||!worldAvailable||readingMode)return false;if(dialog.open)dialog.close();if(world.studying)closeStudy();enterOtherWorld((underworldOrder.includes(place as UnderworldDest)?place:'terrace') as UnderworldDest);return true;},
  inspect:(study:string)=>openStudy(study),
- openPlaces:()=>openMenu(),
- openCultureGuide:()=>toggleRead(true),
- pause:(value:boolean)=>{if(value){crossingAudioPause.hold(crossingActive()&&!scoreTourEnabled);checkpointDelay?.kill();if(checkpoint.open)checkpoint.close();cancelHostStory();if(scoreTourEnabled||tourPlaying)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();clearTouch();inputObserver?.disable();world?.setPaused(true);}else{crossingAudioPause.release(crossingActive()&&!document.hidden&&playbackIntent!=='pause');if(!readingMode){world?.setPaused(false);if(!dialog.open&&!checkpoint.open&&!exploring&&!world?.studying&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();}}},
+ openPlaces:()=>{if(nightOfMemories?.isActive)nightOfMemories.exitToWebsite();openMenu();},
+ openCultureGuide:()=>{if(nightOfMemories?.isActive)nightOfMemories.exitToWebsite();toggleRead(true);},
+ startAdventure:()=>{void launchNightOfMemories();},
+ startCinematicStudio:()=>{void launchCinematicStudio();},
+ isAdventureActive:()=>!!nightOfMemories?.isActive,
+ pause:(value:boolean)=>{if(value){crossingAudioPause.hold(crossingActive()&&!scoreTourEnabled);checkpointDelay?.kill();if(checkpoint.open)checkpoint.close();cancelHostStory();if(scoreTourEnabled||tourPlaying)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();clearTouch();inputObserver?.disable();world?.setPaused(true);}else{crossingAudioPause.release(crossingActive()&&!document.hidden&&playbackIntent!=='pause');if(!readingMode){world?.setPaused(false);if(!nightOfMemories?.isActive&&!dialog.open&&!checkpoint.open&&!exploring&&!world?.studying&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();}}},
  place:()=>world?.exploringUnderworld?{realm:'dead',id:underworldDest,name:underworldLabels[underworldDest]}:{realm:'living',id:currentChapter,name:stops.find(s=>s.id===currentChapter)?.name??'the town'},
  announce,
 });
@@ -1278,9 +1347,16 @@ if(threeDisabled||reduced.matches||location.hash==='#read'){
 }else{void prepareWorld();}
 reduced.addEventListener('change',e=>{ambient=!e.matches&&(savedVisit?.settings.motion??true);world?.setMotion(ambient);if(e.matches)toggleRead(true);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();musicLibrary.stopExternal();stopFilmMusic();if(!scoreTourEnabled)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
-window.addEventListener('pagehide',e=>{musicLibrary.stopExternal();readingMotion.leave();stopFilmMusic();stopConcertMusic();cancelHostStory();if(e.persisted)return;inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});
+window.addEventListener('pagehide',e=>{musicLibrary.stopExternal();readingMotion.leave();stopFilmMusic();stopConcertMusic();cancelHostStory();if(e.persisted)return;nightOfMemories?.dispose();inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});
 
 const requestedStudio=new URLSearchParams(location.search).get('studio');if(requestedStudio==='fr'||requestedStudio==='de')queueMicrotask(()=>project.languages(requestedStudio));
+const urlParams=new URLSearchParams(location.search);
+const requestedMode=urlParams.get('mode');
+if(requestedMode==='adventure'||urlParams.get('adventure')==='1'){
+ queueMicrotask(()=>void launchNightOfMemories(urlParams.get('chapter')||undefined));
+}else if(requestedMode==='studio'||urlParams.get('shot')){
+ queueMicrotask(()=>void launchCinematicStudio(urlParams.get('shot')||undefined));
+}
 
 function persistVisitSettings(){const value=savedVisit??{version:1,world:'living',checkpoint:'street',discovered:[]};saveCurrentVisit({...value,settings:{quality,motion:ambient,challenges:studyGameMode}});}
 document.addEventListener('change',e=>{if(['quality','dock-quality'].includes((e.target as HTMLElement).id))persistVisitSettings();});

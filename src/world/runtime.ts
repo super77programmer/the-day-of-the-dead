@@ -59,7 +59,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnostics);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
-  renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=graphicsBackend==='software'?T.BasicShadowMap:T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);const realmVeil=document.createElement('div');realmVeil.className='realm-veil';realmVeil.setAttribute('aria-hidden','true');host.append(realmVeil);
   const hemi=new T.HemisphereLight('#7f90f0','#8a4a2a',1.18);scene.add(hemi);
@@ -69,7 +69,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
   // Warm candle-light that travels with the visitor: near things glow amber, the distance stays blue, as in the key art.
   const warmth=new T.PointLight('#ff9a42',7,17,1.7),afterWarmth=warmth.clone();scene.add(warmth);const warmAhead=new T.Vector3();
-  function updateHalos(time:number,moving:boolean){const h=renderer.domElement.height;if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterlifeScene.add(afterHalos.points);}camera.getWorldDirection(warmAhead);warmAhead.y=0;warmAhead.normalize().multiplyScalar(2.6);warmth.position.copy(camera.position).add(warmAhead);warmth.position.y-=.25;afterWarmth.position.copy(warmth.position);const breathe=moving?1+Math.sin(time*5.1)*.035+Math.sin(time*8.7)*.02:1;warmth.intensity=7*breathe;afterWarmth.intensity=6*breathe;if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}}
+  function updateHalos(time:number,moving:boolean){const h=renderer.domElement.height;if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterlifeScene.add(afterHalos.points);}camera.getWorldDirection(warmAhead);warmAhead.y=0;warmAhead.normalize().multiplyScalar(customCameraDriver?2.1:2.6);warmth.position.copy(camera.position).add(warmAhead);warmth.position.y+=customCameraDriver?1.45:-.25;afterWarmth.position.copy(warmth.position);const breathe=moving?1+Math.sin(time*5.1)*.035+Math.sin(time*8.7)*.02:1;warmth.intensity=(customCameraDriver?2.35:7)*breathe;afterWarmth.intensity=(customCameraDriver?2.15:6)*breathe;if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}}
   const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target,afterWarmth);
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
@@ -197,6 +197,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',releaseControls);document.addEventListener('visibilitychange',visibility);
   renderer.domElement.addEventListener('pointerdown',pointerdown);renderer.domElement.addEventListener('pointermove',pointermove);renderer.domElement.addEventListener('pointerup',pointerup);renderer.domElement.addEventListener('pointercancel',pointerup);renderer.domElement.addEventListener('lostpointercapture',pointerup);renderer.domElement.addEventListener('wheel',exploreWheel,{passive:false});renderer.domElement.addEventListener('webglcontextlost',lost);
   let onFrame:((camera:T.PerspectiveCamera)=>void)|undefined;
+  let customCameraDriver:((dt:number,elapsed:number,camera:T.PerspectiveCamera)=>boolean)|null=null;
+  let navigationFocus:T.Vector3|null=null;
   let lantern:ReturnType<typeof createLantern>|undefined,lanternProgress=0,lanternGiven=false;
   // While exploring, the visitor's lantern waits beside the path so it never hides Abuela; once given, she holds it.
   const parkLantern=()=>{if(!lantern)return;lantern.group.visible=escortProgress<=.02&&!lanternGiven;lantern.group.position.set(59.15,83.15,-102.3);lantern.group.scale.setScalar(.4);lantern.group.rotation.y=0;};
@@ -219,6 +221,21 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(motion)elapsed+=dt;
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.3+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
+    else if(customCameraDriver?.(dt,elapsed,camera)){
+      if(underworldExplore){
+        (scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);
+        (afterlifeScene.fog as T.FogExp2).density=.0016;(afterlifeScene.fog as T.FogExp2).color.copy(finalFogColor);
+        parkLantern();
+        worldOfTheDead.setVisible(true);
+        worldOfTheDead.setEscortProgress(1);
+        updateFrustum();
+        worldOfTheDead.update(scoreTime??elapsed,motion&&!paused&&!studies.active,1,1,0,1,camera.position,1,frustum,elapsed);
+      }else{
+        worldOfTheDead.setVisible(false);
+        (scene.fog as T.FogExp2).density=.0038;
+      }
+      dirty=true;
+    }
     else if(underworldExplore){
       if(escortAnimating&&motion)escortProgress=escortClock?.sample(now)??escortProgress;
       const seatedSeconds=escortProgress>=1 ? escortClock?.seatedSeconds(now)??operaSeatRevealDuration : 0;
@@ -372,8 +389,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(studies.update(camera,dt))dirty=true;
     if(levels.update(camera))dirty=true;
     camera.getWorldDirection(forward);
-    const viewNear=(studies.active||(progress<=.21&&mode==='guided'&&!lanternFinale&&!underworldExplore))?.045:.08;
-    const viewFar=(studies.active||lanternFinale||underworldExplore)?950:interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov);
+    const effectiveProgress=customCameraDriver?Math.max(progress,.55):progress;
+    const viewNear=(studies.active||(!customCameraDriver&&progress<=.21&&mode==='guided'&&!lanternFinale&&!underworldExplore))?.045:.08;
+    const viewFar=(studies.active||lanternFinale||underworldExplore||(customCameraDriver&&camera.position.y>11))?950:customCameraDriver?Math.max(150,interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov)):interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov);
     if(camera.far!==viewFar||camera.near!==viewNear){camera.near=viewNear;camera.far=viewFar;camera.updateProjectionMatrix();dirty=true;}
     const changed=!camera.position.equals(renderedPosition)||!camera.quaternion.equals(renderedRotation)||camera.fov!==lastFov||camera.aspect!==lastAspect;
     if(!dirty&&(!motion||studies.active)&&!changed)return;
@@ -384,14 +402,14 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     if(livingRoot.visible&&!lanternFinale){
-      const nightMix=T.MathUtils.smoothstep(progress,.24,.88);
+      const nightMix=T.MathUtils.smoothstep(effectiveProgress,.24,.88);
       hemi.color.lerpColors(duskHemi,nightHemi,nightMix);
       hemi.intensity=T.MathUtils.lerp(1.22,1.14,nightMix);
       sun.color.lerpColors(duskSun,nightSun,nightMix);
       (scene.fog as T.FogExp2).color.lerpColors(duskFogColor,midnightFogColor,nightMix);
     }
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
-    if(livingRoot.visible){world.update(scoreTime??elapsed,progress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);guide.update(elapsed,motion&&!studies.active,chapterAt(progress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,progress,frustum,worldCull.inRoom,renderer.domElement.height);updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
+    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     renderFrame();
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
     statsTime+=renderDt;statsFrames++;if(!motion||statsTime>(statsPanel?.5:2)){const fps=Math.round(statsFrames/(statsTime||1));host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(fps);host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);if(statsPanel)statsPanel.textContent=`${fps} fps (limit ${profile.fps}) · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles/1000).toFixed(0)}k triangles\n${quality} quality · tier ${budget.tier} · ×${profile.ratio.toFixed(2)} pixels · detail ${profile.detail.toFixed(2)}${profile.shadows?' · shadows':''}${profile.bloom&&composer?' · glow':''}`;statsTime=statsFrames=0;}
@@ -504,6 +522,34 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     underworldPlaces:worldOfTheDead.places,
     /** Renderer internals for QA scripts (`?qa`); the visit never reads them. */
     qa:{renderer,scene,afterlifeScene},
+    rendererDom:renderer.domElement,
+    setCustomCameraDriver(driver:((dt:number,elapsed:number,camera:T.PerspectiveCamera)=>boolean)|null){
+      customCameraDriver=driver;
+      if(!driver)navigationFocus=null;
+      dirty=true;
+      scheduleTick();
+    },
+    adventureContext:{
+      scene,
+      livingRoot,
+      afterlifeScene,
+      palette:world.p,
+      walkingColliders,
+      worldOfTheDead,
+      setNavigationFocus(focus:T.Vector3|null){
+        navigationFocus=focus;
+        if(focus&&livingRoot.visible)world.prepareNavigation(focus);
+      },
+      setRealmState(realm:'living'|'afterlife'){
+        if(realm==='afterlife'&&!worldOfTheDead.loaded)worldOfTheDead.prepare();
+        underworldExplore=realm==='afterlife';
+        lanternFinale=false;
+        worldOfTheDead.setVisible(underworldExplore);
+        dirty=true;
+        scheduleTick();
+      },
+      prepareOtherWorld,
+    },
     expandedUnderworldPlaces:worldOfTheDead.expandedPlaces,
     setLanternName(name:string){worldOfTheDead.setLanternName(name||'Nuestra Familia');dirty=true;},
     escortStatus(){
