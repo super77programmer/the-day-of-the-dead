@@ -1,0 +1,620 @@
+/* ==========================================================================
+   Día de los Muertos: The Night of Memories — Adventure & Studio UI Styles
+   Warm festive palette: deep midnight indigo, candle-gold, marigold-amber,
+   papel-picado rose & jade-turquoise, high-legibility contrast.
+   ========================================================================== */
+
+.nom-root {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Georgia, serif;
+  color: #fdf4e3;
+}
+
+.nom-root[hidden] {
+  display: none !important;
+}
+
+.nom-root.nom-clean-hud .nom-hud,
+.nom-root.nom-clean-hud .nom-tutorial,
+.nom-root.nom-clean-hud .nom-prompt,
+.nom-root.nom-clean-hud .nom-touch-layer,
+.nom-root.nom-clean-hud .nom-toast-stack,
+.nom-root.nom-cutscene-active .nom-hud,
+.nom-root.nom-cutscene-active .nom-tutorial,
+.nom-root.nom-cutscene-active .nom-prompt,
+.nom-root.nom-cutscene-active .nom-touch-layer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.nom-root.nom-clean-hud .nom-studio-bar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+.nom-root.nom-cutscene-active::before,
+.nom-root.nom-cutscene-active::after {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 46px;
+  background: rgba(5, 4, 14, 0.88);
+  z-index: 92;
+  pointer-events: none;
+}
+.nom-root.nom-cutscene-active::before {
+  top: 0;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+}
+.nom-root.nom-cutscene-active::after {
+  bottom: 0;
+  border-top: 1px solid rgba(251, 191, 36, 0.25);
+}
+
+/* ---- Top-Left Compact Adventure HUD ---- */
+.nom-hud {
+  position: fixed;
+  top: 64px;
+  left: 16px;
+  width: min(350px, calc(100vw - 32px));
+  background: linear-gradient(155deg, rgba(17, 14, 42, 0.9), rgba(31, 21, 58, 0.86));
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.nom-chapter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fcd34d;
+  margin-bottom: 4px;
+}
+
+.nom-quest-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fffbeb;
+  margin: 0 0 3px;
+}
+
+.nom-quest-step {
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #fde68a;
+  margin: 0 0 9px;
+}
+
+.nom-meters {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.nom-meter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.nom-bar {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.nom-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f97316, #facc15, #2dd4bf);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.nom-hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.nom-chip-btn {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fef3c7;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.nom-chip-btn:hover,
+.nom-chip-btn:focus-visible {
+  background: rgba(251, 146, 60, 0.28);
+  border-color: #fbbf24;
+  outline: none;
+}
+
+/* ---- Chapter 1 Non-Intrusive Tutorial Banner ---- */
+.nom-tutorial {
+  position: fixed;
+  top: 64px;
+  left: 386px;
+  right: 16px;
+  background: rgba(20, 16, 48, 0.92);
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  border-radius: 12px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: min(560px, calc(100vw - 410px));
+  pointer-events: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.nom-tutorial-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.nom-tut-item.done {
+  color: #4ade80;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+/* ---- Context Interaction Prompt ---- */
+.nom-prompt {
+  position: fixed;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.95), rgba(217, 70, 239, 0.9));
+  color: #fff;
+  border: 1px solid #fef08a;
+  border-radius: 999px;
+  padding: 9px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nom-key-badge {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+}
+
+/* ---- Cutscene Banner ---- */
+.nom-cutscene-bar {
+  position: fixed;
+  bottom: 56px;
+  z-index: 96;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(12, 10, 28, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 999px;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  pointer-events: auto;
+}
+
+/* ---- Dialogue Overlay ---- */
+.nom-dialogue {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 28px));
+  background: linear-gradient(165deg, rgba(16, 13, 38, 0.96), rgba(34, 20, 58, 0.95));
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  border-radius: 16px;
+  padding: 16px 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+}
+
+.nom-dlg-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.nom-dlg-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  color: #0f172a;
+  border: 2px solid #fef08a;
+  flex-shrink: 0;
+}
+
+.nom-dlg-speaker {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fde68a;
+  margin: 0;
+}
+
+.nom-dlg-role {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.nom-dlg-text {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #fffbeb;
+  margin: 8px 0 14px;
+}
+
+.nom-dlg-note {
+  background: rgba(45, 212, 191, 0.11);
+  border-left: 3px solid #2dd4bf;
+  padding: 8px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #ccfbf1;
+  margin-bottom: 12px;
+}
+
+.nom-dlg-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.nom-btn {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #fff;
+  border: 1px solid #fed7aa;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nom-btn.secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fef3c7;
+}
+
+.nom-btn.danger {
+  background: rgba(220, 38, 38, 0.85);
+  border-color: #fca5a5;
+}
+
+/* ---- Modal Panels (Journal, Inventory, Map, Workshop, Math, Memories, Rhythm, Pause, Finale) ---- */
+.nom-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 7, 22, 0.42);
+  backdrop-filter: none;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: auto;
+  z-index: 120;
+}
+
+.nom-modal-backdrop.nom-concert-stage-mode {
+  background: linear-gradient(180deg, rgba(8, 7, 22, 0.04) 0%, rgba(8, 7, 22, 0.56) 100%);
+  backdrop-filter: none;
+  align-items: end;
+  padding: 12px 16px 14px;
+}
+
+.nom-modal-backdrop.nom-concert-stage-mode .nom-modal {
+  width: min(760px, 100%);
+  background: linear-gradient(175deg, rgba(16, 12, 38, 0.78), rgba(28, 18, 54, 0.86));
+  padding: 14px 18px;
+}
+
+.nom-modal-backdrop.nom-math-live-mode {
+  background: rgba(8, 7, 22, 0.16);
+  backdrop-filter: none;
+  justify-items: end;
+  align-items: center;
+  padding: 64px 18px 18px;
+}
+
+.nom-modal-backdrop.nom-math-live-mode .nom-modal {
+  width: min(540px, 100%);
+  max-height: calc(100vh - 84px);
+  background: linear-gradient(165deg, rgba(16, 12, 38, 0.88), rgba(28, 18, 54, 0.92));
+  padding: 16px 18px;
+}
+
+.nom-studio-demo-hud {
+  position: fixed;
+  top: 72px;
+  right: 28px;
+  width: min(380px, calc(100vw - 56px));
+  background: linear-gradient(160deg, rgba(14, 11, 34, 0.84), rgba(30, 18, 54, 0.88));
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  border-radius: 14px;
+  padding: 12px 15px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  z-index: 108;
+}
+
+.nom-modal {
+  width: min(780px, 100%);
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  background: linear-gradient(165deg, #151130, #231846);
+  border: 1.5px solid rgba(251, 191, 36, 0.58);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  color: #fdf4e3;
+}
+
+.nom-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.nom-modal-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #fde047;
+  margin: 0;
+}
+
+.nom-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.nom-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.nom-card.done {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(34, 197, 94, 0.09);
+}
+
+/* ---- Toast Notifications ---- */
+.nom-toast-stack {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  display: grid;
+  gap: 8px;
+  z-index: 130;
+  pointer-events: none;
+}
+
+.nom-toast {
+  background: rgba(17, 14, 42, 0.94);
+  border: 1px solid #fbbf24;
+  color: #fef3c7;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- Mobile Touch Controls ---- */
+.nom-touch-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nom-joystick-zone {
+  position: fixed;
+  bottom: 24px;
+  left: 20px;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.52);
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.nom-joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fbbf24, #ea580c);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.nom-look-zone {
+  position: fixed;
+  right: 0;
+  top: 90px;
+  bottom: 130px;
+  width: 44vw;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.nom-touch-buttons {
+  position: fixed;
+  bottom: 24px;
+  right: 18px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.nom-touch-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(20, 16, 48, 0.85);
+  border: 1.5px solid #fbbf24;
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- Mode F: Unified Cinematic & Video Studio Bar ---- */
+.nom-studio-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1020px, calc(100vw - 24px));
+  max-height: min(64vh, 520px);
+  overflow-y: auto;
+  background: rgba(11, 10, 27, 0.94);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 14px;
+  padding: 11px 14px;
+  pointer-events: auto;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+  z-index: 115;
+}
+
+.nom-deck-tabs {
+  display: inline-flex;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 9px;
+  padding: 3px;
+}
+
+.nom-deck-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.nom-deck-tab.active {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #0f172a;
+}
+
+.nom-chip-btn.is-recording {
+  background: #be123c !important;
+  border-color: #fda4af !important;
+  color: #fff !important;
+}
+
+.nom-nudge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nom-studio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.nom-studio-row:last-child {
+  margin-bottom: 0;
+}
+
+.nom-studio-select,
+.nom-input {
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.nom-aspect-guide {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 105;
+  display: grid;
+  place-items: center;
+}
+
+.nom-aspect-box {
+  border: 2px dashed rgba(250, 204, 21, 0.72);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
+}
+
+@media (max-width: 820px) {
+  .nom-hud {
+    top: 56px;
+    left: 10px;
+    width: calc(100vw - 20px);
+    padding: 9px 11px;
+  }
+  .nom-tutorial {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+    bottom: 155px;
+  }
+}

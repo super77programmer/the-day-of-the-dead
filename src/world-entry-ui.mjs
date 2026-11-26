@@ -1,4 +1,4 @@
-export const worldEntrySelector='[data-jump],[data-underworld-place],[data-night-place],[data-afterlife-map],[data-follow-escort],[data-visit-living-concert],[data-complete-checkpoint],#menu-other-world,#menu-afterlife-overlook,#menu-afterlife-concert,#menu-tour,#quality';
+export const worldEntrySelector='[data-jump],[data-underworld-place],[data-night-place],[data-afterlife-map],[data-follow-escort],[data-visit-living-concert],[data-complete-checkpoint],#enter-night-of-memories,#menu-night-of-memories,#menu-cinematic-studio,#menu-other-world,#menu-afterlife-overlook,#menu-afterlife-concert,#menu-tour,#quality';
 export function disableWorldDestinations(root,message){
  for(const button of root.querySelectorAll(worldEntrySelector)){button.disabled=true;button.title=message;}
 }
