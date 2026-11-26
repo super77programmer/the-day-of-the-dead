@@ -591,7 +591,9 @@ test('photo wires and the printing lamp reach real ceiling supports', () => {
 
 test('market work lights reuse the two existing slots and the walker clears the main aisles', () => {
   const print=new T.PointLight(),prep=new T.PointLight();
-  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(48,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),true,'the lamps are on before passing the doorway');
+  assert.ok(print.distance>20&&prep.distance>20,'both fixtures reach across the hall');
   assert.equal(fittings.placePracticalLights(new T.Vector3(80,1.75,-50),print,prep),true);
   assert.deepEqual(print.position.toArray(),[75.6,2.04,-54.4]);
   assert.deepEqual(prep.position.toArray(),[86.9,2.43,-44.2]);

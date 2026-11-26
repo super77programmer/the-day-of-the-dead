@@ -27,8 +27,8 @@
       },
       {
         "role": "tourist",
-        "text": "Je vois des portraits, des bougies, des soucis et parfois les plats préférés des défunts. Les coutumes varient selon les familles.",
-        "translation": "I see portraits, candles, marigolds and sometimes the favourite foods of those who have died. Customs vary among families."
+        "text": "Je vois des portraits, des bougies, des roses d’Inde et parfois les plats préférés des défunts. Les coutumes varient selon les familles.",
+        "translation": "I see portraits, candles, Mexican marigolds and sometimes the favourite foods of those who have died. Customs vary among families."
       },
       {
         "role": "reporter",
@@ -53,10 +53,10 @@
     ],
     "questions": [
       {
-        "question": "Que signifie « des soucis » dans ce reportage ?",
+        "question": "Que signifie « des roses d’Inde » dans ce reportage ?",
         "choices": [
-          "Marigolds",
-          "Worries only",
+          "Marigolds (cempasúchil)",
+          "Candles only",
           "Microphones"
         ],
         "correct": 0
@@ -109,8 +109,8 @@
       },
       {
         "role": "tourist",
-        "text": "Ich sehe Fotos, Kerzen, Ringelblumen und manchmal Lieblingsspeisen der Verstorbenen. Die Bräuche unterscheiden sich je nach Familie und Region.",
-        "translation": "I see photos, candles, marigolds and sometimes the favourite foods of those who have died. Customs differ by family and region."
+        "text": "Ich sehe Fotos, Kerzen, orangefarbene Studentenblumen und manchmal Lieblingsspeisen der Verstorbenen. Die Bräuche unterscheiden sich je nach Familie und Region.",
+        "translation": "I see photos, candles, orange Mexican marigolds and sometimes the favourite foods of those who have died. Customs differ by family and region."
       },
       {
         "role": "reporter",
@@ -135,9 +135,9 @@
     ],
     "questions": [
       {
-        "question": "Was bedeutet « Ringelblumen »?",
+        "question": "Was bedeutet « Studentenblumen »?",
         "choices": [
-          "Marigolds",
+          "Marigolds (cempasúchil)",
           "Gravestones",
           "Photographs"
         ],

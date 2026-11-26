@@ -542,11 +542,11 @@ test('3D Adventure World & Mode C / Mode F UI integrate cleanly without leaking 
 
 test('Unified Cinematic & Video Studio integrates Guided World Director, 16:9 letterbox, V/H clean feed, layered Escape, and approved filming script', async () => {
   const { filmingScriptShots, guideSections } = await import('../src/academics/guide-data.mjs');
-  assert.equal(filmingScriptShots.length, 8);
+  assert.equal(filmingScriptShots.length, 12);
   assert.deepEqual(
     filmingScriptShots.map(s => s.sectionId),
     guideSections.map(s => s.id),
-    'Filming script beats align 1-to-1 with the 8 classroom presentation checkpoints'
+    'Filming script beats align 1-to-1 with the 12 classroom presentation checkpoints'
   );
 
   const dom = new JSDOM('<!doctype html><html><body><canvas id="c" width="1280" height="720"></canvas></body></html>', {

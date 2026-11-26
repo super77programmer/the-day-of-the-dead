@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {blockedAt,journeyPose,stops} from '../src/world/journey.mjs';
 import {concertEmbedUrl,concertSongs,townConcerts} from '../src/music-scores.mjs';
 import {concertPosition,concertLook} from '../src/world/afterlife-concert.mjs';
+import {livingParadePose} from '../src/world/living-plaza.mjs';
 import {operaCourt} from '../src/world/opera-layout.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
@@ -43,10 +44,10 @@ test('Living Town Plaza hosts a full animated Parade clear of all colliders and 
   assert.equal(names.get('Living town mojiganga Catrín'),1);
   assert.equal(names.get('Living town parade marcher'),4);
 
-  // Verify entire elliptical parade path (rx=4.35, rz=3.05 around 0,-42.3) stays clear of bandstand & noticeboards.
+  // Sample the actual parade lane around the audience.
   for(let i=0;i<32;i++){
     const ang=i/32*Math.PI*2;
-    const x=Math.sin(ang)*4.35,z=-42.3+Math.cos(ang)*3.05;
+    const {x,z}=livingParadePose(ang);
     assert.equal(blockedAt(x,z,world.colliders,.25),false,`Living parade point (${x.toFixed(2)}, ${z.toFixed(2)}) clear`);
   }
 

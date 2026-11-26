@@ -1,3 +1,4 @@
+import {mathEvidenceHTML} from './academics/math-evidence.mjs';
 import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
@@ -9,7 +10,63 @@ export interface Ps5RacingSession {
 const BEST_KEY = 'dotd-ps5-sunset-drive-best';
 const LANES = raceRoad.laneCentres;
 
-export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void): Ps5RacingSession {
+type RacingOptions = { startMath?:boolean; completeAcademic?:()=>void };
+
+function bindBridgeDrive(pane:HTMLElement, completeAcademic:(()=>void)|undefined, showCar:(x:number,y:number)=>void) {
+  const range=pane.querySelector<HTMLInputElement>('#ps5-t-slider')!;
+  const button=pane.querySelector<HTMLButtonElement>('#ps5-trace')!;
+  const output=pane.querySelector<HTMLOutputElement>('#ps5-t-out')!;
+  const equation=pane.querySelector<HTMLElement>('#ps5-active-equation')!;
+  const next=pane.querySelector<HTMLButtonElement>('#ps5-continue-academic');
+  const status=pane.querySelector<HTMLElement>('#ps5-academic-status');
+  const cards=Array.from(pane.querySelectorAll<HTMLElement>('[data-road-piece]'));
+  let position:number|null=null, running=false, complete=false, lastPiece=-1;
+  function show(distance:number) {
+    const {x,height,piece}=measureBridge(distance);
+    showCar(x,height);
+    output.textContent=`x = ${x.toFixed(1)} m · height = ${height.toFixed(2)} m · piece ${piece.id}`;
+    if (piece.id===lastPiece) return;
+    lastPiece=piece.id;
+    const data=routeFunctions[piece.id-1];
+    equation.textContent=`${data.equation} · ${data.domain}`;
+    cards.forEach((card,i)=>card.classList.toggle('is-active',i===piece.id-1));
+  }
+  function pause() {
+    running=false;
+    button.textContent=position!==null&&position<raceRoad.tileLength?'Resume bridge drive':'Drive the bridge';
+  }
+  range.oninput=()=>{position=null;pause();show(range.valueAsNumber);};
+  button.onclick=()=>{
+    if (running) { pause(); return; }
+    // Measuring with the slider never marks the classroom drive complete.
+    if (position===null||position>=raceRoad.tileLength) position=completeAcademic?0:
+      range.valueAsNumber>=raceRoad.tileLength?0:range.valueAsNumber;
+    running=true;
+    button.textContent='Pause bridge drive';
+    range.value=String(position);
+    show(position);
+  };
+  if (next) next.onclick=()=>{if(complete)completeAcademic?.();};
+  show(0);
+  return {
+    pause,
+    tick(seconds:number) {
+      if (!running||position===null||document.hidden) return;
+      position=Math.min(raceRoad.tileLength,position+2.4*seconds);
+      range.value=String(position);
+      show(position);
+      if (position<raceRoad.tileLength) return;
+      pause();
+      if (!next||!status||complete) return;
+      complete=true;
+      status.textContent='All six functions driven. You can continue the academic tour.';
+      next.hidden=false;
+      next.focus({preventScroll:true});
+    },
+  };
+}
+
+export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void, options:RacingOptions={}): Ps5RacingSession {
   container.innerHTML = '';
   container.className = 'ps5-arcade-shell';
 
@@ -59,8 +116,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       <label for="ps5-t-slider">Distance along bridge</label>
       <input type="range" id="ps5-t-slider" min="0" max="${raceRoad.tileLength}" step="0.2" value="0">
       <output id="ps5-t-out" for="ps5-t-slider"></output>
+      <p id="ps5-active-equation"></p>
       <button type="button" class="quiet-button" id="ps5-trace">Drive the bridge</button>
+      ${options.completeAcademic?`<div class="ps5-academic-gate"><p id="ps5-academic-status" role="status">Drive from start to finish to continue the academic tour.</p><button type="button" id="ps5-continue-academic" class="primary-button" hidden>Continue academic tour</button></div>`:''}
       <div class="ps5-road-graph">${routeGraphSVG()}</div>
+      ${mathEvidenceHTML()}
     </section>
     <div class="ps5-teacher-grid">
       ${routeFunctions.map(({id,kind,equation,domain,range,through,work}) => `
@@ -137,10 +197,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   const playModeBtn = hud.querySelector('#ps5-mode-play') as HTMLButtonElement;
   const teacherModeBtn = hud.querySelector('#ps5-mode-teacher') as HTMLButtonElement;
   const backPlayBtn = teacherPane.querySelector('#ps5-back-play') as HTMLButtonElement;
-  const tSlider = teacherPane.querySelector('#ps5-t-slider') as HTMLInputElement;
   const bridgeView = teacherPane.querySelector<HTMLElement>('.ps5-bridge-view')!;
-  const traceBtn = teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')!;
-  const tOut = teacherPane.querySelector('#ps5-t-out')!;
   const muteBtn = hud.querySelector('#ps5-mute') as HTMLButtonElement;
   const pauseBtn = hud.querySelector('#ps5-pause') as HTMLButtonElement;
   const exitBtn = hud.querySelector('#ps5-exit') as HTMLButtonElement;
@@ -176,8 +233,32 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   // Three.js Scene Setup
   const width = Math.max(360, stage.clientWidth || 720);
   const height = Math.max(220, stage.clientHeight || 405);
-  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let renderer:T.WebGLRenderer;
+  try {
+    renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  } catch (error) {
+    if (!options.startMath) throw error;
+    // The same DDE practice drive can plot the car directly on its road graph.
+    playModeBtn.disabled=true;backPlayBtn.hidden=true;pauseBtn.hidden=true;muteBtn.hidden=true;
+    playModeBtn.setAttribute('aria-selected','false');playModeBtn.setAttribute('aria-pressed','false');
+    teacherModeBtn.setAttribute('aria-selected','true');teacherModeBtn.setAttribute('aria-pressed','true');
+    controlsBar.hidden=true;teacherPane.hidden=false;stage.classList.add('ps5-measuring');
+    bridgeView.innerHTML=routeGraphSVG({label:'The DDE 6 bridge and the current position of the car'});
+    const graph=bridgeView.querySelector('svg')!;
+    const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    marker.setAttribute('r','9');marker.setAttribute('fill','#87f0e8');marker.setAttribute('stroke','#1a2130');marker.setAttribute('stroke-width','3');graph.append(marker);
+    teacherPane.querySelector('.ps5-road-graph')?.remove();
+    const drive=bindBridgeDrive(teacherPane,options.completeAcademic,(x,y)=>{
+      marker.setAttribute('cx',String(54+x/24*844));
+      marker.setAttribute('cy',String(314-y/5*288));
+    });
+    let frame=0, last=performance.now();
+    const tick=(now:number)=>{drive.tick(Math.min(.1, Math.max(0,(now-last)/1000)));last=now;frame=requestAnimationFrame(tick);};
+    frame=requestAnimationFrame(tick);exitBtn.onclick=()=>onClose?.();
+    teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
+    return {dispose(){cancelAnimationFrame(frame);}};
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(width, height);
   renderer.outputColorSpace = T.SRGBColorSpace;
   stage.prepend(renderer.domElement);
@@ -429,25 +510,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
     })));
   }
 
-  let traceDistance: number | null = null;
   let bridgeDirty = true;
-  const updateTeacherCalc = () => {
-    const { x, height, piece } = measureBridge(tSlider.valueAsNumber);
-    bridgeCar.position.set(x, height, 0);
-    tOut.textContent = `x = ${x.toFixed(1)} m · height = ${height.toFixed(2)} m · piece ${piece.id}`;
-    for (const card of teacherPane.querySelectorAll<HTMLElement>('[data-road-piece]')) {
-      card.classList.toggle('is-active', Number(card.dataset.roadPiece) === piece.id);
-    }
-    bridgeDirty = true;
-  };
-  const stopTrace = () => { traceDistance = null; traceBtn.textContent = 'Drive the bridge'; };
-  tSlider.oninput = () => { stopTrace(); updateTeacherCalc(); };
-  traceBtn.onclick = () => {
-    if (traceDistance !== null) { stopTrace(); return; }
-    traceDistance = tSlider.valueAsNumber >= raceRoad.tileLength ? 0 : tSlider.valueAsNumber;
-    traceBtn.textContent = 'Pause bridge drive';
-  };
-  updateTeacherCalc();
+  const drive=bindBridgeDrive(teacherPane,options.completeAcademic,(x,height)=>{
+    bridgeCar.position.set(x,height,0);
+    bridgeDirty=true;
+  });
 
   const setMode = (teacher: boolean) => {
     if (teacherMode === teacher) return;
@@ -462,7 +529,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       bridgeView.append(renderer.domElement);
       teacherPane.scrollTop = 0;
     } else {
-      stopTrace();
+      drive.pause();
       stage.classList.remove('ps5-measuring');
       stage.prepend(renderer.domElement);
     }
@@ -670,16 +737,12 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   const tick = (now: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(tick);
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+    const renderDelta=(now-lastNow)/1000;
+    const dt = Math.min(0.05, Math.max(0.001, renderDelta));
     lastNow = now;
 
     if (teacherMode) {
-      if (traceDistance !== null) {
-        traceDistance = Math.min(raceRoad.tileLength, traceDistance + 2.4 * dt);
-        tSlider.value = String(traceDistance);
-        updateTeacherCalc();
-        if (traceDistance >= raceRoad.tileLength) stopTrace();
-      }
+      drive.tick(Math.min(.1, Math.max(0, renderDelta)));
       if (bridgeDirty) {
         renderer.render(bridgeScene, bridgeCamera);
         bridgeDirty = false;
@@ -805,6 +868,10 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
   };
 
   updateHud(110);
+  if (options.startMath) {
+    setMode(true);
+    teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
+  }
   rafId = requestAnimationFrame(tick);
 
   return {
@@ -818,6 +885,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void)
       window.removeEventListener('resize', onResize);
       try { audioCtx?.close(); } catch {}
       renderer.dispose();
+      renderer.forceContextLoss?.();
       const geos = new Set<T.BufferGeometry>();
       const mats = new Set<T.Material>();
       const resources = new T.Group();

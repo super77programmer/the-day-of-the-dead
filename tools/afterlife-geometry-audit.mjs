@@ -35,7 +35,7 @@ const degenerate=[];let meshes=0,instances=0;
 
 function exposedGround(minX,maxX,minZ,maxZ){
  let open=0,sampled=0,example=null;
- for(let x=Math.max(minX,16);x<=Math.min(maxX,108);x+=CELL)
+ for(let x=Math.max(minX,16);x<=Math.min(maxX,122);x+=CELL)
   for(let z=Math.max(minZ,-245);z<=Math.min(maxZ,-92);z+=CELL){
    sampled++;
    if(afterlifeWalkable(x,z)&&!coveredByCollider(x,z)){open++;example??=[x,z];}
@@ -50,6 +50,7 @@ function collect(object,owner,pathList){
  if(object.isMesh){
   const label=object.name||object.geometry?.type||object.type;
   const group=owner||label;
+  const decorativeFlame=object.material===world.p.flame;
   if(object.isInstancedMesh){
    box.setFromBufferAttribute(object.geometry.attributes.position);
    const base=box.clone();
@@ -59,14 +60,14 @@ function collect(object,owner,pathList){
     worldMatrix.multiplyMatrices(object.matrixWorld,instanceMatrix);
     const b=base.clone().applyMatrix4(worldMatrix);
     if(!Number.isFinite(b.min.x)||!Number.isFinite(b.max.y)||b.isEmpty()){degenerate.push({owner:group,name:label});continue;}
-    allBoxes.push({owner:group,name:label,box:b,instanced:true,path:pathList});
+    allBoxes.push({owner:group,name:label,box:b,instanced:true,decorativeFlame,path:pathList});
    }
   }else{
    meshes++;
    const b=new T.Box3().setFromObject(object);
    if(!Number.isFinite(b.min.x)||!Number.isFinite(b.max.y)||b.isEmpty())degenerate.push({owner:group,name:label,
     reason:`empty=${b.isEmpty()} min=${b.min.toArray().map(v=>v.toFixed(2))} max=${b.max.toArray().map(v=>v.toFixed(2))}`});
-   else allBoxes.push({owner:group,name:label,box:b,instanced:false,path:pathList});
+   else allBoxes.push({owner:group,name:label,box:b,instanced:false,decorativeFlame,path:pathList});
   }
  }
  const nextPath=object.name?[...(pathList??[]),object.name]:pathList??[];
@@ -77,9 +78,10 @@ collect(afterlifeScene,null,[]);
 function describe(b){return `x ${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)}, y ${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)}, z ${b.min.z.toFixed(2)}..${b.max.z.toFixed(2)}`;}
 
 const CANDIDATE_FOOTPRINT=2.4;
-const skipped=allBoxes.filter(e=>(e.path??[]).some(n=>SKIP.test(n))).length;
+const skipProp=e=>e.decorativeFlame||(e.path??[]).some(n=>SKIP.test(n));
+const skipped=allBoxes.filter(skipProp).length;
 const candidates=allBoxes.filter(e=>{
- if((e.path??[]).some(n=>SKIP.test(n)))return false;
+ if(skipProp(e))return false;
  const b=e.box;
  const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;
  const floorAt=FLOOR+operaParterreFloorAt(cx,cz);
@@ -102,7 +104,7 @@ for(const entry of candidates){
  const floorAt=FLOOR+operaParterreFloorAt(cx,cz);
  const hangs=entry.box.min.y-floorAt;
  if(hangs>0.06&&entry.box.max.y<floorAt+3.4){
-  const supported=allBoxes.some(o=>o.box!==entry.box&&o.box.max.y>=entry.box.min.y-0.07&&o.box.min.y<entry.box.min.y-0.02
+  const supported=allBoxes.some(o=>!o.decorativeFlame&&o.box!==entry.box&&o.box.max.y>=entry.box.min.y-0.07&&o.box.min.y<entry.box.min.y-0.02
    &&o.box.max.x>entry.box.min.x-0.06&&o.box.min.x<entry.box.max.x+0.06
    &&o.box.max.z>entry.box.min.z-0.06&&o.box.min.z<entry.box.max.z+0.06);
   if(!supported){row.floating++;row.gap=Math.max(row.gap,+hangs.toFixed(3));}

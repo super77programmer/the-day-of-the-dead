@@ -85,6 +85,13 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   // =========================================================================
   // Shared Superstore Helpers: Portals, Staircases, Mezzanine Balustrades,
+  function suspendShopLantern(parent:T.Group,x:number,y:number,z:number,underside:number){
+    lantern(parent,x,y,z);
+    const bracket=y+.27;
+    const hanger=box(parent,m.iron,x,(underside+bracket)/2,z-.05,.027,underside-bracket,.027);
+    hanger.name='Shop pendant ceiling support';
+    box(parent,m.iron,x,underside-.024,z-.05,.14,.048,.14);
+  }
   // Skylight Cupolas, Checkout Counters, Sconces, and Guitar Instruments.
   // =========================================================================
   function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
@@ -183,13 +190,40 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     }
   }
 
+  const guitarOutline=new T.Shape();
+  guitarOutline.moveTo(0,-.27);
+  guitarOutline.bezierCurveTo(.26,-.28,.29,-.09,.18,.04);
+  guitarOutline.bezierCurveTo(.095,.11,.205,.155,.154,.235);
+  guitarOutline.bezierCurveTo(.113,.315,-.113,.315,-.154,.235);
+  guitarOutline.bezierCurveTo(-.205,.155,-.095,.11,-.18,.04);
+  guitarOutline.bezierCurveTo(-.29,-.09,-.26,-.28,0,-.27);
+  const guitarBody=new T.ExtrudeGeometry(guitarOutline,{depth:.07,curveSegments:5,bevelThickness:.01,bevelSize:.01,bevelSegments:1});
+  const guitarRosette=new T.RingGeometry(.043,.065,18);guitarRosette.translate(0,0,.083);
   function buildGuitar(parent:T.Group,col:T.Material,x:number,y:number,z:number,scale=1.0,ry=0){
-    const inst=new T.Group();inst.position.set(x,y,z);inst.rotation.y=ry;parent.add(inst);
-    ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
-    ball(inst,col,0,.18*scale,0,.13*scale,.16*scale,.055*scale);
-    box(inst,m.wood,0,.50*scale,0,.05*scale,.48*scale,.04);
-    cylinder(inst,p.dark,0,.04*scale,.055*scale,.05*scale,.01).rotation.x=Math.PI/2;
-    for(const sx of [-.015,0,.015])box(inst,p.gold,sx,.26*scale,.06*scale,.004,.64*scale,.004);
+    const instrument=new T.Group();instrument.position.set(x,y,z);instrument.rotation.y=ry;
+    instrument.scale.setScalar(scale);parent.add(instrument);
+    mesh(instrument,guitarBody,col,0,0,0);
+    mesh(instrument,guitarRosette,p.gold,0,.091,0);
+    cylinder(instrument,p.dark,0,.091,.084,.044,.008).rotation.x=Math.PI/2;
+    box(instrument,m.wood,0,.419,.025,.063,.45,.061);
+    box(instrument,p.dark,0,.345,.066,.051,.30,.012);
+    box(instrument,m.wood,0,.652,.025,.095,.145,.056);
+    box(instrument,p.dark,0,-.121,.084,.16,.028,.019);
+    for(const sx of [-.015,0,.015])box(instrument,p.gold,sx,.25,.081,.002,.748,.002);
+    return instrument;
+  }
+  function mountInstrument(parent:T.Group,col:T.Material,x:number,z:number,scale:number,rotation:number){
+    const tabletop=.95;
+    box(parent,m.iron,x,tabletop+.025,z,.30,.05,.22);
+    const inst=buildGuitar(parent,col,x,tabletop+.061+scale*.28,z,scale,rotation);
+    box(inst,m.iron,0,-.245,-.032,.034,.60,.032);
+  }
+  function departmentSign(parent:T.Group,title:string,x:number,z:number,width:number,rotation:number){
+    // The nameplate and its frame are fixed to the display counter.
+    const frame=new T.Group();frame.position.set(x,0,z);frame.rotation.y=rotation;parent.add(frame);
+    for(const side of [-1,1])box(frame,m.iron,side*(width/2-.16),1.77,0,.04,1.65,.04);
+    box(frame,m.wood,0,2.56,0,width+.14,.14,.12);
+    sign(frame,title,0,2.65,.045,width,.38);
   }
 
   // =========================================================================
@@ -386,7 +420,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,ly,lz] of [
     [60.4,2.82,-41.3],[56.2,2.82,-40.8],[63.5,2.82,-40.2],[66.4,2.82,-43.2],[68.0,2.72,-40.7],
     [57.5,6.40,-43.0],[61.8,6.40,-40.7],[66.4,6.40,-40.7],[60.5,6.40,-38.2],
-  ] as const)lantern(potteryHome,lx,ly,lz);
+  ] as const){
+    const atrium=lx>59.6&&lx<64&&lz>-41.9&&lz<-39.5;
+    suspendShopLantern(potteryHome,lx,ly,lz,ly>4||atrium?superH-.07:3.46);
+  }
   for(const [sx,sz] of [[52.96,-42.4],[52.96,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
     buildSconce(potteryHome,sx,2.06,sz);
     buildSconce(potteryHome,sx,5.50,sz);
@@ -585,7 +622,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   for(const [lx,ly,lz] of [
     [65.5,2.82,-51.1],[67.4,2.82,-61.0],[67.4,2.82,-76.0],[67.4,6.45,-69.0],[67.4,6.45,-79.0],[64.0,6.45,-66.0],[70.6,6.45,-66.0],
-  ] as const)lantern(alebrijeHome,lx,ly,lz);
+  ] as const)suspendShopLantern(alebrijeHome,lx,ly,lz,ly>4||lz>-58.2?aHallH-.07:3.46);
   alebrijeHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
@@ -632,6 +669,14 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(box(luthierHome,domestic.plaster,53.5,superH,-70.2,16.6,.14,26.0),'luthier superstore ceiling');
   for(let vz=-82.0;vz<=-58.0;vz+=1.5)box(luthierHome,m.wood,53.5,7.00,vz,16.0,.18,.14);
   box(luthierHome,domestic.talavera,53.5,.95,-83.04,16.0,.20,.02);
+  for(const x of [45.38,61.62]){
+    box(luthierHome,domestic.talavera,x,.88,-70.2,.018,.31,25.55);
+    box(luthierHome,m.wood,x,1.06,-70.2,.038,.06,25.55);
+    for(const z of [-78.2,-70.2,-62.2]){
+      box(luthierHome,domestic.timber,x,1.31,z,.16,.12,1.50);
+      for(const edge of [-.62,.62])box(luthierHome,m.wood,x,1.98,z+edge,.055,1.22,.065);
+    }
+  }
   buildHomeRoof(luthierHome,p,53.5,-70.2,17.0,26.4,superH+.13,.88,'artisan-quarter');
   buildCupola(luthierHome,53.5,-70.0,superH+1.00,'Luthier superstore');
   dressStudioPortal(luthierHome,55.1,-57.2,0,3.2);
@@ -671,10 +716,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(guitarIsland,domestic.timber,0,.92,0,2.3,.06,6.3);
   for(let g=0;g<6;g++){
     const gz=-2.5+g*1.0;
-    buildGuitar(guitarIsland,p.bread,-.55,1.22,gz,1.05,-Math.PI/2);
-    buildGuitar(guitarIsland,g%2?p.ochre:p.terra,.55,1.22,gz,.92,Math.PI/2);
+    mountInstrument(guitarIsland,p.bread,-.55,gz,1.05,-Math.PI/2);
+    mountInstrument(guitarIsland,g%2?p.ochre:p.terra,.55,gz,.92,Math.PI/2);
   }
-  sign(luthierHome,'GUITARRAS Y VIHUELAS',49.5,2.65,-69.5,3.4,.38,-Math.PI/2);
+  departmentSign(guitarIsland,'GUITARRAS Y VIHUELAS',0,0,3.6,-Math.PI/2);
 
   // Department 3: East Showroom Island — MARIACHI Y CUERDAS (x=57.8, z=-69.5)
   const mariachiIsland=new T.Group();mariachiIsland.name='Mariachi and strings showroom island';mariachiIsland.position.set(57.8,0,-69.5);luthierHome.add(mariachiIsland);
@@ -682,11 +727,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(mariachiIsland,domestic.timber,0,.92,0,2.3,.06,6.3);
   for(let g=0;g<5;g++){
     const gz=-2.2+g*1.1;
-    buildGuitar(mariachiIsland,p.terra,-.55,1.28,gz,1.28,-Math.PI/2); // Guitarrones
+    mountInstrument(mariachiIsland,g%2?p.terra:p.woodLight,-.55,gz,1.28,-Math.PI/2); // Guitarrones
     cylinder(mariachiIsland,p.gold,.55,1.18,gz,.035,.52); // Brass trumpets
     cylinder(mariachiIsland,p.gold,.55,1.42,gz,.11,.10);
   }
-  sign(luthierHome,'MARIACHI, ARPAS Y CUERDAS',57.8,2.65,-69.5,3.6,.38,Math.PI/2);
+  departmentSign(mariachiIsland,'MARIACHI Y CUERDAS',0,0,3.6,Math.PI/2);
 
   // Station 1: Master Luthier Workbench & Tonewood Mill (x=46.5, z=-73.8)
   const luthierBench=new T.Group();luthierBench.name='Luthier workbench and molds';luthierBench.position.set(46.5,0,-73.8);luthierHome.add(luthierBench);
@@ -712,6 +757,16 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [gx,col,scale] of [[49.5,p.bread,1.0],[51.5,p.terra,1.3],[53.5,p.ochre,.95],[55.5,p.woodLight,1.1],[57.5,p.bread,1.05]] as const){
     buildGuitar(luthierHome,col,gx,1.42,-82.96,scale,0);
   }
+  // A grounded recital platform uses the rear wall as its stage backdrop.
+  const recitalDeck=solid(box(luthierHome,domestic.timber,55.4,.16,-80.35,4.9,.32,2.1),'luthier recital platform');
+  recitalDeck.name='Laudero listening-stage platform';
+  box(luthierHome,p.gold,55.4,.17,-79.28,4.86,.055,.03);
+  for(const x of [53.1,57.7]){
+    box(luthierHome,m.wood,x,1.94,-81.41,.14,3.30,.14);
+    buildSconce(luthierHome,x,2.66,-81.23);
+  }
+  box(luthierHome,m.wood,55.4,3.58,-81.41,4.65,.18,.17);
+  box(luthierHome,p.cloth,55.4,1.98,-81.52,4.38,3.28,.06);
   solid(cylinder(luthierHome,m.wood,54.8,.25,-77.5,.22,.50),'luthier acoustic stool');
   // Floor 2 Mezzanine Gallery (y=3.60 m): Listening Lounge Benches & Sheet Music Cabinets
   const l2Group=new T.Group();l2Group.name='Luthier superstore upper mezzanine';l2Group.position.y=lFloor2Y;luthierHome.add(l2Group);
@@ -725,7 +780,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   // Grand central avenue carpet & portraits
   box(luthierHome,p.rose,53.5,.037,-69.8,3.2,.014,21.0);
-  box(luthierHome,p.gold,53.5,.040,-69.8,3.0,.008,20.8);
+  for(const x of [51.98,55.02])box(luthierHome,p.gold,x,.047,-69.8,.048,.007,20.8);
   buildPaintedPortrait(luthierHome,p,61.62,1.92,-64.5,6,.64,.82,-Math.PI/2);
   buildPaintedPortrait(luthierHome,p,45.36,1.92,-63.0,7,.64,.82,Math.PI/2);
   for(const [sx,sz] of [[45.38,-60.0],[45.38,-69.5],[45.38,-79.0],[61.62,-60.0],[61.62,-69.5],[61.62,-79.0]] as [number,number][]){
@@ -735,7 +790,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,ly,lz] of [
     [53.5,2.92,-60.5],[53.5,2.92,-69.5],[53.5,2.92,-76.5],[48.2,2.82,-61.0],[59.8,2.72,-79.6],
     [53.5,6.45,-63.0],[53.5,6.45,-70.0],[53.5,6.45,-79.5],[49.5,6.45,-79.5],[57.5,6.45,-79.5],
-  ] as const)lantern(luthierHome,lx,ly,lz);
+  ] as const)suspendShopLantern(luthierHome,lx,ly,lz,ly>4||lz>-75.2?superH-.07:3.46);
   luthierHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
@@ -829,7 +884,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Casa del Laudero y Música (Ground + Floor 2 Mezzanine)
   addArtisan(47.4,-73.8,-Math.PI/2,p.teal,55,'luthier');
   addArtisan(47.0,-65.5,-Math.PI/2,p.ochre,81,'luthier');
-  const homeMusician=addArtisan(56.6,-79.6,-Math.PI*.35,p.rose,56,'musician');
+  const homeMusician=addArtisan(56.6,-79.91,-Math.PI*.15,p.rose,56,'musician',.32);
   addArtisan(48.0,-62.2,0,p.purple,82,'visitor'); // Checkout cashier 1
   addArtisan(49.5,-62.2,0,p.teal,116,'visitor'); // Checkout cashier 2
   // Luthier Superstore Checkout Line (7 music buyers queued with guitars & sheet music!)

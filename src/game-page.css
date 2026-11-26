@@ -35,25 +35,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 .gp-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 .gp-grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 
-/* Playable Math Bridge Game */
-.math-layout{display:grid;gap:18px}
-.math-stage{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(244,179,83,.35);background:#100b19}
-#math-canvas{display:block;width:100%;height:auto;aspect-ratio:840/430}
-.math-readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:14px;background:var(--surface-2);border-top:1px solid var(--border)}
-.readout-cell{background:rgba(19,14,28,.55);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 12px}
-.readout-cell span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.readout-cell strong{font-size:15px;color:#fff5e2}
-.math-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
-.math-btn-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn-primary{padding:10px 18px;border-radius:22px;border:0;background:var(--gold);color:#22152a;font-weight:700;font-size:14px}
-.btn-primary:hover{background:#ffc973}
-.btn-quiet{padding:9px 14px;border-radius:22px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--cream);font-weight:600;font-size:14px}
-.btn-quiet[aria-pressed=true]{background:var(--teal);color:#122026;border-color:var(--teal)}
-
-.seg-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
-.seg-table th,.seg-table td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1)}
-.seg-table th{color:var(--gold);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
-.seg-row-active{background:rgba(244,179,83,.14)}
+.gp-dde{display:grid;grid-template-columns:minmax(145px,200px) minmax(0,1fr);align-items:center;gap:24px}
+.gp-dde img{display:block;width:100%;max-height:290px;object-fit:contain;border-radius:9px}
+.gp-dde-start{background:var(--gold);color:#22152a;border-color:var(--gold);font-weight:700}
+@media(max-width:575px){.gp-dde{grid-template-columns:1fr;gap:14px}.gp-dde img{max-height:180px}}
 
 /* Science Poster */
 .skel-layout{display:grid;gap:18px;grid-template-columns:minmax(260px,340px) 1fr}
@@ -67,7 +52,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 .joint-flex{display:grid;grid-template-columns:1fr 165px;gap:14px;align-items:center}
 @media(max-width:620px){.joint-flex{grid-template-columns:1fr}}
 .joint-svg-box{background:#120d1b;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px;display:flex;justify-content:center}
-.math-win{padding:11px 16px;background:linear-gradient(90deg,rgba(69,213,200,.18),rgba(244,179,83,.18));border-top:1px solid rgba(69,213,200,.4);color:#e9fffc;font-weight:600;font-size:14.5px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .lang-rtl{direction:rtl;text-align:right;font-size:15px;line-height:1.7}
 
 /* Brochure timeline & Cause/Effect */
@@ -86,5 +70,3 @@ button{font:inherit;cursor:pointer;color:inherit}
 .file-chip:hover{background:var(--gold);color:#201428}
 
 .gp-interview{display:block;width:100%;max-width:640px;border-radius:12px;margin:12px 0;background:#080d22}
-.math-win[hidden]{display:none!important}
-@media(min-width:850px){.math-layout{grid-template-columns:minmax(0,1fr) 270px;align-items:start}.math-layout>div:first-child{grid-column:1/-1}.math-stage{grid-column:1;grid-row:2}.math-controls{grid-column:2;grid-row:2}.math-layout>div:last-child{grid-column:1/-1;grid-row:3}.math-btn-group{display:grid}.math-stage canvas{max-height:44vh;object-fit:contain}.math-readout{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px}}
