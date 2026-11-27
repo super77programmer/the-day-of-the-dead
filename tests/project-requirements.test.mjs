@@ -9,8 +9,8 @@ import interviews from '../src/language-interviews.json' with {type:'json'};
 import {sourceURL} from './helpers/source-loader.mjs';
 const {createRequirementsUI}=await import(await sourceURL(new URL('../src/project-requirements-ui.ts',import.meta.url).pathname));
 const memory=()=>{const data=new Map();return {getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)};};
-test('the seven screenshot steps and end product link to actual town activities and files',()=>{
- assert.deepEqual(requirementSteps.map(step=>step.step),['1','2','3','4','5','6','7','End product']);
+test('all ten school steps link to actual town activities and files',()=>{
+ assert.deepEqual(requirementSteps.map(step=>step.step),['1','2','3','4','5','6','7','8','9','10']);
  for(const step of requirementSteps){assert.ok(exhibits.some(ex=>ex.id===step.station));assert.ok(step.checks.length>=4);for(const [,file] of step.files)assert.ok(fs.existsSync(new URL('../public/project/'+file,import.meta.url)),file);}
  assert.equal(historyMilestones[0].year,'1972');assert.equal(historyMilestones.at(-1).year,'2021');assert.ok(historyMilestones.every(item=>item.source.startsWith('https://')));
  assert.ok(exhibits.find(ex=>ex.id==='production').pages.some(page=>page.title.includes('French & German')));
@@ -48,11 +48,11 @@ test('the in-game task hub opens films, saves language practice and validates st
  dom.window.HTMLMediaElement.prototype.pause=function(){};
  const content=document.getElementById('content'),storage=memory(),visited=[];
  const ui=createRequirementsUI({storage,show:html=>content.innerHTML=html,visit:async id=>visited.push(id),announce(){}});
- ui.open();assert.equal(content.querySelectorAll('.requirement-step').length,8);
+ ui.open();assert.equal(content.querySelectorAll('.requirement-step').length,10);
  const form=content.querySelector('[data-requirement-evidence="math-play"]');form.querySelector('input').value='https://example.test/course';form.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));assert.equal(createRequirementEvidence(storage).link('math-play'),'https://example.test/course');
  content.querySelector('[data-language="de"]').click();assert.equal(content.querySelector('video source').getAttribute('src'),'/project/interviews/de.mp4');assert.equal(content.querySelectorAll('.language-transcript article').length,8);
  const question=interviews.de.questions[0];content.querySelector(`[data-language-question="0"][data-language-answer="${question.correct}"]`).click();assert.deepEqual(createRequirementEvidence(storage).answers.de,[0]);
- content.querySelector('[data-requirements-open]').click();assert.equal(content.querySelectorAll('.requirement-step').length,8);
+ content.querySelector('[data-requirements-open]').click();assert.equal(content.querySelectorAll('.requirement-step').length,10);
  ui.stop();dom.window.close();
 });
 test('the interview studio leaves speech to the group and retains student recording',()=>{

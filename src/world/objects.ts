@@ -143,7 +143,9 @@ function calaveraTemplate(miniature:boolean){
 export function calavera(p:Palette,miniature=false) {
   const g=new T.Group();g.name='CalaveraThreshold';
   for(const {role,geo} of calaveraTemplate(miniature)){
-    const m=new T.Mesh(geo,p[role]);m.castShadow=!miniature;m.receiveShadow=true;g.add(m);
+    const m=new T.Mesh(geo,p[role]);m.castShadow=!miniature;
+    // Avoid shadow-map acne on the close-up bevel while preserving its cast shadow.
+    m.receiveShadow=miniature;g.add(m);
   }
   const eye=new T.Object3D();eye.name='EyePortalAnchor';eye.position.set(.58,.48,.35);g.add(eye);
   return g;

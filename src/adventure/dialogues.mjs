@@ -504,8 +504,8 @@ export function resolveNpcDialogue(npcId, state) {
         speaker: 'Sara',
         role: 'International Festival Host (Français / Deutsch)',
         pages: [
-          'Bonsoir, Ahmed ! In our international festival pavilion, a French journalist and visitor share an eight-turn cultural conversation about how families honor loved ones.',
-          'Listen for polite French register — « vous », « je voudrais », « des soucis » (marigolds), and « demander la permission » before taking photographs. We also keep our separate German reportage and comic (« Eine Zitrone für Oma ») right in the companion tab!',
+          'Bonsoir, Ahmed ! In our international festival pavilion, a French journalist and visitor share a voiced eight-turn cultural conversation about how families honor loved ones.',
+          'Listen for polite French register — « vous », « je voudrais », « des roses d’Inde » (Mexican marigolds), and « demander la permission » before taking photographs. Our voiced German reportage and 8-panel comic (« Eine Zitrone für Oma ») are right in the companion tab!',
         ],
         choices: [
           {

@@ -98,7 +98,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
    face=new T.Mesh(plaqueGeometry,m);face.position.y=1.5;face.userData.exhibit=ex.id;group.add(face);
    box(group,0,1.5,-.035,.76,.935,.06,wood);box(group,0,.56,-.04,0.075,1.02,0.075,wood);box(group,0,.08,-.04,.38,.06,.26,stoneMid);box(group,0,.025,-.04,.52,.07,.36,stoneDark);
   }
-  const missionRing=new T.Mesh(missionRingGeometry,gold);missionRing.rotation.x=Math.PI/2;missionRing.position.y=.03;missionRing.visible=false;group.add(missionRing);group.name=ex.name;group.visible=false;return {ex,group,face,missionRing,position:new T.Vector3(...loc.position)};
+  const missionRing=new T.Mesh(missionRingGeometry,gold);missionRing.rotation.x=Math.PI/2;missionRing.position.y=.03;missionRing.visible=false;group.add(missionRing);group.name=ex.name;group.visible=ex.id==='story';return {ex,group,face,missionRing,position:new T.Vector3(...loc.position)};
  });
  const detail=new T.Group();detail.name='Inspected learning object';detail.visible=false;scene.add(detail);
  const pageCanvas=document.createElement('canvas');pageCanvas.width=W;pageCanvas.height=H;const ctx=pageCanvas.getContext('2d')!;
@@ -182,6 +182,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  let bookOpen=1,turnProgress=1,turnDir=1;
  const covers=new Map<string,HTMLImageElement>();let disposed=false;
  const isReducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let animateBook=true;
  function loadPlate(url:string){
   let image=covers.get(url);
   if(!image&&typeof Image!=='undefined'){
@@ -387,13 +388,12 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const temporaryTextures:T.Texture[]=[],temporaryMaterials:T.Material[]=[];
  function releaseTemporary(){temporaryTextures.splice(0).forEach(t=>t.dispose());temporaryMaterials.splice(0).forEach(m=>m.dispose());}
  function highlightBone(){boneMeshes.forEach((mesh,i)=>mesh.material=i===selectedBone?gold:boneMaterial);}
- function open(id:string){
+ function open(id:string,motion=true,firstPage=0){
   const ex=exhibitById(id),loc=exhibitLocations.find(l=>l.id===id);if(!ex||!loc)return false;
-  enabled=true;active=id;page=0;challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
+  active=id;page=Math.min(ex.pages.length-1,Math.max(0,firstPage));challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
   detail.position.fromArray(loc.position);detail.rotation.y=loc.yaw;detail.visible=true;
   if(id==='story'){
-   for(const plate of STORY_PLATES)loadPlate(plate.url);
-   bookOpen=isReducedMotion()?1:0;turnProgress=1;
+   animateBook=motion&&!isReducedMotion();bookOpen=animateBook?0:1;turnProgress=1;
    leftCoverGroup.rotation.y=(1-bookOpen)*2.75;
    leftCoverGroup.position.z=Math.sin((1-bookOpen)*Math.PI*0.5)*0.14;
    turnLeafPivot.visible=false;
@@ -405,13 +405,13 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  function close(){
   wood.depthTest=true;challenge=null;active='';walking=false;keyWalk=0;bookOpen=1;turnProgress=1;turnLeafPivot.visible=false;
   detail.visible=false;bookDetail.visible=false;face.visible=true;detailBoardBack.visible=true;detailBoardFoot.visible=true;detailBoardStem.visible=true;
-  clearProps();releaseTemporary();boards.forEach(b=>b.group.visible=enabled);changed();
+  clearProps();releaseTemporary();boards.forEach(b=>b.group.visible=enabled||b.ex.id==='story');changed();
  }
  function pageBy(delta:number){
   const ex=exhibitById(active);if(!ex)return;
   const prevPage=page;const nextPage=Math.max(0,Math.min(ex.pages.length-1,page+delta));
   quiz=false;feedback='';page=nextPage;
-  if(active==='story'&&nextPage!==prevPage&&!isReducedMotion()){turnDir=nextPage>prevPage?1:-1;turnProgress=0;turnLeafPivot.visible=true;}
+  if(active==='story'&&nextPage!==prevPage&&animateBook){turnDir=nextPage>prevPage?1:-1;turnProgress=0;turnLeafPivot.visible=true;}
   releaseTemporary();buildProps();draw();changed();
  }
  function setQuiz(value=true){if(!active)return;quiz=value;walking=false;keyWalk=0;feedback='';releaseTemporary();buildProps();draw();changed();}
@@ -453,7 +453,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  }
 
  return {
-  setEnabled(value:boolean){enabled=value;if(!enabled&&active)close();boards.forEach(b=>b.group.visible=enabled&&!active);changed();},
+  setEnabled(value:boolean){enabled=value;if(!enabled&&active)close();boards.forEach(b=>b.group.visible=!active&&(enabled||b.ex.id==='story'));changed();},
   get enabled(){return enabled;},
   setProject(next:string,done:string[]){boards.forEach(b=>{b.missionRing.visible=enabled&&(b.ex.id===next||done.includes(b.ex.id));b.missionRing.material=done.includes(b.ex.id)?teal:gold;});changed();},open,close,pageBy,setQuiz,answer,state,setChallenge(value:StudyChallenge|null){challenge=value;quiz=!!value?.choices.length;walking=false;keyWalk=0;feedback='';releaseTemporary();buildProps();draw();changed();},get active(){return !!active;},get id(){return active;},
   applyCamera(camera:T.PerspectiveCamera){
@@ -485,10 +485,19 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
     if(active==='math'&&!quiz&&(walking||keyWalk)){const old=x;x=advanceCourse(x,dt,keyWalk||1);const s=courseSample(x);courier.position.fromArray(s.position);courier.rotation.y=keyWalk<0?Math.PI:0;courier.children[2].rotation.x=Math.sin(x*9)*.3;courier.children[3].rotation.x=-Math.sin(x*9)*.3;courier.updateMatrixWorld();const done=completedCoursePieces(x);if(done>completed){for(let i=completed+1;i<=done;i++)events.piece(i);completed=done;}if(x!==old&&(s.index!==lastPiece||x===24)){lastPiece=s.index;draw();}if(x===24){walking=false;keyWalk=0;}if(x!==old){changed();changedFrame=true;}}
     return changedFrame;
    }
-   for(const board of boards){const vis=enabled;if(board.group.visible!==vis){board.group.visible=vis;changedFrame=true;}}
+   for(const board of boards){const vis=enabled||board.ex.id==='story';if(board.group.visible!==vis){board.group.visible=vis;changedFrame=true;}}
    return changedFrame;
   },
-  nearby(camera:T.Camera){if(!enabled||active)return null;let best:{id:string;name:string;subject:string}|null=null,bestDist=3.8;for(const board of boards){const d=camera.position.distanceTo(board.position);if(d<bestDist){bestDist=d;best={id:board.ex.id,name:board.ex.name,subject:board.ex.subject};}}return best;},
+  nearby(camera:T.Camera,optional=false){
+   if((!enabled&&!optional)||active)return null;
+   let best:{id:string;name:string;subject:string}|null=null,bestDist=2.8;
+   for(const board of boards){
+    if(Math.abs(camera.position.y-(board.position.y+1.75))>1.05)continue;
+    const d=Math.hypot(camera.position.x-board.position.x,camera.position.z-board.position.z);
+    if(d<bestDist){bestDist=d;best={id:board.ex.id,name:board.ex.name,subject:board.ex.subject};}
+   }
+   return best;
+  },
   pauseWalk(){if(walking||keyWalk){walking=false;keyWalk=0;changed();}},
   toggleWalk(){if(active==='math'&&!quiz){walking=!walking;changed();}},restartCourse(){x=0;completed=0;walking=false;keyWalk=0;courier.position.fromArray(courseSample(0).position);draw();changed();},
   selectBone(){selectedBone=(selectedBone+1)%boneFacts.length;highlightBone();draw();changed();},moveJoint(){jointBent=!jointBent;buildProps();draw();changed();},

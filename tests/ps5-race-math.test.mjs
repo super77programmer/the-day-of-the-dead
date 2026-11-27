@@ -27,7 +27,7 @@ test('the car follows the course formulas and every road join has a single heigh
   }
 });
 
-test('Teacher Mode runs the 3D bridge at the selected measurement and returns to the game', async () => {
+test('Teacher Mode measures the bridge, and the academic route requires a full DDE 6 drive', async () => {
   const { JSDOM } = await import('jsdom');
   const { sourceURL } = await import('./helpers/source-loader.mjs');
   const { fileURLToPath } = await import('node:url');
@@ -66,6 +66,32 @@ test('Teacher Mode runs the 3D bridge at the selected measurement and returns to
     assert.equal(container.querySelector('.ps5-teacher-pane').hidden, true);
     assert.equal(container.querySelector('.ps5-stage > canvas').tagName, 'CANVAS');
     session.dispose();
+    frames.length=0;
+    let completed=0;
+    const academic=mountPs5RacingGame(container,undefined,{startMath:true,completeAcademic:()=>completed++});
+    assert.equal(container.querySelector('.ps5-teacher-pane').hidden,false);
+    const end=container.querySelector('#ps5-continue-academic');
+    const slider=container.querySelector('#ps5-t-slider');
+    slider.value='24';
+    slider.dispatchEvent(new window.Event('input'));
+    assert.ok(end.hidden,'moving the measurement slider does not complete the academic activity');
+    container.querySelector('#ps5-trace').click();
+    assert.equal(slider.value,'0');
+    let now=performance.now();
+    for(let i=0;i<46;i++) frames.shift()(now+=100);
+    assert.ok(end.hidden);
+    container.querySelector('#ps5-trace').click();
+    const paused=slider.value;
+    frames.shift()(now+=100);
+    assert.equal(slider.value,paused);
+    container.querySelector('#ps5-trace').click();
+    for(let i=0;i<74;i++) frames.shift()(now+=100);
+    assert.equal(slider.value,'24');
+    assert.equal(end.hidden,false);
+    assert.equal(document.activeElement,end);
+    end.click();
+    assert.equal(completed,1);
+    academic.dispose();
   } finally {
     window.close();
     for (const key of ['window', 'document', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame']) {

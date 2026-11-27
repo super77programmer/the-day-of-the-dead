@@ -61,9 +61,9 @@ test('Three exploration modes, project-hud placement, and game.html deliverables
   const gamePageTs = await readFile(path.join(root, 'src/game-page.ts'), 'utf8');
   const worldDataMjs = await readFile(path.join(root, 'src/world-learning-data.mjs'), 'utf8');
 
-  assert.ok(mainTs.includes('Guided journey') && mainTs.includes('id="enter-guided"'));
+  assert.ok(mainTs.includes('Scenic tour') && mainTs.includes('id="enter-guided"'));
   assert.ok(mainTs.includes('Academic 3D Journey') && mainTs.includes('id="enter-world-game"'));
-  assert.ok(mainTs.includes('Free exploration') && mainTs.includes('id="skip-intro"'));
+  assert.ok(mainTs.includes('Free roam') && mainTs.includes('id="skip-intro"'));
   assert.ok(!projectTs.includes("document.querySelector('.intro-actions')!.prepend"), 'no duplicate button injected into .intro-actions');
   assert.ok(projectCss.includes('left:50%') && projectCss.includes('body:not(.study-game-mode) #project-hud{display:none}'), '#project-hud avoids top-right #concert-player and hides outside study-game-mode');
   assert.ok(runtimeTs.includes('prepareFirstView') && runtimeTs.includes('renderer.compileAsync(scene,camera)'), 'runtime warms the initial visible view before entry');
@@ -91,7 +91,7 @@ test('Learning exhibits toggle cleanly between world-only mode and world+game mo
   assert.equal(studies.enabled, false, 'study exhibits start disabled for pure world modes');
   assert.equal(studies.nearby(nearCam), null, 'no inspect prompt appears while studyMode is off');
   const rootBoards = scene.getObjectByName('Town learning collection');
-  assert.ok(rootBoards && rootBoards.children.every(b => !b.visible), 'all 9 physical plaques start hidden');
+  assert.ok(rootBoards && rootBoards.children.filter(b => b.visible).length === 1, 'the physical story stand is visible before any optional exhibit is picked');
 
   studies.setEnabled(true);
   assert.equal(studies.enabled, true);
@@ -100,7 +100,9 @@ test('Learning exhibits toggle cleanly between world-only mode and world+game mo
 
   studies.setEnabled(false);
   assert.equal(studies.nearby(nearCam), null);
-  assert.ok(rootBoards.children.every(b => !b.visible));
+  studies.update(nearCam, .016);
+  assert.equal(rootBoards.children.filter(b => b.visible).length, 1, 'the story stand remains visible after an ordinary world frame');
+  assert.equal(studies.nearby(nearCam,true)?.id, 'math','free roam can offer the activity without activating it');
   studies.dispose();
 });
 
@@ -167,7 +169,7 @@ test('Living town trims off-frustum/tiny shadow casters and keeps desktop glow o
   assert.ok(shadowTris < 850000, `Expected trimmed shadow triangles (< 850k), got ${Math.round(shadowTris)}`);
 });
 
-test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, decorated living room, and remade upstairs (DDE 6 kept)', async () => {
+test('Separate walking controls and an optional minimized music dock, crisp MSAA/bloom/fog, decorated living room, and remade upstairs (DDE 6 kept)', async () => {
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
   const controlsCss = await readFile(path.join(root, 'src/immersive-controls.css'), 'utf8');
   const runtimeTs = await readFile(path.join(root, 'src/world/runtime.ts'), 'utf8');
@@ -176,7 +178,12 @@ test('Auto-started minimized non-overlapping music dock, crisp MSAA/bloom/fog, d
   const entranceTs = await readFile(path.join(root, 'src/world/entrance-home.ts'), 'utf8');
 
   assert.ok(mainTs.includes('class="concert-dock-player minimized"'), '#concert-player starts minimized');
-  assert.ok(mainTs.includes("$('#skip-intro').onclick=")&&mainTs.includes('autoStartEntrySoundtrack();jumpTo'), 'music starts from an explicit entrance gesture');
+  const freeRoam=mainTs.slice(mainTs.indexOf('async function startFreeRoam'),mainTs.indexOf('siteMenu=createSiteMenu'));
+  assert.ok(freeRoam.includes("jumpTo('street',false,()=>setExplore(true))"), 'cold Free roam places the visitor before enabling walking');
+  assert.ok(!freeRoam.includes('autoStartEntrySoundtrack'), 'Free roam starts quietly');
+  const visitControlsTs=await readFile(path.join(root,'src/visit-controls.ts'),'utf8');
+  assert.ok(visitControlsTs.includes("shell.append(get('touch-controls'),panel,tray,peek)"), 'the walking pad has a separate dock row');
+  assert.match(controlsCss,/#bottom-dock-shell #touch-controls\{position:static/);
   assert.ok(mainTs.includes('playConcertMusic(0,true)'), 'autoStartEntrySoundtrack launches minimized');
   assert.ok(mainTs.includes('createConcertPlayer'), 'one native media owner controls the soundtrack');
   assert.ok(controlsCss.includes('right:64px;transform:none'), '#concert-player moves clear of bottom-left #visit-dock inside town');

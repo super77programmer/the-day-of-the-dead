@@ -25,7 +25,7 @@ test('dormant realm does no geometry work; first entry replays latest remembranc
 
 test('cinematic and skipped arrival share the first named safe checkpoint and Grand Opera scope',()=>{
  assert.deepEqual(afterlifeStopOrder,['terrace','concert']);
- assert.deepEqual(afterlifePlaces.map(p=>p.id),['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
+ assert.deepEqual(afterlifePlaces.map(p=>p.id),['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','lantern-court','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
  const end=underworldArrivalFrame(32),stop=afterlifePlaces[0];
  assert.equal(end.done,true);assert.equal(end.stage,'arrival');
  assert.deepEqual(end.camera,stop.position);assert.deepEqual(end.look,stop.look);assert.equal(end.escort,0);

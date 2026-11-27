@@ -125,7 +125,8 @@ const inRect=(x,z,r,pad=0)=>x>=r.x0-pad&&x<=r.x1+pad&&z>=r.z0-pad&&z<=r.z1+pad;
 export function operaLocalFloorAt(worldX,worldZ,prevLocalY=0){
  const lx=worldX-58,lz=worldZ+126;
  for(const f of operaStairFlights){
-  if(inRect(lx,lz,f,0.22)){
+  // Let z overlap at the landing, but keep side bridges off the adjacent flight.
+  if(lx>=f.x0-.12&&lx<=f.x1+.12&&lz>=f.z0-.22&&lz<=f.z1+.22){
    const span=f.z1-f.z0;
    const t=f.riseDir>0?(lz-f.z0)/span:(f.z1-lz)/span;
    const y=f.y0+(f.y1-f.y0)*clamp(t,0,1);

@@ -39,7 +39,7 @@ function findCompletion(id,limit=10000){
 
 test('both Afterlife stops complete via their card inputs with zero softlocks',()=>{
  assert.deepEqual(afterlifeStopOrder,['terrace','concert']);
- assert.deepEqual(afterlifePlaces.map(p=>p.id),['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
+ assert.deepEqual(afterlifePlaces.map(p=>p.id),['terrace','sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','lantern-court','foyer','court','waterfalls','concert','upper-galleries','sky-crown']);
  for(const chapter of afterlifeChapters){
   const solution=findCompletion(chapter.id);
   assert.ok(solution!==null,`${chapter.id} has a valid completion path`);
