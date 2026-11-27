@@ -25,6 +25,7 @@ import { createAdventureStore, evaluateBridgeMechanism } from './state.mjs';
 import { createFestivalStageSynth, createRhythmSession } from './rhythm-engine.mjs';
 import { buildPapelPicadoTexture, createAdventureWorld3D, type AdventureWorldContext, type NearbyPromptTarget } from './world-3d';
 import { saveRecording } from '../project-recording';
+import { createRecordingCanvas } from './recording-canvas.mjs';
 import { routeFunctions, routeGraphSVG } from '../academics/route-graph.mjs';
 import { mathEvidenceHTML } from '../academics/math-evidence.mjs';
 import { filmingScriptShots, promoVideoSlots } from '../academics/guide-data.mjs';
@@ -103,6 +104,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   let rhythmSession: ReturnType<typeof createRhythmSession> | null = null;
   let rhythmRaf = 0;
   let studioRecording: { stop: () => void; readonly active: boolean; readonly mimeType: string; readonly hasAudio: boolean } | null = null;
+  let recordingSurface: ReturnType<typeof createRecordingCanvas> | null = null;
   let detachPointer: (() => void) | null = null;
 
   // Root DOM mount
@@ -3115,16 +3117,30 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   }
 
   function startStudioAVRecording(nameBase: string) {
-    const captureCanvas = hooks.canvas as HTMLCanvasElement & { captureStream?: (fps?: number) => MediaStream };
-    if (!captureCanvas.captureStream || typeof MediaRecorder === 'undefined') {
-      showToast('MediaRecorder captureStream is unavailable in this browser.');
+    if (typeof MediaRecorder === 'undefined') {
+      showToast('Recording is unavailable in this browser. Use your device screen recorder.');
       return null;
     }
+    let captureError = false;
+    const surface = createRecordingCanvas(hooks.canvas, {
+      onError: () => {
+        captureError = true;
+        if (recorder?.state === 'recording') recorder.stop();
+      },
+    });
+    const captureCanvas = surface.canvas;
     // Ensure procedural festival score is warm if Studio Score is enabled so audio track carries live game music!
     if (studioAmbientAudio) {
       synth.setAmbientScore(true, Math.max(0.45, store.getState().settings.musicVolume));
     }
-    const videoStream = captureCanvas.captureStream(30);
+    let videoStream: MediaStream;
+    try {
+      videoStream = captureCanvas.captureStream(30);
+      if (!videoStream.getVideoTracks().length) throw new Error('No video track available.');
+    } catch (error) {
+      surface.dispose();
+      throw error;
+    }
     const rawAudioStream = synth.getAudioStream();
     const clonedAudioTracks = (rawAudioStream?.getAudioTracks?.() ?? []).map((t: MediaStreamTrack) =>
       typeof t.clone === 'function' ? t.clone() : t
@@ -3145,13 +3161,22 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       try {
         recorder = new MediaRecorder(combinedStream, mime ? { mimeType: mime } : undefined);
       } catch (err) {
+        surface.dispose();
         combinedTracks.forEach(t => t.stop());
         throw err;
       }
     }
 
     const chunks: BlobPart[] = [];
-    let failed = false;
+    const startedAt = performance.now();
+    let failed = false, hiddenStopped = false;
+    const stopWhenHidden = () => {
+      if (document.hidden && recorder.state === 'recording') {
+        hiddenStopped = true;
+        recorder.stop();
+      }
+    };
+    document.addEventListener('visibilitychange', stopWhenHidden);
     recorder.ondataavailable = ev => {
       if (ev.data && ev.data.size > 0) chunks.push(ev.data);
     };
@@ -3161,7 +3186,10 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     recorder.onstop = () => {
       const actualType = recorder.mimeType || mime || 'video/webm';
       const ext = actualType.includes('mp4') ? '.mp4' : '.webm';
-      const saved = !failed && chunks.length > 0;
+      const capturedFrames = surface.frames;
+      const elapsed = (performance.now() - startedAt) / 1000;
+      let saved = !failed && !captureError && capturedFrames > 0 && chunks.length > 0;
+      const slowCapture = elapsed >= 3 && capturedFrames / elapsed < 5;
       try {
         if (saved) {
           const blob = new Blob(chunks, { type: actualType });
@@ -3176,17 +3204,20 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
           };
           saveRecording(blob, fileName);
         }
+      } catch {
+        saved = false;
       } finally {
+        document.removeEventListener('visibilitychange', stopWhenHidden);
+        surface.dispose();
+        if (recordingSurface === surface) recordingSurface = null;
         combinedTracks.forEach(t => t.stop());
         studioRecording = null;
         if (mode === 'adventure') {
           synth.setAmbientScore(false);
         }
-        showToast(
-          saved
-            ? `Saved ${ext.toUpperCase()} (${hasAudio ? 'Video + Game Audio' : 'Video'}) for CapCut!`
-            : 'No usable video frames were captured.'
-        );
+        showToast(saved
+          ? `Downloaded ${ext.toUpperCase()}${hasAudio ? ' with an audio track' : ' (video only)'}. ${hiddenStopped ? 'Recording stopped when the tab was hidden. ' : ''}${slowCapture ? 'Low frame rate: lower quality and review the clip.' : 'Review the clip before sharing.'}`
+          : 'Recording failed or contained no video frames. Keep this tab visible and try your device screen recorder.');
         renderStudioBar();
         renderHudAndTutorial();
       }
@@ -3194,17 +3225,16 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     try {
       recorder.start(250);
     } catch (error) {
+      document.removeEventListener('visibilitychange', stopWhenHidden);
+      surface.dispose();
       combinedTracks.forEach(t => t.stop());
       throw error;
     }
+    recordingSurface = surface;
+    surface.startHeartbeat();
     return {
       stop() {
-        if (recorder.state !== 'inactive') {
-          try {
-            recorder.requestData();
-          } catch {}
-          recorder.stop();
-        }
+        if (recorder.state !== 'inactive') recorder.stop();
       },
       get active() {
         return recorder.state !== 'inactive';
@@ -3221,13 +3251,19 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   let avStarting = false;
   async function toggleAVRecording(contextTag?: string) {
     if (avStarting) return;
-    if (studioRecording?.active) {
-      studioRecording.stop();
-      return;
+    if (studioRecording) {
+      if (studioRecording.active) studioRecording.stop();
+      return; // Wait for the previous recorder's asynchronous stop/cleanup.
     }
+    if (mode === 'inactive') return;
+    const startingMode = mode;
     avStarting = true;
     try {
       await (synth as any).resumeContext?.();
+      if (mode !== startingMode || document.hidden) {
+        if (document.hidden && mode === startingMode) showToast('Keep this tab visible while recording.');
+        return;
+      }
       if (studioAmbientAudio) {
         synth.setAmbientScore(true, Math.max(0.45, store.getState().settings.musicVolume));
       }
@@ -3241,9 +3277,9 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       studioRecording = startStudioAVRecording(`night-of-memories-${tag}-${Date.now()}`);
       if (studioRecording) {
         showToast(
-          `Recording 30 FPS ${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'} ${
-            studioRecording.hasAudio ? '+ Live Game Audio' : '(Video)'
-          } — press [F8] to save`
+          `Recording ${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'} ${
+            studioRecording.hasAudio ? 'with game audio' : '(video only: game audio unavailable)'
+          }. Keep this tab visible; press [F8] to save.`
         );
         renderStudioBar();
         renderHudAndTutorial();
@@ -4075,6 +4111,10 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     enterAdventureMode,
     enterStudioMode,
     toggleAVRecording,
+    // Called synchronously after the host renders, before WebGL discards its buffer.
+    captureRenderedFrame() {
+      recordingSurface?.captureFrame();
+    },
     exitToWebsite,
     dispose() {
       exitToWebsite();
