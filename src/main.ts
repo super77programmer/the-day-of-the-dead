@@ -67,6 +67,24 @@ const icon=(name:string)=>{
 const app=document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML=`
 <a class="skip-link" href="#reading-title">Skip to the reading view</a>
+<div id="mode-chooser" class="mode-chooser" role="dialog" aria-modal="true" aria-label="Choose how to explore the project">
+ <div class="chooser-card">
+  <h1>Paths of Remembrance</h1>
+  <p class="chooser-lead">Class 10E Group 2 &middot; Día de Muertos integrated project</p>
+  <nav class="mode-list" role="radiogroup" aria-label="Choose a mode">
+   <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
+    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided walk through the 3D world with subject stops · maths bridge, films, project video</p></div>
+   </button>
+   <button type="button" data-mode="free-roam" class="mode-btn">
+    <span class="mode-num">2</span><div><strong>Free Roam</strong><p class="mode-desc">Explore the world with no requirement flow · open any exhibit</p></div>
+   </button>
+   <button type="button" data-mode="data-files" class="mode-btn">
+    <span class="mode-num">3</span><div><strong>Data / Files</strong><p class="mode-desc">Every project file, PDF and video by subject · downloads and search · no 3D</p></div>
+   </button>
+  </nav>
+  <p class="chooser-hint">You can switch modes anytime from the menu.</p>
+ </div>
+</div>
 <div id="world" class="world world-cover" aria-hidden="true"></div><div class="world-shade" aria-hidden="true"></div>
 <div id="journey-rail" aria-hidden="true"></div>
 <div id="experience" data-chapter="threshold" aria-busy="false">
@@ -1702,3 +1720,63 @@ else if(requestedMode==='studio'||entryParams.get('shot'))queueMicrotask(()=>voi
 function persistVisitSettings(){const value=savedVisit??{version:1,world:'living',checkpoint:'street',discovered:[]};saveCurrentVisit({...value,settings:{quality,motion:ambient,challenges:studyGameMode}});}
 document.addEventListener('change',e=>{if(['quality','dock-quality'].includes((e.target as HTMLElement).id))persistVisitSettings();});
 document.addEventListener('click',e=>{if(['dock-motion','motion-toggle'].includes((e.target as HTMLElement).closest('button')?.id||''))persistVisitSettings();});
+
+/* ─── Three-mode controller ─── */
+type ModeId='academic-tour'|'free-roam'|'data-files';
+let tourMode:ModeId|null=null;
+const chooserEl=$('#mode-chooser')!;
+const dataFilesEl=$('#data-files')!;
+const worldEl=$('#world')!;
+const experienceEl=$('#experience')!;
+function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;}
+function showWorldShell(){chooserEl.hidden=true;dataFilesEl.hidden=true;worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}
+function hideWorldShell(){chooserEl.hidden=false;dataFilesEl.hidden=true;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');}
+function showDataFilesShell(){chooserEl.hidden=false;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();}
+function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
+function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();}
+function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();}else startDataFilesMode();}
+function beginAcademicTour(){/* Academic Tour sequence wired in the next milestone; currently enters free-roam world. */announce('Academic Tour ready. Walk to the first home to pick up the ICT CD and insert it in the PlayStation.');}
+chooserEl.querySelectorAll<HTMLElement>('.mode-btn').forEach(btn=>{btn.onclick=()=>{const m=btn.dataset.mode as ModeId;if(m)chooseTourMode(m);};});
+// Deep links
+if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);}
+
+/* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
+type DFile={label:string;href:string;type:'pdf'|'video'|'image'};
+const dfSubjects:{id:string;name:string;color:string}[]=[
+ {id:'math',name:'Mathematics',color:'#e86f15'},
+ {id:'english',name:'English Language Arts',color:'#8a4fff'},
+ {id:'social',name:'Social Studies',color:'#f4b353'},
+ {id:'french',name:'French',color:'#06b6d4'},
+ {id:'german',name:'German',color:'#10b981'},
+ {id:'ict',name:'ICT',color:'#fb923c'},
+ {id:'biology-chemistry',name:'Biology & Chemistry',color:'#34d399'},
+];
+const dfAssets:DFile[]=[
+ {label:'Math Bridge calculations PDF',href:'/project/math.pdf',type:'pdf'},
+ {label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
+ {label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
+ {label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},
+ {label:'Group 2 invitation pamphlet',href:'/project/brochure.pdf',type:'pdf'},
+ {label:'Science poster',href:'/project/science-poster.pdf',type:'pdf'},
+ {label:'Presentation PDF',href:'/project/presentation.pdf',type:'pdf'},
+ {label:'Video script',href:'/project/video-script.pdf',type:'pdf'},
+ {label:'Teacher guide',href:'/project/teacher-guide.pdf',type:'pdf'},
+ {label:'Research PDF',href:'/project/research.pdf',type:'pdf'},
+ {label:'Sources PDF',href:'/project/sources.pdf',type:'pdf'},
+ {label:'French interview video',href:'/project/interviews/fr.mp4',type:'video'},
+ {label:'German interview video',href:'/project/interviews/de.mp4',type:'video'},
+ {label:'CD front cover',href:'/project/cd-front.png',type:'image'},
+ {label:'CD back cover',href:'/project/cd-back.png',type:'image'},
+ {label:'French interview poster',href:'/project/interviews/fr.jpg',type:'image'},
+ {label:'German comic',href:'/academics/german-comic.jpg',type:'image'},
+];
+function renderDataFiles(){
+ const shell=document.querySelector<HTMLElement>('.dfiles-shell')!;
+ shell.innerHTML='';
+ let html='';
+ for(const subj of dfSubjects){
+  const match=dfAssets.filter(a=>{const l=a.label.toLowerCase();return subj.id==='math'&&/math|bridge|graph|car|road/.test(l)||subj.id==='english'&&/story|pamphlet|script|guide/.test(l)||subj.id==='social'&&/source|research|teacher/.test(l)||subj.id==='french'&&/french/.test(l)||subj.id==='german'&&/german/.test(l)||subj.id==='ict'&&/cd/.test(l)||subj.id==='biology-chemistry'&&/science/.test(l);});
+  html+=`<section class="dfiles-subject"><h3>${subj.name}</h3><div class="dfiles-list">${match.length?match.map(a=>`<article class="dfiles-item"><span>${a.label}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span><a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a></article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
+ }
+ shell.innerHTML=html;
+}

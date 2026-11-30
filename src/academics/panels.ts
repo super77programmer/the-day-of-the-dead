@@ -89,7 +89,7 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
  const holder=document.createElement('div');holder.innerHTML=subjectBodyHTML(s.id as SubjectId);
  const parts=exhibitSections[s.id].map(sec=>holder.querySelector('#'+sec)?.outerHTML||'').join('');
  const back=api.returnPlace();
- const play=s.id==='math'?'<div class="ex-play"><div><h3>Walk the six functions</h3><p>Hold → or tap Walk in the standalone Math Bridge course. Your height is calculated from the equation on screen.</p></div><a class="hub-btn is-primary" href="/game.html" target="_blank" rel="noreferrer">Open Math Bridge game ↗</a></div>':'';
+ const play=s.id==='math'?'<div class="ex-play"><div><h3>Walk the six functions</h3><p>Hold &rarr; or tap Walk in the standalone Math Bridge course. Your height is calculated from the equation on screen. Works without WebGL.</p></div><a class="hub-btn is-primary" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge &rarr;</a></div>':'';
  root.innerHTML=chrome(s.name,`Academic 3D Journey · ${s.place}`,`<div class="ex-layout s-${s.id}"><div class="ex-intro"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span><p>${exhibitIntro[s.id]}</p><div class="ex-actions"><button class="hub-btn" data-inspect="${s.study}">Inspect the 3D object</button><button class="hub-btn" data-read-subject="${s.id}">Full Read section</button>${back?`<button class="hub-btn is-quiet" data-return>← Back to ${back.name}</button>`:''}</div></div>${play}<div class="rd-body">${parts}</div><footer class="ex-foot"><div><p class="hp-kicker">Take it with you</p>${downloadsHTML(s)}</div></footer></div>`,'is-exhibit');
  common(root,api);
  const inherited=root.onclick!;
