@@ -133,6 +133,13 @@ app.innerHTML=`
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
+<dialog id="math-bridge-modal" aria-label="Math Bridge six-function course (Task Sheet 2)">
+ <button type="button" class="drawer-close round-button" aria-label="Return to the Academic Tour">✕</button>
+ <div class="math-bridge-frame" style="width:min(980px,92vw);height:min(620px,75dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;">
+  <iframe src="/math-bridge.html?tour=academic" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
+ </div>
+ <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; six functions on a grid x 0&ndash;28, y 0&ndash;35 &middot; no WebGL required</p>
+</dialog>
 <div id="lantern-message" hidden role="status"></div><p id="announcement" class="sr-only" role="status"></p>`;
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
@@ -151,7 +158,7 @@ function openCdModal(opener?:HTMLElement){
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
- cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();openPs5Game();};
+ cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){const m=$<HTMLDialogElement>('#math-bridge-modal')!;m.querySelector<HTMLButtonElement>('.round-button')!.onclick=()=>m.close();m.showModal();}else openPs5Game();};
 }
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
 cdModal.addEventListener('close',()=>{
@@ -1735,7 +1742,16 @@ function showDataFilesShell(){chooserEl.hidden=false;dataFilesEl.hidden=false;wo
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();}else startDataFilesMode();}
-function beginAcademicTour(){/* Academic Tour sequence wired in the next milestone; currently enters free-roam world. */announce('Academic Tour ready. Walk to the first home to pick up the ICT CD and insert it in the PlayStation.');}
+async function beginAcademicTour(){
+ announce('Academic Tour: enter the first home — the children are playing at the console. Pick up the ICT Game CD.');
+ if(threeDisabled||worldFailed){announce('3D unavailable for this visit; every subject is in the reading view.');return;}
+ const ready=worldAvailable||await prepareWorld();
+ if(ready){
+  jumpTo('playroom',false,()=>{setExplore(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to load the maths bridge.');});
+ }else{
+  announce('The town is still preparing. Open the reading view while you wait, then start the Academic Tour again.');
+ }
+}
 chooserEl.querySelectorAll<HTMLElement>('.mode-btn').forEach(btn=>{btn.onclick=()=>{const m=btn.dataset.mode as ModeId;if(m)chooseTourMode(m);};});
 // Deep links
 if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);}
