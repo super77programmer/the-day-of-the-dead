@@ -134,11 +134,48 @@ app.innerHTML=`
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
 <dialog id="math-bridge-modal" aria-label="Math Bridge six-function course (Task Sheet 2)">
- <button type="button" class="drawer-close round-button" aria-label="Return to the Academic Tour">✕</button>
+ <button type="button" class="drawer-close round-button" id="math-bridge-close" aria-label="Return to the Academic Tour">✕</button>
  <div class="math-bridge-frame" style="width:min(980px,92vw);height:min(620px,75dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;">
   <iframe src="/math-bridge.html?tour=academic" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
  </div>
  <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; six functions on a grid x 0&ndash;28, y 0&ndash;35 &middot; no WebGL required</p>
+ <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+  <button type="button" class="hub-btn is-primary" id="math-bridge-done" disabled>I have walked all six functions — mark bridge complete</button>
+  <button type="button" class="hub-btn" id="math-bridge-remind" hidden>Keep walking &mdash; the bridge can&rsquo;t be skipped</button>
+ </div>
+ <p id="math-bridge-hint" style="text-align:center;margin-top:6px;color:#f4b353;font-size:13px;min-height:1.2em">Walk f1&hellip;f6 on the grid, then mark the bridge complete.</p>
+</dialog>
+<dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
+ <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Return to the Academic Tour">✕</button>
+ <div style="width:min(980px,92vw);height:min(560px,70dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px">
+  <p style="color:#c9b6a0;font-size:13px;text-align:center">Next stop: the kids&rsquo; theater &mdash; French film and German film</p>
+  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto">
+   <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
+    <strong style="color:#f4b353">French film (required viewing)</strong>
+    <video controls playsinline preload="none" poster="/project/interviews/fr.jpg" style="width:100%;height:auto;border-radius:8px;background:#000"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video>
+    <p style="font-size:12px;color:#c9b6a0">Journalist&ndash;tourist interview, captioned in French.</p>
+   </div>
+   <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
+    <strong style="color:#f4b353">German comic &mdash; required</strong>
+    <img src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic" style="width:100%;height:auto;border-radius:8px;background:#000;border:1px solid rgba(244,179,83,.35)">
+    <p style="font-size:12px;color:#c9b6a0">Malek Wessam &amp; Kareem Mokhless&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo; &mdash; read before continuing.</p>
+    <button type="button" class="hub-btn" id="theater-german-film" style="margin-top:6px">German film (optional bonus)</button>
+   </div>
+  </div>
+  <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+   <button type="button" class="hub-btn is-primary" id="theater-continue">Continue to project video</button>
+   <button type="button" class="hub-btn" id="theater-german-film-note" hidden>German film is a bonus, not a gate</button>
+  </div>
+ </div>
+</dialog>
+<dialog id="academic-video-placeholder-modal" aria-label="Academic Tour closing — group video placeholder">
+ <button type="button" class="drawer-close round-button" id="video-placeholder-close" aria-label="Close">✕</button>
+ <div style="width:min(700px,92vw);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;padding:26px;text-align:center;margin:0 auto">
+  <p style="color:#f4b353;font-size:15px">Honest placeholder &mdash; not a finished student video</p>
+  <p style="color:#c9b6a0;font-size:15px;margin-top:10px">The Class 10E group will provide the final project video here once filming is complete.</p>
+  <p style="color:#a8a098;font-size:13px;margin-top:10px">This slot is intentionally empty: no student video has been recorded or claimed, and completion is not asserted.</p>
+  <button type="button" class="hub-btn is-primary" id="video-placeholder-done" style="margin-top:14px">End Academic Tour</button>
+ </div>
 </dialog>
 <div id="lantern-message" hidden role="status"></div><p id="announcement" class="sr-only" role="status"></p>`;
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
@@ -158,9 +195,43 @@ function openCdModal(opener?:HTMLElement){
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
- cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){const m=$<HTMLDialogElement>('#math-bridge-modal')!;m.querySelector<HTMLButtonElement>('.round-button')!.onclick=()=>m.close();m.showModal();}else openPs5Game();};
+ cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openMathBridgeModal();}else openPs5Game();};
 }
+function openMathBridgeModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Walk all six functions first &mdash; the bridge requirement can&rsquo;t be skipped.';return;}m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Bridge complete &middot; proceed to theater';hint.textContent='All six functions walked &mdash; proceeding to the theater.';m.close();advanceAcademicTour();};
+const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have walked all six functions &mdash; mark bridge complete';hint.textContent='All six functions walked &mdash; mark the bridge complete to continue.';};
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data&&e.data.type==='math-bridge-complete')enableDone();},{once:true});m.showModal();}
+function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete &mdash; thank you for walking the Class 10E journey.');}}
+
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
+function openTheaterModal(){
+  const m=$<HTMLDialogElement>('#academic-theater-modal')!;
+  const germanFilmBtn=m.querySelector<HTMLButtonElement>('#theater-german-film')!;
+  const germanNote=m.querySelector<HTMLButtonElement>('#theater-german-film-note')!;
+  const continueBtn=m.querySelector<HTMLButtonElement>('#theater-continue')!;
+  const closeBtn=m.querySelector<HTMLButtonElement>('#theater-close')!;
+  let germanFilmShown=false;
+  germanFilmBtn.onclick=()=>{
+    germanFilmShown=true;
+    germanFilmBtn.hidden=true;
+    germanNote.hidden=false;
+    const vid=document.createElement('video');
+    vid.controls=true;vid.playsInline=true;vid.preload='none';vid.poster='/project/interviews/de.jpg';
+    vid.innerHTML='<source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt">';
+    germanFilmBtn.insertAdjacentElement('afterend',vid);
+    announce('German film (optional bonus) &mdash; captioned in German.');
+  };
+  continueBtn.onclick=()=>{m.close();advanceAcademicTour();};
+  closeBtn.onclick=()=>{m.close();advanceAcademicTour();};
+  m.showModal();
+}
+function openGroupVideoPlaceholder(){
+  const m=$<HTMLDialogElement>('#academic-video-placeholder-modal')!;
+  const closeBtn=m.querySelector<HTMLButtonElement>('#video-placeholder-close')!;
+  const doneBtn=m.querySelector<HTMLButtonElement>('#video-placeholder-done')!;
+  closeBtn.onclick=()=>{m.close();advanceAcademicTour();};
+  doneBtn.onclick=()=>{m.close();advanceAcademicTour();};
+  m.showModal();
+}
 cdModal.addEventListener('close',()=>{
  world?.setPaused(readingMode||dialog.open||checkpoint.open||ps5Modal.open||classroomReadingPaused());
  if(!readingMode&&!academicActive&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!exploring&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
@@ -1731,6 +1802,8 @@ document.addEventListener('click',e=>{if(['dock-motion','motion-toggle'].include
 /* ─── Three-mode controller ─── */
 type ModeId='academic-tour'|'free-roam'|'data-files';
 let tourMode:ModeId|null=null;
+let academicBridgeDone=false;
+let academicTourStage:'bridge'|'theater'|'video'='bridge';
 const chooserEl=$('#mode-chooser')!;
 const dataFilesEl=$('#data-files')!;
 const worldEl=$('#world')!;

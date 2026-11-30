@@ -182,7 +182,7 @@
     const dt=(t-lastTime)/1000;lastTime=t;
     if(walking){
       walkX+=dt*2.0;
-      if(walkX>24){walkX=24;walking=false;statusDisplay.textContent='Reached the goal (24, 2). Bridge path complete.';}
+      if(walkX>24){walkX=24;walking=false;statusDisplay.textContent='Reached the goal (24, 2). Bridge path complete.';try{window.parent.postMessage({type:'math-bridge-complete'},'*');}catch{};}
       draw();
     }
     raf=requestAnimationFrame(frame);
