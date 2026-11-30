@@ -194,7 +194,7 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
       pylonBodies.push(body);
       const cap = new THREE.Mesh(boxGeo, M.stoneLit);
       cap.scale.set(1.15, 0.22, 2.4);
-      cap.position.set(wx(pier.x), pier.y + 0.11, 0);
+      cap.position.set(wx(pier.x), pier.y - 0.04, 0); // abutment sits just under the deck
       pylonGroup.add(cap);
       const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), M.gold.clone());
       lantern.material.userData = {};
