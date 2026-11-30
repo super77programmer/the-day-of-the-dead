@@ -69,6 +69,6 @@ if(doc==='cd-front'||doc==='cd-back'){
  document.querySelector<HTMLButtonElement>('#p-print')!.onclick=()=>window.print();
 }else{
  document.title='Project documents — Paths of Remembrance';
- app.innerHTML=`<main class="p-index"><p class="p-kicker">Paths of Remembrance</p><h1>Project documents</h1><p>Open a print view, or download the finished file.</p><ul>${documents.map(d=>`<li><div><p class="p-kicker">${d.subjectName}</p><h2>${d.title}</h2><p>${d.note}</p></div><div class="p-index-actions"><a class="is-primary" href="/documents.html?doc=${d.print}">Print view</a>${d.files.map(([l,f])=>`<a href="/project/${f}" download>${l} ↓</a>`).join('')}</div></li>`).join('')}</ul><p><a href="/">← Back to the website</a></p></main>`;
+ app.innerHTML=`<main class="p-index"><p class="p-kicker">Paths of Remembrance</p><h1>Project documents</h1><p>Open a print view, or download the finished file.</p><ul>${documents.map(d=>`<li><div><p class="p-kicker">${d.subjectName}</p><h2>${d.title}</h2><p>${d.note}</p></div><div class="p-index-actions">${d.print?`<a class="is-primary" href="/documents.html?doc=${d.print}">Print view</a>`:''}${d.files.map(([l,f])=>`<a href="/project/${f}" download>${l} ↓</a>`).join('')}</div></li>`).join('')}</ul><p><a href="/">← Back to the website</a></p></main>`;
 }
 document.documentElement.dataset.ready='1';

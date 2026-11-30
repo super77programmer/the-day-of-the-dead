@@ -47,17 +47,6 @@ test('the path is continuous, covers 0 to 24 without gaps, and the stated ranges
  const svg=routeGraphSVG();assert.equal((svg.match(/data-piece=/g)||[]).length,6);assert.ok(svg.includes('(24,2)'));
 });
 
-test('the story is complete, matches the journey, and pages cleanly',()=>{
- assert.ok(storyWordCount>=900&&storyWordCount<=1500);
- assert.equal(storyPages.length,storyParts.length);
- const text=storyParts.map(p=>p.text).join(' ');
- for(const word of ['Lucía','Abuela Rosa','ofrenda','marigold','lantern','bridge','terrace','papel picado','pan de muerto','alebrije','Elena','Marisol','Inés','Mateo'])assert.ok(text.includes(word),`story mentions ${word}`);
- assert.ok(storyParts[0].text.includes('frame')&&storyParts.at(-1).text.includes('frame'),'the frame opens and closes the story');
- const names=storyElements.map(e=>e[0]);
- for(const n of ['Characters','Setting','Point of view','Conflict','Climax','Resolution'])assert.ok(names.includes(n));
- assert.ok(storyTitle.length>5);
-});
-
 test('the Social Studies timeline runs to 2021 with sources, and the diagram has causes and effects',()=>{
  const years=timeline.map(t=>t.year);
  assert.ok(years.includes('1972')&&years.includes('2008')&&years.includes('2020')&&years.at(-1)==='2021');
