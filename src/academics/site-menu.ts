@@ -40,19 +40,15 @@ const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string
 ];
 
 export function createSiteMenu(host:Host){
- const button=document.createElement('button');
- button.id='site-menu-button';button.type='button';button.className='site-menu-button';
- button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','site-menu');
- button.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
- const floatingButton=document.createElement('button');
- floatingButton.id='site-menu-floating';floatingButton.type='button';floatingButton.className='site-menu-button site-menu-floating';
- floatingButton.setAttribute('aria-haspopup','dialog');floatingButton.setAttribute('aria-expanded','false');floatingButton.setAttribute('aria-controls','site-menu');
- floatingButton.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
+ const menuButton=document.createElement('button');
+ menuButton.id='site-menu-button';menuButton.type='button';menuButton.className='site-menu-button site-menu-floating';
+ menuButton.setAttribute('aria-haspopup','dialog');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','site-menu');
+ menuButton.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
  const menu=document.createElement('div');
  menu.id='site-menu';menu.className='site-menu';menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-modal','true');menu.setAttribute('aria-label','Site menu');
  const scrim=document.createElement('div');scrim.className='site-menu-scrim';scrim.hidden=true;
  const panelHost=document.createElement('div');panelHost.id='hub-panel';panelHost.className='hub-panel';panelHost.hidden=true;
- document.body.append(scrim,menu,panelHost,button,floatingButton);
+ document.body.append(scrim,menu,panelHost,menuButton);
 
  let returnPlace:Place|null=null,panels:typeof import('./panels')|null=null,pausedByHub=false;
  const loadPanels=async()=>panels??=await import('./panels');
@@ -70,8 +66,9 @@ export function createSiteMenu(host:Host){
    <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="walkthrough"><b>Group Task Sheet</b><small>Eight steps, checks and honest status</small></button></li><li><button data-open="studio" data-video><b>Cinematic &amp; Video Studio</b><small>Guided 7-shot tour, Shots 01–12 &amp; 16:9 audio recording</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads, filming script and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
   </nav>`;
  }
- function syncAriaExpanded(open:boolean){button.setAttribute('aria-expanded',String(open));floatingButton.setAttribute('aria-expanded',String(open));}
- function visibleMenuTrigger(){return floatingButton.getClientRects().length>0?floatingButton:button;}
+ function syncAriaExpanded(open:boolean){menuButton.setAttribute('aria-expanded',String(open));}
+ // Single visible menu trigger; focus returns here when a menu or hub panel closes.
+ function visibleMenuTrigger(){return menuButton;}
  function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;syncAriaExpanded(true);document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
  let lastFocused:HTMLElement|null=null,panelReturnFocus:HTMLElement|null=null;
  /** Keep keyboard focus inside the menu or full-screen hub panel while open, and restore it on close. */
@@ -87,8 +84,7 @@ export function createSiteMenu(host:Host){
  };
  document.addEventListener('keydown',trap,true);
  function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;syncAriaExpanded(false);document.body.classList.remove('site-menu-open');if(lastFocused&&(!lastFocused.isConnected||lastFocused.getClientRects().length===0))lastFocused=null;if(focus)(lastFocused??visibleMenuTrigger()).focus({preventScroll:true});}
- button.onclick=()=>menu.hidden?openMenu():closeMenu();
- floatingButton.onclick=()=>menu.hidden?openMenu():closeMenu();
+ menuButton.onclick=()=>menu.hidden?openMenu():closeMenu();
  scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}

@@ -112,6 +112,9 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   shell.classList.toggle('is-expanded',shown);
   shell.classList.toggle('is-collapsed',!shown);
   toggle.setAttribute('aria-expanded',String(shown));
+  // When the tray is collapsed (and the visit panel is closed) its controls must be
+  // keyboard-inert / non-tabbable, not just visually hidden.
+  tray.toggleAttribute('inert',!shown);
   syncPeekLabel();
  }
  toggle.onclick=()=>{setExpanded(!expanded);};
@@ -135,6 +138,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   const shown=expanded||value;
   shell.classList.toggle('is-expanded',shown);
   shell.classList.toggle('is-collapsed',!shown);
+  tray.toggleAttribute('inert',!shown);
   syncPeekLabel();
   if(value){
    opened();
