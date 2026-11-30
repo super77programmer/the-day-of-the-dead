@@ -20,6 +20,7 @@ export default defineConfig({
         music:resolve(__dirname,'music.html'),
         game:resolve(__dirname,'game.html'),
         documents:resolve(__dirname,'documents.html'),
+        maths3d:resolve(__dirname,'maths-3d.html'),
       },
       output:{
         // Route data is used by the entry screen. Keep the scene and Three.js lazy.
