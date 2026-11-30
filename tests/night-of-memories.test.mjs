@@ -540,6 +540,73 @@ test('3D Adventure World & Mode C / Mode F UI integrate cleanly without leaking 
   }
 });
 
+test('getPlayerPose yaw is camera yaw so teleport resume does not flip 180 degrees', () => {
+  const dom = new JSDOM('<!doctype html><html><body><canvas id=\"c\" width=\"1280\" height=\"720\"></canvas></body></html>', {
+    url: 'https://example.org/?qa=1',
+    pretendToBeVisual: true,
+  });
+  stubCanvas2D(dom.window);
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevLocalStorage = globalThis.localStorage;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+
+  try {
+    THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
+    const scene = new THREE.Scene();
+    const livingRoot = new THREE.Group();
+    scene.add(livingRoot);
+    const afterlifeScene = new THREE.Group();
+    const neighborhood = createNeighborhood(livingRoot);
+    const palette = neighborhood.p;
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.25, 250);
+
+    const worldContext = {
+      scene,
+      livingRoot,
+      afterlifeScene,
+      palette,
+      walkingColliders: neighborhood.colliders,
+      setRealmState() {},
+      prepareOtherWorld() {},
+    };
+
+    const canvas = dom.window.document.getElementById('c');
+    const app = createNightOfMemoriesApp({
+      worldContext,
+      canvas,
+      setCustomCameraDriver() {},
+      onExitAdventure() {},
+    });
+    app.enterAdventureMode();
+
+    try {
+      // Teleport to a known camera yaw; getPlayerPose().yaw must equal that camera yaw
+      // (the value teleportPlayer expects), not player rig yaw (camera yaw + Math.PI).
+      const camYaw = 0.7;
+      app.world3d.teleportPlayer('living', [0, 0, 0], camYaw);
+      const pose = app.world3d.getPlayerPose();
+      assert.equal(pose.yaw, camYaw, 'getPlayerPose().yaw must be camera yaw, not player rig yaw');
+      assert.ok(pose.camYaw !== undefined, 'camYaw exposed separately for studio restore');
+
+      // Round-trip: teleporting back with getPlayerPose().yaw must not introduce a 180 flip.
+      app.world3d.teleportPlayer('living', pose.position, pose.yaw);
+      const pose2 = app.world3d.getPlayerPose();
+      assert.equal(pose2.yaw, camYaw, 're-teleport with pose.yaw must preserve camera yaw (no 180 flip)');
+      assert.notEqual(pose2.yaw, camYaw + Math.PI, 'resume yaw must not be camera yaw + pi');
+    } finally {
+      app.exitToWebsite();
+      app.dispose();
+    }
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+    globalThis.localStorage = prevLocalStorage;
+  }
+});
+
 test('Unified Cinematic & Video Studio integrates Guided World Director, 16:9 letterbox, V/H clean feed, layered Escape, and approved filming script', async () => {
   const { filmingScriptShots, guideSections } = await import('../src/academics/guide-data.mjs');
   assert.equal(filmingScriptShots.length, 12);

@@ -2842,7 +2842,9 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     getPlayerPose: () => ({
       world: currentRealm,
       position: [playerPos.x, playerPos.y, playerPos.z] as [number, number, number],
-      yaw: playerYaw,
+      // `yaw` is the camera yaw, matching what teleportPlayer() expects (yaw = 0 looks North).
+      // player rig faces cameraYaw + Math.PI; keep camYaw exposed separately for the studio restore.
+      yaw: camYaw,
       camYaw,
     }),
   };

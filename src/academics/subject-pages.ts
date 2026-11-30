@@ -9,16 +9,16 @@ import {skeletonSVG} from './skeleton-svg.mjs';
 import {sources,timeline,causeEffect,traditions,brochurePanels,storyElements,literaryDevices,frenchVocabulary,frenchGrammar,germanVocabulary,germanGrammar,germanComic,frenchTask1,frenchIndividualPrompts,groupRoster,mathEverydayQuadratics,englishPersuasion,socialTask1States,ictTask1,scienceTask1Extras,storyboard,cdSpec,bones,skeletonFunctions,movement,joints,boneChemistry,embalming} from './data.mjs';
 
 export type SubjectId='math'|'english'|'social'|'languages'|'french'|'german'|'ict'|'science';
-export type Subject={id:SubjectId;name:string;short:string;color:string;glyph:string;stop:string;study:string;place:string;placeNote:string;summary:string;downloads:[label:string,file:string,kind:string][];facts:string[]};
+export type Subject={id:SubjectId;name:string;short:string;color:string;glyph:string;stop:string;study:string;place:string;placeNote:string;summary:string;downloads:[label:string,file:string,kind:string][];facts:string[];optional?:boolean};
 
 /** Where each subject lives in the Academic 3D Journey, and what can be downloaded for it. */
 export const subjects:Subject[]=[
  {id:'math',name:'Mathematics',short:'Maths',color:'#e86f15',glyph:'ƒ',stop:'playroom',study:'math',place:'The upstairs playroom (PS5)',placeNote:'Playroom PS5 Sunset Drive & quadratic bridge functions.',summary:'Quadratic functions and straight lines drive the Playroom PS5 game and bridge jump mechanics.',
   downloads:[['Task Sheet 2: calculations and graph','math.pdf','PDF'],['Graph of the six functions','route-graph.pdf','PDF'],['Car and road measurements','car-road-math.pdf','PDF']],
   facts:['Three lines and three parabolas, joined end to end','Overall domain 0 ≤ x ≤ 24, range 0 ≤ y ≤ 4','Playable inside the Playroom PS5 console in Play & Teacher modes']},
- {id:'english',name:'English Language Arts',short:'English',color:'#b82d5e',glyph:'❡',stop:'home',study:'story',place:'The open home (Book pedestal)',placeNote:'The illuminated story book rests on its carved pedestal beside the family ofrenda.',summary:`“${storyTitle}”, the ${storyWordCount}-word short story behind the game, with its story elements explained.`,
+ {id:'english',name:'English Language Arts',short:'English',color:'#b82d5e',glyph:'❡',stop:'home',study:'story',place:'The open home (Book pedestal)',placeNote:'The illuminated story book rests on its carved pedestal beside the family ofrenda. Optional archive: the group video and 8-speaker presentation now carry the English requirement.',summary:`“${storyTitle}”, the ${storyWordCount}-word short story behind the game, with its story elements explained.`,
   downloads:[['Short story (Word)','story.docx','DOCX'],['Short story (PDF)','story.pdf','PDF']],
-  facts:['Third-person limited: we stay inside Lucía’s thoughts','Internal conflict: fear of remembering the wrong person','Climax: the story of the bent bicycle in the café']},
+  facts:['Third-person limited: we stay inside Lucía’s thoughts','Internal conflict: fear of remembering the wrong person','Climax: the story of the bent bicycle in the café'],optional:true},
  {id:'social',name:'Social Studies',short:'Social Studies',color:'#1f7a72',glyph:'✦',stop:'threshold',study:'culture',place:'When entering the world',placeNote:'Invitation guide & brochure welcoming visitors at the world entrance.',summary:'What happens across both worlds, how Día de Muertos is celebrated, its US timeline to 2021, and our printable brochure.',
   downloads:[['Invitation-ticket brochure','brochure.pdf','PDF']],
   facts:['Early public arts events: Los Angeles and San Francisco, 1972','UNESCO recognition: 2008','First US Day of the Dead stamps: 30 September 2021']},
