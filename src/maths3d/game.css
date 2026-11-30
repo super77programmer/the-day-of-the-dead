@@ -34,9 +34,9 @@
 }
 
 .mg {
-  max-width: 1440px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: clamp(14px, 2.4vw, 30px) clamp(14px, 2.4vw, 34px) 44px;
+  padding: clamp(14px, 2vw, 28px) clamp(14px, 2vw, 32px) 40px;
 }
 
 .mg-sr {
@@ -148,15 +148,15 @@ a:hover { color: #ffd18a; }
 /* ------------------------------------------------------------------- stage */
 .mg-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.82fr);
-  gap: clamp(14px, 1.8vw, 24px);
+  grid-template-columns: minmax(0, 1.8fr) minmax(360px, 0.9fr);
+  gap: clamp(14px, 1.6vw, 22px);
   align-items: start;
   margin-top: clamp(16px, 2.2vw, 26px);
 }
 
 .mg-stage {
   position: relative;
-  min-height: clamp(380px, 58vh, 700px);
+  min-height: clamp(360px, calc(100vh - 210px), 780px);
   border-radius: var(--mg-radius);
   overflow: hidden;
   background: #150f1f;
@@ -220,8 +220,8 @@ a:hover { color: #ffd18a; }
   margin: 0;
   padding: 0.42rem 0.8rem;
   border-radius: 999px;
-  background: rgba(18, 13, 26, 0.72);
-  border: 1px solid var(--mg-line);
+  background: rgba(16, 11, 23, 0.86);
+  border: 1px solid rgba(247, 236, 218, 0.22);
   font-size: 0.86rem;
   backdrop-filter: blur(6px);
 }
@@ -229,8 +229,8 @@ a:hover { color: #ffd18a; }
 .mg-pill {
   pointer-events: auto;
   border: 1px solid var(--mg-line);
-  background: rgba(18, 13, 26, 0.72);
-  color: var(--mg-muted);
+  background: rgba(16, 11, 23, 0.86);
+  color: #e7dac9;
   border-radius: 999px;
   font: 600 0.74rem/1 var(--mg-sans);
   letter-spacing: 0.03em;
@@ -255,7 +255,7 @@ a:hover { color: #ffd18a; }
   gap: 6px;
   padding: 0.28rem 0.55rem 0.28rem 0.28rem;
   border-radius: 999px;
-  background: rgba(18, 13, 26, 0.6);
+  background: rgba(16, 11, 23, 0.8);
   border: 1px solid var(--mg-line);
   font-size: 0.72rem;
   color: var(--mg-muted);
@@ -282,8 +282,8 @@ a:hover { color: #ffd18a; }
   align-self: end;
   padding: 0.4rem 0.75rem;
   border-radius: 10px;
-  background: rgba(18, 13, 26, 0.66);
-  border: 1px solid var(--mg-line);
+  background: rgba(16, 11, 23, 0.82);
+  border: 1px solid rgba(247, 236, 218, 0.2);
   font-size: 0.78rem;
   color: var(--mg-muted);
 }
@@ -299,6 +299,43 @@ a:hover { color: #ffd18a; }
   border: 1px solid rgba(244, 179, 83, 0.35);
   border-radius: 10px;
   padding: 0.4rem 0.6rem;
+}
+
+/* Desktop first: the stage is a sticky viewport-sized rail, the workbench scrolls. */
+@media (min-width: 1041px) {
+  .mg-stage { position: sticky; top: 14px; }
+  .mg-panel__title { scroll-margin-top: 18px; }
+}
+
+/* 1366x768 laptops: same layout, denser type so the workbench fits the screen. */
+@media (min-width: 1041px) and (max-height: 880px) {
+  .mg-head { gap: 12px; padding-bottom: 12px; }
+  .mg-main { margin-top: 14px; }
+  .mg-title { font-size: clamp(1.45rem, 2.3vw, 2rem); }
+  .mg-subtitle { font-size: 0.92rem; }
+  .mg-btn { padding: 0.54rem 0.9rem; }
+  .mg-panel { padding: 14px 16px; }
+  .mg-panel__body { gap: 9px; }
+  .mg-card { gap: 9px; }
+  .mg-card__title { font-size: 1.14rem; }
+  .mg-controls { gap: 9px; }
+  .mg-opt { padding: 0.46rem 0.72rem; }
+  .mg-readout { padding: 10px; gap: 5px; }
+  .mg-check { font-size: 0.8rem; }
+  .mg-check__detail { font-size: 0.78rem; }
+  .mg-work__body { font-size: 0.82rem; }
+  .mg-intro { padding: 22px 26px; }
+  .mg-intro h2 { font-size: 1.4rem; }
+  .mg-intro p, .mg-objectives { font-size: 0.9rem; }
+  .mg-objectives { gap: 2px; }
+  .mg-hud__span { font-size: 0.8rem; }
+  .mg-dot { font-size: 0.68rem; }
+}
+
+/* 1920x1080 and wider: give the finished Task Sheet room to breathe. */
+@media (min-width: 1600px) {
+  .mg-cert__table { font-size: 0.86rem; }
+  .mg-cert__graph { padding: 10px; }
 }
 
 /* intro */
@@ -455,9 +492,9 @@ input[type='range'] {
 .mg-eqn { margin: 0; font-family: var(--mg-mono); font-size: 1.06rem; color: #ffe3ae; }
 .mg-domain { margin: 0; font-family: var(--mg-mono); font-size: 0.82rem; color: var(--mg-muted); }
 .mg-checks { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
-.mg-check { display: grid; grid-template-columns: 1.1rem 1fr; gap: 2px 6px; font-size: 0.84rem; line-height: 1.35; }
+.mg-check { display: grid; grid-template-columns: 1.1rem 1fr; gap: 2px 6px; font-size: 0.84rem; line-height: 1.35; align-items: start; }
+.mg-check.is-todo .mg-check__mark { grid-row: 1 / span 2; }
 .mg-check__mark {
-  grid-row: 1 / span 2;
   display: grid;
   place-items: center;
   width: 1.1rem;
@@ -504,6 +541,7 @@ input[type='range'] {
 .mg-cert__table thead th { color: var(--mg-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .mg-cert__id { font-family: var(--mg-mono); color: var(--mg-gold); }
 .mg-cert__eq { font-family: var(--mg-mono); color: #ffe3ae; white-space: nowrap; }
+@media (max-width: 1520px) { .mg-cert__eq { white-space: normal; } }
 .mg-cert__sub { margin: 4px 0 0; font-family: var(--mg-serif); font-size: 1.02rem; font-weight: 500; }
 .mg-cert__joins { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; font-size: 0.84rem; color: var(--mg-muted); }
 .mg-cert__joins b { color: #ffe3ae; font-family: var(--mg-mono); }
@@ -543,10 +581,12 @@ input[type='range'] {
 }
 
 /* ---------------------------------------------------------------- responsive */
+/* Basic mobile fallback only: single column, everything reachable, nothing cut off. */
 @media (max-width: 1040px) {
   .mg-main { grid-template-columns: 1fr; }
-  .mg-stage { min-height: clamp(320px, 52vh, 560px); }
+  .mg-stage { min-height: clamp(300px, 46vh, 460px); }
   .mg-hud__goal { display: none; }
+  .mg-panel { border-radius: 14px; }
 }
 
 @media (max-width: 620px) {

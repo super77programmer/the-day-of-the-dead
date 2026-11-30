@@ -402,12 +402,14 @@ export function mountBridgeGame(root: HTMLElement) {
 
     const checks = document.getElementById('mg-checks');
     if (checks) {
+      // Met marks stay one line; only the marks still open explain themselves,
+      // which keeps the workbench inside a 768 px laptop screen.
       checks.innerHTML = check.checks.map((entry: any) => `
         <li class="mg-check ${entry.ok ? 'is-ok' : 'is-todo'}">
           <span class="mg-check__mark" aria-hidden="true">${entry.ok ? '✓' : '·'}</span>
           <span class="mg-check__label">${entry.label}</span>
           <span class="mg-sr">${entry.ok ? 'met' : 'not met'}</span>
-          <span class="mg-check__detail">${entry.detail}</span>
+          ${entry.ok ? '' : `<span class="mg-check__detail">${entry.detail}</span>`}
         </li>`).join('');
     }
 

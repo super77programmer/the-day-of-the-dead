@@ -84,6 +84,21 @@ export const SPAN_TARGETS=graphSegments.map((segment,index)=>{
 
 export const SPAN_COUNT=SPAN_TARGETS.length;
 
+/**
+ * How far a perspective camera must sit from its target for a box of the given
+ * half-size to fit inside the frustum. The 3D view uses this so the whole
+ * bridge is framed on a 1366×768 laptop and a 1920×1080 screen alike, and so a
+ * narrower window or panel widens the shot instead of cropping the ends.
+ */
+export function fitDistance({fov,aspect,halfWidth,halfHeight,margin=1.1}){
+  if(!(fov>0)||!Number.isFinite(aspect)||aspect<=0) return 0;
+  const vFov=fov*Math.PI/180;
+  const hFov=2*Math.atan(Math.tan(vFov/2)*Math.max(aspect,0.2));
+  const byWidth=halfWidth/Math.tan(hFov/2);
+  const byHeight=halfHeight/Math.tan(vFov/2);
+  return Math.max(byWidth,byHeight)*margin;
+}
+
 /** Number formatting shared by the UI, the 3D labels and the tests. */
 export function fmt(value,digits=2){
   const rounded=Math.abs(value)<1e-9?0:Number(value.toFixed(digits));

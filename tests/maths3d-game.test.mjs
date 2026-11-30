@@ -6,7 +6,7 @@ import {graphSegments} from '../src/learning-trail.mjs';
 import {
   SPAN_TARGETS, SPAN_COUNT, PIERS, TOTAL_SPAN, START, GOAL, STUMBLE_HEIGHT,
   createBridge, buildSpan, checkSpan, bridgeReport, crossBridge, fmt,
-  serializeBridge, hydrateBridge, apexCandidate, WIDTHS, APEX_OFFSETS,
+  serializeBridge, hydrateBridge, apexCandidate, fitDistance, WIDTHS, APEX_OFFSETS,
 } from '../src/maths3d/path.mjs';
 
 /** Task Sheet 2, written out by hand so the game cannot quietly change it. */
@@ -385,4 +385,115 @@ test('the whole game can be played: choose, seal, cross, and read the Task Sheet
     }
     dom.window.close();
   }
+});
+
+// ---------------------------------------------------------------- desktop-first
+// The site is built for laptops and desktops. These three tests pin the two
+// target screens (1366x768 and 1920x1080): the camera framing, the text
+// contrast of every surface, and the desktop layout itself.
+
+test('the 3D camera frames the whole bridge on a 1366x768 laptop and a 1920x1080 screen', () => {
+  const fov = 42;
+  const vFov = (fov * Math.PI) / 180;
+  const visible = (distance, aspect) => {
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    return {width: 2 * distance * Math.tan(hFov / 2), height: 2 * distance * Math.tan(vFov / 2)};
+  };
+  // Stage sizes produced by the CSS at the two target screens, plus a narrow window.
+  const stages = [
+    {name: '1366x768 laptop', width: 850, height: 558},
+    {name: '1920x1080 screen', width: 1059, height: 780},
+    {name: 'narrow 1100x800 window', width: 700, height: 590},
+  ];
+  for (const stage of stages) {
+    const aspect = stage.width / stage.height;
+    const distance = fitDistance({fov, aspect, halfWidth: 13.4, halfHeight: 5, margin: 1.14});
+    const shot = visible(distance, aspect);
+    assert.ok(shot.width >= 24 * 1.08, `${stage.name}: all 24 m of deck is in shot (${shot.width.toFixed(1)} m)`);
+    assert.ok(shot.height >= 10, `${stage.name}: the 4 m arches fit vertically (${shot.height.toFixed(1)} m)`);
+  }
+
+  // A narrower stage pulls the camera back instead of cropping the ends.
+  const wide = fitDistance({fov, aspect: 1.9, halfWidth: 13.4, halfHeight: 5});
+  const narrow = fitDistance({fov, aspect: 1.1, halfWidth: 13.4, halfHeight: 5});
+  assert.ok(narrow > wide, 'narrower frames sit further away');
+
+  // A single 4 m span still fills a usable part of the frame when focused.
+  const focus = fitDistance({fov, aspect: 850 / 558, halfWidth: 3, halfHeight: 2.6, margin: 1.06});
+  const focusShot = visible(focus, 850 / 558);
+  assert.ok(focusShot.width >= 6 && focusShot.width < 12, `focus shot is tight but not cropped (${focusShot.width.toFixed(1)} m)`);
+
+  // The scene actually asks for the fitted distance.
+  const scene = readFileSync(new URL('../src/maths3d/scene.ts', import.meta.url), 'utf8');
+  assert.match(scene, /fitDistance\(/);
+  assert.match(scene, /camera\.aspect = width \/ height/);
+});
+
+test('text on every surface clears WCAG AA against the shipped palette', () => {
+  const css = readFileSync(new URL('../src/maths3d/game.css', import.meta.url), 'utf8');
+  const vars = {};
+  for (const match of css.matchAll(/--(mg-[a-z0-9-]+):\s*([^;]+);/g)) vars[match[1]] = match[2].trim();
+
+  const hex = (value) => {
+    const clean = value.replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  };
+  const rgba = (value) => {
+    const parts = value.match(/rgba?\(([^)]+)\)/)[1].split(',').map((part) => Number(part.trim()));
+    return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1];
+  };
+  const toRgba = (value) => (Array.isArray(value) ? (value.length === 4 ? value : [...value, 1]) : value.startsWith('#') ? [...hex(value), 1] : rgba(value));
+  const over = (fg, bg) => {
+    const [r, g, b, a] = toRgba(fg);
+    const [br, bg_, bb] = toRgba(bg);
+    return [r * a + br * (1 - a), g * a + bg_ * (1 - a), b * a + bb * (1 - a)];
+  };
+  const luminance = (color) => {
+    const [r, g, b] = toRgba(color).map((channel) => {
+      const value = channel / 255;
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  const page = over(vars['mg-bg'], [0, 0, 0, 1]);
+  const panel = over(vars['mg-panel'], page);
+  const stage = over([21, 15, 31, 1], page);
+  const readout = over([18, 13, 26, 0.55], panel);
+  const hud = over([16, 11, 23, 0.86], stage);
+
+  const surfaces = [
+    ['body text on the panel', vars['mg-ink'], panel, 7],
+    ['quiet text on the panel', vars['mg-muted'], panel, 4.5],
+    ['gold labels on the panel', vars['mg-gold'], panel, 4.5],
+    ['primary button label on gold', '#2b1706', '#f4b353', 4.5],
+    ['sealed span label', '#c9f2d5', panel, 4.5],
+    ['span needing work label', '#ffc9c1', panel, 4.5],
+    ['met-mark label on the readout', '#d8ffe4', readout, 4.5],
+    ['check explanation on the readout', vars['mg-muted'], readout, 4.5],
+    ['HUD span label over the scene', vars['mg-ink'], hud, 4.5],
+    ['HUD goal over the scene', vars['mg-muted'], over([16, 11, 23, 0.82], stage), 4.5],
+    ['fallback note over the scene', '#ffd9a6', over([60, 38, 18, 0.72], stage), 4.5],
+  ];
+  for (const [name, fg, bg, minimum] of surfaces) {
+    const ratio = contrast(fg, bg);
+    assert.ok(ratio >= minimum, `${name} is ${ratio.toFixed(2)}:1, needs ${minimum}:1`);
+  }
+});
+
+test('the page is laid out for desktop, with only a basic single-column fallback', () => {
+  const css = readFileSync(new URL('../src/maths3d/game.css', import.meta.url), 'utf8');
+  // Desktop: stage and workbench side by side, stage sized from the viewport.
+  assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1\.8fr\)\s*minmax\(360px,\s*0\.9fr\)/);
+  assert.match(css, /min-height:\s*clamp\(360px,\s*calc\(100vh - 210px\),\s*780px\)/);
+  assert.match(css, /@media \(min-width: 1041px\) \{\s*\.mg-stage \{ position: sticky; top: 14px; \}/);
+  // Short laptop screens get a denser workbench rather than a scroll trap.
+  assert.match(css, /@media \(min-width: 1041px\) and \(max-height: 880px\)/);
+  // Below 1040px: one column, still reachable, explicitly not the target.
+  assert.match(css, /@media \(max-width: 1040px\)[\s\S]{0,240}grid-template-columns: 1fr/);
 });

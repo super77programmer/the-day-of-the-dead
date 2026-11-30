@@ -9,7 +9,7 @@
  * use the 2D fallback instead.
  */
 import * as THREE from 'three';
-import {SPAN_TARGETS,PIERS,TOTAL_SPAN,buildSpan,checkSpan} from './path.mjs';
+import {SPAN_TARGETS,PIERS,TOTAL_SPAN,buildSpan,checkSpan,fitDistance} from './path.mjs';
 
 export interface BridgeScene {
   kind: '3d';
@@ -75,9 +75,14 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   const camTarget = new THREE.Vector3(0, 2.2, 0);
-  const camHome = new THREE.Vector3(-13.5, 11.5, 21);
+  // Shot directions are fixed; the distance is solved per aspect ratio so the
+  // bridge is never cropped on a laptop or a large screen.
+  const HOME_LOOK = new THREE.Vector3(0, 2.2, 0);
+  const HOME_DIR = new THREE.Vector3(-0.52, 0.44, 0.82).normalize();
+  const FOCUS_DIR = new THREE.Vector3(-0.42, 0.38, 0.84).normalize();
+  const camHome = new THREE.Vector3().copy(HOME_LOOK).addScaledVector(HOME_DIR, 27);
   camera.position.copy(camHome);
-  camera.lookAt(camTarget);
+  camera.lookAt(HOME_LOOK);
 
   let reducedMotion = false;
   let planOverlay = true;
@@ -385,20 +390,40 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
   }
 
   const camGoal = new THREE.Vector3().copy(camHome);
-  const lookGoal = new THREE.Vector3(0, 2.2, 0);
-  const homeLook = new THREE.Vector3(0, 2.2, 0);
+  const lookGoal = new THREE.Vector3().copy(HOME_LOOK);
+  const homeLook = new THREE.Vector3().copy(HOME_LOOK);
+
+  /** Put the home camera at the distance that frames the whole viaduct. */
+  function frameHome() {
+    const distance = fitDistance({
+      fov: camera.fov,
+      aspect: camera.aspect,
+      halfWidth: 13.4,
+      halfHeight: 5,
+      margin: 1.14,
+    });
+    camHome.copy(HOME_LOOK).addScaledVector(HOME_DIR, distance);
+    return camHome;
+  }
 
   function focus(index: number) {
     const target = SPAN_TARGETS[index] ?? SPAN_TARGETS[0];
     const midX = (target.lo + target.hi) / 2;
     const midY = (target.at(target.lo) + target.at(target.hi)) / 2;
-    lookGoal.set(wx(midX), midY + 0.6, 0);
-    camGoal.set(wx(midX) - 4.4, midY + 4.2, 8.6);
+    lookGoal.set(wx(midX), midY + 0.5, 0);
+    const distance = fitDistance({
+      fov: camera.fov,
+      aspect: camera.aspect,
+      halfWidth: 3,
+      halfHeight: 2.6,
+      margin: 1.06,
+    });
+    camGoal.copy(lookGoal).addScaledVector(FOCUS_DIR, distance);
   }
 
   function resetCamera() {
-    camGoal.copy(camHome);
-    lookGoal.copy(homeLook);
+    camGoal.copy(frameHome());
+    lookGoal.copy(HOME_LOOK);
   }
 
   function resize() {
@@ -408,6 +433,12 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    // A wider or taller stage changes the framing, not the bridge.
+    frameHome();
+    if (!walk) {
+      camGoal.copy(camHome);
+      lookGoal.copy(HOME_LOOK);
+    }
   }
 
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
