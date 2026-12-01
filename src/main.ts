@@ -140,12 +140,12 @@ app.innerHTML=`
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
-<dialog id="math-bridge-modal" aria-label="Math Bridge six-function course (Task Sheet 2)">
+<dialog id="math-bridge-modal" aria-label="Maths Rally six-function course (Task Sheet 2)">
  <button type="button" class="drawer-close round-button" id="math-bridge-close" aria-label="Return to the Academic Tour">✕</button>
  <div class="math-bridge-frame" style="width:min(980px,92vw);height:min(620px,75dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;">
-  <iframe src="/math-bridge.html?tour=academic" title="Math Bridge six-function interactive course" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
+  <iframe src="/maths-rally.html?tour=academic" title="Maths Rally six-function interactive course" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
  </div>
- <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; six functions on a grid x 0&ndash;28, y 0&ndash;35 &middot; no WebGL required</p>
+ <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; drive the six spans, park at each marker, verify every join &middot; 3D rally with 2D bridge fallback</p>
  <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
   <button type="button" class="hub-btn is-primary" id="math-bridge-done" disabled>I have walked all six functions — mark bridge complete</button>
   <button type="button" class="hub-btn" id="math-bridge-remind" hidden>Keep walking &mdash; the bridge can&rsquo;t be skipped</button>
@@ -202,10 +202,10 @@ function openCdModal(opener?:HTMLElement){
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
- cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openMathBridgeModal();}else openPs5Game();};
+ cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicRallyModal();}else openPs5Game();};
 }
-function openMathBridgeModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Walk all six functions first &mdash; the bridge requirement can&rsquo;t be skipped.';return;}m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Bridge complete &middot; proceed to theater';hint.textContent='All six functions walked &mdash; proceeding to the theater.';m.close();advanceAcademicTour();};
-const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have walked all six functions &mdash; mark bridge complete';hint.textContent='All six functions walked &mdash; mark the bridge complete to continue.';};
+function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Rally unavailable &mdash; opened the 2D Math Bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the rally first &mdash; the requirement can&rsquo;t be skipped.';return;}m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Rally complete &middot; proceed to theater';hint.textContent='Rally finished &mdash; proceeding to the theater.';m.close();advanceAcademicTour();};
+const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the rally &mdash; mark rally complete';hint.textContent='All spans and joins verified &mdash; mark the rally complete to continue.';};
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data&&e.data.type==='math-bridge-complete')enableDone();},{once:true});m.showModal();}
 function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete &mdash; thank you for walking the Class 10E journey.');}}
 

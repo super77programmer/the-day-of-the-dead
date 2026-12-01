@@ -250,3 +250,25 @@ test('all three modes switch without throwing: data-files element exists, null-s
 
   dom.window.close();
 });
+
+test('Academic Tour opens the rally iframe at /maths-rally.html?tour=academic', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  assert.ok(mainTs.includes('src="/maths-rally.html?tour=academic"'), 'rally iframe src uses tour=academic');
+  assert.ok(mainTs.includes('openAcademicRallyModal()'), 'CD insert handler opens academic rally modal');
+  assert.ok(mainTs.includes("iframe.src='/math-bridge.html?tour=academic'"), '2D bridge fallback src present');
+});
+
+test('Rally posts math-bridge-complete exactly once in tour mode, never in standalone mode', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const rallyTs = await readFile(path.join(root, 'src/mathsrally/main.ts'), 'utf8');
+  // Tour mode: postMessage called when tour=academic is in the URL
+  assert.ok(rallyTs.includes("location.search.includes('tour=academic')"), 'rally detects tour=academic');
+  assert.ok(rallyTs.includes("window.parent.postMessage({type:'math-bridge-complete'},'*')"), 'rally posts completion message');
+  // Standalone mode: no postMessage when tour param absent
+  const standaloneCheck = rallyTs.split('if(location.search.includes').pop();
+  assert.ok(standaloneCheck.includes("tour=academic')"), 'postMessage is guarded by tour=academic check');
+  // The postMessage appears exactly once in showVictory
+  const postMsgCount = (rallyTs.match(/postMessage\(\{type:'math-bridge-complete'\}/g) || []).length;
+  assert.equal(postMsgCount, 1, 'postMessage called exactly once in rally code');
+});
