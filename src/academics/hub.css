@@ -62,7 +62,7 @@ body:has(#altar-objects:not([hidden])) .subject-card{bottom:calc(112px + env(saf
 .sc-actions{display:flex;flex-wrap:wrap;gap:7px}.sc-actions .hub-btn{min-height:36px;padding:6px 13px;font-size:13.5px}
 .sc-close{position:absolute;top:8px;right:8px;width:32px;height:32px;font-size:20px;border-radius:50%;color:var(--hub-muted);display:grid;place-items:center}.sc-close:hover{background:rgba(30,25,21,.07);color:var(--hub-ink)}
 .subject-card-open .chapter-caption{visibility:hidden}
-body.reading-mode .subject-card,body.details-open .subject-card,body.ending-mode .subject-card,body.hub-open .subject-card{display:none}
+body.reading-mode .subject-card,body.details-open .subject-card,body.ending-mode .subject-card,body.hub-open .subject-card,body.presenter-open .subject-card{display:none}
 @media(max-width:700px){.subject-card{left:12px;right:12px;width:auto;top:calc(62px + env(safe-area-inset-top));bottom:auto!important;padding:12px 14px}.subject-card h2{font-size:18px;margin-bottom:8px}}
 body[data-site-mode=journey] #present-button,body[data-site-mode=journey] #project-hud{display:none!important}
 
