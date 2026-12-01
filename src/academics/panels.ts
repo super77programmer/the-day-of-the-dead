@@ -74,7 +74,7 @@ const exhibitSections:Record<string,string[]>={
  french:['french-video','french-script','french-storyboard'],german:['german-video','german-comic','german-script','german-task1'],ict:['ict-cover','ict-elements','ict-size'],science:['science-skeleton','science-joints','science-movement','science-embalming','science-process'],
 };
 const exhibitIntro:Record<string,string>={
- math:'Head upstairs to the Playroom PS5 to drive Sunset Drive & Quadratic Bridge, or inspect the 6-function parabola graph below.',
+ math:'Drive the 3D Maths Rally: park at the marker to read f(x), clear domain gates at each join, verify the final lap from (0, 0) to (24, 2).',
  english:'The ancient story book beside the ofrenda holds the story this whole journey tells.',
  social:'When entering the world, collect the Class 10E Group 2 invitation brochure and explore the US timeline and cultural blending.',
  languages:'Watch both captioned journalist–tourist interviews. The German comic is available separately.',
@@ -89,7 +89,7 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
  const holder=document.createElement('div');holder.innerHTML=subjectBodyHTML(s.id as SubjectId);
  const parts=exhibitSections[s.id].map(sec=>holder.querySelector('#'+sec)?.outerHTML||'').join('');
  const back=api.returnPlace();
- const play=s.id==='math'?'<div class="ex-play"><div><h3>Walk the six functions</h3><p>Hold &rarr; or tap Walk in the standalone Math Bridge course. Your height is calculated from the equation on screen. Works without WebGL.</p></div><a class="hub-btn is-primary" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge &rarr;</a><a class="hub-btn" href="/maths-rally.html" target="_blank" rel="noopener">Open Driving Maths Game &rarr;</a></div>':'';
+ const play=s.id==='math'?'<div class="ex-play"><div><h3>Drive the rally</h3><p>Park at each marker to read f(x). Clear domain gates at every join. Check join heights. Complete the final lap from (0, 0) to (24, 2). Works without WebGL.</p></div><a class="hub-btn is-primary" href="/maths-rally.html" target="_blank" rel="noopener">Open Driving Maths Game &rarr;</a><a class="hub-btn" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge (archive) &rarr;</a></div>':'';
  const exOpt=s.optional?'<span class="rd-optional-badge" aria-label="Optional archive">Optional · archive</span>':'';root.innerHTML=chrome(`${s.name}${exOpt}`,`Academic 3D Journey · ${s.place}`,`<div class="ex-layout s-${s.id}"><div class="ex-intro"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span><p>${exhibitIntro[s.id]}</p><div class="ex-actions"><button class="hub-btn" data-inspect="${s.study}">Inspect the 3D object</button><button class="hub-btn" data-read-subject="${s.id}">Full Read section</button>${back?`<button class="hub-btn is-quiet" data-return>← Back to ${back.name}</button>`:''}</div></div>${play}<div class="rd-body">${parts}</div><footer class="ex-foot"><div><p class="hp-kicker">Take it with you</p>${downloadsHTML(s)}</div></footer></div>`,'is-exhibit');
  common(root,api);
  const inherited=root.onclick!;

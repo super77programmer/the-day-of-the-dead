@@ -194,11 +194,11 @@ export function createClassroomLessons() {
     }
 
     if (station.id==='math') {
-      view(station.title,`<div class="class-graph">${routeGraphSVG()}</div><p>In <b>Teacher Mode</b> the bridge height depends on horizontal distance <b>x</b>. In <b>Play Mode</b> the separate Jump action models height against time <b>t</b>. The jump is an extra demonstration.</p>
+      view(station.title,`<div class="class-graph">${routeGraphSVG()}</div><p>Park at each marker to read f(x). Clear domain gates at every join. Check join heights. Complete the final lap from (0, 0) to (24, 2).</p>
         <table class="class-table"><caption>Three straight lines and three parabolas</caption><thead><tr><th scope="col">Piece</th><th scope="col">Equation</th><th scope="col">Domain</th></tr></thead><tbody>${routeFunctions.map(f=>`<tr>
         <th scope="row">${f.id} · ${f.kind==='line'?'Line':'Parabola'}</th><td>${f.equation}</td><td>${f.domain}</td></tr>`).join('')}</tbody></table>
         <div class="class-links">${pdf('car-road-math.pdf','Jump and road measurements')}</div>
-        <div class="class-links"><a href="/?dde=math" target="_blank" rel="noopener">Open the bridge directly</a></div>${mathEvidenceHTML()}`,
+        <div class="class-links"><a href="/maths-rally.html" target="_blank" rel="noopener">Open the rally game</a></div>${mathEvidenceHTML()}`,
         {next:options.launchGame?{label:'Open DDE 6',run:options.launchGame}:undefined});
       return;
     }
@@ -294,7 +294,7 @@ export function createClassroomLessons() {
         heading:'The promotional film',
         pages:[
           {title:'Plan a 3–5 minute group promo',text:'Introduce all seven members and show each one on camera speaking. Include English and Arabic. Each person describes the game and gives an opinion in at least three sentences in their assigned French or German.'},
-          {title:'Four persuasive devices',text:'<b>Rhetorical question:</b> “What would you put in Lucía’s empty frame?” <b>Emotive language:</b> describe why Abuela Rosa’s laugh matters. <b>Evidence:</b> show two equations giving the same height at a bridge join. <b>Inclusive repetition:</b> “Together we walk, together we learn, together we remember.”'},
+          {title:'Four persuasive devices',text:'<b>Rhetorical question:</b> “What would you put in Lucía’s empty frame?” <b>Emotive language:</b> describe why Abuela Rosa’s laugh matters. <b>Evidence:</b> show two equations giving the same height at a domain gate. <b>Inclusive repetition:</b> “Together we walk, together we learn, together we remember.”'},
           {title:'Counterclaim and response',text:'A game could reduce a tradition to decoration. Our response is to explain the meaning of offerings, show that customs vary, and make it clear where the game is fictional.'},
           {title:'Film, review and submit',text:'<span lang="ar" dir="rtl">في لعبتنا نتعرّف على تقاليد يوم الموتى في المكسيك. نصمّم طريقًا من ست دوالّ، ونروي قصةً عن الذكريات والعائلة.</span><br>Check that each student, language insert, persuasive device, and the response to the counterclaim can be heard. The group leader submits the final authorized video link in Google Classroom.'},
         ],
@@ -326,7 +326,7 @@ export function createClassroomLessons() {
     leave=actions.leave;
     panel.className='';
     panel.innerHTML=`<div class="class-shell"><header class="class-header"><div><p class="class-subject">Class 10E</p><h2 id="classroom-title" tabindex="-1">Academic journey complete</h2></div></header>
-      <div class="class-content"><p>You finished all ${total} project stops, including the full DDE 6 bridge drive and both language interviews.</p>${handIn}<div class="class-links">${teacherDocuments}</div></div>
+      <div class="class-content"><p>You finished all ${total} project stops, including the full rally drive and both language interviews.</p>${handIn}<div class="class-links">${teacherDocuments}</div></div>
       <footer class="class-actions"><button type="button" data-class-summary="restart">Start again</button><button type="button" data-class-summary="presentation">Open presentation guide</button><button type="button" class="class-primary" data-class-summary="leave">Return to walking</button></footer></div>`;
     for (const [name, run] of Object.entries(actions)) panel.querySelector<HTMLButtonElement>(`[data-class-summary="${name}"]`)!.onclick=run;
     if (!panel.open) panel.showModal();
