@@ -3,8 +3,8 @@ export function disableWorldDestinations(root,message){
  for(const button of root.querySelectorAll(worldEntrySelector)){button.disabled=true;button.title=message;}
 }
 export function restoreDrawerFocus(previous,document){
- const visible=el=>el&&el.isConnected&&!el.hasAttribute('disabled')&&!el.closest('[hidden],dialog:not([open])')&&el.getClientRects().length>0;
- const target=[previous,document.getElementById('site-menu-floating'),document.getElementById('site-menu-button'),document.getElementById('menu-button'),document.getElementById('dock-more')].find(visible);
+ const visible=el=>el&&el.isConnected&&!el.hasAttribute('disabled')&&!el.closest('[hidden],[inert],dialog:not([open])')&&el.getClientRects().length>0;
+ const target=[previous,document.getElementById('site-menu-floating'),document.getElementById('site-menu-button'),document.getElementById('menu-button'),document.getElementById('dock-more'),document.getElementById('dock-expand-toggle')].find(visible);
  target?.focus({preventScroll:true});
 }
 /** Make retry available after the visitor dismisses the error and keeps reading. */

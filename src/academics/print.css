@@ -1,4 +1,4 @@
-:root{--ink:#22171c;--navy:#120d24;--gold:#d98a1f;--gold-2:#f2a23a;--cream:#fbf1dc;--rose:#b02a62;--jade:#1e7a73;--rule:#e3cfa6;font-family:'Source Sans 3',system-ui,sans-serif;color:var(--ink)}
+:root{--ink:#22171c;--navy:#120d24;--gold:#9e4a09;--gold-2:#f2a23a;--cream:#fbf1dc;--rose:#b02a62;--jade:#1e7a73;--rule:#e3cfa6;font-family:'Source Sans 3',system-ui,sans-serif;color:var(--ink)}
 *{box-sizing:border-box}html,body{margin:0}body{background:#2a2438;font-size:10.5pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:500;line-height:1.12;margin:0}
 .mth{font-family:'Cambria Math','STIX Two Math',Georgia,serif;white-space:nowrap}
@@ -65,7 +65,7 @@ h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:500;line-height:1.12;mar
 .p-guide article{break-inside:avoid;padding:7pt 0;border-bottom:.75pt solid var(--rule)}.p-guide h2{margin:0 0 2pt}.p-meta{font-size:9pt;color:#6a5750}.p-say{font:11.5pt/1.5 Fraunces,Georgia,serif}.p-guide ul{margin:0 0 5pt;padding-left:15pt;font-size:10pt}.p-hand{font-style:italic;color:#7a2d12}.p-qa p{font-size:9.5pt;margin:0 0 4pt;padding-left:8pt;border-left:2pt solid var(--rule)}
 /* index */
 .p-index{max-width:860px;margin:0 auto;padding:40px 22px 80px;color:#fff3dc;font-size:17px}.p-index h1{font-size:44px;margin-bottom:8px}.p-index ul{list-style:none;padding:0;display:grid;gap:12px}.p-index li{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:18px 20px;border-radius:16px;background:#1b1433;border:1px solid rgba(255,226,170,.2)}.p-index li>div:first-child{flex:1 1 320px}.p-index h2{font-size:22px}.p-index p{margin:4px 0 0;color:#d9cdbb}.p-index a{color:#ffc978}.p-index-actions{display:flex;flex-wrap:wrap;gap:8px}.p-index-actions a{padding:8px 15px;border-radius:999px;border:1px solid rgba(255,226,170,.4);text-decoration:none;font-weight:600;font-size:15px}.p-index-actions .is-primary{background:#f2a23a;color:#2a1606;border-color:#f2a23a}
-@media screen and (max-width:900px){.sheet{transform-origin:top left;zoom:.46}.a3{zoom:.4}}
+@media screen and (max-width:900px){.p-tools{flex-wrap:wrap;gap:10px}.sheet{transform-origin:top left;zoom:1;width:min(100%,210mm);min-height:auto;height:auto;padding:16px}.a3{zoom:1;width:100%;height:auto}}
 @media print{body{background:#fff}.p-tools{display:none}.sheet{margin:0;box-shadow:none;break-after:page}.sheet:last-child{break-after:auto}.flow{padding:0;width:auto;min-height:0;overflow:visible}}
 .po-muscles { display:grid;grid-template-columns:1fr 1fr;gap:3mm }
 .po-muscles figure { margin:0;font-size:9pt }

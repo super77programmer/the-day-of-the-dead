@@ -17,7 +17,7 @@ export function renderPanel(root:HTMLElement,view:PanelView,api:HubApi){
  else if(view.view==='documents')renderDocuments(root,api);
  else if(view.view==='walkthrough')renderWalkthrough(root,api);
  else void import('./team-guide').then(m=>{disposer=m.renderTeamGuide(root,api);});
- root.setAttribute('role','dialog');root.setAttribute('aria-labelledby','hp-title');
+ root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','hp-title');
 }
  function common(root:HTMLElement,api:HubApi){
  root.onclick=ev=>{const t=ev.target instanceof Element?ev.target:null;if(!t)return;
@@ -40,7 +40,7 @@ export function searchSubjects(query:string):Hit[]{const words=fold(query).split
 function renderRead(root:HTMLElement,api:HubApi,subjectId?:string,sectionId?:string){
  const requestedLang=subjectId==='french'||subjectId==='german'?subjectId:null;
  let current=subjectById(requestedLang?'languages':(subjectId||''))??null;
- root.innerHTML=chrome('Read','Complete reference · six subjects',`<div class="rd-layout"><aside class="rd-rail"><label class="rd-search"><span class="sr-only">Search every subject</span><input type="search" id="rd-search" placeholder="Search every subject…" autocomplete="off"></label><nav aria-label="Subjects"><button class="rd-tab" data-tab="">Overview</button>${subjects.map(s=>`<button class="rd-tab" data-tab="${s.id}"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span>${s.name}</button>`).join('')}</nav><button class="rd-culture hub-btn is-quiet" data-culture>Illustrated culture guide →</button></aside><main class="rd-main" id="rd-main"></main></div>`,'is-read');
+ root.innerHTML=chrome('Read','Complete reference · six subjects',`<div class="rd-layout"><aside class="rd-rail"><label class="rd-search"><span class="sr-only">Search every subject</span><input type="search" id="rd-search" placeholder="Search every subject…" autocomplete="off"></label><nav aria-label="Subjects"><button class="rd-tab" data-tab="">Overview</button>${subjects.map(s=>`<button class="rd-tab" data-tab="${s.id}"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span>${s.name}</button>`).join('')}</nav><button class="rd-culture hub-btn is-quiet" data-culture>Illustrated culture guide →</button></aside><div class="rd-main" id="rd-main" role="region" aria-label="Subject reference"></div></div>`,'is-read');
  const main=root.querySelector<HTMLElement>('#rd-main')!,search=root.querySelector<HTMLInputElement>('#rd-search')!;
  const tabs=()=>root.querySelectorAll<HTMLElement>('.rd-tab').forEach(t=>{const on=(t.dataset.tab||'')===(current?.id||'');t.classList.toggle('is-current',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');});
  function overview(){main.innerHTML=`<div class="rd-hero"><img src="/academics/street.jpg" alt="A Mexican town street decorated for Día de Muertos" loading="lazy"><div><p class="hp-kicker">One world, six subjects</p><h2>Everything the project teaches, in one place</h2><p>Choose a subject to read the full explanation, see the diagrams and download the finished work. Each subject also has a place in the Academic 3D Journey, where you can see it inside the town.</p></div></div><div class="rd-cards">${subjects.map(s=>`<button class="rd-card s-${s.id}" data-tab="${s.id}"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span><h3>${s.name}</h3><p>${s.summary}</p><span class="rd-card-go">Read →</span></button>`).join('')}</div>`;}

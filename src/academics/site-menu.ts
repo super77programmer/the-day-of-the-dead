@@ -69,27 +69,47 @@ export function createSiteMenu(host:Host){
  function syncAriaExpanded(open:boolean){menuButton.setAttribute('aria-expanded',String(open));}
  // Single visible menu trigger; focus returns here when a menu or hub panel closes.
  function visibleMenuTrigger(){return menuButton;}
- function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;syncAriaExpanded(true);document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
+ /** Keep background #app inert & hidden from assistive tech while either modal overlay is open. */
+ function syncBackgroundInert(){
+  const modalOpen=!menu.hidden||!panelHost.hidden;
+  const appRoot=document.getElementById('app');
+  if(!appRoot)return;
+  appRoot.toggleAttribute('inert',modalOpen);
+  if(modalOpen)appRoot.setAttribute('aria-hidden','true');
+  else appRoot.removeAttribute('aria-hidden');
+ }
+ function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;syncAriaExpanded(true);document.body.classList.add('site-menu-open');syncBackgroundInert();requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
  let lastFocused:HTMLElement|null=null,panelReturnFocus:HTMLElement|null=null;
- /** Keep keyboard focus inside the menu or full-screen hub panel while open, and restore it on close. */
+ /** Keep keyboard focus inside the menu or full-screen hub panel while open, support arrow-key menu navigation, and restore focus on close. */
  const trap=(ev:KeyboardEvent)=>{
-  if(ev.key!=='Tab')return;
   const activeRoot=!menu.hidden?menu:!panelHost.hidden?panelHost:null;
   if(!activeRoot)return;
-  const items=Array.from(activeRoot.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')).filter(el=>!el.hasAttribute('disabled')&&el.getClientRects().length>0);
-  if(!items.length)return;
-  const first=items[0],last=items[items.length-1];
-  if(ev.shiftKey&&(document.activeElement===first||!activeRoot.contains(document.activeElement))){ev.preventDefault();last.focus();}
-  else if(!ev.shiftKey&&(document.activeElement===last||!activeRoot.contains(document.activeElement))){ev.preventDefault();first.focus();}
+  if(ev.key==='Tab'){
+   const items=Array.from(activeRoot.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')).filter(el=>!el.hasAttribute('disabled')&&!el.closest('[hidden],[inert]')&&el.getClientRects().length>0);
+   if(!items.length)return;
+   const first=items[0],last=items[items.length-1];
+   if(ev.shiftKey&&(document.activeElement===first||!activeRoot.contains(document.activeElement))){ev.preventDefault();last.focus();}
+   else if(!ev.shiftKey&&(document.activeElement===last||!activeRoot.contains(document.activeElement))){ev.preventDefault();first.focus();}
+   return;
+  }
+  if(!menu.hidden&&(ev.key==='ArrowDown'||ev.key==='ArrowUp'||ev.key==='Home'||ev.key==='End')){
+   const items=Array.from(menu.querySelectorAll<HTMLElement>('button')).filter(el=>!el.hasAttribute('disabled')&&!el.closest('[hidden]')&&el.getClientRects().length>0);
+   if(!items.length)return;
+   const idx=items.indexOf(document.activeElement as HTMLElement);
+   if(ev.key==='Home'){ev.preventDefault();items[0].focus({preventScroll:true});}
+   else if(ev.key==='End'){ev.preventDefault();items[items.length-1].focus({preventScroll:true});}
+   else if(ev.key==='ArrowDown'){ev.preventDefault();items[(idx+1+items.length)%items.length].focus({preventScroll:true});}
+   else if(ev.key==='ArrowUp'){ev.preventDefault();items[(idx-1+items.length)%items.length].focus({preventScroll:true});}
+  }
  };
  document.addEventListener('keydown',trap,true);
- function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;syncAriaExpanded(false);document.body.classList.remove('site-menu-open');if(lastFocused&&(!lastFocused.isConnected||lastFocused.getClientRects().length===0))lastFocused=null;if(focus)(lastFocused??visibleMenuTrigger()).focus({preventScroll:true});}
+ function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;syncAriaExpanded(false);document.body.classList.remove('site-menu-open');syncBackgroundInert();if(lastFocused&&(!lastFocused.isConnected||!!lastFocused.closest('[hidden],[inert]')||lastFocused.getClientRects().length===0))lastFocused=null;if(focus)(lastFocused??visibleMenuTrigger()).focus({preventScroll:true});}
  menuButton.onclick=()=>menu.hidden?openMenu():closeMenu();
  scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}
- async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');setPaused(true);m.renderPanel(panelHost,view,api);}
- function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
+ async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&!prev.closest('[hidden],[inert]')&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');syncBackgroundInert();setPaused(true);m.renderPanel(panelHost,view,api);}
+ function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');syncBackgroundInert();setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&!panelReturnFocus.closest('[hidden],[inert]')&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
 
  async function goToPlace(place:Place){return place.realm==='dead'?host.visitAfterlife(place.id):host.visitStop(place.id);}
  async function visitSubject(id:string){

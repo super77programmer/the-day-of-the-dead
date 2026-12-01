@@ -188,11 +188,11 @@ function scienceHTML(){const e=embalming;return [
 function languagesHTML(){
  return `<div class="fl-wrap" data-fl-tabs>
   <div class="fl-tabs" role="tablist" aria-label="Foreign language tracks">
-   <button type="button" class="fl-tab" role="tab" data-fl="french" aria-selected="true">French Track (5 members)</button>
-   <button type="button" class="fl-tab" role="tab" data-fl="german" aria-selected="false">German Track (2 members · Comic &amp; Script)</button>
+   <button type="button" class="fl-tab" id="fl-tab-french" role="tab" data-fl="french" aria-selected="true" aria-controls="fl-pane-french" tabindex="0">French Track (5 members)</button>
+   <button type="button" class="fl-tab" id="fl-tab-german" role="tab" data-fl="german" aria-selected="false" aria-controls="fl-pane-german" tabindex="-1">German Track (2 members · Comic &amp; Script)</button>
   </div>
-  <div class="fl-pane" data-fl-pane="french">${frenchHTML()}</div>
-  <div class="fl-pane" data-fl-pane="german" hidden>${germanHTML()}</div>
+  <div class="fl-pane" id="fl-pane-french" role="tabpanel" aria-labelledby="fl-tab-french" data-fl-pane="french">${frenchHTML()}</div>
+  <div class="fl-pane" id="fl-pane-german" role="tabpanel" aria-labelledby="fl-tab-german" data-fl-pane="german" hidden>${germanHTML()}</div>
  </div>`;
 }
 
@@ -206,10 +206,20 @@ export function bindSubjectInteractions(root:HTMLElement){
  root.querySelectorAll<HTMLElement>('[data-fl-tabs]').forEach(wrap=>{
   const tabs=[...wrap.querySelectorAll<HTMLButtonElement>('[data-fl]')];
   const panes=[...wrap.querySelectorAll<HTMLElement>('[data-fl-pane]')];
-  tabs.forEach(t=>t.onclick=()=>{
+  const activate=(t:HTMLButtonElement,moveFocus=false)=>{
    const target=t.dataset.fl!;
-   tabs.forEach(b=>b.setAttribute('aria-selected',String(b===t)));
+   tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
    panes.forEach(p=>{p.hidden=p.dataset.flPane!==target;});
+   if(moveFocus)t.focus({preventScroll:true});
+  };
+  tabs.forEach((t,i)=>{
+   t.onclick=()=>activate(t);
+   t.onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();activate(tabs[(i+1)%tabs.length],true);}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();activate(tabs[(i-1+tabs.length)%tabs.length],true);}
+    else if(e.key==='Home'){e.preventDefault();activate(tabs[0],true);}
+    else if(e.key==='End'){e.preventDefault();activate(tabs[tabs.length-1],true);}
+   };
   });
  });
  root.querySelectorAll<HTMLElement>('[data-booklet]').forEach(book=>{let page=0;const pages=[...book.querySelectorAll<HTMLElement>('.bk-page')],count=book.querySelector<HTMLElement>('[data-bk-count]')!,[prev,next]=[...book.querySelectorAll<HTMLButtonElement>('[data-bk]')];const names=['Ticket','Celebration','Timeline','Blending'];

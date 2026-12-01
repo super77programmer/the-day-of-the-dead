@@ -71,7 +71,7 @@ app.innerHTML=`
  <div class="chooser-card">
   <h1>Paths of Remembrance</h1>
   <p class="chooser-lead">Class 10E Group 2 &middot; Día de Muertos integrated project</p>
-  <nav class="mode-list" role="radiogroup" aria-label="Choose a mode">
+  <nav class="mode-list" aria-label="Choose a mode">
    <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
     <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided walk through the 3D world with subject stops · maths bridge, films, project video</p></div>
    </button>
@@ -143,7 +143,7 @@ app.innerHTML=`
   <button type="button" class="hub-btn is-primary" id="math-bridge-done" disabled>I have walked all six functions — mark bridge complete</button>
   <button type="button" class="hub-btn" id="math-bridge-remind" hidden>Keep walking &mdash; the bridge can&rsquo;t be skipped</button>
  </div>
- <p id="math-bridge-hint" style="text-align:center;margin-top:6px;color:#f4b353;font-size:13px;min-height:1.2em">Walk f1&hellip;f6 on the grid, then mark the bridge complete.</p>
+ <p id="math-bridge-hint" role="status" aria-live="polite" style="text-align:center;margin-top:6px;color:#f4b353;font-size:13px;min-height:1.2em">Walk f1&hellip;f6 on the grid, then mark the bridge complete.</p>
 </dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
  <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Return to the Academic Tour">✕</button>
@@ -191,7 +191,7 @@ function openCdModal(opener?:HTMLElement){
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
- cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e86f15">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 151 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; Play PS5 Game 🎮</button></div></div>`;
+ cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 151 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; Play PS5 Game 🎮</button></div></div>`;
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
@@ -228,8 +228,8 @@ function openGroupVideoPlaceholder(){
   const m=$<HTMLDialogElement>('#academic-video-placeholder-modal')!;
   const closeBtn=m.querySelector<HTMLButtonElement>('#video-placeholder-close')!;
   const doneBtn=m.querySelector<HTMLButtonElement>('#video-placeholder-done')!;
-  closeBtn.onclick=()=>{m.close();advanceAcademicTour();};
-  doneBtn.onclick=()=>{m.close();advanceAcademicTour();};
+  closeBtn.onclick=()=>{m.close();advanceAcademicTour();restoreDrawerFocus(null,document);};
+  doneBtn.onclick=()=>{m.close();advanceAcademicTour();restoreDrawerFocus(null,document);};
   m.showModal();
 }
 cdModal.addEventListener('close',()=>{
@@ -461,7 +461,7 @@ function setStudyGameMode(value:boolean){
  hotspotLayoutAt=0;
  saveMode(storage,value?'academic':'journey');siteMenu?.syncMode();
 }
-function closeStudy(){courseRecorder.stop();clueQuestion='';studyUI.showQuestionReturn(false);if(!world?.studying)return;world.closeStudy();experience.dataset.study='none';studyUI.sync();project.sync();$('#menu-button').focus({preventScroll:true});if(!readingMode&&!dialog.open&&!exploring)inputObserver?.enable();}
+function closeStudy(){courseRecorder.stop();clueQuestion='';studyUI.showQuestionReturn(false);if(!world?.studying)return;world.closeStudy();experience.dataset.study='none';studyUI.sync();project.sync();restoreDrawerFocus($('#menu-button'),document);if(!readingMode&&!dialog.open&&!exploring)inputObserver?.enable();}
 function openLegacyStudy(id:string){if(!world||readingMode)return;fieldQuestions.close(false);clueQuestion='';studyUI.showQuestionReturn(false);if(!studyGameMode)setStudyGameMode(true);if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();visitControls.close();cancelHostStory();pauseTour();stopTravel();clearTouch();heldTravel.clear();inputObserver?.disable();world.setPaused(false);if(world.openStudy(id)){experience.dataset.study=id;studyUI.sync();project.sync();$('#study-next').focus({preventScroll:true});announce(`Inspecting ${exhibitById(id)?.name}. Use the page arrows, tap the model, or choose Notes and PDFs for text and sources.`);}}
 function openStudy(id:string){
  if(studyGameMode){openLegacyStudy(id);return;}
@@ -1040,7 +1040,7 @@ $('#reading-music').onclick=()=>musicLibrary.open();
 function updateSoundButtons(){for(const id of ['music-button','sound-toggle']){const button=document.querySelector<HTMLButtonElement>('#'+id);if(button){button.setAttribute('aria-pressed',String(sound));if(id==='sound-toggle')button.lastElementChild!.textContent=sound?'On':'Off';}}}
 let lastCityAudioAt=0;
 function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:false,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
-const hostUI=createHostStoryUI({mount:experience,prepare:()=>{stopTravel();checkpointDelay?.kill();seenCheckpoints.add(currentChapter);},closed:()=>{document.body.classList.remove('host-story-open');hotspotLayoutAt=0;($('#hear-host').hidden?$('#menu-button'):$('#hear-host')).focus({preventScroll:true});}});
+const hostUI=createHostStoryUI({mount:experience,prepare:()=>{stopTravel();checkpointDelay?.kill();seenCheckpoints.add(currentChapter);},closed:()=>{document.body.classList.remove('host-story-open');hotspotLayoutAt=0;restoreDrawerFocus($('#hear-host').hidden?$('#menu-button'):$('#hear-host'),document);}});
 function cancelHostStory(){hostUI.cancel();document.body.classList.remove('host-story-open');hotspotLayoutAt=0;}
 function showHostStory(id:string){if(scoreTourEnabled)pauseTour();if(checkpoint.open)checkpoint.close();hostUI.show(id);document.body.classList.add('host-story-open');hotspotLayoutAt=0;}
 const guideTour=createGuideTour({show:(id:string)=>showHostStory(id)});
@@ -1403,7 +1403,7 @@ function toggleRead(value:boolean,focus=true){
   reading.hidden=true;rail.hidden=false;experience.hidden=false;
   document.body.classList.remove('reading-mode');
   const menu=document.getElementById('site-menu-button');
-  if(menu)visitControls.attachNavElement(menu);
+  if(menu&&!menu.classList.contains('site-menu-floating'))visitControls.attachNavElement(menu);
   history.replaceState(null,'',location.pathname);
   readingMode=false;
   scrollWindowTo(scrollForDistance(travel.distance));
@@ -1411,7 +1411,7 @@ function toggleRead(value:boolean,focus=true){
   world?.setPaused(dialog.open||checkpoint.open);
   if(!exploring&&!world?.exploringUnderworld&&!world?.studying&&!dialog.open&&!checkpoint.open)inputObserver?.enable();
   syncCheckpointHud();
-  if(focus)$('#menu-button').focus({preventScroll:true});
+  if(focus){if(typeof restoreDrawerFocus==='function')restoreDrawerFocus($('#menu-button'),document);else $('#menu-button')?.focus({preventScroll:true});}
  }
  $('#world-error').hidden=true;
  refreshCityAudio();
@@ -1534,7 +1534,7 @@ $('.journey-stops').addEventListener('click',e=>{
 $('.drawer-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)dialog.close();}});
 dialog.addEventListener('close',()=>{if(dialog.open)return;if(!ending&&!world?.isReleasing)theatreCrossingPending=false;musicLibrary.stopExternal();document.body.classList.remove('details-open');world?.setPaused(readingMode||checkpoint.open||cdModal.open||ps5Modal.open||classroomReadingPaused());refreshCityAudio();if(checkpoint.open||cdModal.open||ps5Modal.open||classroomLessons?.open||hostUI.open)return;if(world?.studying){$('#study-next')?.focus({preventScroll:true});return;}if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}restoreDrawerFocus(returnFocus,document);});
 $('#checkpoint-close').onclick=()=>checkpoint.close();
-checkpoint.addEventListener('close',()=>{if(checkpoint.open)return;wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open||cdModal.open||ps5Modal.open||classroomReadingPaused());refreshCityAudio();if(dialog.open||cdModal.open||ps5Modal.open||classroomLessons?.open||hostUI.open)return;if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}$('#menu-button').focus({preventScroll:true});});
+checkpoint.addEventListener('close',()=>{if(checkpoint.open)return;wordMotion?.kill();document.body.classList.remove('checkpoint-open');world?.setPaused(readingMode||dialog.open||cdModal.open||ps5Modal.open||classroomReadingPaused());refreshCityAudio();if(dialog.open||cdModal.open||ps5Modal.open||classroomLessons?.open||hostUI.open)return;if(ending){const target=$('#farewell').hidden?$('#skip-finale'):$('#farewell');if(!target.hidden)target.focus({preventScroll:true});return;}restoreDrawerFocus($('#menu-button'),document);});
 $('#checkpoint-content').addEventListener('click',e=>{const b=(e.target as HTMLElement).closest('button');if(!b)return;checkpoint.close();if(b.id==='checkpoint-other-world')enterOtherWorld('terrace');else if(b.id==='checkpoint-candle')showMemory();else if(b.id==='checkpoint-look')setExplore(true);else if(b.id==='checkpoint-continue'){if(currentChapter==='garden')finishJourney();else{const i=stops.findIndex(s=>s.id===currentChapter);jumpTo(stops[i+1].id);}}});
 function exitUnderworldExplore(restoreSoundtrack=true){stopAfterlifeAutoTour();afterlifeAutoProgress=0;detachMusicTour();world?.cancelFinale();world?.exploreUnderworld(false);if(restoreSoundtrack)syncWorldSoundtrack(false);document.body.classList.remove('underworld-exploring');renderFooterStops('living');hotspotLayoutAt=0;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;syncEscortTracker();if(!readingMode&&!exploring)inputObserver?.enable();syncChapter(true);if(ending){$('#farewell').hidden=false;$('#farewell').focus({preventScroll:true});}}
 function returnToLivingWorld(){
@@ -1559,7 +1559,7 @@ function cancelCrossing(){
  if(ending)exitEnding();
  document.body.classList.remove('underworld-exploring');renderFooterStops('living');$('#skip-finale').hidden=true;$('#exit-underworld').hidden=true;
  placeAt(1);setExplore(true);world.setPaused(false);syncWorldSoundtrack(false);if(!resumeAudio)concertPlayer.pause();if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);
- const target=$('#finish-journey').hidden?$('#menu-button'):$('#finish-journey');target.focus({preventScroll:true});
+ const target=$('#finish-journey').hidden?$('#menu-button'):$('#finish-journey');if(typeof restoreDrawerFocus==='function')restoreDrawerFocus(target,document);else target?.focus?.({preventScroll:true});
  announce('Crossing cancelled. You are at the Living World memorial. Use WASD or arrows to walk.');
 }
 function exitEnding(){crossingRequest++;ending=false;document.body.classList.remove('ending-mode');experience.classList.remove('ending');$('#farewell').hidden=true;$('#skip-finale').hidden=true;$('#exit-underworld').hidden=true;$('#touch-controls').hidden=true;document.body.classList.remove('underworld-exploring');hotspotLayoutAt=0;syncEscortTracker();world?.cancelFinale();if(!readingMode&&!exploring)inputObserver?.enable();syncOtherWorldButton();syncChapter(true);}
@@ -1587,7 +1587,7 @@ function beginCrossing(){
  if(!reduced.matches){gsap.fromTo($('#world'),{opacity:0},{opacity:1,duration:.65,ease:'power2.out',onComplete:depart});}else depart();
 }
 $('#finish-journey').onclick=finishJourney;$('#skip-finale').onclick=skipCrossing;$('#farewell-underworld').onclick=()=>{enterOtherWorld('terrace');};$('#exit-underworld').onclick=returnToLivingWorld;$('#farewell-replay').onclick=()=>{guideTour.reset();persistVisitCheckpoint('threshold','living');jumpTo('threshold',true,()=>$('#enter-guided').focus({preventScroll:true}),true);};$('#farewell-garden').onclick=()=>jumpTo('garden',true,undefined,true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nightOfMemories?.isActive&&!dialog.open&&!ps5Modal.open&&!cdModal.open&&!classroomLessons?.open&&performance.now()-ps5ClosingAt>120){if(academicActive){leaveClassroom();return;}if(world?.studying)closeStudy();else if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();$('#dock-more').focus({preventScroll:true});}else if(crossingActive())cancelCrossing();else if(afterlifeAutoTour){stopAfterlifeAutoTour();$('#tour-play').focus({preventScroll:true});}else if(world?.exploringUnderworld)returnToLivingWorld();else if(exploring)setExplore(false);else if(hostUI.open){cancelHostStory();($('#hear-host').hidden?$('#menu-button'):$('#hear-host')).focus({preventScroll:true});}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nightOfMemories?.isActive&&!dialog.open&&!ps5Modal.open&&!cdModal.open&&!classroomLessons?.open&&performance.now()-ps5ClosingAt>120){if(academicActive){leaveClassroom();return;}if(world?.studying)closeStudy();else if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();restoreDrawerFocus($('#dock-more'),document);}else if(crossingActive())cancelCrossing();else if(afterlifeAutoTour){stopAfterlifeAutoTour();restoreDrawerFocus($('#tour-play'),document);}else if(world?.exploringUnderworld)returnToLivingWorld();else if(exploring)setExplore(false);else if(hostUI.open){cancelHostStory();restoreDrawerFocus($('#hear-host').hidden?$('#menu-button'):$('#hear-host'),document);}}});
 content.addEventListener('click',e=>{
  const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b)return;
  if(b.dataset.jump){dialog.close();void readyForVisit().then(ready=>{if(ready)jumpTo(b.dataset.jump!,true,undefined,true);});}
@@ -1664,7 +1664,8 @@ siteMenu=createSiteMenu({
  place:()=>world?.exploringUnderworld?{realm:'dead',id:underworldDest,name:underworldLabels[underworldDest]}:{realm:'living',id:currentChapter,name:stops.find(s=>s.id===currentChapter)?.name??'the town'},
  announce,
 });
-visitControls.attachNavElement(document.getElementById('site-menu-button')!);
+ const siteMenuBtn=document.getElementById('site-menu-button');
+ if(siteMenuBtn&&!siteMenuBtn.classList.contains('site-menu-floating'))visitControls.attachNavElement(siteMenuBtn);
 if(presenterWindow)void siteMenu.openPanel({view:'guide'});
 syncChapter(true);
 document.addEventListener('keydown',e=>{
@@ -1825,9 +1826,27 @@ async function beginAcademicTour(){
   announce('The town is still preparing. Open the reading view while you wait, then start the Academic Tour again.');
  }
 }
-chooserEl.querySelectorAll<HTMLElement>('.mode-btn').forEach(btn=>{btn.onclick=()=>{const m=btn.dataset.mode as ModeId;if(m)chooseTourMode(m);};});
+const chooserBtns=Array.from(chooserEl.querySelectorAll<HTMLButtonElement>('.mode-btn'));
+chooserBtns.forEach((btn,i)=>{
+ btn.onclick=()=>{const m=btn.dataset.mode as ModeId;if(m)chooseTourMode(m);};
+ btn.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();chooserBtns[(i+1)%chooserBtns.length].focus();}
+  else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();chooserBtns[(i-1+chooserBtns.length)%chooserBtns.length].focus();}
+  else if(e.key==='Home'){e.preventDefault();chooserBtns[0].focus();}
+  else if(e.key==='End'){e.preventDefault();chooserBtns[chooserBtns.length-1].focus();}
+ });
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Tab'||chooserEl.hidden||document.body.classList.contains('site-menu-open')||document.body.classList.contains('hub-open')||document.querySelector('dialog[open]'))return;
+ const menuBtn=document.getElementById('site-menu-button');
+ const items=[...chooserBtns,...(menuBtn&&menuBtn.getClientRects().length>0?[menuBtn]:[])].filter(el=>!el.hasAttribute('disabled'));
+ if(!items.length)return;
+ const first=items[0],last=items[items.length-1];
+ if(e.shiftKey&&(document.activeElement===first||!items.includes(document.activeElement as HTMLElement))){e.preventDefault();last.focus();}
+ else if(!e.shiftKey&&(document.activeElement===last||!items.includes(document.activeElement as HTMLElement))){e.preventDefault();first.focus();}
+});
 // Deep links
-if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);}
+if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
 
 /* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
 type DFile={label:string;href:string;type:'pdf'|'video'|'image'};

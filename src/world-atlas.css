@@ -18,8 +18,8 @@
 .atlas-actions button { min-height: 44px; }
 .world-atlas :focus-visible { outline: 2px solid #ffd18a; outline-offset: 2px; }
 @media(max-width:450px) {
-  .atlas-realms button { padding: 8px; font-size: .95rem; }
-  .atlas-realms small { display:none; }
-  .atlas-realms button { min-height: 64px; }
+  .atlas-realms { grid-template-columns: minmax(0, 1fr); }
+  .atlas-realms button { padding: 8px 10px; font-size: .95rem; min-height: 52px; }
+  .atlas-realms small { display: none; }
   .atlas-destinations { grid-template-columns: 1fr; }
 }

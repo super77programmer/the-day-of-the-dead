@@ -76,7 +76,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  navStrip.setAttribute('aria-label','Site navigation');
  for(const id of ['guide-button','read-button','menu-button','site-menu-button']){
   const el=opt(id);
-  if(el)navStrip.append(el);
+  if(el&&!el.classList.contains('site-menu-floating'))navStrip.append(el);
  }
 
  const description=document.createElement('p');description.id='dock-description';
@@ -152,13 +152,16 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  }
  more.onclick=()=>setOpen(!open);
  close.onclick=()=>setOpen(false,true);
- const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'&&open){e.stopImmediatePropagation();setOpen(false,true);}};
+ const onKey=(e:KeyboardEvent)=>{
+  if(e.key==='Escape'&&open){e.stopImmediatePropagation();setOpen(false,true);return;}
+  if(e.key==='Escape'&&!jumpBar.hidden){e.stopImmediatePropagation();jumpBar.hidden=true;jumpToggle.setAttribute('aria-expanded','false');jumpToggle.setAttribute('aria-pressed','false');jumpToggle.focus({preventScroll:true});}
+ };
  const onPointerDown=(e:PointerEvent)=>{if(open&&!panel.contains(e.target as Node)&&!more.contains(e.target as Node))setOpen(false);};
  document.addEventListener('keydown',onKey,true);
  document.addEventListener('pointerdown',onPointerDown);
  return {
   close(){setOpen(false);},
-  attachNavElement(el:HTMLElement){navStrip.append(el);},
+  attachNavElement(el:HTMLElement){if(!el.classList.contains('site-menu-floating'))navStrip.append(el);},
   dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);}
  };
 }
