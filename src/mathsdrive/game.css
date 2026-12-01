@@ -1,0 +1,157 @@
+/* CSS for the new Driving Game (mathsdrive) */
+:root {
+  --gold: #ffcf7a;
+  --violet: #b0a1cb;
+  --bg: #130e1c;
+  --surface: #1f1929;
+}
+
+.mathsdrive-shell {
+  background: var(--bg);
+  color: #fff;
+  font-family: 'Source Sans 3', sans-serif;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mathsdrive-hud {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid var(--violet);
+  z-index: 10;
+}
+
+.mathsdrive-hud-left { display: flex; align-items: center; gap: 1rem; }
+.mathsdrive-badge { background: var(--gold); color: #000; padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+.mathsdrive-zone { color: var(--gold); font-size: 1.1rem; }
+
+.mathsdrive-hud-center { display: flex; gap: 1.5rem; font-weight: 500; }
+.mathsdrive-hud-right { display: flex; gap: 0.5rem; align-items: center; }
+
+.mathsdrive-mini-btn {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 4px;
+}
+.mathsdrive-mini-btn:hover { background: rgba(255,255,255,0.1); }
+
+.mathsdrive-stage {
+  flex: 1;
+  position: relative;
+  background: #000;
+}
+
+.mathsdrive-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mathsdrive-overlay {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(19,15,28,0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  flex-direction: column;
+  gap: 1rem;
+}
+.mathsdrive-overlay.hidden { display: none; }
+
+.mathsdrive-overlay-card {
+  background: var(--surface);
+  padding: 2rem;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid var(--violet);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+
+.mathsdrive-kicker { color: var(--gold); font-size: 0.9rem; letter-spacing: 1px; }
+.mathsdrive-title { margin: 0.5rem 0 1rem; font-size: 1.8rem; }
+.mathsdrive-stats { margin-bottom: 1.5rem; font-size: 1.2rem; }
+
+.mathsdrive-actions { display: flex; gap: 1rem; }
+.mathsdrive-btn {
+  padding: 0.8rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.mathsdrive-btn:active { transform: scale(0.95); }
+.primary-button { background: var(--gold); color: #000; }
+.quiet-button { background: transparent; color: var(--violet); border: 1px solid var(--violet); }
+
+.mathsdrive-notebook {
+  position: absolute;
+  bottom: 2rem;
+  right: 2rem;
+  width: 280px;
+  background: rgba(31,25,41,0.9);
+  border: 1px solid var(--violet);
+  border-radius: 8px;
+  padding: 1rem;
+  z-index: 15;
+  font-size: 0.9rem;
+}
+.mathsdrive-notebook h3 { margin-top: 0; color: var(--gold); font-size: 1rem; }
+.mathsdrive-notebook ul { list-style: none; padding: 0; margin: 0; }
+.mathsdrive-notebook li { margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+.mathsdrive-notebook .done { color: var(--gold); }
+.mathsdrive-notebook .pending { color: var(--violet); }
+
+.mathsdrive-controls-bar {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1rem;
+  z-index: 15;
+}
+.mathsdrive-touch-pad {
+  display: flex;
+  gap: 0.5rem;
+}
+.mathsdrive-touch-btn {
+  width: 50px; height: 50px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid var(--violet);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mathsdrive-touch-btn:active { background: var(--violet); }
+
+.mathsdrive-pause-menu {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--surface);
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid var(--violet);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  text-align: center;
+}
+.mathsdrive-pause-menu.hidden { display: none; }
