@@ -1,15 +1,15 @@
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 /** Bound physical pixel work independently of a device's advertised DPR. */
 export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0}={}){
- const limited=saveData||memory<=4||cores<=4;
+ const limited=saveData||memory<=4||cores<=4,constrained=coarse||limited;
  const mode=['auto','balanced','high','low'].includes(quality)?quality:'auto';
  let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:1.25;
- let pixels=mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:(coarse||limited?900000:1200000);
+ let pixels=mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:(constrained?800000:1200000);
  if(mode==='auto'){cap*=tier===2?.65:tier===1?.83:1;pixels*=tier===2?.50:tier===1?.75:1;if(limited)cap=Math.min(cap,1.1);}
  // Scales the distances at which crowds and small decorations simplify (1 = default).
- const detail=mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.54:(coarse||limited?.68:.84)*(tier===2?.68:tier===1?.84:1);
+ const detail=mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.54:(constrained?.68:.84)*(tier===2?.68:tier===1?.84:1);
  const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,2.0);
- return {ratio,shadows:mode!=='low'&&(mode!=='auto'||(!coarse&&!limited&&tier===0)),shadowSize:mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536),fps:60,bloom:mode==='high'||(mode==='balanced'&&tier===0&&!coarse&&!limited),detail};
+ return {ratio,shadows:mode!=='low'&&(mode!=='auto'||(!constrained&&tier===0)),shadowSize:mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536),fps:mode==='low'||(mode==='auto'&&(constrained||tier>1))?30:60,bloom:mode==='high'||(mode==='balanced'&&tier===0&&!coarse&&!limited),detail};
 }
 /** Sustained slow frames lower automatic quality; long healthy windows cautiously restore one tier. */
 export function createFrameBudget(){
