@@ -60,6 +60,7 @@ app.innerHTML=`
         <p>Take the car from <strong>(0, 0)</strong> to <strong>(24, 2)</strong>. The road uses three straight lines and three parabolas. Watch the equation, domain and height change along the drive.</p>
         <div class="file-row">
           <a class="file-chip gp-dde-start" href="./?dde=math">Open the DDE 6 bridge</a>
+          <a class="file-chip" href="/maths-rally.html">Play the 3D Maths Rally</a>
           <a class="file-chip" href="./project/math.pdf" target="_blank" rel="noopener">Calculations PDF</a>
           <a class="file-chip" href="./project/route-graph.pdf" target="_blank" rel="noopener">Graph of all six functions</a>
           <a class="file-chip" href="./project/car-road-math.pdf" target="_blank" rel="noopener">Car and road measurements</a>
