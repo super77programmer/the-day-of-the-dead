@@ -84,14 +84,18 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
 
  const navigation=document.createElement('div');navigation.className='visit-navigation';navigation.append(get('previous'),get('tour-speed').parentElement!,get('next'));
 
- const sound=document.createElement('div');sound.className='visit-sound';
- const trackWrap=document.createElement('label');trackWrap.className='dock-select-row';trackWrap.innerHTML='<span>Track</span>';
+ const sound=document.createElement('div');sound.className='visit-sound';sound.setAttribute('role','group');sound.setAttribute('aria-label','Sound controls');
+ const trackWrap=document.createElement('label');trackWrap.className='dock-select-row';trackWrap.htmlFor='dock-track';trackWrap.innerHTML='<span>Track</span>';
  trackWrap.append(get('dock-track'));
- sound.append(get('music-button'),trackWrap,get('sound-library')||Object.assign(document.createElement('button'),{id:'sound-library',type:'button',textContent:'Listening room'}));
+ const soundLib=get('sound-library')||Object.assign(document.createElement('button'),{id:'sound-library',type:'button',textContent:'Listening room'});
+ if(!soundLib.hasAttribute('aria-haspopup'))soundLib.setAttribute('aria-haspopup','dialog');
+ if(!soundLib.hasAttribute('aria-controls'))soundLib.setAttribute('aria-controls','drawer');
+ if(!soundLib.hasAttribute('aria-label'))soundLib.setAttribute('aria-label','Listening room: volume and original music');
+ sound.append(get('music-button'),trackWrap,soundLib);
 
  const tools=document.createElement('div');tools.className='visit-meta-grid';
  const chaptersBtn=document.createElement('button');chaptersBtn.id='dock-chapters';chaptersBtn.type='button';chaptersBtn.textContent='Chapters & Places';
- const qualityWrap=document.createElement('label');qualityWrap.className='dock-select-row';qualityWrap.innerHTML='<span>Quality</span>';
+ const qualityWrap=document.createElement('label');qualityWrap.className='dock-select-row';qualityWrap.htmlFor='dock-quality';qualityWrap.innerHTML='<span>Quality</span>';
  qualityWrap.append(get('dock-quality'));
  tools.append(chaptersBtn,get('present-button'),get('dock-motion'),qualityWrap);
 

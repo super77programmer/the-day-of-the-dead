@@ -30,11 +30,12 @@ function contrastRatio(fgHex, bgHex) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-function matchHex(source, regex, label) {
+function mustMatch(source, regex, label) {
   const m = source.match(regex);
-  assert.ok(m && m[1], `Expected hex color for ${label}`);
+  assert.ok(m && m[1], `Expected match for ${label}`);
   return m[1];
 }
+const matchHex = mustMatch;
 
 test('computed WCAG 2.1 AA contrast ratios from real stylesheets pass >= 4.5:1', async () => {
   const [hubCss, styleCss, controlsCss, editorialCss, printCss] = await Promise.all([
@@ -345,3 +346,183 @@ test('site-menu isolates background #app with inert, traps focus, supports arrow
     window.close();
   }
 });
+
+test('Round 2 WCAG 2.1 AA contrast ratios across 3D HUD, music library, field questions and classroom focus rings', async () => {
+  const [musicCss, fieldCss, classroomCss, hostCss] = await Promise.all([
+    readFile('src/music-library.css', 'utf8'),
+    readFile('src/field-questions.css', 'utf8'),
+    readFile('src/academics/classroom.css', 'utf8'),
+    readFile('src/host-story.css', 'utf8'),
+  ]);
+
+  const musicNum = mustMatch(musicCss, /\.music-number\{[^}]*color:(#[0-9a-f]{3,6})/i, '.music-number color');
+  const musicSmall = mustMatch(musicCss, /\.music-tracks small\{[^}]*color:(#[0-9a-f]{3,6})/i, '.music-tracks small color');
+  const musicCredit = mustMatch(musicCss, /\.music-credit\{[^}]*color:(#[0-9a-f]{3,6})/i, '.music-credit color');
+  const musicEyebrow = mustMatch(musicCss, /\.music-eyebrow\{[^}]*color:(#[0-9a-f]{3,6})/i, '.music-eyebrow color');
+  const musicActiveBg = mustMatch(musicCss, /\.music-tracks button\[aria-pressed=true\]\{background:(#[0-9a-f]{3,6})/i, 'active track bg');
+  const fieldKicker = mustMatch(fieldCss, /\.field-kicker\{[^}]*color:(#[0-9a-f]{3,6})/i, '.field-kicker color');
+  const fieldHeading = mustMatch(fieldCss, /\.field-heading\{[^}]*color:(#[0-9a-f]{3,6})/i, '.field-heading color');
+  const hostStatus = mustMatch(hostCss, /#host-status\{[^}]*color:(#[0-9a-f]{3,6})/i, '#host-status color');
+  const classLessonFocus = mustMatch(classroomCss, /#classroom-lesson :focus-visible\s*\{\s*outline:\s*3px solid (#[0-9a-f]{3,6})/i, '#classroom-lesson focus');
+  const classProgressFocus = mustMatch(classroomCss, /#classroom-progress :focus-visible\s*\{\s*outline:\s*3px solid (#[0-9a-f]{3,6})/i, '#classroom-progress focus');
+
+  const textChecks = [
+    ['.music-number on #faf7f1', musicNum, '#faf7f1'],
+    ['.music-number on active #eadfcb', musicNum, musicActiveBg],
+    ['.music-tracks small on #faf7f1', musicSmall, '#faf7f1'],
+    ['.music-tracks small on active #eadfcb', musicSmall, musicActiveBg],
+    ['.music-credit on #faf7f1', musicCredit, '#faf7f1'],
+    ['.music-eyebrow on #faf7f1', musicEyebrow, '#faf7f1'],
+    ['.field-kicker on #f6ead7', fieldKicker, '#f6ead7'],
+    ['.field-heading on #f6ead7', fieldHeading, '#f6ead7'],
+    ['#host-status on #f5e7cc', hostStatus, '#f5e7cc'],
+    ['#classroom-lesson focus ring on #f8f1e2', classLessonFocus, '#f8f1e2'],
+    ['#classroom-progress focus ring on #24182b', classProgressFocus, '#24182b'],
+  ];
+
+  for (const [label, fg, bg] of textChecks) {
+    const ratio = contrastRatio(fg, bg);
+    assert.ok(ratio >= 4.5, `${label} (${fg} on ${bg}) contrast ${ratio.toFixed(2)}:1 must be >= 4.5:1`);
+  }
+});
+
+test('computed desktop HUD bounding boxes have zero overlap and stay above the fold at 1366x768 and 1920x1080', async () => {
+  const [immersiveCss, hubCss, classroomCss, hostCss, worldStudyCss] = await Promise.all([
+    readFile('src/immersive-controls.css', 'utf8'),
+    readFile('src/academics/hub.css', 'utf8'),
+    readFile('src/academics/classroom.css', 'utf8'),
+    readFile('src/host-story.css', 'utf8'),
+    readFile('src/world-study.css', 'utf8'),
+  ]);
+
+  // Parse real numeric CSS caps from stylesheets so regressions fail immediately
+  const presenterW = Number(mustMatch(immersiveCss, /#presenter-panel\{[^}]*width:min\((\d+)px/, '#presenter-panel width'));
+  const presenterMaxH = Number(mustMatch(immersiveCss, /#presenter-panel\{[^}]*max-height:min\((\d+)px,calc\(100dvh - (\d+)px\)\)/, '#presenter-panel max-height'));
+  const presenterMarginH = Number(immersiveCss.match(/#presenter-panel\{[^}]*max-height:min\(\d+px,calc\(100dvh - (\d+)px\)\)/)[1]);
+  const uwPresenterMaxH = Number(mustMatch(immersiveCss, /body\.underworld-exploring #presenter-panel\{[^}]*max-height:min\((\d+)px,calc\(100dvh - (\d+)px\)\)/, 'uw presenter max-height'));
+  const uwPresenterMarginH = Number(immersiveCss.match(/body\.underworld-exploring #presenter-panel\{[^}]*max-height:min\(\d+px,calc\(100dvh - (\d+)px\)\)/)[1]);
+  const jumpBarMaxW = Number(mustMatch(immersiveCss, /#district-jump-bar\{[^}]*max-width:min\((\d+)px/, '#district-jump-bar max-width'));
+  const subjectCardW = Number(mustMatch(hubCss, /\.subject-card\{[^}]*width:min\((\d+)px/, '.subject-card width'));
+  const hostStoryW = Number(mustMatch(hostCss, /#host-story\{[^}]*width:min\((\d+)px/, '#host-story width'));
+  const hostStoryMaxH = Number(mustMatch(hostCss, /#host-story\{[^}]*max-height:min\((\d+)px,calc\(100dvh - (\d+)px\)\)/, '#host-story max-height'));
+  const hostStoryMarginH = Number(hostCss.match(/#host-story\{[^}]*max-height:min\(\d+px,calc\(100dvh - (\d+)px\)\)/)[1]);
+  const classProgTop = Number(mustMatch(classroomCss, /#classroom-progress\s*\{[^}]*top:\s*max\((\d+)px/, '#classroom-progress top'));
+  const classProgW = Number(mustMatch(classroomCss, /#classroom-progress\s*\{[^}]*width:\s*min\((\d+)px/, '#classroom-progress width'));
+  const mathFrameMaxH = Number(mustMatch(immersiveCss, /#math-bridge-modal \.math-bridge-frame\{max-height:min\((\d+)px,calc\(100dvh - (\d+)px\)\)/, 'math frame max-height'));
+  const mathFrameMarginH = Number(immersiveCss.match(/#math-bridge-modal \.math-bridge-frame\{max-height:min\(\d+px,calc\(100dvh - (\d+)px\)\)/)[1]);
+
+  const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const inViewport = (box, W, H) => box.left >= 0 && box.top >= 0 && box.right <= W && box.bottom <= H;
+
+  for (const [W, H] of [[1366, 768], [1920, 1080]]) {
+    const menuBtn = { left: W - 16 - 96, right: W - 16, top: 16, bottom: 60 };
+    const jumpW = Math.min(jumpBarMaxW, W - 44);
+    const dockWithJump = { left: (W - jumpW) / 2, right: (W + jumpW) / 2, top: H - 12 - 142, bottom: H - 12 };
+    const presenterH = Math.min(presenterMaxH, H - presenterMarginH);
+    const presenter = { left: 14, right: 14 + Math.min(presenterW, W - 28), top: 68, bottom: 68 + presenterH };
+    const uwPresenterH = Math.min(uwPresenterMaxH, H - uwPresenterMarginH);
+    const uwPresenter = { left: 14, right: 14 + Math.min(presenterW, W - 28), top: 102, bottom: 102 + uwPresenterH };
+    const subjectCard = { left: 14, right: 14 + Math.min(subjectCardW, W - 28), top: H - 64 - 130, bottom: H - 64 };
+    const hostH = Math.min(hostStoryMaxH, H - hostStoryMarginH);
+    const hostStory = { left: W - 18 - Math.min(hostStoryW, W - 36), right: W - 18, top: H - 70 - hostH, bottom: H - 70 };
+    const skyFlight = { left: W - 14 - 280, right: W - 14, top: 76, bottom: 210 };
+    const classProgress = { left: (W - Math.min(classProgW, W - 28)) / 2, right: (W + Math.min(classProgW, W - 28)) / 2, top: classProgTop, bottom: classProgTop + 60 };
+    const mathModalH = 74 + Math.min(mathFrameMaxH, H - mathFrameMarginH) + 26 + 50 + 26;
+    const mathModal = { left: (W - Math.min(1040, W - 32)) / 2, right: (W + Math.min(1040, W - 32)) / 2, top: (H - mathModalH) / 2, bottom: (H + mathModalH) / 2 };
+
+    for (const [name, box] of [
+      ['.site-menu-floating', menuBtn],
+      ['#bottom-dock-shell + #district-jump-bar', dockWithJump],
+      ['#presenter-panel (Living)', presenter],
+      ['#presenter-panel (Underworld)', uwPresenter],
+      ['.subject-card', subjectCard],
+      ['#host-story', hostStory],
+      ['#sky-flight-controls', skyFlight],
+      ['#classroom-progress', classProgress],
+      ['#math-bridge-modal (above fold)', mathModal],
+    ]) {
+      assert.ok(inViewport(box, W, H), `${name} must fit inside ${W}x${H}: ${JSON.stringify(box)}`);
+    }
+
+    assert.equal(overlaps(presenter, dockWithJump), false, `Living #presenter-panel overlaps dock at ${W}x${H}`);
+    assert.equal(overlaps(uwPresenter, dockWithJump), false, `Underworld #presenter-panel overlaps dock at ${W}x${H}`);
+    assert.equal(overlaps(subjectCard, dockWithJump), false, `.subject-card overlaps dock at ${W}x${H}`);
+    assert.equal(overlaps(hostStory, dockWithJump), false, `#host-story overlaps dock at ${W}x${H}`);
+    assert.equal(overlaps(hostStory, menuBtn), false, `#host-story overlaps menu button at ${W}x${H}`);
+    assert.equal(overlaps(skyFlight, menuBtn), false, `#sky-flight-controls overlaps menu button at ${W}x${H}`);
+    assert.equal(overlaps(classProgress, menuBtn), false, `#classroom-progress overlaps menu button at ${W}x${H}`);
+    assert.ok(mathModalH <= H - 32, `#math-bridge-modal total height (${mathModalH}px) must fit inside ${H - 32}px without pushing CTA below the fold`);
+  }
+
+  // Mutual exclusion rules preventing transient HUD overlap
+  assert.match(worldStudyCss, /#experience\[data-study\]:not\(\[data-study=none\]\)\s+#bottom-dock-shell/, '#world-study hides #bottom-dock-shell for all exhibits');
+  assert.match(hubCss, /body\.presenter-open\s+\.subject-card\{display:none\}/, '.subject-card hides while #presenter-panel is open');
+});
+
+test('sound controls (#music-volume, #sound-library, #sound-toggle, #music-button) are labelled and keyboard operable', async () => {
+  const [mainTs, musicHtml] = await Promise.all([
+    readFile('src/main.ts', 'utf8'),
+    readFile('music.html', 'utf8'),
+  ]);
+
+  // Verify source ARIA attributes on #sound-library, #sound-toggle, #music-button, objectives, presenter tabs & iframe
+  assert.match(mainTs, /id="sound-library"[^>]*type="button"[^>]*aria-haspopup="dialog"[^>]*aria-controls="drawer"[^>]*aria-label="/);
+  assert.match(mainTs, /id="sound-toggle"[^>]*type="button"[^>]*aria-pressed="[^"]+"[^>]*aria-label="Original music:/);
+  assert.match(mainTs, /id="music-button"[^>]*type="button"[^>]*aria-pressed="false"[^>]*aria-label="Original music"/);
+  assert.match(mainTs, /id="classroom-progress-label"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(mainTs, /id="sky-flight-status"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(mainTs, /id="announcement"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(mainTs, /id="presenter-tabpanel"[^>]*role="tabpanel"/);
+  assert.match(mainTs, /role="tab"[^>]*data-ptopic="/);
+  assert.match(mainTs, /<iframe src="\/math-bridge\.html\?tour=academic"[^>]*title="/);
+  assert.match(musicHtml, /id="score-volume"[^>]*aria-label="Suite volume"/);
+  assert.match(musicHtml, /@media \(prefers-reduced-motion: reduce\)/);
+
+  // Live JSDOM test of createMusicLibrary volume slider + track keyboard controls
+  const { createMusicLibrary } = await import(await sourceURL(path.resolve('src/music-library.ts')));
+  const { window } = new JSDOM('<div id="drawer-content"></div>');
+  const prev = { window: globalThis.window, document: globalThis.document, Element: globalThis.Element, HTMLElement: globalThis.HTMLElement, HTMLInputElement: globalThis.HTMLInputElement, HTMLFormElement: globalThis.HTMLFormElement };
+  Object.assign(globalThis, { window, document: window.document, Element: window.Element, HTMLElement: window.HTMLElement, HTMLInputElement: window.HTMLInputElement, HTMLFormElement: window.HTMLFormElement });
+  try {
+    let vol = 0.8;
+    const content = window.document.getElementById('drawer-content');
+    const lib = createMusicLibrary({
+      content,
+      show: html => { content.innerHTML = html; },
+      play: () => {},
+      stop: () => {},
+      selected: () => 'courtyard',
+      playing: () => false,
+      volume: () => vol,
+      setVolume: v => { vol = v; },
+    });
+    lib.open();
+
+    const slider = content.querySelector('#music-volume');
+    const label = content.querySelector('label[for="music-volume"]');
+    const output = content.querySelector('#music-volume-value');
+    assert.ok(slider && label && output, 'volume slider, label and output must exist');
+    assert.equal(slider.type, 'range');
+    assert.equal(slider.getAttribute('aria-label'), 'Original music volume');
+    assert.equal(slider.getAttribute('aria-valuetext'), '80%');
+    assert.equal(output.getAttribute('aria-live'), 'polite');
+
+    // Simulate keyboard slider adjustment firing change/input
+    slider.value = '45';
+    slider.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.equal(vol, 0.45);
+    assert.equal(slider.getAttribute('aria-valuenow'), '45');
+    assert.equal(slider.getAttribute('aria-valuetext'), '45%');
+    assert.equal(output.textContent, '45%');
+
+    slider.value = '60';
+    slider.dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.equal(vol, 0.6);
+    assert.equal(slider.getAttribute('aria-valuetext'), '60%');
+    assert.equal(output.textContent, '60%');
+  } finally {
+    Object.assign(globalThis, prev);
+    window.close();
+  }
+});
+

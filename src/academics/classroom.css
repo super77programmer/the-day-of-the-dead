@@ -41,7 +41,8 @@
 .class-actions .class-primary { margin-left: auto; background: var(--class-plum); color: #fff6df; border-color: var(--class-plum); }
 .class-actions button:disabled { opacity: .48; cursor: default; }
 .class-exit { flex-shrink: 0; color: #734752; }
-#classroom-lesson :focus-visible, #classroom-progress :focus-visible { outline: 2px solid #a05f57; outline-offset: 3px; }
+#classroom-lesson :focus-visible { outline: 3px solid #7d2f45; outline-offset: 3px; }
+#classroom-progress :focus-visible { outline: 3px solid #ffd57e; outline-offset: 3px; }
 .class-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
 #classroom-lesson a { display: inline-flex; align-items: center; min-height: 44px; color: #753646; text-decoration: underline; text-underline-offset: 3px; }
 .class-language-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
@@ -72,7 +73,7 @@
 .classroom-book .class-content .class-folio { margin: 0; }
 .classroom-book .class-large-text p { max-width: 60ch; font: 500 1.06rem/1.65 Georgia, serif; margin: 0 0 8px; }
 .classroom-book .class-credit { display: none; }
-#classroom-progress { position: fixed; z-index: 11; left: 50%; top: max(76px, calc(70px + env(safe-area-inset-top))); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 8px; align-items: center; width: min(340px, calc(100vw - 28px)); padding: 7px 10px; border: 1px solid #f3c99166; border-radius: 13px; background: #24182bf2; color: #fff0d7; box-shadow: 0 8px 28px #0006; }
+#classroom-progress { position: fixed; z-index: 11; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 8px; align-items: center; width: min(340px, calc(100vw - 28px)); padding: 7px 10px; border: 1px solid #f3c99166; border-radius: 13px; background: #24182bf2; color: #fff0d7; box-shadow: 0 8px 28px #0006; }
 #classroom-progress[hidden], #classroom-progress button[hidden] { display: none; }
 #classroom-progress progress { grid-column: 1 / -1; width: 100%; height: 5px; accent-color: #edb676; }
 #classroom-progress p { margin: 0; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
