@@ -4,7 +4,7 @@ Final validation: TypeScript passed, all181 tests passed, and the production Vit
 
 Base: user branch `arena/d4598850-the-day-of-the-dead`, commit9491799. New work preserves the furnished town, focused Afterlife landmarks, rendering profiles and concert order.
 
-- Restored independent subject discovery, the seven-step task hub, French/German films/captions/scripts, device listening, student microphone recording, real course recording and consolidated backup/restore.
+- Restored independent subject discovery, the ten-step hand-in checklist (Step 1 is an optional archive), French/German films/captions/scripts, device listening, student microphone recording, real course recording and consolidated backup/restore.
 - Added a guided West Study detour, a keepsake/craft interaction and a source-linked bilingual guide.
 - Added five open Afterlife interiors, an avenue, neighbors, gondolas, a places map and ten optional cultural/fantasy discoveries. These discoveries are included in the same transactional progress backup.
 - Added a bounded continuous stair/bridge walking route, checked both uphill and downhill. Its ground entrance is in front of the final table, rather than inside its collider.
