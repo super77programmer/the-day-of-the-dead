@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import {GATE_POSITIONS,RALLY_PIECES,answerQuestion,applyRallyCollision,beginCrosscheck,createRallyState,observeDrive,questionFor,stepRallyCar,taskFor} from './model.mjs';
+import {GATE_POSITIONS,RALLY_PIECES,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
+import {createRallyController} from './flow.mjs';
 import './style.css';
 
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
-const host=$<HTMLElement>('#mr-scene'),overlay=$<HTMLElement>('#mr-overlay'),state=createRallyState();
+const host=$<HTMLElement>('#mr-scene'),overlay=$<HTMLElement>('#mr-overlay'),state=createRallyState(),controller=createRallyController(state);
 const progressBar=$<HTMLElement>('#mr-progress-fill'),objective=$<HTMLElement>('#mr-objective'),distanceEl=$<HTMLElement>('#mr-distance');
 const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-section'),speedEl=$<HTMLElement>('#mr-speed');
 const pieceList=$<HTMLElement>('#mr-piece-list');
@@ -135,25 +136,19 @@ function hideOverlay(){dialogOpen=false;overlay.hidden=true;overlay.innerHTML=''
 function intro(){showOverlay(`<article class="mr-dialog"><p class="mr-kicker">DÍA DE MUERTOS · TASK SHEET 2</p><h2 id="mr-overlay-title">The Night the Bridge Forgot</h2><p class="mr-story">The marigold bridge has forgotten its measurements. Carry its lantern to the cemetery before the procession arrives.</p><p>Drive through numbered gates. Park at each gold marker to evaluate f(x), then compare formulas at the joins. Wrong answers give a hint and another try. Finish with a full cross-check lap.</p><p><b>W / ↑</b> gas · <b>S / ↓</b> brake / reverse · <b>A / D or arrows</b> steer · <b>P</b> pause</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-start">Start the rally</button><a class="mr-secondary" href="/documents.html">Task Sheet 2</a></div></article>`);$('#mr-start').addEventListener('click',()=>{hideOverlay();started=true;});}
 function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.choices.map(c=>`<button class="mr-choice" type="button" data-answer="${escapeAttr(c)}">${escapeHtml(c)}</button>`).join('');showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CHECKPOINT · ${q.type==='value'?'READ THE ROAD':q.type==='domain'?'GATE RECORD':'CONTINUITY TEST'}</p><h2 id="mr-overlay-title">${escapeHtml(q.prompt)}</h2><div class="mr-choice-list">${choices}</div><p id="mr-feedback" class="mr-feedback" role="status" aria-live="polite">Choose the answer earned by your drive.</p></article>`);
   overlay.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(button=>button.addEventListener('click',()=>{
-    const result=answerQuestion(state,button.dataset.answer||'');const feedback=$<HTMLElement>('#mr-feedback');
+    const result=controller.answer(button.dataset.answer||'') as {correct:boolean;hint?:string;dialog?:string|null};const feedback=$<HTMLElement>('#mr-feedback');
     if(!result.correct){feedback.textContent=`Not quite. ${result.hint} Try again.`;return;}
     recordAnswer(q.type,q.prompt,button.textContent||'');refreshNotebook();hideOverlay();
-    if(q.type==='join'){
-      const done=state.piece;
-      if(done<=5){showStory(done-1);}
-      else updateHud();
-    }
-    if(q.type==='domain'){
-      if(taskFor(state).type==='join')showQuestion();
-      else if(taskFor(state).type==='final-lap')showStory(5);
-    }
+    if(result.dialog==='join')showQuestion();
+    else if(result.dialog==='story')showStory(state.piece-1);
+    else if(result.dialog==='final-story')showStory(5);
     updateHud();
   }));
 }
 function escapeHtml(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));}
 function escapeAttr(s:string){return escapeHtml(s);}
 function showStory(index:number){const finale=index===5;const onward=finale?'The bridge is ready for its full cross-check lap.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Continue to cross-check':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showFinalLapIntro();else started=true;});}
-function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{beginCrosscheck(state);hideOverlay();started=true;});updateHud();}
+function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();hideOverlay();started=true;});updateHud();}
 function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-restart-dialog').addEventListener('click',restart);}
 function showVictory(){started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six pieces, every numbered domain gate, the six chosen function values and all five joins have been checked. The road is one continuous path, and the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);}
 function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li');li.textContent=type==='value'?`${prompt} → ${value}`:type==='domain'?`Domain recorded: ${value}`:`Join solved at x = ${prompt.match(/x = ([\d]+)/)?.[1]??''}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
@@ -196,11 +191,11 @@ function tick(now:number){if(disposed)return;raf=requestAnimationFrame(tick);con
      const crossed=previousProgress<=hazard.x+.14&&progress>=hazard.x-.14;
      if(!obstacleHits.has(index)&&crossed&&Math.abs(lateral-hazard.lane)<1.05){obstacleHits.add(index);applyRallyCollision(driving,hazard.lane);velocity=driving.speed;lateralSpeed=driving.lateralSpeed;flashImpact();beep(190);}
    });
-   const event=observeDrive(state,{x:progress,speed:velocity});
+   const event=controller.handleDrive({x:progress,speed:velocity});
    if(event.triggered){
-     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);emitBurst();beep(790);if(taskFor(state).type==='domain')showQuestion();}
-     if(event.event==='parked'){emitBurst();showQuestion();beep(650);}
-     if(event.event==='finish'){emitBurst();showVictory();beep(880);}
+     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);emitBurst();beep(790);if(event.dialog==='domain')showQuestion();}
+     if(event.event==='parked'){emitBurst();if(event.dialog==='value')showQuestion();beep(650);}
+     if(event.event==='finish'){emitBurst();if(event.dialog==='victory')showVictory();beep(880);}
      updateHud();
    }
  }

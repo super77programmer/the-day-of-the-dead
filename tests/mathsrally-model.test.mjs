@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {graphSegments} from '../src/learning-trail.mjs';
-import {GATE_POSITIONS,JOIN_XS,RALLY_PIECES,answerQuestion,applyRallyCollision,beginCrosscheck,createRallyState,observeDrive,pieceAt,questionFor,stepRallyCar,taskFor} from '../src/mathsrally/model.mjs';
+import {GATE_POSITIONS,JOIN_XS,RALLY_PIECES,answerQuestion,applyRallyCollision,createRallyState,observeDrive,pieceAt,questionFor,stepRallyCar,taskFor} from '../src/mathsrally/model.mjs';
+import {createRallyController} from '../src/mathsrally/flow.mjs';
 
 const answer=(state,value)=>answerQuestion(state,String(value));
 function reachQuestion(state){
@@ -69,31 +70,38 @@ test('answer choices rotate positions and include plausible distractors without 
  assert.ok(new Set(positions).size>1,'correct answer position should be shuffled across pieces');
 });
 
-test('normal rally controls can drive and stop at all six checkpoints, verify every join and win the full lap',()=>{
- const state=createRallyState(),car=newCar();
+test('the browser controller opens each required dialog and completes six spans through the final lap',()=>{
+ const state=createRallyState(),controller=createRallyController(state),car=newCar();
  assert.deepEqual(GATE_POSITIONS,[0,4,8,12,16,20,24]);
  for(let i=0;i<6;i++){
    const piece=RALLY_PIECES[i];
    assert.ok(driveToGate(car,piece.lo),`drive start gate for piece ${i+1}`);
-   const startGate=observeDrive(state,{x:car.x,speed:car.speed});assert.equal(startGate.event,'gate');
+   const startGate=controller.handleDrive({x:car.x,speed:car.speed});
+   assert.equal(startGate.event,'gate');assert.equal(startGate.dialog,null,'start gate proceeds without a question');
    assert.ok(stopAt(car,piece.keyX),`brake and park on piece ${i+1} marker`);
-   assert.equal(observeDrive(state,{x:car.x,speed:car.speed}).event,'parked');
+   const parked=controller.handleDrive({x:car.x,speed:car.speed});assert.equal(parked.event,'parked');assert.equal(parked.dialog,'value','parking opens the function-value dialog');
    let q=questionFor(state);assert.equal(q.type,'value');
-   let wrong=answer(state,q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(answer(state,q.answer).correct,true);
+   let wrong=controller.answer(q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(wrong.dialog,null);
+   assert.equal(controller.answer(q.answer).correct,true);
    assert.ok(driveToGate(car,piece.hi),`drive finish gate for piece ${i+1}`);
-   assert.equal(observeDrive(state,{x:car.x,speed:car.speed}).event,'gate');
+   const endGate=controller.handleDrive({x:car.x,speed:car.speed});
+   assert.equal(endGate.event,'gate');assert.equal(endGate.dialog,'domain','end gate must open the domain dialog');
    q=questionFor(state);assert.equal(q.type,'domain');
-   wrong=answer(state,q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(answer(state,q.answer).correct,true);
+   wrong=controller.answer(q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(controller.task().type,'domain','wrong answer keeps the dialog checkpoint active');
+   const domainAnswer=controller.answer(q.answer);assert.equal(domainAnswer.correct,true);
    if(i<5){
+     assert.equal(domainAnswer.dialog,'join','solved domain opens the join checkpoint');
      q=questionFor(state);assert.equal(q.type,'join');assert.equal(q.prompt.includes(q.answer),false);
-     wrong=answer(state,q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(answer(state,q.answer).correct,true);
-   }
+     wrong=controller.answer(q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(controller.task().type,'join');
+     const joinAnswer=controller.answer(q.answer);assert.equal(joinAnswer.correct,true);assert.equal(joinAnswer.dialog,'story');
+     assert.equal(controller.task().type,'gate');assert.equal(controller.task().x,piece.hi,'story continue advances to the next piece start gate');
+   }else assert.equal(domainAnswer.dialog,'final-story','sixth domain opens the final story beat before the lap');
  }
- assert.equal(taskFor(state).type,'final-lap');assert.equal(state.completedPieces.length,5);
+ assert.equal(controller.task().type,'final-lap');assert.deepEqual(state.completedPieces,[1,2,3,4,5,6],'all six domains are recorded before the lap');
  assert.equal(state.answers.filter(a=>a.type==='value').length,6);assert.equal(state.answers.filter(a=>a.type==='domain').length,6);assert.equal(state.answers.filter(a=>a.type==='join').length,5);
- assert.equal(beginCrosscheck(state),true);car.x=0;car.speed=0;
+ assert.equal(controller.beginCrosscheck(),true);car.x=0;car.speed=0;
  assert.ok(driveToGate(car,24),'complete final cross-check lap using forward throttle');
- assert.equal(observeDrive(state,{x:car.x,speed:car.speed}).event,'finish');assert.equal(state.won,true);
+ const finish=controller.handleDrive({x:car.x,speed:car.speed});assert.equal(finish.event,'finish');assert.equal(finish.dialog,'victory');assert.equal(state.won,true);
 });
 
 test('steering has gradual weight and the brake can reverse to recover from an overshot marker',()=>{

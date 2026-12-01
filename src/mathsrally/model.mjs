@@ -94,8 +94,8 @@ export function answerQuestion(state,answer){
     state.answers.push({type:q.type,piece:state.piece+1,answer:q.answer});
     state.wrong=0;
     if(q.type==='value')state.phase='end-gate';
-    else if(q.type==='domain')state.phase=state.piece<5?'join':'final-lap';
-    else if(q.type==='join'){state.completedPieces.push(state.piece+1);state.piece++;state.phase='start-gate';}
+    else if(q.type==='domain'){state.completedPieces.push(state.piece+1);state.phase=state.piece<5?'join':'final-lap';}
+    else if(q.type==='join'){state.piece++;state.phase='start-gate';}
     return {correct:true,state,next:taskFor(state)};
   }
   state.wrong++;
