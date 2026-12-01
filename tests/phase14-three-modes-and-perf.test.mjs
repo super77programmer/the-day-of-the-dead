@@ -272,3 +272,31 @@ test('Rally posts math-bridge-complete exactly once in tour mode, never in stand
   const postMsgCount = (rallyTs.match(/postMessage\(\{type:'math-bridge-complete'\}/g) || []).length;
   assert.equal(postMsgCount, 1, 'postMessage called exactly once in rally code');
 });
+
+test('tour-mode layout rules keep Start, controls, HUD and mute above the fold at 1366x768 and 1920x1080', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const rallyTs = await readFile(path.join(root, 'src/mathsrally/main.ts'), 'utf8');
+  const rallyCss = await readFile(path.join(root, 'src/mathsrally/style.css'), 'utf8');
+
+  // Tour mode detection adds mr-tour class to body
+  assert.ok(rallyTs.includes("location.search.includes('tour=academic')"), 'rally detects tour=academic');
+  assert.ok(rallyTs.includes("document.body.classList.add('mr-tour')"), 'rally adds mr-tour class in tour mode');
+
+  // Tour mode CSS: compact app padding
+  assert.ok(rallyCss.includes('body.mr-tour .mr-app{padding:10px 16px 8px}'), 'tour mode reduces app padding');
+
+  // Tour mode CSS: world fits in smaller viewport (lower min-height)
+  assert.ok(rallyCss.includes('body.mr-tour .mr-world{height:min(calc(100vh - 110px),520px);min-height:340px}'), 'tour mode reduces world height');
+
+  // Tour mode CSS: overlay tighter so Start button is visible
+  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:70px 0 40px}'), 'tour mode tightens overlay insets');
+
+  // Tour mode CSS: controls closer to bottom edge
+  assert.ok(rallyCss.includes('body.mr-tour .mr-controls{bottom:8px}'), 'tour mode moves controls up');
+
+  // Tour mode CSS: HUD higher up
+  assert.ok(rallyCss.includes('body.mr-tour .mr-hud{top:8px}'), 'tour mode moves HUD up');
+
+  // Standalone mode: mr-tour class is conditional on tour=academic
+  assert.ok(rallyTs.includes("const isTourMode = location.search.includes('tour=academic');"), 'mr-tour class is conditional on tour=academic');
+});

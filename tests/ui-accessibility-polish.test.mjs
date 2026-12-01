@@ -474,7 +474,7 @@ test('sound controls (#music-volume, #sound-library, #sound-toggle, #music-butto
   assert.match(mainTs, /id="announcement"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(mainTs, /id="presenter-tabpanel"[^>]*role="tabpanel"/);
   assert.match(mainTs, /role="tab"[^>]*data-ptopic="/);
-  assert.match(mainTs, /<iframe src="\/math-bridge\.html\?tour=academic"[^>]*title="/);
+  assert.match(mainTs, /<iframe src="\/maths-rally\.html\?tour=academic"[^>]*title="/);
   assert.match(musicHtml, /id="score-volume"[^>]*aria-label="Suite volume"/);
   assert.match(musicHtml, /@media \(prefers-reduced-motion: reduce\)/);
 

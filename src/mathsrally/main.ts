@@ -3,6 +3,9 @@ import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRal
 import {createRallyController,presentRallyDialog} from './flow.mjs';
 import './style.css';
 
+const isTourMode = location.search.includes('tour=academic');
+if (isTourMode) document.body.classList.add('mr-tour');
+
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const host=$<HTMLElement>('#mr-scene'),overlay=$<HTMLElement>('#mr-overlay'),state=createRallyState(),controller=createRallyController(state);
 const progressBar=$<HTMLElement>('#mr-progress-fill'),objective=$<HTMLElement>('#mr-objective'),distanceEl=$<HTMLElement>('#mr-distance');
