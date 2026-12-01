@@ -291,6 +291,13 @@ test('tour-mode layout rules keep Start, controls, HUD and mute above the fold a
   // Tour mode CSS: overlay tighter so Start button is visible
   assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:70px 0 90px}'), 'tour mode tightens overlay insets');
 
+  // Tour mode CSS: dialog caps to viewport height so content scrolls, not the page
+  assert.ok(rallyCss.includes('.mr-dialog{width:min(580px,100%);max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column'), 'dialog caps height and scrolls internally');
+
+  // Tour mode CSS: Start button stays in a sticky footer always visible without scrolling
+  assert.ok(rallyCss.includes('.mr-dialog-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:auto;position:sticky;bottom:0'), 'dialog actions sticky at bottom');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-dialog-actions{margin-top:auto;padding-top:10px}'), 'tour mode keeps sticky actions');
+
   // Tour mode CSS: controls closer to bottom edge
   assert.ok(rallyCss.includes('body.mr-tour .mr-controls{bottom:8px}'), 'tour mode moves controls up');
 
