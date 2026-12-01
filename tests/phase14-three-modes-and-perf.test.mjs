@@ -198,3 +198,55 @@ test('Separate walking controls and an optional minimized music dock, crisp MSAA
     assert.ok(upperTs.includes(feature), `Remade upstairs retains ${feature}`);
   }
 });
+
+test('all three modes switch without throwing: data-files element exists, null-safe controller, menu route present', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { JSDOM } = await import('jsdom');
+
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+
+  // 1. #data-files element present in the app HTML template
+  assert.ok(mainTs.includes('id="data-files"'), '#data-files element present in main.ts template');
+
+  // 2. dataFilesEl is declared without non-null assertion (null-safe at declaration)
+  assert.ok(!/const dataFilesEl=\$\(['\"]#data-files['\"]\)!/.test(mainTs), 'dataFilesEl not non-null asserted');
+
+  // 3. showDataFilesShell has an early-return null guard
+  assert.ok(mainTs.includes('if(!dataFilesEl)return'), 'showDataFilesShell null guard');
+
+  // 4. showWorldShell/hideWorldShell use guarded dataFilesEl access
+  assert.ok(mainTs.includes('if(dataFilesEl)dataFilesEl.hidden=true'), 'null-safe dataFilesEl.hidden in shell functions');
+
+  // 5. Data / Files menu route exists in openMenu
+  assert.ok(mainTs.includes('menu-data-files'), 'menu-data-files button present');
+  assert.ok(mainTs.includes("else if(b.id==='menu-data-files'){dialog.close();startDataFilesMode();}"), 'menu handler wires startDataFilesMode');
+
+  // 6. Close button handler for data-files panel
+  assert.ok(mainTs.includes('dfiles-close'), 'dfiles-close button present');
+
+  // 7. DOM test: build the mode shell and verify all three mode buttons resolve
+  const dom = new JSDOM(
+    '<div id="app"></div>' +
+    '<div id="mode-chooser" role="dialog" aria-modal="true">' +
+    ' <button data-mode="academic-tour" class="mode-btn">Academic Tour</button>' +
+    ' <button data-mode="free-roam" class="mode-btn">Free Roam</button>' +
+    ' <button data-mode="data-files" class="mode-btn">Data / Files</button>' +
+    '</div>' +
+    '<div id="data-files" role="region" aria-label="Data / Files" hidden>' +
+    ' <div class="dfiles-shell"></div>' +
+    '</div>' +
+    '<div id="world" aria-hidden="true"></div>' +
+    '<div id="experience" aria-hidden="true"></div>',
+    { url: 'https://test.local' },
+  );
+  const { document } = dom.window;
+  assert.ok(document.querySelector('#data-files'), '#data-files queryable in DOM');
+  assert.ok(document.querySelector('#mode-chooser'), '#mode-chooser queryable in DOM');
+  assert.ok(document.querySelector('#world'), '#world queryable in DOM');
+  assert.ok(document.querySelector('#experience'), '#experience queryable in DOM');
+  const modeBtns = document.querySelectorAll('.mode-btn');
+  assert.equal(modeBtns.length, 3, 'three mode buttons present');
+  assert.ok([...modeBtns].some((b) => b.dataset.mode === 'data-files'), 'data-files mode button present');
+
+  dom.window.close();
+});

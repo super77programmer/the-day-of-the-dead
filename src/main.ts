@@ -85,6 +85,13 @@ app.innerHTML=`
   <p class="chooser-hint">You can switch modes anytime from the menu.</p>
  </div>
 </div>
+<div id="data-files" role="region" aria-label="Data / Files" hidden>
+ <button id="dfiles-close" class="dfiles-close" aria-label="Close Data / Files">✕</button>
+ <h1 class="dfiles-title">Data / Files</h1>
+ <p class="dfiles-lead">Every project file, PDF and video by subject · downloads and search · no 3D</p>
+ <input type="search" class="dfiles-search" placeholder="Search files…" aria-label="Search project files">
+ <div class="dfiles-shell"></div>
+</div>
 <div id="world" class="world world-cover" aria-hidden="true"></div><div class="world-shade" aria-hidden="true"></div>
 <div id="journey-rail" aria-hidden="true"></div>
 <div id="experience" data-chapter="threshold" aria-busy="false">
@@ -1523,6 +1530,7 @@ function openMenu(){
   <button id="menu-afterlife-concert" class="quiet-button">Visit the Grand Opera</button>
   <button id="menu-ps5-game" class="quiet-button">Play DDE 6</button>
   <button id="menu-cd-inspect" class="quiet-button">Inspect 3D Game CD</button>
+  <button id="menu-data-files" class="quiet-button">📁 Data / Files</button>
  </div>
  <div class="settings">
   <h3>Visit settings</h3>
@@ -1639,6 +1647,7 @@ content.addEventListener('click',e=>{
  else if(b.id==='menu-afterlife-tour'){dialog.close();void readyForVisit().then(ready=>{if(ready)startAfterlifeAutoTour(true);});}
  else if(b.id==='menu-ps5-game'){openPs5Game();}
  else if(b.id==='menu-cd-inspect'){dialog.close();void readyForVisit().then(ready=>{if(ready)jumpTo('playroom',false,()=>openCdModal($('#menu-button')),true);});}
+ else if(b.id==='menu-data-files'){dialog.close();startDataFilesMode();}
  else if(b.id==='menu-night-of-memories'){dialog.close();void launchNightOfMemories();}
  else if(b.id==='menu-cinematic-studio'){dialog.close();void launchCinematicStudio();}
  else if(b.id==='menu-afterlife-concert'){dialog.close();void readyForVisit().then(ready=>{if(ready)enterOtherWorld('concert');});}
@@ -1839,13 +1848,13 @@ let tourMode:ModeId|null=null;
 let academicBridgeDone=false;
 let academicTourStage:'bridge'|'theater'|'video'='bridge';
 const chooserEl=$('#mode-chooser')!;
-const dataFilesEl=$('#data-files')!;
+const dataFilesEl=$('#data-files');
 const worldEl=$('#world')!;
 const experienceEl=$('#experience')!;
 function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;}
-function showWorldShell(){chooserEl.hidden=true;dataFilesEl.hidden=true;worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}
-function hideWorldShell(){chooserEl.hidden=false;dataFilesEl.hidden=true;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');}
-function showDataFilesShell(){chooserEl.hidden=false;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();}
+function showWorldShell(){chooserEl.hidden=true;if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}
+function hideWorldShell(){chooserEl.hidden=false;if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');}
+function showDataFilesShell(){if(!dataFilesEl)return;chooserEl.hidden=false;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();}
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();}else startDataFilesMode();}
@@ -1921,3 +1930,4 @@ function renderDataFiles(){
  }
  shell.innerHTML=html;
 }
+const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{if(dataFilesEl)dataFilesEl.hidden=true;chooserEl.hidden=false;setTourMode(null);};
