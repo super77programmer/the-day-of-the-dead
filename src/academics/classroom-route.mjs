@@ -8,7 +8,7 @@ export const classroomRoute = [
   { id: 'math', stop: 'playroom', subject: 'Mathematics', title: 'Drive the six-function bridge', speaker: `${groupRoster[3].name} & ${groupRoster[1].name}` },
   { id: 'production', stop: 'celebration', subject: 'Foreign Languages', title: 'Two stories from the town', speaker: 'French and German teams' },
   { id: 'chemistry', stop: 'workshop', subject: 'Chemistry', title: 'What holds a bone together?', speaker: groupRoster[4].name },
-  { id: 'rhetoric', stop: 'kitchen', subject: 'English & Arabic', title: 'Make the case for the game', speaker: `${groupRoster[2].name} & ${groupRoster[5].name}` },
+  { id: 'rhetoric', stop: 'kitchen', subject: 'English', title: 'Make the case for the game', speaker: `${groupRoster[2].name} & ${groupRoster[5].name}` },
   { id: 'anatomy', stop: 'graves', subject: 'Biology', title: 'How the body moves', speaker: groupRoster[4].name },
   { id: 'reflection', stop: 'garden', subject: 'Project review', title: 'What we made and learned', speaker: 'The whole group' },
 ];

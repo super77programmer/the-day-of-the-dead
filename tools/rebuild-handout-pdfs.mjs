@@ -11,8 +11,7 @@
  * Content rules:
  *   - 3D maths rally runs inside Academic Tour (not the 2D bridge)
  *   - Route: Academic Tour → ICT CD → 3D maths rally (plain ASCII separators)
- *   - No Arabic journalist interview mention
- *   - Keep genuine Arabic/French/German promo passages
+ *   - No Arabic passages (all Arabic removed from group video promo/presentation)
  *   - Keep existing page design
  */
 import { createRequire } from 'node:module';
@@ -66,7 +65,7 @@ function sanitizeMathBridge(text) {
 
 function sanitizeArabic(text) {
   let t = text;
-  // Remove explicit "Arabic journalist interview" mentions
+  // Remove Arabic mentions (kept as safety net; source docs already cleaned)
   t = t.replace(/1-minute Arabic journalist interview/gi, '');
   t = t.replace(/Arabic journalist interview/gi, '');
   return t;

@@ -293,10 +293,10 @@ export function createClassroomLessons() {
         image:['/academics/story-empty-frame.jpg','The empty frame that opens Lucía’s story'],
         heading:'The promotional film',
         pages:[
-          {title:'Plan a 3–5 minute group promo',text:'Introduce all seven members and show each one on camera speaking. Include English and Arabic. Each person describes the game and gives an opinion in at least three sentences in their assigned French or German.'},
+          {title:'Plan a 3–5 minute group promo',text:'Introduce all seven members and show each one on camera speaking. Include English. Each person describes the game and gives an opinion in at least three sentences in their assigned French or German.'},
           {title:'Four persuasive devices',text:'<b>Rhetorical question:</b> “What would you put in Lucía’s empty frame?” <b>Emotive language:</b> describe why Abuela Rosa’s laugh matters. <b>Evidence:</b> show two equations giving the same height at a domain gate. <b>Inclusive repetition:</b> “Together we walk, together we learn, together we remember.”'},
           {title:'Counterclaim and response',text:'A game could reduce a tradition to decoration. Our response is to explain the meaning of offerings, show that customs vary, and make it clear where the game is fictional.'},
-          {title:'Film, review and submit',text:'<span lang="ar" dir="rtl">في لعبتنا نتعرّف على تقاليد يوم الموتى في المكسيك. نصمّم طريقًا من ست دوالّ، ونروي قصةً عن الذكريات والعائلة.</span><br>Check that each student, language insert, persuasive device, and the response to the counterclaim can be heard. The group leader submits the final authorized video link in Google Classroom.'},
+          {title:'Film, review and submit',text:'Check that each student, language insert, persuasive device, and the response to the counterclaim can be heard. The group leader submits the final authorized video link in Google Classroom.'},
         ],
         links:pdf('video-script.pdf','Group recording script')+pdf('presentation.pdf','Class presentation'),
       },
