@@ -225,10 +225,6 @@ app.innerHTML=`
           <div class="file-row" style="margin-top:8px"><a class="file-chip" href="./?no3d&studio=de">Open German scripts &amp; voiceover studio →</a><a class="file-chip" href="./project/german-interview.pdf" target="_blank" rel="noopener">German Comic &amp; Script PDF ↗</a></div>
           <p><strong>Malek (Journalist):</strong> Willkommen zurück zur Feier! Sag mal, Diego … warum hast du eine Zitrone mitgebracht?<br><strong>Karim (Tourist):</strong> Meine Oma hat Zitronentee geliebt. Auf Spanisch heißt es: Sie war meine ‚Media Naranja‘!</p>
         </div>
-        <div class="cause-box lang-rtl" dir="rtl" lang="ar" style="margin-bottom:10px">
-          <h4>مقابلة عربية (دقيقة واحدة · جزء العرض)</h4>
-          <p><strong>المذيع:</strong> أهلاً بكم في تقريرنا! ما الرسالة وراء لعبتنا عن يوم الموتى؟<br><strong>المنظّم:</strong> نربط فيها الرياضيات والعلوم والتاريخ لنُظهر كيف يجمع التراث وتذكّر العائلة الناس بفرح واحترام.</p>
-        </div>
         <div class="cause-box">
           <h4>Part C · Persuasion &amp; 3-Min Live Presentation</h4>
           <p><strong>Techniques:</strong> Strong hook, evidence &amp; cultural facts, visual emotion, and a clear <em>counterclaim + refutation</em> (showing skeletons symbolize honor, not fear). Present team highlight in ≤ 3 min cleanly without reading word-for-word.</p>
