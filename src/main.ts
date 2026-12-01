@@ -793,7 +793,7 @@ function contextAction():RoomAction|null{
   return {label:'🕯️ Light Spirit Lamp',kind:'candle',message:'Your remembrance lamp brightens across the World of the Dead.'};
  }
  if(exploring&&world){const neighbor=world.nearbyLivingNeighbor();if(neighbor)return {livingNeighbor:neighbor,label:'Talk to a neighbor',kind:'shop',message:neighbor.answer};}
- if((!exploring&&(currentChapter==='playroom'||progress>=0.623&&progress<0.686))||(exploring&&world&&Math.hypot(world.camera.position.x+22.1,world.camera.position.y-4.9,world.camera.position.z+12.35)<5.0))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
+ if((!exploring&&(currentChapter==='playroom'||progress>=0.623&&progress<0.686))||(exploring&&(currentChapter==='playroom'||world&&Math.hypot(world.camera.position.x+22.1,world.camera.position.y-4.9,world.camera.position.z+12.35)<5.0)))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
  if(['home','preparation','kitchen','cemetery','tomb','tombs','garden'].includes(currentChapter))return {label:'🕯️ Light Altar Candle',kind:'candle',message:'The warm altar candlelight flares gently in response to your presence.'};
  if(['hearth-parlor','family','overlook'].includes(currentChapter))return {label:'🔥 Warm Hearth Glow',kind:'hearth',message:'Embers brighten across the family hearth.'};
  if(currentChapter==='workshop')return {label:'🏺 Spin Potter’s Wheel',kind:'wheel',message:'Beeswax & kiln light gleam warmly inside the craft studio.'};
@@ -1855,7 +1855,7 @@ function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;
 function showWorldShell(){chooserEl.hidden=true;if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}
 function hideWorldShell(){chooserEl.hidden=false;if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');}
 let dataFilesFromWorld=false;
-function showDataFilesShell(){if(!dataFilesEl)return;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();}
+function showDataFilesShell(){if(!dataFilesEl)return;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=true;}
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();}else startDataFilesMode();}
@@ -1931,4 +1931,4 @@ function renderDataFiles(){
  }
  shell.innerHTML=html;
 }
-const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{if(dataFilesEl)dataFilesEl.hidden=true;setTourMode(null);if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}else{chooserEl.hidden=false;}};
+const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{if(dataFilesEl)dataFilesEl.hidden=true;setTourMode(null);const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=false;if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}else{chooserEl.hidden=false;}};
