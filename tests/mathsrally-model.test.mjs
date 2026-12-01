@@ -1,22 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {graphSegments} from '../src/learning-trail.mjs';
-import {GATE_POSITIONS,JOIN_XS,RALLY_PIECES,answerQuestion,beginCrosscheck,createRallyState,observeDrive,pieceAt,questionFor,taskFor} from '../src/mathsrally/model.mjs';
+import {GATE_POSITIONS,JOIN_XS,RALLY_PIECES,answerQuestion,applyRallyCollision,beginCrosscheck,createRallyState,observeDrive,pieceAt,questionFor,stepRallyCar,taskFor} from '../src/mathsrally/model.mjs';
 
 const answer=(state,value)=>answerQuestion(state,String(value));
 function reachQuestion(state){
-  const task=taskFor(state);
-  if(task.type==='gate')observeDrive(state,{x:task.x,speed:1});
-  if(taskFor(state).type==='station'){const s=taskFor(state);observeDrive(state,{x:s.x,speed:0});}
-  return questionFor(state);
+ const task=taskFor(state);
+ if(task.type==='gate')observeDrive(state,{x:task.x,speed:1});
+ if(taskFor(state).type==='station'){const s=taskFor(state);observeDrive(state,{x:s.x,speed:0});}
+ return questionFor(state);
+}
+const newCar=()=>({x:0,speed:0,lateral:0,lateralSpeed:0});
+function simulateUntil(car,condition,control,{timeout=20}={}){
+ const dt=.02,steps=Math.ceil(timeout/dt);
+ for(let i=0;i<steps;i++){if(condition())return true;stepRallyCar(car,control(car),dt);}
+ return condition();
+}
+function driveToGate(car,x){
+ return simulateUntil(car,()=>car.x>=x-0.015,()=>({throttle:1,brake:false,steer:0}));
+}
+function stopAt(car,x){
+ return simulateUntil(car,()=>Math.abs(car.x-x)<=.22&&Math.abs(car.speed)<=.28,c=>{
+   const remaining=x-c.x,stopping=(c.speed*c.speed)/(2*8.2)+.10;
+   if(c.speed>0.03&&(remaining<=stopping||c.speed>2.1))return {throttle:0,brake:true,steer:0};
+   if(c.speed<-.03)return {throttle:1,brake:false,steer:0};
+   if(remaining>.055)return {throttle:1,brake:false,steer:0};
+   return {throttle:0,brake:false,steer:0};
+ },{timeout:15});
 }
 
 test('rally path is the exact six ordered Task Sheet functions and domains',()=>{
- assert.equal(RALLY_PIECES.length,6);assert.deepEqual(RALLY_PIECES.map(p=>[p.equation,p.lo,p.hi]),graphSegments.map(p=>[p.equation,p.lo,p.hi]));
+ assert.equal(RALLY_PIECES.length,6);
+ assert.deepEqual(RALLY_PIECES.map(p=>[p.equation,p.lo,p.hi]),graphSegments.map(p=>[p.equation,p.lo,p.hi]));
  assert.deepEqual(RALLY_PIECES.map(p=>p.equation),['y = 0.5x','y = −0.5(x − 6)² + 4','y = −0.25x + 4','y = −0.5(x − 14)² + 3','y = 0.25x − 3','y = −0.5(x − 22)² + 4']);
  assert.deepEqual(RALLY_PIECES.map(p=>p.domain),[[0,4],[4,8],[8,12],[12,16],[16,20],[20,24]]);
  assert.deepEqual(GATE_POSITIONS,[0,4,8,12,16,20,24]);
- assert.deepEqual(RALLY_PIECES.map(p=>p.keyY),[1,4,1.5,3,1.5,4]);
 });
 
 test('the five joins are continuous and every endpoint has matching values',()=>{
@@ -24,37 +42,69 @@ test('the five joins are continuous and every endpoint has matching values',()=>
  assert.deepEqual(JOIN_XS.map(x=>[graphSegments.find(p=>p.hi===x).at(x),graphSegments.find(p=>p.lo===x).at(x)]),[[2,2],[2,2],[1,1],[1,1],[2,2]]);
 });
 
-test('each domain gate and key-value parking checkpoint must be driven to',()=>{
+test('each gate and key-value checkpoint requires driving and a full stop',()=>{
  const s=createRallyState();assert.deepEqual(taskFor(s),{type:'gate',x:0,label:'Start gate 0'});
  assert.equal(observeDrive(s,{x:0,speed:0}).event,'gate');
  const spot=taskFor(s);assert.equal(spot.type,'station');assert.equal(spot.x,2);
- assert.equal(observeDrive(s,{x:2,speed:.6}).triggered,false,'must be stopped, not merely pass the point');
+ assert.equal(observeDrive(s,{x:2,speed:.6}).triggered,false,'must stop, not merely pass the point');
  assert.equal(observeDrive(s,{x:2.3,speed:0}).triggered,false,'must park within the marked zone');
  assert.equal(observeDrive(s,{x:2.1,speed:0}).event,'parked');
- assert.equal(questionFor(s).answer,'1');
- assert.equal(answer(s,'1').correct,true);assert.equal(taskFor(s).type,'gate');assert.equal(taskFor(s).x,4);
+ assert.equal(questionFor(s).answer,'1');assert.equal(answer(s,'1').correct,true);
+ assert.equal(taskFor(s).type,'gate');assert.equal(taskFor(s).x,4);
 });
 
-test('wrong answers hint and retry without advancing; correct function values and domains unlock',()=>{
- const s=createRallyState();reachQuestion(s);let r=answer(s,'3');assert.equal(r.correct,false);assert.match(r.hint,/Substitute x = 2/);assert.equal(taskFor(s).type,'value');
- assert.equal(answer(s,'1').correct,true);observeDrive(s,{x:4,speed:1});assert.equal(taskFor(s).type,'domain');
- const q=questionFor(s);assert.equal(q.answer,'0 ≤ x ≤ 4');assert.equal(answer(s,'4 ≤ x ≤ 8').correct,false);assert.equal(taskFor(s).type,'domain');assert.equal(answer(s,q.answer).correct,true);assert.equal(taskFor(s).type,'join');
+test('wrong value, domain and join answers each give a non-spoiling hint and allow retry',()=>{
+ const s=createRallyState();reachQuestion(s);let q=questionFor(s);
+ assert.equal(q.type,'value');let result=answer(s,q.choices.find(v=>v!==q.answer));assert.equal(result.correct,false);assert.ok(result.hint);assert.ok(!result.hint.includes(q.answer));assert.equal(taskFor(s).type,'value');assert.equal(answer(s,q.answer).correct,true);
+ observeDrive(s,{x:4,speed:1});q=questionFor(s);assert.equal(q.type,'domain');result=answer(s,q.choices.find(v=>v!==q.answer));assert.equal(result.correct,false);assert.ok(result.hint);assert.ok(!result.hint.includes(q.answer));assert.equal(answer(s,q.answer).correct,true);
+ q=questionFor(s);assert.equal(q.type,'join');assert.ok(!q.prompt.includes(q.answer),'join prompt must not telegraph its answer');assert.equal(new Set(q.choices).size,3);result=answer(s,q.choices.find(v=>v!==q.answer));assert.equal(result.correct,false);assert.ok(result.hint);assert.ok(!result.hint.includes(q.answer));assert.equal(taskFor(s).type,'join');assert.equal(answer(s,q.answer).correct,true);
 });
 
-test('end-to-end state machine checks six values, six domains, five joins, then a full final lap',()=>{
- const state=createRallyState();
+test('answer choices rotate positions and include plausible distractors without styling the correct choice',()=>{
+ const positions=[];
+ for(let i=0;i<6;i++){
+   const s=createRallyState();s.piece=i;s.phase='value';let q=questionFor(s);positions.push(q.choices.indexOf(q.answer));
+   s.phase='join';if(i<5){q=questionFor(s);assert.ok(q.choices.some(c=>c.includes('jump')));assert.ok(q.choices.includes(q.answer));}
+ }
+ assert.ok(new Set(positions).size>1,'correct answer position should be shuffled across pieces');
+});
+
+test('normal rally controls can drive and stop at all six checkpoints, verify every join and win the full lap',()=>{
+ const state=createRallyState(),car=newCar();
+ assert.deepEqual(GATE_POSITIONS,[0,4,8,12,16,20,24]);
  for(let i=0;i<6;i++){
    const piece=RALLY_PIECES[i];
-   if(i===0||state.phase==='start-gate')observeDrive(state,{x:piece.lo,speed:1});
-   assert.equal(taskFor(state).type,'station');
-   assert.equal(observeDrive(state,{x:piece.keyX,speed:0}).event,'parked');
-   const v=questionFor(state);assert.equal(answer(state,v.answer).correct,true);
-   assert.equal(observeDrive(state,{x:piece.hi,speed:1}).event,'gate');
-   const d=questionFor(state);assert.equal(d.type,'domain');assert.equal(answer(state,d.answer).correct,true);
-   if(i<5){const j=questionFor(state);assert.equal(j.type,'join');assert.equal(answer(state,'no').correct,false);assert.equal(answer(state,'yes').correct,true);}
+   assert.ok(driveToGate(car,piece.lo),`drive start gate for piece ${i+1}`);
+   const startGate=observeDrive(state,{x:car.x,speed:car.speed});assert.equal(startGate.event,'gate');
+   assert.ok(stopAt(car,piece.keyX),`brake and park on piece ${i+1} marker`);
+   assert.equal(observeDrive(state,{x:car.x,speed:car.speed}).event,'parked');
+   let q=questionFor(state);assert.equal(q.type,'value');
+   let wrong=answer(state,q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(answer(state,q.answer).correct,true);
+   assert.ok(driveToGate(car,piece.hi),`drive finish gate for piece ${i+1}`);
+   assert.equal(observeDrive(state,{x:car.x,speed:car.speed}).event,'gate');
+   q=questionFor(state);assert.equal(q.type,'domain');
+   wrong=answer(state,q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(answer(state,q.answer).correct,true);
+   if(i<5){
+     q=questionFor(state);assert.equal(q.type,'join');assert.equal(q.prompt.includes(q.answer),false);
+     wrong=answer(state,q.choices.find(c=>c!==q.answer));assert.equal(wrong.correct,false);assert.ok(wrong.hint);assert.equal(answer(state,q.answer).correct,true);
+   }
  }
- assert.equal(taskFor(state).type,'final-lap');assert.equal(state.completedPieces.length,5);assert.equal(state.answers.filter(a=>a.type==='join').length,5);
- assert.equal(beginCrosscheck(state),true);assert.equal(observeDrive(state,{x:23.99,speed:1}).triggered,false);assert.equal(observeDrive(state,{x:24,speed:1}).event,'finish');assert.equal(state.won,true);
+ assert.equal(taskFor(state).type,'final-lap');assert.equal(state.completedPieces.length,5);
+ assert.equal(state.answers.filter(a=>a.type==='value').length,6);assert.equal(state.answers.filter(a=>a.type==='domain').length,6);assert.equal(state.answers.filter(a=>a.type==='join').length,5);
+ assert.equal(beginCrosscheck(state),true);car.x=0;car.speed=0;
+ assert.ok(driveToGate(car,24),'complete final cross-check lap using forward throttle');
+ assert.equal(observeDrive(state,{x:car.x,speed:car.speed}).event,'finish');assert.equal(state.won,true);
+});
+
+test('steering has gradual weight and the brake can reverse to recover from an overshot marker',()=>{
+ const car=newCar();stepRallyCar(car,{throttle:1,steer:1},.05);assert.ok(car.lateral>0&&car.lateral<.1);assert.ok(car.lateralSpeed>0);
+ car.x=2.3;car.speed=0;assert.ok(simulateUntil(car,()=>car.x<=2.12,c=>({throttle:0,brake:true,steer:0}),{timeout:2}));
+});
+
+test('a cone collision gives a light recoverable penalty, not a stop or soft-lock',()=>{
+ const car={x:3,speed:4,lateral:0,lateralSpeed:0};applyRallyCollision(car,2);assert.equal(car.speed,2.08);assert.equal(car.lateralSpeed,-1.25);
+ for(let i=0;i<30;i++)stepRallyCar(car,{throttle:1,brake:false,steer:0},.04);
+ assert.ok(car.x>3);assert.ok(car.speed>0);
 });
 
 test('piece lookup clamps route endpoints to the first and last formula',()=>{assert.equal(pieceAt(-2).id,1);assert.equal(pieceAt(24).id,6);assert.equal(pieceAt(16).id,4);});

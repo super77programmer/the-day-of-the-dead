@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {GATE_POSITIONS,RALLY_PIECES,answerQuestion,beginCrosscheck,createRallyState,observeDrive,questionFor,taskFor} from './model.mjs';
+import {GATE_POSITIONS,RALLY_PIECES,answerQuestion,applyRallyCollision,beginCrosscheck,createRallyState,observeDrive,questionFor,stepRallyCar,taskFor} from './model.mjs';
 import './style.css';
 
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
@@ -9,7 +9,9 @@ const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-secti
 const pieceList=$<HTMLElement>('#mr-piece-list');
 let renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera,car:THREE.Group;
 let hasWebGL=false;
-let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
+let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
+const obstacleHits=new Set<number>();
+const obstacleSpecs=[{x:3.25,lane:-2.15},{x:7.15,lane:2.1},{x:11.1,lane:-2.2},{x:15.05,lane:2.2},{x:19.1,lane:-2.1},{x:22.8,lane:2.1}];
 let audio:AudioContext|null=null,engineOsc:OscillatorNode|null=null,engineGain:GainNode|null=null,ambientOsc:OscillatorNode|null=null,ambientGain:GainNode|null=null;
 let burstGeometry:THREE.BufferGeometry|null=null,burstMaterial:THREE.PointsMaterial|null=null;
 const burstLife=new Float32Array(36),burstVelocity=new Float32Array(108);
@@ -79,6 +81,26 @@ function addScenery(){
     const crown=new THREE.Mesh(new THREE.SphereGeometry(1.1,8,6),leafMat);crown.scale.set(1.2,1.5,1);crown.position.y=4;group.add(crown);
     const flower=new THREE.Mesh(new THREE.SphereGeometry(.15,7,6),new THREE.MeshBasicMaterial({color:'#ff9d36'}));flower.position.set(side*.4,3.7,.8);group.add(flower);scene.add(group);
   }}
+  // Roadside marigold beds and hanging lanterns make each span legible at speed.
+  for(let x=.65;x<24;x+=1.55){
+    const z=worldZ(x),roadY=graphY(x);
+    for(const side of [-1,1]){
+      const patch=new THREE.Group();patch.position.set(side*(5.4+(Math.floor(x*2)%2)*.5),roadY-1.7,z);scene.add(patch);
+      for(let f=0;f<5;f++){const a=f*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(.18,6,5),new THREE.MeshBasicMaterial({color:f%2?'#f58a30':'#ffc044'}));petal.position.set(Math.cos(a)*.22,.12,Math.sin(a)*.22);petal.scale.set(1,.65,1);patch.add(petal);}
+      const centre=new THREE.Mesh(new THREE.SphereGeometry(.1,6,5),new THREE.MeshBasicMaterial({color:'#5b321d'}));centre.position.y=.14;patch.add(centre);
+    }
+  }
+  for(let x=1.7;x<24;x+=3.8){
+    const z=worldZ(x),y=graphY(x),side=(Math.round(x)%2)?-1:1;
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,4.1,7),new THREE.MeshStandardMaterial({color:'#4b2d2b',roughness:.8}));post.position.set(side*5.35,y+.1, z);scene.add(post);
+    const lantern=new THREE.Mesh(new THREE.BoxGeometry(.62,.76,.62),new THREE.MeshStandardMaterial({color:'#e89a48',emissive:'#bc581d',emissiveIntensity:1.25,roughness:.35}));lantern.position.set(side*5.35,y+2.12,z);scene.add(lantern);
+    const light=new THREE.PointLight('#ffad52',7,19);light.position.set(side*5.35,y+2.1,z);scene.add(light);
+  }
+  // Softly visible course hazards: cones sit off the racing line and only cost a little speed.
+  obstacleSpecs.forEach(({x,lane})=>{
+    const z=worldZ(x),y=graphY(x),cone=new THREE.Mesh(new THREE.ConeGeometry(.43,1.08,7),new THREE.MeshStandardMaterial({color:'#e77840',emissive:'#542013',roughness:.55}));cone.position.set(lane,y+.54,z);scene.add(cone);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.31,.36,.14,7),new THREE.MeshBasicMaterial({color:'#ffe1a1'}));band.position.set(lane,y+.52,z);scene.add(band);
+  });
   // Sparse warm fireflies are pooled and reused for soft ambience.
   const geo=new THREE.BufferGeometry(),pts:number[]=[];for(let i=0;i<110;i++)pts.push((Math.random()-.5)*22,2+Math.random()*10,-Math.random()*220);
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:'#ffc26b',size:.16,transparent:true,opacity:.8,depthWrite:false})));
@@ -108,9 +130,9 @@ const storyBeats=[
   'The final arch carries the lantern to the far pier. One last cross-check lap will show whether the whole road holds together.'
 ];
 const equations=['y = 0.5x','y = −0.5(x − 6)² + 4','y = −0.25x + 4','y = −0.5(x − 14)² + 3','y = 0.25x − 3','y = −0.5(x − 22)² + 4'];
-function showOverlay(html:string){dialogOpen=true;overlay.innerHTML=html;overlay.hidden=false;velocity=0;overlay.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});}
+function showOverlay(html:string){dialogOpen=true;overlay.innerHTML=html;overlay.hidden=false;velocity=0;throttle=0;braking=false;steer=0;overlay.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});}
 function hideOverlay(){dialogOpen=false;overlay.hidden=true;overlay.innerHTML='';lastTime=performance.now();}
-function intro(){showOverlay(`<article class="mr-dialog"><p class="mr-kicker">DÍA DE MUERTOS · TASK SHEET 2</p><h2 id="mr-overlay-title">The Night the Bridge Forgot</h2><p class="mr-story">On the last night before the procession, the marigold bridge has lost its measurements. You are the bridge-keeper, carrying a living lantern from the town to the cemetery.</p><p>Drive the road itself: pass the numbered domain gates, park precisely on each glowing function marker to read f(x), and answer at every join. Wrong answers give a hint and another try. The finish unlocks only after a full cross-check lap.</p><p><b>W / ↑</b> accelerate · <b>S / ↓</b> brake or reverse · <b>A D / ← →</b> steer · <b>P</b> pause</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-start">Start the rally</button><a class="mr-secondary" href="/documents.html">Task Sheet 2</a></div></article>`);$('#mr-start').addEventListener('click',()=>{hideOverlay();started=true;});}
+function intro(){showOverlay(`<article class="mr-dialog"><p class="mr-kicker">DÍA DE MUERTOS · TASK SHEET 2</p><h2 id="mr-overlay-title">The Night the Bridge Forgot</h2><p class="mr-story">The marigold bridge has forgotten its measurements. Carry its lantern to the cemetery before the procession arrives.</p><p>Drive through numbered gates. Park at each gold marker to evaluate f(x), then compare formulas at the joins. Wrong answers give a hint and another try. Finish with a full cross-check lap.</p><p><b>W / ↑</b> gas · <b>S / ↓</b> brake / reverse · <b>A / D or arrows</b> steer · <b>P</b> pause</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-start">Start the rally</button><a class="mr-secondary" href="/documents.html">Task Sheet 2</a></div></article>`);$('#mr-start').addEventListener('click',()=>{hideOverlay();started=true;});}
 function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.choices.map(c=>`<button class="mr-choice" type="button" data-answer="${escapeAttr(c)}">${escapeHtml(c)}</button>`).join('');showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CHECKPOINT · ${q.type==='value'?'READ THE ROAD':q.type==='domain'?'GATE RECORD':'CONTINUITY TEST'}</p><h2 id="mr-overlay-title">${escapeHtml(q.prompt)}</h2><div class="mr-choice-list">${choices}</div><p id="mr-feedback" class="mr-feedback" role="status" aria-live="polite">Choose the answer earned by your drive.</p></article>`);
   overlay.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(button=>button.addEventListener('click',()=>{
     const result=answerQuestion(state,button.dataset.answer||'');const feedback=$<HTMLElement>('#mr-feedback');
@@ -123,20 +145,21 @@ function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.
     }
     if(q.type==='domain'){
       if(taskFor(state).type==='join')showQuestion();
-      else if(taskFor(state).type==='final-lap')showFinalLapIntro();
+      else if(taskFor(state).type==='final-lap')showStory(5);
     }
     updateHud();
   }));
 }
 function escapeHtml(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));}
 function escapeAttr(s:string){return escapeHtml(s);}
-function showStory(index:number){showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · SPAN ${index+1} SECURED</p><h2 id="mr-overlay-title">A light finds the next pier</h2><p class="mr-story">${storyBeats[index]}</p><p><b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">Continue driving</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();started=true;});}
-function showFinalLapIntro(){progress=0;velocity=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{beginCrosscheck(state);hideOverlay();started=true;});updateHud();}
+function showStory(index:number){const finale=index===5;const onward=finale?'The bridge is ready for its full cross-check lap.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Continue to cross-check':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showFinalLapIntro();else started=true;});}
+function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{beginCrosscheck(state);hideOverlay();started=true;});updateHud();}
 function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-restart-dialog').addEventListener('click',restart);}
 function showVictory(){started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six pieces, every numbered domain gate, the six chosen function values and all five joins have been checked. The road is one continuous path, and the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);}
-function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li');li.textContent=type==='value'?`${prompt} → ${value}`:type==='domain'?`Domain recorded: ${value}`:`Join verified: ${prompt.match(/x = ([\d]+)/)?.[1]??''} · equal heights`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
+function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li');li.textContent=type==='value'?`${prompt} → ${value}`:type==='domain'?`Domain recorded: ${value}`:`Join solved at x = ${prompt.match(/x = ([\d]+)/)?.[1]??''}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function recordGate(x:number){const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
-function refreshNotebook(){const p=state.piece;pieceList.innerHTML=RALLY_PIECES.map((piece,i)=>`<div class="mr-piece ${i===p?'is-active':''} ${state.completedPieces.includes(i+1)?'is-done':''}"><i>${String(i+1).padStart(2,'0')}</i><code>${equations[i]}</code><small>[${piece.lo}, ${piece.hi}]</small></div>`).join('');}
+function miniGraph(piece:typeof RALLY_PIECES[number]){const values=Array.from({length:13},(_,i)=>piece.at(piece.lo+(piece.hi-piece.lo)*i/12));const low=Math.min(...values),high=Math.max(...values),span=Math.max(.01,high-low);const points=values.map((y,i)=>`${(i/12*42+1).toFixed(1)},${(21-(y-low)/span*16).toFixed(1)}`).join(' ');return `<svg class="mr-spark" viewBox="0 0 44 24" aria-hidden="true"><polyline points="${points}" fill="none" stroke="${piece.kind==='line'?'#e9b45f':'#ef8c88'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
+function refreshNotebook(){const p=state.piece;pieceList.innerHTML=RALLY_PIECES.map((piece,i)=>`<div class="mr-piece ${i===p?'is-active':''} ${state.completedPieces.includes(i+1)||(state.won&&i===5)?'is-done':''}"><i>${String(i+1).padStart(2,'0')}</i><code>${equations[i]}</code>${miniGraph(piece)}</div>`).join('');}
 function updateTelemetry(){speedEl.textContent=String(Math.round(Math.abs(velocity)*44));progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;const task=taskFor(state);if(task.type==='station')distanceEl.textContent=`Target ${task.x.toFixed(1)} · ${Math.abs(task.x-progress).toFixed(2)} x-units away · stop with S / ↓`;if(task.type==='final-lap')objective.textContent=`Cross-check the complete path: x = ${progress.toFixed(1)} / 24`;}
 function updateHud(){const task=taskFor(state);sectionEl.textContent=state.won?'CROSSING COMPLETE':task.type==='final-lap'?'FINAL CROSS-CHECK':`SPAN ${Math.min(state.piece+1,6)} / 6`;
  if(task.type==='gate')objective.textContent=`Drive through the ${task.label.toLowerCase()} at x = ${task.x}`;
@@ -150,9 +173,10 @@ function updateHud(){const task=taskFor(state);sectionEl.textContent=state.won?'
  distanceEl.textContent=task.type==='station'?`Target ${target.toFixed(1)} · ${Math.abs(target-progress).toFixed(2)} x-units away · stop with S / ↓`:'W / ↑ accelerate · S / ↓ brake / reverse · A D / ← → steer';
  progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;speedEl.textContent=String(Math.round(Math.abs(velocity)*44));refreshNotebook();}
 
-function startAudio(){if(muted)return;try{const AC=window.AudioContext;if(!AC)return;if(!audio){audio=new AC();engineOsc=audio.createOscillator();engineGain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain.gain.value=.012;engineOsc.connect(engineGain);engineGain.connect(audio.destination);engineOsc.start();ambientOsc=audio.createOscillator();ambientGain=audio.createGain();ambientOsc.type='sine';ambientOsc.frequency.value=108;ambientGain.gain.value=.0025;ambientOsc.connect(ambientGain);ambientGain.connect(audio.destination);ambientOsc.start();}if(audio.state==='suspended')void audio.resume();}catch{}}
-function updateAudio(){if(audio&&engineOsc&&engineGain){engineOsc.frequency.setTargetAtTime(46+Math.abs(velocity)*32,audio.currentTime,.08);engineGain.gain.setTargetAtTime(muted?0:.006+Math.abs(velocity)*.003,audio.currentTime,.1);if(ambientGain)ambientGain.gain.setTargetAtTime(muted?0:.0025,audio.currentTime,.15);}}
+function startAudio(){if(muted)return;try{const AC=window.AudioContext;if(!AC)return;if(!audio){audio=new AC();engineOsc=audio.createOscillator();engineGain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain.gain.value=.014;engineOsc.connect(engineGain);engineGain.connect(audio.destination);engineOsc.start();ambientOsc=audio.createOscillator();ambientGain=audio.createGain();ambientOsc.type='sine';ambientOsc.frequency.value=108;ambientGain.gain.value=.005;ambientOsc.connect(ambientGain);ambientGain.connect(audio.destination);ambientOsc.start();}if(audio.state==='suspended')void audio.resume();}catch{}}
+function updateAudio(){if(audio&&engineOsc&&engineGain){engineOsc.frequency.setTargetAtTime(46+Math.abs(velocity)*32,audio.currentTime,.08);engineGain.gain.setTargetAtTime(muted?0:.01+Math.abs(velocity)*.004,audio.currentTime,.1);if(ambientGain)ambientGain.gain.setTargetAtTime(muted?0:.005,audio.currentTime,.15);}}
 function beep(freq=700){if(muted)return;startAudio();if(!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.055,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.18);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.2);}
+function flashImpact(){const world=$<HTMLElement>('.mr-world');world.classList.remove('is-hit');void world.offsetWidth;world.classList.add('is-hit');window.setTimeout(()=>world.classList.remove('is-hit'),380);}
 function setControl(key:string,on:boolean){if(key==='left')steer=on?-1:steer===-1?0:steer;if(key==='right')steer=on?1:steer===1?0:steer;if(key==='gas')throttle=on?1:0;if(key==='brake')braking=on;}
 function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.repeat)return;
  if(dialogOpen){if(e.key==='Escape'&&paused){paused=false;hideOverlay();}return;}
@@ -160,26 +184,34 @@ function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','Arrow
  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',true);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',true);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',true);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',true);
 }
 function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',false);}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;progress=0;velocity=lateral=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  if(started&&!paused&&!dialogOpen){
-   if(throttle)velocity=Math.min(2.35,velocity+1.85*dt);else velocity*=Math.exp(-.78*dt);
-   if(braking)velocity+=velocity>0?-5.2*dt:-1.2*dt;
-   if(!throttle&&!braking&&Math.abs(velocity)<.015)velocity=0;
-   progress=clamp(progress+velocity*dt,0,24);
-   lateral=clamp(lateral+steer*dt*5.5,-3.35,3.35);car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.075,5,dt);car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.04,5,dt);
+   const previousProgress=progress;
+   const driving=stepRallyCar({x:progress,speed:velocity,lateral,lateralSpeed},{throttle,brake:braking,steer},dt);
+   progress=driving.x;velocity=driving.speed;lateral=driving.lateral;lateralSpeed=driving.lateralSpeed;
+   car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.085-lateralSpeed*.025,4.2,dt);car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.055-velocity*.009,4,dt);
+   obstacleSpecs.forEach((hazard,index)=>{
+     const crossed=previousProgress<=hazard.x+.14&&progress>=hazard.x-.14;
+     if(!obstacleHits.has(index)&&crossed&&Math.abs(lateral-hazard.lane)<1.05){obstacleHits.add(index);applyRallyCollision(driving,hazard.lane);velocity=driving.speed;lateralSpeed=driving.lateralSpeed;flashImpact();beep(190);}
+   });
    const event=observeDrive(state,{x:progress,speed:velocity});
    if(event.triggered){
-     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);emitBurst();beep(790);}
+     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);emitBurst();beep(790);if(taskFor(state).type==='domain')showQuestion();}
      if(event.event==='parked'){emitBurst();showQuestion();beep(650);}
      if(event.event==='finish'){emitBurst();showVictory();beep(880);}
      updateHud();
    }
  }
  const y=graphY(progress);car.position.set(lateral,y+.1,worldZ(progress));
- const camTarget=new THREE.Vector3(lateral*.48,y+4.2,worldZ(progress)+14.5);camera.position.lerp(camTarget,.09);camera.lookAt(lateral*.26,y+1.55,worldZ(progress)-20);
- camera.fov=THREE.MathUtils.damp(camera.fov,throttle?66:62,3,dt);camera.updateProjectionMatrix();
+ const speedRatio=Math.min(1,Math.abs(velocity)/5.4);
+ const camTarget=new THREE.Vector3(lateral*.42-lateralSpeed*.22,y+4.25+speedRatio*.4,worldZ(progress)+14.5+speedRatio*3.2);
+ camera.position.lerp(camTarget,1-Math.exp(-dt*(4.1+speedRatio*1.8)));
+ camera.lookAt(lateral*.18-lateralSpeed*.12,y+1.5,worldZ(progress)-20-speedRatio*5.5);
+ camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,-steer*.032-lateralSpeed*.008,3.5,dt);
+ camera.fov=THREE.MathUtils.damp(camera.fov,62+speedRatio*14,3.2,dt);camera.updateProjectionMatrix();
+ $<HTMLElement>('.mr-world').classList.toggle('is-fast',speedRatio>.55);
  const markers=(scene.userData.markers as THREE.Group[]|undefined)||[];markers.forEach((m,i)=>{const ring=m.children[0] as THREE.Mesh;ring.rotation.z=now*.0008+i*.6;ring.scale.setScalar(1+Math.sin(now*.003+i)*.055);});
  if(burstGeometry){const attr=burstGeometry.getAttribute('position') as THREE.BufferAttribute;let brightest=0;for(let i=0;i<burstLife.length;i++){const j=i*3;if(burstLife[i]>0){burstLife[i]-=dt;brightest=Math.max(brightest,burstLife[i]);attr.setXYZ(i,attr.getX(i)+burstVelocity[j]*dt,attr.getY(i)+burstVelocity[j+1]*dt,attr.getZ(i)+burstVelocity[j+2]*dt);burstVelocity[j+1]-=6*dt;}else attr.setXYZ(i,-100,-100,-100);}attr.needsUpdate=true;if(burstMaterial)burstMaterial.opacity=Math.min(1,brightest*1.5);}
  updateTelemetry();updateAudio();renderer.render(scene,camera);
