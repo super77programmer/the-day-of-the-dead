@@ -3324,7 +3324,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       { title: 'Town Threshold', holdMs: 4500, go: () => hooks.worldDirector!.visitStop('threshold', false) },
       { title: 'Street of Candles', holdMs: 5500, go: () => hooks.worldDirector!.visitStop('street', true) },
       { title: 'Family Home Ofrenda', holdMs: 6500, go: () => hooks.worldDirector!.visitStop('home', true) },
-      { title: 'Plaza & Math Bridge', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('plaza', true) },
+      { title: 'Plaza & Maths Rally', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('plaza', true) },
       { title: 'Memorial Garden & Portal', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('garden', true) },
       { title: 'Arrival Terrace · World of the Dead', holdMs: 7000, go: () => hooks.worldDirector!.visitAfterlife('terrace') },
       { title: 'Gran Teatro de los Recuerdos', holdMs: 7000, go: () => hooks.worldDirector!.visitAfterlife('concert') },

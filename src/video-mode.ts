@@ -49,7 +49,7 @@ function buildShots(host:VideoModeHost):Shot[]{
   {label:'Threshold — town at night',enter:()=>host.visitStop('threshold'),pose:()=>stopPose('threshold'),moveMs:3200,holdMs:4200},
   {label:'Street of candles',enter:()=>host.visitStop('street'),pose:()=>stopPose('street'),moveMs:3000,holdMs:4000},
   {label:'Ofrenda in the family home',enter:()=>host.visitStop('home'),pose:()=>stopPose('home'),moveMs:3000,holdMs:4600},
-  {label:'Plaza — the six-function Math Bridge',enter:()=>host.visitStop('plaza'),pose:()=>stopPose('plaza'),moveMs:3200,holdMs:4600},
+  {label:'Plaza — the six-function Maths Rally',enter:()=>host.visitStop('plaza'),pose:()=>stopPose('plaza'),moveMs:3200,holdMs:4600},
   {label:'Memorial garden — the portal',enter:()=>host.visitStop('garden'),pose:()=>stopPose('garden'),moveMs:3200,holdMs:4200},
   {label:'Arrival Terrace — World of the Dead',enter:()=>host.visitAfterlife('terrace'),pose:()=>underPose('terrace'),moveMs:3400,holdMs:4600},
   {label:'Grand Opera — the concert',enter:()=>host.visitAfterlife('concert'),pose:()=>underPose('concert'),moveMs:3400,holdMs:5000},
@@ -197,7 +197,7 @@ export function createVideoMode(host:VideoModeHost){
     <p class="vm-row vm-locations" role="group" aria-label="Locations">
      <button type="button" class="vm-btn" data-go="threshold">Living World</button>
      <button type="button" class="vm-btn" data-go="home">Ofrenda</button>
-     <button type="button" class="vm-btn" data-go="math">Math Bridge</button>
+     <button type="button" class="vm-btn" data-go="math">Maths Rally</button>
      <button type="button" class="vm-btn" data-go="garden">Portal</button>
      <button type="button" class="vm-btn" data-go="afterlife">Afterlife</button>
      <button type="button" class="vm-btn" data-go="interior">Interiors</button>
@@ -246,7 +246,7 @@ export function createVideoMode(host:VideoModeHost){
    if(go==='threshold'||go==='street')jump(go==='threshold'?'Living World':'Street',()=>host.visitStop(go),()=>stopPose(go));
    else if(go==='home')jump('Ofrenda',()=>host.visitStop('home'),()=>stopPose('home'));
    else if(go==='garden')jump('Portal garden',()=>host.visitStop('garden'),()=>stopPose('garden'));
-   else if(go==='math'){stopSequence();host.openMathCourse();setStatus('At the Math Bridge course.');}
+   else if(go==='math'){stopSequence();host.openMathCourse();setStatus('At the Maths Rally course.');}
    else if(go==='afterlife')jump('Arrival Terrace',()=>host.visitAfterlife('terrace'));
    else if(go==='afterlife-concert')jump('Grand Opera stage',()=>host.visitAfterlife('concert'));
    else if(go==='spirit-street')jump('Calle de los Espíritus',()=>host.visitAfterlife('spirit-street'));

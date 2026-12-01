@@ -73,7 +73,7 @@ app.innerHTML=`
   <p class="chooser-lead">Class 10E Group 2 &middot; Día de Muertos integrated project</p>
   <nav class="mode-list" aria-label="Choose a mode">
    <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
-    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided walk through the 3D world with subject stops · maths bridge, films, project video</p></div>
+    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided walk through the 3D world with subject stops · maths rally, films, project video</p></div>
    </button>
    <button type="button" data-mode="free-roam" class="mode-btn">
     <span class="mode-num">2</span><div><strong>Free Roam</strong><p class="mode-desc">Explore the world with no requirement flow · open any exhibit</p></div>
@@ -1864,7 +1864,7 @@ async function beginAcademicTour(){
  if(threeDisabled||worldFailed){announce('3D unavailable for this visit; every subject is in the reading view.');return;}
  const ready=worldAvailable||await prepareWorld();
  if(ready){
-  jumpTo('playroom',false,()=>{setExplore(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to load the maths bridge.');});
+  jumpTo('playroom',false,()=>{setExplore(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to load the maths rally.');});
  }else{
   announce('The town is still preparing. Open the reading view while you wait, then start the Academic Tour again.');
  }
@@ -1903,7 +1903,7 @@ const dfSubjects:{id:string;name:string;color:string}[]=[
  {id:'biology-chemistry',name:'Biology & Chemistry',color:'#34d399'},
 ];
 const dfAssets:DFile[]=[
- {label:'Math Bridge calculations PDF',href:'/project/math.pdf',type:'pdf'},
+ {label:'Maths Rally calculations PDF',href:'/project/math.pdf',type:'pdf'},
  {label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
  {label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
  {label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},

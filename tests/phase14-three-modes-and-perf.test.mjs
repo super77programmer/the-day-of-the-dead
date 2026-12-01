@@ -298,6 +298,10 @@ test('tour-mode layout rules keep Start, controls, HUD and mute above the fold a
   assert.ok(rallyCss.includes('.mr-dialog-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:auto;position:sticky;bottom:0'), 'dialog actions sticky at bottom');
   assert.ok(rallyCss.includes('body.mr-tour .mr-dialog-actions{margin-top:auto;padding-top:10px}'), 'tour mode keeps sticky actions');
 
+  // Tour mode CSS: dialog has bottom padding so last instruction line is never under the sticky Start footer
+  assert.ok(rallyCss.includes('.mr-dialog{width:min(580px,100%);max-height:calc(100% - 20px);overflow:auto;display:flex;flex-direction:column;padding:25px 27px 80px'), 'dialog has bottom padding for sticky footer');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-dialog{padding:20px 22px 70px}'), 'tour mode dialog has bottom padding for sticky footer');
+
   // Tour mode CSS: controls closer to bottom edge
   assert.ok(rallyCss.includes('body.mr-tour .mr-controls{bottom:8px}'), 'tour mode moves controls up');
 
