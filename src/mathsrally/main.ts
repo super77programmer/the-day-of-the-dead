@@ -1,18 +1,20 @@
 import * as THREE from 'three';
-import {GATE_POSITIONS,RALLY_PIECES,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
-import {createRallyController} from './flow.mjs';
+import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
+import {createRallyController,presentRallyDialog} from './flow.mjs';
 import './style.css';
 
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const host=$<HTMLElement>('#mr-scene'),overlay=$<HTMLElement>('#mr-overlay'),state=createRallyState(),controller=createRallyController(state);
 const progressBar=$<HTMLElement>('#mr-progress-fill'),objective=$<HTMLElement>('#mr-objective'),distanceEl=$<HTMLElement>('#mr-distance');
 const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-section'),speedEl=$<HTMLElement>('#mr-speed');
-const pieceList=$<HTMLElement>('#mr-piece-list');
+const pieceList=$<HTMLElement>('#mr-piece-list'),rallyTime=$<HTMLElement>('#mr-rally-time'),sectorTime=$<HTMLElement>('#mr-sector-time'),sectorPar=$<HTMLElement>('#mr-sector-par');
 let renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera,car:THREE.Group;
 let hasWebGL=false;
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
+let rallySeconds=0,sectorSeconds=0,rallyPenalty=0,sectorPenalty=0;
+const spanSplits:number[]=[],SPAN_PAR_SECONDS=10,CROSSCHECK_PAR_SECONDS=18;
 const obstacleHits=new Set<number>();
-const obstacleSpecs=[{x:3.25,lane:-2.15},{x:7.15,lane:2.1},{x:11.1,lane:-2.2},{x:15.05,lane:2.2},{x:19.1,lane:-2.1},{x:22.8,lane:2.1}];
+const obstacleSpecs=ROAD_HAZARDS;
 let audio:AudioContext|null=null,engineOsc:OscillatorNode|null=null,engineGain:GainNode|null=null,ambientOsc:OscillatorNode|null=null,ambientGain:GainNode|null=null;
 let burstGeometry:THREE.BufferGeometry|null=null,burstMaterial:THREE.PointsMaterial|null=null;
 const burstLife=new Float32Array(36),burstVelocity=new Float32Array(108);
@@ -133,37 +135,39 @@ const storyBeats=[
 const equations=['y = 0.5x','y = −0.5(x − 6)² + 4','y = −0.25x + 4','y = −0.5(x − 14)² + 3','y = 0.25x − 3','y = −0.5(x − 22)² + 4'];
 function showOverlay(html:string){dialogOpen=true;overlay.innerHTML=html;overlay.hidden=false;velocity=0;throttle=0;braking=false;steer=0;overlay.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});}
 function hideOverlay(){dialogOpen=false;overlay.hidden=true;overlay.innerHTML='';lastTime=performance.now();}
+function presentDialog(dialog:string|null|undefined){return presentRallyDialog(dialog,{state,question:showQuestion,story:showStory,finalLap:showFinalLapIntro,victory:showVictory});}
 function intro(){showOverlay(`<article class="mr-dialog"><p class="mr-kicker">DÍA DE MUERTOS · TASK SHEET 2</p><h2 id="mr-overlay-title">The Night the Bridge Forgot</h2><p class="mr-story">The marigold bridge has forgotten its measurements. Carry its lantern to the cemetery before the procession arrives.</p><p>Drive through numbered gates. Park at each gold marker to evaluate f(x), then compare formulas at the joins. Wrong answers give a hint and another try. Finish with a full cross-check lap.</p><p><b>W / ↑</b> gas · <b>S / ↓</b> brake / reverse · <b>A / D or arrows</b> steer · <b>P</b> pause</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-start">Start the rally</button><a class="mr-secondary" href="/documents.html">Task Sheet 2</a></div></article>`);$('#mr-start').addEventListener('click',()=>{hideOverlay();started=true;});}
-function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.choices.map(c=>`<button class="mr-choice" type="button" data-answer="${escapeAttr(c)}">${escapeHtml(c)}</button>`).join('');showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CHECKPOINT · ${q.type==='value'?'READ THE ROAD':q.type==='domain'?'GATE RECORD':'CONTINUITY TEST'}</p><h2 id="mr-overlay-title">${escapeHtml(q.prompt)}</h2><div class="mr-choice-list">${choices}</div><p id="mr-feedback" class="mr-feedback" role="status" aria-live="polite">Choose the answer earned by your drive.</p></article>`);
+function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.choices.map(c=>`<button class="mr-choice" type="button" data-answer="${escapeAttr(c)}">${escapeHtml(c)}</button>`).join('');const checkpoint=q.type==='value'?'READ THE ROAD':q.type==='domain'?'GATE RECORD':q.type==='practice'?'BROKEN-JOIN PRACTICE':'JOIN ARITHMETIC';showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CHECKPOINT · ${checkpoint}</p><h2 id="mr-overlay-title">${escapeHtml(q.prompt)}</h2><div class="mr-choice-list">${choices}</div><p id="mr-feedback" class="mr-feedback" role="status" aria-live="polite">Choose the answer earned by your drive.</p></article>`);
   overlay.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(button=>button.addEventListener('click',()=>{
     const result=controller.answer(button.dataset.answer||'') as {correct:boolean;hint?:string;dialog?:string|null};const feedback=$<HTMLElement>('#mr-feedback');
     if(!result.correct){feedback.textContent=`Not quite. ${result.hint} Try again.`;return;}
-    recordAnswer(q.type,q.prompt,button.textContent||'');refreshNotebook();hideOverlay();
-    if(result.dialog==='join')showQuestion();
-    else if(result.dialog==='story')showStory(state.piece-1);
-    else if(result.dialog==='final-story')showStory(5);
+    recordAnswer(q.type,q.prompt,button.textContent||'');if(q.type==='domain')recordSplit(state.piece);refreshNotebook();hideOverlay();
+    presentDialog(result.dialog);
     updateHud();
   }));
 }
 function escapeHtml(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));}
 function escapeAttr(s:string){return escapeHtml(s);}
-function showStory(index:number){const finale=index===5;const onward=finale?'The bridge is ready for its full cross-check lap.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Continue to cross-check':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showFinalLapIntro();else started=true;});}
-function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();hideOverlay();started=true;});updateHud();}
+function showStory(index:number){const finale=index===5;const onward=finale?'Compare three deliberately shifted practice spans, then cross-check the complete road.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Start the practice checks':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showQuestion();else started=true;});}
+function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
 function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-restart-dialog').addEventListener('click',restart);}
-function showVictory(){started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six pieces, every numbered domain gate, the six chosen function values and all five joins have been checked. The road is one continuous path, and the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);}
-function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li');li.textContent=type==='value'?`${prompt} → ${value}`:type==='domain'?`Domain recorded: ${value}`:`Join solved at x = ${prompt.match(/x = ([\d]+)/)?.[1]??''}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
+function showVictory(){started=false;const stars=spanSplits.filter(time=>Number.isFinite(time)&&time<=SPAN_PAR_SECONDS).length;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six spans, their domains and values, all five joins, and the three shifted-join practice checks are recorded. The real road is one continuous path; the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins · <b>${stars}/6 sector stars</b>.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);}
+function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li'),x=prompt.match(/x = ([\d]+)/)?.[1]??'';if(type==='value')li.textContent=`${prompt} → ${value}`;else if(type==='domain')li.textContent=`Domain recorded: ${value}`;else if(type==='practice'){const shift=prompt.match(/shifted (upward|downward) by (\d+)/);li.textContent=`Practice x = ${x} · right span shifted ${shift?.[1]??''} ${shift?.[2]??''}: ${value}`;}else li.textContent=`Join solved at x = ${x}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function recordGate(x:number){const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
+function formatClock(seconds:number){const whole=Math.max(0,seconds);return `${String(Math.floor(whole/60)).padStart(2,'0')}:${(whole%60).toFixed(1).padStart(4,'0')}`;}
+function recordSplit(pieceIndex:number){const time=sectorSeconds+sectorPenalty;spanSplits[pieceIndex]=time;const li=document.createElement('li');li.textContent=`Span ${pieceIndex+1}: ${time.toFixed(1)}s / ${SPAN_PAR_SECONDS}s par · ${time<=SPAN_PAR_SECONDS?'★':'—'}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function miniGraph(piece:typeof RALLY_PIECES[number]){const values=Array.from({length:13},(_,i)=>piece.at(piece.lo+(piece.hi-piece.lo)*i/12));const low=Math.min(...values),high=Math.max(...values),span=Math.max(.01,high-low);const points=values.map((y,i)=>`${(i/12*42+1).toFixed(1)},${(21-(y-low)/span*16).toFixed(1)}`).join(' ');return `<svg class="mr-spark" viewBox="0 0 44 24" aria-hidden="true"><polyline points="${points}" fill="none" stroke="${piece.kind==='line'?'#e9b45f':'#ef8c88'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function refreshNotebook(){const p=state.piece;pieceList.innerHTML=RALLY_PIECES.map((piece,i)=>`<div class="mr-piece ${i===p?'is-active':''} ${state.completedPieces.includes(i+1)||(state.won&&i===5)?'is-done':''}"><i>${String(i+1).padStart(2,'0')}</i><code>${equations[i]}</code>${miniGraph(piece)}</div>`).join('');}
-function updateTelemetry(){speedEl.textContent=String(Math.round(Math.abs(velocity)*44));progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;const task=taskFor(state);if(task.type==='station')distanceEl.textContent=`Target ${task.x.toFixed(1)} · ${Math.abs(task.x-progress).toFixed(2)} x-units away · stop with S / ↓`;if(task.type==='final-lap')objective.textContent=`Cross-check the complete path: x = ${progress.toFixed(1)} / 24`;}
-function updateHud(){const task=taskFor(state);sectionEl.textContent=state.won?'CROSSING COMPLETE':task.type==='final-lap'?'FINAL CROSS-CHECK':`SPAN ${Math.min(state.piece+1,6)} / 6`;
+function updateTelemetry(){speedEl.textContent=String(Math.round(Math.abs(velocity)*44));rallyTime.textContent=formatClock(rallySeconds+rallyPenalty);sectorTime.textContent=formatClock(sectorSeconds+sectorPenalty);progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;const task=taskFor(state);sectorPar.textContent=task.type==='final-lap'?`LAP · PAR ${CROSSCHECK_PAR_SECONDS}s`:task.type==='practice-join'?'PRACTICE':`SECTOR · PAR ${SPAN_PAR_SECONDS}s`;if(task.type==='station')distanceEl.textContent=`Target ${task.x.toFixed(1)} · ${Math.abs(task.x-progress).toFixed(2)} x-units away · stop with S / ↓`;if(task.type==='final-lap')objective.textContent=`Cross-check the complete path: x = ${progress.toFixed(1)} / 24`;}
+function updateHud(){const task=taskFor(state);sectionEl.textContent=state.won?'CROSSING COMPLETE':task.type==='final-lap'?'FINAL CROSS-CHECK':task.type==='practice-join'?`PRACTICE ${task.practiceIndex+1} / 3`:`SPAN ${Math.min(state.piece+1,6)} / 6`;
  if(task.type==='gate')objective.textContent=`Drive through the ${task.label.toLowerCase()} at x = ${task.x}`;
  else if(task.type==='station')objective.textContent=`Park at the glowing point x = ${task.x} to read f${task.piece}(x)`;
  else if(task.type==='value')objective.textContent=`Checkpoint ready · read the road at x = ${task.x}`;
  else if(task.type==='domain')objective.textContent=`Gate checkpoint · record the domain of piece ${task.piece}`;
  else if(task.type==='join')objective.textContent=`Join checkpoint at x = ${task.x} · confirm the two heights`;
+ else if(task.type==='practice-join')objective.textContent=`Practice blueprint · compare the two outputs at x = ${task.x}`;
  else if(task.type==='final-lap')objective.textContent=`Cross-check the complete path: x = ${progress.toFixed(1)} / 24`;
- else objective.textContent='The procession has crossed.';
+ else objective.textContent=state.won?'The procession has crossed.':'Checkpoint ready.';
  const target=task.type==='station'?task.x:task.type==='gate'?task.x:task.type==='final-lap'?24:progress;
  distanceEl.textContent=task.type==='station'?`Target ${target.toFixed(1)} · ${Math.abs(target-progress).toFixed(2)} x-units away · stop with S / ↓`:'W / ↑ accelerate · S / ↓ brake / reverse · A D / ← → steer';
  progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;speedEl.textContent=String(Math.round(Math.abs(velocity)*44));refreshNotebook();}
@@ -179,23 +183,25 @@ function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','Arrow
  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',true);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',true);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',true);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',true);
 }
 function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',false);}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  if(started&&!paused&&!dialogOpen){
+   rallySeconds+=dt;sectorSeconds+=dt;
    const previousProgress=progress;
    const driving=stepRallyCar({x:progress,speed:velocity,lateral,lateralSpeed},{throttle,brake:braking,steer},dt);
    progress=driving.x;velocity=driving.speed;lateral=driving.lateral;lateralSpeed=driving.lateralSpeed;
    car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.085-lateralSpeed*.025,4.2,dt);car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.055-velocity*.009,4,dt);
    obstacleSpecs.forEach((hazard,index)=>{
      const crossed=previousProgress<=hazard.x+.14&&progress>=hazard.x-.14;
-     if(!obstacleHits.has(index)&&crossed&&Math.abs(lateral-hazard.lane)<1.05){obstacleHits.add(index);applyRallyCollision(driving,hazard.lane);velocity=driving.speed;lateralSpeed=driving.lateralSpeed;flashImpact();beep(190);}
+     if(!obstacleHits.has(index)&&crossed&&Math.abs(lateral-hazard.lane)<1.05){obstacleHits.add(index);applyRallyCollision(driving,hazard.lane);velocity=driving.speed;lateralSpeed=driving.lateralSpeed;rallyPenalty+=COLLISION_TIME_PENALTY;sectorPenalty+=COLLISION_TIME_PENALTY;flashImpact();beep(190);}
    });
    const event=controller.handleDrive({x:progress,speed:velocity});
    if(event.triggered){
-     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);emitBurst();beep(790);if(event.dialog==='domain')showQuestion();}
-     if(event.event==='parked'){emitBurst();if(event.dialog==='value')showQuestion();beep(650);}
-     if(event.event==='finish'){emitBurst();if(event.dialog==='victory')showVictory();beep(880);}
+     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);}
+     if(event.event==='parked'){emitBurst();beep(650);}
+     if(event.event==='finish'){emitBurst();beep(880);}
+     presentDialog(event.dialog);
      updateHud();
    }
  }
