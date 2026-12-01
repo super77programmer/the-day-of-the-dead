@@ -14,7 +14,7 @@ body.mr-tour .mr-speed b{font-size:20px}
 body.mr-tour .mr-objective{width:min(420px,82%);padding:10px 14px;margin-top:8px}
 body.mr-tour .mr-objective strong{font-size:14px}
 body.mr-tour .mr-progress{height:4px;margin-top:6px}
-body.mr-tour .mr-overlay{inset:70px 0 40px}
+body.mr-tour .mr-overlay{inset:70px 0 90px}
 body.mr-tour .mr-dialog{padding:20px 22px}
 body.mr-tour .mr-dialog h2{font-size:22px;margin:3px 0 10px}
 body.mr-tour .mr-dialog p{font-size:12.5px}

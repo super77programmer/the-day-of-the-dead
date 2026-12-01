@@ -289,7 +289,7 @@ test('tour-mode layout rules keep Start, controls, HUD and mute above the fold a
   assert.ok(rallyCss.includes('body.mr-tour .mr-world{height:min(calc(100vh - 110px),520px);min-height:340px}'), 'tour mode reduces world height');
 
   // Tour mode CSS: overlay tighter so Start button is visible
-  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:70px 0 40px}'), 'tour mode tightens overlay insets');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:70px 0 90px}'), 'tour mode tightens overlay insets');
 
   // Tour mode CSS: controls closer to bottom edge
   assert.ok(rallyCss.includes('body.mr-tour .mr-controls{bottom:8px}'), 'tour mode moves controls up');
@@ -342,4 +342,10 @@ test('Inspect game disc button shows at Playroom arrival pose', async () => {
   // contextAction checks progress range for playroom even when currentChapter not yet set
   assert.ok(mainTs.includes('progress>=0.623&&progress<0.686'), 'contextAction checks playroom progress range');
   assert.ok(mainTs.includes("currentChapter==='playroom'||progress>=0.623&&progress<0.686"), 'contextAction falls back to progress when currentChapter not set');
+});
+
+test('CD chip visible at Playroom arrival pose when currentChapter set', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  assert.ok(mainTs.includes("act?.kind==='ps5'||currentChapter==='playroom'"), 'showCd includes currentChapter playroom');
 });

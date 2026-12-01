@@ -6,11 +6,13 @@
  *   requirements.pdf      ← src/project-requirements.mjs
  *   video-script.pdf      ← docs/group-recording.md
  *   group-recording-pack.pdf ← docs/group-recording-production.md
- *   team-guide.pdf        ← src/academics/guide-data.mjs (via print-page.ts guide())
+ *   team-guide.pdf        ← src/academics/guide-data.mjs
  *
  * Content rules:
  *   - 3D maths rally runs inside Academic Tour (not the 2D bridge)
+ *   - Route: Academic Tour → ICT CD → 3D maths rally (plain ASCII separators)
  *   - No Arabic journalist interview mention
+ *   - Keep genuine Arabic/French/German promo passages
  *   - Keep existing page design
  */
 import { createRequire } from 'node:module';
@@ -28,10 +30,20 @@ mkdirSync(outDir, { recursive: true });
 
 /**
  * Targeted replacements: maths activity is the rally (not 2D bridge).
+ * Route updated to current Academic Tour flow with plain ASCII separators.
  * Only replace bridge references in maths/game context, not story context.
  */
 function sanitizeMathBridge(text) {
   let t = text;
+  // Full route string first (so individual arrows don't re-break it)
+  t = t.replace(/Academic Journey\s*→\s*Mathematics\s*→\s*Driving Maths Game/gi,
+    'Academic Tour - ICT CD - 3D maths rally');
+  t = t.replace(/Academic Journey\s*→\s*Mathematics\s*→\s*Driving Maths Game/gi,
+    'Academic Tour - ICT CD - 3D maths rally');
+  // Any remaining arrow separators → plain ASCII
+  t = t.replace(/→/g, ' - ');
+  // Academic Journey → Academic Tour (menu/topic references)
+  t = t.replace(/Academic Journey/gi, 'Academic Tour');
   // Section titles and headers
   t = t.replace(/The maths bridge/gi, 'The maths rally');
   t = t.replace(/Maths bridge/gi, 'Maths Rally');

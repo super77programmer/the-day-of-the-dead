@@ -240,7 +240,7 @@ function openGroupVideoPlaceholder(){
   m.showModal();
 }
 cdModal.addEventListener('close',()=>{
- world?.setPaused(readingMode||dialog.open||checkpoint.open||ps5Modal.open||classroomReadingPaused());
+ world?.setPaused(readingMode||dialog.open||checkpoint.open||ps5Modal.open||($('#math-bridge-modal') as HTMLDialogElement).open||classroomReadingPaused());
  if(!readingMode&&!academicActive&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!exploring&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
  if(!ps5Modal.open)restoreDrawerFocus(cdReturnFocus,document);
  cdReturnFocus=null;refreshCityAudio();
@@ -807,7 +807,7 @@ function syncContextAction(){
  const now=performance.now();if(now-contextActionAt<150)return;contextActionAt=now;
  const chip=$<HTMLButtonElement>('#interact-chip'),cdChip=$<HTMLButtonElement>('#playroom-cd-chip'),act=contextAction();
  const hide=!act||!worldAvailable;
- const showCd=!hide&&act?.kind==='ps5';
+ const showCd=!hide&&(act?.kind==='ps5'||currentChapter==='playroom');
  if(cdChip.hidden===showCd){cdChip.hidden=!showCd;hotspotLayoutAt=0;}
  const altar=$<HTMLButtonElement>('#altar-objects'),bread=world?.hotspots.find(h=>h.id==='bread'),showAltar=worldAvailable&&!!bread&&!!world&&world.camera.position.distanceTo(bread.position)<5&&!world.exploringUnderworld&&!readingMode&&!ending&&!dialog.open&&!checkpoint.open&&!world.studying;
  if(altar.hidden===showAltar){altar.hidden=!showAltar;hotspotLayoutAt=0;}
