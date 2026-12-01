@@ -18,7 +18,7 @@
       <div class="mr-world">
         <div id="mr-scene" class="mr-scene" aria-label="Three dimensional marigold bridge racing course"></div>
         <div class="mr-hud" aria-live="polite">
-          <div class="mr-hud-top"><span class="mr-pill" id="mr-section">SPAN 1 / 6</span><span class="mr-speed"><b id="mr-speed">0</b><small>km/h</small></span></div>
+          <div class="mr-hud-top"><span class="mr-pill" id="mr-section">SPAN 1 / 6</span><div class="mr-hud-metrics"><span class="mr-clock"><b id="mr-rally-time">00:00.0</b><small>RALLY</small></span><span class="mr-clock"><b id="mr-sector-time">00:00.0</b><small id="mr-sector-par">SECTOR · PAR 10s</small></span><span class="mr-speed"><b id="mr-speed">0</b><small>km/h</small></span></div></div>
           <div class="mr-objective"><span class="mr-kicker">NEXT OBJECTIVE</span><strong id="mr-objective">Drive through the start gate at x = 0</strong><small id="mr-distance">W / ↑ accelerate · S / ↓ brake / reverse</small></div>
           <div class="mr-progress"><span id="mr-progress-fill"></span></div>
         </div>
@@ -27,8 +27,8 @@
       </div>
       <aside class="mr-side">
         <section class="mr-card mr-notebook"><div class="mr-card-head"><div><p class="mr-kicker">RALLY NOTEBOOK</p><h2>Numbers earned</h2></div><span class="mr-lantern">✦</span></div><p class="mr-notebook-help">Drive to the marks. The notebook fills only when you reach and answer each checkpoint.</p><ol id="mr-notes" class="mr-notes"><li class="mr-empty">No coordinates collected yet.</li></ol></section>
-        <section class="mr-card mr-map-card"><p class="mr-kicker">THE COURSE</p><h2>Six spans · one road</h2><div id="mr-piece-list" class="mr-piece-list"></div><p class="mr-join-note">Join heights to verify: <b>(4, 2), (8, 2), (12, 1), (16, 1), (20, 2)</b></p></section>
-        <section class="mr-tip"><b>Driving</b><span>W / ↑ accelerate · S / ↓ brake or reverse · A D / ← → steer · P pause</span><a href="/math-bridge.html">Need the 2D fallback?</a></section>
+        <section class="mr-card mr-map-card"><p class="mr-kicker">THE COURSE</p><h2>Six spans · one road</h2><div id="mr-piece-list" class="mr-piece-list"></div><p class="mr-join-note">At each marked join, evaluate both neighbouring formulas and compare their outputs.</p></section>
+        <section class="mr-tip"><b>Driving</b><span>W / ↑ accelerate · S / ↓ brake or reverse · A D / ← → steer · P pause</span><span>Cones sit on the centreline: weave around them. A collision costs speed and 1.5 seconds.</span><a href="/math-bridge.html">Need the 2D fallback?</a></section>
       </aside>
     </section>
     <footer class="mr-footer">A math rally inspired by DDE 6 · <a href="/documents.html">Task Sheet 2</a> · <a href="/maths-3d.html">Bridge builder archive</a></footer>

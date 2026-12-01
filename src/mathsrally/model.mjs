@@ -7,13 +7,42 @@ export const RALLY_PIECES=Object.freeze(graphSegments.map((piece,index)=>Object.
   keyY:piece.at((piece.lo+piece.hi)/2),
 })));
 export const GATE_POSITIONS=Object.freeze([0,4,8,12,16,20,24]);
+export const ROAD_HAZARDS=Object.freeze([3.25,7.15,11.1,15.05,19.1,22.8].map(x=>Object.freeze({x,lane:0})));
+export const COLLISION_TIME_PENALTY=1.5;
+export const PRACTICE_JOIN_INDICES=Object.freeze([0,2,4]);
+export const PRACTICE_SHIFTS=Object.freeze([1,-1,2]);
 const round=(n,d=2)=>Number(n.toFixed(d));
+/** Deterministic option order keeps questions stable while avoiding a fixed correct-answer position. */
+function shuffled(items,seed){
+  const result=[...items];let value=(seed+1)*2654435761>>>0;
+  for(let i=result.length-1;i>0;i--){value=(value*1664525+1013904223)>>>0;const j=value%(i+1);[result[i],result[j]]=[result[j],result[i]];}
+  return result;
+}
+/** Small, forgiving rally handling model: brake/reverse can always recover from overshooting a marker. */
+export function stepRallyCar(car,{throttle=0,brake=false,steer=0},dt){
+  const step=Math.max(0,Math.min(.05,dt));
+  if(throttle)car.speed=Math.min(5.4,car.speed+3.1*step);
+  else car.speed*=Math.exp(-.55*step);
+  if(brake)car.speed=car.speed>0?Math.max(0,car.speed-8.2*step):Math.max(-1.4,car.speed-2.4*step);
+  if(!throttle&&!brake&&Math.abs(car.speed)<.015)car.speed=0;
+  car.x=Math.max(0,Math.min(24,car.x+car.speed*step));
+  car.lateralSpeed+=steer*11*step;
+  car.lateralSpeed*=Math.exp(-3.8*step);
+  car.lateral=Math.max(-3.25,Math.min(3.25,car.lateral+car.lateralSpeed*step));
+  return car;
+}
+/** A clipped cone slows a moving car and nudges it away, but never immobilizes forward progress. */
+export function applyRallyCollision(car,obstacleLane=0){
+  car.speed=car.speed>0?Math.max(.45,car.speed*.52):car.speed*.52;
+  car.lateralSpeed+=car.lateral>=obstacleLane?1.25:-1.25;
+  return car;
+}
 
-/** @typedef {{piece:number,phase:string,completedPieces:number[],answers:Array<{type:string,piece:number,answer:string}>,wrong:number,won:boolean,crosscheckStart:number|null}} RallyState */
-/** @typedef {{type:'gate',x:number,label:string}|{type:'station',x:number,y:number,piece:number}|{type:'value',piece:number,x:number,y:number}|{type:'domain',piece:number,lo:number,hi:number}|{type:'join',x:number,y:number,left:number,right:number}|{type:'final-lap',from:number,to:number}|{type:'complete'}} RallyTask */
+/** @typedef {{piece:number,phase:string,completedPieces:number[],answers:Array<{type:string,piece:number,answer:string}>,wrong:number,won:boolean,crosscheckStart:number|null,practiceIndex:number}} RallyState */
+/** @typedef {{type:'gate',x:number,label:string}|{type:'station',x:number,y:number,piece:number}|{type:'value',piece:number,x:number,y:number}|{type:'domain',piece:number,lo:number,hi:number}|{type:'join',x:number,left:number,right:number}|{type:'practice-join',practiceIndex:number,joinIndex:number,x:number,left:number,right:number,shift:number}|{type:'final-lap',from:number,to:number}|{type:'complete'}} RallyTask */
 /** @returns {RallyState} */
 export function createRallyState(){
-  return {piece:0,phase:'start-gate',completedPieces:[],answers:[],wrong:0,won:false,crosscheckStart:null};
+  return {piece:0,phase:'start-gate',completedPieces:[],answers:[],wrong:0,won:false,crosscheckStart:null,practiceIndex:0};
 }
 /** @param {RallyState} state @returns {RallyTask} */
 export function taskFor(state){
@@ -23,7 +52,11 @@ export function taskFor(state){
   if(state.phase==='value')return {type:'value',piece:state.piece+1,x:RALLY_PIECES[state.piece].keyX,y:RALLY_PIECES[state.piece].keyY};
   if(state.phase==='end-gate')return {type:'gate',x:RALLY_PIECES[state.piece].hi,label:`Finish gate ${RALLY_PIECES[state.piece].hi}`};
   if(state.phase==='domain')return {type:'domain',piece:state.piece+1,lo:RALLY_PIECES[state.piece].lo,hi:RALLY_PIECES[state.piece].hi};
-  if(state.phase==='join')return {type:'join',x:JOIN_XS[state.piece],y:RALLY_PIECES[state.piece].at(JOIN_XS[state.piece]),left:state.piece+1,right:state.piece+2};
+  if(state.phase==='join')return {type:'join',x:JOIN_XS[state.piece],left:state.piece+1,right:state.piece+2};
+  if(state.phase==='practice'){
+    const joinIndex=PRACTICE_JOIN_INDICES[state.practiceIndex];
+    return {type:'practice-join',practiceIndex:state.practiceIndex,joinIndex,x:JOIN_XS[joinIndex],left:joinIndex+1,right:joinIndex+2,shift:PRACTICE_SHIFTS[state.practiceIndex]};
+  }
   if(state.phase==='final-lap')return {type:'final-lap',from:0,to:24};
   return {type:'complete'};
 }
@@ -39,14 +72,38 @@ export function observeDrive(state,{x,speed=0}){
     state.phase='value';
     return {triggered:true,event:'parked',task,state};
   }
-  if(task.type==='final-lap'&&x>=24){state.won=true;return {triggered:true,event:'finish',task,state};}
+  if(task.type==='final-lap'&&x>=24&&hasCompletedAllPieces(state)){state.won=true;return {triggered:true,event:'finish',task,state};}
   return {triggered:false,state};
 }
 export function questionFor(state){
-  const task=taskFor(state);
-  if(task.type==='value')return {type:'value',prompt:`You parked at x = ${task.x}. What is f${task.piece}(x)?`,answer:String(round(task.y)),choices:[round(task.y),round(task.y+1),round(task.y-1)].sort((a,b)=>a-b).map(String),hint:`Substitute x = ${task.x} into ${RALLY_PIECES[state.piece].equation}.`};
-  if(task.type==='domain')return {type:'domain',prompt:`Which domain did the gates mark for piece ${task.piece}?`,answer:`${task.lo} ≤ x ≤ ${task.hi}`,choices:[`${task.lo} ≤ x ≤ ${task.hi}`,`${task.lo-4} ≤ x ≤ ${task.hi}`,`${task.lo} ≤ x ≤ ${task.hi+4}`],hint:`Read the numbered gates you just drove through: the first is x = ${task.lo}, the second x = ${task.hi}.`};
-  if(task.type==='join')return {type:'join',prompt:`At x = ${task.x}, both neighbouring road pieces meet at y = ${round(task.y)}. Is the path continuous here?`,answer:'yes',choices:['yes','no'],hint:`Evaluate both neighbours at x = ${task.x}. They give ${round(RALLY_PIECES[state.piece].at(task.x))} and ${round(RALLY_PIECES[state.piece+1].at(task.x))}; equal heights mean no gap.`};
+  const task=taskFor(state),index=state.piece;
+  if(task.type==='value'){
+    const value=round(task.y);
+    return {type:'value',prompt:`You parked at x = ${task.x}. Evaluate the current road function, f${task.piece}(x).`,answer:String(value),choices:shuffled([String(value),String(round(value+1)),String(round(value-1))],index+11),hint:`Substitute x = ${task.x} into ${RALLY_PIECES[index].equation}, then simplify.`};
+  }
+  if(task.type==='domain'){
+    const answer=`${task.lo} ≤ x ≤ ${task.hi}`;
+    return {type:'domain',prompt:`Use the start and finish gates you crossed. What is the domain of piece ${task.piece}?`,answer,choices:shuffled([answer,`${task.lo-1} ≤ x ≤ ${task.hi}`,`${task.lo} ≤ x ≤ ${task.hi+1}`],index+23),hint:'The domain includes the x-coordinates of both endpoint gates. Include each endpoint.'};
+  }
+  if(task.type==='join'){
+    const x=task.x,leftId=task.left,rightId=task.right;
+    const left=round(RALLY_PIECES[index].at(x)),right=round(RALLY_PIECES[index+1].at(x));
+    const answer=`f${leftId}(${x}) = ${left}; f${rightId}(${x}) = ${right}; gap ${round(right-left)} — continuous`;
+    const wrongA=`f${leftId}(${x}) = ${left}; f${rightId}(${x}) = ${round(right+1)}; gap +1 — not continuous`;
+    const wrongB=`f${leftId}(${x}) = ${round(left-1)}; f${rightId}(${x}) = ${right}; gap +1 — not continuous`;
+    const wrongC=`f${leftId}(${x}) = ${left}; f${rightId}(${x}) = ${round(right-1)}; gap −1 — not continuous`;
+    return {type:'join',prompt:`At x = ${x}, evaluate f${leftId} and f${rightId}. Compute the signed gap (right output − left output). Which result is correct?`,answer,choices:shuffled([answer,wrongA,wrongB,wrongC],index+37),hint:`Substitute x = ${x} into both displayed formulas, then subtract the left output from the right output.`};
+  }
+  if(task.type==='practice-join'){
+    const {x,left:leftId,right:rightId,shift,practiceIndex}=task;
+    const left=round(RALLY_PIECES[leftId-1].at(x)),originalRight=round(RALLY_PIECES[rightId-1].at(x));
+    const right=round(originalRight+shift),gap=round(right-left),signed=value=>value>0?`+${value}`:String(value),direction=shift>0?`upward by ${shift}`:`downward by ${Math.abs(shift)}`;
+    const answer=`f${leftId}(${x}) = ${left}; shifted f${rightId}(${x}) = ${right}; gap ${signed(gap)} — not continuous`;
+    const wrongA=`f${leftId}(${x}) = ${left}; f${rightId}(${x}) = ${originalRight}; gap 0 — continuous`;
+    const wrongB=`f${leftId}(${x}) = ${round(left+1)}; shifted f${rightId}(${x}) = ${right}; gap ${signed(round(right-left-1))} — not continuous`;
+    const wrongC=`f${leftId}(${x}) = ${left}; shifted f${rightId}(${x}) = ${round(originalRight-shift)}; gap ${signed(round(-shift))} — not continuous`;
+    return {type:'practice',prompt:`Practice blueprint at x = ${x}: the right-hand span ${rightId} is shifted ${direction}. Compute both heights and the signed gap (right − left). Is this version continuous?`,answer,choices:shuffled([answer,wrongA,wrongB,wrongC],practiceIndex+59),hint:`Evaluate the unshifted left function. Apply the stated vertical shift to the right function, then subtract left from right.`};
+  }
   return null;
 }
 /** @param {RallyState} state @param {string} answer */
@@ -57,15 +114,24 @@ export function answerQuestion(state,answer){
     state.answers.push({type:q.type,piece:state.piece+1,answer:q.answer});
     state.wrong=0;
     if(q.type==='value')state.phase='end-gate';
-    else if(q.type==='domain')state.phase=state.piece<5?'join':'final-lap';
-    else if(q.type==='join'){state.completedPieces.push(state.piece+1);state.piece++;state.phase='start-gate';}
-    return {correct:true,state,next:taskFor(state)};
+    else if(q.type==='domain'){
+      const completed=state.piece+1;
+      if(!state.completedPieces.includes(completed))state.completedPieces.push(completed);
+      state.phase=state.piece<5?'join':'practice';
+      if(state.piece===5)state.practiceIndex=0;
+    }
+    else if(q.type==='join'){state.piece++;state.phase='start-gate';}
+    else if(q.type==='practice'){state.practiceIndex++;if(state.practiceIndex>=PRACTICE_JOIN_INDICES.length)state.phase='final-lap';}
+    return {correct:true,state,next:taskFor(state),questionType:q.type};
   }
   state.wrong++;
-  return {correct:false,state,hint:q.hint,attempt:state.wrong};
+  return {correct:false,state,hint:q.hint,attempt:state.wrong,questionType:q.type};
+}
+export function hasCompletedAllPieces(state){
+  return Array.from({length:6},(_,index)=>index+1).every(piece=>state.completedPieces.includes(piece));
 }
 export function beginCrosscheck(state){
-  if(state.phase!=='final-lap')return false;
+  if(state.phase!=='final-lap'||!hasCompletedAllPieces(state))return false;
   state.crosscheckStart=0;
   return true;
 }
