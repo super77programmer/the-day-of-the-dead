@@ -28,11 +28,11 @@ I’m [name]. On a family ofrenda, photographs and favourite foods help people r
 
 Au Mexique, des familles préparent des offrandes pour se souvenir de leurs proches. Elles décorent aussi les autels avec des fleurs de souci. Je trouve ces gestes touchants parce qu’ils donnent une place aux souvenirs.
 
-### 3. The maths bridge · 1:15–1:53 · French track
+### 3. The maths rally · 1:15–1:53 · French track
 
-**Show the real DDE 6 Teacher Mode bridge. Hold on piece 2, its equation and domain, and the car’s position on the graph.**
+**Show the Maths Rally (Academic Journey → Mathematics → Driving Maths Game). Hold on span 2: the numbered gate, the equation panel, the parked function value, and the join check. The old bridge-builder is an archive, not the game you show.**
 
-I’m [name]. This bridge has three straight sections and three curved sections. On piece two, the car rises to its highest point at x equals six. At the end of the curve, the next piece starts at the same height. Watch the distance and equation change together. The full route finishes at twenty-four metres across and two metres high.
+I’m [name]. The rally road is the graph. Six spans carry us from zero, zero to twenty-four, two: three straight and three curved. On span two the road climbs to its highest point at x equals six. I drive through the numbered gates, because each gate is a domain endpoint, then park on the glowing marker so the game asks me for the function value. At every join the two neighbours give the same height, so the road never steps. The last lap is a full cross-check from one end to the other.
 
 Le pont contient six parties. Sur le graphique, on voit les lignes et les paraboles. J’aime ce défi parce qu’on peut voir à quoi servent les équations.
 
@@ -77,8 +77,9 @@ Auf der Brücke kann man die Mathematik im Spiel ausprobieren. Die Geschichte ze
 ## Edit and evidence
 
 - **Persuasive techniques** are the opening question, emotional appeal through Lucía’s empty frame, measurable evidence from the bridge, and inclusive repetition in the close. The counterclaim and response are in slot 6.
+- **Record in this order:** the seven on-camera clips first, then the 16:9 Studio and gameplay captures, then the two interview recordings, and the maths rally last.
 - **Finish the edit** with all seven faces, all seven introductions, three French or German sentences from each speaker, the Arabic passage, readable captions, and a total runtime of 3–5 minutes. Use the Classroom assignment’s approved link format.
-- **Record Maths separately.** On a phone, open Academic 3D Journey → Mathematics → DDE 6 Teacher Mode → Drive the bridge. Capture the start at (0, 0), all six pieces with their active equation and domain, and the finish at (24, 2). Pause between pieces if the recording needs more time to show the text. Keep the complete run and the graph with the Task Sheet 2 evidence. Confirm the teacher accepts the browser version as the mobile application.
+- **Record the rally last.** Once every student clip and every Studio shot is safely on the card, open the Maths Rally (Academic Journey → Mathematics → Driving Maths Game) and record the whole run in one take. Drive through the six numbered domain gates, park at each glowing marker so the game asks for the function value, answer every gate, value and join checkpoint, then finish the cross-check lap at (24, 2). The joins to show are (4, 2), (8, 2), (12, 1), (16, 1) and (20, 2). A wrong answer gives a hint and another try, so cut those out. Keep the complete run and the graph with the Task Sheet 2 evidence. Confirm the teacher approves the maths path before the final recording, and confirm the browser version is accepted if the school asks for a mobile app. The archived bridge-builder is not evidence for this task.
 - **Record each animated interview separately.** Use the existing French and German animated reporter/tourist scenes and captions. Record the group’s dialogue and check it against the matching script before mixing and exporting each film. The German 8-panel comic book is the required German deliverable; the German film is an optional bonus.
 - **Keep hand-in evidence together.** Assemble both sides of the brochure, Maths draft and graph, the required German comic, editable GIMP file and print proof, science poster, the recorded clips, and the classroom presentation. The English Word story is an optional archive and is not required hand-in evidence. Keep individual speaking clips and reflection work in their respective Classroom assignments. Check links from an account that has the same viewing access as the teacher.
 
