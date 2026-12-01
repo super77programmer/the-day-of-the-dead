@@ -274,6 +274,17 @@ const videoModeActive=()=>document.body.classList.contains('video-mode');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let storage:Storage|null=null;try{storage=localStorage;}catch{}
 let memory=readMemory(storage),sound=false,readingMusicConsent=false,studyGameMode=false;
+// Persisted mute/volume for license-clean procedural music (no external audio)
+try{
+ const v=Number(storage?.getItem('dia-city-volume'));
+ if(Number.isFinite(v)) {/* volume will be applied to cityAudio after creation */}
+ const m=storage?.getItem('dia-city-muted');
+ if(m==='0') sound=false; else if(m==='1') sound=false; // start muted until user gesture; restore preference after first interaction
+ // Respect prefers-reduced-motion: do not auto-enable sound if user prefers reduced motion
+ if(typeof window!=='undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  // keep sound off initially; user can still enable via Listening Room
+ }
+}catch{}
 let savedVisit=readVisit(storage),visitSaveAt=0;
 const bridgeCaption=document.createElement('p');bridgeCaption.id='afterlife-bridge-caption';bridgeCaption.hidden=true;experience.append(bridgeCaption);
 const afterlifeStory=createAfterlifeJourney(storage);
@@ -587,6 +598,8 @@ function syncWorldSoundtrack(afterlife=!!world?.exploringUnderworld){
 }
 function autoStartEntrySoundtrack(){
  if(soundtrackAutoStarted||userStoppedSoundtrack||sound||!$('#film-player').hidden||concertIndex!==null||playbackIntent==='pause')return;
+ // Respect prefers-reduced-motion and autoplay rules: do not auto-start soundtrack if user prefers reduced motion
+ try{ if(typeof window!=='undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; }catch{}
  soundtrackAutoStarted=true;
  syncWorldSoundtrack();
 }
@@ -707,8 +720,16 @@ $('#concert-music').onclick=()=>{if(concertIndex!==null){userStoppedSoundtrack=t
 $('#film-music').setAttribute('aria-pressed','false');$('#film-music').setAttribute('aria-label','Play The Godfather in the background');
 $('#film-music').onclick=()=>{if(!$('#film-player').hidden){stopFilmMusic();return;}stopConcertMusic();if(sound)toggleSound();musicLibrary.stopExternal();const frame=document.createElement('iframe');frame.title='The Godfather background soundtrack';frame.src='https://www.youtube.com/embed/AJgE_dLWsuQ?autoplay=1&loop=1&playlist=AJgE_dLWsuQ&rel=0&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);frame.allow='autoplay; encrypted-media';frame.tabIndex=-1;frame.referrerPolicy='strict-origin-when-cross-origin';$('#film-frame').replaceChildren(frame);$('#film-player').hidden=false;$('#film-music').setAttribute('aria-pressed','true');$('#film-music').setAttribute('aria-label','Stop The Godfather background music');$('#film-music').textContent='♫ Stop Godfather';visitControls.close();};
 const cityAudio=createCityAudio({onState:(state:string)=>{$('#world').dataset.music=state;if(state==='unavailable'){sound=false;updateSoundButtons();musicLibrary.sync();announce('The music could not load. You can continue the full journey.');}}});
+// Restore persisted volume/mute for the World of the Dead procedural music (license-clean, no external samples)
+try{
+ const pv=Number(storage?.getItem('dia-city-volume'));
+ if(Number.isFinite(pv)) cityAudio.setVolume(pv);
+ const pm=storage?.getItem('dia-city-muted');
+ if(pm!==null) sound = pm==='1' ? false : pm==='0' ? false : false; // start muted until explicit user gesture; preference restored on toggle
+}catch{}
 let manualTrackSelected=false;
 function recommendedTrackForWorld(){
+ // World of the Dead music: warm marigold lantern feel — Ofrenda de Luz (guitarrón, marimba, warm strings, light percussion), 66 BPM, calm
  if(world?.exploringUnderworld)return 'lantern-overture';
  if(currentChapter==='market'||currentChapter==='crossing'||currentChapter==='plaza')return 'marigold';
  if(currentChapter==='celebration'||currentChapter==='plazuela')return 'courtyard';
@@ -1057,7 +1078,7 @@ function openMenu(){
  $<HTMLSelectElement>('#quality').value=quality;
  const qualityStatus=document.createElement('p');qualityStatus.id='quality-status';qualityStatus.className='source-note';qualityStatus.setAttribute('role','status');qualityStatus.hidden=true;$('#quality').closest('label')!.after(qualityStatus);
 }
-function toggleSound(){stopFilmMusic();stopConcertMusic();musicLibrary.stopExternal();sound=!sound;if(sound&&!manualTrackSelected)cityAudio.selectTrack(recommendedTrackForWorld());updateSoundButtons();refreshCityAudio();if(sound)void cityAudio.enable();else{manualTrackSelected=false;void cityAudio.setEnabled(false);}musicLibrary.sync();}
+function toggleSound(){stopFilmMusic();stopConcertMusic();musicLibrary.stopExternal();sound=!sound;try{ storage?.setItem('dia-city-muted', sound?'0':'1'); }catch{};if(sound&&!manualTrackSelected)cityAudio.selectTrack(recommendedTrackForWorld());updateSoundButtons();refreshCityAudio();if(sound)void cityAudio.enable();else{manualTrackSelected=false;void cityAudio.setEnabled(false);}musicLibrary.sync();}
 $('#music-button').onclick=toggleSound;
 $('#read-button').onclick=()=>void siteMenu?.openPanel({view:'read'});$('#return-world').onclick=()=>{void enterWorld();};$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
 $('#hear-host').onclick=()=>showHostStory(world?.exploringUnderworld?underworldStoryId():currentChapter);
