@@ -162,7 +162,7 @@ export function createClassroomLessons() {
         view(film.title,`<div class="class-spread class-film-spread"><div>
           <video class="class-film" controls playsinline preload="none" poster="/project/interviews/${id}.jpg">
             <source src="/project/interviews/${id}.mp4" type="video/mp4"><track kind="captions" src="/project/interviews/${id}.vtt" srclang="${id}" label="${film.language}" default>
-          </video><p class="class-folio">Captioned animation. Student voices are pending on the site.</p>
+          </video><p class="class-folio">Captioned animation. Student voices are recorded separately (Steps 8–9); this film is captioned only.</p>
           </div><div class="class-prose"><h3>Journalist and tourist</h3><p>Listen or read for the offerings the tourist describes and their advice about asking permission.</p>
           <details class="class-resource" id="class-${id==='fr'?'french':'german'}-transcript"><summary>Read the full interview and translation</summary>
           <ol class="class-transcript">${film.turns.map(turn=>`<li><b>${turn.role==='reporter'?film.reporter:film.tourist}</b><span lang="${id}">${turn.text}</span><small>${turn.translation}</small></li>`).join('')}</ol></details>
