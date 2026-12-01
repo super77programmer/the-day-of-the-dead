@@ -300,3 +300,46 @@ test('tour-mode layout rules keep Start, controls, HUD and mute above the fold a
   // Standalone mode: mr-tour class is conditional on tour=academic
   assert.ok(rallyTs.includes("const isTourMode = location.search.includes('tour=academic');"), 'mr-tour class is conditional on tour=academic');
 });
+
+test('Academic Tour rally modal pauses parent world render while open and resumes on close', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+
+  // Pause world when rally modal opens
+  assert.ok(mainTs.includes('world?.setPaused(true);'), 'world paused when academic rally modal opens');
+  // Resume world on close button
+  assert.ok(mainTs.includes('world?.setPaused(false);m.close();advanceAcademicTour();'), 'world resumed on rally close button');
+  // Resume world on done button
+  assert.ok(mainTs.includes('world?.setPaused(false);m.close();advanceAcademicTour();'), 'world resumed on rally done button');
+  // Resume world on modal close event (Escape/backdrop) - setPaused(false) called in close handler
+  const pausedFalseCount = (mainTs.match(/world\?\.setPaused\(false\)/g) || []).length;
+  assert.ok(pausedFalseCount >= 3, 'setPaused(false) called on close/done/modal-close (count: ' + pausedFalseCount + ')');
+});
+
+test('Data / Files close works from both Home and in-world routes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  const controlsCss = await readFile(path.join(root, 'src/immersive-controls.css'), 'utf8');
+
+  // dataFilesFromWorld flag tracks entry route
+  assert.ok(mainTs.includes('let dataFilesFromWorld=false;'), 'dataFilesFromWorld flag declared');
+  assert.ok(mainTs.includes('dataFilesFromWorld=chooserEl.hidden;'), 'dataFilesFromWorld set from entry route');
+
+  // Close handler restores world when coming from in-world route
+  assert.ok(mainTs.includes('if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;'), 'close restores world from in-world route');
+  assert.ok(mainTs.includes('}else{chooserEl.hidden=false;}'), 'close shows chooser from Home route');
+
+  // Close button has visible, clickable styling
+  assert.ok(controlsCss.includes('.dfiles-close{position:absolute;top:14px;right:18px;z-index:61;'), 'dfiles-close has absolute positioning and z-index');
+  assert.ok(controlsCss.includes('cursor:pointer'), 'dfiles-close has cursor pointer');
+  assert.ok(controlsCss.includes('pointer-events:auto'), 'dfiles-close accepts pointer events');
+});
+
+test('Inspect game disc button shows at Playroom arrival pose', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+
+  // contextAction checks progress range for playroom even when currentChapter not yet set
+  assert.ok(mainTs.includes('progress>=0.623&&progress<0.686'), 'contextAction checks playroom progress range');
+  assert.ok(mainTs.includes("currentChapter==='playroom'||progress>=0.623&&progress<0.686"), 'contextAction falls back to progress when currentChapter not set');
+});

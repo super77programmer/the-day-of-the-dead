@@ -204,9 +204,9 @@ function openCdModal(opener?:HTMLElement){
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
  cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicRallyModal();}else openPs5Game();};
 }
-function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Rally unavailable &mdash; opened the 2D Math Bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the rally first &mdash; the requirement can&rsquo;t be skipped.';return;}m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Rally complete &middot; proceed to theater';hint.textContent='Rally finished &mdash; proceeding to the theater.';m.close();advanceAcademicTour();};
+function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Rally unavailable &mdash; opened the 2D Math Bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the rally first &mdash; the requirement can&rsquo;t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Rally complete &middot; proceed to theater';hint.textContent='Rally finished &mdash; proceeding to the theater.';world?.setPaused(false);m.close();advanceAcademicTour();};
 const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the rally &mdash; mark rally complete';hint.textContent='All spans and joins verified &mdash; mark the rally complete to continue.';};
-window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data&&e.data.type==='math-bridge-complete')enableDone();},{once:true});m.showModal();}
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data&&e.data.type==='math-bridge-complete')enableDone();},{once:true});m.addEventListener('close',()=>{world?.setPaused(false);},{once:true});m.showModal();}
 function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete &mdash; thank you for walking the Class 10E journey.');}}
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
@@ -793,7 +793,7 @@ function contextAction():RoomAction|null{
   return {label:'🕯️ Light Spirit Lamp',kind:'candle',message:'Your remembrance lamp brightens across the World of the Dead.'};
  }
  if(exploring&&world){const neighbor=world.nearbyLivingNeighbor();if(neighbor)return {livingNeighbor:neighbor,label:'Talk to a neighbor',kind:'shop',message:neighbor.answer};}
- if((!exploring&&currentChapter==='playroom')||(exploring&&world&&Math.hypot(world.camera.position.x+22.1,world.camera.position.y-4.9,world.camera.position.z+12.35)<5.0))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
+ if((!exploring&&(currentChapter==='playroom'||progress>=0.623&&progress<0.686))||(exploring&&world&&Math.hypot(world.camera.position.x+22.1,world.camera.position.y-4.9,world.camera.position.z+12.35)<5.0))return {label:'🎮 Play DDE 6 on PS5',kind:'ps5',message:'Launching PS5 Sunset Drive mini-game.'};
  if(['home','preparation','kitchen','cemetery','tomb','tombs','garden'].includes(currentChapter))return {label:'🕯️ Light Altar Candle',kind:'candle',message:'The warm altar candlelight flares gently in response to your presence.'};
  if(['hearth-parlor','family','overlook'].includes(currentChapter))return {label:'🔥 Warm Hearth Glow',kind:'hearth',message:'Embers brighten across the family hearth.'};
  if(currentChapter==='workshop')return {label:'🏺 Spin Potter’s Wheel',kind:'wheel',message:'Beeswax & kiln light gleam warmly inside the craft studio.'};
@@ -1854,9 +1854,10 @@ const experienceEl=$('#experience')!;
 function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;}
 function showWorldShell(){chooserEl.hidden=true;if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}
 function hideWorldShell(){chooserEl.hidden=false;if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');}
-function showDataFilesShell(){if(!dataFilesEl)return;chooserEl.hidden=false;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();}
+let dataFilesFromWorld=false;
+function showDataFilesShell(){if(!dataFilesEl)return;dataFilesEl.hidden=false;worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');dataFilesEl.setAttribute('data-visible','true');renderDataFiles();}
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
-function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();}
+function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();}else startDataFilesMode();}
 async function beginAcademicTour(){
  announce('Academic Tour: enter the first home — the children are playing at the console. Pick up the ICT Game CD.');
@@ -1930,4 +1931,4 @@ function renderDataFiles(){
  }
  shell.innerHTML=html;
 }
-const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{if(dataFilesEl)dataFilesEl.hidden=true;chooserEl.hidden=false;setTourMode(null);};
+const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{if(dataFilesEl)dataFilesEl.hidden=true;setTourMode(null);if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');}else{chooserEl.hidden=false;}};
