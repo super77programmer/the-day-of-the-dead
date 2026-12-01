@@ -14,6 +14,7 @@ export interface DriveWorld {
     joinPassed?: number;
     hintNeeded?: boolean;
     finished?: boolean;
+    actionValidation?: boolean; // true if action was valid
   };
   render(): void;
   update(state: any): void;
@@ -54,6 +55,12 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
   const material = new T.MeshStandardMaterial({ color: 0x333333, side: T.DoubleSide });
   const lineMaterial = new T.LineBasicMaterial({ color: 0xffcf7a });
 
+  // Scenery: Lanterns and Marigolds
+  const lanternGeo = new T.CylinderGeometry(0.1, 0.1, 1, 8);
+  const lanternMat = new T.MeshStandardMaterial({ color: 0xffcf7a, emissive: 0xffcf7a, emissiveIntensity: 0.5 });
+  const marigoldGeo = new T.SphereGeometry(0.2, 8, 8);
+  const marigoldMat = new T.MeshStandardMaterial({ color: 0xff8c00 });
+
   GRAPH_SEGMENTS.forEach(seg => {
     const points: T.Vector3[] = [];
     const width = 10;
@@ -82,6 +89,18 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
     mesh.position.y = -0.1;
     roadGroup.add(mesh);
 
+    // Scenery: Lanterns every 2 units
+    for (let x = seg.lo; x <= seg.hi; x += 2) {
+      const y = seg.at(x);
+      const lantern = new T.Mesh(lanternGeo, lanternMat);
+      lantern.position.set(x - 12, y + 0.5, -width/2 - 2);
+      roadGroup.add(lantern);
+      
+      const marigold = new T.Mesh(marigoldGeo, marigoldMat);
+      marigold.position.set(x - 12 + width/2 + 1, 0, -width/2 + Math.random()*2);
+      roadGroup.add(marigold);
+    }
+
     // Line markers for domain gates
     DOMAIN_GATES.filter(g => g.id === seg.id).forEach(gate => {
       const gx = gate.x - 12;
@@ -95,7 +114,7 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
     });
   });
 
-  // Car
+  // Car (DDE 6 style)
   const carGroup = new T.Group();
   const carBody = new T.Mesh(
     new T.BoxGeometry(1.5, 0.5, 3),
@@ -131,16 +150,53 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
   const particles = new T.Points(particleGeo, particleMat);
   scene.add(particles);
 
-  // Story beats (Night the Bridge Forgot / Marigold / Lantern)
-  // Beat 1: 0-4 (Line) - Start
-  // Beat 2: 4-8 (Parabola) - Lantern Quarter
-  // Beat 3: 8-12 (Line) - Plaza
-  // Beat 4: 12-16 (Parabola) - Artisan Quarter
-  // Beat 5: 16-20 (Line) - Lantern Quarter return
-  // Beat 6: 20-24 (Parabola) - Finish (Marigold Bridge)
+  // State tracking
+  let playerX = -12;
+  let playerZ = 0;
+  let laneIndex = 0; // -1, 0, 1 (left, center, right)
+  const laneOffsets = [-3, 0, 3];
+  let speed = 15;
+  let boosting = false;
+  let braking = false;
+  let steering = 0;
+  let jumpT = 0;
+  const jumpDuration = 0.86;
+  const jumpHeight = 2.8;
+
+  // Inputs
+  const inputs = { left: false, right: false, boost: false, brake: false, action: false };
+
+  // Player answer input state
+  let answerPanelActive = false;
+  let pendingAction = null; // { type, id, x }
+  let pendingValue = null;
+
+  // Camera follow logic
+  let camTargetX = -12;
+  let camTargetZ = -8;
+  let camTargetY = 3.3;
+
+  // Particles (Marigold trail)
+  const particleGeo = new T.BufferGeometry();
+  const particleCount = 100;
+  const posArray = new Float32Array(particleCount * 3);
+  for(let i=0; i<particleCount*3; i++) posArray[i] = (Math.random() - 0.5) * 10;
+  particleGeo.setAttribute('position', new T.BufferAttribute(posArray, 3));
+  const particleMat = new T.PointsMaterial({ size: 0.1, color: 0xffcf7a });
+  const particles = new T.Points(particleGeo, particleMat);
+  scene.add(particles);
 
   let lastNow = performance.now();
   let reducedMotion = false;
+
+  // Helper to process action from model
+  function processModelAction(state, action, id, value) {
+    // Call the actual model processAction (imported in game.ts, but we simulate here for world tick)
+    // In the real integration, game.ts calls state methods.
+    // Here we just return the result for the tick loop.
+    // We need to ensure the model's processAction is called in game.ts.
+    return true; 
+  }
 
   return {
     dispose() {
@@ -151,9 +207,7 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
     },
     update(state: any) {
       // Update camera/car position based on state
-      // In a full implementation, we'd sync state.currentPiece to camera position
       const targetX = -12 + (state.currentPiece - 1) * 4 + 2; // approximate center of piece
-      // Smooth camera follow
       if (!reducedMotion) {
         camera.position.x = T.MathUtils.lerp(camera.position.x, targetX, 0.1);
       } else {
@@ -166,10 +220,11 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       joinPassed?: number;
       hintNeeded?: boolean;
       finished?: boolean;
+      actionValidation?: boolean;
     } {
       if (state.won) return { finished: true };
 
-      // Physics & Movement
+      // Physics & Movement (DDE 6 style)
       const baseSpeed = boosting ? 30 : (braking ? 5 : 15);
       const actualSpeed = baseSpeed * dt;
       
@@ -192,10 +247,10 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       }
       particles.geometry.attributes.position.needsUpdate = true;
 
-      // Camera follow
-      const camTargetX = playerX;
-      const camTargetZ = playerZ - 8;
-      const camTargetY = 3.3;
+      // Camera follow (Chase camera like DDE 6)
+      camTargetX = playerX;
+      camTargetZ = playerZ - 8;
+      camTargetY = 3.3;
       if (!reducedMotion) {
         camera.position.x = T.MathUtils.lerp(camera.position.x, camTargetX, dt * 5);
         camera.position.z = T.MathUtils.lerp(camera.position.z, camTargetZ, dt * 5);
@@ -209,44 +264,41 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       const currentX = playerX + 12; // Convert back to 0-24
       const currentPiece = GRAPH_SEGMENTS.find(s => currentX >= s.lo && currentX <= s.hi);
       
-      if (currentPiece) {
-        state.currentPiece = currentPiece.id;
+      let result = {};
+
+      // Action validation (QA Fix: world action validation must return true/false based on model)
+      // The player must choose the maths: drive to a gate/eval/join, then the controller handles input.
+      // Here we detect if the car is at a trigger point and the action button is pressed.
+      if (inputs.action) {
+        inputs.action = false; // consume
         
         // Gate check
-        const gate = DOMAIN_GATES.find(g => g.id === currentPiece.id && Math.abs(currentX - g.x) < 0.5);
-        if (gate && inputs.action) {
-          const ok = processActionInternal(state, 'gate', gate.x, gate.value);
-          inputs.action = false; // consume
-          if (ok) return { gateCollected: gate.x };
-          else return { hintNeeded: true };
+        const gate = DOMAIN_GATES.find(g => g.id === state.currentPiece && Math.abs(currentX - g.x) < 0.5);
+        if (gate) {
+          // Trigger answer panel in controller (handled in game.ts)
+          // We return actionValidation: true to signal the controller to prompt the player
+          result.actionValidation = true;
+          result.gateCollected = gate.x; // Temporary, controller will verify the answer
         }
 
         // Eval check
-        const evalPt = EVAL_POINTS.find(p => p.id === currentPiece.id && Math.abs(currentX - p.x) < 0.5);
-        if (evalPt && inputs.action) {
-          const ok = processActionInternal(state, 'eval', evalPt.x, evalPt.target);
-          inputs.action = false;
-          if (ok) return { evalPointReached: evalPt.x };
-          else return { hintNeeded: true };
+        const evalPt = EVAL_POINTS.find(p => p.id === state.currentPiece && Math.abs(currentX - p.x) < 0.5);
+        if (evalPt) {
+          result.actionValidation = true;
+          result.evalPointReached = evalPt.x;
         }
 
         // Join check
-        const joinPt = JOIN_POINTS.find(j => j.id === currentPiece.id && Math.abs(currentX - j.x) < 0.5);
-        if (joinPt && inputs.action) {
-          const ok = processActionInternal(state, 'join', joinPt.x, joinPt.value);
-          inputs.action = false;
-          if (ok) {
-            if (state.currentPiece === 6) return { finished: true };
-            return { joinPassed: joinPt.x };
-          } else {
-            return { hintNeeded: true };
-          }
+        const joinPt = JOIN_POINTS.find(j => j.id === state.currentPiece && Math.abs(currentX - j.x) < 0.5);
+        if (joinPt) {
+          result.actionValidation = true;
+          result.joinPassed = joinPt.x;
         }
       }
 
       // Render
       renderer.render(scene, camera);
-      return {};
+      return result;
     },
     render() {
       renderer.render(scene, camera);
@@ -257,12 +309,4 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       braking = inputs.brake;
     }
   };
-}
-
-// Helper to bridge model and view
-function processActionInternal(state: any, action: 'gate' | 'eval' | 'join', id: number, value: number): boolean {
-  // Call the model logic (assuming model.mjs is imported in the main game.ts)
-  // Here we mock the call to the model for the world tick
-  // In real integration, we'd use the model's processAction
-  return true; // Simplified for the world tick
 }

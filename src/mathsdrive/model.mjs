@@ -39,6 +39,7 @@ export const JOIN_POINTS = [
   { id: 3, x: 12, value: 1 },
   { id: 4, x: 16, value: 1 },
   { id: 5, x: 20, value: 2 },
+  { id: 6, x: 24, value: 2 }, // Added Piece 6 join/finish checkpoint
 ];
 
 export function createGameState() {
@@ -51,6 +52,9 @@ export function createGameState() {
     lastEvaluated: null,
     lastAction: null,
     won: false,
+    // New state for player input
+    currentInput: null, // { type: 'gate'|'eval'|'join', id: number, value: number }
+    hintActive: false,
   };
 }
 
@@ -70,6 +74,8 @@ export function hydrateState(raw) {
       lastEvaluated: s.lastEvaluated || null,
       lastAction: s.lastAction || null,
       won: s.won || false,
+      currentInput: s.currentInput || null,
+      hintActive: s.hintActive || false,
     };
   } catch {
     return createGameState();
@@ -117,12 +123,7 @@ export function processAction(state, action, id, value) {
     state.score += 100;
     
     // Check if piece completed (all gates, eval, join for this piece)
-    const pieceGates = DOMAIN_GATES.filter(g => g.id === state.currentPiece);
-    const pieceEval = EVAL_POINTS.find(p => p.id === state.currentPiece);
-    const pieceJoin = JOIN_POINTS.find(j => j.id === state.currentPiece);
-
-    // Simplified completion logic:
-    // For the demo, we mark piece complete when a join is passed or all gates/evals are done
+    // For Piece 6, the join/finish is at x=24 (value=2)
     if (action === 'join' && !state.completedPieces.includes(state.currentPiece)) {
       state.completedPieces.push(state.currentPiece);
       state.completedCount++;
@@ -135,7 +136,6 @@ export function processAction(state, action, id, value) {
       }
     } else if (action === 'gate' || action === 'eval') {
       state.lastEvaluated = value || 0;
-      // If we have collected enough for this piece, we might trigger join logic in the world
     }
     return true;
   } else {
@@ -153,4 +153,6 @@ export function resetState(state) {
   state.lastEvaluated = null;
   state.lastAction = null;
   state.won = false;
+  state.currentInput = null;
+  state.hintActive = false;
 }

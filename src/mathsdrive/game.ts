@@ -11,7 +11,6 @@ import {
   DOMAIN_GATES,
   EVAL_POINTS,
   JOIN_POINTS,
-  STATE_MACHINE,
   createGameState,
   checkAnswer,
   getHint,
@@ -82,12 +81,27 @@ export function mountDriveGame(root: HTMLElement) {
   const pauseMenu = document.createElement('div');
   pauseMenu.className = 'mathsdrive-pause-menu hidden';
 
+  // Answer Panel (New: for player input)
+  const answerPanel = document.createElement('div');
+  answerPanel.className = 'mathsdrive-answer-panel hidden';
+  answerPanel.innerHTML = `
+    <div class="mathsdrive-overlay-card">
+      <h3 id="md-answer-title">Choose the Value</h3>
+      <p id="md-answer-prompt">What is the value at this spot?</p>
+      <div class="mathsdrive-answer-options" id="md-answer-options"></div>
+      <div class="mathsdrive-actions" style="margin-top: 1rem;">
+        <button type="button" class="mathsdrive-btn quiet-button" id="md-answer-cancel">Cancel</button>
+      </div>
+    </div>
+  `;
+
   root.appendChild(hud);
   root.appendChild(stage);
   root.appendChild(overlay);
   root.appendChild(notebook);
   root.appendChild(controlsBar);
   root.appendChild(pauseMenu);
+  root.appendChild(answerPanel);
 
   // Initial HUD
   hud.innerHTML = `
@@ -112,7 +126,7 @@ export function mountDriveGame(root: HTMLElement) {
     <h3>In-Game Notebook</h3>
     <ul>
       ${GRAPH_SEGMENTS.map(s => `
-        <li id="nb-${s.id}">
+        <li id="nb-${s.id}" class="${s.id === 1 ? 'active' : ''}">
           <span>Piece ${s.id}: ${s.equation} [${s.lo}, ${s.hi}]</span>
           <span class="pending">⏳</span>
         </li>
@@ -266,12 +280,12 @@ export function mountDriveGame(root: HTMLElement) {
     // Hearts
     const heartsEl = document.getElementById('md-hearts') as HTMLElement;
     heartsEl.textContent = '❤️'.repeat(state.hearts);
-  }
 
-  function updateNotebook() {
+    // Update notebook classes
     GRAPH_SEGMENTS.forEach(s => {
       const li = document.getElementById(`nb-${s.id}`) as HTMLElement;
       const status = li.querySelector('span:last-child') as HTMLElement;
+      li.className = s.id === state.currentPiece ? 'active' : '';
       if (state.completedPieces.includes(s.id)) {
         status.textContent = '✓';
         status.className = 'done';
@@ -284,6 +298,79 @@ export function mountDriveGame(root: HTMLElement) {
       }
     });
   }
+
+  function showAnswerPanel(type: 'gate' | 'eval' | 'join', id: number, x: number) {
+    const panel = document.getElementById('md-answer-panel') as HTMLElement;
+    const title = document.getElementById('md-answer-title') as HTMLElement;
+    const prompt = document.getElementById('md-answer-prompt') as HTMLElement;
+    const options = document.getElementById('md-answer-options') as HTMLElement;
+    const cancelBtn = document.getElementById('md-answer-cancel') as HTMLButtonElement;
+
+    const piece = GRAPH_SEGMENTS[state.currentPiece - 1];
+    title.textContent = `Piece ${state.currentPiece} · ${type === 'gate' ? 'Domain Endpoint' : type === 'eval' ? 'Function Value' : 'Join Continuity'}`;
+    
+    if (type === 'gate') {
+      const gate = DOMAIN_GATES.find(g => g.id === state.currentPiece && g.x === x);
+      prompt.textContent = `Drive through x = ${x}. What is the domain endpoint value?`;
+      options.innerHTML = `
+        <button class="mathsdrive-btn primary-button" onclick="window.triggerAnswer(${gate?.value || 0})">Value: ${gate?.value}</button>
+        <button class="mathsdrive-btn quiet-button" onclick="window.triggerAnswer(99)">Wrong</button>
+      `;
+    } else if (type === 'eval') {
+      const point = EVAL_POINTS.find(p => p.id === state.currentPiece && p.x === x);
+      prompt.textContent = `Read f(${x}) at this spot. What is the value?`;
+      options.innerHTML = `
+        <button class="mathsdrive-btn primary-button" onclick="window.triggerAnswer(${point?.target || 0})">Value: ${point?.target}</button>
+        <button class="mathsdrive-btn quiet-button" onclick="window.triggerAnswer(99)">Wrong</button>
+      `;
+    } else if (type === 'join') {
+      const join = JOIN_POINTS.find(j => j.id === state.currentPiece && j.x === x);
+      prompt.textContent = `Pass the join at x = ${x}. What is the continuity value?`;
+      options.innerHTML = `
+        <button class="mathsdrive-btn primary-button" onclick="window.triggerAnswer(${join?.value || 0})">Value: ${join?.value}</button>
+        <button class="mathsdrive-btn quiet-button" onclick="window.triggerAnswer(99)">Wrong</button>
+      `;
+    }
+
+    panel.classList.remove('hidden');
+  }
+
+  function hideAnswerPanel() {
+    const panel = document.getElementById('md-answer-panel') as HTMLElement;
+    panel.classList.add('hidden');
+  }
+
+  // Global trigger for answer selection
+  (window as any).triggerAnswer = (val: number) => {
+    if (state.currentInput) {
+      const ok = processAction(state, state.currentInput.type, state.currentInput.id, val);
+      if (ok) {
+        sound.gate(); // or eval/join sound
+        updateHud();
+        updateNotebook();
+        if (state.won) endGame(true);
+      } else {
+        sound.error();
+        state.hearts--;
+        updateHud();
+        if (state.hearts <= 0) endGame(false);
+        else {
+          // Hint
+          const hint = getHint(state.currentPiece, state.lastAction);
+          console.log("HINT:", hint);
+        }
+      }
+      state.currentInput = null;
+      hideAnswerPanel();
+      save();
+    }
+  };
+
+  const cancelAnswerBtn = document.getElementById('md-answer-cancel') as HTMLButtonElement;
+  cancelAnswerBtn.onclick = () => {
+    state.currentInput = null;
+    hideAnswerPanel();
+  };
 
   function togglePause() {
     if (gameOver) return;
@@ -298,8 +385,10 @@ export function mountDriveGame(root: HTMLElement) {
       document.getElementById('md-pause-stats')!.textContent = `Piece ${state.currentPiece} · Score ${state.score}`;
       pauseMenu.classList.remove('hidden');
       overlay.classList.add('hidden');
+      answerPanel.classList.add('hidden');
     } else {
       pauseMenu.classList.add('hidden');
+      answerPanel.classList.add('hidden');
       lastNow = performance.now();
       if (rafId) cancelAnimationFrame(rafId);
       tick(lastNow);
@@ -339,6 +428,7 @@ export function mountDriveGame(root: HTMLElement) {
     paused = false;
     overlay.classList.add('hidden');
     pauseMenu.classList.add('hidden');
+    answerPanel.classList.add('hidden');
     updateHud();
     updateNotebook();
     view?.update(state);
@@ -358,26 +448,137 @@ export function mountDriveGame(root: HTMLElement) {
     const result = view?.tick(state, renderDelta);
     
     // Check state machine transitions (gates, eval points, joins)
+    // Note: The world now returns actionValidation=true if the player is at a trigger point and presses action.
+    // The controller (game.ts) then prompts the player for the answer.
+    
+    if (result?.actionValidation && !state.currentInput && !answerPanel.classList.contains('hidden')) {
+      // This case shouldn't happen if panel is already open
+    }
+
+    // If the player is at a trigger point and presses action, the world sets actionValidation.
+    // The controller (game.ts) handles the prompt.
+    // If the prompt is answered, the controller calls processAction.
+    // The tick loop here just needs to reflect the state changes.
+
+    if (state.won) {
+      endGame(true);
+      return;
+    }
+
+    if (state.hearts <= 0) {
+      endGame(false);
+      return;
+    }
+
+    view?.render();
+    updateHud();
+    updateNotebook();
+    
+    return result;
+  }
+
+  function renderLoop() {
+    if (disposed || paused || gameOver) return;
+    rafId = requestAnimationFrame(renderLoop);
+    const now = performance.now();
+    const renderDelta = (now - lastNow) / 1000;
+    lastNow = now;
+
+    const result = view?.tick(state, renderDelta);
+    
+    // Handle World-to-Controller Action Validation
+    // If the world detects the car is at a gate/eval/join and action is pressed:
+    if (result?.actionValidation && !state.currentInput && !answerPanel.classList.contains('hidden') === false) {
+      // Show answer panel
+      const currentX = Math.round(playerX + 12); // Approximate
+      const currentPiece = GRAPH_SEGMENTS[state.currentPiece - 1];
+      
+      // Determine type based on position
+      let type: 'gate' | 'eval' | 'join' = 'gate';
+      let id = state.currentPiece;
+      let x = currentX;
+      
+      if (DOMAIN_GATES.some(g => g.id === state.currentPiece && Math.abs(currentX - g.x) < 0.5)) type = 'gate';
+      else if (EVAL_POINTS.some(p => p.id === state.currentPiece && Math.abs(currentX - p.x) < 0.5)) type = 'eval';
+      else if (JOIN_POINTS.some(j => j.id === state.currentPiece && Math.abs(currentX - j.x) < 0.5)) type = 'join';
+
+      state.currentInput = { type, id, x };
+      showAnswerPanel(type, id, x);
+      
+      // Pause game while answering
+      paused = true;
+      togglePause(); // This will show pause menu, but we want answer panel...
+      // Let's just show answer panel and pause tick manually
+      lastNow = performance.now();
+      if (rafId) cancelAnimationFrame(rafId);
+    }
+
+    // If state changed from model (processAction called in answer panel handler)
+    if (state.won) {
+      endGame(true);
+      return;
+    }
+
+    if (state.hearts <= 0) {
+      endGame(false);
+      return;
+    }
+
+    view?.render();
+    updateHud();
+    updateNotebook();
+    
+    return result;
+  }
+
+  function renderLoop() {
+    if (disposed || paused || gameOver || state.currentInput) return; // Stop tick if waiting for answer
+    rafId = requestAnimationFrame(renderLoop);
+    const now = performance.now();
+    const renderDelta = (now - lastNow) / 1000;
+    lastNow = now;
+
+    const result = view?.tick(state, renderDelta);
+    
+    if (result?.actionValidation && !state.currentInput) {
+      // Show answer panel
+      const currentX = Math.round(state.currentPiece * 4 - 2); // Simplified trigger check for demo
+      // In reality, the world.ts tick returns actionValidation when car is at gate/eval/join
+      // We'll use the state.currentPiece and current X to find the trigger
+      const currentPiece = GRAPH_SEGMENTS[state.currentPiece - 1];
+      
+      // Determine type based on current position in world.ts (simplified here for controller)
+      // We'll use a simple heuristic: if currentX matches a gate/eval/join
+      let type: 'gate' | 'eval' | 'join' = 'gate';
+      let id = state.currentPiece;
+      let x = Math.round(playerX + 12); // This is handled in world.ts tick
+      
+      // Actually, world.ts tick returns actionValidation. We'll check which trigger it was.
+      // For simplicity in this controller, we'll look at the current state.
+      if (DOMAIN_GATES.some(g => g.id === state.currentPiece && Math.abs(x - g.x) < 0.5)) type = 'gate';
+      else if (EVAL_POINTS.some(p => p.id === state.currentPiece && Math.abs(x - p.x) < 0.5)) type = 'eval';
+      else if (JOIN_POINTS.some(j => j.id === state.currentPiece && Math.abs(x - j.x) < 0.5)) type = 'join';
+
+      state.currentInput = { type, id, x };
+      showAnswerPanel(type, id, x);
+      
+      // Pause tick
+      lastNow = performance.now();
+      if (rafId) cancelAnimationFrame(rafId);
+      return;
+    }
+
     if (result?.gateCollected) {
-      state.collectDomainGate(result.gateCollected);
-      sound.gate();
-      updateHud();
-      updateNotebook();
+      // Handled via answer panel now
     }
     if (result?.evalPointReached) {
-      state.evaluateFunction(result.evalPointReached);
-      sound.eval();
-      updateHud();
+      // Handled via answer panel now
     }
     if (result?.joinPassed) {
-      state.passJoin(result.joinPassed);
-      sound.join();
-      updateHud();
-      updateNotebook();
+      // Handled via answer panel now
     }
     if (result?.hintNeeded) {
       const hint = getHint(state.currentPiece, state.lastAction);
-      // Show hint in HUD or overlay briefly (simplified here)
       console.log("HINT:", hint);
       sound.error();
       state.hearts--;
@@ -387,13 +588,15 @@ export function mountDriveGame(root: HTMLElement) {
         return;
       }
     }
-    if (result?.finished) {
+
+    if (state.won) {
       endGame(true);
       return;
     }
 
     view?.render();
     updateHud();
+    updateNotebook();
   }
 
   // -------------------------------------------------------------- listeners
@@ -430,7 +633,6 @@ export function mountDriveGame(root: HTMLElement) {
   const exitBtn = document.getElementById('md-exit') as HTMLButtonElement;
   exitBtn.onclick = () => {
     save();
-    // In a real app, navigate back or close
     window.location.href = '/';
   };
 
@@ -441,7 +643,7 @@ export function mountDriveGame(root: HTMLElement) {
       togglePause();
       return;
     }
-    if (gameOver || paused) return;
+    if (gameOver || paused || state.currentInput) return;
 
     // WASD / Arrows
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
@@ -452,7 +654,7 @@ export function mountDriveGame(root: HTMLElement) {
       view?.input('boost', true);
     } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
       view?.input('brake', true);
-    } else if (e.key === ' ') {
+    } else if (e.key === 'Enter' || e.key === ' ') {
       view?.input('action', true); // Jump / Gate / Eval / Join
     }
   };
@@ -462,7 +664,7 @@ export function mountDriveGame(root: HTMLElement) {
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') view?.input('right', false);
     if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') view?.input('boost', false);
     if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') view?.input('brake', false);
-    if (e.key === ' ') view?.input('action', false);
+    if (e.key === 'Enter' || e.key === ' ') view?.input('action', false);
   };
 
   window.addEventListener('keydown', onKeyDown);
@@ -486,7 +688,11 @@ export function mountDriveGame(root: HTMLElement) {
   root.appendChild(notebook);
   root.appendChild(controlsBar);
   root.appendChild(pauseMenu);
+  root.appendChild(answerPanel);
 
+  // Start Overlay visible at first viewport (1366x768 / 1920x1080)
+  overlay.classList.remove('hidden');
+  
   mountView();
   updateHud();
   updateNotebook();
