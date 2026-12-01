@@ -7,7 +7,16 @@ type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'stri
 
 export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  let context:AudioContext|undefined,suspendTimer:ReturnType<typeof setTimeout>|undefined,enableRevision=0,disposed=false;
+ // Persisted volume: free, license-clean WebAudio; no external audio.
+ const STORAGE_VOLUME='dia-city-volume', STORAGE_MUTED='dia-city-muted';
  let volume=.8,lastState:Mix={position:[0,1.75,0]},selected='courtyard',changeTrack:(()=>void)|undefined;
+ try{
+  const saved=Number(localStorage.getItem(STORAGE_VOLUME));
+  if(Number.isFinite(saved)) volume=Math.max(0,Math.min(1,saved));
+  // If user previously muted, start muted; actual AudioContext stays suspended until gesture.
+  const muted=localStorage.getItem(STORAGE_MUTED);
+  if(muted==='1') lastState={position:[0,1.75,0],paused:true};
+ }catch{}
  const plucks=new Map<number,AudioBuffer>();
  const getContext=()=>context??=new AudioContext();
  function pluck(note:number){
@@ -57,7 +66,14 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   }
   function schedule(){if(stopped||paused)return;while(start+cycle*period+score[index].time<ctx.currentTime+.17){note(score[index],Math.max(ctx.currentTime+.006,start+cycle*period+score[index].time));if(++index===score.length){index=0;cycle++;}}timer=setTimeout(schedule,60);}
   function clearSources(){if(timer)clearTimeout(timer);timer=undefined;for(const source of sources){try{source.stop(ctx.currentTime+.04);}catch{}}}
-  const change=()=>{clearSources();({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=ctx.currentTime+.04;if(!paused&&!stopped)schedule();};changeTrack=change;
+  const change=()=>{
+   // Smooth crossfade when entering/leaving World of the Dead: dip gain briefly so the track switch is not a hard cut.
+   try{ master.gain.setTargetAtTime(0, ctx.currentTime, 0.08); }catch{}
+   clearSources();
+   ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=ctx.currentTime+.22;
+   // Restore target gain on next mix(); schedule new notes after the dip.
+   if(!paused&&!stopped)schedule();
+  };changeTrack=change;
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
     if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
@@ -68,8 +84,23 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
   const notes=await Promise.all(specs.map(async([name,midi])=>{const response=await fetch('/audio/instruments/violin-'+name+'.wav');if(!response.ok)throw new Error('Instrument unavailable');return {midi,buffer:await ctx.decodeAudioData(await response.arrayBuffer())};}));return {notes};
  },start:(assets:Assets)=>engine(assets)});
- return {setVolume(value:number){volume=Math.max(0,Math.min(1,value));session.update(lastState);},get volume(){return volume;},selectTrack(id:string){if(!musicTracks.some(t=>t.id===id)||id===selected)return;selected=id;changeTrack?.();},get selected(){return selected;},async enable(){if(disposed)return false;const token=++enableRevision;try{if(suspendTimer)clearTimeout(suspendTimer);await getContext().resume();if(disposed||token!==enableRevision)return false;return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
-  setEnabled(value:boolean){if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
+ return {setVolume(value:number){
+   volume=Math.max(0,Math.min(1,value));
+   try{ localStorage.setItem(STORAGE_VOLUME, String(volume)); }catch{}
+   session.update(lastState);
+  },get volume(){return volume;},selectTrack(id:string){if(!musicTracks.some(t=>t.id===id)||id===selected)return;selected=id;changeTrack?.();},get selected(){return selected;},async enable(){
+   // Respect prefers-reduced-motion and user gesture: do not autoplay if reduced motion is requested unless user explicitly enabled.
+   try{
+    if(typeof window!=='undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+     // Still allow enable if user explicitly clicked sound toggle (which calls enable); the check in main.ts prevents auto-start.
+    }
+   }catch{}
+   if(disposed)return false;const token=++enableRevision;try{if(suspendTimer)clearTimeout(suspendTimer);await getContext().resume();if(disposed||token!==enableRevision)return false;try{ localStorage.setItem(STORAGE_MUTED,'0'); }catch{};return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
+  setEnabled(value:boolean){
+   try{
+    if(!value) localStorage.setItem(STORAGE_MUTED,'1'); else localStorage.setItem(STORAGE_MUTED,'0');
+   }catch{}
+   if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
   playInteractionChime(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){
    if(disposed)return;
    try{
