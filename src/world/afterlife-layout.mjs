@@ -27,28 +27,36 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 /**
  * Computes distance-proportional normalized progress [0..1] along a sequence of [position, look, fov] frames,
  * plus unwrapped [yaw, pitch] angles for smooth shortest-arc camera rotation.
+ * Tour-scene polish: handles degenerate frames and keeps yaw continuous across the  ±π wrap.
  */
 function compileCameraPath(rawFrames,stopIndices){
  const totalDists=[0];
- const dirOf=f=>{const v=f[1].map((x,j)=>x-f[0][j]),n=Math.hypot(...v)||1;return v.map(x=>x/n);};
+ const dirOf=f=>{
+  if(!f||!Array.isArray(f[0])||!Array.isArray(f[1])) return [0,0,-1];
+  const v=f[1].map((x,j)=>x-f[0][j]),n=Math.hypot(...v)||1;return v.map(x=>x/n);
+ };
  for(let i=1;i<rawFrames.length;i++){
   const a=dirOf(rawFrames[i-1]),b=dirOf(rawFrames[i]);
   const turn=Math.acos(clamp(a.reduce((s,v,j)=>s+v*b[j],0),-1,1));
-  const step=Math.hypot(...rawFrames[i][0].map((v,j)=>v-rawFrames[i-1][0][j]));
+  const step=(rawFrames[i]&&rawFrames[i][0]&&rawFrames[i-1]&&rawFrames[i-1][0])
+    ? Math.hypot(...rawFrames[i][0].map((v,j)=>v-rawFrames[i-1][0][j])) : 0;
   totalDists.push(totalDists[i-1]+Math.max(1.2,step)+turn*3.4);
  }
  const total=totalDists[totalDists.length-1]||1;
  const frames=rawFrames.map((f,i)=>[totalDists[i]/total,f[0],f[1],f[2]??58]);
  const angles=frames.map(f=>{
+  if(!f||!Array.isArray(f[1])||!Array.isArray(f[2])) return [0,0];
   const d=f[2].map((v,j)=>v-f[1][j]);
   return [Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))];
  });
+ // Yaw continuity: unwrap across ±π so the camera never spins the long way around.
+ // Use >= to also handle the exact antiphase case.
  for(let i=1;i<angles.length;i++){
-  while(angles[i][0]-angles[i-1][0]>Math.PI)angles[i][0]-=Math.PI*2;
+  while(angles[i][0]-angles[i-1][0]>=Math.PI)angles[i][0]-=Math.PI*2;
   while(angles[i][0]-angles[i-1][0]<-Math.PI)angles[i][0]+=Math.PI*2;
  }
  const stops=stopIndices?stopIndices.map((s,idx)=>{
-  const prog=frames[s.frameIndex][0];
+  const prog=Number.isFinite(frames[s.frameIndex]?.[0]) ? frames[s.frameIndex][0] : 0;
   const prevProg=idx===0?0:frames[stopIndices[idx-1].frameIndex][0];
   const start=idx===0?0:prevProg+(prog-prevProg)*0.32;
   return {id:s.id,name:s.name,progress:prog,start,dwellMs:s.dwellMs??6500,checkpointId:s.checkpointId??s.id};
@@ -58,31 +66,41 @@ function compileCameraPath(rawFrames,stopIndices){
 
 function samplePath(compiled,progress,snapStairs=true){
  const {frames,angles}=compiled;
+ // Scene readiness: clamp and default NaN progress so an uninitialized tour state shows the first scene.
  const p=clamp(Number.isFinite(progress)?progress:0,0,1);
  let i=frames.findIndex((f,j)=>j<frames.length-1&&p>=f[0]&&p<=frames[j+1][0]);
  if(i<0)i=frames.length-2;
- const a=frames[i],b=frames[i+1],span=Math.max(1e-8,b[0]-a[0]),u=(p-a[0])/span;
+ const a=frames[i],b=frames[i+1],span=Math.max(1e-8,b[0]-a[0]),u=clamp((p-a[0])/span,0,1);
  const position=a[1].map((_,axis)=>{
   const p0=frames[Math.max(0,i-1)][1][axis],p1=a[1][axis],p2=b[1][axis],p3=frames[Math.min(frames.length-1,i+2)][1][axis];
+  if(![p0,p1,p2,p3].every(Number.isFinite)) return p1;
+  // Monotone cubic keeps heading; prevents overshoot on short afterlife corridors.
   const d0=p1-p0,d1=p2-p1,d2=p3-p2;
   const m1=d0*d1<=0?0:2*d0*d1/(d0+d1),m2=d1*d2<=0?0:2*d1*d2/(d1+d2);
   return (2*u*u*u-3*u*u+1)*p1+(u*u*u-2*u*u+u)*m1+(-2*u*u*u+3*u*u)*p2+(u*u*u-u*u)*m2;
  });
+ // Stairs transition: snap to exact opera floor when crossing height differs >1.2 m.
  if(snapStairs&&Math.abs(a[1][1]-b[1][1])>1.2){
   const approxLocal=(a[1][1]+(b[1][1]-a[1][1])*u)-UNDERWORLD_Y-1.75;
-  const exactLocal=operaLocalFloorAt(position[0],position[2],approxLocal);
-  if(exactLocal!==null&&Math.abs(exactLocal-approxLocal)<=2.2)position[1]=UNDERWORLD_Y+exactLocal+1.75;
+  if(Number.isFinite(approxLocal)){
+    const exactLocal=operaLocalFloorAt(position[0],position[2],approxLocal);
+    if(exactLocal!==null&&Number.isFinite(exactLocal)&&Math.abs(exactLocal-approxLocal)<=2.2)position[1]=UNDERWORLD_Y+exactLocal+1.75;
+  }
  }
  const [yaw,pitch]=[0,1].map(axis=>{
-  const p0=angles[Math.max(0,i-1)][axis],p1=angles[i][axis],p2=angles[i+1][axis],p3=angles[Math.min(frames.length-1,i+2)][axis];
-  return .5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
+  const p0=angles[Math.max(0,i-1)][axis],p1=angles[i][axis],p2=angles[i+1][axis],p3=angles[Math.min(angles.length-1,i+2)][axis];
+  if(![p0,p1,p2,p3].every(Number.isFinite)) return p1;
+  const raw=.5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
+  // Camera yaw/pitch: clamp pitch to avoid vertical flip at zenith.
+  return axis===1 ? clamp(raw,-Math.PI/2+0.08, Math.PI/2-0.08) : raw;
  });
  const target=[
   position[0]+Math.sin(yaw)*Math.cos(pitch)*8,
   position[1]+Math.sin(pitch)*8,
   position[2]-Math.cos(yaw)*Math.cos(pitch)*8,
  ];
- return {position,target,look:target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
+ const fovBase=Number.isFinite(a[3])&&Number.isFinite(b[3]) ? a[3]+(b[3]-a[3])*(u*u*(3-2*u)) : 58;
+ return {position,target,look:target,fov:fovBase};
 }
 
 // ── 1. FULL 14-STOP WALKABLE MULTI-DISTRICT & EXTERIOR-STAIR-WING TOUR (afterlifePose) ──
@@ -333,15 +351,18 @@ const tourLegSeconds = afterlifeTourFrames.slice(1).map(([end, position], i) => 
 });
 
 export function advanceAfterlifeTour(progress, elapsedSeconds) {
- let remaining = elapsedSeconds;
+ const safeProgress = Number.isFinite(progress) ? clamp(progress,0,1) : 0;
+ const safeRemaining = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
+ let remaining = safeRemaining, p=safeProgress;
  for (const [i, seconds] of tourLegSeconds.entries()) {
   const start = afterlifeTourFrames[i][0], end = afterlifeTourFrames[i+1][0];
-  if (progress >= end) continue;
-  const fractionLeft = (end - progress) / (end - start);
+  if (p >= end) continue;
+  const span=Math.max(1e-8, end-start);
+  const fractionLeft = (end - p) / span;
   const secondsLeft = fractionLeft * seconds;
-  if (remaining <= secondsLeft) return Math.min(end, progress + remaining / seconds * (end - start));
+  if (remaining <= secondsLeft) return Math.min(end, p + remaining / seconds * span);
   remaining -= secondsLeft;
-  progress = end;
+  p = end;
  }
  return 1;
 }
@@ -349,10 +370,14 @@ export function advanceAfterlifeTour(progress, elapsedSeconds) {
 export function afterlifeTourPose(progress){
  const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
  const i=afterlifeTourFrames.findIndex((a,j)=>j<afterlifeTourFrames.length-1&&p>=a[0]&&p<=afterlifeTourFrames[j+1][0]);
- const a=afterlifeTourFrames[Math.max(0,i)],b=afterlifeTourFrames[Math.min(afterlifeTourFrames.length-1,Math.max(0,i)+1)],t=(p-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);
+ const a=afterlifeTourFrames[Math.max(0,i)],b=afterlifeTourFrames[Math.min(afterlifeTourFrames.length-1,Math.max(0,i)+1)];
+ const span=Math.max(1e-8,b[0]-a[0]),t=clamp((p-a[0])/span,0,1),u=t*t*(3-2*t);
  const position=a[1].map((v,j)=>v+(b[1][j]-v)*u);
- const angles=frame=>{const d=frame[2].map((v,j)=>v-frame[1][j]);return[Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))];};
- const aa=angles(a),bb=angles(b);let turn=bb[0]-aa[0];while(turn>Math.PI)turn-=Math.PI*2;while(turn<-Math.PI)turn+=Math.PI*2;
+ const angles=frame=>{
+  if(!frame||!Array.isArray(frame[1])||!Array.isArray(frame[2])) return [0,0];
+  const d=frame[2].map((v,j)=>v-frame[1][j]);return[Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))];
+ };
+ const aa=angles(a),bb=angles(b);let turn=bb[0]-aa[0];while(turn>=Math.PI)turn-=Math.PI*2;while(turn<-Math.PI)turn+=Math.PI*2;
  const yaw=aa[0]+turn*u,pitch=aa[1]+(bb[1]-aa[1])*u;
  return {position,look:[position[0]+8*Math.sin(yaw)*Math.cos(pitch),position[1]+8*Math.sin(pitch),position[2]-8*Math.cos(yaw)*Math.cos(pitch)]};
 }

@@ -222,21 +222,31 @@ function monotoneCubic(p0,p1,p2,p3,u){
 }
 export function journeyPose(progress) {
   const p=clamp(Number.isFinite(progress)?progress:0,0,1);
+  // Tour continuity: robust frame lookup even when progress lands exactly on a boundary
+  // or when floating rounding pushes p just beyond the last frame.
   let i=frames.findIndex((f,j)=>j<frames.length-1 && p>=f[0] && p<=frames[j+1][0]);
   if(i<0)i=frames.length-2;
-  const a=frames[i],b=frames[i+1],u=(p-a[0])/(b[0]-a[0]);
+  const a=frames[i],b=frames[i+1];
+  const span=Math.max(1e-8,b[0]-a[0]),u=clamp((p-a[0])/span,0,1);
   const interpolate=(field)=>a[field].map((_,axis)=>{
     const p0=frames[Math.max(0,i-1)][field][axis],p1=a[field][axis],p2=b[field][axis],p3=frames[Math.min(frames.length-1,i+2)][field][axis];
+    // Scene readiness: guard against non-finite frame data from uninitialized world state.
+    if(![p0,p1,p2,p3].every(Number.isFinite)) return p1;
     return monotoneCubic(p0,p1,p2,p3,u);
   });
   const position=interpolate(1);
   if((p>=.575&&p<=.61)||(p>=.699&&p<=.729))position[1]=1.75+clamp((position[2]+14.2)/5.4,0,1)*3.3;
   const [yaw,pitch]=[0,1].map(axis=>{
     const p0=angles[Math.max(0,i-1)][axis],p1=angles[i][axis],p2=angles[i+1][axis],p3=angles[Math.min(angles.length-1,i+2)][axis];
-    return monotoneCubic(p0,p1,p2,p3,u);
+    if(![p0,p1,p2,p3].every(Number.isFinite)) return p1;
+    const raw=monotoneCubic(p0,p1,p2,p3,u);
+    // Camera yaw/pitch: keep pitch within safe bounds to avoid vertical spin / gimbal flip.
+    return axis===1 ? clamp(raw,-Math.PI/2+0.05,Math.PI/2-0.05) : raw;
   });
   const target=[position[0]+Math.sin(yaw)*Math.cos(pitch)*8,position[1]+Math.sin(pitch)*8,position[2]-Math.cos(yaw)*Math.cos(pitch)*8];
-  return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
+  // Desktop-first fov: smoothstep keeps 1366x768 and 1920x1080 framing stable; fallback keeps fov finite.
+  const fovBase=Number.isFinite(a[3])&&Number.isFinite(b[3]) ? a[3]+(b[3]-a[3])*(u*u*(3-2*u)) : 58;
+  return {position,target,fov:fovBase};
 }
 export function chapterAt(progress) {
   if(progress>=.686&&progress<.751)return stops.find(s=>s.id==='family')??stops[0];
