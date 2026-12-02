@@ -17,7 +17,7 @@
  * `body.checkpoint-transition` cross-fade to settle before it appears.
  */
 
-export type WayfinderPorts={mount:HTMLElement;peek:HTMLElement;tray:HTMLElement};
+export type WayfinderPorts={mount:HTMLElement;peek:HTMLElement;tray:HTMLElement;jumpBar:HTMLElement;jumpToggle:HTMLElement};
 export type WayfinderHandle={dispose:()=>void};
 
 type MapNode={id:string;label:string};
@@ -60,7 +60,7 @@ function prefersReduced(win:Window|null){
  * degrades to a no-op on shells that do not carry the world controls (tests, stripped pages).
  */
 export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
- const {mount,peek,tray}=ports;
+ const {mount,peek,tray,jumpBar,jumpToggle}=ports;
  const doc=mount.ownerDocument;
  if(!doc||!peek||!tray)return{dispose(){}};
  const win=doc.defaultView as Window|null;
@@ -87,7 +87,7 @@ export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
  now.append(districtOut,rail);
  const metaOut=doc.createElement('span');metaOut.className='wf-meta';
  dial.append(dialInner,now,metaOut);
- peek.insertBefore(dial,doc.getElementById('dock-expand-toggle')??null);
+ peek.insertBefore(dial,peek.querySelector<HTMLElement>('#dock-expand-toggle')??null);
 
  /* ── 2 · Map card in the expand tray ────────────────────────────────────────── */
  const card=doc.createElement('div');
@@ -150,7 +150,7 @@ export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
  /* Ordered district list + where you are in it, taken straight from the quick-jump bar.
     The bar is main's own list of jumpable districts, so the map can never drift from it. */
  function readState(){
-  const bar=doc.getElementById('district-jump-bar');
+  const bar=jumpBar;
   const buttons=bar?Array.from(bar.querySelectorAll<HTMLButtonElement>('button')):[];
   const nodes:MapNode[]=buttons.map(b=>({
    id:b.dataset.jumpDead||b.dataset.jumpLiving||'',
@@ -175,7 +175,7 @@ export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
    short:place||nodes[districtIdx]?.label||title,
    realmLabel:night?'Night of Memories':dead?'The City of the Dead':'The Living World',
    busy:mount.getAttribute('aria-busy')==='true',
-   ready:!!bar&&nodes.length>1&&!(doc.getElementById('district-jump-toggle')?.hidden??true)&&!bar.hidden
+   ready:!!bar&&nodes.length>1&&!jumpToggle.hidden&&!bar.hidden
   };
  }
 
@@ -332,12 +332,14 @@ export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
   nextBtn.disabled=cpNext?cpNext.disabled:!towards;
   prevBtn.title=inDistrict&&districtIdx>0?'Back to one district':'You are at the first district';
   nextBtn.title=towards?`Travel to ${towards.label}`:'You are at the last district';
+  /* Three hints inline, the rest lives in the shortcuts panel (hud-polish.ts) so the two
+     never disagree and the legend stays readable at 1366. Wording matches #movement-hint. */
   keys.textContent=(realm==='night'
    ? 'Drag to look around \u00b7 Esc to leave this lantern'
    : mount.dataset.mode==='explore'
-    ? 'W A S D walk \u00b7 Shift to run \u00b7 \u2191 \u2193 to travel'
-    : '\u2191 \u2193 travel \u00b7 Space play or pause')
-   +' \u00b7 J districts \u00b7 Home / End first / last \u00b7 Esc close';
+    ? 'W A S D walk \u00b7 Shift to hurry \u00b7 Esc to close'
+    : '\u2191 \u2193 travel \u00b7 Space play or pause \u00b7 J districts')
+   +' \u00b7 ? for every shortcut';
 
   /* Arrival: one name card per new chapter, released when the world can show it. */
   const chapter=state.chapter;
@@ -392,8 +394,8 @@ export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
   observers.add(mo);
  };
  watch(mount,{attributes:true,attributeFilter:['data-chapter','data-mode','data-touring','data-night-place','data-travel-distance','aria-busy']});
- watch(doc.getElementById('district-jump-bar'),{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','hidden']});
- watch(doc.getElementById('district-jump-toggle'),{attributes:true,attributeFilter:['hidden']});
+ watch(jumpBar,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','hidden']});
+ watch(jumpToggle,{attributes:true,attributeFilter:['hidden']});
  watch(doc.getElementById('checkpoint-hud'),{attributes:true,attributeFilter:['hidden','disabled'],childList:true,characterData:true,subtree:true});
  watch(doc.getElementById('chapter-title'),{childList:true,characterData:true,subtree:true});
  watch(doc.getElementById('place-name'),{childList:true,characterData:true,subtree:true});
