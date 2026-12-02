@@ -7,6 +7,7 @@ import {placeHotspots,hotspotInViewingArea} from './hotspot-layout.mjs';
 import {createCrossingAudioPause} from './crossing-audio-pause.mjs';
 import {createAfterlifeJourney,afterlifeStopOrder} from './afterlife-journey.mjs';
 import {createSiteMenu,saveMode} from './academics/site-menu';
+import {plazaBandSound} from './world/plaza-band-settings';
 import {readVisit,writeVisit,normaliseVisit,checkpointForPosition,directPlaceForCheckpoint} from './visit-checkpoint.mjs';
 import {createLocalMediaLibrary} from './local-media';
 import {createLocalSoundtrackUI} from './local-soundtrack-ui';
@@ -1691,6 +1692,7 @@ siteMenu=createSiteMenu({
  pause:(value:boolean)=>{if(value){crossingAudioPause.hold(crossingActive()&&!scoreTourEnabled);checkpointDelay?.kill();if(checkpoint.open)checkpoint.close();cancelHostStory();if(scoreTourEnabled||tourPlaying)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();clearTouch();inputObserver?.disable();world?.setPaused(true);}else{crossingAudioPause.release(crossingActive()&&!document.hidden&&playbackIntent!=='pause');if(!readingMode){world?.setPaused(classroomReadingPaused());if(!nightOfMemories?.isActive&&!academicActive&&!dialog.open&&!checkpoint.open&&!exploring&&!world?.studying&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();}}},
  place:()=>world?.exploringUnderworld?{realm:'dead',id:underworldDest,name:underworldLabels[underworldDest]}:{realm:'living',id:currentChapter,name:stops.find(s=>s.id===currentChapter)?.name??'the town'},
  announce,
+ sound:plazaBandSound,
 });
  const siteMenuBtn=document.getElementById('site-menu-button');
  if(siteMenuBtn&&!siteMenuBtn.classList.contains('site-menu-floating'))visitControls.attachNavElement(siteMenuBtn);

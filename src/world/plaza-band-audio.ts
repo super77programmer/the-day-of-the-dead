@@ -3,6 +3,7 @@
 // spatial level without owning a second context.
 import {siteMusicClock} from '../site-music-clock.ts';
 import {getSharedAudioContext,getSharedMasterDestination} from '../audio-manager.ts';
+import {getPlazaBandSettings,subscribePlazaBandSettings} from './plaza-band-settings.ts';
 
 /** Band level relative to the site master target. Kept below the score so the band colours it. */
 const BAND_MIX=.85;
@@ -26,7 +27,22 @@ export function createPlazaBandAudio():PlazaBandAudio{
   let epoch=-1;
   let nextBeat=0;
   let wasOn=false;
+  let lastLevel=0;
   const live=new Set<AudioScheduledSourceNode>();
+
+  /** Target for the band bus: site level x band mix, capped, scaled by the player's volume (0 when muted). */
+  function targetGain(level:number){
+    const {volume,muted}=getPlazaBandSettings();
+    return muted?0:Math.min(BAND_MAX,level*BAND_MIX)*volume;
+  }
+
+  // Mute and volume changes from the menu take effect immediately, even while the world is paused.
+  const unsubscribe=subscribePlazaBandSettings(()=>{
+    if(!ctx||!bus)return;
+    const now=ctx.currentTime;
+    bus.gain.setTargetAtTime(targetGain(lastLevel),now,.05);
+    if(getPlazaBandSettings().muted){stopAll(now+.05);live.clear();wasOn=false;}
+  });
 
   function bind(){
     const next=getSharedAudioContext();
@@ -86,7 +102,8 @@ export function createPlazaBandAudio():PlazaBandAudio{
 
   function update(audible:boolean){
     const clock=siteMusicClock();
-    const on=audible&&clock.playing&&clock.clockTime!==null&&clock.level>.0005;
+    const settings=getPlazaBandSettings();
+    const on=audible&&!settings.muted&&settings.volume>0&&clock.playing&&clock.clockTime!==null&&clock.level>.0005;
     if(!on){
       if(wasOn&&ctx&&bus){
         const now=ctx.currentTime;
@@ -108,7 +125,8 @@ export function createPlazaBandAudio():PlazaBandAudio{
     wasOn=true;
     // Fell behind (tab hidden, long frame): skip ahead rather than replaying a backlog.
     nextBeat=Math.max(nextBeat,Math.ceil((now-clock.origin)/beat));
-    bus.gain.setTargetAtTime(Math.min(BAND_MAX,clock.level*BAND_MIX),now,.25);
+    lastLevel=clock.level;
+    bus.gain.setTargetAtTime(targetGain(clock.level),now,.25);
     const horizon=now+LOOKAHEAD;
     while(clock.origin+nextBeat*beat<horizon){
       scheduleBeat(c,clock.origin+nextBeat*beat,nextBeat,clock);
@@ -119,6 +137,7 @@ export function createPlazaBandAudio():PlazaBandAudio{
   return {
     update,
     dispose(){
+      unsubscribe();
       if(ctx)stopAll(ctx.currentTime);
       live.clear();
       try{bus?.disconnect();}catch{}
