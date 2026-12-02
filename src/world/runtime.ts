@@ -47,6 +47,7 @@ import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
+import {publishWorldNightMix} from './audio-cycle.mjs';
 
 export type World=ReturnType<typeof createWorld>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
@@ -653,6 +654,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       moodNightMix=nightMix;
       livingHalos.setStrength(livingHaloStrength(nightMix)*musicBreath.value);
     }
+    publishWorldNightMix(moodNightMix);
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
     if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     // Step the storm with the final camera pose so the petals wrap the lens,

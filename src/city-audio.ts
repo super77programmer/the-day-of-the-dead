@@ -1,5 +1,8 @@
-import {createSoundSession,cityMusicMix} from './city-audio-model.mjs';
+import {createSoundSession,cityMusicMix,AMBIENT_ZONES,ambientZoneMix,plazaBandDuck} from './city-audio-model.mjs';
 import {getSharedAudioContext,getSharedMasterDestination} from './audio-manager.ts';
+import {siteMusicClock} from './site-music-clock.ts';
+import {getPlazaBandSettings} from './world/plaza-band-settings.ts';
+import {worldNightMix} from './world/audio-cycle.mjs';
 
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
@@ -40,25 +43,44 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   const ctx=getContext(),dest=getSharedMasterDestination()??ctx.destination;
   musicBeatClock.audioNow=()=>ctx.currentTime;
   const bus=ctx.createGain(),pan=ctx.createStereoPanner(),master=ctx.createGain(),reverb=ctx.createConvolver(),wet=ctx.createGain();
+  const ambientBus=ctx.createGain(),noiseBuffer=ctx.createBuffer(1,Math.round(ctx.sampleRate*2),ctx.sampleRate),noise=noiseBuffer.getChannelData(0);
+  let noiseSeed=48173,noiseState=0;
+  for(let i=0;i<noise.length;i++){noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)|0;noiseState=noiseState*.965+(((noiseSeed>>>0)/2147483648)-1)*.035;noise[i]=noiseState*3.2;}
+  const ambience=AMBIENT_ZONES.map((zone,index)=>{
+   const filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner(),gain=ctx.createGain();filter.type='bandpass';filter.frequency.value=[760,420,260,980,210][index];filter.Q.value=.55;gain.gain.value=0;filter.connect(pan).connect(gain).connect(ambientBus);return {id:zone.id,x:zone.x,filter,pan,gain};
+  });
+  const noiseSource=ctx.createBufferSource();noiseSource.buffer=noiseBuffer;noiseSource.loop=true;noiseSource.connect(ambience[0].filter);
+  // One shared procedural noise voice fans through five low-cost filters; only nearby zones are raised.
+  for(let i=1;i<ambience.length;i++)noiseSource.connect(ambience[i].filter);
+  const cricket=ctx.createOscillator(),cricketGain=ctx.createGain();cricket.type='sine';cricket.frequency.value=4650;cricketGain.gain.value=0;cricket.connect(cricketGain).connect(ambientBus);
   const impulse=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.45),ctx.sampleRate);let seed=76521;
   for(let c=0;c<2;c++){const d=impulse.getChannelData(c);for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;d[i]=((seed>>>0)/2147483648-1)*Math.exp(-i/d.length*6)*.28;}}
-  reverb.buffer=impulse;wet.gain.value=.17;master.gain.value=0;bus.connect(pan).connect(master);master.connect(dest);master.connect(reverb).connect(wet).connect(dest);
-  // Subtle ambient neighborhood soundscape (warm soft courtyard air)
-  const ambBuf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),ambData=ambBuf.getChannelData(0);let aSeed=99173;
-  for(let i=0;i<ambData.length;i++){aSeed=(Math.imul(aSeed,1664525)+1013904223)|0;const white=(aSeed>>>0)/2147483648-1;ambData[i]=(ambData[i-1]??0)*.97+white*.03;}
-  const ambGain=ctx.createGain(),ambFilter=ctx.createBiquadFilter();ambFilter.type='bandpass';ambFilter.frequency.value=320;ambFilter.Q.value=.7;ambGain.gain.value=0;
-  let ambSrc:AudioBufferSourceNode|undefined;
-  const startAmbient=()=>{
-   if(ambSrc||stopped||paused)return;
-   const src=ctx.createBufferSource();src.buffer=ambBuf;src.loop=true;src.connect(ambFilter).connect(ambGain).connect(master);
-   ambGain.gain.setTargetAtTime(.032,ctx.currentTime,.45);
-   src.start();ambSrc=src;
+  reverb.buffer=impulse;wet.gain.value=.17;master.gain.value=0;ambientBus.gain.value=1;bus.connect(pan).connect(master);master.connect(dest);master.connect(reverb).connect(wet).connect(dest);ambientBus.connect(dest);
+  noiseSource.start();cricket.start();
+  let nextCricketAt=0,lastBellAt=-Infinity;
+  const updateSoundscape=(state:Mix)=>{
+   const now=ctx.currentTime,night=worldNightMix(),active=!state.paused&&volume>.001;
+   const weights=ambientZoneMix(state.position);
+   ambience.forEach((voice,index)=>{
+    voice.gain.gain.setTargetAtTime(active?weights[index].weight*.018*volume:0,now,.55);
+    const pan=Math.max(-.7,Math.min(.7,(voice.x-(Number(state.position[0])||0))/32));
+    if(Math.abs(voice.pan.pan.value-pan)>.025)voice.pan.pan.setTargetAtTime(pan,now,.4);
+   });
+   if(active&&night>.57&&now>=nextCricketAt){
+    nextCricketAt=now+2.45;const peak=.014*volume*Math.min(1,(night-.52)/.42);
+    for(let chirp=0;chirp<3;chirp++){
+     const at=now+.025+chirp*.14,param=cricketGain.gain;param.cancelScheduledValues(at);param.setValueAtTime(.0001,at);param.linearRampToValueAtTime(peak,at+.009);param.setValueAtTime(peak*.62,at+.045);param.exponentialRampToValueAtTime(.0001,at+.078);
+    }
+   }
+   // Sparse synthesized church-bell tones sit in the warm dusk window, then yield to crickets.
+   if(active&&night>.08&&night<.57&&now-lastBellAt>28){
+    lastBellAt=now;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=523.25;gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.018*volume,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+2.15);osc.connect(gain).connect(ambientBus);osc.onended=()=>{try{osc.disconnect();gain.disconnect();}catch{}};osc.start(now);osc.stop(now+2.2);
+   }
   };
-  const stopAmbient=()=>{
-   if(!ambSrc)return;
-   const dying=ambSrc;ambSrc=undefined;
-   try{ambGain.gain.setTargetAtTime(0,ctx.currentTime,.06);}catch{}
-   setTimeout(()=>{try{dying.stop();}catch{}try{dying.disconnect();}catch{}},160);
+  const musicTarget=(state:Mix)=>{
+   const mix=cityMusicMix({...state,ducked:false}),settings=getPlazaBandSettings();
+   const duck=plazaBandDuck(state.position,siteMusicClock().playing,!settings.muted&&settings.volume>0);
+   return mix.gain*(state.ducked ? .22 : duck)*volume;
   };
   // Publish the beat grid so visuals and the plaza band can lock to the score (see site-music-clock.ts).
   const publishTiming=(origin:number,playing:boolean)=>{const track=(musicTracks as {id:string;bpm:number;chords:number[][];harmony:number[]}[]).find(t=>t.id===selected)??musicTracks[0] as {id:string;bpm:number;chords:number[][];harmony:number[]};publishSiteMusicClock({playing,origin,bpm:track.bpm,trackId:track.id,chords:track.chords,harmony:track.harmony,clockTime:()=>ctx.currentTime});};
@@ -99,17 +121,18 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    lastGain=-1;
    musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=!paused&&!stopped;publishTiming(start,!paused&&!stopped);
    if(!paused&&!stopped){
-    const target=cityMusicMix(lastState).gain*volume;
+    const target=musicTarget(lastState);
     try{ master.gain.setTargetAtTime(target, now+.18, .22); lastGain=target; }catch{}
     schedule();
    }
   };changeTrack=change;
   return {mix(state:Mix){
-    if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
-    publishSiteMusicClock({level:nextPaused?0:mix.gain});
-    if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
-    if(paused!==nextPaused){paused=nextPaused;if(paused){publishSiteMusicClock({playing:false});stopAmbient();clearSources();musicBeatClock.playing=false;publishTiming(start,false);}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;publishTiming(start,true);startAmbient();schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;stopAmbient();musicBeatClock.playing=false;publishTiming(start,false);master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
+    if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix({...state,ducked:false}),target=musicTarget(state);
+    updateSoundscape(state);
+    publishSiteMusicClock({level:nextPaused?0:mix.gain*volume});
+    if(Math.abs(lastGain-target)>.001){master.gain.setTargetAtTime(target,ctx.currentTime,.18);lastGain=target;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
+    if(paused!==nextPaused){paused=nextPaused;if(paused){publishSiteMusicClock({playing:false});clearSources();musicBeatClock.playing=false;publishTiming(start,false);}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;publishTiming(start,true);schedule();}).catch(()=>{});}}
+   },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;musicBeatClock.playing=false;publishTiming(start,false);master.gain.setTargetAtTime(0,ctx.currentTime,.04);ambientBus.gain.setTargetAtTime(0,ctx.currentTime,.05);clearSources();try{noiseSource.stop(ctx.currentTime+.06);cricket.stop(ctx.currentTime+.06);}catch{}setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambientBus.disconnect();for(const voice of ambience){voice.filter.disconnect();voice.pan.disconnect();voice.gain.disconnect();}}catch{}},220);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
