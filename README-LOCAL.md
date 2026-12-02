@@ -38,6 +38,26 @@ The following do NOT work offline (they require internet):
 4. If the browser doesn't open automatically, go to the address shown in the
    window — normally: `http://localhost:8000/maths-rally.html`
 
+## Local high-quality preset
+
+The 3D world can run at different quality levels. For the best local
+experience on a normal school laptop (1366×768 or 1920×1080), choose the
+**high-quality preset** once, after the page has loaded:
+
+- In the 3D world, open the dock controls and set **Quality** to
+  **Candle glow** (this is the high preset — full shadows, bloom glow and
+  the highest detail distance).
+- Or open the **Night of Memories → Pause & Settings** panel and set
+  **Graphics Preset** to **HIGH** (or **CINEMATIC** for the fullest look).
+
+Notes:
+- If the laptop struggles, the world automatically falls back to the
+  **Balanced** view and shows a message — you can try **Candle glow** again
+  at any time, or keep **Automatic**, which adapts to the machine.
+- The preset is remembered for your next visit, so set it once per laptop.
+- The maths rally itself is lightweight; the high preset mainly improves the
+  3D town, the crossing and the afterlife world.
+
 ## If the batch file doesn't work
 
 Use the PowerShell script directly (it does exactly the same thing):
@@ -73,3 +93,6 @@ work without WebGL.
   address printed in the server window.
 - **Audio doesn't play**: click anywhere on the page first, then audio will
   start (browsers block audio until you interact with the page).
+- **The 3D world looks blurry or stutters**: the quality preset may be too
+  high for the laptop. Set Quality to **Automatic** (or Graphics Preset to
+  **MEDIUM**) — see "Local high-quality preset" above.

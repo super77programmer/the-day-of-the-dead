@@ -82,11 +82,17 @@ $url = "http://localhost:$port/"
 Write-Host "Local server started on port $port."
 Write-Host ''
 
-# Open the default browser at the maths rally page.
-if (Test-Path (Join-Path $serveRoot 'maths-rally.html')) {
-    Start-Process "$url/maths-rally.html"
-} else {
-    Start-Process $url
+# Open the default browser at the maths rally page (best-effort: if no
+# default browser is registered, keep serving and print the address).
+try {
+    if (Test-Path (Join-Path $serveRoot 'maths-rally.html')) {
+        Start-Process "$url/maths-rally.html"
+    } else {
+        Start-Process $url
+    }
+} catch {
+    Write-Host 'WARNING: Could not open the browser automatically.' -ForegroundColor Yellow
+    Write-Host "Open this address manually: $url/maths-rally.html"
 }
 
 Write-Host "The maths rally should now be open in your browser: $url/maths-rally.html"
