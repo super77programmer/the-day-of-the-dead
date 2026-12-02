@@ -29,7 +29,7 @@ export async function buildAfterlifeDistricts(){
  const {createPalette}=await import(await sourceURL(new URL('../../src/world/materials.ts',import.meta.url).pathname));
  const {createAfterlifeDistricts}=await import(await sourceURL(new URL('../../src/world/afterlife-districts.ts',import.meta.url).pathname));
  const root=new T.Group();root.name='afterlife districts';
- const world=createAfterlifeDistricts(root,createPalette());
+ const world=createAfterlifeDistricts(root,createPalette(),x=>x);
  root.updateMatrixWorld(true);
  return {root,world};
 }

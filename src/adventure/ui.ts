@@ -1119,7 +1119,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
               <div class="nom-grid-2" style="margin-bottom:10px">
                 <div class="nom-card">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                    <strong style="color:#fde047">16 Labelled Skeletal Parts (${boneIdx + 1}/16)</strong>
+                    <strong style="color:#fde047">16 Labeled Skeletal Parts (${boneIdx + 1}/16)</strong>
                     <div style="display:flex;gap:4px">
                       <button type="button" class="nom-chip-btn" id="sci-bone-prev">◀ Prev</button>
                       <button type="button" class="nom-chip-btn" id="sci-bone-next">Next ▶</button>
@@ -2735,7 +2735,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
               closeModal();
               showToast('French & German Cultural Exchange Completed!');
             } else {
-              showToast('Choose the courteous "vous" register!');
+              showToast('Choose the courteous “vous” register!');
             }
           });
         });
