@@ -74,7 +74,10 @@ export function candle(parent:T.Object3D,p:Palette,x:number,y:number,z:number,h=
 }
 export function sign(parent:T.Object3D,text:string,x:number,y:number,z:number,w=2,h=.7,rotation=0,textureOptions:{background?:string;color?:string;width?:number;height?:number;size?:number}={}) {
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=rotation;parent.add(g);
-  const tex=labelTexture(text,textureOptions);box(g,new T.MeshStandardMaterial({map:tex,roughness:.8}),0,0,0,w,h,.075);return g;
+  const tex=labelTexture(text,textureOptions);
+  // A whisper of self-light keeps destinations readable after dusk without adding another lamp.
+  const face=new T.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:'#ffd9a0',emissiveIntensity:.22,roughness:.78});
+  box(g,face,0,0,0,w,h,.075);return g;
 }
 export function frame(parent:T.Object3D,p:Palette,texture:T.Texture,x:number,y:number,z:number,w=.65,h=.85) {
   box(parent,p.wood,x,y,z,w+.14,h+.14,.09);box(parent,p.gold,x,y,z+.06,w+.06,h+.06,.025);
