@@ -28,6 +28,7 @@ import {createNightAtmosphere} from './night-atmosphere';
 import {createLightLane} from './light-lane';
 import {createHeroLighting} from './hero-lighting';
 import {createStreetFestoons} from './street-festoons';
+import {createStreetLife} from './street-life';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
@@ -571,6 +572,10 @@ export function createNeighborhood(scene:T.Object3D) {
   const festoons=createStreetFestoons(p,paperColors);
   scene.add(festoons.group);
   let breathValue=1;
+  // R35: district-scheduled street life — sweeping, cooking, papel picado tending,
+  // guitar, dancing, visiting pairs, baskets, children and greeters, all instanced.
+  const streetLife=createStreetLife(dynamic,p);
+  scene.add(streetLife.group);
   const poseFlames=(time:number,camera?:T.Vector3,cull?:WorldCull)=>{
     for(const {im,entries,sphere} of flameBatches){
       if(cull&&camera&&!canSee(sphere,camera,cull,82)){im.visible=false;continue;}
@@ -731,7 +736,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,festoons,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,festoons,streetLife,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     setPrewarm(active:boolean){
@@ -743,6 +748,7 @@ export function createNeighborhood(scene:T.Object3D) {
       lightLane.prewarm();
       hero.prewarm();
       festoons.prewarm();
+      streetLife.prewarm();
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
@@ -756,6 +762,7 @@ export function createNeighborhood(scene:T.Object3D) {
         lightLane.group.visible=false;
         hero.group.visible=false;
         festoons.group.visible=false;
+        streetLife.group.visible=false;
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
@@ -798,6 +805,7 @@ export function createNeighborhood(scene:T.Object3D) {
       lightLane.update(time,motion,camera,cull,progress,breathValue);
       hero.update(time,motion,camera,cull,lightLane.lightUp,breathValue);
       festoons.update(time,motion,camera,cull);
+      streetLife.update(time,motion,camera,cull,progress,breathValue);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
       const inVilla=camera.x>-28&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-3.0;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
