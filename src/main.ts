@@ -1848,7 +1848,7 @@ let dataFilesFromWorld=false;
 function showDataFilesShell(){if(!dataFilesEl)return;fadeOut(worldEl);fadeOut(experienceEl);fadeOut(chooserEl);afterFade(worldEl,true,()=>{worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');chooserEl.hidden=true;dataFilesEl.hidden=false;dataFilesEl.setAttribute('data-visible','true');renderDataFiles();fadeIn(dataFilesEl);const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=true;});}
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
-function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();}else startDataFilesMode();}
+function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();void startFreeRoam();}else startDataFilesMode();}
 async function beginAcademicTour(){
  announce('Academic Tour: enter the first home — the children are playing at the console. Pick up the ICT Game CD.');
  if(threeDisabled||worldFailed){announce('3D unavailable for this visit; every subject is in the reading view.');return;}
@@ -1879,7 +1879,7 @@ document.addEventListener('keydown',e=>{
  else if(!e.shiftKey&&(document.activeElement===last||!items.includes(document.activeElement as HTMLElement))){e.preventDefault();first.focus();}
 });
 // Deep links
-if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
+if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();void startFreeRoam();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
 
 /* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
 type DFile={label:string;href:string;type:'pdf'|'video'|'image'};
@@ -1921,4 +1921,4 @@ function renderDataFiles(){
  }
  shell.innerHTML=html;
 }
-const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{fadeOut(dataFilesEl);afterFade(dataFilesEl,true,()=>{dataFilesEl.hidden=true;setTourMode(null);const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=false;if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');fadeIn(worldEl);fadeIn(experienceEl);}else{chooserEl.hidden=false;fadeIn(chooserEl);}});};
+const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{fadeOut(dataFilesEl);afterFade(dataFilesEl,true,()=>{dataFilesEl.hidden=true;setTourMode(null);const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=false;if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');fadeIn(worldEl);fadeIn(experienceEl);}else{fadeIn(chooserEl);}});};

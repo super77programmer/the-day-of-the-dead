@@ -346,7 +346,7 @@ test('Data / Files close works from both Home and in-world routes', async () => 
 
   // Close handler restores world when coming from in-world route
   assert.ok(mainTs.includes('if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;'), 'close restores world from in-world route');
-  assert.ok(mainTs.includes('}else{chooserEl.hidden=false;fadeIn(chooserEl);}'), 'close shows chooser from Home route with fade-in');
+  assert.ok(mainTs.includes('}else{fadeIn(chooserEl);}'), 'close shows chooser from Home route with fade-in');
 
   // Close button has visible, clickable styling
   assert.ok(controlsCss.includes('.dfiles-close{position:absolute;top:14px;right:18px;z-index:61;'), 'dfiles-close has absolute positioning and z-index');

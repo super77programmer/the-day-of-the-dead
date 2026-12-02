@@ -40,7 +40,7 @@ is a prompt/template and the work is the student's · **missing** = the file doe
 
 | Item | Status | Who |
 |---|---|---|
-| **Final group video** (7 students on camera, 3–5 min, English + Arabic + French/German) | **missing** | whole group — nothing on the site pretends this exists |
+| **Final group video** (7 students on camera, 3–5 min, English + French/German) | **missing** | whole group — nothing on the site pretends this exists |
 | Voiced dialogue over the French film (and the German film if you use the bonus) | **pending student input** | French track / Malek + Kareem |
 | Individual language videos (Step 9) | **pending student input** | each student, own Classroom activity |
 | Maths rally gameplay recording (Step 4) | **pending student input** | record **last**, after every other clip |
