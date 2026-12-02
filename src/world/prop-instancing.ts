@@ -1,0 +1,127 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {cloneGeometry,ensureIndexed} from './objects';
+
+/**
+ * Static, instanced detail props.
+ *
+ * Round 20 keeps the town's draw budget: nothing here creates a per-prop mesh, a
+ * particle system or a second material. Every prop template is one merged,
+ * vertex-coloured low-poly geometry; everything placed from it becomes ONE
+ * InstancedMesh per template, with static draw usage, no shadow casting and a
+ * precomputed bounding sphere so the existing frustum/distance culling and the
+ * `scene-stability` visibility guarantees keep working unchanged.
+ *
+ * Placements are converted into the builder root's local space at build time, so
+ * the neighborhood's material/zone batching pass (which re-parents InstancedMesh
+ * with baked matrices) leaves them exactly where they were authored.
+ */
+export type PropPlacement={
+  x:number;y:number;z:number;
+  ry?:number;rx?:number;rz?:number;
+  s?:number;sx?:number;sy?:number;sz?:number;
+};
+
+/** One material for every prop in the lane: art-directed colours ride on the vertices. */
+const propColourMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.02,side:T.DoubleSide});
+propColourMaterial.name='Detail lane instanced prop colour';
+
+export function tintGeometry(geometry:T.BufferGeometry,color:T.ColorRepresentation){
+  const tint=new T.Color(color),count=geometry.attributes.position.count,existing=geometry.getAttribute('color') as T.BufferAttribute|undefined;
+  if(existing){
+    // Already-coloured source (e.g. the shared pan de muerto bake): the tint multiplies,
+    // so '#ffffff' keeps the authored crust and icing instead of flattening them.
+    for(let i=0;i<count;i++){existing.setXYZ(i,existing.getX(i)*tint.r,existing.getY(i)*tint.g,existing.getZ(i)*tint.b);}
+    existing.needsUpdate=true;
+    return geometry;
+  }
+  const colors=new Float32Array(count*3);
+  for(let i=0;i<count;i++){colors[i*3]=tint.r;colors[i*3+1]=tint.g;colors[i*3+2]=tint.b;}
+  geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+  return geometry;
+}
+
+/** A tinted, transformed copy of a primitive, ready to merge into a template. */
+export function propPiece(geometry:T.BufferGeometry,color:T.ColorRepresentation,x:number,y:number,z:number,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){
+  const piece=ensureIndexed(cloneGeometry(geometry));
+  if(rx)piece.rotateX(rx);if(ry)piece.rotateY(ry);if(rz)piece.rotateZ(rz);
+  piece.scale(sx,sy,sz);piece.translate(x,y,z);
+  return tintGeometry(piece,color);
+}
+
+const templates=new Map<string,T.BufferGeometry>();
+/** Register an already-baked vertex-coloured geometry (e.g. the shared sugar skull). */
+export function defineProp(key:string,geometry:T.BufferGeometry){templates.set(key,geometry);return key;}
+export function propTemplate(key:string,build:()=>T.BufferGeometry[]){
+  let geometry=templates.get(key);
+  if(!geometry){
+    const parts=build().map(part=>{ensureIndexed(part);part.deleteAttribute('uv');return part;});
+    const merged=mergeGeometries(parts,false);
+    parts.forEach(part=>part.dispose());
+    if(!merged)throw new Error(`prop template ${key} did not merge`);
+    geometry=merged;templates.set(key,geometry);
+  }
+  return geometry;
+}
+export function propGeometry(key:string){
+  const geometry=templates.get(key);
+  if(!geometry)throw new Error(`prop template ${key} was never defined`);
+  return geometry;
+}
+
+export class InstancedProps{
+  private root:T.Object3D;
+  private batches=new Map<string,T.Matrix4[]>();
+  constructor(root:T.Object3D){this.root=root;}
+  private localMatrix(spot:PropPlacement){
+    const euler=new T.Euler(spot.rx??0,spot.ry??0,spot.rz??0,'YXZ');
+    const quaternion=new T.Quaternion().setFromEuler(euler),scale=spot.s??1;
+    return new T.Matrix4().compose(
+      new T.Vector3(spot.x,spot.y,spot.z),
+      quaternion,
+      new T.Vector3(spot.sx??scale,spot.sy??scale,spot.sz??scale),
+    );
+  }
+  private toRoot(world:T.Matrix4){
+    this.root.updateWorldMatrix(true,false);
+    const inverse=new T.Matrix4().copy(this.root.matrixWorld).invert();
+    return world.clone().premultiply(inverse);
+  }
+  /** A placement already expressed in the builder root's local space. */
+  addWorld(key:string,spot:PropPlacement){
+    const list=this.batches.get(key)??[];list.push(this.toRoot(this.localMatrix(spot)));this.batches.set(key,list);
+    return this;
+  }
+  /** A placement in `parent`'s local space, baked through its current world transform. */
+  addOn(parent:T.Object3D,key:string,spot:PropPlacement){
+    parent.updateWorldMatrix(true,false);
+    const world=parent.matrixWorld.clone().multiply(this.localMatrix(spot));
+    const list=this.batches.get(key)??[];list.push(this.toRoot(world));this.batches.set(key,list);
+    return this;
+  }
+  get instanceCount(){let total=0;for(const list of this.batches.values())total+=list.length;return total;}
+  get templateCount(){return this.batches.size;}
+  /**
+   * One InstancedMesh per template. Static draw usage means the GPU buffer is
+   * uploaded once and never re-written: these props do not sway, flicker or
+   * breathe, by design (those systems belong to other lanes).
+   */
+  flush():T.InstancedMesh[]{
+    const batches:T.InstancedMesh[]=[];
+    for(const [key,matrices] of this.batches){
+      if(!matrices.length)continue;
+      const geometry=propGeometry(key);
+      const mesh=new T.InstancedMesh(geometry,propColourMaterial,matrices.length);
+      mesh.name=`Detail lane ${key}`;
+      mesh.instanceMatrix.setUsage(T.StaticDrawUsage);
+      mesh.castShadow=false;mesh.receiveShadow=true;
+      matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.computeBoundingSphere();mesh.computeBoundingBox();
+      this.root.add(mesh);
+      batches.push(mesh);
+    }
+    this.batches.clear();
+    return batches;
+  }
+}

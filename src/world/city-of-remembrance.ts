@@ -11,6 +11,9 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
 import {createPortraitTexture} from './portraits';
+import {collectFrontages,dressDistrict} from './facades';
+import {InstancedProps} from './prop-instancing';
+import {GOOD} from './market-goods';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -76,6 +79,19 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   function house(x:number,z:number,w:number,h:number,d:number,color:T.Material,angle:number,variant:number) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
+    // Detail lane: the avenue's elevations are recorded here so the dressing pass can put
+    // balconies, banners and window altars on the real openings. The house's own balcony
+    // is flagged so it is never doubled.
+    g.name='Family avenue house frontage';
+    g.userData.frontageWidth=w;
+    g.userData.openings=[
+      {x:0,bottom:0,top:2.36,width:1.05,kind:'door'},
+      {x:-w*.3,bottom:1.05,top:2.15,width:.68,kind:'window'},
+      {x:w*.3,bottom:1.05,top:2.15,width:.68,kind:'window'},
+      {x:-w*.25,bottom:h*.74-.61,top:h*.74+.61,width:.79,kind:'window'},
+      {x:w*.25,bottom:h*.74-.61,top:h*.74+.61,width:.79,kind:'window'},
+      {x:0,bottom:h*.74-.8,top:h*.74+.4,width:w*.74,kind:'window',balcony:true},
+    ];
     solid(box(g,color,0,h*.5,-d*.5,w,h,d),'family avenue house');
     box(g,p.terra,0,.32,.03,w,.64,.08);
     for(const yy of [h*.49,h-.1])box(g,p.cream,0,yy,.065,w+.13,.14,.16);
@@ -184,7 +200,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   bicycle(38.55,-7.4,.12);
 
   function flowerStall(x:number,z:number,angle:number) {
-    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
+    const g=new T.Group();g.name='Avenue flower stall';g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
     solid(box(g,p.wood,0,.58,0,2.25,1.08,.77),'avenue flower stall');
     box(g,p.woodLight,0,1.17,0,2.43,.13,.94);
     for(const xx of [-1.13,1.13])solid(box(g,p.wood,xx,1.36,-.29,.07,2.72,.07),'flower stall canopy post');
@@ -715,6 +731,16 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     return {group,torso,head,arms,elbows,legs,knees};
   }
   const livingHomes=buildLivingHomes(district,dynamic,p,resident);
+  // Detail lane: the family avenue's elevations get their own ornament - balconies above
+  // the porch bands, banners beside the doors, window altars with tiny ofrendas on the
+  // street-facing windows, printed notices on the blank piers - and the avenue's flower
+  // stall trades fruit as well as flowers. One flush for the whole avenue, all static.
+  const avenueProps=new InstancedProps(district);
+  dressDistrict(avenueProps,'avenue',collectFrontages(district,/family avenue house|street home|family courtyard street wall/i));
+  district.traverse(object=>{
+    if(object.name==='Avenue flower stall')avenueProps.addOn(object,GOOD.fruitCrate,{x:0,y:1.24,z:.02,s:1});
+  });
+  avenueProps.flush();
   const storyHosts=buildRemembranceHosts(dynamic,p,resident);
   const clusterData=[
     {name:'Family square residents',center:vec(35,1,-16),radius:25},
