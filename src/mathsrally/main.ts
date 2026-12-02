@@ -5,6 +5,10 @@ import {renderProfile,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {probeGraphicsInfo} from '../world/graphics-capability.mjs';
 import {driveFeel} from '../world/cinematic-camera.mjs';
+import {createDustPlumes} from '../world/dust-plumes';
+import {createSkidMarks} from '../world/skid-marks';
+import {createGateBanners} from '../world/gate-banners';
+import {createCheerCrowd} from '../world/cheer-wave';
 import {getSharedAudioContext,getSharedMasterDestination,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import './style.css';
 
@@ -32,6 +36,11 @@ const obstacleSpecs=ROAD_HAZARDS;
 let audio:AudioContext|null=null,engineOsc:OscillatorNode|null=null,engineGain:GainNode|null=null,ambientOsc:OscillatorNode|null=null,ambientGain:GainNode|null=null;
 let burstGeometry:THREE.BufferGeometry|null=null,burstMaterial:THREE.PointsMaterial|null=null;
 const burstLife=new Float32Array(36),burstVelocity=new Float32Array(108);
+// Rally polish: dust plumes, skid ribbons, spinning gate banners and the
+// instanced spectator crowd that cheers in a wave when the car passes.
+let dust:ReturnType<typeof createDustPlumes>|null=null,skids:ReturnType<typeof createSkidMarks>|null=null,gateBanners:ReturnType<typeof createGateBanners>|null=null,cheerCrowd:ReturnType<typeof createCheerCrowd>|null=null;
+let dustClock=0;
+const polishRng=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);};
 const worldScale=9,heightScale=3.45;
 const graphY=(x:number)=>RALLY_PIECES.find((p,i)=>x<=p.hi||i===5)!.at(Math.max(0,Math.min(24,x)))*heightScale;
 const worldZ=(x:number)=>-x*worldScale;
@@ -83,6 +92,23 @@ function buildScene(){
     marker.userData.piece=i;scene.userData.markers??=[];scene.userData.markers.push(marker);
   });
   addScenery();car=buildCar();scene.add(car);
+  // Rally polish: four bounded instanced pools — dust behind the wheels, skid
+  // ribbons on the deck, spinning gate banners and instanced roadside crowds.
+  dust=createDustPlumes(scene,{capacity:110});
+  skids=createSkidMarks(scene,{capacity:210});
+  gateBanners=createGateBanners(scene,{capacity:GATE_POSITIONS.length*2});
+  const bannerPalette=['#e8734a','#f0a83c','#d94f70','#59b7a8'];
+  GATE_POSITIONS.forEach((gateX,gateIndex)=>{
+    const gateY=graphY(gateX),gateZ=worldZ(gateX);
+    for(const side of [-1,1])gateBanners!.add({x:side*2.62,y:gateY+4.98,z:gateZ,color:bannerPalette[(gateIndex*2+(side>0?1:0))%bannerPalette.length]});
+  });
+  cheerCrowd=createCheerCrowd(scene,{capacity:64});
+  const shirts=['#c8543c','#e0a13c','#7a4b8f','#3f7d78','#b8476f','#d97b45'];
+  for(let i=0;i<26;i++)for(const side of [-1,1]){
+    const coursePos=.9+i*.88+polishRng(i*2+(side>0?1:0))*.32;
+    const lane=side*(5.1+polishRng(i*3+7)*1.05);
+    cheerCrowd.add({x:lane,y:graphY(coursePos),z:worldZ(coursePos),courseX:coursePos,facing:side>0?-Math.PI/2:Math.PI/2,shirt:shirts[(i*2+(side>0?3:0))%shirts.length],scale:.92+polishRng(i*5+side)*.2});
+  }
   burstGeometry=new THREE.BufferGeometry();burstGeometry.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(108),3));
   burstMaterial=new THREE.PointsMaterial({color:'#ffc65d',size:.34,transparent:true,opacity:0,depthWrite:false});scene.add(new THREE.Points(burstGeometry,burstMaterial));
   camera.position.set(0,9,20);camera.lookAt(0,4,-20);
@@ -203,7 +229,7 @@ function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','Arrow
  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',true);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',true);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',true);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',true);
 }
 function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',false);}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  if(started&&!paused&&!dialogOpen){
@@ -218,12 +244,22 @@ function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame
    });
    const event=controller.handleDrive({x:progress,speed:velocity});
    if(event.triggered){
-     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);}
+     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);gateBanners?.pass(GATE_POSITIONS.indexOf(event.task.x));cheerCrowd?.waveAt(event.task.x,now/1000,1.2);}
      if(event.event==='parked'){emitBurst();beep(650);}
-     if(event.event==='finish'){emitBurst();beep(880);}
+     if(event.event==='finish'){emitBurst();beep(880);cheerCrowd?.waveAt(24,now/1000,1.35);}
      presentDialog(event.dialog);
      updateHud();
    }
+   // Dust plumes trail the rear wheels; skid ribbons paint the deck under slide.
+   const speedAbs=Math.abs(velocity),sliding=Math.abs(lateralSpeed)>1.15;
+   cheerCrowd?.observeCar(progress,now/1000);
+   dustClock+=dt;
+   if(dustClock>.055&&(speedAbs>.55||sliding)){
+     dustClock=0;
+     const strength=Math.min(1,speedAbs/5.4)*(.5+(braking?.5:0)+(sliding?.3:0));
+     for(const side of [-1,1])dust?.emit({x:lateral+side*.82,y:graphY(progress)+.3,z:worldZ(progress)+1.18},{vx:side*.2,vy:.95,vz:1.35,size:.5+strength*.5,life:.95+strength*.55,strength});
+   }
+   if(((braking&&speedAbs>1.5)||sliding)&&speedAbs>.75)for(const side of [-1,1])skids?.mark(side<0?0:1,{x:lateral+side*.9,y:graphY(progress)+.01,z:worldZ(progress)+1.03});
  }
  const y=graphY(progress);car.position.set(lateral,y+.1,worldZ(progress));
  const speedRatio=Math.min(1,Math.abs(velocity)/5.4);
@@ -240,6 +276,7 @@ function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame
  $<HTMLElement>('.mr-world').classList.toggle('is-fast',speedRatio>.55);
  const markers=(scene.userData.markers as THREE.Group[]|undefined)||[];markers.forEach((m,i)=>{const ring=m.children[0] as THREE.Mesh;ring.rotation.z=now*.0008+i*.6;ring.scale.setScalar(1+Math.sin(now*.003+i)*.055);});
  if(burstGeometry){const attr=burstGeometry.getAttribute('position') as THREE.BufferAttribute;let brightest=0;for(let i=0;i<burstLife.length;i++){const j=i*3;if(burstLife[i]>0){burstLife[i]-=dt;brightest=Math.max(brightest,burstLife[i]);attr.setXYZ(i,attr.getX(i)+burstVelocity[j]*dt,attr.getY(i)+burstVelocity[j+1]*dt,attr.getZ(i)+burstVelocity[j+2]*dt);burstVelocity[j+1]-=6*dt;}else attr.setXYZ(i,-100,-100,-100);}attr.needsUpdate=true;if(burstMaterial)burstMaterial.opacity=Math.min(1,brightest*1.5);}
+ dust?.update(dt,camera);skids?.update(dt);gateBanners?.update(dt);cheerCrowd?.update(now/1000);
  updateTelemetry();updateAudio();renderer.render(scene,camera);
  perfOverlay?.frame(dt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality:'auto',tier:0,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:'rally',fpsLimit:profile.fps});
 }
@@ -253,7 +290,7 @@ function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;
 document.addEventListener('visibilitychange',onVisibilityChange);
 
 function releaseRallyGpu(){if(!renderer)return;try{renderer.dispose();renderer.renderLists?.dispose();renderer.forceContextLoss?.();}catch{}const materials=new Set<THREE.Material>();const geometries=new Set<THREE.BufferGeometry>();scene?.traverse(object=>{if(!(object instanceof THREE.Mesh||object instanceof THREE.Points))return;geometries.add(object.geometry);for(const entry of Array.isArray(object.material)?object.material:[object.material])materials.add(entry);});geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>{for(const value of Object.values(material))if(value instanceof THREE.Texture)value.dispose();material.dispose();});}
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});dust?.dispose();skids?.dispose();gateBanners?.dispose();cheerCrowd?.dispose();releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
 window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);
