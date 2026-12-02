@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
 import {renderProfile} from '../render-policy.mjs';
-import {getSharedAudioContext,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
+import {getSharedAudioContext,getSharedMasterDestination,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import './style.css';
 
 const isTourMode = location.search.includes('tour=academic');
@@ -178,8 +178,8 @@ function updateHud(){const task=taskFor(state);sectionEl.textContent=state.won?'
  distanceEl.textContent=task.type==='station'?`Target ${target.toFixed(1)} · ${Math.abs(target-progress).toFixed(2)} x-units away · stop with S / ↓`:'W / ↑ accelerate · S / ↓ brake / reverse · A D / ← → steer';
  progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;speedEl.textContent=String(Math.round(Math.abs(velocity)*44));refreshNotebook();}
 
-function startAudio(){if(muted)return;try{const ctx=getSharedAudioContext();if(!ctx)return;if(!audio){audio=ctx;const eo=ctx.createOscillator();const eg=ctx.createGain();eo.type='sawtooth';eo.frequency.value=48;eg.gain.value=.014;eo.connect(eg);eg.connect(ctx.destination);eo.start();const ao=ctx.createOscillator();const ag=ctx.createGain();ao.type='sine';ao.frequency.value=108;ag.gain.value=.005;ao.connect(ag);ag.connect(ctx.destination);ao.start();engineOsc=eo;engineGain=eg;ambientOsc=ao;ambientGain=ag;}if(audio.state==='suspended')void audio.resume();}catch{}}
-function updateAudio(){if(audio&&engineOsc&&engineGain){engineOsc.frequency.setTargetAtTime(46+Math.abs(velocity)*32,audio.currentTime,.08);engineGain.gain.setTargetAtTime(muted?0:.01+Math.abs(velocity)*.004,audio.currentTime,.1);if(ambientGain)ambientGain.gain.setTargetAtTime(muted?0:.005,audio.currentTime,.15);}}
+function startAudio(){if(muted)return;try{const ctx=getSharedAudioContext();if(!ctx)return;if(!audio){audio=ctx;const dest=getSharedMasterDestination()??ctx.destination;const eo=ctx.createOscillator();const eg=ctx.createGain();eo.type='sawtooth';eo.frequency.value=48;eg.gain.value=0;eo.connect(eg);eg.connect(dest);eo.start();const ao=ctx.createOscillator();const ag=ctx.createGain();ao.type='sine';ao.frequency.value=108;ag.gain.value=0;ao.connect(ag);ag.connect(dest);ao.start();engineOsc=eo;engineGain=eg;ambientOsc=ao;ambientGain=ag;}if(audio.state==='suspended')void audio.resume().catch(()=>{});}catch{}}
+function updateAudio(){if(audio&&engineOsc&&engineGain){engineOsc.frequency.setTargetAtTime(46+Math.abs(velocity)*32,audio.currentTime,.08);engineGain.gain.setTargetAtTime(muted?0:.012+Math.abs(velocity)*.005,audio.currentTime,.12);if(ambientGain)ambientGain.gain.setTargetAtTime(muted?0:.005,audio.currentTime,.18);}}
 function beep(freq=700){if(muted)return;startAudio();sharedBeep(freq,.18,'sine',.055);}
 function flashImpact(){const world=$<HTMLElement>('.mr-world');world.classList.remove('is-hit');void world.offsetWidth;world.classList.add('is-hit');window.setTimeout(()=>world.classList.remove('is-hit'),380);}
 function setControl(key:string,on:boolean){if(key==='left')steer=on?-1:steer===-1?0:steer;if(key==='right')steer=on?1:steer===1?0:steer;if(key==='gas')throttle=on?1:0;if(key==='brake')braking=on;}
@@ -232,7 +232,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{
 function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
 document.addEventListener('visibilitychange',onVisibilityChange);
 
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVisibilityChange);try{audio?.close();renderer?.dispose();}catch{}closeSharedAudio();}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();renderer?.dispose();}catch{}closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
 window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);

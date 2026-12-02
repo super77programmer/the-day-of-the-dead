@@ -3,6 +3,7 @@ import '@fontsource/source-sans-3/latin-400.css';
 import '@fontsource/source-sans-3/latin-600.css';
 import {createConcertPlayer} from './concert-player';
 import {createCityAudio} from './city-audio';
+import {closeSharedAudio} from './audio-manager';
 import {musicTracks} from './music-scores.mjs';
 
 const statusEl=document.querySelector<HTMLElement>('#status')!;
@@ -89,6 +90,7 @@ if(scoreList){
 }
 
 if(volumeSlider){
+ volumeSlider.value=String(Math.round(cityAudio.volume*100));
  volumeSlider.oninput=()=>{
   cityAudio.setVolume(Number(volumeSlider.value)/100);
  };
@@ -116,5 +118,6 @@ window.addEventListener('pagehide',event=>{
  }else{
   player.dispose();
   cityAudio.dispose();
+  closeSharedAudio();
  }
 });
