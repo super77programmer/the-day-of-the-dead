@@ -3,6 +3,22 @@ import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 let buildId='unavailable';try{buildId=execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{}
 
+// Exclude GIMP .ora source files from the dist build (not used at runtime, ~13.8 MB combined).
+const excludeOra = {
+  name: 'exclude-ora-assets',
+  configureServer(server) {
+    server.middlewares.use((_req, res, next) => {
+      const url = _req.url || '';
+      if (url.endsWith('.ora')) {
+        res.statusCode = 404;
+        res.end('ora source files excluded from build');
+        return;
+      }
+      next();
+    });
+  },
+};
+
 export default defineConfig({
   define:{__APP_BUILD__:JSON.stringify(buildId)},
   server:{
@@ -31,6 +47,11 @@ export default defineConfig({
           if(id.includes('/node_modules/three/'))return 'three';
           if(id.includes('/node_modules/gsap/'))return 'gsap';
           if(/\/src\/world\/(?:world-of-the-dead|afterlife-districts|afterlife-theatre|afterlife-craft|spirit-street-facades)\.ts$/.test(id))return 'afterlife-world';
+        },
+        // Skip .ora GIMP source files when copying public assets to dist.
+        assetFileNames:(assetInfo)=>{
+          if(assetInfo.name?.endsWith('.ora'))return false;
+          return 'assets/[name].[hash][extname]';
         },
       },
     },

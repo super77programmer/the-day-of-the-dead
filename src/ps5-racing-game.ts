@@ -2,6 +2,7 @@ import {mathEvidenceHTML} from './academics/math-evidence.mjs';
 import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
+import {sharedBeep,closeSharedAudio} from './audio-manager';
 
 export interface Ps5RacingSession {
   dispose(): void;
@@ -207,27 +208,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   const overStats = overlay.querySelector('#ps5-over-stats')!;
   const overKicker = overlay.querySelector('#ps5-over-kicker')!;
 
-  // Optional crisp Web Audio synth feedback
+  // Optional crisp Web Audio synth feedback (shared audio context)
   let muted = false;
-  let audioCtx: AudioContext | null = null;
   const beep = (freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.08) => {
     if (muted) return;
-    try {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') void audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
-    } catch {}
+    sharedBeep(freq, dur, type, vol);
   };
 
   // Three.js Scene Setup
@@ -883,7 +868,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
-      try { audioCtx?.close(); } catch {}
+      try { closeSharedAudio(); } catch {}
       renderer.dispose();
       renderer.forceContextLoss?.();
       const geos = new Set<T.BufferGeometry>();

@@ -1,4 +1,5 @@
 import {createSoundSession,cityMusicMix} from './city-audio-model.mjs';
+import {getSharedAudioContext} from './audio-manager';
 
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
@@ -18,7 +19,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   if(muted==='1') lastState={position:[0,1.75,0],paused:true};
  }catch{}
  const plucks=new Map<number,AudioBuffer>();
- const getContext=()=>context??=new AudioContext();
+ const getContext=()=>getSharedAudioContext()!;
  function pluck(note:number){
   if(plucks.has(note))return plucks.get(note)!;const ctx=getContext(),frequency=440*2**((note-69)/12),length=Math.max(2,Math.round(ctx.sampleRate/frequency));
   const buffer=ctx.createBuffer(1,Math.round(ctx.sampleRate*2.1),ctx.sampleRate),data=buffer.getChannelData(0),ring=new Float32Array(length);let seed=note*12345;

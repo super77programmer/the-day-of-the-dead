@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
+import {renderProfile} from '../render-policy.mjs';
+import {getSharedAudioContext,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import './style.css';
 
 const isTourMode = location.search.includes('tour=academic');
@@ -13,6 +15,7 @@ const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-secti
 const pieceList=$<HTMLElement>('#mr-piece-list'),rallyTime=$<HTMLElement>('#mr-rally-time'),sectorTime=$<HTMLElement>('#mr-sector-time'),sectorPar=$<HTMLElement>('#mr-sector-par');
 let renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera,car:THREE.Group;
 let hasWebGL=false;
+let visible=true;
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
 let rallySeconds=0,sectorSeconds=0,rallyPenalty=0,sectorPenalty=0;
 const spanSplits:number[]=[],SPAN_PAR_SECONDS=10,CROSSCHECK_PAR_SECONDS=18;
@@ -31,7 +34,7 @@ function buildScene(){
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{
     host.innerHTML='<div class="mr-fallback"><h2>WebGL is unavailable here</h2><p>The 3D rally needs WebGL. Use the 2D fallback to study the same six functions.</p><a href="/math-bridge.html">Open 2D Math Bridge</a></div>';throw new Error('WebGL unavailable');
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;host.append(renderer.domElement);hasWebGL=true;
+  const mrProfile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'});renderer.setPixelRatio(mrProfile.ratio);renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;host.append(renderer.domElement);hasWebGL=true;
   scene=new THREE.Scene();scene.background=new THREE.Color('#160f25');scene.fog=new THREE.FogExp2('#21152b',.0025);
   camera=new THREE.PerspectiveCamera(62,w/h,.1,700);
   scene.add(new THREE.HemisphereLight('#ffdfbb','#251638',2.0));
@@ -175,9 +178,9 @@ function updateHud(){const task=taskFor(state);sectionEl.textContent=state.won?'
  distanceEl.textContent=task.type==='station'?`Target ${target.toFixed(1)} · ${Math.abs(target-progress).toFixed(2)} x-units away · stop with S / ↓`:'W / ↑ accelerate · S / ↓ brake / reverse · A D / ← → steer';
  progressBar.style.width=`${Math.max(0,Math.min(100,progress/24*100))}%`;speedEl.textContent=String(Math.round(Math.abs(velocity)*44));refreshNotebook();}
 
-function startAudio(){if(muted)return;try{const AC=window.AudioContext;if(!AC)return;if(!audio){audio=new AC();engineOsc=audio.createOscillator();engineGain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain.gain.value=.014;engineOsc.connect(engineGain);engineGain.connect(audio.destination);engineOsc.start();ambientOsc=audio.createOscillator();ambientGain=audio.createGain();ambientOsc.type='sine';ambientOsc.frequency.value=108;ambientGain.gain.value=.005;ambientOsc.connect(ambientGain);ambientGain.connect(audio.destination);ambientOsc.start();}if(audio.state==='suspended')void audio.resume();}catch{}}
+function startAudio(){if(muted)return;try{const ctx=getSharedAudioContext();if(!ctx)return;if(!audio){audio=ctx;const eo=ctx.createOscillator();const eg=ctx.createGain();eo.type='sawtooth';eo.frequency.value=48;eg.gain.value=.014;eo.connect(eg);eg.connect(ctx.destination);eo.start();const ao=ctx.createOscillator();const ag=ctx.createGain();ao.type='sine';ao.frequency.value=108;ag.gain.value=.005;ao.connect(ag);ag.connect(ctx.destination);ao.start();engineOsc=eo;engineGain=eg;ambientOsc=ao;ambientGain=ag;}if(audio.state==='suspended')void audio.resume();}catch{}}
 function updateAudio(){if(audio&&engineOsc&&engineGain){engineOsc.frequency.setTargetAtTime(46+Math.abs(velocity)*32,audio.currentTime,.08);engineGain.gain.setTargetAtTime(muted?0:.01+Math.abs(velocity)*.004,audio.currentTime,.1);if(ambientGain)ambientGain.gain.setTargetAtTime(muted?0:.005,audio.currentTime,.15);}}
-function beep(freq=700){if(muted)return;startAudio();if(!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.055,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.18);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+.2);}
+function beep(freq=700){if(muted)return;startAudio();sharedBeep(freq,.18,'sine',.055);}
 function flashImpact(){const world=$<HTMLElement>('.mr-world');world.classList.remove('is-hit');void world.offsetWidth;world.classList.add('is-hit');window.setTimeout(()=>world.classList.remove('is-hit'),380);}
 function setControl(key:string,on:boolean){if(key==='left')steer=on?-1:steer===-1?0:steer;if(key==='right')steer=on?1:steer===1?0:steer;if(key==='gas')throttle=on?1:0;if(key==='brake')braking=on;}
 function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.repeat)return;
@@ -188,7 +191,7 @@ function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','Arrow
 function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',false);}
 function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
-function tick(now:number){if(disposed)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
+function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  if(started&&!paused&&!dialogOpen){
    rallySeconds+=dt;sectorSeconds+=dt;
    const previousProgress=progress;
@@ -226,5 +229,10 @@ window.addEventListener('resize',()=>{if(!renderer)return;const w=host.clientWid
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,true);});button.addEventListener('pointerup',()=>setControl(key,false));button.addEventListener('pointercancel',()=>setControl(key,false));button.addEventListener('lostpointercapture',()=>setControl(key,false));});
+function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
+document.addEventListener('visibilitychange',onVisibilityChange);
+
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVisibilityChange);try{audio?.close();renderer?.dispose();}catch{}closeSharedAudio();}
+
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
-window.addEventListener('beforeunload',()=>{disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);try{audio?.close();renderer?.dispose();}catch{}});
+window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);
