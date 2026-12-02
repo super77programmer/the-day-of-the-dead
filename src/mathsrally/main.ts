@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
 import {renderProfile} from '../render-policy.mjs';
+import {controlForKey,createHeldInputs,shouldAutoPauseOnHide,shouldPreventGameKey,steerFromHeld} from '../input-lifecycle.mjs';
+import {attachContextRecovery} from '../webgl-recovery.mjs';
 import {getSharedAudioContext,getSharedMasterDestination,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import './style.css';
 
@@ -15,8 +17,9 @@ const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-secti
 const pieceList=$<HTMLElement>('#mr-piece-list'),rallyTime=$<HTMLElement>('#mr-rally-time'),sectorTime=$<HTMLElement>('#mr-sector-time'),sectorPar=$<HTMLElement>('#mr-sector-par');
 let renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera,car:THREE.Group;
 let hasWebGL=false;
-let visible=true;
+let visible=true,contextLost=false,autoPaused=false,detachRecovery:()=>void=()=>{};
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
+const heldInputs=createHeldInputs();
 let rallySeconds=0,sectorSeconds=0,rallyPenalty=0,sectorPenalty=0;
 const spanSplits:number[]=[],SPAN_PAR_SECONDS=10,CROSSCHECK_PAR_SECONDS=18;
 const obstacleHits=new Set<number>();
@@ -182,16 +185,23 @@ function startAudio(){if(muted)return;try{const ctx=getSharedAudioContext();if(!
 function updateAudio(){if(audio&&engineOsc&&engineGain){engineOsc.frequency.setTargetAtTime(46+Math.abs(velocity)*32,audio.currentTime,.08);engineGain.gain.setTargetAtTime(muted?0:.012+Math.abs(velocity)*.005,audio.currentTime,.12);if(ambientGain)ambientGain.gain.setTargetAtTime(muted?0:.005,audio.currentTime,.18);}}
 function beep(freq=700){if(muted)return;startAudio();sharedBeep(freq,.18,'sine',.055);}
 function flashImpact(){const world=$<HTMLElement>('.mr-world');world.classList.remove('is-hit');void world.offsetWidth;world.classList.add('is-hit');window.setTimeout(()=>world.classList.remove('is-hit'),380);}
-function setControl(key:string,on:boolean){if(key==='left')steer=on?-1:steer===-1?0:steer;if(key==='right')steer=on?1:steer===1?0:steer;if(key==='gas')throttle=on?1:0;if(key==='brake')braking=on;}
-function onKeyDown(e:KeyboardEvent){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.repeat)return;
- if(dialogOpen){if(e.key==='Escape'&&paused){paused=false;hideOverlay();}return;}
+// Held controls come from every source (keys, on-screen pads) and are re-derived each frame,
+// so a key still held after a dialog closes keeps driving and a released source never sticks.
+function syncControls(){steer=steerFromHeld(heldInputs);throttle=heldInputs.active('gas')?1:0;braking=heldInputs.active('brake');}
+function setControl(id:string,control:string,on:boolean){heldInputs.set(id,control,on);syncControls();}
+function releaseControls(){heldInputs.releaseAll();syncControls();}
+function resumeFromPause(){paused=false;autoPaused=false;hideOverlay();}
+function onKeyDown(e:KeyboardEvent){if(shouldPreventGameKey(e.key,e.target,{dialogOpen}))e.preventDefault();if(e.repeat)return;
+ if(dialogOpen){if(paused&&(e.key==='Escape'||e.key==='p'||e.key==='P')){e.preventDefault();resumeFromPause();}return;}
  if(e.key==='p'||e.key==='P'||e.key==='Escape'){showPause();return;}
- if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',true);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',true);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',true);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',true);
+ const control=controlForKey(e.key);if(control)setControl('key:'+e.key.toLowerCase(),control,true);
 }
-function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake',false);}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function onKeyUp(e:KeyboardEvent){const control=controlForKey(e.key);if(control)setControl('key:'+e.key.toLowerCase(),control,false);}
+function unlockAudio(){if(disposed||muted)return;startAudio();resumeSharedAudio();}
+function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;autoPaused=false;releaseControls();notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
-function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
+function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
+ syncControls();
  if(started&&!paused&&!dialogOpen){
    rallySeconds+=dt;sectorSeconds+=dt;
    const previousProgress=progress;
@@ -225,14 +235,32 @@ function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame
 }
 
 try{buildScene();}catch{ /* A clear 2D fallback link is shown by buildScene when WebGL cannot initialize. */}
-window.addEventListener('resize',()=>{if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();});
+// Keep the adaptive DPR policy in step with the live size (the same policy used at build time).
+window.addEventListener('resize',()=>{if(!renderer||disposed)return;const w=Math.max(320,host.clientWidth),h=Math.max(240,host.clientHeight);renderer.setPixelRatio(renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'}).ratio);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();});
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);
-$('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
-document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,true);});button.addEventListener('pointerup',()=>setControl(key,false));button.addEventListener('pointercancel',()=>setControl(key,false));button.addEventListener('lostpointercapture',()=>setControl(key,false));});
-function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
+$('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});
+$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
+// Pointer pads: the pointer id is part of the held-input key so multi-touch and mouse never fight.
+document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();try{button.setPointerCapture(e.pointerId);}catch{}setControl('pad:'+key+':'+e.pointerId,key,true);});const release=(e:PointerEvent)=>setControl('pad:'+key+':'+e.pointerId,key,false);button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release);});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
+// Hidden tab: release every held control, and pause a live drive only if it was not already paused.
+// The deliberate pause is never cleared by a visibility change; returning reopens the pause card.
+function onVisibilityChange(){
+ visible=!document.hidden;
+ if(!visible){releaseControls();cancelAnimationFrame(raf);if(shouldAutoPauseOnHide({started,paused,dialogOpen})){paused=true;autoPaused=true;}return;}
+ if(hasWebGL&&!disposed&&!contextLost){cancelAnimationFrame(raf);lastTime=performance.now();raf=requestAnimationFrame(tick);resumeSharedAudio();}
+ if(autoPaused&&!disposed){autoPaused=false;showPause();}
+}
 document.addEventListener('visibilitychange',onVisibilityChange);
+window.addEventListener('blur',releaseControls);
+// First gesture unlocks the shared audio context (browsers block audio until a user gesture).
+window.addEventListener('pointerdown',unlockAudio,{passive:true});
+window.addEventListener('keydown',unlockAudio);
 
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();renderer?.dispose();}catch{}closeSharedAudio();}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',releaseControls);window.removeEventListener('pointerdown',unlockAudio);window.removeEventListener('keydown',unlockAudio);document.removeEventListener('visibilitychange',onVisibilityChange);detachRecovery();try{engineOsc?.stop();ambientOsc?.stop();renderer?.dispose();}catch{}closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
+if(hasWebGL)detachRecovery=attachContextRecovery(renderer!.domElement,{
+ onLost(){contextLost=true;cancelAnimationFrame(raf);releaseControls();objective.textContent='Graphics reset · the rally waits until the view returns.';},
+ onRestored(){if(disposed)return;contextLost=false;if(visible){lastTime=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);}updateHud();}
+});
 window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);

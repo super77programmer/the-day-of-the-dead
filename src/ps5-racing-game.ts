@@ -2,7 +2,9 @@ import {mathEvidenceHTML} from './academics/math-evidence.mjs';
 import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
-import {sharedBeep,closeSharedAudio} from './audio-manager';
+import {sharedBeep,closeSharedAudio,resumeSharedAudio} from './audio-manager';
+import {isActivatableTarget} from './input-lifecycle.mjs';
+import {attachContextRecovery} from './webgl-recovery.mjs';
 
 export interface Ps5RacingSession {
   dispose(): void;
@@ -463,6 +465,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   let coinTimer = 0.35;
   let disposed = false;
   let rafId = 0;
+  let contextLost = false;
   let lastNow = performance.now();
 
   const bridgeScene = new T.Scene();
@@ -606,6 +609,10 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // Any key is a user gesture: unlock shared audio so the first steer beep is audible.
+    resumeSharedAudio();
+    // While an overlay is open, Space/Enter on its focused button keeps native activation.
+    if (e.key === ' ' && !overlay.hidden && isActivatableTarget(e.target)) return;
     if (teacherMode) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMode(false); }
       return;
@@ -655,6 +662,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   boostBtn.onpointercancel = () => { boosting = false; };
   let swipeStartX: number | null = null;
   stage.addEventListener('pointerdown', e => {
+    resumeSharedAudio();
     if ((e.target as Element).closest('.ps5-overlay')) return;
     swipeStartX = e.clientX;
   });
@@ -691,6 +699,24 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
   window.addEventListener('resize', onResize);
 
+  // Held boost/brake must never outlive focus: a missed keyup would leave the car accelerating.
+  const releaseHeld = () => { boosting = false; braking = false; };
+  const onVisibility = () => {
+    if (!document.hidden) { lastNow = performance.now(); return; }
+    releaseHeld();
+    if (!paused && !gameOver && !teacherMode) togglePause();
+  };
+  window.addEventListener('blur', releaseHeld);
+  document.addEventListener('visibilitychange', onVisibility);
+  const detachRecovery = attachContextRecovery(renderer.domElement, {
+    onLost() { contextLost = true; cancelAnimationFrame(rafId); releaseHeld(); },
+    onRestored() {
+      if (disposed) return;
+      contextLost = false; lastNow = performance.now();
+      cancelAnimationFrame(rafId); rafId = requestAnimationFrame(tick);
+    },
+  });
+
   const spawnTraffic = () => {
     const slot = trafficPool.find(c => !c.active);
     if (!slot) return;
@@ -720,7 +746,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
 
   const tick = (now: number) => {
-    if (disposed) return;
+    if (disposed || contextLost) return;
     rafId = requestAnimationFrame(tick);
     const renderDelta=(now-lastNow)/1000;
     const dt = Math.min(0.05, Math.max(0.001, renderDelta));
@@ -868,6 +894,9 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('blur', releaseHeld);
+      document.removeEventListener('visibilitychange', onVisibility);
+      detachRecovery();
       try { closeSharedAudio(); } catch {}
       renderer.dispose();
       renderer.forceContextLoss?.();
