@@ -66,6 +66,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
+  // fades with it, and its size follows the adaptive-DPR profile from render-policy.
+  world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  world.lightLane.setQuality(profile.detail);
   const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
   // Scene fill comes from the sky. Warm highlights stay on their lamps and candles.
   function updateHalos(time:number,moving:boolean){
@@ -155,6 +159,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(surfacePlan.sizeChanged){camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);}
     if(surfacePlan.changed||restoreShadows)dirty=true;
     worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
+    world.lightLane.setQuality(profile.detail);
     host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
   };
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
