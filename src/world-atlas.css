@@ -43,3 +43,12 @@
 @media(prefers-reduced-motion:reduce){
   .atlas-realms button,.atlas-destinations button{transition:none!important}
 }
+.atlas-context-toggle { width:100%; min-height:44px; margin-top:.85rem; padding:9px 12px; border:1px solid #f0bc7580; border-radius:9px; color:#fff1dc; background:#f2ba691a; font:600 .92rem 'Source Sans 3',sans-serif; text-align:left; }
+.atlas-context-toggle:hover,.atlas-context-toggle[aria-expanded=true] { background:#f2ba6930; border-color:#f2ba69; }
+.atlas-context[hidden] { display:none !important; }
+.atlas-context { margin-top:.55rem; padding:12px 14px; border:1px solid #ffe5bd32; border-radius:10px; background:#160f20a8; }
+.atlas-context p { margin:0 0 .7rem; color:#f4e5d0; font-size:.91rem; line-height:1.45; }
+.atlas-context p:last-child { margin-bottom:0; }
+.atlas-context b { color:#ffd18a; }
+.atlas-context a { color:#ffcf91; text-underline-offset:3px; }
+.atlas-context :focus-visible { outline:2px solid #ffd18a; outline-offset:2px; }
