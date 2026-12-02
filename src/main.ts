@@ -1840,10 +1840,12 @@ function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;
 /** Cross-fade helpers for entry-screen transitions. No hard cuts, no white flashes. */
 const ENTRY_FADE_MS=350;
 /** Overlapping cross-fade: outEls fade out while inEls fade in simultaneously,
- *  both animating over ~0.35s. No blank moment, no hard cut, no layout jump. */
+ *  both animating over ~0.35s. Opacity/transform only — no layout work during
+ *  the fade. Caller must set inEls.hidden=false before calling so they're
+ *  already in the layout; crossFade only animates opacity. */
 function crossFade(outEls:HTMLElement[],inEls:HTMLElement[],onComplete?:()=>void){
-  for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}
-  for(const el of inEls){el.offsetHeight;}
+  for(const el of inEls){el.classList.add('entry-fade-out');}
+  if(inEls[0])inEls[0].offsetHeight;
   for(const el of inEls){el.classList.remove('entry-fade-out');}
   for(const el of outEls){el.classList.add('entry-fade-out');}
   setTimeout(()=>{
@@ -1856,25 +1858,28 @@ function showWorldShell(){
   worldEl.removeAttribute('aria-hidden');
   experienceEl.removeAttribute('aria-hidden');
   if(dataFilesEl)dataFilesEl.hidden=true;
+  worldEl.hidden=false;
+  experienceEl.hidden=false;
   crossFade([chooserEl],[worldEl,experienceEl]);
 }
 function hideWorldShell(){
   worldEl.removeAttribute('aria-hidden');
   experienceEl.removeAttribute('aria-hidden');
   if(dataFilesEl)dataFilesEl.hidden=true;
+  chooserEl.hidden=false;
   crossFade([worldEl,experienceEl],[chooserEl]);
 }
 let dataFilesFromWorld=false;
 function showDataFilesShell(){
   if(!dataFilesEl)return;
+  // Build all 18 entries BEFORE the fade so nothing pops in mid-transition
+  renderDataFiles();
   dataFilesEl.removeAttribute('aria-hidden');
   dataFilesEl.hidden=false;
   dataFilesEl.setAttribute('data-visible','true');
-  crossFade([worldEl,experienceEl,chooserEl],[dataFilesEl],()=>{
-    renderDataFiles();
-    const smb=document.getElementById('site-menu-button');
-    if(smb)smb.hidden=true;
-  });
+  const smb=document.getElementById('site-menu-button');
+  if(smb)smb.hidden=true;
+  crossFade([worldEl,experienceEl,chooserEl],[dataFilesEl]);
 }
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
