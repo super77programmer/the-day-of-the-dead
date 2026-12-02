@@ -411,6 +411,7 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
 @media(prefers-reduced-motion:reduce){
  #dock-peek,#dock-expand-tray,#dock-expand-tray::before,#dock-expand-toggle .dock-chevron,#district-jump-toggle,#district-jump-bar button,.world-hotspot,.mode-btn,#visit-dock,#visit-dock button,#checkpoint-hud,#dock-more,#interact-chip,#playroom-cd-chip,.ps5-mode-btn,.world-header .quiet-button{transition:none!important;animation:none!important}
  #bottom-dock-shell.is-collapsed #dock-expand-tray,.world-hotspot:hover,.mode-btn:hover,#district-jump-toggle:hover,#district-jump-bar button:hover,#interact-chip:hover,#playroom-cd-chip:hover{transform:none!important}
+<<<<<<< HEAD
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -665,4 +666,6 @@ body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experienc
  #wayfinder-peek .wf-needle,#wayfinder-peek .wf-rail,#wayfinder-peek .wf-district,.wf-road-on,.wf-move,.wf-node circle,#wayfinder-arrival{transition:none!important}
  #wayfinder-peek.is-locating .wf-rail-fill,#wayfinder-peek.is-locating .wf-needle,.wf-you.is-new .wf-you-halo{animation:none!important}
  #wayfinder-arrival.is-in{animation:none;opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,visibility 0s linear .35s}
+=======
+>>>>>>> origin/arena/d0daca1d-the-day-of-the-dead
 }
