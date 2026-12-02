@@ -1,17 +1,11 @@
 /* Keep the entrance and discoveries small without reducing touch targets. */
-#experience .intro-actions{display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 32px);padding:6px;border:1px solid rgba(255,236,204,.18);border-radius:999px;background:rgba(16,13,20,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 36px rgba(0,0,0,.44)}
-#experience .intro-actions>button,#experience .intro-actions #skip-intro{display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:42px;width:auto;padding:8px 16px;border:1px solid transparent;border-radius:999px;background:transparent;box-shadow:none;color:#f5ead7;font:600 13.5px/1.2 'Source Sans 3',sans-serif;letter-spacing:.01em;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .15s ease}
-#experience .intro-actions>button:hover:not(:disabled){background:rgba(255,241,215,.11);border-color:rgba(255,241,215,.2);color:#ffffff}
-#experience .intro-actions>button:active:not(:disabled){transform:scale(.97)}
-#experience .intro-actions #enter-guided{background:linear-gradient(135deg,#f4b353,#e0922b);color:#20140a;font-weight:700;box-shadow:0 4px 16px rgba(244,179,83,.32)}
-#experience .intro-actions #enter-guided:hover:not(:disabled){background:linear-gradient(135deg,#ffc773,#eba03a);color:#1b1007;border-color:transparent}
-#experience .intro-actions button:focus-visible,.entry-soundcheck:focus-visible{outline:3px solid #ffd57e;outline-offset:2px}.entry-soundcheck{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;color:#e2c595;font-size:13px;text-decoration:none}
+.entry-soundcheck{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;color:#e2c595;font-size:13px;text-decoration:none}
 #loading{font-size:13px;padding:10px 18px;border:1px solid rgba(244,179,83,.28);box-shadow:0 10px 30px rgba(0,0,0,.45);background:rgba(18,14,24,.88);bottom:100px;pointer-events:none}#loading span{width:12px;height:12px}
 #field-discovery{min-height:44px;padding:6px 12px;font-size:13px;border-color:#e6c99344;box-shadow:none}
 #field-question{top:auto;bottom:92px;width:min(340px,calc(100vw - 24px));max-height:min(460px,calc(100dvh - 180px));padding:16px;border-radius:12px;box-shadow:0 8px 28px #0004}
 #field-question h2{font-size:22px;margin:8px 0 12px}#field-question p,.field-answers button{font-size:14px;line-height:1.4}.field-answers{margin:12px 0;gap:6px}.field-answers button{min-height:44px;padding:8px 10px}.field-kicker{margin:4px 0;font-size:11px}.field-heading{font-size:12px}.field-footer{gap:10px;margin-top:12px}.field-footer button{min-height:44px;font-size:13px}
-@media(max-width:600px){#experience .intro-actions{width:min(360px,calc(100vw - 24px));gap:4px;border-radius:20px;bottom:calc(64px + env(safe-area-inset-bottom))}#experience .intro-actions>button,#experience .intro-actions #skip-intro{flex:1 1 25%;padding:7px 10px;font-size:12.5px}.entry-soundcheck{flex-basis:100%;min-height:36px}#field-question{left:12px;right:12px;bottom:152px;width:auto;max-height:calc(100dvh - 230px)}}
-@media(max-height:500px){#experience .intro-actions{max-width:calc(100vw - 128px);bottom:calc(10px + env(safe-area-inset-bottom));padding:3px;gap:2px}#experience .intro-actions>button,#experience .intro-actions #skip-intro{min-height:36px;padding:4px 9px;font-size:12px}#field-question{left:auto;right:12px;top:65px;bottom:12px;width:42vw;max-height:none}}
+@media(max-width:600px){.entry-soundcheck{flex-basis:100%;min-height:36px}#field-question{left:12px;right:12px;bottom:152px;width:auto;max-height:calc(100dvh - 230px)}}
+@media(max-height:500px){#field-question{left:auto;right:12px;top:65px;bottom:12px;width:42vw;max-height:none}}
 #afterlife-journey{position:absolute;z-index:9;right:20px;bottom:86px;width:min(340px,calc(100vw - 40px));max-height:calc(100dvh - 170px);overflow:auto;padding:18px;border:1px solid #e6cf9c3b;border-radius:12px;background:#1c1824f2;color:#eee1c9;pointer-events:auto;font:14px/1.5 'Source Sans 3',sans-serif;box-shadow:0 10px 35px #0004}#afterlife-journey[hidden]{display:none}#afterlife-journey h2{font:400 23px/1.2 Fraunces,serif;margin:8px 0}#afterlife-journey a{color:#d9c291;font-size:12px}.afterlife-story-heading{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#c7b493}.afterlife-story-heading button{width:44px;height:44px;font-size:24px}.afterlife-story-person,.afterlife-reflection{color:#d5bb8f}.afterlife-story-actions{display:flex;gap:8px;flex-wrap:wrap}.afterlife-story-actions button{min-height:44px;padding:8px 12px;border:1px solid #d8bd794d;border-radius:8px;font-size:13px}.afterlife-story-actions button:disabled{opacity:.4}#afterlife-journey :focus-visible{outline:3px solid #ffd57e;outline-offset:2px}#afterlife-journey [data-story-hint]{font-size:12px;color:#c7b8aa}.afterlife-story-text summary{cursor:pointer;min-height:32px;color:#c7b493;font-size:12px;letter-spacing:.04em;text-transform:uppercase}.afterlife-story-text p{margin:4px 0;font-size:13.5px;line-height:1.45}.afterlife-reflection{font-size:13px;margin:6px 0}
 /* Place labels would sit over the host while a story card is open; closing the card brings them back. */
 #experience:has(#afterlife-journey:not([hidden])) .hotspots{display:none}
@@ -23,8 +17,7 @@
 @media(max-width:700px){#afterlife-journey{right:12px;left:12px;width:auto;bottom:176px;max-height:min(42dvh,calc(100dvh - 250px));padding:14px}#afterlife-journey h2{font-size:19px;margin:2px 0}}
 #afterlife-bridge-caption{position:absolute;z-index:5;left:50%;bottom:8vh;transform:translateX(-50%);max-width:calc(100vw - 40px);text-align:center;font:400 17px/1.4 Fraunces,serif;color:#f5deb1;text-shadow:0 2px 18px #090612;pointer-events:none}#afterlife-bridge-caption[hidden]{display:none}
 #skip-finale{position:fixed;left:50%;right:auto;top:80px;bottom:auto;transform:translateX(-50%);z-index:25;min-height:44px;padding:10px 18px;background:#1c1824ed;border:1px solid #e8cd8c88;border-radius:24px}
-body.concert-bar-open #experience .intro-actions{bottom:calc(62px + env(safe-area-inset-bottom))}
-@media(max-width:600px){body.concert-bar-open #experience .intro-actions{bottom:calc(64px + env(safe-area-inset-bottom))}#skip-finale{top:70px}}
+#skip-finale{top:70px}
 body.checkpoint-transition #hotspots,body.checkpoint-transition #checkpoint-hud,body.checkpoint-transition .chapter-caption{visibility:hidden}
 .realm-menu{display:flex;gap:10px;flex-wrap:wrap;position:static;background:#151526;padding:10px 0}
 .realm-menu a{color:#f4d3a0;border:1px solid #a58e6955;border-radius:8px;padding:9px 12px;text-decoration:none}
@@ -38,6 +31,4 @@ body.checkpoint-transition #hotspots,body.checkpoint-transition #checkpoint-hud,
  #afterlife-journey{left:auto;right:12px;top:68px;bottom:112px;width:min(240px,38vw);max-height:none;box-sizing:border-box}
 }
 
-/* A direct route to the main performance, visible before starting either tour. */
-#experience .intro-actions #intro-theatre{color:#ffd999}
-@media(prefers-reduced-motion:reduce){#experience .intro-actions>button,#experience .intro-actions #skip-intro{transition:none!important;transform:none!important}}
+

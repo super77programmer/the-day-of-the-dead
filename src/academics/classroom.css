@@ -113,14 +113,6 @@ body[data-classroom] #bottom-dock-shell { visibility: hidden; }
 .entry-welcome h1 { margin: 5px 0 12px; font: 500 clamp(2rem, 6.2vw, 5.2rem)/.94 Fraunces, Georgia, serif; }
 .entry-welcome p { margin: 0; font-size: clamp(.95rem,2.3vw,1.25rem); }
 .entry-welcome p:first-child { color: #ffd395; font-weight: 600; }
-#experience[data-chapter=threshold] #bottom-dock-shell .intro-actions > button {
-  min-height: 44px;
-  background: #2b2039;
-  color: #ffedd5;
-  border: 1px solid #f1c99372;
-}
-#experience[data-chapter=threshold] #bottom-dock-shell .intro-actions #enter-world-game { background: #f1ba6e; color: #28192c; border-color: #ffd794; font-weight: 700; }
-#experience:not([data-chapter=threshold]) #bottom-dock-shell .intro-actions { display: none; }
 #loading[hidden] { display: none; }
 @media (max-height: 565px) {
   .world-cover + .world-shade + #journey-rail + #experience[data-chapter=threshold] .entry-welcome { top: 15%; }

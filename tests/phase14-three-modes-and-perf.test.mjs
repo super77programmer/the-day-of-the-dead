@@ -61,9 +61,11 @@ test('Three exploration modes, project-hud placement, and game.html deliverables
   const gamePageTs = await readFile(path.join(root, 'src/game-page.ts'), 'utf8');
   const worldDataMjs = await readFile(path.join(root, 'src/world-learning-data.mjs'), 'utf8');
 
-  assert.ok(mainTs.includes('Scenic tour') && mainTs.includes('id="enter-guided"'));
-  assert.ok(mainTs.includes('Academic 3D Journey') && mainTs.includes('id="enter-world-game"'));
-  assert.ok(mainTs.includes('Free roam') && mainTs.includes('id="skip-intro"'));
+  assert.ok(mainTs.includes('id="mode-chooser"'), 'mode chooser dialog present in main.ts');
+  assert.ok(mainTs.includes('data-mode="academic-tour"'), 'academic-tour mode button present');
+  assert.ok(mainTs.includes('data-mode="free-roam"'), 'free-roam mode button present');
+  assert.ok(mainTs.includes('data-mode="data-files"'), 'data-files mode button present');
+  assert.ok(!mainTs.includes('id="enter-guided"') && !mainTs.includes('id="enter-world-game"') && !mainTs.includes('id="skip-intro"'), 'no intermediate intro-actions mode-choice buttons in main.ts');
   assert.ok(!projectTs.includes("document.querySelector('.intro-actions')!.prepend"), 'no duplicate button injected into .intro-actions');
   assert.ok(projectCss.includes('left:50%') && projectCss.includes('body:not(.study-game-mode) #project-hud{display:none}'), '#project-hud avoids top-right #concert-player and hides outside study-game-mode');
   assert.ok(runtimeTs.includes('prepareFirstView') && runtimeTs.includes('renderer.compileAsync(scene,camera)'), 'runtime warms the initial visible view before entry');
@@ -344,7 +346,7 @@ test('Data / Files close works from both Home and in-world routes', async () => 
 
   // Close handler restores world when coming from in-world route
   assert.ok(mainTs.includes('if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;'), 'close restores world from in-world route');
-  assert.ok(mainTs.includes('}else{chooserEl.hidden=false;}'), 'close shows chooser from Home route');
+  assert.ok(mainTs.includes('}else{chooserEl.hidden=false;fadeIn(chooserEl);}'), 'close shows chooser from Home route with fade-in');
 
   // Close button has visible, clickable styling
   assert.ok(controlsCss.includes('.dfiles-close{position:absolute;top:14px;right:18px;z-index:61;'), 'dfiles-close has absolute positioning and z-index');
