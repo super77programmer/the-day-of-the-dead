@@ -1,5 +1,6 @@
 import {gsap} from 'gsap';
 import {mountWayfinding} from './wayfinding.ts';
+import {mountHudPolish} from './hud-polish.ts';
 
 /** Minimized bottom-center dock shell that expands on hover/focus/tap to reveal navigation, tour, world & music controls. */
 export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
@@ -111,7 +112,9 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
 
  /* Wayfinding: compass + district name in the peek, schematic map, steppers and keyboard
     hints in the tray, arrival card on the shell. It only reads state the tour publishes. */
- const wayfinder=mountWayfinding({mount,peek,tray});
+ const wayfinder=mountWayfinding({mount,peek,tray,jumpBar,jumpToggle});
+ /* HUD polish (Wave 3): keyboard-shortcuts panel, first-visit hint, shared keycaps. */
+ const hud=mountHudPolish({mount,tray,row:dockRow});
 
  let open=false,expanded=true;
  shell.classList.add('is-expanded');
@@ -171,6 +174,6 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  return {
   close(){setOpen(false);},
   attachNavElement(el:HTMLElement){if(!el.classList.contains('site-menu-floating'))navStrip.append(el);},
-  dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);wayfinder.dispose();}
+  dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);wayfinder.dispose();hud.dispose();}
  };
 }

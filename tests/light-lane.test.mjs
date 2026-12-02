@@ -54,7 +54,7 @@ test('every facade glow fixture is instanced: four emissive batches, one sprite 
   assert.ok(counts.ofrendas>=20,`lit-ofrenda slabs on graves and altars (got ${counts.ofrendas})`);
   assert.equal(counts.farolitos,44,'sparse rising farolitos');
   const group=lane.group;
-  assert.equal(group.children.length,7,'four emissive batches + sprite cloud + farolito batch + halo points');
+  assert.equal(group.children.length,8,'four emissive batches + ofrenda clusters + sprite cloud + farolito batch + halo points');
   for(const child of group.children){
     if(child instanceof THREE.Mesh)assert.ok(child instanceof THREE.InstancedMesh,`${child.name} is an InstancedMesh`);
     else assert.ok(child instanceof THREE.Points,`${child.name} is a single Points cloud`);

@@ -6,17 +6,19 @@ import {requirementSteps,historyMilestones} from '../project-requirements.mjs';
 export {subjectById};
 
 let disposer:(()=>void)|null=null;
-export function disposePanel(_root:HTMLElement){disposer?.();disposer=null;}
+/** Bumped whenever a panel is torn down, so a team-guide import that resolves late cannot render into a closed or replaced panel. */
+let renderTicket=0;
+export function disposePanel(_root:HTMLElement){renderTicket++;disposer?.();disposer=null;}
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const chrome=(title:string,kicker:string,body:string,cls='')=>`<div class="hp-shell ${cls}"><header class="hp-bar"><div><p class="hp-kicker">${kicker}</p><h1 id="hp-title" tabindex="-1">${title}</h1></div><button class="hub-btn hp-back" data-hp-close>← Back to the 3D world</button></header>${body}</div>`;
 
 export function renderPanel(root:HTMLElement,view:PanelView,api:HubApi){
- disposePanel(root);root.scrollTop=0;
+ disposePanel(root);const ticket=renderTicket;root.scrollTop=0;
  if(view.view==='read')renderRead(root,api,view.subject,view.section);
  else if(view.view==='exhibit')renderExhibit(root,api,view.subject);
  else if(view.view==='documents')renderDocuments(root,api);
  else if(view.view==='walkthrough')renderWalkthrough(root,api);
- else void import('./team-guide').then(m=>{disposer=m.renderTeamGuide(root,api);});
+ else void import('./team-guide').then(m=>{if(ticket!==renderTicket)return;disposer=m.renderTeamGuide(root,api);});
  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','hp-title');
 }
  function common(root:HTMLElement,api:HubApi){
@@ -92,7 +94,7 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
  const play=s.id==='math'?'<div class="ex-play"><div><h3>Drive the rally</h3><p>Park at each glowing marker to read f(x). Clear the numbered domain gates, check all five joins and finish the cross-check lap to (24, 2). 2D fallback available without WebGL.</p></div><a class="hub-btn is-primary" href="/maths-rally.html" target="_blank" rel="noopener">Open maths rally &rarr;</a><a class="hub-btn" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge (archive) &rarr;</a></div>':'';
  const exOpt=s.optional?'<span class="rd-optional-badge" aria-label="Optional archive">Optional · archive</span>':'';root.innerHTML=chrome(`${s.name}${exOpt}`,`Academic 3D Journey · ${s.place}`,`<div class="ex-layout s-${s.id}"><div class="ex-intro"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span><p>${exhibitIntro[s.id]}</p><div class="ex-actions"><button class="hub-btn" data-inspect="${s.study}">Inspect the 3D object</button><button class="hub-btn" data-read-subject="${s.id}">Full Read section</button>${back?`<button class="hub-btn is-quiet" data-return>← Back to ${back.name}</button>`:''}</div></div>${play}<div class="rd-body">${parts}</div><footer class="ex-foot"><div><p class="hp-kicker">Take it with you</p>${downloadsHTML(s)}</div></footer></div>`,'is-exhibit');
  common(root,api);
- const inherited=root.onclick!;
+ const inherited=root.onclick!
  root.onclick=ev=>{const t=ev.target instanceof Element?ev.target:null;if(!t)return;
   const inspect=t.closest<HTMLElement>('[data-inspect]');if(inspect){const study=inspect.dataset.inspect!;api.close();void api.host.showWorld().then(ok=>{if(ok)api.host.inspect(study);});return;}
   if(t.closest('[data-return]')){const place=api.returnPlace();api.close();if(place)void api.goToPlace(place);return;}
@@ -116,6 +118,6 @@ function renderWalkthrough(root:HTMLElement,api:HubApi){
  }).join('');
  const timeline=`<h3>A checked public-history timeline</h3><p class="source-note">Early public arts events in Los Angeles and San Francisco date to 1972. No single first-ever US observance is asserted.</p><ol class="requirement-timeline">${historyMilestones.map(item=>`<li><strong>${item.year} · ${esc(item.title)}</strong><p>${esc(item.text)}</p><a href="${item.source}" target="_blank" rel="noreferrer">Source ↗</a></li>`).join('')}</ol>`;
  const todo=`<section class="doc-todo"><h2>Still for the group to do</h2><p>These need the group itself. The website cannot complete them and does not mark them as done.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></li>`).join('')}</ul></section>`;
- root.innerHTML=chrome('Group Task Sheet','Semester project · ten steps',`<div class="doc-layout"><p class="doc-lead">Every step lists what to check, the files to hand in, and what still belongs to your group. Nothing here is marked complete — the group does that work.</p><div class="requirements-list">${steps}</div>${timeline}${todo}</div>`,'is-walkthrough');
+ root.innerHTML=chrome('Group Task Sheet','Semester project · eight steps',`<div class="doc-layout"><p class="doc-lead">Every step lists what to check, the files to hand in, and what still belongs to your group. Nothing here is marked complete — the group does that work.</p><div class="requirements-list">${steps}</div>${timeline}${todo}</div>`,'is-walkthrough');
  common(root,api);
 }

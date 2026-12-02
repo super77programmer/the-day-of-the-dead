@@ -498,3 +498,19 @@ test('CD chip visible at Playroom arrival pose when currentChapter set', async (
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
   assert.ok(mainTs.includes("act?.kind==='ps5'||currentChapter==='playroom'"), 'showCd includes currentChapter playroom');
 });
+
+test('Rally lifecycle: bfcache-safe disposal, and tab switches never undo a pause the player chose', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const rallyTs = await readFile(path.join(root, 'src/mathsrally/main.ts'), 'utf8');
+  // Only a real page exit disposes the rally; a persisted (back/forward cached) page keeps working on Back.
+  assert.ok(rallyTs.includes("window.addEventListener('pagehide',event=>{if(!event.persisted)disposeRally();});"), 'pagehide disposes only when the page is not persisted');
+  assert.ok(!rallyTs.includes("addEventListener('beforeunload',disposeRally)"), 'beforeunload does not dispose the rally');
+  // The visibility handler only resumes a pause that the tab switch created.
+  const visibility = rallyTs.match(/function onVisibilityChange\(\)\{[^\n]*\}/)?.[0] ?? '';
+  assert.ok(visibility.includes('pausedByVisibility=true'), 'hiding the tab records the pause it caused');
+  assert.ok(visibility.includes('if(pausedByVisibility){paused=false;pausedByVisibility=false;}'), 'returning only clears a visibility pause');
+  assert.ok(!/paused=false;raf=requestAnimationFrame/.test(visibility), 'returning no longer clears a player pause unconditionally');
+  // The round-20 guards stay in place.
+  assert.ok(rallyTs.includes('renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:\'auto\'})'), 'rally keeps adaptive DPR through render-policy');
+  assert.ok(rallyTs.includes('closeSharedAudio();}'), 'rally still releases shared audio when it is disposed');
+});

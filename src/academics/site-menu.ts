@@ -1,4 +1,5 @@
 import './hub.css';
+import {createLatestRequest} from './latest-request.mjs';
 /**
  * The site-wide menu: one hamburger in the upper-right corner that reaches the three
  * experiences, the six subjects and the presentation resources. It is small and loads
@@ -59,6 +60,8 @@ export function createSiteMenu(host:Host){
 
  let returnPlace:Place|null=null,panels:typeof import('./panels')|null=null,pausedByHub=false;
  const loadPanels=async()=>panels??=await import('./panels');
+ // Only the newest open may paint; closing the panel cancels a slow chunk that is still loading.
+ const panelRequests=createLatestRequest();
 
  function render(){
   const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read',guiding=!panelHost.hidden&&panelHost.dataset.view==='guide',adv=!!host.isAdventureActive?.();
@@ -116,8 +119,8 @@ export function createSiteMenu(host:Host){
  scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}
- async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&!prev.closest('[hidden],[inert]')&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');syncBackgroundInert();setPaused(true);m.renderPanel(panelHost,view,api);}
- function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');syncBackgroundInert();setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&!panelReturnFocus.closest('[hidden],[inert]')&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
+ async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&!prev.closest('[hidden],[inert]')&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const ticket=panelRequests.begin();let m:typeof import('./panels');try{m=await loadPanels();}catch{if(panelRequests.isCurrent(ticket))host.announce('This panel could not load. Try opening it again.');return;}if(!panelRequests.isCurrent(ticket))return;panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');syncBackgroundInert();setPaused(true);m.renderPanel(panelHost,view,api);}
+ function closePanel(){panelRequests.cancel();if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');syncBackgroundInert();setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&!panelReturnFocus.closest('[hidden],[inert]')&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
 
  async function goToPlace(place:Place){return place.realm==='dead'?host.visitAfterlife(place.id):host.visitStop(place.id);}
  async function visitSubject(id:string){

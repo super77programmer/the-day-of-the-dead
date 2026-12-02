@@ -28,6 +28,7 @@ import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createLightLane} from './light-lane';
 import {createHeroLighting} from './hero-lighting';
+import {createStreetFestoons} from './street-festoons';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
@@ -572,6 +573,9 @@ export function createNeighborhood(scene:T.Object3D) {
   // on the cathedral, plaza stage and big ofrendas — no new PointLights, all instanced.
   const hero=createHeroLighting(lightLane.reflectAnchors);
   scene.add(hero.group);
+  // WAVE 3: overhead papel picado garlands on the remaining main streets + marigold petal trails.
+  const festoons=createStreetFestoons(p,paperColors);
+  scene.add(festoons.group);
   let breathValue=1;
   const poseFlames=(time:number,camera?:T.Vector3,cull?:WorldCull)=>{
     for(const {im,entries,sphere} of flameBatches){
@@ -746,6 +750,7 @@ export function createNeighborhood(scene:T.Object3D) {
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
       lightLane.prewarm();
       hero.prewarm();
+      festoons.prewarm();
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
@@ -758,6 +763,7 @@ export function createNeighborhood(scene:T.Object3D) {
         nightAtmosphere.setVisible(false);
         lightLane.group.visible=false;
         hero.group.visible=false;
+        festoons.group.visible=false;
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
@@ -800,6 +806,7 @@ export function createNeighborhood(scene:T.Object3D) {
       nightAtmosphere.update(time,motion);
       lightLane.update(time,motion,camera,cull,progress,breathValue);
       hero.update(time,motion,camera,cull,lightLane.lightUp,breathValue);
+      festoons.update(time,motion,camera,cull);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
       const inVilla=camera.x>-28&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-3.0;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;

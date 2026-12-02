@@ -109,7 +109,7 @@ test('the runtime feeds world.setBreath and pools brighten with it',async()=>{
   const runtimeSrc=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
   const citySrc=await readFile(path.join(root,'src/city-audio.ts'),'utf8');
   assert.ok(runtimeSrc.includes('world.setBreath(musicBreath.update(elapsed,smoothMusicEnergy))'),'breath follows the music energy each tick');
-  assert.ok(runtimeSrc.includes('livingHaloStrength(nightMix)*musicBreath.value'),'flame halos breathe too');
+  assert.ok(/livingHaloStrength\((?:moodNightMix|nightMix)\)\*musicBreath\.value/.test(runtimeSrc),'flame halos breathe too');
   assert.ok(citySrc.includes('musicBeatClock.playing=true')&&citySrc.includes('musicBeatClock.bpm='),'the audio engine publishes its beat clock');
   world.setBreath(1);
   advance(.15,true);

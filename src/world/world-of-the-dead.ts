@@ -1,7 +1,8 @@
 import {releaseCharacterLife} from './anatomy';
 import {softDot} from './glow';
 import {stepLegs} from './character-motion';
-import {theatreDancePose} from './theatre-performance.mjs';
+import {theatreDancePose,beatAngle} from './theatre-performance.mjs';
+import {operaScoreAt,arrivalCurtain} from './opera-score.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {afterlifePlaces} from './afterlife-places.mjs';
 import {galleryPendant,guardianFlightStart,concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
@@ -858,7 +859,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   const places=afterlifePlaces;
   const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...courtSpectators.map(s=>({g:s.actor.g,radius:.42})),...districts.residents.map(r=>({g:r.group,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
-  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0,ambienceTime=0;
+  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0,ambienceTime=0,showArrival:number|undefined;
+  const mus=(a:number,b:number)=>a+b;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
   let lanternGiven=false,givenEase=0;
@@ -942,6 +944,19 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
       waterfalls.visible=!frustum||frustum.intersectsSphere(wfSphere);
       giantAlebrije.visible=!frustum||frustum.intersectsSphere(alebrijeSphere);
       for(const f of afterlifeFireworks)f.pts.visible=(!frustum||frustum.intersectsSphere(f.sphere))&&f.mat.opacity>.001;
+      // The grand drape parts on the performance timeline, and like visibility above it is applied
+      // BEFORE the reduced-motion gate. Driving it only inside the animated branch would leave a
+      // visitor who has turned motion off staring at a closed curtain for the whole visit, with the
+      // performance never revealed at all. With motion off the drape is held fully open instead of
+      // animating: the show is visible, nothing moves.
+      // Anchor the reveal to the visitor's arrival: escortProgress reaches 1 exactly when they are in the
+      // reserved seat, whether they walked the 58.9 s procession or a guided tour placed them there. The
+      // floor is monotone, so once the drape has parted for an arrived visitor it does not drop again
+      // while they stay; it resets when they leave and the ambient cycle takes over once more. A tour's
+      // clock can jump backwards, which would strand the anchor in the future and hold the drape shut
+      // forever, so any backwards step re-anchors to now.
+      if(escortProgress>=1){if(showArrival===undefined||time<showArrival)showArrival=time;}else showArrival=undefined;
+      theatre.openCurtain(motion?Math.max(operaScoreAt(time).curtain,arrivalCurtain(time,showArrival)):1);
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         for(const {draw,entries} of fittingBatches){
@@ -992,8 +1007,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
       });
       leadGuitarist.torso.rotation.z=Math.sin(pPulse*.7)*.05;leadGuitarist.arms[1].rotation.x=-.78+Math.sin(time*8.5)*.22;
       afterlifeBand.forEach((b,bi)=>{
-        b.m.torso.rotation.z=Math.sin(pPulse*.8+bi)*.05;b.m.head.rotation.x=Math.sin(pPulse*1.4+bi)*.06;
-        b.m.arms[0].rotation.x=-.85+Math.sin(time*3.2+bi)*.12;b.m.arms[1].rotation.x=-.78+Math.cos(time*5.2+bi)*.20;
+        b.m.torso.rotation.z=Math.sin(mus(5,bi))*.05;b.m.head.rotation.x=Math.sin(mus(2,bi))*.06;
+        b.m.arms[0].rotation.x=-.85+Math.sin(mus(4,bi))*.12;b.m.arms[1].rotation.x=-.78+Math.cos(mus(2,bi))*.20;
       });
       plazaCalaveras.forEach(({c,baseX,baseZ,phase})=>{
         const pose=theatreDancePose(time,phase);
