@@ -38,13 +38,12 @@ import {renderProfile,createFrameBudget} from '../render-policy.mjs';
 import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
+import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
-  const streetFogColor=new T.Color('#1c1b4a'),duskFogColor=new T.Color('#232056'),midnightFogColor=new T.Color('#171642'),finalFogColor=new T.Color('#130f28');
-  const duskHemi=new T.Color('#8e97f2'),nightHemi=new T.Color('#7788ec');
-  const duskSun=new T.Color('#c6caf8'),nightSun=new T.Color('#aab9ff');
+  const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
   let spiritBank=0;
   const scene=new T.Scene();scene.background=new T.Color('#0a0e30');scene.fog=new T.FogExp2('#1c1b4a',.0038);
   const camera=new T.PerspectiveCamera(53,1,.045,950);
@@ -59,12 +58,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const shaderDiagnostics=configureShaderDiagnostics(renderer,graphicsBackend);
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnostics);
   const sky=createNightSky(scene);
-  renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=WORLD_EXPOSURE;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=graphicsBackend==='software'?T.BasicShadowMap:T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);const realmVeil=document.createElement('div');realmVeil.className='realm-veil';realmVeil.setAttribute('aria-hidden','true');host.append(realmVeil);
-  const hemi=new T.HemisphereLight('#91a3e3','#a36b53',1.40);scene.add(hemi);
-  const sun=new T.DirectionalLight('#b4c0ff',1.3);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
+  const hemi=new T.HemisphereLight(LIVING_DUSK.hemiSky,LIVING_DUSK.hemiGround,LIVING_DUSK.hemiIntensity);scene.add(hemi);
+  const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
   const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
@@ -72,13 +71,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   function updateHalos(time:number,moving:boolean){
     const h=renderer.domElement.height;
     if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){
-      afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});
+      afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterHalos.setStrength(AFTERLIFE_HALO_STRENGTH);
       afterlifeScene.add(afterHalos.points);
     }
     if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}
     else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}
   }
-  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color('#130f28');afterlifeScene.fog=new T.FogExp2('#130f28',.0016);const afterSun=new T.DirectionalLight('#d3c4eb',1.2);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;afterlifeScene.add(hemi.clone(),afterSun,afterSun.target);
+  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color(AFTERLIFE_LIGHT.background);afterlifeScene.fog=new T.FogExp2(AFTERLIFE_LIGHT.fog,.0016);const afterSun=new T.DirectionalLight(AFTERLIFE_LIGHT.sun,AFTERLIFE_LIGHT.sunIntensity);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;const afterHemi=hemi.clone();applyAfterlifeMood(afterHemi,afterSun,afterlifeScene.fog as T.FogExp2);afterlifeScene.add(afterHemi,afterSun,afterSun.target);
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
   const afterSky=createNightSky(afterlifeScene,{offset:[46,62,-76],fireworks:false,moon:false});
@@ -227,7 +226,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     if(motion)elapsed+=dt;
-    smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;sun.intensity=1.3+smoothMusicEnergy*.08;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
+    smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
     else if(customCameraDriver?.(dt,elapsed,camera)){
       if(underworldExplore){
@@ -410,11 +409,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     if(livingRoot.visible&&!lanternFinale){
-      const nightMix=T.MathUtils.smoothstep(effectiveProgress,.24,.88);
-      hemi.color.lerpColors(duskHemi,nightHemi,nightMix);
-      hemi.intensity=T.MathUtils.lerp(1.22,1.14,nightMix);
-      sun.color.lerpColors(duskSun,nightSun,nightMix);
-      (scene.fog as T.FogExp2).color.lerpColors(duskFogColor,midnightFogColor,nightMix);
+      const nightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,effectiveProgress,smoothMusicEnergy);
+      livingHalos.setStrength(livingHaloStrength(nightMix));
     }
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
     if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
