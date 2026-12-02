@@ -97,11 +97,15 @@ export function questionFor(state){
   if(task.type==='practice-join'){
     const {x,left:leftId,right:rightId,shift,practiceIndex}=task;
     const left=round(RALLY_PIECES[leftId-1].at(x)),originalRight=round(RALLY_PIECES[rightId-1].at(x));
-    const right=round(originalRight+shift),gap=round(right-left),signed=value=>value>0?`+${value}`:String(value),direction=shift>0?`upward by ${shift}`:`downward by ${Math.abs(shift)}`;
-    const answer=`f${leftId}(${x}) = ${left}; shifted f${rightId}(${x}) = ${right}; gap ${signed(gap)} — not continuous`;
-    const wrongA=`f${leftId}(${x}) = ${left}; f${rightId}(${x}) = ${originalRight}; gap 0 — continuous`;
-    const wrongB=`f${leftId}(${x}) = ${round(left+1)}; shifted f${rightId}(${x}) = ${right}; gap ${signed(round(right-left-1))} — not continuous`;
-    const wrongC=`f${leftId}(${x}) = ${left}; shifted f${rightId}(${x}) = ${round(originalRight-shift)}; gap ${signed(round(-shift))} — not continuous`;
+    const right=round(originalRight+shift),signed=value=>value>0?`+${value}`:String(value),direction=shift>0?`upward by ${shift}`:`downward by ${Math.abs(shift)}`;
+    // Every choice states its gap and its verdict from the heights it displays, so no distractor can contradict itself.
+    const describe=(leftValue,rightValue,shifted)=>{const gap=round(rightValue-leftValue);return `f${leftId}(${x}) = ${leftValue}; ${shifted?'shifted ':''}f${rightId}(${x}) = ${rightValue}; gap ${signed(gap)} — ${gap===0?'continuous':'not continuous'}`;};
+    const answer=describe(left,right,true);
+    // Shift the left height by one in whichever direction still leaves a non-zero gap.
+    const wrongLeft=[round(left+1),round(left-1)].find(value=>round(right-value)!==0);
+    const wrongA=describe(left,originalRight,false);
+    const wrongB=describe(wrongLeft,right,true);
+    const wrongC=describe(left,round(originalRight-shift),true);
     return {type:'practice',prompt:`Practice blueprint at x = ${x}: the right-hand span ${rightId} is shifted ${direction}. Compute both heights and the signed gap (right − left). Is this version continuous?`,answer,choices:shuffled([answer,wrongA,wrongB,wrongC],practiceIndex+59),hint:`Evaluate the unshifted left function. Apply the stated vertical shift to the right function, then subtract left from right.`};
   }
   return null;
