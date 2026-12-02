@@ -16,8 +16,22 @@
  */
 import * as T from 'three';
 
-/** A wave-1 lane owns every object under a group whose name starts with one of these. */
-export const LANE_PREFIXES=['Light lane','Detail lane'];
+/**
+ * A wave-1 lane owns every object under a group whose name starts with one of
+ * these. The merged integrator ships more lanes than wave 1 planned, so the
+ * list is the full set as built; a new lane must be added here (and given a
+ * budget row) or it will be attributed to the district it sits in.
+ */
+export const LANE_PREFIXES=['Light lane','Detail lane','Hero lighting layer','Marigold petal storm','Ofrenda plaza'];
+
+/**
+ * Lanes whose props are built *inside* a district's own group rather than in a
+ * top-level layer. Their draws are still attributable to the lane, and they are
+ * subtracted from the district's count so a district's budget stays a budget for
+ * the district's own work. The Ofrenda plaza is the case that matters: it adds
+ * 3 826 instances to the cemetery without being the cemetery's doing.
+ */
+export const NESTED_LANES=['Ofrenda plaza'];
 
 /**
  * Budgets, one row per owner. `maxDraws` counts visible draw submissions (each
@@ -53,7 +67,9 @@ export const SCENE_BUDGETS={
    'street-north':{maxDraws:65,maxInstances:1550,maxGeometryKB:830},
    'street-south':{maxDraws:48,maxInstances:780,maxGeometryKB:280},
    'north-neighborhood':{maxDraws:60,maxInstances:1220,maxGeometryKB:340},
-   'family-avenue':{maxDraws:55,maxInstances:940,maxGeometryKB:350},
+   // The merged Detail lane dresses the avenue's frontages (balconies, notices,
+   // fruit crates) as one static flush inside this district: +9 KB, +26 instances.
+   'family-avenue':{maxDraws:55,maxInstances:960,maxGeometryKB:380},
    garden:{maxDraws:52,maxInstances:850,maxGeometryKB:210},
    plaza:{maxDraws:52,maxInstances:2100,maxGeometryKB:280},
    family:{maxDraws:50,maxInstances:740,maxGeometryKB:390},
@@ -78,9 +94,12 @@ export const SCENE_BUDGETS={
   lanes:{
    'Light lane':{maxDraws:10,maxInstances:1200,maxGeometryKB:64,maxPointLights:4},
    'Detail lane':{maxDraws:60,maxInstances:400,maxGeometryKB:800},
+   'Hero lighting layer':{maxDraws:8,maxInstances:400,maxGeometryKB:32,maxPointLights:0},
+   'Marigold petal storm':{maxDraws:2,maxInstances:800,maxGeometryKB:16},
+   'Ofrenda plaza':{maxDraws:12,maxInstances:4600,maxGeometryKB:24,maxInstancesInDistrict:'cemetery'},
   },
-  // Totals are the two realms' pinned ceilings with both wave-1 lanes landed.
-  totals:{maxDraws:10300,maxInstances:84000,maxGeometryMB:112,maxTextures:260,maxTextureMB:180,maxPointLights:8},
+  // Totals are the merged build's pinned ceilings: all five lanes landed.
+  totals:{maxDraws:10300,maxInstances:90000,maxGeometryMB:112,maxTextures:260,maxTextureMB:180,maxPointLights:8},
  },
  afterlife:{
   districts:{},
@@ -88,8 +107,11 @@ export const SCENE_BUDGETS={
   proxies:{maxDraws:120,maxInstances:0,maxGeometryKB:25000},
   particles:{maxDraws:30,maxInstances:300,maxGeometryKB:60},
   lanes:{
-   'Light lane':{maxDraws:8,maxInstances:70,maxGeometryKB:40,maxPointLights:4},
-   'Detail lane':{maxDraws:70,maxInstances:20,maxGeometryKB:600},
+   'Light lane':{maxDraws:10,maxInstances:1200,maxGeometryKB:64,maxPointLights:4},
+   'Detail lane':{maxDraws:60,maxInstances:400,maxGeometryKB:800},
+   'Hero lighting layer':{maxDraws:8,maxInstances:400,maxGeometryKB:32,maxPointLights:0},
+   'Marigold petal storm':{maxDraws:2,maxInstances:800,maxGeometryKB:16},
+   'Ofrenda plaza':{maxDraws:12,maxInstances:4600,maxGeometryKB:24,maxInstancesInDistrict:'cemetery'},
   },
   totals:{maxDraws:1900,maxInstances:36000,maxGeometryMB:80,maxTextures:60,maxTextureMB:60,maxPointLights:4},
  },
@@ -121,6 +143,19 @@ export function textureBytes(texture){
 }
 
 /**
+ * If this object belongs to a nested lane, name that lane. Nested-lane props are
+ * counted twice by design: once for the lane's own row (the cost is real) and as
+ * a subtraction from the host district (the district did not build it).
+ */
+function nestedLaneOf(object,root){
+ for(let node=object;node&&node!==root.parent;node=node.parent){
+  const name=typeof node.name==='string'?node.name:'';
+  for(const prefix of NESTED_LANES)if(name.startsWith(prefix))return prefix;
+ }
+ return undefined;
+}
+
+/**
  * A light's own name is the only reliable owner signal: the town parents its
  * practicals straight onto the scene, so an ancestor walk would credit every
  * one of them to whatever group happens to be on top. Names are matched
@@ -145,6 +180,12 @@ export function lightOwnerOf(light,root){
   for(const prefix of LANE_PREFIXES)if(name.startsWith(prefix))return {kind:'lane',key:prefix};
  }
  return {kind:'lights',key:'unscoped lights'};
+}
+
+/** True only when the object and every ancestor is visible. */
+function isShown(object){
+ for(let node=object;node;node=node.parent)if(node.visible===false)return false;
+ return true;
 }
 
 const MATERIAL_TEXTURE_KEYS=['map','lightMap','aoMap','emissiveMap','bumpMap','normalMap','displacementMap','roughnessMap','metalnessMap','alphaMap','envMap','specularMap','sheenColorMap','clearcoatMap','transmissionMap'];
@@ -180,7 +221,12 @@ function ownerOf(object,root,lanes){
 export function measureScene(root,{visibleOnly=true}={}){
  const owners=new Map(),textures=new Map(),allGeometries=new Set();
  let pointLights=0,lightInvisible=0;
- const bump=(owner,field,amount=1)=>{const row=owners.get(owner.key)??{key:owner.key,kind:owner.kind,draws:0,instances:0,particles:0,lights:0,geometries:new Set()};row[field]+=amount;owners.set(owner.key,row);};
+ const rowFor=owner=>{
+  let row=owners.get(owner.key);
+  if(!row){row={key:owner.key,kind:owner.kind,draws:0,instances:0,particles:0,lights:0,geometries:new Set(),nested:new Map()};owners.set(owner.key,row);}
+  return row;
+ };
+ const bump=(owner,field,amount=1)=>{rowFor(owner)[field]+=amount;};
  root.updateMatrixWorld(true);
  root.traverse(object=>{
   if(object instanceof T.Light){
@@ -191,14 +237,29 @@ export function measureScene(root,{visibleOnly=true}={}){
   }
   const draw=object instanceof T.Mesh||object instanceof T.Points||object instanceof T.Line;
   if(!draw)return;
-  if(visibleOnly&&!object.visible)return;
   const owner=ownerOf(object,root,true);
+  rowFor(owner);
+  // Memory is visibility-independent: a lane layer switched off between light-up
+  // waves still holds its buffers and its textures. Only draws and instances are
+  // gated on visibility, because only those are submissions.
+  const geometry=object.geometry;
+  if(geometry){owners.get(owner.key).geometries.add(geometry);allGeometries.add(geometry);}
+  const shown=!visibleOnly||isShown(object);
+  // A lane nested inside a district's group charges the district nothing: its
+  // draws belong to the lane row. Record what to subtract so the district row
+  // measures the district's own work only.
+  const nested=owner.kind==='district'?nestedLaneOf(object,root):undefined;
+  const nestedEntry=nested?owners.get(owner.key).nested.get(nested)??{draws:0,instances:0,geometries:new Set()}:undefined;
+  if(nested&&geometry)nestedEntry.geometries.add(geometry);
+  if(!shown)return;
   bump(owner,'draws',1);
   if(object instanceof T.InstancedMesh)bump(owner,'instances',object.count);
   if(object instanceof T.Points)bump(owner,'particles',1);
-  const geometry=object.geometry;
-  if(geometry&&!allGeometries.has(geometry)){allGeometries.add(geometry);owners.get(owner.key).geometries.add(geometry);}
-  else if(geometry)owners.get(owner.key).geometries.add(geometry);
+  if(nested){
+   nestedEntry.draws+=1;
+   if(object instanceof T.InstancedMesh)nestedEntry.instances+=object.count;
+   owners.get(owner.key).nested.set(nested,nestedEntry);
+  }
   const materials=Array.isArray(object.material)?object.material:[object.material];
   for(const material of materials){
    if(!material)continue;
@@ -212,7 +273,14 @@ export function measureScene(root,{visibleOnly=true}={}){
  });
  const rows=[...owners.values()].map(row=>{
   let geometry=0;for(const g of row.geometries)geometry+=geometryBytes(g);
-  return {key:row.key,kind:row.kind,draws:row.draws,instances:row.instances,particles:row.particles,lights:row.lights,geometries:row.geometries.size,geometryBytes:geometry};
+  const nested={};
+  for(const [lane,entry] of row.nested){
+   let bytes=0;for(const g of entry.geometries)bytes+=geometryBytes(g);
+   nested[lane]={draws:entry.draws,instances:entry.instances,geometryBytes:bytes};
+   // Net the nested lane out of the district it was built inside.
+   row.draws-=entry.draws;row.instances-=entry.instances;geometry-=bytes;
+  }
+  return {key:row.key,kind:row.kind,draws:row.draws,instances:row.instances,particles:row.particles,lights:row.lights,geometries:row.geometries.size,geometryBytes:Math.max(0,geometry),nested:Object.keys(nested).length?nested:undefined};
  }).sort((a,b)=>b.draws-a.draws);
  const totals={
   draws:rows.reduce((sum,row)=>sum+row.draws,0),

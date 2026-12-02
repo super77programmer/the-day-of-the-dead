@@ -17,19 +17,26 @@ Two additions:
 
 ## Baseline census
 
-`visibleOnly:false`, i.e. everything that was built including prewarmed subtrees.
-Both realms are measured on the session branch (`13cf450` + this round).
+The wave-1 lanes are now merged: `arena/reorg-three-modes` shipped them (plus
+hero lighting, the cemetery ofrenda plaza, the petal storm, wayfinding and the
+camera transitions) and this round is measured on that merged build. Totals with
+`visibleOnly:false`:
 
-| | Living town | Afterlife |
-|---|---|---|
-| Draw submissions | 9 912 | 1 711 |
-| Instances | 82 634 | 33 935 |
-| Geometries | 3 347 | 1 103 |
-| Geometry memory | 103.9 MB | 72.5 MB |
-| Textures | 92 | 35 |
-| Texture memory | 100.8 MB | 51.4 MB |
-| Point lights | 8 | 1 |
-| Distinct shader variants | 128 | 64 |
+| | Living town (merged) | Living town (pre-merge) | Afterlife (merged) |
+|---|---|---|---|
+| Draw submissions | 9 989 | 9 912 | 1 738 |
+| Instances | 87 768 | 82 634 | 34 675 |
+| Geometries | 3 391 | 3 347 | 1 130 |
+| Geometry memory | 104.4 MB | 103.9 MB | 72.6 MB |
+| Textures | 94 | 92 | 36 |
+| Texture memory | 101.0 MB | 100.8 MB | 51.5 MB |
+| Point lights | 8 | 8 | 1 |
+| Distinct shader variants | 140 | 128 | 66 |
+
+The whole of wave 1 cost **+77 draws (0.8 %), +5 134 instances (+6 %), +0.5 MB
+of geometry and +12 shader variants**. Every lane held the instancing line: the
+Ofrenda plaza puts 3 826 instances into 8 submissions and the petal storm puts
+520 into 1.
 
 Owners, largest first. `actors` is everything not batched into a district — the
 single most expensive owner and where new crowds land.
@@ -64,8 +71,11 @@ row is a ceiling for that owner, not a target:
 
 - per district: `maxDraws`, `maxInstances`, `maxGeometryKB`
 - `actors`, `proxies`, `particles`
-- per wave-1 lane: `Light lane` (8 draws, 70 instances, 4 point lights) and
-  `Detail lane` (70 draws, 20 instances each, 600 KB)
+- per lane, one row each: `Light lane` (10 draws, 1 200 instances, 64 KB, 4 point
+  lights), `Detail lane` (60 draws, 400 instances, 800 KB), `Hero lighting layer`
+  (8 draws, 400 instances, 32 KB, 0 point lights), `Marigold petal storm` (2
+  draws, 800 instances, 16 KB) and `Ofrenda plaza` (12 draws, 4 600 instances,
+  24 KB)
 - realm totals: draws, instances, geometry MB, texture count and MB, point lights
 
 The audit fails (exit 1) on three different mistakes, which is the point:
@@ -89,10 +99,11 @@ real typed-array bytes, including morph targets.
 
 ## Attacking cost to an owner
 
-- **Lanes.** Every object under a group named `Light lane…` or `Detail lane…`
-  belongs to that lane. A lane's point lights are credited to the lane whether
-  they are nested in its group or (as the Light lane does) parented straight onto
-  the scene and named `Light lane …`, so a lane cannot dodge its light budget.
+- **Lanes.** Every object under a group whose name starts with a `LANE_PREFIXES`
+  entry belongs to that lane. A lane's point lights are credited to the lane
+  whether they are nested in its group or (as the Light lane does) parented
+  straight onto the scene and named `Light lane …`, so a lane cannot dodge its
+  light budget. A new lane must be added to `LANE_PREFIXES` *and* given a row.
 - **Districts.** `userData.cityZone` wins; otherwise the town's batch names
   (`zone:X:Z` cells, derived from the zone key) resolve to the parent zone, so a
   district's draws are aggregated across its cells. See
@@ -100,48 +111,62 @@ real typed-array bytes, including morph targets.
 - **Everything else** is `proxies` (`Distance proxy`), `particles` (points and the
   petal/mote/smoke vocabularies) or `actors`.
 
-## Wave-1 lanes as measured
+## The lanes as merged
 
-The wave-1 lanes are unmerged, so they were profiled in read-only worktrees at
-their own heads. The census sees each lane exactly (attribution by group-name
-prefix works before the lanes land), and both pass the real budgets below.
+Measured on the merged build, with the lane layer included even where it is
+switched off at build time:
 
-| Lane (worktree head) | Draws | Instances | Geometry | Point lights | Variants added |
-|---|---|---|---|---|---|
-| Light lane (`e0fc3e9`) | 7 | 861 | 26 KB | 4 | +7 |
-| Detail lane (`bac0e58`) | 48 | 162 | 381 KB | 0 | +1 |
+| Lane | Draws | Instances | Geometry | Point lights |
+|---|---|---|---|---|
+| Detail lane | 48 | 162 | 381 KB | 0 |
+| Ofrenda plaza | 8 | 3 826 | 4.8 KB | 0 |
+| Light lane | 7 | 861 | 25 KB | 0 |
+| Hero lighting layer | 4 | 235 | 13 KB | 0 |
+| Marigold petal storm | 1 | 520 | (1 geometry) | 0 |
 
-Against the session branch baseline the lanes cost, in total:
+The pre-merge predictions held exactly for the two lanes that existed then
+(Light lane 7 draws / 861 instances, Detail lane 48 / 162), which is what makes
+the model trustworthy for lanes that land later.
 
-| | Branch | + Light lane | + Detail lane |
-|---|---|---|---|
-| Draws | 9 912 | 9 919 | 9 960 |
-| Instances | 82 634 | 83 495 | 82 796 |
-| Geometry | 103.89 MB | 103.92 MB | 104.27 MB |
-| Point lights | 8 | 8 | 8 |
+Conclusions to carry forward:
 
-The budget model was validated against both lanes while they were still
-unmerged: with a placeholder lane ceiling the audit correctly failed on
-`Light lane instances: 861 > 70` and `Detail lane instances: 162 > 20` and
-nothing else, which is the behaviour wanted — the lane is accounted for
-separately from the districts in which its props sit, and a district's budget is
-not silently inflated by a lane that will be merged later.
+- **Instancing density, not draw count, is the thing to budget.** The plaza
+  renders 3 826 instances in 8 submissions; a per-item implementation of the
+  same density would have added thousands of draws. Route every wave-1 emissive
+  and dressing prop through `instancedBatch`/`InstancedProps`.
+- **The lanes are cheap in memory** (0.4 MB together, 0.6 % of the geometry) and
+  add no real-time lights: the Light lane's four practicals come out of a capped
+  pool that reuses `PointLight`s, and the realm total stays at 8.
+- **A new shader variant is a compile, not a draw.** The lanes add 12 living
+  variants and 2 Afterlife ones; the warm-up covers all of them.
 
-Conclusions to carry into integration:
+## Two attribution rules the merged build forced
 
-- **The lanes are cheap in draws and nearly free in memory.** Together they add
-  55 draws (0.5 %), 1 000 instances (`+1.2 %`) and 0.4 MB.
-- **Instancing density, not draw count, is the thing to budget.** The Light lane
-  renders 861 instances in 7 submissions; a naive per-item implementation of the
-  same density would have added ~860 draws. This is the argument for routing
-  every wave-1 emissive through `instancedBatch`.
-- **The Light lane's 4 point lights are inside the 8-light realm total** only
-  because the town's existing 8 are mostly unshadowed practicals. Its own row
-  (`maxPointLights:4`) pins that; a second lane that wants real lights has to
-  argue with the totals row.
-- **A new ShaderMaterial costs a compile, not a draw.** The Light lane's shader
-  points cloud is one more variant for the warm-up to compile — exactly the hitch
-  the warm-up exists to remove.
+Both were found by the census disagreeing with reality, and both are pinned by
+tests now.
+
+**1. A lane nested inside a district is charged to the lane.** The Ofrenda plaza
+builds its candle sea, sugar-skull wall and papel picado canopies *inside the
+cemetery's own group*. Charged naively, the cemetery appeared to grow from 8 042
+to 11 868 instances (+48 %) when the plaza had added nothing to the cemetery's
+own work. `NESTED_LANES` props are now counted once for the lane's row (the cost
+is real) and subtracted from the host district (the district did not build it).
+The cemetery returns to exactly 8 042. Netting moves a draw between two rows; it
+never loses or duplicates one, and the census-sum invariant is asserted.
+
+**2. Visibility hides draws, never memory.** Light lane and Hero lighting keep
+their layers `visible=false` between light-up waves, and `visible` is *local* on
+the child. Two separate bugs hid here:
+
+- a naive `object.visible` check counted a hidden layer's children as drawn, so
+  the lanes were over-counted;
+- gating memory on visibility would have made a switched-off lane's buffers and
+  textures vanish from the memory check, which is exactly backwards — VRAM is
+  allocated whether or not the layer is drawn.
+
+Draws and instances are gated on "shown" (no hidden ancestor); geometries,
+textures and materials are counted regardless. `visibleOnly:false` still measures
+a fully-visible build for comparison.
 
 ## Shader warm-up
 
@@ -170,12 +195,17 @@ Design points:
 
 ## Tests
 
-`tests/scene-budget.test.mjs` (13 tests) pins:
+`tests/scene-budget.test.mjs` (17 tests) pins:
 
 - geometry and texture accounting against real buffers
 - exhaustive attribution: summed owner draws equal total draws, no uncovered
   owner, no stale row
-- the living and Afterlife realms hold every budget as built
+- the living and Afterlife realms hold every budget as built (on the merged
+  build, with all five lanes landed)
+- a lane nested inside a district is netted out of the district and still bears
+  its own cost, and netting preserves the census-sum invariant
+- a switched-off lane layer still costs its memory while submitting no draws
+- warm-up reaches materials inside switched-off lane layers
 - `evening-residents` is the busiest district and stays under 450 draws
 - a squeezed budget reports a breach with units, so the checker is not vacuous
 - a wave-1 lane is held to its row independently of its district, including lights

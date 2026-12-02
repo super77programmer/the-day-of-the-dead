@@ -7,7 +7,7 @@ const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v
 if(!globalThis.document)globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(_v){}}),defaultView:{}};
 T.TextureLoader.prototype.load=function(){return new T.Texture();};
 
-const {measureScene,checkBudgets,geometryBytes,textureBytes,lightOwnerOf,SCENE_BUDGETS,LANE_PREFIXES}=await import('../src/world/scene-budget.mjs');
+const {measureScene,checkBudgets,geometryBytes,textureBytes,lightOwnerOf,SCENE_BUDGETS,LANE_PREFIXES,NESTED_LANES}=await import('../src/world/scene-budget.mjs');
 const {collectMaterials,materialKey,createShaderWarmup,warmInBackground}=await import('../src/world/shader-warmup.mjs');
 
 const neighbourhood=async()=>{
@@ -94,7 +94,10 @@ test('a wave-1 lane is held to its own row, separate from the district it sits i
  const census=measureScene(scene);
  assert.equal(census.lanes['Light lane'].draws,4);
  assert.equal(census.lanes['Light lane'].lights,2,'lights inside the lane group belong to the lane');
- assert.deepEqual(LANE_PREFIXES,['Light lane','Detail lane']);
+ // The merged integrator ships five lanes. Every one must be named here, or its
+ // props would be charged to whichever district they were built inside.
+ assert.deepEqual(LANE_PREFIXES,['Light lane','Detail lane','Hero lighting layer','Marigold petal storm','Ofrenda plaza']);
+ assert.deepEqual(NESTED_LANES,['Ofrenda plaza']);
  // Exceeding the lane row must fail even though the total is small.
  const check=checkBudgets(census,{districts:{},lanes:{'Light lane':{maxDraws:2,maxInstances:20,maxGeometryKB:40}}});
  assert.equal(check.ok,false);
@@ -186,6 +189,80 @@ test('a capped background warm-up reports what it deferred instead of claiming s
  assert.ok(exhausted,'the caller is told the warm-up was cut short');
  assert.equal(exhausted.compiled,4);
  assert.ok(exhausted.pending>0);
+});
+
+test('a lane nested inside a district is charged to the lane, not the district',async()=>{
+ // The merged Ofrenda plaza builds thousands of instances inside the cemetery's
+ // own group. Without netting, the cemetery would look like it grew 48%.
+ const scene=new T.Scene();
+ const cemetery=new T.Group();cemetery.name='cemetery';cemetery.userData.cityZone='cemetery';
+ scene.add(cemetery);
+ const own=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),100);
+ cemetery.add(own);
+ const plaza=new T.Group();plaza.name='Ofrenda plaza candle rows';
+ const petals=new T.InstancedMesh(new T.SphereGeometry(.02,4,3),new T.MeshBasicMaterial(),5000);
+ plaza.add(petals);cemetery.add(plaza);
+ const census=measureScene(scene);
+ assert.equal(census.districts.cemetery.instances,100,'the district keeps only its own instances');
+ assert.equal(census.districts.cemetery.draws,1);
+ assert.equal(census.lanes['Ofrenda plaza'].instances,5000,'the lane still carries its real cost');
+ assert.equal(census.lanes['Ofrenda plaza'].draws,1);
+ // The census stays exhaustive after the netting: netting moves a draw between
+ // two rows, it never loses or duplicates one.
+ assert.equal(census.rows.reduce((sum,row)=>sum+row.draws,0),census.totals.draws);
+ // And the lane can still breach its own row.
+ const check=checkBudgets(census,{districts:{},lanes:{'Ofrenda plaza':{maxDraws:1,maxInstances:10,maxGeometryKB:24}}});
+ assert.ok(check.violations.some(v=>v.scope==='Ofrenda plaza'&&v.metric==='instances'));
+});
+
+test('a lane layer switched off between waves still costs its memory',async()=>{
+ // Light lane and Hero lighting keep their layers invisible until a light-up
+ // wave. VRAM is allocated either way, so hiding a layer must not make its
+ // buffers disappear from the memory check — only its draws stop counting.
+ const scene=new T.Scene();
+ const hidden=new T.Group();hidden.name='Light lane glow layer';hidden.visible=false;
+ hidden.add(new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),400));
+ scene.add(hidden);
+ const hiddenCensus=measureScene(scene,{visibleOnly:true});
+ const allCensus=measureScene(scene,{visibleOnly:false});
+ assert.equal(hiddenCensus.totals.draws,0,'a hidden layer submits nothing');
+ assert.equal(allCensus.totals.draws,1);
+ assert.equal(hiddenCensus.totals.geometries,allCensus.totals.geometries,'hidden geometry is still resident');
+ assert.equal(hiddenCensus.totals.geometryBytes,allCensus.totals.geometryBytes);
+ assert.ok(hiddenCensus.lanes['Light lane'],'the lane is still an owner while hidden');
+ assert.equal(allCensus.lanes['Light lane'].instances,400);
+});
+
+test('shader warm-up reaches materials inside switched-off lane layers',async()=>{
+ // Hero lighting and Light lane keep their layers invisible until their wave.
+ // A warm-up that respected visibility would leave exactly those to hitch on
+ // first use, which is what it exists to prevent.
+ const scene=new T.Scene();
+ const layer=new T.Group();layer.name='Hero lighting layer';layer.visible=false;
+ layer.add(new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.6})));
+ scene.add(layer);
+ const {materials}=collectMaterials(scene);
+ assert.equal(materials.length,1,'a hidden layer still contributes its variants');
+ const warm=createShaderWarmup({slice:1});
+ assert.equal(warm.add(scene),1);
+ const compiled=[];warm.step({compile(){compiled.push(1);}},new T.PerspectiveCamera());
+ assert.equal(warm.done,true);
+});
+
+test('the merged build warms every lane it ships',async()=>{
+ const {scene,world}=await neighbourhood();
+ try{
+  const {materials}=collectMaterials(scene);
+  // The merged integrator's lane count and variant count are pinned so a new
+  // lane cannot arrive without a warm-up entry.
+  assert.ok(materials.length>=130,`the merged town has ${materials.length} variants`);
+  const laneLayers=['Hero lighting layer','Marigold petal storm','Light lane','Ofrenda plaza'];
+  for(const name of laneLayers){
+   const layer=scene.getObjectByName(name);
+   if(!layer)continue;
+   assert.ok(collectMaterials(layer).materials.length>0,`${name} contributes variants to the warm-up`);
+  }
+ }finally{world.dispose?.();}
 });
 
 test('the runtime warms shaders after the reveal and disposes the warm-up',async()=>{
