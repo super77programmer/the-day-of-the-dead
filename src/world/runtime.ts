@@ -86,7 +86,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
   // fades with it, and its size follows the adaptive-DPR profile from render-policy.
   world.lightLane.lights.forEach(l=>livingRoot.add(l));
-  world.lightLane.setQuality(profile.detail);
+  world.lightLane.setQuality(profile.detail,preset);
   const rallyFireworks=createRallyFireworks(scene);
   // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
   const livingHalos=createFlameHalos(livingRoot,world.p.flame,{max:Math.round(2600*profile.density.effects)});livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
@@ -254,7 +254,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(surfacePlan.sizeChanged){camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);}
     if(surfacePlan.changed||restoreShadows)dirty=true;
     worldCull.detail=profile.detail;applyCrowdScale();worldCull.particles=profile.density.particles;worldOfTheDead.setDetail(profile.detail);
-    world.lightLane.setQuality(profile.detail);
+    world.lightLane.setQuality(profile.detail,preset);
     host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);host.dataset.qualityPreset=preset;host.dataset.crowdScale=(profile.density.crowd*drawGuard.scale).toFixed(2);
   };
   const observer=new ResizeObserver(resize);observer.observe(host);resize();

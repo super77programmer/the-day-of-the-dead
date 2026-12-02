@@ -221,7 +221,7 @@ export function createHeroLighting(anchors:Anchor[]) {
   const totalArea=COBBLES.reduce((s,c)=>s+(c.x1-c.x0)*(c.z1-c.z0),0);
   for(const zone of COBBLES){
     const area=(zone.x1-zone.x0)*(zone.z1-zone.z0);
-    const n=Math.round(area/totalArea*480);
+    const n=Math.round(area/totalArea*340); // school-PC particle cap on the glint field
     for(let i=0;i<n;i++){
       const x=zone.x0+rng()*(zone.x1-zone.x0),z=zone.z0+rng()*(zone.z1-zone.z0);
       let nearest=99;

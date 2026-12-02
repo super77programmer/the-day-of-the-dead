@@ -29,8 +29,8 @@ $overlay = $false
 $page = 'rally'
 foreach ($flag in $Flags) {
     switch -Regex ($flag.ToLowerInvariant()) {
-        '^(high|adaptive|auto|detect|gpu)$' {
-            $quality = if ($flag -in @('auto', 'adaptive')) { 'adaptive' } elseif ($flag -in @('gpu', 'detect')) { 'detect' } else { 'high' }
+        '^(high|adaptive|auto|detect|gpu|low)$' {
+            $quality = if ($flag -in @('auto', 'adaptive')) { 'adaptive' } elseif ($flag -in @('gpu', 'detect')) { 'detect' } elseif ($flag -eq 'low') { 'low' } else { 'high' }
         }
         '^perf(=1)?$' { $overlay = $true }
         '^(rally|town|none)$' { $page = $flag.ToLowerInvariant() }
