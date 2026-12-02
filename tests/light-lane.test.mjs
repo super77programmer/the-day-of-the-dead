@@ -156,7 +156,7 @@ test('the runtime feeds the pool and quality tier, and culls the lane with the l
   const hoodSrc=await readFile(path.join(root,'src/world/neighborhood.ts'),'utf8');
   assert.ok(runtimeSrc.includes('world.lightLane.lights.forEach(l=>livingRoot.add(l))'),'the pool rides with the living realm');
   assert.ok(runtimeSrc.includes('world.lightLane.setQuality(profile.detail)'),'pool size follows adaptive DPR');
-  assert.ok(hoodSrc.includes('lightLane.update(time,motion,camera,cull,progress)'),'the lane updates with the town tick');
+  assert.ok(hoodSrc.includes('lightLane.update(time,motion,camera,cull,progress,breathValue)'),'the lane updates with the town tick');
   assert.ok(hoodSrc.includes('lightLane.group.visible=false'),'out-of-frustum frames hide the lane');
   assert.ok(hoodSrc.includes('lightLane.prewarm()'),'prewarmed screenshots see steady state');
 });

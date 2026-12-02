@@ -24,6 +24,7 @@ import {createLantern} from './lantern';
 import {createLettering} from './lettering';
 import {createNightSky} from './night-sky';
 import {createFlameHalos} from './glow';
+import {createMusicBreath} from './hero-lighting';
 import {updateCharacterLife,releaseCharacterLife} from './anatomy';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
@@ -85,6 +86,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const rallyFireworks=createRallyFireworks(scene);
   // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
   const livingHalos=createFlameHalos(livingRoot,world.p.flame,{max:Math.round(2600*profile.density.effects)});livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
+  const musicBreath=createMusicBreath();
   // Scene fill comes from the sky. Warm highlights stay on their lamps and candles.
   function updateHalos(time:number,moving:boolean){
     const h=renderer.domElement.height;
@@ -251,6 +253,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(motion)elapsed+=dt;
     rallyFireworks.update(elapsed,motion&&!paused&&!studies.active);
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
+    // Hero glow breathing: one shared beat follower drives pools, shafts, lane sprites and flame halos.
+    world.setBreath(musicBreath.update(elapsed,smoothMusicEnergy));
     if(studies.active)studies.applyCamera(camera);
     else if(customCameraDriver?.(dt,elapsed,camera)){
       if(underworldExplore){
@@ -436,8 +440,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     let moodNightMix=0;
     if(livingRoot.visible&&!lanternFinale){
       const moodProgress=mode==='explore'?T.MathUtils.smoothstep(elapsed%420,0,360):effectiveProgress;
-      moodNightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,moodProgress,smoothMusicEnergy);
-      livingHalos.setStrength(livingHaloStrength(moodNightMix));
+      const nightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,moodProgress,smoothMusicEnergy);
+      moodNightMix=nightMix;
+      livingHalos.setStrength(livingHaloStrength(nightMix)*musicBreath.value);
     }
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
     if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}

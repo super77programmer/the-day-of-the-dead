@@ -35,6 +35,11 @@ const DISTRICTS=[
   {id:'fabric',at:.73},
 ] as const;
 const districtIndex=(id:string)=>Math.max(0,DISTRICTS.findIndex(d=>d.id===id));
+/** District light-up gate shared with the hero lighting layer (0..1). */
+export function districtGate(lightUp:number,id:string){
+  const at=DISTRICTS.find(d=>d.id===id)?.at??.9;
+  return T.MathUtils.smoothstep(lightUp,at,at+.1);
+}
 /** Same district reasoning as the static batcher, so glow lands in the wave of the place it lights. */
 function districtFor(zone:string|undefined,x:number,z:number){
   if(zone==='city-ground'||zone==='city-landscape'||zone==='city-streets'||zone==='city-lamps')return null;
@@ -261,10 +266,12 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     group,lights,
     get counts(){return{sills:sills.length,lanterns:lanterns.length,votives:votives.length,ofrendas:ofrendas.length,farolitos:FAR,districts:DISTRICTS.length};},
     get lightUp(){return lightUp;},
+    /** Ground-near glow anchors for the hero layer's wet-cobble reflections and sparkles. */
+    get reflectAnchors(){return[...votives,...lanterns.filter(a=>a.y<3.4),...sills.filter(a=>a.y<3.4)].map(a=>({x:a.x,y:a.y,z:a.z,district:a.district}));},
     /** Adaptive DPR hook: the pool shrinks and flicker strides ease on lower detail tiers. */
     setQuality(detail:number){poolSize=detail>=.88?4:detail>=.72?3:2;},
     prewarm(){lightUp=1;applyGates();poseStatic();staticBaked=true;group.visible=true;},
-    update(time:number,motion:boolean,camera:T.Vector3,cull:Cull|undefined,progress:number){
+    update(time:number,motion:boolean,camera:T.Vector3,cull:Cull|undefined,progress:number,breath=1){
       if(disposed)return;
       if(!started){started=true;lastTime=time;}
       const dt=Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
@@ -286,6 +293,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
         poseFlicker(votiveIM,votives,.05);
       }
       spriteMat.uniforms.time.value=animTime;
+      spriteMat.uniforms.strength.value=breath;
       spriteMat.uniforms.scale.value=(typeof innerHeight==='number'?innerHeight:720)*.82;
       // Practical light pool glides along the nearest glow clusters, distance-faded to zero.
       frame++;
@@ -296,7 +304,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
         const pos=poolPos[t],a=poolAnchors[t].a,g=wave(a.district);
         l.position.lerp(new T.Vector3(pos.x,poolAnchors[t].y,pos.z),.1);
         const near=1-T.MathUtils.smoothstep(camera.distanceTo(l.position),22,34);
-        l.intensity=POOL[i][1]*(.94+.06*Math.sin(animTime*7.3+a.phase))*g*near;
+        l.intensity=POOL[i][1]*(.94+.06*Math.sin(animTime*7.3+a.phase))*g*near*breath;
       }
       // Farolitos: sparse paper lanterns rising gently over the rooftops, forever.
       const farGate=T.MathUtils.smoothstep(lightUp,.55,.85)*(progress>=.15?1:0)*(cull&&(cull.inRoom||camera.y>38)?0:1);

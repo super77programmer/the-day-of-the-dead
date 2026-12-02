@@ -6,6 +6,13 @@ type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
 import {buildMusicScore,musicTracks} from './music-scores.mjs';
 type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'strings'|'bell'|'choir'|'horn';level:number};
 
+/** Read-only beat clock for visual music sync (hero glow breathing). The audio engine
+ *  updates bpm/origin when a score starts or resumes; visual code only reads numbers,
+ *  never touches the audio graph. origin is the AudioContext time of score t=0. */
+export const musicBeatClock:{bpm:number;playing:boolean;origin:number;audioNow():number}={
+  bpm:92,playing:false,origin:0,audioNow:()=>0,
+};
+
 export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  let enableRevision=0,disposed=false;
  // Persisted volume: free, license-clean WebAudio; no external audio.
@@ -30,6 +37,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  function engine(assets:Assets){
   let {score,period}=buildMusicScore(selected) as {score:Event[];period:number};
   const ctx=getContext(),dest=getSharedMasterDestination()??ctx.destination;
+  musicBeatClock.audioNow=()=>ctx.currentTime;
   const bus=ctx.createGain(),pan=ctx.createStereoPanner(),master=ctx.createGain(),reverb=ctx.createConvolver(),wet=ctx.createGain();
   const impulse=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.45),ctx.sampleRate);let seed=76521;
   for(let c=0;c<2;c++){const d=impulse.getChannelData(c);for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;d[i]=((seed>>>0)/2147483648-1)*Math.exp(-i/d.length*6)*.28;}}
@@ -86,6 +94,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    clearSources();
    ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=now+.22;
    lastGain=-1;
+   musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=!paused&&!stopped;
    if(!paused&&!stopped){
     const target=cityMusicMix(lastState).gain*volume;
     try{ master.gain.setTargetAtTime(target, now+.18, .22); lastGain=target; }catch{}
@@ -95,8 +104,8 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
     if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
-    if(paused!==nextPaused){paused=nextPaused;if(paused){stopAmbient();clearSources();}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;startAmbient();schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;stopAmbient();master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
+    if(paused!==nextPaused){paused=nextPaused;if(paused){stopAmbient();clearSources();musicBeatClock.playing=false;}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;startAmbient();schedule();}).catch(()=>{});}}
+   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;stopAmbient();musicBeatClock.playing=false;master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
