@@ -49,7 +49,7 @@ export const concertSongs=[
  {id:'OnFEO6_OrYc',title:'La Bruja · Rosy Arango',url:'https://youtu.be/OnFEO6_OrYc'},
 ];
 export const townConcerts=[
- {id:'concert',title:'Concert 1 · Living Town Plaza & Parade',subtitle:'Female singer & Living Parade · Song 1 (completes checkpoint → World of the Dead)',trackId:null,place:'plaza'},
+ {id:'concert',title:'Concert 1 · Living Town Plaza & Parade',subtitle:'Female singer, mariachi band & Living Parade · Song 1 (completes checkpoint → World of the Dead)',trackId:'marigold',place:'plaza'},
  {id:'concert-market',title:'Serenata del Farol · Lantern Market',subtitle:'Mariachi trio & folkloric dancers · Marigold Path (108 BPM)',trackId:'marigold',place:'market'},
  {id:'concert-plazuela',title:'Serenata en la Plazuela · Courtyard Trio',subtitle:'Acoustic violin, guitar & ballad singer · Courtyard Waltz (92 BPM)',trackId:'courtyard',place:'plazuela'},
  {id:'concert-afterlife',title:'Concert 2 · World of the Dead Singer & Calavera Parade',subtitle:'Afterlife Diva singer & Grand Calavera Parade · Song 2 (unlocks after Song 1)',trackId:null,place:'afterlife'},

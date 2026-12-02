@@ -4,6 +4,7 @@ import {createRallyController,presentRallyDialog} from './flow.mjs';
 import {renderProfile,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {probeGraphicsInfo} from '../world/graphics-capability.mjs';
+import {driveFeel} from '../world/cinematic-camera.mjs';
 import {getSharedAudioContext,getSharedMasterDestination,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import './style.css';
 
@@ -48,7 +49,7 @@ function buildScene(){
   host.dataset.qualityPreset=preset;host.dataset.pixelRatio=profile.ratio.toFixed(3);
   host.append(renderer.domElement);hasWebGL=true;
   scene=new THREE.Scene();scene.background=new THREE.Color('#160f25');scene.fog=new THREE.FogExp2('#21152b',.0025);
-  const duskDome=new THREE.Mesh(new THREE.SphereGeometry(500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 d;void main(){vec3 c=mix(vec3(.76,.28,.38),vec3(.28,.18,.52),smoothstep(-.08,.4,d.y));c=mix(c,vec3(.06,.07,.2),smoothstep(.36,.85,d.y));float s=exp(-length(d-vec3(-.4,.1,-.9))*38.);c+=vec3(1.,.4,.12)*s;gl_FragColor=vec4(c,1.);\\n#include <tonemapping_fragment>\\n#include <colorspace_fragment>\\n}'}));scene.add(duskDome);
+  const duskDome=new THREE.Mesh(new THREE.SphereGeometry(500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 d;void main(){vec3 c=mix(vec3(.76,.28,.38),vec3(.28,.18,.52),smoothstep(-.08,.4,d.y));c=mix(c,vec3(.06,.07,.2),smoothstep(.36,.85,d.y));float s=exp(-length(d-vec3(-.4,.1,-.9))*38.);c+=vec3(1.,.4,.12)*s;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));scene.add(duskDome);
   camera=new THREE.PerspectiveCamera(62,w/h,.1,700);
   scene.add(new THREE.HemisphereLight('#ffdfbb','#251638',2.0));
   const moon=new THREE.DirectionalLight('#ffe1b1',2.5);moon.position.set(-20,40,30);scene.add(moon);
@@ -228,9 +229,14 @@ function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame
  const speedRatio=Math.min(1,Math.abs(velocity)/5.4);
  const camTarget=new THREE.Vector3(lateral*.42-lateralSpeed*.22,y+4.25+speedRatio*.4,worldZ(progress)+14.5+speedRatio*3.2);
  camera.position.lerp(camTarget,1-Math.exp(-dt*(4.1+speedRatio*1.8)));
- camera.lookAt(lateral*.18-lateralSpeed*.12,y+1.5,worldZ(progress)-20-speedRatio*5.5);
- camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,-steer*.032-lateralSpeed*.008,3.5,dt);
- camera.fov=THREE.MathUtils.damp(camera.fov,62+speedRatio*14,3.2,dt);camera.updateProjectionMatrix();
+ // Camera lane: a few millimetres of speed shake and lean, added after the
+ // chase camera has decided its pose. Absent at rest, so a parked car is still.
+ const feel=driveFeel({speed:speedRatio,steer,time:now/1000});
+ camera.position.x+=feel.x;camera.position.y+=feel.y;
+ const chaseFov=THREE.MathUtils.damp(camera.fov,62+speedRatio*14,3.2,dt);
+ camera.lookAt(lateral*.18-lateralSpeed*.12+feel.x*.6,y+1.5,worldZ(progress)-20-speedRatio*5.5);
+ camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,-steer*.032-lateralSpeed*.008+feel.roll,3.5,dt);
+ camera.fov=chaseFov+feel.fov;camera.updateProjectionMatrix();
  $<HTMLElement>('.mr-world').classList.toggle('is-fast',speedRatio>.55);
  const markers=(scene.userData.markers as THREE.Group[]|undefined)||[];markers.forEach((m,i)=>{const ring=m.children[0] as THREE.Mesh;ring.rotation.z=now*.0008+i*.6;ring.scale.setScalar(1+Math.sin(now*.003+i)*.055);});
  if(burstGeometry){const attr=burstGeometry.getAttribute('position') as THREE.BufferAttribute;let brightest=0;for(let i=0;i<burstLife.length;i++){const j=i*3;if(burstLife[i]>0){burstLife[i]-=dt;brightest=Math.max(brightest,burstLife[i]);attr.setXYZ(i,attr.getX(i)+burstVelocity[j]*dt,attr.getY(i)+burstVelocity[j+1]*dt,attr.getZ(i)+burstVelocity[j+2]*dt);burstVelocity[j+1]-=6*dt;}else attr.setXYZ(i,-100,-100,-100);}attr.needsUpdate=true;if(burstMaterial)burstMaterial.opacity=Math.min(1,brightest*1.5);}
@@ -246,7 +252,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{
 function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
 document.addEventListener('visibilitychange',onVisibilityChange);
 
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});renderer?.dispose();}catch{}perfOverlay?.dispose();closeSharedAudio();}
+function releaseRallyGpu(){if(!renderer)return;try{renderer.dispose();renderer.renderLists?.dispose();renderer.forceContextLoss?.();}catch{}const materials=new Set<THREE.Material>();const geometries=new Set<THREE.BufferGeometry>();scene?.traverse(object=>{if(!(object instanceof THREE.Mesh||object instanceof THREE.Points))return;geometries.add(object.geometry);for(const entry of Array.isArray(object.material)?object.material:[object.material])materials.add(entry);});geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>{for(const value of Object.values(material))if(value instanceof THREE.Texture)value.dispose();material.dispose();});}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
 window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);

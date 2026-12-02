@@ -7,6 +7,7 @@ import {placeHotspots,hotspotInViewingArea} from './hotspot-layout.mjs';
 import {createCrossingAudioPause} from './crossing-audio-pause.mjs';
 import {createAfterlifeJourney,afterlifeStopOrder} from './afterlife-journey.mjs';
 import {createSiteMenu,saveMode} from './academics/site-menu';
+import {plazaBandSound} from './world/plaza-band-settings';
 import {readVisit,writeVisit,normaliseVisit,checkpointForPosition,directPlaceForCheckpoint} from './visit-checkpoint.mjs';
 import {createLocalMediaLibrary} from './local-media';
 import {createLocalSoundtrackUI} from './local-soundtrack-ui';
@@ -337,6 +338,14 @@ function nearestAfterlifeSpiritProgress(){
   if(d<bestD){bestD=d;best=p;}
  }
  return best;
+}
+/** Camera lane: called when the tour settles on a district so the dolly-and-orbit
+ * plays on the destination. Manual walking never calls it, so free-roam control is
+ * never decorated with motion the visitor did not ask for. */
+let districtArrivalSide=1;
+function announceDistrictArrival(){
+ districtArrivalSide*=-1;
+ world?.announceArrival(districtArrivalSide);
 }
 function renderFooterStops(realm:'living'|'afterlife'){
  const strip=$('.journey-stops');
@@ -788,7 +797,8 @@ function contextAction():RoomAction|null{
  if(['home','preparation','kitchen','cemetery','tomb','tombs','garden'].includes(currentChapter))return {label:'🕯️ Light Altar Candle',kind:'candle',message:'The warm altar candlelight flares gently in response to your presence.'};
  if(['hearth-parlor','family','overlook'].includes(currentChapter))return {label:'🔥 Warm Hearth Glow',kind:'hearth',message:'Embers brighten across the family hearth.'};
  if(currentChapter==='workshop')return {label:'🏺 Spin Potter’s Wheel',kind:'wheel',message:'Beeswax & kiln light gleam warmly inside the craft studio.'};
- if(['music-salon','celebration','plaza','artisan-courtyard'].includes(currentChapter))return {label:'🎸 Strum Serenata',kind:'music',message:'Warm courtyard strings echo across the doorway.'};
+ if(currentChapter==='plaza')return {label:'🎺 Hear the Plaza Band',kind:'music',message:'Trumpet, violin, guitarrón and vihuela play with the site music beside the bandstand.'};
+ if(['music-salon','celebration','artisan-courtyard'].includes(currentChapter))return {label:'🎸 Strum Serenata',kind:'music',message:'Warm courtyard strings echo across the doorway.'};
  return null;
 }
 let contextActionAt=0;
@@ -805,7 +815,7 @@ function syncContextAction(){
  if(lastInteractHidden!==hide){lastInteractHidden=hide;chip.hidden=hide;hotspotLayoutAt=0;}
  if(!hide&&act&&lastInteractText!==act.label){lastInteractText=act.label;chip.textContent=act.label;}
 }
-const livingDistrictJumps:[string,string][]=[['street','Entrance'],['home','Family Home'],['plazuela','Plazuela'],['plaza','Plaza'],['market','Market'],['artisan-courtyard','Artisans'],['cemetery','Cemetery'],['garden','Garden']];
+const livingDistrictJumps:[string,string][]=[['street','Entrance'],['home','Family Home'],['plazuela','Plazuela'],['plaza','Plaza & band'],['market','Market'],['artisan-courtyard','Artisans'],['cemetery','Cemetery'],['garden','Garden']];
 const afterlifeDistrictJumps:[UnderworldDest,string][]=[['terrace','Terrace'],['sky-overlook','El Mirador'],['spirit-street','Spirit St'],['lantern-court','Lantern Court'],['foyer','Grand Foyer'],['court','Court'],['waterfalls','Waterfalls'],['concert','Grand Opera'],['sky-crown','Sky Crown']];
 let lastJumpBarSignature='';
 function syncDistrictJumpBar(){
@@ -1246,7 +1256,7 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  tomb:{title:'Inside the guitarist’s tomb\n& altar.',description:'Candlelight fills Panteón del Cantor around the carved coffin, inlaid ivory guitar, sombreros, and towering tiered ofrenda inside.',action:'Inspect the guitarist’s tomb'},
  tombs:{title:'Tombs & Tomb 4\nside altars.',description:'Marigold arches and matching side altars flank Tomb 4 along the quiet cemetery lane, lit by veladoras and surrounded by family offerings.',action:'Inspect Tomb 4 side altars'},
  graves:{title:'Love stays with us.',description:'Flowers, food, and candlelight can make remembrance personal. Walk beside the graves or cross straight into the World of the Dead beyond the bridge.',action:'Explore the cemetery'},
- plaza:{title:'Life fills\nthe streets.',description:'A singer, mariachis, and the Living Town Parade celebrate around the bandstand. Listen to Song 1 or cross anytime to Concert 2 in the World of the Dead.',action:'Concert 1 & Living Parade'},
+ plaza:{title:'Life fills\nthe streets.',description:'A singer, mariachis, and the Living Town Parade celebrate around the bandstand. A mariachi band plays on the west side, and couples dance on the south apron. Listen to Song 1 or cross anytime to Concert 2 in the World of the Dead.',action:'Concert 1 & Living Parade'},
  garden:{title:'One last light\n— or cross the bridge.',description:'Light a remembrance candle, take a quiet look, or cross the glowing Marigold Sky-Bridge directly into the World of the Dead.',action:'Cross to the World of the Dead ✨'},
 };
 function announce(text:string){$('#announcement').textContent=text;}
@@ -1337,6 +1347,7 @@ function advanceJourney(_time:number,deltaMS:number){
     afterlifeDesiredDistance=step.snap;
     afterlifeAutoProgress=afterlifeSpiritRoute.progressAt(step.snap);
     world.setAfterlifeSpiritPose(afterlifeAutoProgress);
+    announceDistrictArrival();
    }else{afterlifeTravel.velocity=0;afterlifeDesiredDistance=afterlifeTravel.distance;}
   }else{
    afterlifeDesiredDistance=step.target!;
@@ -1374,7 +1385,7 @@ function advanceJourney(_time:number,deltaMS:number){
    const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive});
    if(step.closeStory)cancelHostStory();
    if(step.done){finishGuidedLivingTour();return;}
-   if(step.hold){if(step.snap!==undefined)placeAt(route.progressAt(step.snap));else if(travel.velocity)stopTravel();return;}
+   if(step.hold){if(step.snap!==undefined){placeAt(route.progressAt(step.snap));announceDistrictArrival();}else if(travel.velocity)stopTravel();return;}
    desiredDistance=step.target!;
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
  else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
@@ -1690,6 +1701,7 @@ siteMenu=createSiteMenu({
  pause:(value:boolean)=>{if(value){crossingAudioPause.hold(crossingActive()&&!scoreTourEnabled);checkpointDelay?.kill();if(checkpoint.open)checkpoint.close();cancelHostStory();if(scoreTourEnabled||tourPlaying)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();clearTouch();inputObserver?.disable();world?.setPaused(true);}else{crossingAudioPause.release(crossingActive()&&!document.hidden&&playbackIntent!=='pause');if(!readingMode){world?.setPaused(classroomReadingPaused());if(!nightOfMemories?.isActive&&!academicActive&&!dialog.open&&!checkpoint.open&&!exploring&&!world?.studying&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();}}},
  place:()=>world?.exploringUnderworld?{realm:'dead',id:underworldDest,name:underworldLabels[underworldDest]}:{realm:'living',id:currentChapter,name:stops.find(s=>s.id===currentChapter)?.name??'the town'},
  announce,
+ sound:plazaBandSound,
 });
  const siteMenuBtn=document.getElementById('site-menu-button');
  if(siteMenuBtn&&!siteMenuBtn.classList.contains('site-menu-floating'))visitControls.attachNavElement(siteMenuBtn);
@@ -1844,7 +1856,7 @@ const ENTRY_FADE_MS=350;
  *  the fade. Caller must set inEls.hidden=false before calling so they're
  *  already in the layout; crossFade only animates opacity. */
 function crossFade(outEls:HTMLElement[],inEls:HTMLElement[],onComplete?:()=>void){
-  for(const el of inEls){el.classList.add('entry-fade-out');}
+  for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}
   if(inEls[0])inEls[0].offsetHeight;
   for(const el of inEls){el.classList.remove('entry-fade-out');}
   for(const el of outEls){el.classList.add('entry-fade-out');}

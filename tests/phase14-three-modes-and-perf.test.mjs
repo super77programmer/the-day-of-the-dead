@@ -52,6 +52,7 @@ const { createPalette } = await import(await sourceURL(path.join(root, 'src/worl
 const { createWorldOfTheDead } = await import(await sourceURL(path.join(root, 'src/world/world-of-the-dead.ts')));
 const { createLearningObjects } = await import(await sourceURL(path.join(root, 'src/world/learning-objects.ts')));
 const { exhibitLocations } = await import(path.join(root, 'src/world/exhibit-model.mjs'));
+const { exhibits } = await import(path.join(root, 'src/world-learning-data.mjs'));
 
 test('Three exploration modes, project-hud placement, and game.html deliverables resolve cleanly', async () => {
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
@@ -106,6 +107,91 @@ test('Learning exhibits toggle cleanly between world-only mode and world+game mo
   assert.equal(rootBoards.children.filter(b => b.visible).length, 1, 'the story stand remains visible after an ordinary world frame');
   assert.equal(studies.nearby(nearCam,true)?.id, 'math','free roam can offer the activity without activating it');
   studies.dispose();
+});
+
+test('the town material explorer switches one foreground sample between the real map channels and finished material', () => {
+  const scene = new T.Scene();
+  const host = { clientWidth: 1280, clientHeight: 720, dataset: {} };
+  const canvas = { addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) };
+  const studies = createLearningObjects(scene, host, canvas, {
+    request() {}, change() {}, piece() {}, answer() { return 'inactive'; }, activityAnswer() {},
+  });
+  assert.equal(scene.getObjectByName('Town plaster material sample'), undefined, 'the extra sample is lazy until its page is opened');
+  const page = exhibits.find(e => e.id === 'design').pages.findIndex(p => p.visual === 'material');
+  assert.ok(page >= 0, 'the design exhibit links to the material explorer page');
+  for (const filename of ['plaster-color.webp', 'plaster-normal.webp', 'plaster-roughness.webp']) {
+    assert.ok(existsSync(path.join(root, 'public/textures/town', filename)), `${filename} is an existing town texture`);
+  }
+  assert.equal(studies.open('design', false, page), true);
+  const sample = scene.getObjectByName('Town plaster material sample');
+  assert.ok(sample?.isMesh, 'the preview is a single foreground wall sample');
+  assert.equal(sample.layers.isEnabled(0), true, 'the sample reuses existing scene lighting');
+  assert.equal(sample.layers.isEnabled(1), true, 'the foreground camera layer still draws the sample');
+  const material = sample.material;
+  assert.ok(material.isMeshStandardMaterial);
+  assert.equal(studies.state().materialView, 'finished');
+  assert.equal(material.map.name, 'plaster-color.webp');
+  assert.equal(material.normalMap.name, 'plaster-normal.webp');
+  assert.equal(material.roughnessMap.name, 'plaster-roughness.webp');
+  assert.equal(material.color.getHexString(), 'b5a58c');
+  assert.equal(material.normalScale.x, .4);
+
+  studies.setMaterialView('color');
+  assert.equal(studies.state().materialView, 'color');
+  assert.equal(material.map.name, 'plaster-color.webp');
+  assert.equal(material.normalMap, null);
+  assert.equal(material.roughnessMap, null);
+  studies.setMaterialView('normal');
+  assert.equal(studies.state().materialView, 'normal');
+  assert.equal(material.map.name, 'plaster-normal.webp');
+  studies.setMaterialView('roughness');
+  assert.equal(studies.state().materialView, 'roughness');
+  assert.equal(material.map.name, 'plaster-roughness.webp');
+  studies.setMaterialView('finished');
+  assert.equal(studies.state().materialView, 'finished');
+  assert.equal(material.map.name, 'plaster-color.webp');
+  assert.equal(material.normalMap.name, 'plaster-normal.webp');
+  assert.equal(material.roughnessMap.name, 'plaster-roughness.webp');
+  assert.equal(material.color.getHexString(), 'b5a58c');
+  let lights = 0; scene.traverse(object => { if (object.isLight) lights++; });
+  assert.equal(lights, 0, 'the material preview adds no scene lights');
+  studies.close();
+  assert.equal(scene.getObjectByName('Town plaster material sample'), undefined, 'the sample is removed when the exhibit closes');
+  studies.dispose();
+});
+
+test('material inspector borrows existing town maps instead of duplicating or disposing them', () => {
+  const shared = {
+    color: new T.Texture(),
+    normal: new T.Texture(),
+    roughness: new T.Texture(),
+  };
+  const townSurface = new T.MeshStandardMaterial({color: '#b5a58c', roughness: .96});
+  townSurface.map = shared.color;
+  townSurface.normalMap = shared.normal;
+  townSurface.roughnessMap = shared.roughness;
+  townSurface.normalScale.set(.4, .4);
+  let disposed = 0;
+  Object.values(shared).forEach(texture => texture.addEventListener('dispose', () => disposed++));
+  const scene = new T.Scene();
+  const host = { clientWidth: 1280, clientHeight: 720, dataset: {} };
+  const canvas = { addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) };
+  const studies = createLearningObjects(scene, host, canvas, {
+    request() {}, change() {}, piece() {}, answer() { return 'inactive'; }, activityAnswer() {},
+  }, townSurface);
+  const page = exhibits.find(e => e.id === 'design').pages.findIndex(p => p.visual === 'material');
+  studies.open('design', false, page);
+  const material = scene.getObjectByName('Town plaster material sample').material;
+  assert.equal(material.map, shared.color);
+  assert.equal(material.normalMap, shared.normal);
+  assert.equal(material.roughnessMap, shared.roughness);
+  studies.setMaterialView('normal');
+  assert.equal(material.map, shared.normal);
+  studies.close();
+  assert.equal(disposed, 0, 'shared town maps remain owned by the world materials');
+  studies.dispose();
+  townSurface.dispose();
+  Object.values(shared).forEach(texture => texture.dispose());
 });
 
 test('World of the Dead static batching keeps draw objects compact and disables expensive shadow maps', () => {
@@ -351,6 +437,51 @@ test('Data / Files close works from both Home and in-world routes', async () => 
   assert.ok(controlsCss.includes('.dfiles-close{position:absolute;top:14px;right:18px;z-index:61;'), 'dfiles-close has absolute positioning and z-index');
   assert.ok(controlsCss.includes('cursor:pointer'), 'dfiles-close has cursor pointer');
   assert.ok(controlsCss.includes('pointer-events:auto'), 'dfiles-close accepts pointer events');
+});
+
+// Data / Files close unhides the chooser before fading it back in (no blank screen)
+test('Data / Files close unhides chooser before cross-fade back in', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  // crossFade sets hidden=false on inEls before animating opacity in
+  assert.ok(mainTs.includes("for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}"), 'crossFade unhides inEls before fade-in');
+});
+
+// No shader source contains literal backslash-n sequences (would break #include)
+test('No shader source contains literal backslash-n sequences', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+
+  async function scanDir(dir, results=[]){
+    const entries=await readdir(dir,{withFileTypes:true});
+    for(const entry of entries){
+      const full=join(dir,entry.name);
+      if(entry.isDirectory()){await scanDir(full,results);}
+      else if(entry.name.endsWith('.ts')||entry.name.endsWith('.tsx')){results.push(full);}
+    }
+    return results;
+  }
+
+  const tsFiles=await scanDir(join(root,'src'),[]);
+  let foundBadShader=false;
+  for(const file of tsFiles){
+    const content=await readFile(file,'utf8');
+    // Look for fragmentShader or vertexShader strings containing \\n (literal backslash-n at runtime)
+    const shaderMatches=content.match(/(fragmentShader|vertexShader):'[^']*'/g);
+    if(shaderMatches){
+      for(const match of shaderMatches){
+        if(match.includes('\\\\n')){foundBadShader=true;console.error(`Bad shader in ${file}: ${match.slice(0,120)}`);}
+      }
+    }
+    // Also check template literal shaders
+    const tmplMatches=content.match(/(fragmentShader|vertexShader):`[^`]*`/gs);
+    if(tmplMatches){
+      for(const match of tmplMatches){
+        if(match.includes('\\\\n')){foundBadShader=true;console.error(`Bad template shader in ${file}: ${match.slice(0,120)}`);}
+      }
+    }
+  }
+  assert.ok(!foundBadShader,'No shader source contains literal backslash-n sequences');
 });
 
 test('Inspect game disc button shows at Playroom arrival pose', async () => {

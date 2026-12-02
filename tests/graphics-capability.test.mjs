@@ -51,3 +51,10 @@ test('the probe requests a tiny unmultisampled context and falls back to WebGL 1
  assert.deepEqual(requests.map(r=>r.type),['webgl2','webgl']);
  assert.equal(requests[0].attributes.antialias,false);assert.equal(requests[0].width,1);assert.equal(requests[0].height,1);
 });
+
+test('shader info logs stay enabled everywhere except a known software rasteriser',async()=>{
+ const {shaderDiagnostics}=await import('../src/world/graphics-capability.mjs');
+ assert.equal(shaderDiagnostics('hardware'),true,'real GPUs keep full shader diagnostics');
+ assert.equal(shaderDiagnostics('unknown'),true,'an unidentified backend is never degraded');
+ assert.equal(shaderDiagnostics('software'),false,'only a CPU rasteriser skips the blocking log fetch');
+});
