@@ -6,6 +6,8 @@ import {petalCarpet} from './flora';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
 import {buildPaintedPortrait} from './portraits';
 import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-houses';
+import {collectFrontages,dressDistrict} from './facades';
+import {placeCobblePatch} from './surface-dressing';
 
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'shoemaker'|'shoe-customer'|'violinist'|'guitarist'|'singer'|'dancer'|'spectator'|'shopper'|'pinatero';
@@ -24,7 +26,7 @@ const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const root=new T.Group();root.name='Plazuela de las Flores community quarter';staticRoot.add(root);
   const actors=new T.Group();actors.name='Community quarter neighbors';dynamic.add(actors);
-  const t=createTownBuilder(root,p),{m,solid,wall,frontage,tiledRoof,arcadeBay,bloom,pot,flowerBox,lantern,vine}=t;
+  const t=createTownBuilder(root,p),{m,solid,wall,frontage,tiledRoof,arcadeBay,bloom,pot,flowerBox,lantern,vine,props}=t;
   // The shared roof lays every clay tile as its own 32-triangle mesh. A corrugated sheet with
   // the same half-round profile reads the same from the square for a few hundred triangles per
   // slope, so this quarter's roofs stop dominating every frame that can see them.
@@ -593,6 +595,20 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   // Fold the builder's per-flower meshes into instanced blooms, leaves and stems. The shrubs
   // round the tree pits are bigger than a leaf and stay as they are.
   slimFlowers(root,p,[m.leaf,p.leaf],[m.leaf,m.wood],.16);
+  // Detail lane: the arcade elevation and the timber storefronts get this community
+  // quarter's own ornament - balconies above the piers, banners in the bays and a
+  // plaque on the pier base - then the shared prop collector flushes once.
+  dressDistrict(props,'plazuela',collectFrontages(root,/white rooms above the stone arcade|covered shops timber storefronts|street house facade|family courtyard street wall/),[
+    // Papel picado over the supper court, well clear of the stall beams at 2.61 m.
+    {x:-37.5,y:3.75,z:-52.0,ry:0,width:8.4},
+    {x:-44.6,y:3.60,z:-46.2,ry:Math.PI/2,width:7.0},
+  ]);
+  // Worn setts across the paved square, in all four variations.
+  for(const [x,z,ry,s,kind] of [[-37.2,-37.4,.2,1.15,'fan'],[-31.0,-33.6,-.5,1.05,'worn'],[-43.8,-33.0,.7,1.1,'river'],
+    [-37.6,-30.2,.3,1,'fan'],[-44.6,-38.8,-.3,1.05,'worn'],[-30.4,-38.9,.6,.95,'river'],
+    [-41.2,-44.6,.15,1,'border'],[-33.4,-45.4,-.2,1,'border'],[-35.0,-27.6,.4,1.05,'fan'],[-40.4,-27.0,-.6,.95,'worn']] as const)
+    placeCobblePatch(props,{x,y:.032,z,ry,s,kind});
+  props.flush();
   root.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='plazuela';});
   actors.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});
   let elapsed=0,lastTime=0;

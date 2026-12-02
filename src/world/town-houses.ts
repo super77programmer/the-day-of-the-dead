@@ -2,6 +2,8 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,box,cylinder,line,mesh} from './objects';
 import {createTownMaterials} from './town-materials';
+import {InstancedProps} from './prop-instancing';
+import {dressShopCounter} from './market-dressing';
 
 const clayTileGeometry=new T.CylinderGeometry(1,1,1,8);
 const petalGeometry=new T.SphereGeometry(1,6,4),leafGeometry=new T.IcosahedronGeometry(1,1);
@@ -15,6 +17,9 @@ export type TownBuilder=ReturnType<typeof createTownBuilder>;
 /** Shared construction details for the image-led town; every opening is cut from its wall. */
 export function createTownBuilder(root:T.Group,p:Palette){
   const m=createTownMaterials(p);
+  // Detail lane: one shared instanced-prop collector for the whole district. District
+  // builders flush it once, after every house and stall has been placed.
+  const props=new InstancedProps(root);
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
   function wall(parent:T.Object3D,x:number,y:number,z:number,w:number,h:number,d=.26,name='town plaster wall'){
     if(w<=.0001||h<=.0001)return;
@@ -77,6 +82,11 @@ export function createTownBuilder(root:T.Group,p:Palette){
       wall(facade,middle,(cursor+height)/2,0,hi-lo,height-cursor,.26,name+' lintel');
     }
     box(facade,m.limestone,0,height-.08,.035,width+.12,.12,.36);
+    // The detail lane needs to know where the plaster gaps are before it dresses a
+    // wall (balconies, banners, window altars, notices). Record the cut openings on
+    // the frontage group itself so nothing has to guess at a facade's layout.
+    facade.userData.frontageWidth=width;
+    facade.userData.openings=openings.map(o=>({x:o.x,bottom:o.bottom,top:o.top,width:o.width,kind:o.kind,balcony:!!o.balcony}));
     for(const opening of openings){
       const h=opening.top-opening.bottom,cy=(opening.top+opening.bottom)/2,left=opening.x-opening.width/2,right=opening.x+opening.width/2;
       for(const xx of [left,right])solid(box(facade,m.limestone,xx,cy,.10,.10,h+.09,.24),'town opening stone jamb');
@@ -161,7 +171,7 @@ export function createTownBuilder(root:T.Group,p:Palette){
       }
     }
   }
-  return {p,m,root,solid,wall,bloom,pot,flowerBox,lantern,balcony,frontage,tiledRoof,arcadeBay,vine};
+  return {p,m,root,props,solid,wall,bloom,pot,flowerBox,lantern,balcony,frontage,tiledRoof,arcadeBay,vine};
 }
 
 /** Three-sided roofed wings surround an actual open planted court, with an open street door. */
@@ -194,7 +204,7 @@ export function buildCourtyardHouse(t:TownBuilder,x:number,frontZ:number,width=6
 
 /** Low continuous street homes give the parked-car street the same red-base frontage as the reference. */
 export function buildStreetHouse(t:TownBuilder,x:number,frontZ:number,width:number,depth=3.6,variant=0,angle=Math.PI){
-  const {root,p,m,solid,wall,frontage,tiledRoof,pot,lantern,vine,bloom}=t;
+  const {root,p,m,solid,wall,frontage,tiledRoof,pot,lantern,vine,bloom,props}=t;
   const g=new T.Group();g.name='Everyday street family house';g.position.set(x,0,frontZ);g.rotation.y=angle;root.add(g);
   const h=3.13;
   box(g,m.paving,0,.019,-depth/2,width,.038,depth);
@@ -219,6 +229,10 @@ export function buildStreetHouse(t:TownBuilder,x:number,frontZ:number,width:numb
   box(g,m.wood,0,1.72,-depth+.16,.72,.74,.06);box(g,p.cream,0,1.72,-depth+.20,.62,.64,.018);
   bloom(g,0,1.73,-depth+.225,.16,variant%2?p.pink:p.orange);
   box(g,p.cloth,-width*.18,.048,-depth*.42,.72,.012,1.02);
+  // The family trade counter just inside the open door (the house's entry lane is on
+  // the left, the window and its pier on the right): candles, bread and a plate stack,
+  // instanced. Its board is at 0.82 m and the low back cabinet leaves it clear.
+  dressShopCounter(props,g,.820,.78,'luthier',.42,2,-.52,-width*.18);
   tiledRoof(g,0,-depth/2,width+.22,depth+.42,3.22,.72);
   lantern(g,-width*.38,2.45,.05);pot(g,width*.43,.04,.24,.18);
   if(variant%2===0)vine(g,width*.47,.15,0,2.7,true);

@@ -1,4 +1,4 @@
-const unesco='https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054';
+const unesco='https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054';
 const ofrenda='https://www.inah.gob.mx/foto-del-dia/ofrendas-para-los-muertos';
 const community='https://cultura.michoacan.gob.mx/noticias/secum-acercara-el-simbolismo-de-la-ofrenda-purepecha-al-museo-del-estado/';
 export const hostStories:Record<string,{title:string;spanishTitle:string;en:string;es:string;source:string}>={

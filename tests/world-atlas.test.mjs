@@ -15,6 +15,21 @@ test('the atlas switches realms and searches accent-insensitively across every p
   try{
     const doc=window.document;
     bindAtlas(doc.body);
+    const lens=doc.querySelector('[data-atlas-context-toggle]');
+    const lensPanel=doc.querySelector('#atlas-context');
+    assert.equal(lens.getAttribute('aria-expanded'),'false');
+    assert.equal(lensPanel.hidden,true);
+    lens.click();
+    assert.equal(lens.getAttribute('aria-expanded'),'true');
+    assert.equal(lensPanel.hidden,false);
+    assert.match(lensPanel.textContent,/fictional setting/i);
+    assert.match(lensPanel.textContent,/website fantasy/i);
+    assert.match(lensPanel.textContent,/reference-backed context/i);
+    assert.match(lensPanel.textContent,/not a universal checklist/i);
+    assert.equal(lensPanel.querySelector('a').rel,'noopener noreferrer');
+    lens.click();
+    assert.equal(lens.getAttribute('aria-expanded'),'false');
+    assert.equal(lensPanel.hidden,true);
     assert.equal(doc.querySelector('[aria-current="step"]').dataset.underworldPlace,'court');
     assert.equal(doc.querySelectorAll('[data-jump]').length,stops.length);
     assert.equal(doc.querySelectorAll('[data-underworld-place]').length,afterlifePlaces.length);
