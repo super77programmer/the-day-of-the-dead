@@ -21,7 +21,6 @@ test('automatic desktop profile preserves desktop pixel budget and full-distance
   assert.equal(profile.shadows,true);
  }
 });
-
 test('manual light/high settings and automatic downshifts have distinct costs',()=>{const input={width:1200,height:800,dpr:2};const a=renderProfile(input),b=renderProfile({...input,tier:1}),c=renderProfile({...input,tier:2});assert.ok(a.ratio>b.ratio&&b.ratio>c.ratio);assert.equal(c.shadows,false);assert.equal(renderProfile({...input,quality:'low'}).shadows,false);assert.equal(renderProfile({...input,quality:'high'}).bloom,true);});
 test('slow startup, idle periods and manual settings do not trigger automatic degradation',()=>{const b=createFrameBudget();for(let i=0;i<200;i++)b.sample(.1,{quality:'high'});assert.equal(b.tier,0);for(let i=0;i<200;i++)b.sample(.1,{active:false});assert.equal(b.tier,0);for(let i=0;i<40;i++)b.sample(.1);assert.equal(b.tier,0);for(let i=0;i<150;i++)b.sample(.1);assert.equal(b.tier,2);b.reset();assert.equal(b.tier,0);});
 test('healthy frame samples keep the automatic profile stable',()=>{const b=createFrameBudget();for(let i=0;i<2000;i++)b.sample(1/60);assert.equal(b.tier,0);});
