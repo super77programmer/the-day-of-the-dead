@@ -8,6 +8,7 @@ import {pomGeo,pomScatter} from './flora';
 import {galleryPendant} from './afterlife-concert.mjs';
 import {createSpiritNeighbor} from './spirit-neighbor';
 import {createAmbientVillagers} from './ambient-villagers';
+import {createAmbientLife} from './ambient-life';
 
 export type DistrictRect={x0:number;x1:number;z0:number;z1:number;name?:string};
 export type ResidentRole=
@@ -1526,6 +1527,7 @@ export function createAfterlifeDistricts(
  }
  for(const r of residents)compactResident(r,own);
  const ambientVillagers=createAmbientVillagers(dynamicGroup,solids);
+ const ambientLife=createAmbientLife(dynamicGroup,solids,residents);
 
  // Every declared landmark must have been built: a missing one would leave a silent hole in a district.
  const missingLandmarks=afterlifeDistrictLandmarks.filter(l=>!builtLandmarks.some(b=>b.spec.id===l.id));
@@ -1617,6 +1619,7 @@ export function createAfterlifeDistricts(
    }
   }
   ambientVillagers.update(time,motion,cameraPos,frustum,residents);
+  ambientLife.update(time,motion,cameraPos,frustum);
  }
 
  return {
@@ -1628,6 +1631,6 @@ export function createAfterlifeDistricts(
   landmarks:builtLandmarks,
   districts:afterlifeDistrictProfiles,
   update,
-  dispose(){ambientVillagers.dispose();},
+  dispose(){ambientVillagers.dispose();ambientLife.dispose();},
  };
 }
