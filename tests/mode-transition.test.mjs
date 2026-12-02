@@ -110,7 +110,7 @@ test('the runtime owns the glide and hands the camera back every frame it does n
  const runtime=await readFile(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
  const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
  assert.ok(runtime.includes("from '../camera/mode-transition.mjs'"),'the glide lives in src/camera');
- assert.ok(runtime.includes('if(!glideSample&&!studies.active'),'a glide frame replaces the authored pose instead of stacking on it');
+ assert.ok(runtime.includes('if(!vistaClaimed&&!glideSample&&!studies.active'),'a glide frame replaces the authored pose instead of stacking on it');
  assert.ok(runtime.includes('authoredPosition.copy(camera.position);worldMoved=true;laneStill=0'),'a glide frame is not mistaken for visitor movement or stillness');
  assert.ok(runtime.includes('modeGlide.active||cinematicWeight>1e-3'),'a running glide keeps requesting frames');
  assert.match(runtime,/cinematic\.interrupt\(\);modeGlide\.interrupt\(\);/,'walking and dragging cancel both camera moves');
