@@ -101,7 +101,7 @@ test('Go-to-the-opera-together flow, 15-stop Afterlife copy, and courtyard hotsp
  assert.match(neighborhoodTs,/addHotspot\('alebrije-workshop',\[65\.2,1\.6,-51\.1\],'artisan-courtyard'/);
  assert.match(neighborhoodTs,/addHotspot\('luthier-home',\[55\.1,1\.6,-60\.3\],'artisan-courtyard'/);
 assert.match(minimalCss,/@media\(max-width:600px\)\{(?:[^{}]|\{[^{}]*\})*\.entry-soundcheck\{flex-basis:100%/);
-assert.match(minimalCss,/@media\(max-height:500px\)\{#field-question{/);
+assert.match(minimalCss,/@media\(max-height:500px\)\{(?:[^{}]|\{[^{}]*\})*#field-question\{/);
  assert.match(immersiveCss,/#experience\[data-chapter=threshold\]:not\(\[data-touring=true\]\) ~ #concert-player\.concert-dock-player/);
 });
 
