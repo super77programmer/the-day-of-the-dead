@@ -1839,13 +1839,43 @@ const experienceEl=$('#experience')!;
 function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;}
 /** Cross-fade helpers for entry-screen transitions. No hard cuts, no white flashes. */
 const ENTRY_FADE_MS=350;
-function fadeOut(el:HTMLElement|null){if(!el)return;el.classList.add('entry-fade-out');}
-function fadeIn(el:HTMLElement|null){if(!el||!el.hidden)return;el.hidden=false;el.classList.add('entry-fade-out');el.offsetHeight;el.classList.remove('entry-fade-out');}
-function afterFade(el:HTMLElement|null,hidden:boolean,cb:()=>void){if(!el){cb();return;}setTimeout(()=>{el.hidden=hidden;el.classList.remove('entry-fade-out');cb();},ENTRY_FADE_MS);}
-function showWorldShell(){fadeOut(chooserEl);afterFade(chooserEl,true,()=>{if(dataFilesEl)dataFilesEl.hidden=true;worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');});}
-function hideWorldShell(){fadeOut(worldEl);fadeOut(experienceEl);afterFade(worldEl,true,()=>{worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');if(dataFilesEl)dataFilesEl.hidden=true;chooserEl.hidden=false;fadeIn(chooserEl);});}
+/** Overlapping cross-fade: outEls fade out while inEls fade in simultaneously,
+ *  both animating over ~0.35s. No blank moment, no hard cut, no layout jump. */
+function crossFade(outEls:HTMLElement[],inEls:HTMLElement[],onComplete?:()=>void){
+  for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}
+  for(const el of inEls){el.offsetHeight;}
+  for(const el of inEls){el.classList.remove('entry-fade-out');}
+  for(const el of outEls){el.classList.add('entry-fade-out');}
+  setTimeout(()=>{
+    for(const el of outEls){el.hidden=true;el.classList.remove('entry-fade-out');}
+    for(const el of inEls){el.classList.remove('entry-fade-out');}
+    onComplete?.();
+  },ENTRY_FADE_MS);
+}
+function showWorldShell(){
+  worldEl.removeAttribute('aria-hidden');
+  experienceEl.removeAttribute('aria-hidden');
+  if(dataFilesEl)dataFilesEl.hidden=true;
+  crossFade([chooserEl],[worldEl,experienceEl]);
+}
+function hideWorldShell(){
+  worldEl.removeAttribute('aria-hidden');
+  experienceEl.removeAttribute('aria-hidden');
+  if(dataFilesEl)dataFilesEl.hidden=true;
+  crossFade([worldEl,experienceEl],[chooserEl]);
+}
 let dataFilesFromWorld=false;
-function showDataFilesShell(){if(!dataFilesEl)return;fadeOut(worldEl);fadeOut(experienceEl);fadeOut(chooserEl);afterFade(worldEl,true,()=>{worldEl.hidden=true;experienceEl.hidden=true;worldEl.setAttribute('aria-hidden','true');experienceEl.setAttribute('aria-hidden','true');chooserEl.hidden=true;dataFilesEl.hidden=false;dataFilesEl.setAttribute('data-visible','true');renderDataFiles();fadeIn(dataFilesEl);const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=true;});}
+function showDataFilesShell(){
+  if(!dataFilesEl)return;
+  dataFilesEl.removeAttribute('aria-hidden');
+  dataFilesEl.hidden=false;
+  dataFilesEl.setAttribute('data-visible','true');
+  crossFade([worldEl,experienceEl,chooserEl],[dataFilesEl],()=>{
+    renderDataFiles();
+    const smb=document.getElementById('site-menu-button');
+    if(smb)smb.hidden=true;
+  });
+}
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();void startFreeRoam();}else startDataFilesMode();}
@@ -1921,4 +1951,15 @@ function renderDataFiles(){
  }
  shell.innerHTML=html;
 }
-const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{fadeOut(dataFilesEl);afterFade(dataFilesEl,true,()=>{dataFilesEl.hidden=true;setTourMode(null);const smb=document.getElementById('site-menu-button');if(smb)smb.hidden=false;if(dataFilesFromWorld){worldEl.hidden=false;experienceEl.hidden=false;worldEl.removeAttribute('aria-hidden');experienceEl.removeAttribute('aria-hidden');fadeIn(worldEl);fadeIn(experienceEl);}else{fadeIn(chooserEl);}});};
+const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{
+  setTourMode(null);
+  const smb=document.getElementById('site-menu-button');
+  if(smb)smb.hidden=false;
+  if(dataFilesFromWorld){
+    worldEl.removeAttribute('aria-hidden');
+    experienceEl.removeAttribute('aria-hidden');
+    crossFade([dataFilesEl],[worldEl,experienceEl]);
+  }else{
+    crossFade([dataFilesEl],[chooserEl]);
+  }
+};
