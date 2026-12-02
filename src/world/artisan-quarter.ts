@@ -1,7 +1,8 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {arch,ball,box,candle,cylinder,line,mesh,sign} from './objects';
+import {arch,bakeColored,ball,box,butterflies,candle,cylinder,line,marigolds,marketStall,mesh,panDeMuertoBatch,risingSteam,sign,slimFlowers,sugarSkulls} from './objects';
+import {petalCarpet} from './flora';
 import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPaintedPortrait} from './portraits';
@@ -39,7 +40,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   // Welcoming stone entrance archway at x=49.5, z=-39.7 opening from Lantern Market
   arch(district,p,49.5,0,-39.7,3.8,3.6,Math.PI/2);
-  for(let i=0;i<=12;i++){const a=i/12*Math.PI;bloom(district,49.5,2.75+Math.sin(a)*.85,-39.7+Math.cos(a)*1.9,.11,i%2?p.orange:p.pink);}
+  marigolds(district,[p.orange,p.pink],Array.from({length:13},(_,i)=>{const a=i/12*Math.PI;return [49.5,2.75+Math.sin(a)*.85,-39.7+Math.cos(a)*1.9,.13] as [number,number,number,number];}),'Entrance arch marigold garland',17,district);
   sign(district,'BARRIO DE LOS ARTESANOS\nGrandes Talleres y Tiendas',49.65,3.55,-39.7,2.6,.44,-Math.PI/2);
 
   // Central Courtyard Talavera Fountain at (55.5, 0, -50.6)
@@ -68,7 +69,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(box(plazaBench,m.wood,0,.84,-.20,1.9,.52,.07),'artisan plaza bench back');
 
   // Overhead Courtyard Papel Picado & Hanging Lanterns
-  const bannerFlags:{mesh:T.Mesh;baseRotZ:number;phase:number}[]=[];
+  const bannerFlags:{at:T.Vector3;yaw:number;phase:number;slot:number}[]=[];
   for(const [row,x1,z1,x2,z2,h] of [[0,50.5,-44.2,61.8,-53.5,5.1],[1,50.5,-55.5,61.8,-45.2,5.3]] as const){
     const dx=x2-x1,dz=z2-z1;
     const pt=(t:number)=>v(x1+dx*t,h-Math.sin(t*Math.PI)*.65,z1+dz*t);
@@ -76,12 +77,24 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     for(let i=0;i<11;i++){
       const t=(i+.5)/11,q=pt(t);
       if(i%3===1)lantern(district,q.x,q.y-.24,q.z);
-      else{
-        const f=mesh(living,paperGeo,paperMats[(i+row)%4],q.x,q.y-.32,q.z);
-        f.rotation.y=-Math.atan2(dz,dx);bannerFlags.push({mesh:f,baseRotZ:0,phase:i*.7+row});
-      }
+      else bannerFlags.push({at:v(q.x,q.y-.32,q.z),yaw:-Math.atan2(dz,dx),phase:i*.7+row,slot:(i+row)%4});
     }
   }
+  // One instanced batch per colour instead of a mesh per flag: four draws for the whole courtyard.
+  const bannerBatches=paperMats.map((material,slot)=>{
+    const mine=bannerFlags.filter(f=>f.slot===slot),batch=new T.InstancedMesh(paperGeo,material,Math.max(1,mine.length));
+    batch.name='Artisan courtyard papel picado';batch.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.castShadow=false;batch.count=mine.length;living.add(batch);
+    return {batch,mine};
+  });
+  const bannerPose=new T.Object3D();bannerPose.rotation.order='YXZ';
+  const swayBanners=(time:number)=>{
+    for(const {batch,mine} of bannerBatches){
+      mine.forEach((f,i)=>{bannerPose.position.copy(f.at);bannerPose.rotation.set(0,f.yaw,Math.sin(time*1.4+f.phase)*.10);bannerPose.updateMatrix();batch.setMatrixAt(i,bannerPose.matrix);});
+      batch.instanceMatrix.needsUpdate=true;
+    }
+  };
+  swayBanners(0);
+  for(const {batch} of bannerBatches){batch.computeBoundingSphere();if(batch.boundingSphere)batch.boundingSphere.radius+=.15;}
 
   // =========================================================================
   // Shared Superstore Helpers: Portals, Staircases, Mezzanine Balustrades,
@@ -94,8 +107,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   // Skylight Cupolas, Checkout Counters, Sconces, and Guitar Instruments.
   // =========================================================================
+  const portals:{group:T.Group;width:number}[]=[];
   function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
-    const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);
+    const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);portals.push({group:portal,width:openWidth});
     const threshold=box(portal,m.limestone,0,.014,0,openWidth+.48,.030,.64);threshold.userData.floorHeight=0;
     for(const side of [-1,1]){
       const doorX=side*(openWidth/2+.02);
@@ -325,7 +339,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   cylinder(wheelHead,p.stone,0,0,0,.24,.05);
   cylinder(wheelHead,p.terra,0,.14,0,.11,.23);
   cylinder(wheelHead,p.terra,0,.26,0,.08,.04);
-  wheelHead.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+  bakeColored(wheelHead);
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
 
   // Decorative painted ceramic gallery plates & portraits along the south wall
@@ -401,11 +415,14 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     candle(p2Group,p,66.65,sy,-42.2+k*.60,.22);
   }
   // North Gallery Ceramic & Sugar Skull Pedestals flush along north wall (z=-43.8, x=57..67)
+  const pedestalSkulls:{x:number;y:number;z:number;s:number}[]=[];
   for(let k=0;k<5;k++){
     const px=57.2+k*2.3;
     solid(box(p2Group,m.limestone,px,.48,-43.8,.58,.96,.46),'floor2 pottery pedestal');
-    pot(p2Group,px,.98,-43.8,.15,false);
+    if(k%2)pedestalSkulls.push({x:px,y:.96,z:-43.8,s:.24});
+    else pot(p2Group,px,.98,-43.8,.15,false);
   }
+  sugarSkulls(p2Group,pedestalSkulls,0,'Pottery gallery sugar skulls',district);
   // South Talavera & Candle Gift-Wrapping Counter (CAJA PISO 2, x=60.5, z=-37.9)
   solid(box(p2Group,m.wood,60.5,.50,-37.9,3.0,1.00,.72),'floor2 wrapping counter');
   box(p2Group,domestic.talavera,60.5,1.02,-37.9,3.1,.06,.78);
@@ -584,7 +601,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(papelBench,m.iron,.12,1.06,2.1,.38,.24,.32);cylinder(papelBench,m.iron,.12,1.24,2.1,.04,.20);
 
   // Colossal 3.2 m Flying Dragon-Owl Alebrije suspended in the double-height central atrium!
-  const skyAlebrije=new T.Group();skyAlebrije.name='Atrium giant suspended alebrije';skyAlebrije.position.set(67.4,4.85,-69.0);alebrijeHome.add(skyAlebrije);
+  const skyAlebrije=new T.Group();skyAlebrije.name='Atrium giant suspended alebrije';skyAlebrije.position.set(67.4,4.85,-69.0);living.add(skyAlebrije);
   cylinder(skyAlebrije,p.gold,0,1.25,0,.025,2.50);
   mesh(skyAlebrije,sphereGeo,p.paperTeal,0,0,0,.48,.38,.88);
   mesh(skyAlebrije,sphereGeo,p.pink,0,.38,.74,.32,.32,.36);
@@ -592,6 +609,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const w1=box(skyAlebrije,p.orange,side*1.05,.18,0,1.45,.07,.78);w1.rotation.z=side*.24;
     const horn=cylinder(skyAlebrije,p.gold,side*.18,.68,.68,.045,.42);horn.rotation.z=-side*.35;
   }
+  bakeColored(skyAlebrije);
 
   // Floor 2 Furnishings (y=3.60 m): Upper Sculpture Pedestals & Papel Picado Loft
   const a2Group=new T.Group();a2Group.name='Alebrije superstore upper gallery';a2Group.position.y=aFloor2Y;alebrijeHome.add(a2Group);
@@ -768,6 +786,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(luthierHome,m.wood,55.4,3.58,-81.41,4.65,.18,.17);
   box(luthierHome,p.cloth,55.4,1.98,-81.52,4.38,3.28,.06);
   solid(cylinder(luthierHome,m.wood,54.8,.25,-77.5,.22,.50),'luthier acoustic stool');
+  // A finished guitar turns slowly on a display turntable at the west end of the recital platform.
+  const turntable=new T.Group();turntable.name='Luthier display turntable';turntable.position.set(53.75,.32,-80.2);living.add(turntable);
+  cylinder(turntable,m.wood,0,.06,0,.34,.12);
+  box(turntable,m.iron,0,.235,-.02,.04,.23,.04);
+  bakeColored(buildGuitar(turntable,p.bread,0,.62,0,1.0,0));
   // Floor 2 Mezzanine Gallery (y=3.60 m): Listening Lounge Benches & Sheet Music Cabinets
   const l2Group=new T.Group();l2Group.name='Luthier superstore upper mezzanine';l2Group.position.y=lFloor2Y;luthierHome.add(l2Group);
   for(const lx of [50.5,56.5]){
@@ -796,11 +819,82 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   });
 
   // =========================================================================
+  // COURTYARD MARKET: three open-air stalls, each with its own goods, awning
+  // and keeper. They line the west edge and the south side of the fountain
+  // plaza, clear of the guided route, the serenata trio and every shop doorway.
+  // =========================================================================
+  const breadStall=marketStall(district,{name:'Pan de muerto y chocolate stall',title:'PAN DE MUERTO · CHOCOLATE',x:48.9,z:-50.0,angle:Math.PI/2,awning:[p.rose,p.cream],wood:m.wood,woodLight:p.woodLight,cloth:p.cloth});
+  const skullStall=marketStall(district,{name:'Calaveras de azúcar stall',title:'CALAVERAS DE AZÚCAR',x:48.9,z:-54.7,angle:Math.PI/2,awning:[p.purple,p.pink],wood:m.wood,woodLight:p.woodLight,cloth:p.cloth});
+  const potteryStall=marketStall(district,{name:'Barro y talavera stall',title:'BARRO Y TALAVERA',x:59.6,z:-55.6,angle:0,awning:[p.teal,p.ochre],wood:m.wood,woodLight:p.woodLight,cloth:p.cloth});
+  // Pan de muerto: a basket on the counter, loaves on both shelves, and a clay pot of chocolate.
+  cylinder(breadStall,p.woodLight,-.72,1.085,.42,.27,.12);
+  cylinder(breadStall,p.cloth,-.72,1.15,.42,.24,.012);
+  const breadSpots:{x:number;y:number;z:number;s:number;ry:number}[]=[{x:-.05,y:1.025,z:.46,s:.13,ry:.4},{x:.32,y:1.025,z:.36,s:.12,ry:1.3}];
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;breadSpots.push({x:-.72+Math.cos(a)*.12,y:1.155,z:.42+Math.sin(a)*.12,s:.10,ry:a});}
+  for(const sx of [-.9,-.3,.3,.9])breadSpots.push({x:sx,y:1.275,z:-.65,s:.13,ry:sx});
+  for(const sx of [-.6,0,.6])breadSpots.push({x:sx,y:1.725,z:-.65,s:.12,ry:sx*2});
+  panDeMuertoBatch(breadStall,breadSpots,'Pan de muerto stall loaves',district);
+  cylinder(breadStall,p.terra,.86,1.135,.42,.13,.22);
+  cylinder(breadStall,p.gold,.86,1.26,.42,.11,.03);
+  cylinder(breadStall,p.paperTeal,.55,1.085,.55,.05,.12);
+  // Sugar skulls on three stepped tiers, with a large one on the top shelf.
+  const stallSkullsA:{x:number;y:number;z:number;s:number;ry:number}[]=[{x:0,y:1.725,z:-.65,s:.30,ry:0}],stallSkullsB:{x:number;y:number;z:number;s:number;ry:number}[]=[];
+  ([[.59,.13],[.42,.26],[.25,.39]] as const).forEach(([z,h],tier)=>{
+    box(skullStall,p.woodLight,0,1.025+h/2,z,2.3,h,.15);
+    for(let i=0;i<4;i++)(tier===1?stallSkullsB:stallSkullsA).push({x:-.9+i*.6,y:1.025+h,z,s:.15,ry:i%2?-.3:.3});
+  });
+  sugarSkulls(skullStall,stallSkullsA,0,'Calaveras stall sugar skulls',district);sugarSkulls(skullStall,stallSkullsB,1,'Calaveras stall sugar skulls',district);
+  // Barro y talavera: painted vessels on the counter, plates and vases on the shelves.
+  for(const [px,pr] of [[-.95,.13],[-.5,.10],[0,.15],[.52,.11],[.98,.13]] as const)pot(potteryStall,px,1.025,.42,pr,false);
+  for(let i=0;i<5;i++){
+    const px=-.9+i*.45;
+    cylinder(potteryStall,[p.paperTeal,p.ochre,p.terra,p.gold,p.pink][i],px,1.515,-.70,.22,.03).rotation.x=Math.PI/2;
+    cylinder(potteryStall,p.cream,px,1.515,-.68,.14,.032).rotation.x=Math.PI/2;
+  }
+  for(const [px,mat] of [[-.7,p.terra],[0,p.paperTeal],[.7,p.ochre]] as const){ball(potteryStall,mat,px,1.895,-.65,.12,.17,.12);cylinder(potteryStall,mat,px,2.08,-.65,.05,.12);}
+  box(potteryStall,domestic.talavera,0,.74,.70,2.2,.34,.012);
+  // Marigold swags along the three shop awnings, and a petal path from the arch to the fountain.
+  const swagSpots:[number,number,number,number][]=[];
+  for(const {group,width} of portals){
+    group.updateWorldMatrix(true,false);
+    for(let i=0;i<9;i++){const t=i/8,at=group.localToWorld(v(-(width/2+.5)+t*(width+1),3.21-Math.sin(t*Math.PI)*.15,1.14));swagSpots.push([at.x,at.y,at.z,.12]);}
+  }
+  marigolds(district,[p.orange],swagSpots,'Shop awning marigold swags',29,district);
+  petalCarpet(district,p.orange,420,(rng)=>{const t=rng(),w=(rng()+rng()-1)*.5;return [50.2+t*3.8+w*.9,.034,-41.5-t*6.3+w*.3];},41);
+  // Small moving details: chocolate steam, monarchs over the fountain marigolds, water in the fountain.
+  breadStall.updateWorldMatrix(true,false);
+  const steamAt=breadStall.localToWorld(v(.86,1.30,.42));
+  const chocolateSteam=risingSteam(living,'Chocolate stall steam',steamAt.x,steamAt.y,steamAt.z,12,'#ffe2b0',1.1,.12);
+  const courtyardButterflies=butterflies(living,'Artisan courtyard monarch butterflies',10,[{x:55.5,y:1.15,z:-50.6,r:2.1,h:.45},{x:49.7,y:1.5,z:-50.2,r:.7,h:.3},{x:49.7,y:1.6,z:-54.6,r:.7,h:.3}],.095);
+  const rippleGeo=new T.RingGeometry(.30,.36,20);rippleGeo.rotateX(-Math.PI/2);
+  const fountainRipples=new T.InstancedMesh(rippleGeo,new T.MeshBasicMaterial({color:'#bdeeff',transparent:true,opacity:.45,depthWrite:false}),2);
+  fountainRipples.name='Artisan fountain water ripples';fountainRipples.frustumCulled=false;living.add(fountainRipples);
+  const dropCount=20,dropPos=new Float32Array(dropCount*3),dropGeo=new T.BufferGeometry();
+  dropGeo.setAttribute('position',new T.BufferAttribute(dropPos,3).setUsage(T.DynamicDrawUsage));
+  const fountainSplash=new T.Points(dropGeo,new T.PointsMaterial({color:'#d8f6ff',size:.07,transparent:true,opacity:.78,depthWrite:false}));
+  fountainSplash.name='Artisan fountain droplets';fountainSplash.frustumCulled=false;living.add(fountainSplash);
+  const fxDummy=new T.Object3D();
+  const poseFountain=(time:number)=>{
+    for(let i=0;i<2;i++){
+      const s=1+((time*.48+i*.5)%1)*1.5;
+      fxDummy.position.set(55.5,.462,-50.6);fxDummy.rotation.set(0,0,0);fxDummy.scale.set(s,1,s);fxDummy.updateMatrix();
+      fountainRipples.setMatrixAt(i,fxDummy.matrix);
+    }
+    fountainRipples.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<dropCount;i++){
+      const ph=((i/dropCount)+time*1.15)%1,a=(i%8)*Math.PI/4+Math.sin(i*1.9)*.18,rad=.46+ph*.16;
+      dropPos[i*3]=55.5+Math.cos(a)*rad;dropPos[i*3+1]=1.25-ph*ph*.78;dropPos[i*3+2]=-50.6+Math.sin(a)*rad;
+    }
+    dropGeo.attributes.position.needsUpdate=true;
+  };
+  poseFountain(0);
+
+  // =========================================================================
   // ARTISANS, CASHIERS, MUSICIANS & SUPERSTORE SHOPPERS (Ground + Floor 2!)
   // =========================================================================
-  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued';phase:number;baseY:number;baseRot:number;queueFront?:boolean}[]=[];
+  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued'|'vendor';phase:number;baseY:number;baseRot:number;queueFront?:boolean}[]=[];
   const personalSpaces:{minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string}[]=[];
-  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued',y=.02,seated=false,queueFront=false){
+  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued'|'vendor',y=.02,seated=false,queueFront=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
@@ -927,6 +1021,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const plazaSinger=addArtisan(51.4,-49.15,Math.PI*.5,p.rose,59,'musician');
   box(plazaSinger.torso,p.gold,0,1.02,0,.34,.06,.22);
 
+  // The three stall keepers stand behind their counters, facing the plaza.
+  addArtisan(48.78,-50.0,Math.PI/2,p.cream,130,'vendor');
+  addArtisan(48.78,-54.7,Math.PI/2,p.purple,131,'vendor');
+  addArtisan(59.6,-55.72,0,p.teal,132,'vendor');
   // Courtyard children & plaza shoppers
   addArtisan(53.2,-49.8,.8,p.pink,60,'child');
   addArtisan(53.9,-52.2,-1.1,p.paperTeal,61,'child');
@@ -936,13 +1034,18 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(58.8,-50.2,Math.PI*.75,p.cream,65,'visitor');
   addArtisan(60.2,-46.8,Math.PI*.15,p.paperTeal,66,'visitor');
 
+  // Fold the builder's per-flower meshes into instanced blooms, leaves and stems.
+  slimFlowers(district,p,[m.leaf,p.leaf],[m.leaf,m.wood]);
+
   const center=v(58,1.5,-60.0);
   return {
     personalSpaces,
     update(time:number,motion:boolean,camera:T.Vector3){
       if(!motion||camera.distanceToSquared(center)>95*95)return;
       wheelHead.rotation.y=time*2.8;
-      bannerFlags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.4+f.phase)*.10;});
+      swayBanners(time);poseFountain(time);chocolateSteam.pose(time);courtyardButterflies.pose(time);
+      skyAlebrije.rotation.y=Math.sin(time*.22)*.30;
+      turntable.rotation.y=time*.5;
       for(const a of actors){
         const t=time*2.2+a.phase;
         if(a.role==='child'){
@@ -980,6 +1083,13 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.arms[0].rotation.x=-.94;a.rig.arms[0].rotation.z=0;a.rig.elbows[0].rotation.x=-.63;
           a.rig.arms[1].rotation.x=-.95-reach*.35;a.rig.arms[1].rotation.z=0;
           a.rig.elbows[1].rotation.x=-.61-reach*.94;
+        }else if(a.role==='vendor'){
+          // Stall keepers: one hand on the counter, the other offering goods across it.
+          const offer=Math.max(0,Math.sin(t*.5));
+          a.rig.torso.rotation.x=.10+offer*.05;
+          a.rig.head.rotation.y=Math.sin(t*.4)*.22;
+          a.rig.arms[0].rotation.x=-.70-offer*.30;a.rig.elbows[0].rotation.x=-.75;
+          a.rig.arms[1].rotation.x=-.62+Math.sin(t*.8)*.10;a.rig.elbows[1].rotation.x=-.80;
         }else if(a.role==='queued'){
           const shift=Math.sin(t*.48),glance=Math.sin(t*.36+.8);
           a.rig.group.rotation.y=a.baseRot+shift*.06;

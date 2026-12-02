@@ -1,7 +1,8 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {ball,box,candle,cylinder,line,mesh,sign} from './objects';
+import {ball,box,butterflies,candle,cylinder,line,marigolds,mesh,panDeMuertoBatch,risingSteam,sign,slimFlowers,sugarSkulls} from './objects';
+import {petalCarpet} from './flora';
 import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPaintedPortrait,createPortraitTexture} from './portraits';
@@ -99,6 +100,13 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(market,m.iron,(72.98+x0)/2,y,z0,72.98-x0,.055,.055).name='Market bunting wall bracket';
     ceilingRod(market,x1,z0,y);
     for(let i=0;i<7;i++)pennants[(i+row)%4].push({at:cord.getPoint((i+.5)/7),phase:i*.7+row*2.1});
+  }
+  // Two more strings cross the hall: one where the photograph room opens into it, one over the rear browse aisle.
+  for(const [row,z0,y] of [[0,-60.4,3.12],[1,-68.5,3.20]] as const){
+    const x0=74.6,x1=87.4,points=[v(x0,y,z0),v((x0+x1)/2,y-.18,z0),v(x1,y,z0)],cord=new T.CatmullRomCurve3(points);
+    line(market,m.iron,points,.014);
+    for(const x of [x0,x1])ceilingRod(market,x,z0,y-.02,.032);
+    for(let i=0;i<7;i++)pennants[(i+row+2)%4].push({at:cord.getPoint((i+.5)/7),phase:i*.9+row*1.7+4});
   }
   const pennantPose=new T.Object3D();
   const flagBatches=pennants.map((row,i)=>{
@@ -263,7 +271,12 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // A framed photograph at the centre of the altar, which is what the altar is for.
   buildPaintedPortrait(altarBay,p,85.2,1.98,-43.1,31,.62,.78,0);
   // Bread, salt and a jug of water on the first tier.
-  for(let i=0;i<4;i++)ball(altarBay,p.bread,83.4+i*.42,.70,-41.0,.15,.09,.15);
+  panDeMuertoBatch(altarBay,[0,1,2,3].map(i=>({x:83.4+i*.42,y:.64,z:-41.0,s:.15,ry:i*.8})),'Altar pan de muerto',market);
+  // A clay copalero smoulders at the centre of the first tier, and a path of loose petals leads to it.
+  cylinder(altarBay,p.terra,85.85,.685,-41.05,.11,.09);
+  cylinder(altarBay,p.dark,85.85,.735,-41.05,.085,.016);
+  ball(altarBay,p.flame,85.85,.752,-41.05,.03,.022,.03);
+  petalCarpet(altarBay,p.orange,340,(rng)=>{const w=(rng()+rng()-1)*.36;return [85.2+w,.036,-47.25+rng()*4.55];},23);
   box(altarBay,p.cream,86.9,.68,-41.0,.20,.10,.20);
   cylinder(altarBay,m.window,87.5,.80,-41.0,.11,.34);
   cylinder(altarBay,p.gold,87.5,.98,-41.0,.12,.04);
@@ -304,6 +317,8 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     sign(island,label,sx,2.75,-64.7,2.9,.44,0);
     // The signs hang from beams rather than floating in the room.
     for(const dx of [-1.1,1.1])box(island,m.iron,sx+dx,(height+2.97)/2,-64.7,.02,height-2.97,.02);
+    // Barro holders between the candle rows.
+    if(sx<80)for(const pz of [-66.5,-64.7,-62.9])pot(island,sx,1.005,pz,.12,false);
     for(let i=0;i<6;i++)for(const dx of [-.76,.76]){
       const z=-67.0+i*.92;
       if(sx<80){candle(island,p,sx+dx,1.02,z,.20+(i%3)*.10);}
@@ -314,6 +329,47 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
       }
     }
   }
+  // A stepped calaveras de azúcar table where the photograph room opens into the hall: the
+  // store's one self-serve display, clear of the central aisle (x 79.4..81.6) and of both islands.
+  const skullTable=new T.Group();skullTable.name='Sugar skull display table';salesHall.add(skullTable);
+  solid(box(skullTable,m.wood,76.2,.44,-59.4,2.4,.88,.86),'market sugar skull table');
+  box(skullTable,p.woodLight,76.2,.91,-59.4,2.5,.06,.94);
+  box(skullTable,p.cloth,76.2,.70,-58.96,2.4,.44,.02);
+  const skullTiers=[[-59.10,.12],[-59.40,.26],[-59.70,.40]] as const,skullSpots:{x:number;y:number;z:number;s:number;ry:number}[]=[];
+  for(const [z,h] of skullTiers){
+    box(skullTable,p.woodLight,76.2,.94+h/2,z,2.3,h,.26);
+    for(let i=0;i<4;i++)skullSpots.push({x:75.45+i*.5,y:.94+h,z,s:.15,ry:i%2?-.35:.35});
+  }
+  sugarSkulls(skullTable,skullSpots,0,'Sugar skull display',market);
+  marigolds(skullTable,[p.orange,p.yellow],Array.from({length:11},(_,i)=>[75.1+i*.22,.92,-58.90,.09] as [number,number,number,number]),'Sugar skull table marigold swag',31,market);
+  sign(market,'CALAVERAS DE AZÚCAR',76.2,2.62,-59.4,2.4,.36,0);
+  // A papel picado rack at the north end of the photograph room: three rails of cut-paper
+  // banners in the store's four colours, with folded stacks on the plinth.
+  const paperRack=new T.Group();paperRack.name='Papel picado display rack';paperRack.position.set(76.0,0,-57.15);salesHall.add(paperRack);
+  solid(box(paperRack,m.wood,0,.09,0,2.8,.18,.50),'market papel picado rack plinth');
+  for(const x of [-1.3,1.3])solid(box(paperRack,m.wood,x,1.2,0,.07,2.4,.07),'market papel picado rack post');
+  [2.30,1.85,1.40].forEach((y,row)=>{
+    box(paperRack,m.wood,0,y,0,2.6,.04,.04);
+    for(let i=0;i<5;i++)mesh(paperRack,paperGeo,paperMats[(i+row)%4],-1.0+i*.5,y-.02,0);
+  });
+  for(let i=0;i<4;i++)box(paperRack,paperMats[i],-.9+i*.6,.205,0,.34,.05,.30);
+  sign(paperRack,'PAPEL PICADO',0,2.64,0,2.0,.30,0,{width:512,height:128,size:40});
+  // A barro shelf on the east wall between two windows: the clay jars and cazuelas an altar needs.
+  const barroShelf=new T.Group();barroShelf.name='Barro pottery shelf';barroShelf.position.set(88.36,0,-65.75);barroShelf.rotation.y=-Math.PI/2;salesHall.add(barroShelf);
+  box(barroShelf,m.wood,0,1.0,-.20,3.0,2.0,.04);
+  for(const x of [-1.47,0,1.47])box(barroShelf,m.wood,x,1.0,-.02,.06,2.0,.36);
+  [.45,1.0,1.55].forEach((y,row)=>{
+    solid(box(barroShelf,m.wood,0,y,0,3.0,.05,.40),'market barro pottery shelf board');
+    for(let i=0;i<5;i++){
+      const x=-1.2+i*.6,r=.10+((i+row)%3)*.015;
+      pot(barroShelf,x,y+.025,.02,r,false);
+      if((i+row)%2===0)cylinder(barroShelf,[p.paperTeal,p.gold,p.pink][(i+row)%3],x,y+.025+r*1.05,.02,r*1.03,.035);
+    }
+  });
+  sign(barroShelf,'BARRO · ALFARERÍA',0,2.24,0,2.4,.30,0,{width:512,height:128,size:40});
+  for(const dx of [-1.0,1.0])box(market,m.iron,76.2+dx,(height+2.80)/2,-59.4,.02,height-2.80,.02);
+  // Pan de muerto among the wrapped offerings: the bread that belongs on every altar.
+  panDeMuertoBatch(salesHall,[{x:85.8,y:1.005,z:-66.2,s:.14,ry:.3},{x:85.8,y:1.005,z:-64.7,s:.15,ry:1.2},{x:85.8,y:1.005,z:-63.2,s:.14,ry:2.0}],'Offerings island pan de muerto',market);
   solid(box(salesHall,m.wood,81,.56,-69.95,13.5,1.12,.80),'market rear flower counter');
   box(salesHall,p.woodLight,81,1.16,-69.95,13.6,.08,.90);
   sign(salesHall,'FLORES PARA RECORDAR · FLOWERS OF REMEMBRANCE',81,2.90,-70.75,8.8,.58,0);
@@ -424,6 +480,12 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     return {minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:.06,maxY:role==='child'?1.28:1.85,name:rig.group.name};
   });
   const walkerSpace=visitorSpaces[visitorSpaces.length-1];
+  // Copal smoke from the altar and monarchs over the petal path: two extra draws, no lights.
+  const copalSmoke=risingSteam(living,'Altar copal incense smoke',85.85,.78,-41.05,12,'#e5ddff',1.5,.16);
+  const altarButterflies=butterflies(living,'Memorial market monarch butterflies',6,[{x:85.2,y:1.0,z:-45.2,r:.9,h:.35},{x:85.3,y:.9,z:-43.4,r:.7,h:.3}],.085);
+
+  // Fold the builder's per-flower meshes into instanced blooms, leaves and stems.
+  slimFlowers(market,p,[m.leaf,p.leaf],[m.leaf,m.wood]);
 
   // Keep the enlarged store in the artisan zone, including roof eaves. Geometry
   // is merged into spatial batches by the neighborhood builder.
@@ -444,7 +506,7 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     },
     update(time:number,motion:boolean,camera:T.Vector3){
       if(!motion||camera.distanceToSquared(center)>82*82)return;
-      swayPennants(time);
+      swayPennants(time);copalSmoke.pose(time);altarButterflies.pose(time);
       for(const a of actors){
         const t=time*2.0+a.phase;
         if(a.role==='child'){
