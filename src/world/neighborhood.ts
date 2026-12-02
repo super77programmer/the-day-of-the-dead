@@ -30,6 +30,7 @@ import {createLightLane} from './light-lane';
 import {createHeroLighting} from './hero-lighting';
 import {createStreetFestoons} from './street-festoons';
 import {createStreetLife} from './street-life';
+import {createHomeInteriorLoader} from '../interiors/home/index';
 import {createCrowdLod} from './crowd-lod';
 import {createTraffic} from '../vehicles/traffic';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
@@ -45,6 +46,7 @@ export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:numbe
 export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
+  const homeInteriorLoader=createHomeInteriorLoader(staticRoot);
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
   const streetNeighborsDyn=new T.Group(),eveningNeighborsDyn=new T.Group(),plazuelaDyn=new T.Group(),processionDyn=new T.Group();
@@ -927,6 +929,7 @@ export function createNeighborhood(scene:T.Object3D) {
       if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(residentTime,motion,camera);
       if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(residentTime,motion,camera);
       if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(residentTime,motion);
+      homeInteriorLoader.update(camera,residentTime,motion);
       if(partyDynamic.visible=!cull||canSee(partySphere,camera,cull,42))party.update(time,motion,camera);
       host.group.visible=!cull||canSee(hostSphere,camera,cull,72);
       plazaDyn.visible=!cull||canSee(plazaDynSphere,camera,cull,78);
