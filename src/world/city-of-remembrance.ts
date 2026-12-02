@@ -183,6 +183,29 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   bicycle(30.25,-19.6,Math.PI/2);
   bicycle(38.55,-7.4,.12);
 
+  // Compact hand-pulled flower and pan carts repeat as lightweight, static street props.
+  function remembranceCart(x:number,z:number,angle=0,variant=0) {
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
+    solid(box(g,p.wood,0,.72,0,1.35,.58,.82),'avenue remembrance cart body');
+    box(g,p.woodLight,0,1.04,-.02,1.48,.09,.94);
+    for(const side of [-1,1]){
+      const wheel=mesh(g,ringGeo,p.iron,side*.53,.31,.18,.28,.28,.28);wheel.rotation.y=Math.PI/2;
+      cylinder(g,p.wood,side*.53,.31,.18,.07,.34);
+    }
+    for(const side of [-1,1])box(g,p.iron,side*.47,.42,-.56,.055,.055,.72);
+    if(variant%2===0){for(let i=0;i<4;i++)pot(g,-.45+i*.3,0,.13,.98,i%2?p.terra:p.teal);}
+    else {
+      for(let i=0;i<3;i++){
+        cylinder(g,p.cream,-.34+i*.34,1.12,.02,.14,.035);
+        mesh(g,roundGeo,p.bread,-.34+i*.34,1.20,.02,.13,.075,.11);
+        box(g,p.icing,-.34+i*.34,1.27,.02,.12,.02,.025);
+      }
+    }
+  }
+  remembranceCart(28.8,-23.1,.15,0);
+  remembranceCart(35.2,-28.8,-.18,1);
+  remembranceCart(29.2,-13.1,Math.PI/2,0);
+
   function flowerStall(x:number,z:number,angle:number) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
     solid(box(g,p.wood,0,.58,0,2.25,1.08,.77),'avenue flower stall');
