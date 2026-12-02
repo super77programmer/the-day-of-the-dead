@@ -372,6 +372,31 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   let onExploreInput:(()=>void)|undefined;
   let escortFollowing=false;
   let underworldExplore=false,interactionBlocked=false,scoreControlled=false;let scoreTime:number|null=null,musicEnergy=0,smoothMusicEnergy=0;
+  const ofrendaLayer=document.getElementById('experience')??host;
+  const ofrendaPrompt=document.createElement('div');ofrendaPrompt.className='ofrenda-key-prompt';ofrendaPrompt.hidden=true;ofrendaPrompt.dataset.state='away';
+  const ofrendaMessage=document.createElement('span');ofrendaMessage.className='ofrenda-key-message';ofrendaMessage.setAttribute('role','status');ofrendaMessage.setAttribute('aria-live','polite');
+  const ofrendaAction=document.createElement('button');ofrendaAction.type='button';ofrendaAction.className='ofrenda-key-action';ofrendaAction.setAttribute('aria-keyshortcuts','E');ofrendaAction.setAttribute('aria-label','Light the community ofrenda candles with E');
+  ofrendaAction.append(document.createTextNode('Light candles '));const ofrendaKey=document.createElement('kbd');ofrendaKey.className='ofrenda-keycap';ofrendaKey.textContent='E';ofrendaAction.append(ofrendaKey);
+  ofrendaPrompt.append(ofrendaMessage,ofrendaAction);ofrendaLayer.append(ofrendaPrompt);
+  let lastOfrendaPromptState='away';
+  const syncOfrendaPrompt=()=>{
+    const eligible=visible&&!paused&&!interactionBlocked&&!underworldExplore&&mode==='explore'&&!studies.active&&livingRoot.visible;
+    const state=eligible?world.ofrendaStatus(camera.position):'away';
+    ofrendaPrompt.hidden=state==='away';ofrendaPrompt.dataset.state=state;ofrendaAction.hidden=state!=='ready';
+    if(state!==lastOfrendaPromptState){
+      lastOfrendaPromptState=state;
+      if(state==='ready')ofrendaMessage.textContent='Nearby: community ofrenda. Press E or select Light candles.';
+      else if(state==='lit')ofrendaMessage.textContent='The community ofrenda candles are lit.';
+    }
+  };
+  const lightNearbyOfrenda=()=>{
+    if(!visible||paused||interactionBlocked||studies.active||underworldExplore||mode!=='explore'||!livingRoot.visible)return false;
+    const result=world.lightOfrenda(camera.position);if(!result)return false;
+    if(result==='lit')world.triggerInteraction('candle',camera.position);
+    onExploreInput?.();lastOfrendaPromptState='lit';ofrendaMessage.textContent=result==='lit'?'You lit the community ofrenda candles.':'The community ofrenda is already glowing.';
+    dirty=true;syncOfrendaPrompt();scheduleTick();return true;
+  };
+  ofrendaAction.addEventListener('click',lightNearbyOfrenda);
   // A small original spirit guide leads the optional aerial circuit.
   const flightGuide=new T.Group();flightGuide.name='Flying spirit guide';flightGuide.visible=false;
   const guideBody=new T.Mesh(new T.SphereGeometry(.42,12,8),new T.MeshStandardMaterial({color:'#39bdb1',roughness:.7}));guideBody.scale.set(.85,.7,1.4);flightGuide.add(guideBody);
@@ -384,7 +409,12 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const flightRunning=()=>!!skyFlight&&!skyFlight.paused&&visible&&!paused&&motion;
   const stopSkyFlight=(restore=true)=>{if(!skyFlight)return;const saved=skyFlight;skyFlight=undefined;flightGuide.visible=false;clearInput();if(restore&&underworldExplore){camera.position.copy(saved.position);camera.quaternion.copy(saved.rotation);camera.fov=saved.fov;camera.updateProjectionMatrix();camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}delete host.dataset.skyFlight;delete host.dataset.skyFlightProgress;dirty=true;scheduleTick();};
 
-  const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Shift')running=true;const key=walkingKey(e.key);if(key){escortFollowing=false;onExploreInput?.();e.preventDefault();keys.add(key);}};
+  const keydown=(e:KeyboardEvent)=>{
+    if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key.toLowerCase()==='e'){if(!e.repeat&&lightNearbyOfrenda())e.preventDefault();return;}
+    if(e.key==='Shift')running=true;
+    const key=walkingKey(e.key);if(key){escortFollowing=false;onExploreInput?.();e.preventDefault();keys.add(key);}
+  };
   const keyup=(e:KeyboardEvent)=>{if(e.key==='Shift')running=false;const key=walkingKey(e.key);if(key)keys.delete(key);};
   const gait=createGait();let running=false;
   const releaseControls=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;running=false;gait.forward=gait.strafe=0;};
