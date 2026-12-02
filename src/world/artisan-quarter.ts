@@ -511,10 +511,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
   ],'alebrije superstore west wall',true,'east');
+  // The public side arch opens the superstore onto Patio de la Catrina, joining its
+  // walkable hall to the courtyard without sending visitors through a solid facade.
   facade(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
-    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:10.2,bottom:0,top:3.0,width:2.4,kind:'open'},
     {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
@@ -537,7 +539,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const bw=vz>-58.2?5.8:9.2,bx=vz>-58.2?65.7:67.4;
     box(alebrijeHome,m.wood,bx,aHallH-.20,vz,bw,.18,.12);
   }
-  box(alebrijeHome,domestic.talavera,72.04,.95,-71.2,.02,.20,25.2);
+  // Leave the low talavera band open beneath the new east-side courtyard arch.
+  box(alebrijeHome,domestic.talavera,72.04,.95,-83.2,.02,.20,1.2);
+  box(alebrijeHome,domestic.talavera,72.04,.95,-69.4,.02,.20,21.6);
   buildHomeRoof(alebrijeHome,p,65.7,-52.5,6.6,11.8,aHallH+.13,.82,'artisan-quarter');
   buildHomeRoof(alebrijeHome,p,67.4,-71.2,10.0,26.4,aHallH+.13,.85,'artisan-quarter');
   buildCupola(alebrijeHome,67.4,-69.0,aHallH+.98,'Alebrije superstore');
