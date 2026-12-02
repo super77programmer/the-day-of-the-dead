@@ -1,14 +1,20 @@
-# Run Local — Offline Windows Package
+# Run Local — Zero-Install Offline Windows Package
 
 Use this to run The Day of the Dead (maths rally) on a Windows laptop with
 no internet connection — for example, connected to a projector via HDMI at
 school.
 
+**No installation needed.** This package needs neither Python nor Node. It
+uses the PowerShell HTTP server that is already built into Windows 10/11, so
+it runs on a fresh machine straight from a USB stick.
+
 ## What you need
 
 - A Windows 10/11 laptop (e.g. Lenovo LOQ)
-- A USB stick to copy this folder
+- A USB stick to copy the `dist/` folder
 - Google Chrome or Microsoft Edge (recommended, with hardware GPU acceleration on)
+
+No Python, no Node, no internet, and no admin rights are required.
 
 ## What works offline
 
@@ -22,32 +28,32 @@ The following do NOT work offline (they require internet):
 - YouTube video embeds
 - External reference links
 
-## One-time setup (only if Python is not installed)
-
-The starter scripts need Python to run the local file server. Windows 11 does
-not include Python by default.
-
-1. Open the **Microsoft Store** on the laptop.
-2. Search for "Python" and install the official Python app from the Python
-   Software Foundation.
-3. Restart any open command windows after installing.
-
 ## How to run
 
 1. Copy the entire `dist/` folder to the laptop via USB stick.
 2. Double-click `run-local.bat`.
-3. The script starts a local file server on port 8000 and opens your default
-   browser at the maths rally page.
-4. If the browser doesn't open automatically, go to:
-   `http://localhost:8000/maths-rally.html`
+3. The script starts a local file server on port 8000 (or the next free port,
+   up to 8020, if 8000 is already in use) and opens your default browser at
+   the maths rally page. The exact address is printed in the window.
+4. If the browser doesn't open automatically, go to the address shown in the
+   window — normally: `http://localhost:8000/maths-rally.html`
 
 ## If the batch file doesn't work
 
-Use the PowerShell alternative:
+Use the PowerShell script directly (it does exactly the same thing):
 
 1. Right-click `run-local.ps1` and select "Run with PowerShell".
 2. Or open PowerShell, navigate to the folder, and run:
    `.\run-local.ps1`
+
+The server keeps running in that window. Press **Ctrl+C** to stop it.
+
+## Best experience
+
+The site is designed desktop-first for 1366×768 and 1920×1080 screens. Use
+the laptop's native desktop resolution, keep the window maximised, and make
+sure hardware GPU acceleration is enabled in Chrome/Edge
+(`Settings → System → Use hardware acceleration when available`).
 
 ## If WebGL fails
 
@@ -57,8 +63,13 @@ work without WebGL.
 
 ## Troubleshooting
 
-- "Python not found": Install Python from the Microsoft Store (see above).
-- Port 8000 already in use: close any other program using port 8000, then retry.
-- Browser won't open: manually navigate to `http://localhost:8000/maths-rally.html`.
-- Audio doesn't play: click anywhere on the page first, then audio will start
-  (browsers block audio until you interact with the page).
+- **Port 8000 already in use**: nothing to do — the script automatically
+  tries the next free port (8001, 8002, …) and prints the address it chose.
+- **"No free port" error**: close any program using ports 8000–8020, then
+  try again.
+- **PowerShell script is blocked**: use `run-local.bat` instead — it starts
+  the PowerShell script with the required permissions automatically.
+- **Browser won't open**: manually navigate to the `http://localhost:8000/...`
+  address printed in the server window.
+- **Audio doesn't play**: click anywhere on the page first, then audio will
+  start (browsers block audio until you interact with the page).
