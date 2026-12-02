@@ -49,6 +49,7 @@ import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 import {publishWorldNightMix} from './audio-cycle.mjs';
+import {setLivingMoodEffects} from './living-mood-effects';
 
 export type World=ReturnType<typeof createWorld>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
@@ -655,6 +656,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       const moodProgress=mode==='explore'?T.MathUtils.smoothstep(elapsed%420,0,360):effectiveProgress;
       const nightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,moodProgress,smoothMusicEnergy);
       moodNightMix=nightMix;
+      setLivingMoodEffects(nightMix);
       livingHalos.setStrength(livingHaloStrength(nightMix)*musicBreath.value);
     }
     publishWorldNightMix(moodNightMix);

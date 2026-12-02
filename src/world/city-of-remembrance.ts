@@ -15,12 +15,14 @@ import {collectFrontages,dressDistrict} from './facades';
 import {InstancedProps} from './prop-instancing';
 import {GOOD} from './market-goods';
 import {placeCobblePatch} from './surface-dressing';
+import {addLivingMoodEffects} from './living-mood-effects';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='City of Remembrance';staticRoot.add(district);
   const street=new T.Group();street.name='Family avenue architecture';district.add(street);
   const cemetery=new T.Group();cemetery.name='Decorated cemetery';district.add(cemetery);
+  addLivingMoodEffects(district);
   const solid=<O extends T.Object3D>(object:O,name:string):O=>{object.userData.solid=name;return object;};
   const flowerGeo=new T.SphereGeometry(1,4,2),roundGeo=new T.SphereGeometry(1,6,4);
   const potGeo=new T.CylinderGeometry(.76,1,1,8),ringGeo=new T.TorusGeometry(1,.09,4,8);

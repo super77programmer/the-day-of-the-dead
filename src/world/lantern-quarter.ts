@@ -10,6 +10,7 @@ import {placeCobblePatch} from './surface-dressing';
 import type {DistrictFacade} from './facades';
 import {dressDistrict,tagFrontage} from './facades';
 import {dressLanternStalls,finishGoods} from './market-dressing';
+import {addSideStreetCarts} from './side-street-carts';
 /** An original hillside market: the bridge and the court share the street's ground plane. */
 export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='Lantern Quarter architecture';staticRoot.add(district);
@@ -240,6 +241,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Detail lane: fruit pyramids, bread trays, candle boards, clay jars and hanging price
   // placards across all three stalls, on the free counter ends and the ground behind them.
   dressLanternStalls(props,stalls);
+  addSideStreetCarts(props);
   for(const [xx,zz] of [[29.55,-55.2],[28.7,-44.2],[40.55,-53.3],[40.6,-43.5],[31.2,-39.1],[37.8,-59.8]]){
     pot(district,xx,.025,zz,.35,p.terra,true);
     pot(district,xx+.46,.025,zz+.14,.21,p.teal);
