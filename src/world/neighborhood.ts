@@ -30,6 +30,7 @@ import {createHeroLighting} from './hero-lighting';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
+import {buildCatrinaCourtyard} from './catrina-courtyard';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -435,6 +436,8 @@ export function createNeighborhood(scene:T.Object3D) {
   const city=buildCityOfRemembrance(staticRoot,cityDyn,p);
   const artisans=buildArtisanQuarter(staticRoot,artisansDyn,p,city.resident);
   const memorialMarket=buildMemorialMarket(staticRoot,marketDyn,p,city.resident);
+  const catrinaRoot=new T.Group();catrinaRoot.position.set(80.8,0,-78);staticRoot.add(catrinaRoot);
+  const catrinaCourtyard=buildCatrinaCourtyard(catrinaRoot,p,resource=>resource,{stone:town.limestone,wood:town.wood},dynamic);
   const eveningResidents=buildEveningResidents(eveningDyn,p,city.resident);
   addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
   addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
@@ -727,7 +730,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     setPrewarm(active:boolean){
@@ -754,6 +757,7 @@ export function createNeighborhood(scene:T.Object3D) {
       }
       staticRoot.visible=true;dynamic.visible=true;
       if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
+      catrinaCourtyard.update(time,motion?1:0,camera,cull?.frustum);
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
       const detail=cull?.detail??1;
       // The high preset keeps figures articulated further out; particle work follows its own multiplier.
