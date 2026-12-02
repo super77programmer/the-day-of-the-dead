@@ -84,8 +84,8 @@ export function createHeroLighting(anchors:Anchor[]) {
     {x:0,y:.44,z:-47,sx:7,sz:2.6,district:'plaza',base:.55},          // stage deck pool
     {x:0,y:.055,z:-41.4,sx:9.5,sz:5,district:'plaza',base:.42},       // stage wash on the audience
     {x:54,y:.1,z:-30.7,sx:2.6,sz:2.2,district:'cemetery',base:.5},    // cemetery family altar
-    {x:61.25,y:.1,z:-30.3,sx:2.8,sz:2.4,district:'cemetery',base:.5}, // Tomb 4 altar
-    {x:87.5,y:.06,z:-40.6,sx:2.4,sz:2,district:'artisan',base:.5},    // market altar bay
+    {x:61.25,y:.1,z:-30.3,sx:2.8,sz:2.4,district:'cemetery',base:.5}, // Tomb 4 altars
+    {x:85.2,y:.06,z:-41.2,sx:2.6,sz:2.2,district:'artisan',base:.5},  // market altar bay
     {x:56,y:.055,z:-4.6,sx:2,sz:1.7,district:'avenue',base:.42},      // remembrance table
   ];
   const poolCanvas=document.createElement('canvas');poolCanvas.width=poolCanvas.height=128;
@@ -130,7 +130,7 @@ export function createHeroLighting(anchors:Anchor[]) {
     {top:new T.Vector3(-11.15,2.3,-21),bottom:new T.Vector3(-11.15,4.6,-21),wTop:1,wBottom:.6,district:'homes',seed:21,cross:true,base:.8},
     {top:new T.Vector3(54,1.5,-31.8),bottom:new T.Vector3(54,3.8,-31.8),wTop:.95,wBottom:.55,district:'cemetery',seed:22,cross:true,base:.8},
     {top:new T.Vector3(61.25,1.45,-31.4),bottom:new T.Vector3(61.25,3.75,-31.4),wTop:1,wBottom:.6,district:'cemetery',seed:23,cross:true,base:.8},
-    {top:new T.Vector3(87.5,1.25,-41),bottom:new T.Vector3(87.5,3.5,-41),wTop:.9,wBottom:.5,district:'artisan',seed:24,cross:true,base:.75},
+    {top:new T.Vector3(85.2,1.2,-41.6),bottom:new T.Vector3(85.2,3.6,-41.6),wTop:.9,wBottom:.5,district:'artisan',seed:24,cross:true,base:.75},
   ];
   const shaftPos:number[]=[],shaftAlong:number[]=[],shaftAcross:number[]=[],shaftSeed:number[]=[];
   const quadBase:number[]=[],quadDistrict:number[]=[];
