@@ -14,6 +14,7 @@ import {createPortraitTexture} from './portraits';
 import {collectFrontages,dressDistrict} from './facades';
 import {InstancedProps} from './prop-instancing';
 import {GOOD} from './market-goods';
+import {placeCobblePatch} from './surface-dressing';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -895,7 +896,16 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   // street-facing windows, printed notices on the blank piers - and the avenue's flower
   // stall trades fruit as well as flowers. One flush for the whole avenue, all static.
   const avenueProps=new InstancedProps(district);
-  dressDistrict(avenueProps,'avenue',collectFrontages(district,/family avenue house|street home|family courtyard street wall/i));
+  dressDistrict(avenueProps,'avenue',collectFrontages(district,/family avenue house|street home|family courtyard street wall/i),[
+    // Paper and cotton over the avenue's two open crossings, above the porch bands.
+    {x:35.5,y:4.10,z:-20.6,ry:0,width:15.0},
+    {x:35.5,y:4.00,z:-13.2,ry:0,width:13.5},
+  ]);
+  // Worn setts across the avenue's paving, in all four variations.
+  for(const [x,z,ry,sc,kind] of [[32.4,-12.2,.2,1.15,'fan'],[39.2,-16.4,-.5,1.05,'worn'],[35.6,-24.6,.7,1.1,'river'],
+    [30.6,-21.4,.3,1,'fan'],[41.8,-9.6,-.3,1.05,'worn'],[35.2,-6.4,.6,.95,'fan'],
+    [28.8,-8.6,.15,1,'border'],[43.4,-22.8,-.2,1,'border'],[37.6,-29.4,.4,1,'river'],[33.0,-31.6,-.6,.95,'worn']] as const)
+    placeCobblePatch(avenueProps,{x,y:.062,z,ry,s:sc,kind});
   district.traverse(object=>{
     if(object.name==='Avenue flower stall')avenueProps.addOn(object,GOOD.fruitCrate,{x:0,y:1.24,z:.02,s:1});
   });

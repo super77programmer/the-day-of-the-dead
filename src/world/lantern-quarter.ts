@@ -6,6 +6,7 @@ import {arch,ball,batchRigid,box,cylinder,line,mesh,person,sign} from './objects
 
 import {stepLegs} from './character-motion';
 import {InstancedProps} from './prop-instancing';
+import {placeCobblePatch} from './surface-dressing';
 import type {DistrictFacade} from './facades';
 import {dressDistrict,tagFrontage} from './facades';
 import {dressLanternStalls,finishGoods} from './market-dressing';
@@ -15,9 +16,30 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Detail lane: the shared prop collector is created here on the district root, so the
   // hand-placed market stalls (siblings of the town builder's own root) place into it too.
   const props=new InstancedProps(district);
-  const frontages:DistrictFacade[]=[];
-  // The detail pass is run once, at the end of the build, over the authored windows.
-  const dressMarket=()=>{dressDistrict(props,'lantern',frontages);finishGoods(props);};
+  // Two district characters meet here. The landings either side of the marigold bridge are
+  // the crossing: sparse, civic, cloth-strung. The court east of the canal is the market:
+  // shopfronts with signs, awnings and painted panels. Each keeps its own ornament budget,
+  // so the bridge never looks like a trading street and the stalls never look like a shrine.
+  const crossingFrontages:DistrictFacade[]=[],marketFrontages:DistrictFacade[]=[];
+  const dressMarket=()=>{
+    dressDistrict(props,'crossing',crossingFrontages,[
+      // Papel picado and cotton strung across the bridge itself, well above the handrail.
+      {x:20.6,y:4.15,z:-51.5,ry:0,width:14.4},
+      {x:20.6,y:4.05,z:-50.55,ry:0,width:14.0},
+    ]);
+    dressDistrict(props,'market',marketFrontages,[
+      // Three strands over the court's lanes, at 4.3 m over the paving.
+      {x:35.0,y:4.35,z:-47.6,ry:0,width:9.4},
+      {x:35.0,y:4.25,z:-57.4,ry:0,width:9.0},
+      {x:33.6,y:4.40,z:-52.2,ry:Math.PI/2,width:8.0},
+    ]);
+    // Worn cobble fans break up the plain court paving; the bridge keeps its smooth runner.
+    for(const [x,z,ry,sc,kind] of [[33.2,-44.6,.2,1.05,'fan'],[38.6,-46.2,-.4,1.1,'worn'],[35.4,-57.6,.7,1,'river'],[40.2,-55.0,.3,.95,'fan'],
+      [31.6,-52.4,-.6,1.05,'worn'],[43.4,-49.4,.5,1,'fan'],[36.8,-49.0,-.2,.9,'river'],[29.9,-46.0,.9,1,'worn'],
+      [41.6,-57.4,.4,.95,'border'],[16.4,-53.6,.3,.9,'fan'],[24.6,-49.4,-.5,.9,'worn'],[19.8,-57.0,.8,.85,'river']] as const)
+      placeCobblePatch(props,{x,y:z>-53.05&&z<-49.95?.118:.026,z,ry,s:sc,kind});
+    finishGoods(props);
+  };
   const living=new T.Group();living.name='Lantern Quarter residents';dynamic.add(living);
   const solid=(object:T.Object3D,name:string)=>{object.userData.solid=name;return object;};
   const lowSphere=new T.SphereGeometry(1,5,3);
@@ -95,7 +117,8 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     // Record the front elevation for the detail lane: bare plaster beside the bay windows
     // and above the doors takes banners and notices, the ground windows take a small altar.
     const front=new T.Group();front.position.set(0,0,.001);home.add(front);
-    frontages.push(tagFrontage(front,w,[
+    // West of the canal is the bridge landing (the crossing); east of it is the market court.
+    (x<30?crossingFrontages:marketFrontages).push(tagFrontage(front,w,[
       ...columns.map(xx=>({x:xx,bottom:h*.7-.675,top:h*.7+.675,width:w>4.3?.87:1.1,kind:'window',balcony:true})),
       ...shopWindows.map(xx=>({x:xx,bottom:1.125,top:2.175,width:.72,kind:'window'})),
       {x:0,bottom:0,top:2.5,width:1.13,kind:'door'},
