@@ -31,6 +31,7 @@ import {createHeroLighting} from './hero-lighting';
 import {createStreetFestoons} from './street-festoons';
 import {createStreetLife} from './street-life';
 import {createCrowdLod} from './crowd-lod';
+import {createTraffic} from '../vehicles/traffic';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
 import {buildCatrinaCourtyard} from './catrina-courtyard';
@@ -48,7 +49,9 @@ export function createNeighborhood(scene:T.Object3D) {
   const town=createTownMaterials(p);
   const streetNeighborsDyn=new T.Group(),eveningNeighborsDyn=new T.Group(),plazuelaDyn=new T.Group(),processionDyn=new T.Group();
   const quarterDyn=new T.Group(),cityDyn=new T.Group(),artisansDyn=new T.Group(),marketDyn=new T.Group(),eveningDyn=new T.Group(),entranceDyn=new T.Group(),plazaDyn=new T.Group();
-  dynamic.add(streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,marketDyn,eveningDyn,entranceDyn,plazaDyn);
+  const trafficDyn=new T.Group();
+  dynamic.add(streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,marketDyn,eveningDyn,entranceDyn,plazaDyn,trafficDyn);
+  const traffic=createTraffic(trafficDyn);
   const streetNeighbors=buildStreetNeighbors(streetNeighborsDyn,p);
   const eveningNeighbors=buildStreetNeighbors(eveningNeighborsDyn,p,eveningWalkers);
   const nightAtmosphere=createNightAtmosphere(dynamic);
@@ -688,6 +691,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const streetWalkSphere=streetNeighbors.sphere.clone();streetWalkSphere.radius+=2;
   const eveningWalkSphere=eveningNeighbors.sphere.clone();eveningWalkSphere.radius+=2;
   const plazuelaSphere=groupSphere(plazuelaDyn,5);
+  const trafficSphere=groupSphere(trafficDyn,6);
   const processionSphere=groupSphere(processionDyn,8);
   const quarterSphere=groupSphere(quarterDyn,5);
   const citySphere=groupSphere(cityDyn,5);
@@ -742,7 +746,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,traffic,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
@@ -750,7 +754,7 @@ export function createNeighborhood(scene:T.Object3D) {
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
-      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
+      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,trafficDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
       lightLane.prewarm();
@@ -806,6 +810,7 @@ export function createNeighborhood(scene:T.Object3D) {
       if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(residentTime,motion,camera,cull);
       if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(residentTime,motion,camera);
       if(plazuelaDyn.visible=!cull||canSee(plazuelaSphere,camera,cull,44))plazuela.update(time,motion,camera);
+      if(trafficDyn.visible=!cull||canSee(trafficSphere,camera,cull,60))traffic.update(time,motion,camera);
       if(streetNeighborsDyn.visible=!cull||canSee(streetWalkSphere,camera,cull,72))streetNeighbors.update(residentTime,motion,camera);
       if(eveningNeighborsDyn.visible=!cull||canSee(eveningWalkSphere,camera,cull,46))eveningNeighbors.update(residentTime,motion,camera);
       updateNpcSpaces();
