@@ -24,6 +24,7 @@ import {buildStreetNeighbors} from './street-neighbors';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
+import {createLightLane} from './light-lane';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 
@@ -538,6 +539,11 @@ export function createNeighborhood(scene:T.Object3D) {
     const r=Math.min(maxDist,cull.far)+sphere.radius;
     return sphere.center.distanceToSquared(camera)<=r*r&&cull.frustum.intersectsSphere(sphere);
   };
+  // LIGHT LANE: dense instanced emissive glow (windowsill veladoras, doorway farolitos,
+  // path luminarias, lit ofrendas) plus a capped pool of camera-near practical lights.
+  // Anchors are scanned before static batching merges the facades away.
+  const lightLane=createLightLane(staticRoot,flameBatches.flatMap(fb=>fb.entries));
+  scene.add(lightLane.group);
   const poseFlames=(time:number,camera?:T.Vector3,cull?:WorldCull)=>{
     for(const {im,entries,sphere} of flameBatches){
       if(cull&&camera&&!canSee(sphere,camera,cull,82)){im.visible=false;continue;}
@@ -697,13 +703,14 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
       [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
+      lightLane.prewarm();
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
@@ -714,6 +721,7 @@ export function createNeighborhood(scene:T.Object3D) {
         key.visible=rim.visible=altarLight.visible=memoryLight.visible=false;
         familyLights.forEach(l=>{l.visible=false;});
         nightAtmosphere.setVisible(false);
+        lightLane.group.visible=false;
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
@@ -750,6 +758,7 @@ export function createNeighborhood(scene:T.Object3D) {
       updateNpcSpaces();
       nightAtmosphere.setVisible(!cull||(progress>=.157&&!cull.inRoom&&camera.y<38));
       nightAtmosphere.update(time,motion);
+      lightLane.update(time,motion,camera,cull,progress);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
       const inVilla=camera.x>-28&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-3.0;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
