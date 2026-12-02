@@ -9,7 +9,19 @@ const ctx2d=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText
 globalThis.document={hidden:false,createElement:()=>({width:256,height:256,getContext:()=>ctx2d}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}})};
 T.TextureLoader.prototype.load=function(){return new T.Texture();};
 const load=f=>sourceURL(new URL('../'+f,import.meta.url).pathname).then(u=>import(u));
-const {createNeighborhood}=await load('src/world/neighborhood.ts');
+const {createNeighborhood:buildNeighborhood}=await load('src/world/neighborhood.ts');
+const {releaseCharacterLife}=await load('src/world/anatomy.ts');
+// anatomy keeps every sculpted head in a module-level `lives` list, so a dropped
+// scene graph stays reachable (about 190 MB per build). The app releases these
+// from runtime dispose; this file builds eight worlds in one process, so release
+// the previous scene before building the next or the worker exhausts the heap.
+const builtScenes=[];
+const createNeighborhood=scene=>{
+  for(const previous of builtScenes)releaseCharacterLife(previous);
+  builtScenes.length=0;
+  builtScenes.push(scene);
+  return buildNeighborhood(scene);
+};
 const {publishSiteMusicClock,siteMusicClock}=await load('src/site-music-clock.ts');
 const {getPlazaBandSettings,setPlazaBandSettings,plazaBandSound}=await load('src/world/plaza-band-settings.ts');
 
