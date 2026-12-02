@@ -353,6 +353,51 @@ test('Data / Files close works from both Home and in-world routes', async () => 
   assert.ok(controlsCss.includes('pointer-events:auto'), 'dfiles-close accepts pointer events');
 });
 
+// Data / Files close unhides the chooser before fading it back in (no blank screen)
+test('Data / Files close unhides chooser before cross-fade back in', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  // crossFade sets hidden=false on inEls before animating opacity in
+  assert.ok(mainTs.includes("for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}"), 'crossFade unhides inEls before fade-in');
+});
+
+// No shader source contains literal backslash-n sequences (would break #include)
+test('No shader source contains literal backslash-n sequences', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+
+  async function scanDir(dir, results=[]){
+    const entries=await readdir(dir,{withFileTypes:true});
+    for(const entry of entries){
+      const full=join(dir,entry.name);
+      if(entry.isDirectory()){await scanDir(full,results);}
+      else if(entry.name.endsWith('.ts')||entry.name.endsWith('.tsx')){results.push(full);}
+    }
+    return results;
+  }
+
+  const tsFiles=await scanDir(join(root,'src'),[]);
+  let foundBadShader=false;
+  for(const file of tsFiles){
+    const content=await readFile(file,'utf8');
+    // Look for fragmentShader or vertexShader strings containing \\n (literal backslash-n at runtime)
+    const shaderMatches=content.match(/(fragmentShader|vertexShader):'[^']*'/g);
+    if(shaderMatches){
+      for(const match of shaderMatches){
+        if(match.includes('\\\\n')){foundBadShader=true;console.error(`Bad shader in ${file}: ${match.slice(0,120)}`);}
+      }
+    }
+    // Also check template literal shaders
+    const tmplMatches=content.match(/(fragmentShader|vertexShader):`[^`]*`/gs);
+    if(tmplMatches){
+      for(const match of tmplMatches){
+        if(match.includes('\\\\n')){foundBadShader=true;console.error(`Bad template shader in ${file}: ${match.slice(0,120)}`);}
+      }
+    }
+  }
+  assert.ok(!foundBadShader,'No shader source contains literal backslash-n sequences');
+});
+
 test('Inspect game disc button shows at Playroom arrival pose', async () => {
   const { readFile } = await import('node:fs/promises');
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');

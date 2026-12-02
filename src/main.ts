@@ -1844,7 +1844,7 @@ const ENTRY_FADE_MS=350;
  *  the fade. Caller must set inEls.hidden=false before calling so they're
  *  already in the layout; crossFade only animates opacity. */
 function crossFade(outEls:HTMLElement[],inEls:HTMLElement[],onComplete?:()=>void){
-  for(const el of inEls){el.classList.add('entry-fade-out');}
+  for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}
   if(inEls[0])inEls[0].offsetHeight;
   for(const el of inEls){el.classList.remove('entry-fade-out');}
   for(const el of outEls){el.classList.add('entry-fade-out');}

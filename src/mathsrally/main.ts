@@ -48,7 +48,7 @@ function buildScene(){
   host.dataset.qualityPreset=preset;host.dataset.pixelRatio=profile.ratio.toFixed(3);
   host.append(renderer.domElement);hasWebGL=true;
   scene=new THREE.Scene();scene.background=new THREE.Color('#160f25');scene.fog=new THREE.FogExp2('#21152b',.0025);
-  const duskDome=new THREE.Mesh(new THREE.SphereGeometry(500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 d;void main(){vec3 c=mix(vec3(.76,.28,.38),vec3(.28,.18,.52),smoothstep(-.08,.4,d.y));c=mix(c,vec3(.06,.07,.2),smoothstep(.36,.85,d.y));float s=exp(-length(d-vec3(-.4,.1,-.9))*38.);c+=vec3(1.,.4,.12)*s;gl_FragColor=vec4(c,1.);\\n#include <tonemapping_fragment>\\n#include <colorspace_fragment>\\n}'}));scene.add(duskDome);
+  const duskDome=new THREE.Mesh(new THREE.SphereGeometry(500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 d;void main(){vec3 c=mix(vec3(.76,.28,.38),vec3(.28,.18,.52),smoothstep(-.08,.4,d.y));c=mix(c,vec3(.06,.07,.2),smoothstep(.36,.85,d.y));float s=exp(-length(d-vec3(-.4,.1,-.9))*38.);c+=vec3(1.,.4,.12)*s;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'}));scene.add(duskDome);
   camera=new THREE.PerspectiveCamera(62,w/h,.1,700);
   scene.add(new THREE.HemisphereLight('#ffdfbb','#251638',2.0));
   const moon=new THREE.DirectionalLight('#ffe1b1',2.5);moon.position.set(-20,40,30);scene.add(moon);
