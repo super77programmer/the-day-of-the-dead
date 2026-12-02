@@ -1,0 +1,118 @@
+/*
+ * Hidden cinematic mode (`?cinematic=1`).
+ *
+ * Two layers only, both pointer-transparent and free of blur or filters, so the recorded
+ * canvas is never composited behind an expensive effect:
+ *   .cinematic-veil  a full-bleed black layer whose opacity is the scripted fade / loop cut
+ *   .cinematic-hud   one small line of shot information that fades away while filming
+ * Nobody but the group is meant to find this mode, so nothing here is discoverable from
+ * the interface: the layer set is inert unless the body carries `cinematic-mode`.
+ */
+
+html.cinematic-root,
+html.cinematic-root body {
+  background: #000;
+  overflow: hidden;
+}
+
+/* Audience chrome, hidden by class as well as inline by the page (belt and braces). */
+body.cinematic-mode .world-header,
+body.cinematic-mode .journey-footer,
+body.cinematic-mode .movement-tools,
+body.cinematic-mode .chapter-caption,
+body.cinematic-mode #hotspots,
+body.cinematic-mode #touch-controls,
+body.cinematic-mode #escort-tracker,
+body.cinematic-mode #interact-chip,
+body.cinematic-mode #playroom-cd-chip,
+body.cinematic-mode #altar-objects,
+body.cinematic-mode #sky-flight-controls,
+body.cinematic-mode #loading,
+body.cinematic-mode #world-error,
+body.cinematic-mode #announcement,
+body.cinematic-mode #presenter-panel,
+body.cinematic-mode .guide-hud,
+body.cinematic-mode #host-story,
+body.cinematic-mode #afterlife-journey,
+body.cinematic-mode #subject-card,
+body.cinematic-mode #bottom-dock-shell,
+body.cinematic-mode #visit-dock,
+body.cinematic-mode #visit-tools,
+body.cinematic-mode #classroom-progress,
+body.cinematic-mode #concert-player,
+body.cinematic-mode #film-player,
+body.cinematic-mode #checkpoint-hud,
+body.cinematic-mode #lantern-message,
+body.cinematic-mode #afterlife-bridge-caption,
+body.cinematic-mode #journey-rail,
+body.cinematic-mode .skip-link,
+body.cinematic-mode #site-menu,
+body.cinematic-mode .site-menu-button,
+body.cinematic-mode .world-shade,
+body.cinematic-mode #mode-chooser,
+body.cinematic-mode #data-files {
+  display: none !important;
+}
+
+/* The 3D view is the whole frame: no vignette, no rounded corners, no page scroll. */
+body.cinematic-mode #experience {
+  pointer-events: none;
+}
+body.cinematic-mode .world,
+body.cinematic-mode .world canvas {
+  cursor: none;
+}
+
+/* The scripted veil: one composited layer, opacity only. */
+.cinematic-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: none;
+}
+
+/* One quiet line of shot information; it fades out once filming settles. */
+.cinematic-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 91;
+  max-width: min(78vw, 900px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(9, 8, 16, 0.62);
+  color: #ffe9c2;
+  font: 500 12.5px/1.35 "Source Sans 3", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.cinematic-hud.is-idle {
+  opacity: 0;
+}
+
+/* Recording helpers are for the group, not the audience: keep them reachable but visible only
+ * to a screen reader when they are used for the live announcement. */
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-hud {
+    transition: none;
+  }
+}
+
+/* Desktop-first: the mode is authored for 1366x768 and 1920x1080. On a narrow window the
+ * helper line simply gets shorter; nothing else changes, because nothing else is drawn. */
+@media (max-width: 900px) {
+  .cinematic-hud {
+    font-size: 11.5px;
+    max-width: 88vw;
+  }
+}

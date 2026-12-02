@@ -49,6 +49,8 @@ import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 
 export type World=ReturnType<typeof createWorld>;
+/** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
+const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
   const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
@@ -171,6 +173,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const authoredPosition=new T.Vector3(NaN,NaN,NaN);
   let worldMoved=true;
   let cinematicFov=0,cinematicWeight=0,cinematicStill=0,cinematicBase=53,arrivalTurn=1,pendingArrival=false;
+  /** A scripted shot has chosen the time of day; its progress is used exactly, not floored. */
+  let cinematicProgress=false;
   /**
    * Removes any cinematic offset from the camera and continues from exactly the
    * pose the world authored. Returns whether anything was baked in, so a caller
@@ -266,7 +270,86 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(camera.aspect<.8){let framing=0;for(const s of mobileHomeStops)framing=Math.max(framing,T.MathUtils.smoothstep(progress,s.progress-.0025,s.progress-.0006)*(1-T.MathUtils.smoothstep(progress,s.progress+.0006,s.progress+.0025)));camera.position.x+=.6*framing;camera.fov=T.MathUtils.lerp(camera.fov,78,framing);}
     target.x+=lookOffset.x;target.y+=lookOffset.y;camera.lookAt(target);camera.updateProjectionMatrix();
   };
+  /** The authored pose with none of the handheld/mobile composition; only scripted shots use it. */
+  const applyAuthoredPose=()=>{
+    const pose=journeyPose(progress);
+    camera.position.fromArray(pose.position);
+    target.fromArray(pose.target);
+    camera.fov=pose.fov;camera.up.set(0,1,0);
+    camera.lookAt(target);camera.updateProjectionMatrix();
+    camera.getWorldDirection(forward);
+    yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(T.MathUtils.clamp(forward.y,-1,1));
+  };
   applyPose();
+  /**
+   * Cinematic tooling (`?cinematic=1`, see `docs/cinematic-mode.md`).
+   *
+   * The hidden mode needs three things the visitor-facing API never exposes: the camera's exact
+   * pose *after* the frame has been authored (so a shot starts where the last one ended), the
+   * sky group the entry threshold used (so a scripted shot is never hidden behind it), and a
+   * way to set the authored progress without the mobile framing offsets, which cannot hold an
+   * arbitrary pose. Nothing here changes behaviour for a normal visit: `cinema.render` writes
+   * straight into the camera and returns; no geometry, lighting or crowd budget is touched.
+   */
+  const cinema={
+    /** The pose the camera actually holds; reading it never moves or resets anything. */
+    pose(){
+      return {
+        position:camera.position.toArray() as [number,number,number],
+        target:[target.x,target.y,target.z] as [number,number,number],
+        fov:camera.fov,
+        realm:underworldExplore?'dead' as const:'living' as const,
+        exploring:underworldExplore,
+        mode,
+      };
+    },
+    /** Write a scripted pose. Only reachable while a custom driver or this method owns the view. */
+    render(position:[number,number,number],look:[number,number,number],fov?:number){
+      if(disposed)return false;
+      clearCinematic();pendingArrival=false;modeGlide.cancel();
+      camera.position.fromArray(position);
+      target.fromArray(look);
+      camera.fov=T.MathUtils.clamp(Number.isFinite(fov)?fov!:camera.fov,CINEMATIC_CAMERA_LIMITS.fovMin,CINEMATIC_CAMERA_LIMITS.fovMax);
+      camera.up.set(0,1,0);
+      camera.lookAt(target);
+      camera.updateProjectionMatrix();
+      camera.getWorldDirection(forward);
+      yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(T.MathUtils.clamp(forward.y,-1,1));
+      host.dataset.cinematicPose='scripted';
+      dirty=true;
+      return true;
+    },
+    /**
+     * Choose the town's own time of day by moving its authored progress. The light rig, the
+     * night sky and the candle halos all read this one value, so a scripted shot gets the
+     * dusk or the candle-lit night the visitor already knows — no lighting is duplicated.
+     */
+    reveal(progressValue:number){
+      if(!Number.isFinite(progressValue))return false;
+      progress=T.MathUtils.clamp(progressValue,0,1);
+      cinematicProgress=true;
+      dirty=true;scheduleTick();
+      return true;
+    },
+    /** The entry threshold's own skull and mask, so a scripted shot may stand where they sit. */
+    hideThreshold(){
+      world.thresholdMask.visible=false;
+      world.skull.visible=false;
+      dirty=true;
+      return true;
+    },
+    /** Put the town back the way an ordinary visit expects to find it. */
+    restore(){
+      cinematicProgress=false;
+      delete host.dataset.cinematicPose;
+      progress=CINEMATIC_CAMERA_LIMITS.restoreProgress;
+      mode='guided';
+      applyAuthoredPose();
+      sky.update(scoreTime??elapsed,motion&&!paused&&!studies.active,progress,frustum,false,renderer.domElement.height,0);
+      dirty=true;scheduleTick();
+      return true;
+    },
+  };
   let lastSpatialText='',lastTextLang='',lastGuideVis='';
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
@@ -512,7 +595,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(studies.update(camera,dt))dirty=true;
     if(levels.update(camera))dirty=true;
     camera.getWorldDirection(forward);
-    const effectiveProgress=customCameraDriver?Math.max(progress,.55):progress;
+    const effectiveProgress=customCameraDriver&&!cinematicProgress?Math.max(progress,.55):progress;
     const viewNear=(studies.active||(!customCameraDriver&&progress<=.21&&mode==='guided'&&!lanternFinale&&!underworldExplore))?.045:.08;
     const viewFar=(studies.active||lanternFinale||underworldExplore||(customCameraDriver&&camera.position.y>11))?950:customCameraDriver?Math.max(150,interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov)):interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov);
     if(camera.far!==viewFar||camera.near!==viewNear){camera.near=viewNear;camera.far=viewFar;camera.updateProjectionMatrix();dirty=true;}
@@ -726,6 +809,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     },
     get modeGlide(){return modeGlide.active?'playing':'off';},
     get cameraLane(){return host.dataset.cameraCinematic??'off';},
+    /** Scripted camera shots for the hidden `?cinematic=1` mode; see `docs/cinematic-mode.md`. */
+    cinema,
     setCustomCameraDriver(driver:((dt:number,elapsed:number,camera:T.PerspectiveCamera)=>boolean)|null){
       if(cinematicWeight>0)clearCinematic();modeGlide.cancel();
       customCameraDriver=driver;
