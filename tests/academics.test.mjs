@@ -119,3 +119,56 @@ test('the menu offers three experiences, six subjects and the presentation resou
  for(const label of ['Academic 3D Journey','Presenter journey','Free roam','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
  assert.ok(menu.includes("aria-expanded")&&menu.includes('smb-lines'));
 });
+
+test('CD dimensions are quoted consistently on every on-screen surface',async()=>{
+ const readText=async f=>readFile(path.join(root,f),'utf8');
+ const [main,game,docs,lessons,subjects,notes]=await Promise.all([
+  readText('src/main.ts'),readText('src/game-page.ts'),readText('src/academics/documents.ts'),
+  readText('src/academics/classroom.lessons.ts'),readText('src/academics/subject-pages.ts'),readText('src/presentation-notes.ts'),
+ ]);
+ const front=`${cdSpec.front.mm.join(' × ')} mm`,back=`${cdSpec.back.mm.join(' × ')} mm`;
+ assert.equal(front,'120 × 120 mm');assert.equal(back,'150 × 118 mm');
+ for(const [name,text] of [['main',main],['game page',game],['documents',docs],['lessons',lessons],['subject pages',subjects],['presentation notes',notes]]){
+  assert.ok(text.includes(front),`${name} quotes the ${front} front`);
+  assert.ok(text.includes(back),`${name} quotes the ${back} back`);
+ }
+ assert.ok(main.includes(`Back Inlay &amp; Spines · ${back}`));
+ assert.ok(!main.includes('151 × 118 mm'),'the CD modal does not use the old 151 mm back width');
+ assert.ok(game.includes(`Back Cover (${back}`));
+});
+
+test('on-screen maths rally guidance describes driving and runtime text uses real punctuation',async()=>{
+ const [main,rallyHtml,rallyTs]=await Promise.all([
+  readFile(path.join(root,'src/main.ts'),'utf8'),
+  readFile(path.join(root,'maths-rally.html'),'utf8'),
+  readFile(path.join(root,'src/mathsrally/main.ts'),'utf8'),
+ ]);
+ assert.ok(main.includes('Drive through the numbered gates and park at every glowing marker'));
+ assert.ok(main.includes('I have completed the maths rally'));
+ assert.ok(!main.includes('Walk f1'));
+ assert.ok(!main.includes('Keep walking'));
+ assert.ok(!main.includes('I have walked all six functions'));
+ assert.ok(main.includes('Complete the maths rally first — this required stop can’t be skipped.'));
+ assert.ok(main.includes('DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.'));
+ // textContent does not decode HTML entities, so runtime announcements must use literal Unicode.
+ for(const [,text] of main.matchAll(/\.textContent\s*=\s*'([^']*)'/g)){
+  assert.ok(!/&(?:[a-z]+|#\d+);/i.test(text),`runtime text contains a literal entity: ${text}`);
+ }
+ for(const [,text] of main.matchAll(/announce\('([^']*)'/g)){
+  assert.ok(!/&(?:[a-z]+|#\d+);/i.test(text),`announcement contains a literal entity: ${text}`);
+ }
+ // The published controls match the keys the rally actually handles.
+ assert.ok(rallyHtml.includes('W / ↑ accelerate · S / ↓ brake or reverse · A D / ← → steer · P pause'));
+ assert.ok(rallyTs.includes('stop with S / ↓'));
+ assert.ok(rallyHtml.includes('adds 1.5 seconds'));
+});
+
+test('the maths game is named the maths rally consistently',async()=>{
+ const files=['src/main.ts','src/game-page.ts','src/project-requirements.mjs','src/academics/panels.ts','src/academics/documents.ts','src/academics/guide-data.mjs','src/academics/math-evidence.mjs','src/video-mode.ts','maths-rally.html','music.html','game.html'];
+ for(const file of files){
+  const text=await readFile(path.join(root,file),'utf8');
+  assert.ok(!/\bmath rally\b/i.test(text),`${file} uses the American "math rally"`);
+  assert.ok(!text.includes('Driving Maths Game'),`${file} invents a "Driving Maths Game" destination`);
+  assert.ok(!text.includes('math activity'),`${file} uses the vague "math activity"`);
+ }
+});

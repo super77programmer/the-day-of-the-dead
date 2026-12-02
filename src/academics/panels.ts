@@ -74,7 +74,7 @@ const exhibitSections:Record<string,string[]>={
  french:['french-video','french-script','french-storyboard'],german:['german-video','german-comic','german-script','german-task1'],ict:['ict-cover','ict-elements','ict-size'],science:['science-skeleton','science-joints','science-movement','science-embalming','science-process'],
 };
 const exhibitIntro:Record<string,string>={
- math:'Drive the 3D Maths Rally: park at the marker to read f(x), clear domain gates at each join, verify the final lap from (0, 0) to (24, 2).',
+ math:'Drive the 3D maths rally: clear the numbered domain gates, park at each glowing marker to read f(x), verify all five joins, then complete the final cross-check lap from (0, 0) to (24, 2).',
  english:'The ancient story book beside the ofrenda holds the story this whole journey tells.',
  social:'When entering the world, collect the Class 10E Group 2 invitation brochure and explore the US timeline and cultural blending.',
  languages:'Watch both captioned journalist–tourist interviews. The German comic is available separately.',
@@ -89,7 +89,7 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
  const holder=document.createElement('div');holder.innerHTML=subjectBodyHTML(s.id as SubjectId);
  const parts=exhibitSections[s.id].map(sec=>holder.querySelector('#'+sec)?.outerHTML||'').join('');
  const back=api.returnPlace();
- const play=s.id==='math'?'<div class="ex-play"><div><h3>Drive the rally</h3><p>Park at each marker to read f(x). Clear domain gates at every join. Check join heights. Complete the final lap from (0, 0) to (24, 2). Works without WebGL.</p></div><a class="hub-btn is-primary" href="/maths-rally.html" target="_blank" rel="noopener">Open Driving Maths Game &rarr;</a><a class="hub-btn" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge (archive) &rarr;</a></div>':'';
+ const play=s.id==='math'?'<div class="ex-play"><div><h3>Drive the rally</h3><p>Park at each glowing marker to read f(x). Clear the numbered domain gates, check all five joins and finish the cross-check lap to (24, 2). 2D fallback available without WebGL.</p></div><a class="hub-btn is-primary" href="/maths-rally.html" target="_blank" rel="noopener">Open maths rally &rarr;</a><a class="hub-btn" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge (archive) &rarr;</a></div>':'';
  const exOpt=s.optional?'<span class="rd-optional-badge" aria-label="Optional archive">Optional · archive</span>':'';root.innerHTML=chrome(`${s.name}${exOpt}`,`Academic 3D Journey · ${s.place}`,`<div class="ex-layout s-${s.id}"><div class="ex-intro"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span><p>${exhibitIntro[s.id]}</p><div class="ex-actions"><button class="hub-btn" data-inspect="${s.study}">Inspect the 3D object</button><button class="hub-btn" data-read-subject="${s.id}">Full Read section</button>${back?`<button class="hub-btn is-quiet" data-return>← Back to ${back.name}</button>`:''}</div></div>${play}<div class="rd-body">${parts}</div><footer class="ex-foot"><div><p class="hp-kicker">Take it with you</p>${downloadsHTML(s)}</div></footer></div>`,'is-exhibit');
  common(root,api);
  const inherited=root.onclick!;
@@ -116,6 +116,6 @@ function renderWalkthrough(root:HTMLElement,api:HubApi){
  }).join('');
  const timeline=`<h3>A checked public-history timeline</h3><p class="source-note">Early public arts events in Los Angeles and San Francisco date to 1972. No single first-ever US observance is asserted.</p><ol class="requirement-timeline">${historyMilestones.map(item=>`<li><strong>${item.year} · ${esc(item.title)}</strong><p>${esc(item.text)}</p><a href="${item.source}" target="_blank" rel="noreferrer">Source ↗</a></li>`).join('')}</ol>`;
  const todo=`<section class="doc-todo"><h2>Still for the group to do</h2><p>These need the group itself. The website cannot complete them and does not mark them as done.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></li>`).join('')}</ul></section>`;
- root.innerHTML=chrome('Group Task Sheet','Semester project · eight steps',`<div class="doc-layout"><p class="doc-lead">Every step lists what to check, the files to hand in, and what still belongs to your group. Nothing here is marked complete — the group does that work.</p><div class="requirements-list">${steps}</div>${timeline}${todo}</div>`,'is-walkthrough');
+ root.innerHTML=chrome('Group Task Sheet','Semester project · ten steps',`<div class="doc-layout"><p class="doc-lead">Every step lists what to check, the files to hand in, and what still belongs to your group. Nothing here is marked complete — the group does that work.</p><div class="requirements-list">${steps}</div>${timeline}${todo}</div>`,'is-walkthrough');
  common(root,api);
 }

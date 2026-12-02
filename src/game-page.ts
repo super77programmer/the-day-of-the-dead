@@ -42,7 +42,7 @@ app.innerHTML=`
 <main class="gp-main">
   <section class="gp-hero">
     <h1>School Project Game &amp; Group Deliverables</h1>
-    <p>Drive the six-function bridge in DDE 6, then browse the group story, travel brochure, science poster and game artwork.</p>
+    <p>Play the DDE 6 bridge activity or the separate maths rally, then browse the group story, travel brochure, science poster and game artwork.</p>
   </section>
 
   <nav class="gp-tabs" role="tablist" aria-label="Group project sections">
@@ -56,11 +56,11 @@ app.innerHTML=`
     <article class="gp-card gp-dde">
       <img src="./project/ps5-cover.png" alt="The group’s Day of the Dead game case" decoding="async">
       <div>
-        <h2>Drive the six-function bridge</h2>
+        <h2>Play the DDE 6 bridge activity</h2>
         <p>Take the car from <strong>(0, 0)</strong> to <strong>(24, 2)</strong>. The road uses three straight lines and three parabolas. Watch the equation, domain and height change along the drive.</p>
         <div class="file-row">
           <a class="file-chip gp-dde-start" href="./?dde=math">Open the DDE 6 bridge</a>
-          <a class="file-chip" href="/maths-rally.html">Play the 3D Maths Rally</a>
+          <a class="file-chip" href="/maths-rally.html">Play the 3D maths rally</a>
           <a class="file-chip" href="./project/math.pdf" target="_blank" rel="noopener">Calculations PDF</a>
           <a class="file-chip" href="./project/route-graph.pdf" target="_blank" rel="noopener">Graph of all six functions</a>
           <a class="file-chip" href="./project/car-road-math.pdf" target="_blank" rel="noopener">Car and road measurements</a>
@@ -121,7 +121,7 @@ app.innerHTML=`
   <section id="tab-science" class="gp-panel" role="tabpanel" hidden>
     <div class="gp-card">
       <h2>Step 7 · Biology &amp; Chemistry Science Poster</h2>
-      <p style="color:var(--muted)">Separated here outside the main cultural tour: explore all <strong>16 labelled skeletal parts</strong>, test <strong>3 joint types &amp; antagonistic muscle movement</strong>, and review <strong>preservation chemistry</strong>.</p>
+      <p style="color:var(--muted)">Separated here outside the main cultural tour: explore all <strong>16 labelled skeletal regions</strong>, test <strong>3 joint types &amp; antagonistic muscle movement</strong>, and review <strong>preservation chemistry</strong>.</p>
       <div class="skel-layout" style="margin-top:16px">
         <div class="skel-box">
           <svg id="skel-svg" viewBox="0 0 240 315" width="240" height="315" aria-label="Labelled skeletal anatomy diagram">
@@ -142,7 +142,7 @@ app.innerHTML=`
           <p id="bone-readout" style="text-align:center;font-size:14px;color:var(--gold);margin:8px 0 0">Select a bone to inspect its role</p>
         </div>
         <div>
-          <h3 style="font-size:18px">16 Labelled Skeletal Parts</h3>
+          <h3 style="font-size:18px">16 Labelled Skeletal Regions</h3>
           <div class="bone-pills" id="bone-pills"></div>
           <div class="joint-demo">
             <h3 style="font-size:18px">Three Joint Types &amp; Antagonistic Muscle Action</h3>
@@ -195,7 +195,7 @@ app.innerHTML=`
     <div class="gp-grid">
       <article class="gp-card">
         <h2>Step 6 · ICT Game CD Cover (Front &amp; Back)</h2>
-        <p style="color:var(--muted)">Complementary orange-gold and deep violet color wheel pairing, blended marigold/candle/avatar artwork, title, barcode, story summary, and copyright.</p>
+        <p style="color:var(--muted)">Complementary orange-gold and deep violet colour-wheel pairing, blended marigold/candle/avatar artwork, title, barcode, story summary, and copyright.</p>
         <div class="cd-grid">
           <div class="cd-frame">
             <img src="./project/cd-front.png" alt="Front CD Cover artwork for the Day of the Dead game" loading="lazy">

@@ -73,23 +73,23 @@ app.innerHTML=`
   <p class="chooser-lead">Class 10E Group 2 &middot; Día de Muertos integrated project</p>
   <nav class="mode-list" aria-label="Choose a mode">
    <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
-    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided walk through the 3D world with subject stops · maths rally, films, project video</p></div>
+    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided 3D tour with subject stops · maths rally, films and project video</p></div>
    </button>
    <button type="button" data-mode="free-roam" class="mode-btn">
-    <span class="mode-num">2</span><div><strong>Free Roam</strong><p class="mode-desc">Explore the world with no requirement flow · open any exhibit</p></div>
+    <span class="mode-num">2</span><div><strong>Free Roam</strong><p class="mode-desc">Explore both worlds at your own pace · open any exhibit</p></div>
    </button>
    <button type="button" data-mode="data-files" class="mode-btn">
-    <span class="mode-num">3</span><div><strong>Data / Files</strong><p class="mode-desc">Every project file, PDF and video by subject · downloads and search · no 3D</p></div>
+    <span class="mode-num">3</span><div><strong>Data / Files</strong><p class="mode-desc">Project files, PDFs and videos by subject · downloads · no 3D needed</p></div>
    </button>
   </nav>
-  <p class="chooser-hint">You can switch modes anytime from the menu.</p>
+  <p class="chooser-hint">You can switch modes at any time from the menu.</p>
  </div>
 </div>
 <div id="data-files" role="region" aria-label="Data / Files" hidden>
  <button id="dfiles-close" class="dfiles-close" aria-label="Close Data / Files">✕</button>
  <h1 class="dfiles-title">Data / Files</h1>
- <p class="dfiles-lead">Every project file, PDF and video by subject · downloads and search · no 3D</p>
- <input type="search" class="dfiles-search" placeholder="Search files…" aria-label="Search project files">
+ <p class="dfiles-lead">Project files, PDFs and videos by subject · downloads · no 3D needed</p>
+ <input type="search" class="dfiles-search" placeholder="Search files (coming soon)…" aria-label="Search project files (coming soon)">
  <div class="dfiles-shell"></div>
 </div>
 <div id="world" class="world world-cover" aria-hidden="true"></div><div class="world-shade" aria-hidden="true"></div>
@@ -140,22 +140,22 @@ app.innerHTML=`
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
-<dialog id="math-bridge-modal" aria-label="Maths Rally six-function course (Task Sheet 2)">
+<dialog id="math-bridge-modal" aria-label="Maths rally six-function course (Task Sheet 2)">
  <button type="button" class="drawer-close round-button" id="math-bridge-close" aria-label="Return to the Academic Tour">✕</button>
  <div class="math-bridge-frame" style="width:min(980px,92vw);height:min(620px,75dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;">
-  <iframe src="/maths-rally.html?tour=academic" title="Maths Rally six-function interactive course" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
+  <iframe src="/maths-rally.html?tour=academic" title="Maths rally six-function interactive course" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
  </div>
- <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; drive the six spans, park at each marker, verify every join &middot; 3D rally with 2D bridge fallback</p>
+ <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; drive all six spans, park at each glowing marker, verify every join &middot; 3D maths rally with 2D bridge fallback</p>
  <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-  <button type="button" class="hub-btn is-primary" id="math-bridge-done" disabled>I have walked all six functions — mark bridge complete</button>
-  <button type="button" class="hub-btn" id="math-bridge-remind" hidden>Keep walking &mdash; the bridge can&rsquo;t be skipped</button>
+  <button type="button" class="hub-btn is-primary" id="math-bridge-done" disabled>I have completed the maths rally &mdash; mark rally complete</button>
+  <button type="button" class="hub-btn" id="math-bridge-remind" hidden>Complete the maths rally first &mdash; this stop can&rsquo;t be skipped</button>
  </div>
- <p id="math-bridge-hint" role="status" aria-live="polite" style="text-align:center;margin-top:6px;color:#f4b353;font-size:13px;min-height:1.2em">Walk f1&hellip;f6 on the grid, then mark the bridge complete.</p>
+ <p id="math-bridge-hint" role="status" aria-live="polite" style="text-align:center;margin-top:6px;color:#f4b353;font-size:13px;min-height:1.2em">Drive through the numbered gates and park at every glowing marker, then check all five joins and the final cross-check lap.</p>
 </dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
  <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Return to the Academic Tour">✕</button>
  <div style="width:min(980px,92vw);height:min(560px,70dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px">
-  <p style="color:#c9b6a0;font-size:13px;text-align:center">Next stop: the kids&rsquo; theater &mdash; French film and German film</p>
+  <p style="color:#c9b6a0;font-size:13px;text-align:center">Next stop: the film room &mdash; French film and German film</p>
   <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto">
    <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
     <strong style="color:#f4b353">French film (required viewing)</strong>
@@ -178,9 +178,9 @@ app.innerHTML=`
 <dialog id="academic-video-placeholder-modal" aria-label="Academic Tour closing — group video placeholder">
  <button type="button" class="drawer-close round-button" id="video-placeholder-close" aria-label="Close">✕</button>
  <div style="width:min(700px,92vw);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;padding:26px;text-align:center;margin:0 auto">
-  <p style="color:#f4b353;font-size:15px">Honest placeholder &mdash; not a finished student video</p>
-  <p style="color:#c9b6a0;font-size:15px;margin-top:10px">The Class 10E group will provide the final project video here once filming is complete.</p>
-  <p style="color:#a8a098;font-size:13px;margin-top:10px">This slot is intentionally empty: no student video has been recorded or claimed, and completion is not asserted.</p>
+  <p style="color:#f4b353;font-size:15px">Class 10E group video &mdash; coming soon</p>
+  <p style="color:#c9b6a0;font-size:15px;margin-top:10px">The Class 10E group will add its final project video here once filming is complete.</p>
+  <p style="color:#a8a098;font-size:13px;margin-top:10px">This space is intentionally empty: no student video has been recorded or claimed, and completion is not asserted.</p>
   <button type="button" class="hub-btn is-primary" id="video-placeholder-done" style="margin-top:14px">End Academic Tour</button>
  </div>
 </dialog>
@@ -198,16 +198,16 @@ function openCdModal(opener?:HTMLElement){
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
- cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 151 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; Play PS5 Game 🎮</button></div></div>`;
+ cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 150 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; Play PS5 Game 🎮</button></div></div>`;
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
  cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicRallyModal();}else openPs5Game();};
 }
-function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Rally unavailable &mdash; opened the 2D Math Bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the rally first &mdash; the requirement can&rsquo;t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Rally complete &middot; proceed to theater';hint.textContent='Rally finished &mdash; proceeding to the theater.';world?.setPaused(false);m.close();advanceAcademicTour();};
-const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the rally &mdash; mark rally complete';hint.textContent='All spans and joins verified &mdash; mark the rally complete to continue.';};
+function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Maths rally unavailable — opened the 2D bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the maths rally first — this required stop can’t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Maths rally complete · proceed to the film room';hint.textContent='Maths rally finished — proceeding to the film room.';world?.setPaused(false);m.close();advanceAcademicTour();};
+const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the maths rally — mark rally complete';hint.textContent='All spans and joins verified — mark the maths rally complete to continue.';};
 window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data&&e.data.type==='math-bridge-complete')enableDone();},{once:true});m.addEventListener('close',()=>{world?.setPaused(false);},{once:true});m.showModal();}
-function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete &mdash; thank you for walking the Class 10E journey.');}}
+function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete — thank you for joining the Class 10E journey.');}}
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
 function openTheaterModal(){
@@ -225,7 +225,7 @@ function openTheaterModal(){
     vid.controls=true;vid.playsInline=true;vid.preload='none';vid.poster='/project/interviews/de.jpg';
     vid.innerHTML='<source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt">';
     germanFilmBtn.insertAdjacentElement('afterend',vid);
-    announce('German film (optional bonus) &mdash; captioned in German.');
+    announce('German film (optional bonus) — captioned in German.');
   };
   continueBtn.onclick=()=>{m.close();advanceAcademicTour();};
   closeBtn.onclick=()=>{m.close();advanceAcademicTour();};
@@ -281,7 +281,7 @@ async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{
   if(request!==ps5Load||!ps5Modal.open)return;
   ps5Session=mountPs5RacingGame(ps5Mount,closePs5Game,{startMath,completeAcademic:academic?.complete});
   if(!startMath)ps5Mount.querySelector<HTMLElement>('#ps5-mode-play')?.focus({preventScroll:true});
-  announce(startMath?'DDE 6 math activity is open. Drive the six-function bridge.':'Started DDE 6 Sunset Drive. Use Space to jump and arrow keys or touch to steer.');
+  announce(startMath?'DDE 6 bridge activity is open. Drive the six-function bridge.':'DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.');
  }catch{
   if(request!==ps5Load||!ps5Modal.open)return;
   ps5Mount.innerHTML='<div class="class-shell"><p role="status">DDE 6 could not open in this browser.</p><button type="button" class="quiet-button" data-close-race>Return</button></div>';
@@ -1903,7 +1903,7 @@ const dfSubjects:{id:string;name:string;color:string}[]=[
  {id:'biology-chemistry',name:'Biology & Chemistry',color:'#34d399'},
 ];
 const dfAssets:DFile[]=[
- {label:'Maths Rally calculations PDF',href:'/project/math.pdf',type:'pdf'},
+ {label:'Maths rally calculations PDF',href:'/project/math.pdf',type:'pdf'},
  {label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
  {label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
  {label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},

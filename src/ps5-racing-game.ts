@@ -152,7 +152,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     </section>
     <div class="ps5-teacher-links">
       <button type="button" class="primary-button" id="ps5-back-play">Return to Play Mode</button>
-      <a class="quiet-button" href="/game.html" target="_blank" rel="noreferrer">Open 2D Math Bridge Course</a>
+      <a class="quiet-button" href="/game.html" target="_blank" rel="noreferrer">Open project game page</a>
       <a class="quiet-button" href="/project/car-road-math.pdf" target="_blank" rel="noreferrer">Car and road worksheet</a>
       <a class="quiet-button" href="/project/car-road-measurements.csv" download>Download measurements (CSV)</a>
       <a class="quiet-button" href="/project/math.pdf" target="_blank" rel="noreferrer">Task Sheet 2 calculations</a>
