@@ -30,7 +30,9 @@ import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underw
  * Arrival Terrace (y=82) with Sky Overlook & Loved-One Reception ->
  * Marigold Promenade -> Plaza de los Ancestros Concert, 5-Piece Band & Calavera Parade.
  */
-export function createWorldOfTheDead(scene:T.Scene,p:Palette){
+export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{crowd?:number;particles?:number;effects?:number}}={}){
+  // Density multipliers come from the quality preset; adaptive leaves every count unchanged.
+  const localDensity={crowd:options.density?.crowd??1,particles:options.density?.particles??1,effects:options.density?.effects??1};
   const root=new T.Group();root.name='World of the Dead';root.visible=false;scene.add(root);
   const metropolis=new T.Group();metropolis.name='World of the Dead metropolis';root.add(metropolis);
   const rng=random(2026);
@@ -815,8 +817,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       return dx*dx+dz*dz<1.15**2;
     });
   };
+  // Crowd density follows the quality preset (24 adaptive, 34 on the local high preset).
   const streetCrowd=buildInstancedStreetCrowd(metropolis,
-    generateAfterlifeCrowdSpecs(24,UNDERWORLD_Y+.055,streetBlocked),
+    generateAfterlifeCrowdSpecs(Math.round(24*localDensity.crowd),UNDERWORLD_Y+.055,streetBlocked),
     'Spirit Street evening procession',[82,UNDERWORLD_Y+1,-130],28);
 
   // A single texture-free point batch adds soft marigold glints above the
@@ -1056,7 +1059,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
         giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
       }
-      districts.update(time,motion?1:0,cameraPos);
+      districts.update(time,motion?1:0,cameraPos,frustum);
       afterlifeFireworks.forEach((f,index)=>{
         if(frustum&&!frustum.intersectsSphere(f.sphere)){f.pts.visible=false;return;}
         const frame=fireworkFrame(time*1.15,index);f.pts.visible=frame.opacity>.001;f.mat.opacity=frame.opacity*1.2;

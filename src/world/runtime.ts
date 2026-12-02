@@ -1,6 +1,6 @@
 import {createRendererWithDiagnostics,configureShaderDiagnostics} from './renderer-diagnostics.mjs';
 import {applySurfaceResize} from './surface-size.mjs';
-import {probeGraphicsBackend,contextAntialias} from './graphics-capability.mjs';
+import {probeGraphicsBackend,probeGraphicsInfo,contextAntialias} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
@@ -18,6 +18,7 @@ import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt,afte
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {createNeighborhood,type WorldCull} from './neighborhood';
+import {createRallyFireworks} from './rally-fireworks';
 import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
 import {createLettering} from './lettering';
@@ -34,7 +35,9 @@ import {createTownMaterials,waitForTownTextures} from './town-materials';
 import {createTourGuide} from './tour-guide';
 import {walkingKey} from '../explore-input.mjs';
 import {createGait,easeWalk,walkSubsteps} from './walk-motion.mjs';
-import {renderProfile,createFrameBudget} from '../render-policy.mjs';
+import {renderProfile,createFrameBudget,resolvePreset} from '../render-policy.mjs';
+import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
+import {createDrawGuard} from '../draw-budget.mjs';
 import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
@@ -49,11 +52,20 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const camera=new T.PerspectiveCamera(53,1,.045,950);
   const device=navigator as Navigator&{deviceMemory?:number;connection?:{saveData?:boolean}};
   const hints={coarse:matchMedia('(pointer: coarse)').matches,cores:navigator.hardwareConcurrency||8,memory:device.deviceMemory??8,saveData:device.connection?.saveData??false};
-  const frameGate=createFrameGate(),budget=createFrameBudget();let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints});
+  const frameGate=createFrameGate(),budget=createFrameBudget();
   // A CPU software rasteriser pays the MSAA resolve cost every frame. Keep the normal 4x
   // edge sampling on real or unidentified GPUs, and skip it only for a positively identified
   // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
   const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
+  // 'adaptive' (the cloud default) unless the local run scripts or ?quality= ask for 'high'.
+  // The GPU name is read lazily, and only for the explicit local `?quality=detect` option.
+  const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name,cores:hints.cores,memory:hints.memory});
+  let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints,preset});
+  // Submission cost is not covered by the pixel or frame budget: the high preset
+  // raises the crowd LOD distance, which can triple draw calls at busy stops.
+  // This guard trades only that distance back, never the pixel ratio or shadows.
+  const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400});
+  host.dataset.qualityPreset=preset;
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
   const shaderDiagnostics=configureShaderDiagnostics(renderer,graphicsBackend);
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnostics);
@@ -66,12 +78,18 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
-  const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
+  // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
+  // fades with it, and its size follows the adaptive-DPR profile from render-policy.
+  world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  world.lightLane.setQuality(profile.detail);
+  const rallyFireworks=createRallyFireworks(scene);
+  // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
+  const livingHalos=createFlameHalos(livingRoot,world.p.flame,{max:Math.round(2600*profile.density.effects)});livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
   // Scene fill comes from the sky. Warm highlights stay on their lamps and candles.
   function updateHalos(time:number,moving:boolean){
     const h=renderer.domElement.height;
     if(!livingRoot.visible&&!afterHalos&&worldOfTheDead.loaded){
-      afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25});afterHalos.setStrength(AFTERLIFE_HALO_STRENGTH);
+      afterHalos=createFlameHalos(afterlifeScene,world.p.flame,{size:1.25,max:Math.round(2600*profile.density.effects)});afterHalos.setStrength(AFTERLIFE_HALO_STRENGTH);
       afterlifeScene.add(afterHalos.points);
     }
     if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}
@@ -81,7 +99,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
   const afterSky=createNightSky(afterlifeScene,{offset:[46,62,-76],fireworks:false,moon:false});
-  const worldOfTheDead=createDeferredRealm(()=>createWorldOfTheDead(afterlifeScene,world.p),{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
+  const worldOfTheDead=createDeferredRealm(()=>createWorldOfTheDead(afterlifeScene,world.p,{density:profile.density}),{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
   let realmPreparation:Promise<void>|undefined;
   function prepareOtherWorld(){return realmPreparation??=(async()=>{worldOfTheDead.prepare();worldOfTheDead.setVisible(true);const warmCamera=camera.clone();warmCamera.position.fromArray(afterlifePlaces[0].position);warmCamera.lookAt(...afterlifePlaces[0].look as [number,number,number]);warmCamera.updateMatrixWorld(true);worldOfTheDead.update(0,false,1,1,0,1,warmCamera.position,0);if(renderer.compileAsync){try{await renderer.compileAsync(afterlifeScene,warmCamera);host.dataset.realmPrewarm='ready';}catch{host.dataset.realmPrewarm='unavailable';}}})().catch(error=>{realmPreparation=undefined;throw error;});}
   const walkingColliders=[...world.colliders,...world.npcColliders];
@@ -109,12 +127,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     try{
       const [{EffectComposer},{RenderPass},{UnrealBloomPass},{OutputPass}]=await Promise.all([import('three/addons/postprocessing/EffectComposer.js'),import('three/addons/postprocessing/RenderPass.js'),import('three/addons/postprocessing/UnrealBloomPass.js'),import('three/addons/postprocessing/OutputPass.js')]);
       if(disposed||!profile.bloom||host.clientWidth<=700)return;
-      const msaaSamples=renderer.capabilities.isWebGL2?Math.min(quality==='high'?4:2,renderer.capabilities.maxSamples||2):0;
+      const msaaSamples=renderer.capabilities.isWebGL2?Math.min(profile.msaa,renderer.capabilities.maxSamples||2):0;
       const target=renderer.capabilities.isWebGL2?new T.WebGLRenderTarget(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),{type:T.HalfFloatType,samples:msaaSamples}):undefined;
       composer=new EffectComposer(renderer,target);
       const pass=new RenderPass(scene,camera);scenePass=pass;composer.addPass(pass);
       // Threshold just under white: flames, halos, lit windows and fireworks bloom; plaster, roofs and faces stay crisp.
-      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),quality==='high'?.36:.28,.62,.96));
+      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),profile.bloomStrength,.62,.96));
       composer.addPass(new OutputPass());
       composer.setPixelRatio(profile.ratio);
       composer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));
@@ -129,8 +147,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
   const forward=new T.Vector3(),right=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),project=new T.Vector3();
-  const projScreenMatrix=new T.Matrix4(),frustum=new T.Frustum(),worldCull:WorldCull={frustum,far:950,inRoom:false,detail:1};
-  const updateFrustum=()=>{camera.updateMatrixWorld();projScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projScreenMatrix);worldCull.far=camera.far;worldCull.inRoom=camera.far<40;worldCull.detail=profile.detail;worldCull.near=mode==='guided'?2.5:.55;};
+  const projScreenMatrix=new T.Matrix4(),frustum=new T.Frustum(),worldCull:WorldCull={frustum,far:950,inRoom:false,detail:profile.detail,crowd:profile.density.crowd,particles:profile.density.particles};
+  // Writes the diagnostic attribute only when it changes; updateFrustum runs every frame.
+  const applyCrowdScale=()=>{worldCull.crowd=profile.density.crowd*drawGuard.scale;};
+  const updateFrustum=()=>{camera.updateMatrixWorld();projScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projScreenMatrix);worldCull.far=camera.far;worldCull.inRoom=camera.far<40;worldCull.detail=profile.detail;applyCrowdScale();worldCull.particles=profile.density.particles;worldCull.near=mode==='guided'?2.5:.55;};
   let dirty=true,lastRendered=0,renderFrames=0,lastFov=NaN,lastAspect=NaN,warmed=false,request=0;
   const renderedPosition=new T.Vector3(NaN,NaN,NaN),renderedRotation=new T.Quaternion();
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
@@ -154,8 +174,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     surfaceState=surfacePlan.state;
     if(surfacePlan.sizeChanged){camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);}
     if(surfacePlan.changed||restoreShadows)dirty=true;
-    worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
-    host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
+    worldCull.detail=profile.detail;applyCrowdScale();worldCull.particles=profile.density.particles;worldOfTheDead.setDetail(profile.detail);
+    world.lightLane.setQuality(profile.detail);
+    host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);host.dataset.qualityPreset=preset;host.dataset.crowdScale=(profile.density.crowd*drawGuard.scale).toFixed(2);
   };
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   const applyPose=()=>{
@@ -218,14 +239,17 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const theatreBounds=createTheatreViewBounds();
   const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
   let statsTime=0,statsFrames=0;
-  // `?stats` shows a live readout for checking real devices: frame rate, draw calls, triangles and the active quality.
-  const statsPanel=new URLSearchParams(location.search).has('stats')?document.createElement('div'):undefined;
+  // `?perf=1` (and the older `?stats`) show a live readout for checking real devices:
+  // frame rate with a frame-time graph, draw calls, triangles and the active quality.
+  const overlay=perfRequested(location.search)||new URLSearchParams(location.search).has('stats')?createPerfOverlay():undefined;
+  const statsPanel=overlay?.enabled?document.createElement('div'):undefined;
   if(statsPanel){statsPanel.className='world-stats';statsPanel.setAttribute('aria-hidden','true');statsPanel.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483000;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#ffe9b8;background:rgba(10,8,20,.78);padding:5px 10px;border-radius:6px;white-space:pre;pointer-events:none';document.body.append(statsPanel);}
   function tick(now:number) {
     request=0;if(disposed||paused||!visible)return;scheduleTick();
     if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     if(motion)elapsed+=dt;
+    rallyFireworks.update(elapsed,motion&&!paused&&!studies.active);
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     if(studies.active)studies.applyCamera(camera);
     else if(customCameraDriver?.(dt,elapsed,camera)){
@@ -401,22 +425,28 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const viewFar=(studies.active||lanternFinale||underworldExplore||(customCameraDriver&&camera.position.y>11))?950:customCameraDriver?Math.max(150,interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov)):interiorViewDistance(camera.position.toArray(),forward.toArray(),camera.aspect,camera.fov);
     if(camera.far!==viewFar||camera.near!==viewNear){camera.near=viewNear;camera.far=viewFar;camera.updateProjectionMatrix();dirty=true;}
     const changed=!camera.position.equals(renderedPosition)||!camera.quaternion.equals(renderedRotation)||camera.fov!==lastFov||camera.aspect!==lastAspect;
-    if(!dirty&&(!motion||studies.active)&&!changed)return;
-    const renderDt=lastRendered?(now-lastRendered)/1000:0;if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
+    const renderDt=lastRendered?(now-lastRendered)/1000:0;
+    if(!dirty&&(!motion||studies.active)&&!changed){drawGuard.sample(renderDt,0);return;}
+    if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
     updateHalos(elapsed,motion&&!paused);
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
+    let moodNightMix=0;
     if(livingRoot.visible&&!lanternFinale){
-      const nightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,effectiveProgress,smoothMusicEnergy);
-      livingHalos.setStrength(livingHaloStrength(nightMix));
+      const moodProgress=mode==='explore'?T.MathUtils.smoothstep(elapsed%420,0,360):effectiveProgress;
+      moodNightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,moodProgress,smoothMusicEnergy);
+      livingHalos.setStrength(livingHaloStrength(moodNightMix));
     }
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
-    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
+    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     renderFrame();
+    if(drawGuard.sample(renderDt,renderer.info.render.calls)){applyCrowdScale();host.dataset.crowdScale=(worldCull.crowd??1).toFixed(2);dirty=true;scheduleTick();}
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
-    statsTime+=renderDt;statsFrames++;if(!motion||statsTime>(statsPanel?.5:2)){const fps=Math.round(statsFrames/(statsTime||1));host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(fps);host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);if(statsPanel)statsPanel.textContent=`${fps} fps (limit ${profile.fps}) · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles/1000).toFixed(0)}k triangles\n${quality} quality · tier ${budget.tier} · ×${profile.ratio.toFixed(2)} pixels · detail ${profile.detail.toFixed(2)}${profile.shadows?' · shadows':''}${profile.bloom&&composer?' · glow':''}`;statsTime=statsFrames=0;}
+    statsTime+=renderDt;statsFrames++;
+    overlay?.frame(renderDt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality,tier:budget.tier,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:livingRoot.visible?'living':'afterlife',fpsLimit:profile.fps,note:profile.shadows?'shadows':''});
+    if(!motion||statsTime>(statsPanel?.5:2)){const fps=Math.round(statsFrames/(statsTime||1));host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(fps);host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);if(statsPanel)statsPanel.textContent=`${fps} fps (limit ${profile.fps}) · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles/1000).toFixed(0)}k triangles\n${preset} preset · ${quality} quality · tier ${budget.tier} · ×${profile.ratio.toFixed(2)} pixels · detail ${profile.detail.toFixed(2)}${profile.shadows?' · shadows':''}${profile.bloom&&composer?' · glow':''}`;statsTime=statsFrames=0;}
     onFrame?.(camera);
   }
   return {
@@ -427,6 +457,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     pauseSkyFlight(value:boolean){if(!skyFlight)return;skyFlight.paused=value;skyFlight.clock.setRunning(flightRunning(),performance.now());host.dataset.skyFlight=value?'paused':'playing';clearInput();dirty=true;scheduleTick();},
     stopSkyFlight(){stopSkyFlight();},
     setMusicEnergy(value:number){musicEnergy=Number.isFinite(value)?T.MathUtils.clamp(value,0,1):0;},
+    triggerRallyFireworks(){rallyFireworks.trigger(elapsed);dirty=true;scheduleTick();},
     setScoreTime(seconds:number){scoreTime=Math.max(0,seconds);dirty=true;},
     releaseScore(keepClock=false){scoreControlled=false;if(!keepClock)scoreTime=null;lantern?.timeline.pause();},
     startScoreCrossing(name:string){this.startFinale(name,()=>{});scoreControlled=true;lantern?.timeline.pause();},
@@ -628,7 +659,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       scheduleTick();
     },
     cancelFinale(){stopSkyFlight(false);stopEscortWalk();crossingClock=undefined;dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
-    setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
+    setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();drawGuard.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
     setTouch(forward:number,turn:number){if(forward||turn){escortFollowing=false;onExploreInput?.();}touch.forward=forward;touch.turn=turn;},
     onExploreInput(callback:()=>void){onExploreInput=callback;},
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
@@ -658,9 +689,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       }
       project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
-      disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
-      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();
     },
   };
 }

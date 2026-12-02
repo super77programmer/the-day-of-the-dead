@@ -347,18 +347,17 @@ test('Academic Tour opens the rally iframe at /maths-rally.html?tour=academic', 
   assert.ok(mainTs.includes("iframe.src='/math-bridge.html?tour=academic'"), '2D bridge fallback src present');
 });
 
-test('Rally posts math-bridge-complete exactly once in tour mode, never in standalone mode', async () => {
+test('Rally posts math-bridge-complete on each tour completion, never in standalone mode', async () => {
   const { readFile } = await import('node:fs/promises');
   const rallyTs = await readFile(path.join(root, 'src/mathsrally/main.ts'), 'utf8');
   // Tour mode: postMessage called when tour=academic is in the URL
   assert.ok(rallyTs.includes("location.search.includes('tour=academic')"), 'rally detects tour=academic');
-  assert.ok(rallyTs.includes("window.parent.postMessage({type:'math-bridge-complete'},'*')"), 'rally posts completion message');
-  // Standalone mode: no postMessage when tour param absent
-  const standaloneCheck = rallyTs.split('if(location.search.includes').pop();
-  assert.ok(standaloneCheck.includes("tour=academic')"), 'postMessage is guarded by tour=academic check');
-  // The postMessage appears exactly once in showVictory
+  assert.ok(rallyTs.includes("if(isTourMode&&window.parent!==window)window.parent.postMessage({type:'math-bridge-complete'},location.origin)"), 'rally posts a same-origin completion event to its parent');
+  // Standalone mode: the parent notification is guarded by the academic tour mode.
+  assert.ok(rallyTs.includes("if(isTourMode&&window.parent!==window)"), 'postMessage is guarded by tour mode');
+  // One notification site is re-entered whenever showVictory runs, including replay completions.
   const postMsgCount = (rallyTs.match(/postMessage\(\{type:'math-bridge-complete'\}/g) || []).length;
-  assert.equal(postMsgCount, 1, 'postMessage called exactly once in rally code');
+  assert.equal(postMsgCount, 1, 'postMessage notification site exists once in rally code');
 });
 
 test('tour-mode layout rules keep Start, controls, HUD and mute above the fold at 1366x768 and 1920x1080', async () => {
@@ -438,6 +437,51 @@ test('Data / Files close works from both Home and in-world routes', async () => 
   assert.ok(controlsCss.includes('.dfiles-close{position:absolute;top:14px;right:18px;z-index:61;'), 'dfiles-close has absolute positioning and z-index');
   assert.ok(controlsCss.includes('cursor:pointer'), 'dfiles-close has cursor pointer');
   assert.ok(controlsCss.includes('pointer-events:auto'), 'dfiles-close accepts pointer events');
+});
+
+// Data / Files close unhides the chooser before fading it back in (no blank screen)
+test('Data / Files close unhides chooser before cross-fade back in', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+  // crossFade sets hidden=false on inEls before animating opacity in
+  assert.ok(mainTs.includes("for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}"), 'crossFade unhides inEls before fade-in');
+});
+
+// No shader source contains literal backslash-n sequences (would break #include)
+test('No shader source contains literal backslash-n sequences', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+
+  async function scanDir(dir, results=[]){
+    const entries=await readdir(dir,{withFileTypes:true});
+    for(const entry of entries){
+      const full=join(dir,entry.name);
+      if(entry.isDirectory()){await scanDir(full,results);}
+      else if(entry.name.endsWith('.ts')||entry.name.endsWith('.tsx')){results.push(full);}
+    }
+    return results;
+  }
+
+  const tsFiles=await scanDir(join(root,'src'),[]);
+  let foundBadShader=false;
+  for(const file of tsFiles){
+    const content=await readFile(file,'utf8');
+    // Look for fragmentShader or vertexShader strings containing \\n (literal backslash-n at runtime)
+    const shaderMatches=content.match(/(fragmentShader|vertexShader):'[^']*'/g);
+    if(shaderMatches){
+      for(const match of shaderMatches){
+        if(match.includes('\\\\n')){foundBadShader=true;console.error(`Bad shader in ${file}: ${match.slice(0,120)}`);}
+      }
+    }
+    // Also check template literal shaders
+    const tmplMatches=content.match(/(fragmentShader|vertexShader):`[^`]*`/gs);
+    if(tmplMatches){
+      for(const match of tmplMatches){
+        if(match.includes('\\\\n')){foundBadShader=true;console.error(`Bad template shader in ${file}: ${match.slice(0,120)}`);}
+      }
+    }
+  }
+  assert.ok(!foundBadShader,'No shader source contains literal backslash-n sequences');
 });
 
 test('Inspect game disc button shows at Playroom arrival pose', async () => {

@@ -5,9 +5,19 @@ import {createTownMaterials} from './town-materials';
 import {arch,ball,batchRigid,box,cylinder,line,mesh,person,sign} from './objects';
 
 import {stepLegs} from './character-motion';
+import {InstancedProps} from './prop-instancing';
+import type {DistrictFacade} from './facades';
+import {dressDistrict,tagFrontage} from './facades';
+import {dressLanternStalls,finishGoods} from './market-dressing';
 /** An original hillside market: the bridge and the court share the street's ground plane. */
 export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='Lantern Quarter architecture';staticRoot.add(district);
+  // Detail lane: the shared prop collector is created here on the district root, so the
+  // hand-placed market stalls (siblings of the town builder's own root) place into it too.
+  const props=new InstancedProps(district);
+  const frontages:DistrictFacade[]=[];
+  // The detail pass is run once, at the end of the build, over the authored windows.
+  const dressMarket=()=>{dressDistrict(props,'lantern',frontages);finishGoods(props);};
   const living=new T.Group();living.name='Lantern Quarter residents';dynamic.add(living);
   const solid=(object:T.Object3D,name:string)=>{object.userData.solid=name;return object;};
   const lowSphere=new T.SphereGeometry(1,5,3);
@@ -80,8 +90,16 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       box(home,p.cream,side*(w*.5-.16),h+.73,.03,.34,.34,.34);
     }
     railing(home,0,h+.14,.02,w-.3);
-    const columns=w>4.3?[-w*.3,w*.3]:[0];
+    const columns=w>4.3?[-w*.3,w*.3]:[0],shopWindows=w>4.3?[-w*.34,w*.34]:[];
     for(const xx of columns)window(home,xx,h*.7,.1,w>4.3?.87:1.1,1.35,true);
+    // Record the front elevation for the detail lane: bare plaster beside the bay windows
+    // and above the doors takes banners and notices, the ground windows take a small altar.
+    const front=new T.Group();front.position.set(0,0,.001);home.add(front);
+    frontages.push(tagFrontage(front,w,[
+      ...columns.map(xx=>({x:xx,bottom:h*.7-.675,top:h*.7+.675,width:w>4.3?.87:1.1,kind:'window',balcony:true})),
+      ...shopWindows.map(xx=>({x:xx,bottom:1.125,top:2.175,width:.72,kind:'window'})),
+      {x:0,bottom:0,top:2.5,width:1.13,kind:'door'},
+    ]));
     box(home,p.cream,0,1.25,.065,1.38,2.5,.16);
     box(home,p.dark,0,1.2,.16,1.13,2.4,.045);
     box(home,p.wood,0,1.12,.2,.94,2.24,.04);
@@ -193,9 +211,12 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(g,p.woodLight,0,.26,.49,w-.15,.09,.13);
     return g;
   }
-  stall(40.7,-56.6,3.25,p.purple,'pots',-Math.PI/2);
-  stall(41.0,-49.5,2.8,p.terra,'bread',-Math.PI/2);
-  stall(30.1,-58.1,2.3,p.teal,'flowers',Math.PI/2);
+  const stalls=[stall(40.7,-56.6,3.25,p.purple,'pots',-Math.PI/2),
+    stall(41.0,-49.5,2.8,p.terra,'bread',-Math.PI/2),
+    stall(30.1,-58.1,2.3,p.teal,'flowers',Math.PI/2)];
+  // Detail lane: fruit pyramids, bread trays, candle boards, clay jars and hanging price
+  // placards across all three stalls, on the free counter ends and the ground behind them.
+  dressLanternStalls(props,stalls);
   for(const [xx,zz] of [[29.55,-55.2],[28.7,-44.2],[40.55,-53.3],[40.6,-43.5],[31.2,-39.1],[37.8,-59.8]]){
     pot(district,xx,.025,zz,.35,p.terra,true);
     pot(district,xx+.46,.025,zz+.14,.21,p.teal);
@@ -352,6 +373,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     actor.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     return {actor,data};
   });
+  dressMarket();
   const center=new T.Vector3(35,1.6,-49);
   const canalView=new T.Vector3(24,1,-50);
   return {update(time:number,motion:boolean,camera:T.Vector3) {

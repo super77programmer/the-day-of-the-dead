@@ -8,6 +8,7 @@ import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIn
 import {buildFamilyHome} from './family-home';
 import {buildEntranceHome,buildHomeRoof} from './entrance-home';
 import {buildCelebration} from './celebration';
+import {createAmbientMotion} from './ambient-motion';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
@@ -24,13 +25,17 @@ import {buildStreetNeighbors} from './street-neighbors';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
+import {createLightLane} from './light-lane';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-/** `detail` scales distance-based level of detail: 1 is the default, lower values simplify sooner. */
-export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number};
+/**
+ * `detail` scales distance-based level of detail (1 = default, lower simplifies sooner).
+ * `crowd` and `particles` are quality-preset density multipliers (1 = adaptive default).
+ */
+export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
@@ -382,6 +387,16 @@ export function createNeighborhood(scene:T.Object3D) {
     for(let i=0;i<10;i++){const flag=mesh(dynamic,new T.PlaneGeometry(.56,.65),paperMaterials[i%5],-12+i*.87,2.58+Math.abs(4.5-i)*.06,z);flags.push(flag);}
   }
   const flagBatches:{batch:T.InstancedMesh;source:T.Mesh[];sphere:T.Sphere}[]=[];
+  const paperSwayUniforms:{value:number}[]=[];
+  for(const material of paperMaterials){
+    const sway={value:0};paperSwayUniforms.push(sway);
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.uPaperTime=sway;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uPaperTime;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(uPaperTime * 1.35 + position.y * 2.4 + position.x * 1.7) * max(0.0, position.y + 0.5) * 0.075;\ntransformed.z += cos(uPaperTime * 0.9 + position.x * 2.1) * max(0.0, position.y + 0.5) * 0.035;');
+    };
+    material.customProgramCacheKey=()=>`papel-picado-sway-${paperColors[paperMaterials.indexOf(material)]}`;
+  }
   for(const material of paperMaterials){
     const allForMat=flags.filter(f=>f.material===material);
     for(const zone of ['S','N','H'] as const){
@@ -538,6 +553,11 @@ export function createNeighborhood(scene:T.Object3D) {
     const r=Math.min(maxDist,cull.far)+sphere.radius;
     return sphere.center.distanceToSquared(camera)<=r*r&&cull.frustum.intersectsSphere(sphere);
   };
+  // LIGHT LANE: dense instanced emissive glow (windowsill veladoras, doorway farolitos,
+  // path luminarias, lit ofrendas) plus a capped pool of camera-near practical lights.
+  // Anchors are scanned before static batching merges the facades away.
+  const lightLane=createLightLane(staticRoot,flameBatches.flatMap(fb=>fb.entries));
+  scene.add(lightLane.group);
   const poseFlames=(time:number,camera?:T.Vector3,cull?:WorldCull)=>{
     for(const {im,entries,sphere} of flameBatches){
       if(cull&&camera&&!canSee(sphere,camera,cull,82)){im.visible=false;continue;}
@@ -694,16 +714,18 @@ export function createNeighborhood(scene:T.Object3D) {
   const copalGeo=new T.BufferGeometry();copalGeo.setAttribute('position',new T.BufferAttribute(copalPos,3).setUsage(T.DynamicDrawUsage));
   const copalWisps=new T.Points(copalGeo,new T.PointsMaterial({color:'#e5ddff',size:.22,transparent:true,opacity:.48,depthWrite:false,blending:T.AdditiveBlending}));
   copalWisps.name='Cemetery copal incense wisps';copalWisps.frustumCulled=false;dynamic.add(copalWisps);
+  const ambientMotion=createAmbientMotion(dynamic);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
       [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
+      lightLane.prewarm();
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
@@ -714,11 +736,15 @@ export function createNeighborhood(scene:T.Object3D) {
         key.visible=rim.visible=altarLight.visible=memoryLight.visible=false;
         familyLights.forEach(l=>{l.visible=false;});
         nightAtmosphere.setVisible(false);
+        lightLane.group.visible=false;
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
-      const detail=cull?.detail??1;crowdLod.update(cull?camera:undefined,detail,cull?.near??0);
+      const detail=cull?.detail??1;
+      // The high preset keeps figures articulated further out; particle work follows its own multiplier.
+      crowdLod.update(cull?camera:undefined,detail*(cull?.crowd??1),cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
@@ -750,6 +776,7 @@ export function createNeighborhood(scene:T.Object3D) {
       updateNpcSpaces();
       nightAtmosphere.setVisible(!cull||(progress>=.157&&!cull.inRoom&&camera.y<38));
       nightAtmosphere.update(time,motion);
+      lightLane.update(time,motion,camera,cull,progress);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
       const inVilla=camera.x>-28&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-3.0;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
