@@ -745,6 +745,24 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   ground.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='stair-hall';});
   for(const room of [bedroom,lounge])room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='upper-home';});
 
+  // createNeighborhood batches and clears staticRoot after this builder returns.
+  // Keep tiny, invisible raycast targets on upperDynamic so the CD and console
+  // actions retain their semantic tags after the visible props are merged.
+  staticRoot.updateMatrixWorld(true);
+  dynamic.updateWorldMatrix(true,false);
+  const playroomActionMaterial=new T.MeshBasicMaterial();
+  const addActionTarget=(name:string,action:'cd'|'ps5',bounds:T.Box3)=>{
+    if(bounds.isEmpty())return;
+    const size=bounds.getSize(new T.Vector3());
+    const center=dynamic.worldToLocal(bounds.getCenter(new T.Vector3()));
+    const target=new T.Mesh(new T.BoxGeometry(Math.max(.18,size.x+.12),Math.max(.18,size.y+.12),Math.max(.18,size.z+.12)),playroomActionMaterial);
+    target.name=name;target.position.copy(center);target.userData.playroomAction=action;
+    // Three.js Raycaster still tests invisible objects; this proxy adds no draw call.
+    target.visible=false;target.frustumCulled=false;dynamic.add(target);
+  };
+  addActionTarget('Playroom CD pointer target','cd',new T.Box3().setFromObject(cdStand));
+  addActionTarget('Playroom PS5 pointer target','ps5',new T.Box3().setFromObject(console).union(new T.Box3().setFromObject(ps5Box)));
+
   const upstairsCenter=new T.Vector3(-16.5,4.8,-12.5);
   return {
     update(time:number,motion:boolean,camera?:T.Vector3) {
