@@ -69,7 +69,6 @@ I’m [name]. Try the Academic Journey and follow Lucía’s story from the empt
 
 Auf der Brücke kann man die Mathematik im Spiel ausprobieren. Die Geschichte zeigt, wie eine Familie sich an einen geliebten Menschen erinnert. Mir gefällt, dass man dabei eine Geschichte erlebt und etwas lernt.
 
-\newpage
 
 ## Edit and evidence
 
