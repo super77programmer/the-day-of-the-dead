@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type {DistrictRect, SpiritResident} from './afterlife-districts';
+import {createProceduralPeopleGeometry} from '../characters/procedural-people';
 
 const FLOOR_Y=82.055;
 const MAX_ACTIVE=18;
@@ -11,7 +12,7 @@ type Point=[number,number];
 type Loop={id:string;district:string;count:number;points:Point[]};
 type Villager={
  loop:Loop;routeIndex:number;x:number;z:number;yaw:number;phase:number;variant:number;
- mode:'walk'|'idle'|'browse';modeTime:number;stride:number;speed:number;active:boolean;
+ mode:'walk'|'idle'|'browse';modeTime:number;stride:number;speed:number;active:boolean;role:'child'|'elder'|'vendor'|'musician'|'neighbor';
 };
 
 /** Authored sidewalk, plaza and market-lane circuits. Counts scale with the usable area of each district. */
@@ -60,36 +61,46 @@ function makeMesh(geometry:T.BufferGeometry,material:T.Material,count:number,nam
 export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
  const count=ambientVillagerLoops.reduce((n,loop)=>n+loop.count,0);
  const root=new T.Group();root.name='Ambient Calavera pedestrians · Life Lane';parent.add(root);
+ const peopleGeometry=createProceduralPeopleGeometry();
  const robeMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86}),boneMat=new T.MeshStandardMaterial({color:'#f4e8ce',roughness:.8});
  const darkMat=new T.MeshBasicMaterial({color:'#30213a',toneMapped:false}),flowerMat=new T.MeshStandardMaterial({color:'#ffad38',roughness:.72});
  const trouserMat=new T.MeshStandardMaterial({color:'#50384f',roughness:.9}),shoeMat=new T.MeshStandardMaterial({color:'#694c42',roughness:.9});
- const capsule=new T.CapsuleGeometry(.19,.52,3,7),skullGeo=new T.SphereGeometry(.205,10,8),eyeGeo=new T.SphereGeometry(.048,7,5),flowerGeo=new T.SphereGeometry(.052,6,4),limbGeo=new T.CapsuleGeometry(.052,.35,2,6),legGeo=new T.CapsuleGeometry(.065,.38,2,6),shoeGeo=new T.BoxGeometry(.13,.07,.23);
+ const skinMat=new T.MeshStandardMaterial({color:'#b77a54',roughness:.8}),hairMat=new T.MeshStandardMaterial({color:'#32252b',roughness:.92});
+ const apronMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.88}),rebozoMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86});
+ const eyeGeo=new T.SphereGeometry(.048,7,5),flowerGeo=new T.SphereGeometry(.052,6,4),limbGeo=new T.CapsuleGeometry(.052,.35,2,6),legGeo=new T.CapsuleGeometry(.065,.38,2,6),shoeGeo=new T.BoxGeometry(.13,.07,.23),hairGeo=new T.SphereGeometry(1,8,6);
  const items:Villager[]=[];
  for(const loop of ambientVillagerLoops){
   for(let i=0;i<loop.count;i++){
    const offset=(i/loop.count+((i*7+loop.count)%11)/11/loop.count)%1;
    const seg=offset*loop.points.length,routeIndex=Math.floor(seg)%loop.points.length;
    const a=loop.points[routeIndex],b=loop.points[(routeIndex+1)%loop.points.length],u=seg-Math.floor(seg);
-   items.push({loop,routeIndex,x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:Math.atan2(b[0]-a[0],b[1]-a[1]),phase:items.length*1.73,variant:(items.length*7+3)%colorSet.length,mode:'walk',modeTime:0,stride:0,speed:.48+(items.length%5)*.055,active:false});
+   items.push({loop,routeIndex,x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:Math.atan2(b[0]-a[0],b[1]-a[1]),phase:items.length*1.73,variant:(items.length*7+3)%colorSet.length,mode:'walk',modeTime:0,stride:0,speed:.48+(items.length%5)*.055,active:false,role:(items.length%7===0?'child':items.length%9===0?'elder':items.length%4===0?'vendor':items.length%6===0?'musician':'neighbor')});
   }
  }
- const robe=makeMesh(capsule,robeMat,count,'Ambient villagers · embroidered coats');
- const skull=makeMesh(skullGeo,boneMat,count,'Ambient villagers · painted calavera skulls');
- const eyes=makeMesh(eyeGeo,darkMat,count*2,'Ambient villagers · skull eye paint');
+ const robe=makeMesh(peopleGeometry.torso,robeMat,count,'Ambient villagers · tailored human torsos');
+ const skull=makeMesh(peopleGeometry.head,boneMat,count,'Ambient villagers · shaped calavera heads');
+ const eyes=makeMesh(eyeGeo,darkMat,count*2,'Ambient villagers · calavera eye paint');
+ const facePaint=makeMesh(peopleGeometry.facePaint,darkMat,count,'Ambient villagers · calavera nose and stitched smiles');
  const flowers=makeMesh(flowerGeo,flowerMat,count*3,'Ambient villagers · flower crowns');
- const arms=makeMesh(limbGeo,robeMat,count*2,'Ambient villagers · sleeves');
+ const arms=makeMesh(limbGeo,robeMat,count*2,'Ambient villagers · layered sleeves');
  const legs=makeMesh(legGeo,trouserMat,count*2,'Ambient villagers · walking legs');
  const shoes=makeMesh(shoeGeo,shoeMat,count*2,'Ambient villagers · shoes');
+ const hands=makeMesh(peopleGeometry.hands,skinMat,count*2,'Ambient villagers · shaped hands');
+ const hair=makeMesh(hairGeo,hairMat,count,'Ambient villagers · sculpted hair');
+ const hats=makeMesh(peopleGeometry.hat,flowerMat,count,'Ambient villagers · vendor hats');
+ const aprons=makeMesh(peopleGeometry.apron,apronMat,count,'Ambient villagers · market aprons');
+ const rebozos=makeMesh(peopleGeometry.rebozo,rebozoMat,count,'Ambient villagers · layered rebozos');
+ const instrumentMat=new T.MeshStandardMaterial({color:'#a96a3c',roughness:.58}),instruments=makeMesh(peopleGeometry.instrument,instrumentMat,count,'Ambient villagers · musicians with guitars');
  const impostorTexture=makeImpostorTexture();
  const impostorMat=new T.MeshBasicMaterial({map:impostorTexture??undefined,transparent:!!impostorTexture,alphaTest:impostorTexture ? .08 : 0,side:T.DoubleSide,toneMapped:false});
  const impostors=makeMesh(new T.PlaneGeometry(.78,1.82),impostorMat,count,'Ambient villagers · distant calavera impostors');
  for(let i=0;i<count;i++){
   const v=items[i],cloth=new T.Color(colorSet[v.variant]);
-  robe.setColorAt(i,cloth);arms.setColorAt(i,cloth);impostors.setColorAt(i,new T.Color('#ffffff'));
+  robe.setColorAt(i,cloth);arms.setColorAt(i,cloth);aprons.setColorAt(i,new T.Color(v.role==='vendor'?'#f1d6a3':'#ffffff'));rebozos.setColorAt(i,new T.Color(v.role==='elder'?'#b7a3cf':'#ffffff'));hair.setColorAt(i,new T.Color(v.role==='elder'?'#aaa5a0':'#32252b'));hats.setColorAt(i,new T.Color('#d9aa59'));instruments.setColorAt(i,new T.Color('#a96a3c'));impostors.setColorAt(i,new T.Color('#ffffff'));
   for(let k=0;k<3;k++)flowers.setColorAt(i*3+k,new T.Color(['#ff9f2e','#e45b9c','#f2ca53'][(v.variant+k)%3]));
  }
- for(const m of [robe,arms,flowers,impostors])if(m.instanceColor)m.instanceColor.needsUpdate=true;
- const objects=[robe,skull,eyes,flowers,arms,legs,shoes,impostors];root.add(...objects);
+ for(const m of [robe,arms,flowers,impostors,aprons,rebozos,hair,hats,instruments])if(m.instanceColor)m.instanceColor.needsUpdate=true;
+ const objects=[robe,skull,eyes,facePaint,flowers,arms,legs,shoes,hands,hair,hats,aprons,rebozos,instruments,impostors];root.add(...objects);
  const zeroMatrix=new T.Matrix4().makeScale(0,0,0),bendQuat=new T.Quaternion(),xAxis=new T.Vector3(1,0,0);
  const zones=ambientVillagerLoops.map(loop=>{
   const xs=loop.points.map(p=>p[0]),zs=loop.points.map(p=>p[1]);
@@ -147,21 +158,30 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
    const v=items[i],dx=camera?v.x-camera.x:0,dz=camera?v.z-camera.z:0,near=!camera||dx*dx+dz*dz<=limit;
    if(near){
     impostors.setMatrixAt(i,zeroMatrix);
-    setPart(robe,i,v.x,FLOOR_Y+1.03+(v.mode==='walk'?Math.abs(Math.sin(v.stride))*.025:0),v.z,.40,.90,.34,v.yaw);
-    setPart(skull,i,v.x,FLOOR_Y+1.67,v.z,.41,.43,.39,v.yaw);
-    for(let k=0;k<2;k++)setPart(eyes,i*2+k,v.x+(k===0?-.075:.075),FLOOR_Y+1.68,v.z+.177,.095,.105,.045,v.yaw);
-    for(let k=0;k<3;k++){const a=(k-1)*.62;setPart(flowers,i*3+k,v.x+Math.sin(a)*.15,FLOOR_Y+1.91-Math.abs(k-1)*.012,v.z+Math.cos(a)*.16,.19,.19,.18,v.yaw);}
+    const stature=v.role==='child'?.84:v.role==='elder'?.97:1,bob=v.mode==='walk'?Math.abs(Math.sin(v.stride))*.022:0;
+    setPart(robe,i,v.x,FLOOR_Y+.25+bob,v.z,.98*stature,.98*stature,.98*stature,v.yaw);
+    setPart(skull,i,v.x,FLOOR_Y+1.64*stature,v.z,.31*stature,.39*stature,.29*stature,v.yaw);
+    setPart(hair,i,v.x,FLOOR_Y+1.83*stature,v.z-.015,.31*stature,.19*stature,.30*stature,v.yaw);
+    const hasHat=v.role==='vendor'||v.variant%5===2;
+    if(hasHat)setPart(hats,i,v.x,FLOOR_Y+2.02*stature,v.z,.95*stature,.95*stature,.95*stature,v.yaw);else hats.setMatrixAt(i,zeroMatrix);
+    if(v.role==='vendor')setPart(aprons,i,v.x,FLOOR_Y+1.02*stature,v.z+.245,.98*stature,1.02*stature,1,v.yaw);else aprons.setMatrixAt(i,zeroMatrix);
+    if(v.role==='elder'||v.variant%4===1)setPart(rebozos,i,v.x,FLOOR_Y+1.24*stature,v.z+.19,.92*stature,.95*stature,1,v.yaw);else rebozos.setMatrixAt(i,zeroMatrix);
+    if(v.role==='musician')setPart(instruments,i,v.x+.20,FLOOR_Y+.91*stature,v.z+.27,.68*stature,.72*stature,.8,v.yaw);else instruments.setMatrixAt(i,zeroMatrix);
+    for(let k=0;k<2;k++)setPart(eyes,i*2+k,v.x+(k===0?-.071:.071)*stature,FLOOR_Y+1.67*stature,v.z+.305*stature,.076*stature,.09*stature,.035,v.yaw);
+    setPart(facePaint,i,v.x,FLOOR_Y+1.64*stature,v.z,stature,stature,stature,v.yaw);
+    for(let k=0;k<3;k++){const a=(k-1)*.62;setPart(flowers,i*3+k,v.x+Math.sin(a)*.145*stature,FLOOR_Y+1.91*stature-Math.abs(k-1)*.012,v.z+Math.cos(a)*.245*stature,.15*stature,.15*stature,.14*stature,v.yaw);}
     for(let side=0;side<2;side++){
      const phase=v.stride+(side?Math.PI:0),walk=v.mode==='walk'?Math.sin(phase)*.37:0;
      const armAngle=v.mode==='browse'?(side?-.48:.20):walk*.52;
      const legAngle=walk;
-     setPart(arms,i*2+side,v.x+(side?1:-1)*.27,FLOOR_Y+1.06,v.z,.76,.72,.76,v.yaw,armAngle);
-     setPart(legs,i*2+side,v.x+(side?1:-1)*.105,FLOOR_Y+.45,v.z,.82,.76,.82,v.yaw,legAngle);
-     setPart(shoes,i*2+side,v.x+(side?1:-1)*.12,FLOOR_Y+.11,v.z+(side?1:-1)*.05,.9,.85,.95,v.yaw,legAngle*.4);
+     setPart(arms,i*2+side,v.x+(side?1:-1)*.25*stature,FLOOR_Y+1.08*stature,v.z,.64*stature,.72*stature,.64*stature,v.yaw,armAngle);
+     setPart(hands,i*2+side,v.x+(side?1:-1)*.30*stature,FLOOR_Y+.73*stature,v.z+.015,.9*stature,.9*stature,.9*stature,v.yaw,armAngle);
+     setPart(legs,i*2+side,v.x+(side?1:-1)*.105*stature,FLOOR_Y+.45*stature,v.z,.82*stature,.76*stature,.82*stature,v.yaw,legAngle);
+     setPart(shoes,i*2+side,v.x+(side?1:-1)*.12*stature,FLOOR_Y+.11*stature,v.z+(side?1:-1)*.05,.9*stature,.85*stature,.95*stature,v.yaw,legAngle*.4);
     }
    }else{
-    for(const m of [robe,skull])m.setMatrixAt(i,zeroMatrix);
-    for(const m of [eyes,arms,legs,shoes]){m.setMatrixAt(i*2,zeroMatrix);m.setMatrixAt(i*2+1,zeroMatrix);}
+    for(const m of [robe,skull,facePaint,hair,hats,aprons,rebozos,instruments])m.setMatrixAt(i,zeroMatrix);
+    for(const m of [eyes,arms,legs,shoes,hands]){m.setMatrixAt(i*2,zeroMatrix);m.setMatrixAt(i*2+1,zeroMatrix);}
     for(let k=0;k<3;k++)flowers.setMatrixAt(i*3+k,zeroMatrix);
     vec.set(v.x,FLOOR_Y+.91,v.z);
     billboardQuat.setFromAxisAngle(up,camera?Math.atan2(camera.x-v.x,camera.z-v.z):v.yaw);
@@ -201,6 +221,6 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
    }
    render(camera);
   },
-  dispose(){if(disposed)return;disposed=true;root.removeFromParent();objects.forEach(o=>o.dispose());[robeMat,boneMat,darkMat,flowerMat,trouserMat,shoeMat,impostorMat].forEach(m=>m.dispose());[capsule,skullGeo,eyeGeo,flowerGeo,limbGeo,legGeo,shoeGeo,impostors.geometry].forEach(g=>g.dispose());impostorTexture?.dispose();},
+  dispose(){if(disposed)return;disposed=true;root.removeFromParent();objects.forEach(o=>o.dispose());[robeMat,boneMat,darkMat,flowerMat,trouserMat,shoeMat,skinMat,hairMat,apronMat,rebozoMat,instrumentMat,impostorMat].forEach(m=>m.dispose());[peopleGeometry.torso,peopleGeometry.head,peopleGeometry.hands,peopleGeometry.hat,peopleGeometry.apron,peopleGeometry.rebozo,peopleGeometry.instrument,peopleGeometry.facePaint,eyeGeo,flowerGeo,limbGeo,legGeo,shoeGeo,hairGeo,impostors.geometry].forEach(g=>g.dispose());impostorTexture?.dispose();},
  };
 }
