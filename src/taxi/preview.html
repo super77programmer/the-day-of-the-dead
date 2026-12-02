@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Taxi HUD · development preview</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0d0a14;
+        color: #f7ecd6;
+        font-family: 'Source Sans 3', system-ui, sans-serif;
+      }
+      #taxi-stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background:
+          radial-gradient(120% 80% at 50% 118%, rgba(255, 193, 110, 0.16), transparent 62%),
+          radial-gradient(60% 40% at 18% 12%, rgba(128, 56, 79, 0.35), transparent 70%),
+          linear-gradient(180deg, #150f1f 0%, #0d0a14 62%, #171020 100%);
+      }
+      #taxi-stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          180deg,
+          rgba(255, 237, 204, 0.035) 0 2px,
+          transparent 2px 74px
+        );
+      }
+      #taxi-hud {
+        position: absolute;
+        inset: 0;
+      }
+      .preview-note {
+        position: absolute;
+        left: 50%;
+        bottom: 6px;
+        transform: translateX(-50%);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(247, 236, 214, 0.45);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="taxi-stage">
+      <div id="taxi-hud"></div>
+      <p class="preview-note">Development preview · the taxi HUD on its own</p>
+    </div>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>

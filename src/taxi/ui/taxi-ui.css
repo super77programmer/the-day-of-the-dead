@@ -1,0 +1,537 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Taxi HUD · fare meter, passenger card, minimap pointer, radio, low-end 2D view.
+
+   Original look: marigold gold on ink, with the plum and cream the rest of the
+   project already uses. The panels are opaque gradients rather than blurred glass,
+   because the low-end mode exists for school PCs where a backdrop filter costs
+   more than it is worth.
+
+   Desktop first: the layout is tuned for 1366x768 and 1920x1080. The HUD is an
+   overlay grid - corners for the instruments, the middle left free for the road.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.tx-hud {
+  --tx-gold: #ffc16e;
+  --tx-gold-soft: #ffdcab;
+  --tx-gold-deep: #b8762f;
+  --tx-ink: #171220;
+  --tx-ink-soft: #241a30;
+  --tx-paper: #f7ecd6;
+  --tx-muted: #d3c0a2;
+  --tx-plum: #80384f;
+  --tx-line: rgba(255, 193, 110, 0.38);
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: minmax(15rem, 17.5rem) 1fr minmax(12.5rem, 14.5rem);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'fare top map'
+    'card stage radio';
+  gap: 0.9rem;
+  padding: 1rem 1.15rem;
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--tx-paper);
+}
+
+.tx-hud [hidden] {
+  display: none !important;
+}
+
+.tx-hud-slot { min-width: 0; }
+
+.tx-hud-fare { grid-area: fare; }
+.tx-hud-top { grid-area: top; justify-self: center; align-self: start; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.tx-hud-map { grid-area: map; justify-self: end; align-self: start; }
+.tx-hud-card { grid-area: card; align-self: end; }
+.tx-hud-stage { grid-area: stage; display: flex; align-items: center; justify-content: center; }
+.tx-hud-radio { grid-area: radio; align-self: end; justify-self: end; }
+
+/* ── panels ─────────────────────────────────────────────────────────────── */
+
+.tx-panel {
+  pointer-events: auto;
+  background: linear-gradient(158deg, rgba(26, 19, 34, 0.95), rgba(38, 28, 48, 0.9));
+  border: 1px solid var(--tx-line);
+  border-radius: 14px;
+  box-shadow: 0 16px 38px rgba(6, 4, 10, 0.5), inset 0 1px 0 rgba(255, 220, 171, 0.14);
+  padding: 0.62rem 0.8rem 0.72rem;
+  color: var(--tx-paper);
+}
+
+.tx-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.tx-panel-title {
+  margin: 0;
+  font: 500 15px/1.2 Fraunces, Georgia, serif;
+  letter-spacing: 0.01em;
+  color: var(--tx-gold);
+}
+
+.tx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── buttons ────────────────────────────────────────────────────────────── */
+
+.tx-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.62rem;
+  border: 1px solid var(--tx-line);
+  border-radius: 999px;
+  background: rgba(255, 193, 110, 0.08);
+  color: var(--tx-paper);
+  font: 600 12px/1.1 'Source Sans 3', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.tx-btn:hover:not(:disabled) {
+  background: rgba(255, 193, 110, 0.2);
+  color: var(--tx-gold);
+}
+
+.tx-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.tx-btn:focus-visible {
+  outline: 3px solid var(--tx-gold);
+  outline-offset: 2px;
+}
+
+.tx-btn[aria-pressed='true'] {
+  background: rgba(255, 193, 110, 0.22);
+  border-color: var(--tx-gold);
+  color: var(--tx-gold);
+}
+
+/* ── fare meter ─────────────────────────────────────────────────────────── */
+
+.tx-fare-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0.4rem;
+}
+
+.tx-fare-amount {
+  font: 600 40px/1 Fraunces, Georgia, serif;
+  color: var(--tx-gold);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 22px rgba(255, 193, 110, 0.32);
+}
+
+/* No fare yet: the meter waits quietly instead of shouting a zero. */
+.tx-fare.is-hailing .tx-fare-amount {
+  color: var(--tx-muted);
+  text-shadow: none;
+}
+
+.tx-fare.is-driving .tx-fare-amount {
+  color: var(--tx-gold);
+}
+
+.tx-fare.is-arrived .tx-fare-amount {
+  color: var(--tx-gold-soft);
+}
+
+.tx-fare-unit {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--tx-muted);
+}
+
+.tx-fare-state {
+  margin: 0;
+  font-size: 12px;
+  color: var(--tx-gold-soft);
+}
+
+.tx-fare-state[data-state='hailing'] { color: var(--tx-muted); }
+.tx-fare-state[data-state='arrived'] { color: var(--tx-gold); }
+
+.tx-fare-rows {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+}
+
+.tx-fare-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 12.5px;
+  color: var(--tx-muted);
+}
+
+.tx-fare-row dt,
+.tx-fare-row dd {
+  margin: 0;
+}
+
+.tx-fare-row dd {
+  color: var(--tx-paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-fare-progress {
+  margin: 0.45rem 0 0;
+  font-size: 11.5px;
+  color: var(--tx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── passenger card ─────────────────────────────────────────────────────── */
+
+.tx-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  max-width: 20.5rem;
+}
+
+.tx-card-portrait {
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+
+.tx-card-portrait svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tx-card-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.tx-card-head {
+  min-width: 0;
+}
+
+.tx-card-name {
+  margin: 0;
+  font: 500 17px/1.15 Fraunces, Georgia, serif;
+  color: var(--tx-gold);
+}
+
+.tx-card-dest {
+  margin: 0.1rem 0 0;
+  font-size: 13px;
+  color: var(--tx-paper);
+}
+
+.tx-card-note {
+  margin: 0.05rem 0 0;
+  font-size: 11.5px;
+  color: var(--tx-muted);
+}
+
+.tx-prompt {
+  margin: 0.5rem 0 0;
+}
+
+.tx-prompt-question {
+  margin: 0 0 0.35rem;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--tx-paper);
+}
+
+.tx-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tx-prompt-input {
+  width: 5.4rem;
+  padding: 0.28rem 0.45rem;
+  background: rgba(10, 7, 15, 0.55);
+  border: 1px solid var(--tx-line);
+  border-radius: 8px;
+  color: var(--tx-paper);
+  font: 600 15px/1.2 'Source Sans 3', system-ui, sans-serif;
+}
+
+.tx-prompt-input:focus-visible {
+  outline: 3px solid var(--tx-gold);
+  outline-offset: 2px;
+}
+
+.tx-prompt-check {
+  background: rgba(255, 193, 110, 0.24);
+  border-color: var(--tx-gold);
+  color: var(--tx-gold);
+}
+
+.tx-prompt-unit {
+  font-size: 11.5px;
+  color: var(--tx-muted);
+}
+
+.tx-prompt-feedback {
+  margin: 0.35rem 0 0;
+  min-height: 1.15em;
+  font-size: 12px;
+  color: var(--tx-muted);
+}
+
+.tx-prompt-feedback[data-state='correct'] { color: var(--tx-gold); }
+.tx-prompt-feedback[data-state='wrong'] { color: #f0a58c; }
+
+.tx-card.is-correct {
+  border-color: var(--tx-gold);
+  box-shadow: 0 16px 38px rgba(6, 4, 10, 0.5), 0 0 0 1px rgba(255, 193, 110, 0.25), inset 0 1px 0 rgba(255, 220, 171, 0.14);
+}
+
+/* ── minimap pointer ────────────────────────────────────────────────────── */
+
+.tx-map {
+  width: 11.4rem;
+}
+
+.tx-map-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.tx-map-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.3rem 0 0;
+  font-size: 12px;
+  color: var(--tx-muted);
+}
+
+.tx-map-distance {
+  font-weight: 600;
+  color: var(--tx-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-map-direction {
+  font-weight: 600;
+  color: var(--tx-paper);
+  letter-spacing: 0.06em;
+}
+
+/* ── radio ──────────────────────────────────────────────────────────────── */
+
+.tx-radio {
+  width: 13.5rem;
+}
+
+.tx-radio-mute {
+  padding: 0.25rem 0.55rem;
+  font-size: 11.5px;
+}
+
+.tx-radio-status {
+  color: var(--tx-muted);
+}
+
+.tx-radio.is-playing .tx-radio-status {
+  color: var(--tx-gold-soft);
+}
+
+.tx-radio-stations {
+  display: grid;
+  gap: 0.28rem;
+  margin: 0.45rem 0 0;
+}
+
+.tx-station {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+  width: 100%;
+  padding: 0.32rem 0.55rem;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.tx-station-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tx-station-blurb {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--tx-muted);
+}
+
+.tx-station.is-active .tx-station-blurb {
+  color: var(--tx-gold-soft);
+}
+
+.tx-radio-now {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0;
+  font-size: 11.5px;
+  color: var(--tx-muted);
+}
+
+.tx-radio-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.tx-radio-eq i {
+  display: block;
+  width: 3px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--tx-gold);
+  opacity: 0.4;
+}
+
+.tx-radio.is-playing .tx-radio-eq i {
+  animation: tx-eq 0.9s ease-in-out infinite;
+}
+
+.tx-radio.is-playing .tx-radio-eq i:nth-child(2) { animation-delay: 0.15s; }
+.tx-radio.is-playing .tx-radio-eq i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes tx-eq {
+  0%, 100% { height: 4px; opacity: 0.45; }
+  50% { height: 12px; opacity: 1; }
+}
+
+.tx-radio.is-muted .tx-radio-eq i {
+  animation: none;
+  opacity: 0.2;
+}
+
+/* ── mode toggle ────────────────────────────────────────────────────────── */
+
+.tx-hud-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--tx-muted);
+  text-align: center;
+}
+
+.tx-mode-toggle {
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  background: rgba(23, 18, 32, 0.86);
+}
+
+/* ── low-end 2D view ────────────────────────────────────────────────────── */
+
+.tx-lowend {
+  margin: 0;
+  width: min(58rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.tx-lowend-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border: 1px solid var(--tx-line);
+  border-radius: 14px;
+  background: #120e1b;
+  box-shadow: 0 18px 44px rgba(6, 4, 10, 0.55);
+}
+
+.tx-lowend-caption {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--tx-muted);
+  text-align: center;
+}
+
+/* ── bigger desktop ─────────────────────────────────────────────────────── */
+
+@media (min-width: 1600px) {
+  .tx-hud {
+    font-size: 16px;
+    grid-template-columns: minmax(17rem, 20rem) 1fr minmax(14rem, 16.5rem);
+    gap: 1.1rem;
+    padding: 1.3rem 1.6rem;
+  }
+
+  .tx-fare-amount { font-size: 48px; }
+  .tx-card-name { font-size: 19px; }
+  .tx-prompt-question { font-size: 13.5px; }
+  .tx-map { width: 13rem; }
+  .tx-radio { width: 15rem; }
+  .tx-lowend { width: min(66rem, 100%); }
+}
+
+/* ── small screens: the HUD gets out of the way ─────────────────────────── */
+
+@media (max-width: 1100px) {
+  .tx-hud {
+    grid-template-columns: minmax(13rem, 15rem) 1fr minmax(11rem, 12.5rem);
+    font-size: 14px;
+  }
+
+  .tx-fare-amount { font-size: 32px; }
+  .tx-map { width: 9.5rem; }
+  .tx-radio { width: 12rem; }
+}
+
+@media (max-width: 760px) {
+  .tx-hud {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'fare'
+      'top'
+      'card';
+    gap: 0.6rem;
+    padding: 0.7rem;
+  }
+
+  .tx-hud-map,
+  .tx-hud-radio,
+  .tx-hud-stage { display: none; }
+}
+
+/* ── less motion ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-radio.is-playing .tx-radio-eq i { animation: none; }
+  .tx-btn { transition: none; }
+}
