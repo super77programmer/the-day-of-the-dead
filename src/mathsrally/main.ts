@@ -34,8 +34,9 @@ function buildScene(){
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{
     host.innerHTML='<div class="mr-fallback"><h2>WebGL is unavailable here</h2><p>The 3D rally needs WebGL. Use the 2D fallback to study the same six functions.</p><a href="/math-bridge.html">Open 2D Math Bridge</a></div>';throw new Error('WebGL unavailable');
   }
-  const mrProfile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'});renderer.setPixelRatio(mrProfile.ratio);renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;host.append(renderer.domElement);hasWebGL=true;
+  const mrProfile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'});renderer.setPixelRatio(mrProfile.ratio);renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.append(renderer.domElement);hasWebGL=true;
   scene=new THREE.Scene();scene.background=new THREE.Color('#160f25');scene.fog=new THREE.FogExp2('#21152b',.0025);
+  const duskDome=new THREE.Mesh(new THREE.SphereGeometry(500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 d;void main(){vec3 c=mix(vec3(.76,.28,.38),vec3(.28,.18,.52),smoothstep(-.08,.4,d.y));c=mix(c,vec3(.06,.07,.2),smoothstep(.36,.85,d.y));float s=exp(-length(d-vec3(-.4,.1,-.9))*38.);c+=vec3(1.,.4,.12)*s;gl_FragColor=vec4(c,1.);\\n#include <tonemapping_fragment>\\n#include <colorspace_fragment>\\n}'}));scene.add(duskDome);
   camera=new THREE.PerspectiveCamera(62,w/h,.1,700);
   scene.add(new THREE.HemisphereLight('#ffdfbb','#251638',2.0));
   const moon=new THREE.DirectionalLight('#ffe1b1',2.5);moon.position.set(-20,40,30);scene.add(moon);
