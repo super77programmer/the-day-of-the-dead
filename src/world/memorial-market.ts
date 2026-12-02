@@ -7,6 +7,9 @@ import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPaintedPortrait,createPortraitTexture} from './portraits';
 import {buildHomeRoof} from './entrance-home';
+import {InstancedProps} from './prop-instancing';
+import {GOOD} from './market-goods';
+import {collectFrontages,dressDistrict} from './facades';
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
 
@@ -484,6 +487,20 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const copalSmoke=risingSteam(living,'Altar copal incense smoke',85.85,.78,-41.05,12,'#e5ddff',1.5,.16);
   const altarButterflies=butterflies(living,'Memorial market monarch butterflies',6,[{x:85.2,y:1.0,z:-45.2,r:.9,h:.35},{x:85.3,y:.9,z:-43.4,r:.7,h:.3}],.085);
 
+  // Detail lane: the store's street elevation carries a printed notice board and its
+  // district's civic plaque; the two checkout counters trade candles and bread as well
+  // as remembrance goods. All instanced, none of it animated.
+  const props=new InstancedProps(market);
+  dressDistrict(props,'market',collectFrontages(market,/memorial market west facade/));
+  // Trade on the two counters that already exist: candles and a fruit dish on the
+  // cashier's board (beside the till and the wrapped parcels), and votives at the end of
+  // the rear flower counter, clear of the twelve vases ranged along it.
+  // The till group is authored in world coordinates, so the goods are placed in world too.
+  props.addWorld(GOOD.candleTray,{x:75.9,y:1.12,z:-45.16,s:.85});
+  props.addWorld(GOOD.candleCluster,{x:74.72,y:1.12,z:-45.16,s:.9});
+  props.addOn(salesHall,GOOD.candleCluster,{x:-6.9,y:1.20,z:-69.95,s:.9});
+  props.addOn(salesHall,GOOD.candleCluster,{x:-6.3,y:1.20,z:-69.95,s:.85});
+  props.flush();
   // Fold the builder's per-flower meshes into instanced blooms, leaves and stems.
   slimFlowers(market,p,[m.leaf,p.leaf],[m.leaf,m.wood]);
 

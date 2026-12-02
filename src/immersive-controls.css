@@ -347,7 +347,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #experience #bottom-dock-shell #resume-visit{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 
 /* ─── Three-mode landing chooser ─── */
-#mode-chooser{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0a070f;background:radial-gradient(circle at 25% 30%, rgba(244,179,83,.14), transparent 50%), linear-gradient(160deg,#0c0713 0%, #130b1f 70%);color:#f4e8d2;padding:max(68px,env(safe-area-inset-top)) 24px 24px;overflow-y:auto}
+#mode-chooser{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0a070f;background:radial-gradient(ellipse at 50% 88%,rgba(255,126,64,.30),transparent 42%),linear-gradient(155deg,#28164b 0%,#563066 38%,#d46e55 72%,#f3a05d 100%);color:#f4e8d2;padding:max(68px,env(safe-area-inset-top)) 24px 24px;overflow-y:auto}
 #mode-chooser[hidden]{display:none!important}
 /* Cross-fade transitions between entry screens: chooser, world shell, data files */
 #mode-chooser,#data-files,#world,#experience{transition:opacity 0.35s ease}
@@ -411,4 +411,167 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
 @media(prefers-reduced-motion:reduce){
  #dock-peek,#dock-expand-tray,#dock-expand-tray::before,#dock-expand-toggle .dock-chevron,#district-jump-toggle,#district-jump-bar button,.world-hotspot,.mode-btn,#visit-dock,#visit-dock button,#checkpoint-hud,#dock-more,#interact-chip,#playroom-cd-chip,.ps5-mode-btn,.world-header .quiet-button{transition:none!important;animation:none!important}
  #bottom-dock-shell.is-collapsed #dock-expand-tray,.world-hotspot:hover,.mode-btn:hover,#district-jump-toggle:hover,#district-jump-bar button:hover,#interact-chip:hover,#playroom-cd-chip:hover{transform:none!important}
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Round 25 · UI lane — 2D polish & micro-delight
+   Chooser cards, site HUD, options popover, data/files panel, wait states.
+   Ground rules for this block (perf guards from round 20 stay in force):
+   · transform/opacity/box-shadow only — no new backdrop-filter, no `filter()`,
+     no `will-change`, and nothing that changes measured HUD geometry.
+   · no always-on animation while the WebGL world renders: every loop below is
+     gated to a visible wait state (#loading, the maths-bridge iframe) that is
+     display:none / covered the moment the wait ends.
+   · hover affordances are behind @media(hover:hover) so touch never sticks.
+   · every animation/transition here is switched off under prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root{--ui-lift:cubic-bezier(.22,.85,.24,1);--ui-press:cubic-bezier(.2,.8,.3,1);--ui-glow:rgba(244,179,83,.22);--ui-halo:0 0 0 5px rgba(255,217,138,.16)}
+
+/* ── Chooser: the card itself gets a warm inner sheen; rows lift, glow and settle ── */
+.chooser-card{position:relative;isolation:isolate;box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,236,196,.14)}
+.chooser-card:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(560px 190px at 16% -12%,rgba(244,179,83,.15),transparent 72%),radial-gradient(420px 220px at 100% 120%,rgba(217,77,125,.10),transparent 70%)}
+.chooser-card h1{text-wrap:balance}
+.chooser-lead,.chooser-hint{text-wrap:pretty}
+.mode-btn{position:relative;overflow:hidden;padding-right:40px;transition:background .18s ease,border-color .2s ease,color .16s ease,transform .2s var(--ui-lift),box-shadow .24s ease}
+.mode-btn:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 999px 999px 0;background:linear-gradient(180deg,#ffe0a3,#f4b353);opacity:0;transform:scaleY(.35);transform-origin:50% 50%;transition:opacity .2s ease,transform .26s var(--ui-lift)}
+.mode-btn:after{content:"✓";position:absolute;right:15px;top:50%;transform:translateY(-50%) scale(.6);opacity:0;font:700 14px 'Source Sans 3',sans-serif;color:#180d00;pointer-events:none;transition:opacity .18s ease,transform .22s var(--ui-lift)}
+.mode-num{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:rgba(244,179,83,.10);border:1px solid rgba(244,179,83,.26);transition:transform .22s var(--ui-lift),background .18s ease,border-color .2s ease,color .16s ease}
+.mode-btn strong{transition:color .16s ease}
+.mode-btn .mode-desc{text-wrap:pretty;transition:color .16s ease}
+.mode-btn[aria-pressed=true]:before{background:linear-gradient(180deg,rgba(24,13,0,.55),rgba(24,13,0,.3));opacity:1;transform:scaleY(1)}
+.mode-btn[aria-pressed=true]:after{opacity:1;transform:translateY(-50%) scale(1)}
+.mode-btn[aria-pressed=true] .mode-num{background:rgba(24,13,0,.10);border-color:rgba(24,13,0,.22)}
+.mode-btn:focus-visible{outline:3px solid #ffe3a6;outline-offset:4px;box-shadow:var(--ui-halo)}
+@media(hover:hover){
+ .mode-btn:hover{transform:translateY(-2px);border-color:#f4b353;background:rgba(244,179,83,.16);box-shadow:0 12px 30px rgba(0,0,0,.42),0 0 22px var(--ui-glow)}
+ .mode-btn:hover:before{opacity:1;transform:scaleY(1)}
+ .mode-btn:hover .mode-num{transform:translateY(-1px);background:rgba(244,179,83,.2);border-color:rgba(244,179,83,.6)}
+ .mode-btn:not([aria-pressed=true]):hover:after{opacity:.5;transform:translateY(-50%) scale(.85)}
+}
+.mode-btn:active{transform:translateY(0) scale(.994);transition-duration:70ms,70ms,70ms,70ms,70ms}
+.mode-btn:active .mode-num{transform:translateY(0) scale(.96)}
+
+/* The three rows arrive as a soft cascade when the chooser is shown — `backwards` fill only, so
+   the finished animation never overrides the hover transform. */
+#mode-chooser:not([hidden]) .mode-btn{animation:ui-rise .3s var(--ui-lift) backwards}
+#mode-chooser:not([hidden]) .mode-btn:nth-child(2){animation-delay:.07s}
+#mode-chooser:not([hidden]) .mode-btn:nth-child(3){animation-delay:.14s}
+#mode-chooser:not([hidden]) .chooser-hint{animation:ui-fade .4s ease-out .2s backwards}
+
+/* ── Data / Files: same language — rows ease, the close button turns, focus halos ── */
+.dfiles-subject{transition:border-color .2s ease,box-shadow .24s ease,transform .2s var(--ui-lift)}
+.dfiles-item{transition:background .16s ease,border-color .18s ease,transform .18s var(--ui-lift)}
+@media(hover:hover){.dfiles-item:hover{transform:translateX(3px)}
+ .dfiles-subject:hover{border-color:rgba(244,179,83,.42);box-shadow:0 10px 28px rgba(0,0,0,.34)}
+ .dfiles-close:hover{transform:rotate(90deg)}}
+.dfiles-item a{transition:color .15s ease,border-bottom-color .15s ease}
+.dfiles-search{transition:border-color .18s ease,background .18s ease,box-shadow .22s ease}
+.dfiles-close{transition:background .16s ease,border-color .2s ease,transform .24s var(--ui-lift)}
+.dfiles-close:active{transform:rotate(90deg) scale(.94)}
+
+/* ── HUD typography: numerals that never jiggle, labels that read crisp at 1366 and 1920 ── */
+#checkpoint-hud,#cp-label,#escort-tracker,#score-status,.concert-player-bar>span,.visit-tools-heading,#dock-description{font-variant-numeric:tabular-nums;font-kerning:normal}
+#cp-label,.presenter-head,.presenter-qa-label,#score-status,.concert-player-bar>span{letter-spacing:.015em}
+
+/* ── Dock & popover: same transitions on every control so nothing snaps ── */
+#dock-peek{transition:opacity .22s ease,background .22s ease,border-color .24s ease,box-shadow .26s ease}
+#bottom-dock-shell:hover #dock-peek,#bottom-dock-shell:focus-within #dock-peek,#bottom-dock-shell.is-expanded #dock-peek{box-shadow:0 10px 30px rgba(0,0,0,.44),0 0 0 1px rgba(244,179,83,.14)}
+#dock-expand-toggle{transition:color .16s ease,background .18s ease,transform .16s var(--ui-press)}
+@media(hover:hover){#dock-expand-toggle:hover{background:rgba(244,179,83,.14);box-shadow:0 0 0 1px rgba(244,179,83,.24) inset}}
+#dock-more{transition:opacity .2s ease,background .18s ease,border-color .2s ease,transform .16s var(--ui-press),box-shadow .24s ease}
+#dock-more:hover,#dock-more[aria-expanded=true]{box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 20px var(--ui-glow)}
+#dock-more:active{transform:scale(.93)}
+#visit-dock button{transition:background .16s ease,color .16s ease,transform .16s var(--ui-press),box-shadow .2s ease}
+#visit-dock button:active,#district-jump-toggle:active,#district-jump-bar button:active,#dock-nav-strip .quiet-button:active,.visit-context button:active,.visit-sound button:active,.visit-meta-grid button:active,.visit-rec-actions button:active{transform:translateY(1px) scale(.97);transition-duration:70ms}
+@media(hover:hover){
+ #visit-dock button:hover:not(:disabled){transform:translateY(-1px)}
+ #dock-nav-strip .quiet-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.32)}
+}
+#visit-dock button:focus-visible,#dock-more:focus-visible,#dock-expand-toggle:focus-visible,#district-jump-toggle:focus-visible,#district-jump-bar button:focus-visible{outline-color:#ffe3a6;box-shadow:var(--ui-halo)}
+
+/* ── Visit options popover: quiet section rhythm, dark-native selects, pressed chips ── */
+#visit-tools select{color-scheme:dark;transition:border-color .18s ease,background .18s ease,box-shadow .2s ease}
+#visit-tools select:hover{border-color:rgba(244,179,83,.55);background:#3d2c46}
+#visit-tools select:focus-visible{outline-color:#ffe3a6;box-shadow:var(--ui-halo)}
+#visit-tools .visit-meta-grid button,#visit-tools .visit-context button,#visit-tools .visit-sound button,#visit-tools .visit-rec-actions button{transition:background .16s ease,border-color .18s ease,color .16s ease,transform .16s var(--ui-press),box-shadow .2s ease}
+@media(hover:hover){
+ #visit-tools .visit-meta-grid button:hover:not(:disabled),#visit-tools .visit-rec-actions button:hover:not(:disabled){background:rgba(244,179,83,.18);border-color:rgba(244,179,83,.46);transform:translateY(-1px)}
+ #visit-tools .visit-context button:hover:not(:disabled),#visit-tools .visit-sound button:hover:not(:disabled){background:rgba(244,179,83,.14)}
+}
+#visit-tools .visit-meta-grid button[aria-pressed=true]{box-shadow:0 0 0 1px rgba(255,217,138,.38),0 4px 14px var(--ui-glow)}
+#visit-tools .visit-navigation,#visit-tools .visit-sound,#visit-tools .visit-recording{border-color:rgba(255,241,215,.12)}
+.visit-tools-heading #place-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dock-description{text-wrap:pretty}
+.visit-recording summary{transition:color .16s ease}
+@media(hover:hover){.visit-recording summary:hover{color:#ffd98a}}
+.visit-recording[open] summary{color:#ffd98a}
+
+/* ── Edge HUD chips & pills: lift on hover, dip on press, dot breathes with the label ── */
+.world-hotspot{transition:background .18s ease,border-color .2s ease,transform .2s var(--ui-lift),box-shadow .24s ease}
+.hotspot-dot{transition:transform .2s var(--ui-lift),border-color .2s ease}
+.hotspot-dot:after{transition:transform .22s var(--ui-lift),background .2s ease}
+.world-hotspot:active{transform:translate(-50%,-50%) scale(.97);transition-duration:80ms}
+@media(hover:hover){
+ .world-hotspot:hover{transform:translate(-50%,-50%) translateY(-2px) scale(1.03)}
+ .world-hotspot:hover .hotspot-dot:after{transform:scale(1.5)}
+ .world-hotspot:hover .hotspot-dot{border-color:#ffd98a}
+}
+#interact-chip,#altar-objects,#playroom-cd-chip,#exit-underworld{transition:background .16s ease,border-color .2s ease,color .16s ease,transform .18s var(--ui-lift),box-shadow .22s ease}
+@media(hover:hover){
+ #interact-chip:hover,#altar-objects:hover,#playroom-cd-chip:hover,#exit-underworld:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.42),0 0 18px var(--ui-glow)}
+}
+#interact-chip:active,#altar-objects:active,#playroom-cd-chip:active,#exit-underworld:active,#escort-tracker button:active,.escort-actions button:active,#sky-flight-controls button:active{transform:translateY(1px) scale(.98);transition-duration:70ms}
+#escort-tracker,.escort-actions button,#sky-flight-controls button{transition:background .16s ease,border-color .2s ease,color .16s ease,transform .16s var(--ui-press),box-shadow .2s ease}
+@media(hover:hover){
+ .escort-actions button:hover,#sky-flight-controls button:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.36)}
+}
+
+/* ── Presentation notes panel: tab pills get the same press/hover grammar ── */
+.presenter-tabs button{transition:background .16s ease,border-color .18s ease,color .16s ease,transform .16s var(--ui-press)}
+@media(hover:hover){.presenter-tabs button:hover:not([aria-selected=true]){background:rgba(244,179,83,.18);border-color:rgba(244,179,83,.5);transform:translateY(-1px)}}
+.presenter-tabs button:active{transform:translateY(1px) scale(.97);transition-duration:70ms}
+.presenter-head button{transition:background .16s ease,transform .16s var(--ui-press)}
+.presenter-head button:active{transform:scale(.93)}
+.presenter-qa details{transition:border-color .2s ease,background .2s ease}
+@media(hover:hover){.presenter-qa details:hover{border-color:rgba(244,179,83,.3);background:rgba(244,179,83,.05)}}
+.presenter-title,.presenter-lead,.presenter-script{text-wrap:pretty}
+
+/* ── Concert dock: score readout + controls, pressed not popped ── */
+#concert-player .concert-player-bar button,.score-controls button{transition:background .16s ease,color .16s ease,border-color .18s ease,transform .16s var(--ui-press)}
+@media(hover:hover){#concert-player .concert-player-bar button:hover,.score-controls button:hover{transform:translateY(-1px)}}
+#concert-player .concert-player-bar button:active,.score-controls button:active{transform:translateY(1px) scale(.97);transition-duration:70ms}
+#score-status{letter-spacing:.01em}
+
+/* ── Modal buttons inside the 2D layer (PS5 arcade, CD inspection, tour modals) ── */
+.ps5-mini-btn,.ps5-pad-btn,.ps5-mode-btn,.cd-modal-actions .hub-btn,.visit-tools-heading button,.drawer-close{transition:background .16s ease,border-color .2s ease,color .16s ease,transform .16s var(--ui-press),box-shadow .2s ease}
+.ps5-mini-btn:active,.ps5-pad-btn:active,.ps5-mode-btn:active,.visit-tools-heading button:active,.drawer-close:active{transform:scale(.94);transition-duration:70ms}
+@media(hover:hover){
+ .ps5-mode-btn:hover:not([aria-pressed=true]){background:rgba(255,207,88,.16);color:#ffcf7a;transform:translateY(-1px)}
+ .drawer-close:hover{transform:rotate(90deg)}
+}
+#ps5-modal .ps5-teacher-card{transition:border-color .2s ease,box-shadow .22s ease,transform .18s var(--ui-lift)}
+@media(hover:hover){#ps5-modal .ps5-teacher-card:hover{transform:translateY(-2px);border-color:#ffcf7a;box-shadow:0 10px 26px rgba(0,0,0,.4)}}
+
+/* ── Wait states: a small marigold shimmer, only while something is actually loading ── */
+@keyframes ui-sheen{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+@keyframes ui-rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes ui-fade{from{opacity:0}}
+#loading{overflow:hidden}
+#loading:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 24%,rgba(255,214,140,.16) 44%,rgba(255,238,205,.30) 50%,rgba(255,214,140,.16) 56%,transparent 76%);animation:ui-sheen 1.55s cubic-bezier(.4,0,.6,1) infinite}
+#loading span{transition:border-color .2s ease}
+#math-bridge-modal .math-bridge-frame{position:relative;isolation:isolate}
+#math-bridge-modal .math-bridge-frame:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent 26%,rgba(244,179,83,.10) 45%,rgba(244,179,83,.20) 50%,rgba(244,179,83,.10) 55%,transparent 74%);background-size:220% 100%;animation:ui-sheen 1.9s ease-in-out infinite}
+#ps5-modal[open]{animation:ui-fade .18s ease-out}
+#math-bridge-modal[open],#academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open]{animation:ui-rise .22s var(--ui-lift)}
+#math-bridge-modal[open] .drawer-close,#academic-theater-modal[open] .drawer-close,#academic-video-placeholder-modal[open] .drawer-close{animation:ui-fade .3s ease-out .06s backwards}
+#experience[aria-busy=true] .world-hotspot{pointer-events:none}
+
+/* ── Reduced motion: no entrance cascades, no lifts, no sheen; colour + focus stay ── */
+@media(prefers-reduced-motion:reduce){
+ :root{--ui-lift:linear;--ui-press:linear}
+ #mode-chooser .mode-btn,.chooser-card:before,.dfiles-item,.dfiles-subject,.dfiles-close,#dock-peek,#dock-more,#dock-expand-toggle,#visit-dock button,.world-hotspot,.hotspot-dot,.hotspot-dot:after,#interact-chip,#altar-objects,#playroom-cd-chip,#exit-underworld,#escort-tracker,.escort-actions button,#sky-flight-controls button,.presenter-tabs button,.presenter-head button,.presenter-qa details,#concert-player .concert-player-bar button,.score-controls button,.ps5-mini-btn,.ps5-pad-btn,.ps5-mode-btn,.cd-modal-actions .hub-btn,.visit-tools-heading button,.drawer-close,#visit-tools select,#visit-tools .visit-meta-grid button,#visit-tools .visit-context button,#visit-tools .visit-sound button,#visit-tools .visit-rec-actions button,#visit-tools .visit-recording summary,#loading span{transition:none!important}
+ #loading:after,#math-bridge-modal .math-bridge-frame:before{animation:none!important}
+ .mode-btn,.mode-btn:hover,.mode-num,.mode-btn .mode-num,.mode-btn:active,.mode-btn[aria-pressed=true]:hover,.dfiles-item:hover,.dfiles-subject:hover,.dfiles-close:hover,.dfiles-close:active,.world-hotspot:hover,.world-hotspot:active,#interact-chip:hover,#altar-objects:hover,#playroom-cd-chip:hover,#exit-underworld:hover,#dock-more:active,#visit-dock button:active,#district-jump-toggle:active,#district-jump-bar button:active,#dock-nav-strip .quiet-button:active,.visit-context button:active,.visit-sound button:active,.visit-meta-grid button:active,.visit-rec-actions button:active,.presenter-tabs button:hover,.presenter-tabs button:active,.ps5-mini-btn:active,.ps5-pad-btn:active,.ps5-mode-btn:active,.drawer-close:hover,.escort-actions button:hover,#sky-flight-controls button:hover,#mode-chooser .mode-btn{animation:none!important;transform:none!important}
+ #mode-chooser .mode-btn,.chooser-hint,.mode-btn:after{animation:none!important}
+ #math-bridge-modal[open],#academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open],#ps5-modal[open]{animation:none!important}
 }

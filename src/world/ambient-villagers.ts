@@ -1,0 +1,206 @@
+import * as T from 'three';
+import type {DistrictRect, SpiritResident} from './afterlife-districts';
+
+const FLOOR_Y=82.055;
+const MAX_ACTIVE=18;
+const DETAILED_DISTANCE=24;
+const ACTIVE_DISTANCE=58;
+const TAU=Math.PI*2;
+
+type Point=[number,number];
+type Loop={id:string;district:string;count:number;points:Point[]};
+type Villager={
+ loop:Loop;routeIndex:number;x:number;z:number;yaw:number;phase:number;variant:number;
+ mode:'walk'|'idle'|'browse';modeTime:number;stride:number;speed:number;active:boolean;
+};
+
+/** Authored sidewalk, plaza and market-lane circuits. Counts scale with the usable area of each district. */
+export const ambientVillagerLoops:readonly Loop[]=[
+ {id:'mirador-terrace',district:'sky-overlook',count:4,points:[[36.4,-100.3],[37.5,-94.0],[43.3,-95.2],[43.3,-100.0],[43.3,-105.0],[37.4,-105.0]]},
+ {id:'cascade-overlook',district:'waterfalls',count:4,points:[[20.3,-149.7],[31.8,-149.7],[31.0,-140.1],[27.0,-136.4],[24.0,-135.2],[23.4,-140.2],[19.7,-140.2]]},
+ {id:'spirit-street-west',district:'spirit-street',count:5,points:[[73.6,-113.2],[88.6,-113.2],[88.6,-121.0],[73.6,-121.0]]},
+ {id:'spirit-street-plaza-walk',district:'spirit-street',count:5,points:[[73.8,-137.2],[78.1,-137.2],[78.1,-149.5],[73.8,-149.5]]},
+ {id:'spirit-street-market-lane',district:'spirit-street',count:4,points:[[89.2,-109.4],[91.0,-112.0],[91.0,-122.4],[89.2,-125.2],[89.2,-141.3],[91.0,-144.0],[91.0,-150.0],[89.2,-153.0]]},
+ {id:'spirit-street-north-market',district:'spirit-street',count:2,points:[[87.5,-155.0],[90.0,-155.0],[90.0,-161.0],[87.5,-161.0]]},
+ {id:'lantern-court-loop',district:'lantern-court',count:8,points:[[107.6,-112.0],[118.2,-112.0],[118.2,-132.8],[107.6,-132.8]]},
+];
+
+const colorSet=['#e85b63','#e99b32','#27a99a','#9660b5','#e45b9c','#438aaf','#d0a343','#be6249','#60a17b','#d984ba'];
+const vec=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3(),matrix=new T.Matrix4(),up=new T.Vector3(0,1,0);
+
+function makeImpostorTexture(){
+ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=192;
+ const c=canvas.getContext('2d');if(!c)return null;
+ c.clearRect(0,0,96,192);
+ // A folk-art Calavera silhouette: flowered crown, painted skull, and a bright rebozo/coat.
+ c.fillStyle='#ffb139';c.beginPath();c.arc(36,29,8,0,TAU);c.arc(49,24,9,0,TAU);c.arc(60,31,8,0,TAU);c.fill();
+ c.fillStyle='#f6e8ca';c.beginPath();c.ellipse(48,54,20,23,0,0,TAU);c.fill();
+ c.fillStyle='#32213a';c.beginPath();c.ellipse(40,53,5.5,7,0,0,TAU);c.ellipse(56,53,5.5,7,0,0,TAU);c.fill();
+ c.fillStyle='#d95072';c.beginPath();c.arc(48,64,4,0,TAU);c.fill();
+ c.fillStyle='#31a596';c.beginPath();c.moveTo(24,81);c.quadraticCurveTo(48,70,72,81);c.lineTo(86,183);c.quadraticCurveTo(49,195,10,183);c.closePath();c.fill();
+ c.fillStyle='#e8bd6b';c.fillRect(43,79,10,85);
+ c.fillStyle='#f2ddc3';c.fillRect(17,88,10,77);c.fillRect(69,88,10,77);
+ return new T.CanvasTexture(canvas);
+}
+
+function insideSolid(x:number,z:number,r:number,s:DistrictRect){
+ return x+r>s.x0&&x-r<s.x1&&z+r>s.z0&&z-r<s.z1;
+}
+
+function makeMesh(geometry:T.BufferGeometry,material:T.Material,count:number,name:string){
+ const mesh=new T.InstancedMesh(geometry,material,count);
+ mesh.name=name;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;
+ return mesh;
+}
+
+/**
+ * Low-cost ambient life for every exterior district. Nearby Calaveras are composed from instanced parts;
+ * distant residents switch to a single textured billboard impostor. No per-villager meshes or skeletons.
+ */
+export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
+ const count=ambientVillagerLoops.reduce((n,loop)=>n+loop.count,0);
+ const root=new T.Group();root.name='Ambient Calavera pedestrians · Life Lane';parent.add(root);
+ const robeMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86}),boneMat=new T.MeshStandardMaterial({color:'#f4e8ce',roughness:.8});
+ const darkMat=new T.MeshBasicMaterial({color:'#30213a',toneMapped:false}),flowerMat=new T.MeshStandardMaterial({color:'#ffad38',roughness:.72});
+ const trouserMat=new T.MeshStandardMaterial({color:'#50384f',roughness:.9}),shoeMat=new T.MeshStandardMaterial({color:'#694c42',roughness:.9});
+ const capsule=new T.CapsuleGeometry(.19,.52,3,7),skullGeo=new T.SphereGeometry(.205,10,8),eyeGeo=new T.SphereGeometry(.048,7,5),flowerGeo=new T.SphereGeometry(.052,6,4),limbGeo=new T.CapsuleGeometry(.052,.35,2,6),legGeo=new T.CapsuleGeometry(.065,.38,2,6),shoeGeo=new T.BoxGeometry(.13,.07,.23);
+ const items:Villager[]=[];
+ for(const loop of ambientVillagerLoops){
+  for(let i=0;i<loop.count;i++){
+   const offset=(i/loop.count+((i*7+loop.count)%11)/11/loop.count)%1;
+   const seg=offset*loop.points.length,routeIndex=Math.floor(seg)%loop.points.length;
+   const a=loop.points[routeIndex],b=loop.points[(routeIndex+1)%loop.points.length],u=seg-Math.floor(seg);
+   items.push({loop,routeIndex,x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:Math.atan2(b[0]-a[0],b[1]-a[1]),phase:items.length*1.73,variant:(items.length*7+3)%colorSet.length,mode:'walk',modeTime:0,stride:0,speed:.48+(items.length%5)*.055,active:false});
+  }
+ }
+ const robe=makeMesh(capsule,robeMat,count,'Ambient villagers · embroidered coats');
+ const skull=makeMesh(skullGeo,boneMat,count,'Ambient villagers · painted calavera skulls');
+ const eyes=makeMesh(eyeGeo,darkMat,count*2,'Ambient villagers · skull eye paint');
+ const flowers=makeMesh(flowerGeo,flowerMat,count*3,'Ambient villagers · flower crowns');
+ const arms=makeMesh(limbGeo,robeMat,count*2,'Ambient villagers · sleeves');
+ const legs=makeMesh(legGeo,trouserMat,count*2,'Ambient villagers · walking legs');
+ const shoes=makeMesh(shoeGeo,shoeMat,count*2,'Ambient villagers · shoes');
+ const impostorTexture=makeImpostorTexture();
+ const impostorMat=new T.MeshBasicMaterial({map:impostorTexture??undefined,transparent:!!impostorTexture,alphaTest:impostorTexture ? .08 : 0,side:T.DoubleSide,toneMapped:false});
+ const impostors=makeMesh(new T.PlaneGeometry(.78,1.82),impostorMat,count,'Ambient villagers · distant calavera impostors');
+ for(let i=0;i<count;i++){
+  const v=items[i],cloth=new T.Color(colorSet[v.variant]);
+  robe.setColorAt(i,cloth);arms.setColorAt(i,cloth);impostors.setColorAt(i,new T.Color('#ffffff'));
+  for(let k=0;k<3;k++)flowers.setColorAt(i*3+k,new T.Color(['#ff9f2e','#e45b9c','#f2ca53'][(v.variant+k)%3]));
+ }
+ for(const m of [robe,arms,flowers,impostors])if(m.instanceColor)m.instanceColor.needsUpdate=true;
+ const objects=[robe,skull,eyes,flowers,arms,legs,shoes,impostors];root.add(...objects);
+ const zeroMatrix=new T.Matrix4().makeScale(0,0,0),bendQuat=new T.Quaternion(),xAxis=new T.Vector3(1,0,0);
+ const zones=ambientVillagerLoops.map(loop=>{
+  const xs=loop.points.map(p=>p[0]),zs=loop.points.map(p=>p[1]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+  const center=new T.Vector3((minX+maxX)/2,FLOOR_Y+1,(minZ+maxZ)/2);
+  return {loop,center,sphere:new T.Sphere(center,Math.hypot(maxX-minX,maxZ-minZ)/2+5),minX,maxX,minZ,maxZ};
+ });
+ const loopObstacles=new Map(zones.map(zone=>[zone.loop.id,solids.filter(s=>s.x0<zone.maxX+2&&s.x1>zone.minX-2&&s.z0<zone.maxZ+2&&s.z1>zone.minZ-2)]));
+ let lastTime=0,stepDebt=0,disposed=false;
+ const setPart=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,sx:number,sy:number,sz:number,yaw:number,tilt=0)=>{
+  vec.set(x,y,z);quat.setFromAxisAngle(up,yaw);
+  if(tilt){bendQuat.setFromAxisAngle(xAxis,tilt);quat.multiply(bendQuat);}
+  scale.set(sx,sy,sz);matrix.compose(vec,quat,scale);mesh.setMatrixAt(index,matrix);
+ };
+ function occupied(x:number,z:number,actor:Villager,others:Villager[],residentPositions:T.Vector3[]){
+  for(const s of loopObstacles.get(actor.loop.id)??solids)if(insideSolid(x,z,.27,s))return true;
+  for(const other of others)if(other!==actor&&Math.hypot(x-other.x,z-other.z)<.58)return true;
+  for(const p of residentPositions)if(Math.hypot(p.x-x,p.z-z)<.62)return true;
+  return false;
+ }
+ function moveVillager(v:Villager,dt:number,others:Villager[],residentPositions:T.Vector3[]){
+  if(v.mode!=='walk'){
+   v.modeTime-=dt;
+   if(v.modeTime<=0){v.mode='walk';v.modeTime=0;}
+   return;
+  }
+  const dest=v.loop.points[(v.routeIndex+1)%v.loop.points.length];
+  let dx=dest[0]-v.x,dz=dest[1]-v.z,d=Math.hypot(dx,dz);
+  if(d<.28){v.routeIndex=(v.routeIndex+1)%v.loop.points.length;
+   // Naturally stop to idle or browse now and then: market visitors pause at a window, plaza walkers admire the flowers.
+   const roll=(Math.sin(v.phase+v.routeIndex*19.17)+1)*.5;
+   if(roll<.17){v.mode=roll<.075?'idle':'browse';v.modeTime=1.0+((v.variant+v.routeIndex)%4)*.48;return;}
+   const next=v.loop.points[(v.routeIndex+1)%v.loop.points.length];dx=next[0]-v.x;dz=next[1]-v.z;d=Math.hypot(dx,dz);
+  }
+  if(d<1e-5)return;
+  let ux=dx/d,uz=dz/d;
+  // Gentle social spacing and a small yield around fixed visitors and stall fixtures.
+  for(const other of others){if(other===v)continue;const ox=v.x-other.x,oz=v.z-other.z,gap=Math.hypot(ox,oz);if(gap<.9&&gap>.001){const strength=(.9-gap)/.9;ux+=ox/gap*strength*1.7;uz+=oz/gap*strength*1.7;}}
+  for(const p of residentPositions){const ox=v.x-p.x,oz=v.z-p.z,gap=Math.hypot(ox,oz);if(gap<1.05&&gap>.001){const strength=(1.05-gap)/1.05;ux+=ox/gap*strength;uz+=oz/gap*strength;}}
+  const len=Math.hypot(ux,uz)||1;ux/=len;uz/=len;
+  const step=Math.min(d,v.speed*dt),nx=v.x+ux*step,nz=v.z+uz*step;
+  if(occupied(nx,nz,v,others,residentPositions)){
+   const leftX=-uz,leftZ=ux,rightX=uz,rightZ=-ux;
+   const left=[v.x+leftX*step,v.z+leftZ*step],right=[v.x+rightX*step,v.z+rightZ*step];
+   const leftOk=!occupied(left[0],left[1],v,others,residentPositions),rightOk=!occupied(right[0],right[1],v,others,residentPositions);
+   if(leftOk||rightOk){const option=leftOk&&rightOk?(v.variant%2?left:right):leftOk?left:right;v.x=option[0];v.z=option[1];v.yaw=Math.atan2(ux,uz);}
+   else{v.mode='browse';v.modeTime=.55;return;}
+  }else{v.x=nx;v.z=nz;v.yaw=Math.atan2(ux,uz);}
+  v.stride+=step*7.5;
+ }
+ function render(camera:T.Vector3|undefined){
+  const limit=DETAILED_DISTANCE*DETAILED_DISTANCE;
+  const billboardQuat=new T.Quaternion(),billboardScale=new T.Vector3(1,1,1);
+  for(let i=0;i<items.length;i++){
+   const v=items[i],dx=camera?v.x-camera.x:0,dz=camera?v.z-camera.z:0,near=!camera||dx*dx+dz*dz<=limit;
+   if(near){
+    impostors.setMatrixAt(i,zeroMatrix);
+    setPart(robe,i,v.x,FLOOR_Y+1.03+(v.mode==='walk'?Math.abs(Math.sin(v.stride))*.025:0),v.z,.40,.90,.34,v.yaw);
+    setPart(skull,i,v.x,FLOOR_Y+1.67,v.z,.41,.43,.39,v.yaw);
+    for(let k=0;k<2;k++)setPart(eyes,i*2+k,v.x+(k===0?-.075:.075),FLOOR_Y+1.68,v.z+.177,.095,.105,.045,v.yaw);
+    for(let k=0;k<3;k++){const a=(k-1)*.62;setPart(flowers,i*3+k,v.x+Math.sin(a)*.15,FLOOR_Y+1.91-Math.abs(k-1)*.012,v.z+Math.cos(a)*.16,.19,.19,.18,v.yaw);}
+    for(let side=0;side<2;side++){
+     const phase=v.stride+(side?Math.PI:0),walk=v.mode==='walk'?Math.sin(phase)*.37:0;
+     const armAngle=v.mode==='browse'?(side?-.48:.20):walk*.52;
+     const legAngle=walk;
+     setPart(arms,i*2+side,v.x+(side?1:-1)*.27,FLOOR_Y+1.06,v.z,.76,.72,.76,v.yaw,armAngle);
+     setPart(legs,i*2+side,v.x+(side?1:-1)*.105,FLOOR_Y+.45,v.z,.82,.76,.82,v.yaw,legAngle);
+     setPart(shoes,i*2+side,v.x+(side?1:-1)*.12,FLOOR_Y+.11,v.z+(side?1:-1)*.05,.9,.85,.95,v.yaw,legAngle*.4);
+    }
+   }else{
+    for(const m of [robe,skull])m.setMatrixAt(i,zeroMatrix);
+    for(const m of [eyes,arms,legs,shoes]){m.setMatrixAt(i*2,zeroMatrix);m.setMatrixAt(i*2+1,zeroMatrix);}
+    for(let k=0;k<3;k++)flowers.setMatrixAt(i*3+k,zeroMatrix);
+    vec.set(v.x,FLOOR_Y+.91,v.z);
+    billboardQuat.setFromAxisAngle(up,camera?Math.atan2(camera.x-v.x,camera.z-v.z):v.yaw);
+    matrix.compose(vec,billboardQuat,billboardScale);impostors.setMatrixAt(i,matrix);
+   }
+  }
+  for(const o of objects)o.instanceMatrix.needsUpdate=true;
+ }
+ render(undefined);
+ return {
+  root,count,loops:ambientVillagerLoops,villagers:items,maxActive:MAX_ACTIVE,
+  update(time:number,motion:number,camera?:T.Vector3,frustum?:T.Frustum,residents:SpiritResident[]=[]){
+   if(disposed)return;
+   const dt=Number.isFinite(time)?Math.max(0,Math.min(.08,time-lastTime)):0;
+   if(Number.isFinite(time))lastTime=time;
+   const inView=new Set<string>();
+   for(const zone of zones){
+    const close=!camera||Math.hypot(zone.center.x-camera.x,zone.center.z-camera.z)<ACTIVE_DISTANCE+zone.sphere.radius;
+    const visible=!frustum||frustum.intersectsSphere(zone.sphere);
+    if(close&&visible)inView.add(zone.loop.id);
+   }
+   const candidates=items.filter(v=>inView.has(v.loop.id)&&(!camera||Math.hypot(v.x-camera.x,v.z-camera.z)<ACTIVE_DISTANCE));
+   candidates.sort((a,b)=>(camera?Math.hypot(a.x-camera.x,a.z-camera.z):0)-(camera?Math.hypot(b.x-camera.x,b.z-camera.z):0));
+   const active=new Set(candidates.slice(0,MAX_ACTIVE));
+   for(const v of items)v.active=active.has(v);
+   if(motion>0&&dt>0){
+    stepDebt+=dt;
+    const residentPositions: T.Vector3[]=[];
+    if(camera&&Math.abs(camera.y-FLOOR_Y)<4)residentPositions.push(camera);
+    for(const r of residents){if(r.homeY!==undefined&&r.homeY>FLOOR_Y+2)continue;const p=r.group.position;if(camera&&Math.hypot(p.x-camera.x,p.z-camera.z)>ACTIVE_DISTANCE)continue;residentPositions.push(p);}
+    for(const v of active){
+     if(!camera||Math.hypot(v.x-camera.x,v.z-camera.z)<DETAILED_DISTANCE){moveVillager(v,dt,items,residentPositions);}
+     else if(stepDebt>=.28){moveVillager(v,Math.min(.28,stepDebt),items,residentPositions);}
+    }
+    // Mid/far pedestrians have a slower animation cadence; articulated details stop beyond the near LOD.
+    if(stepDebt>=.28)stepDebt=0;
+   }
+   render(camera);
+  },
+  dispose(){if(disposed)return;disposed=true;root.removeFromParent();objects.forEach(o=>o.dispose());[robeMat,boneMat,darkMat,flowerMat,trouserMat,shoeMat,impostorMat].forEach(m=>m.dispose());[capsule,skullGeo,eyeGeo,flowerGeo,limbGeo,legGeo,shoeGeo,impostors.geometry].forEach(g=>g.dispose());impostorTexture?.dispose();},
+ };
+}

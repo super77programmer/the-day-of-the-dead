@@ -8,6 +8,7 @@ import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIn
 import {buildFamilyHome} from './family-home';
 import {buildEntranceHome,buildHomeRoof} from './entrance-home';
 import {buildCelebration} from './celebration';
+import {createAmbientMotion} from './ambient-motion';
 import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
@@ -31,8 +32,11 @@ import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-p
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-/** `detail` scales distance-based level of detail: 1 is the default, lower values simplify sooner. */
-export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number};
+/**
+ * `detail` scales distance-based level of detail (1 = default, lower simplifies sooner).
+ * `crowd` and `particles` are quality-preset density multipliers (1 = adaptive default).
+ */
+export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
@@ -384,6 +388,16 @@ export function createNeighborhood(scene:T.Object3D) {
     for(let i=0;i<10;i++){const flag=mesh(dynamic,new T.PlaneGeometry(.56,.65),paperMaterials[i%5],-12+i*.87,2.58+Math.abs(4.5-i)*.06,z);flags.push(flag);}
   }
   const flagBatches:{batch:T.InstancedMesh;source:T.Mesh[];sphere:T.Sphere}[]=[];
+  const paperSwayUniforms:{value:number}[]=[];
+  for(const material of paperMaterials){
+    const sway={value:0};paperSwayUniforms.push(sway);
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.uPaperTime=sway;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uPaperTime;');
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(uPaperTime * 1.35 + position.y * 2.4 + position.x * 1.7) * max(0.0, position.y + 0.5) * 0.075;\ntransformed.z += cos(uPaperTime * 0.9 + position.x * 2.1) * max(0.0, position.y + 0.5) * 0.035;');
+    };
+    material.customProgramCacheKey=()=>`papel-picado-sway-${paperColors[paperMaterials.indexOf(material)]}`;
+  }
   for(const material of paperMaterials){
     const allForMat=flags.filter(f=>f.material===material);
     for(const zone of ['S','N','H'] as const){
@@ -706,6 +720,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const copalGeo=new T.BufferGeometry();copalGeo.setAttribute('position',new T.BufferAttribute(copalPos,3).setUsage(T.DynamicDrawUsage));
   const copalWisps=new T.Points(copalGeo,new T.PointsMaterial({color:'#e5ddff',size:.22,transparent:true,opacity:.48,depthWrite:false,blending:T.AdditiveBlending}));
   copalWisps.name='Cemetery copal incense wisps';copalWisps.frustumCulled=false;dynamic.add(copalWisps);
+  const ambientMotion=createAmbientMotion(dynamic);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
@@ -735,8 +750,11 @@ export function createNeighborhood(scene:T.Object3D) {
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
-      const detail=cull?.detail??1;crowdLod.update(cull?camera:undefined,detail,cull?.near??0);
+      const detail=cull?.detail??1;
+      // The high preset keeps figures articulated further out; particle work follows its own multiplier.
+      crowdLod.update(cull?camera:undefined,detail*(cull?.crowd??1),cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
