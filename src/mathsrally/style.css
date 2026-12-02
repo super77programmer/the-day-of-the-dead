@@ -36,3 +36,42 @@ body.mr-tour .mr-footer{font-size:10px}
 body.mr-tour .mr-tip{font-size:10.5px;padding:10px}
 body.mr-tour .mr-piece{font-size:10.5px;padding:6px 7px}
 body.mr-tour .mr-spark{width:40px;height:20px}
+
+/* ═══ Round 25 · UI lane — maths rally 2D HUD polish ═══
+   The rally keeps its own perf rules: no new always-on animation is introduced
+   over the racing canvas, no geometry or offsets change (the measured tour-mode
+   boxes for 1366x768 / 1920x1080 stay exactly as asserted), and the visibility
+   pause inside main.ts is untouched. Only type, surfaces, hover and press. */
+@keyframes mr-card-in{from{opacity:0;transform:translateY(10px)}}
+.mr-pill,.mr-clock b,.mr-clock small,.mr-speed b,.mr-speed small,.mr-feedback,.mr-dialog h2,.mr-measurements td,.mr-piece code{font-variant-numeric:tabular-nums}
+.mr-pill{box-shadow:0 2px 10px rgba(0,0,0,.34)}
+.mr-objective{box-shadow:0 8px 25px #0006,inset 0 1px 0 rgba(255,224,160,.09)}
+.mr-deck,.mr-dialog p,.mr-notebook-help,.mr-join-note,.mr-tip,.mr-objective small{text-wrap:pretty}
+.mr-controls button{transition:background .14s ease,border-color .18s ease,transform .12s cubic-bezier(.2,.8,.3,1),box-shadow .18s ease}
+@media(hover:hover){.mr-controls button:hover{background:#2c1f35;border-color:#ffc873;box-shadow:0 6px 16px rgba(0,0,0,.42)}}
+.mr-controls button:active{transform:translateY(1px) scale(.96);transition-duration:60ms}
+.mr-icon{transition:background .16s ease,border-color .18s ease,transform .14s cubic-bezier(.2,.8,.3,1),box-shadow .18s ease}
+@media(hover:hover){.mr-icon:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.3)}}
+.mr-icon:active{transform:scale(.93);transition-duration:60ms}
+.mr-primary,.mr-secondary,.mr-choice{transition:background .16s ease,color .16s ease,border-color .18s ease,transform .14s cubic-bezier(.2,.8,.3,1),box-shadow .2s ease}
+@media(hover:hover){
+ .mr-primary:hover,.mr-choice:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(255,200,115,.22)}
+ .mr-secondary:hover{transform:translateY(-1px);border-color:#a487a8}
+}
+.mr-primary:active,.mr-secondary:active,.mr-choice:active{transform:translateY(1px) scale(.99);transition-duration:70ms}
+.mr-choice{position:relative}
+@media(hover:hover){.mr-choice:hover:not(:disabled){border-color:#ffc873}.mr-choice:hover:not(:disabled):before{transform:scaleY(1)}}
+.mr-choice:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 999px 999px 0;background:#ffc873;opacity:.9;transform:scaleY(.4);transform-origin:50% 50%;transition:transform .2s cubic-bezier(.22,.85,.24,1)}
+.mr-piece{transition:background .18s ease,color .18s ease,border-color .18s ease,box-shadow .2s ease}
+.mr-piece.is-active{box-shadow:0 0 0 1px rgba(215,150,92,.3),0 4px 14px rgba(0,0,0,.26)}
+.mr-progress{box-shadow:inset 0 0 0 1px rgba(255,241,215,.07)}
+.mr-progress span{box-shadow:0 0 10px rgba(255,206,107,.45);transition:width .3s ease,box-shadow .3s ease}
+.mr-back{transition:color .16s ease,opacity .18s ease}
+@media(hover:hover){.mr-back:hover{opacity:.86}}
+.mr-notebook-help,.mr-join-note{letter-spacing:.005em}
+.mr-overlay:not([hidden]) .mr-dialog{animation:mr-card-in .2s cubic-bezier(.2,.8,.2,1) backwards}
+@media(prefers-reduced-motion:reduce){
+ .mr-controls button,.mr-icon,.mr-primary,.mr-secondary,.mr-choice,.mr-piece,.mr-progress span,.mr-back,.mr-choice:before{transition:none!important}
+ .mr-overlay:not([hidden]) .mr-dialog{animation:none!important}
+ .mr-controls button:hover,.mr-controls button:active,.mr-icon:hover,.mr-icon:active,.mr-primary:hover,.mr-secondary:hover,.mr-choice:hover,.mr-primary:active,.mr-secondary:active,.mr-choice:active,.mr-choice:hover:not(:disabled):before{transform:none!important}
+}
