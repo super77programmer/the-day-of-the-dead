@@ -26,6 +26,7 @@ import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
+import {buildPlazaBand} from './plaza-band';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -251,6 +252,8 @@ export function createNeighborhood(scene:T.Object3D) {
     plazaDyn.add(audienceMember.group);
     return {audienceMember,yaw};
   });
+  // Mariachi band, dancing couples and clapping spectators. Lives in plazaDyn so the plaza cull and motion gate apply.
+  const plazaBand=buildPlazaBand(plazaDyn);
   const dancers=plazaDancers.map(({x,z},i)=>{
     const dancer=person(p,[p.pink,p.paperTeal,p.rose,p.cream][i],false,9+i);
     dancer.group.name='Plaza folklorico dancer';
@@ -862,6 +865,7 @@ export function createNeighborhood(scene:T.Object3D) {
       plazaDyn.visible=!cull||canSee(plazaDynSphere,camera,cull,78);
       if(!motion){deferBehindThreshold(camera);return;}
       if(plazaDyn.visible){
+        plazaBand.update(time,camera,motion);
         const pulse=time*2.8;
         singer.torso.rotation.z=Math.sin(pulse*.6)*.05;singer.torso.rotation.y=Math.sin(pulse*.45)*.14;
         singer.head.rotation.x=-.08+Math.sin(pulse*1.2)*.05;singer.head.rotation.y=Math.sin(pulse*.55)*.16;
