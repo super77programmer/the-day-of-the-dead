@@ -640,7 +640,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);
   staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
-  const SMALL_DETAIL_SIZE=.5,SMALL_DETAIL_RANGE=70;
+  const SMALL_DETAIL_SIZE=.5,SMALL_DETAIL_RANGE=90;
   const staticEntries=staticRoot.children.map(o=>{
     let sphere:T.Sphere;
     // Batches made only of petals, candles and similar small pieces stop drawing once they are a few pixels across.
