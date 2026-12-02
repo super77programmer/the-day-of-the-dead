@@ -1,5 +1,5 @@
 import {createSoundSession,cityMusicMix} from './city-audio-model.mjs';
-import {getSharedAudioContext} from './audio-manager';
+import {getSharedAudioContext} from './audio-manager.ts';
 
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
