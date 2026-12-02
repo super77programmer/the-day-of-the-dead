@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,access} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {graphSegments} from '../src/learning-trail.mjs';
@@ -112,6 +113,14 @@ test('every download offered on the site exists, and group tasks are not present
  for(const f of files)await access(path.join(root,'public/project',f));
  for(const f of ['cd-front.ora','cd-back.ora'])await access(path.join(root,'public/project',f));
  assert.match(docs,/Still|groupTasks/);assert.doesNotMatch(docs,/groupTasks[^;]*✓/s);
+});
+
+test('the build keeps the OpenRaster downloads it offers online',async()=>{
+ // The CD-case layered files are offered as downloads on the site, so the build
+ // must ship them in dist/ instead of stripping them out of the bundle.
+ const build=JSON.parse(await read('package.json')).scripts.build||'';
+ assert.doesNotMatch(build,/clean-ora/,'build must not strip the .ora downloads offered by the site');
+ assert.ok(!existsSync(path.join(root,'tools','clean-ora-dist.mjs')),'the ora-stripping build step must stay removed');
 });
 
 test('the menu offers three experiences, six subjects and the presentation resources',async()=>{

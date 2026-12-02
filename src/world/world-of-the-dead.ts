@@ -1059,7 +1059,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
         giantSculpt.wings[0].rotation.z=-.18+Math.sin(time*3.4)*.45;giantSculpt.wings[1].rotation.z=.18-Math.sin(time*3.4)*.45;
         giantSculpt.tail.rotation.y=Math.sin(time*2.6)*.22;
       }
-      districts.update(time,motion?1:0,cameraPos);
+      districts.update(time,motion?1:0,cameraPos,frustum);
       afterlifeFireworks.forEach((f,index)=>{
         if(frustum&&!frustum.intersectsSphere(f.sphere)){f.pts.visible=false;return;}
         const frame=fireworkFrame(time*1.15,index);f.pts.visible=frame.opacity>.001;f.mat.opacity=frame.opacity*1.2;

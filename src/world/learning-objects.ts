@@ -4,8 +4,10 @@ import {trailTasks,graphSegments} from '../learning-trail.mjs';
 import {exhibitLocations,courseSample,advanceCourse,completedCoursePieces} from './exhibit-model.mjs';
 
 export type StudyChallenge={title:string;question:string;choices:string[];visual:string;progress:string};
+export type MaterialView='color'|'normal'|'roughness'|'finished';
 type Callbacks={activityAnswer:(choice:number)=>void;request:(id:string)=>void;change:()=>void;piece:(piece:number)=>void;answer:(id:string,choice:number)=>string};
-export type StudyState={id:string;page:number;pages:number;title:string;text:string;visual:string;walking:boolean;x:number;piece:number;complete:boolean;quiz:boolean;feedback:string;level?:string;bone:number;challenge:StudyChallenge|null};
+export type StudyState={id:string;page:number;pages:number;title:string;text:string;visual:string;walking:boolean;x:number;piece:number;complete:boolean;quiz:boolean;feedback:string;level?:string;bone:number;challenge:StudyChallenge|null;materialView:MaterialView};
+const MATERIAL_VIEWS:MaterialView[]=['color','normal','roughness','finished'];
 const W=1024,H=1280;
 const STORY_PLATES=[
  {until:3,url:'/academics/story-empty-frame.jpg',caption:'The empty frame at the centre of the family ofrenda.'},
@@ -59,7 +61,7 @@ function createCurvedPageGeometry(width:number,height:number,side:-1|1){
  return geom;
 }
 /** Physical town plaques, an ancient book pedestal for the story room, and inspectable 3D learning objects. No new lights or colliders. */
-export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTMLCanvasElement,events:Callbacks){
+export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTMLCanvasElement,events:Callbacks,townSurface?:T.MeshStandardMaterial){
  const root=new T.Group();root.name='Town learning collection';scene.add(root);
  const materials:T.Material[]=[],textures:T.Texture[]=[],geometries:T.BufferGeometry[]=[];
  const materialCache=new Map<string,T.MeshBasicMaterial>();
@@ -179,6 +181,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const currentPage=()=>{const ex=exhibitById(active)!;return challenge?{title:challenge.title,text:challenge.question,visual:challenge.visual}:ex.pages[page];};
  const currentTask=()=>challenge??trailTasks.find(t=>t.id===exhibitById(active)?.level);
  let active='',enabled=false,page=0,quiz=false,feedback='',walking=false,keyWalk=0,x=0,completed=0,selectedBone=0,jointBent=false,lastPiece=-1,lastVisual='',revision=0,pointer={x:0,y:0};
+ let materialView:MaterialView='finished';
  let bookOpen=1,turnProgress=1,turnDir=1;
  const covers=new Map<string,HTMLImageElement>();let disposed=false;
  const isReducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -192,7 +195,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   }
   return image;
  }
- function state():StudyState|null{const ex=exhibitById(active);if(!ex)return null;const p=currentPage();return {id:ex.id,page,pages:ex.pages.length,title:p.title,text:p.text,visual:p.visual,walking,x,piece:courseSample(x).index,complete:x===24,quiz,feedback,level:ex.level,bone:selectedBone,challenge};}
+ function state():StudyState|null{const ex=exhibitById(active);if(!ex)return null;const p=currentPage();return {id:ex.id,page,pages:ex.pages.length,title:p.title,text:p.text,visual:p.visual,walking,x,piece:courseSample(x).index,complete:x===24,quiz,feedback,level:ex.level,bone:selectedBone,challenge,materialView};}
  function changed(){host.dataset.study=active||'none';host.dataset.courseX=x.toFixed(3);host.dataset.courseY=courseSample(x).y.toFixed(3);host.dataset.courseAvatar=JSON.stringify(courier.position.toArray());host.dataset.studyBone=String(selectedBone);host.dataset.coursePieces=String(completed);host.dataset.studyPage=String(page+1);events.change();}
 
  function drawParchment(c:CanvasRenderingContext2D,spineOnRight:boolean){
@@ -373,6 +376,12 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
    connect(props,[-.45,1.12,.18],[.45,1.12,.18],.13,cream);connect(props,[-.40,1.12,.32],[.40,1.12,.32],.025,dress);for(let i=0;i<7;i++)ball(props,-.34+i*.11,1.19,.29,.035,gold);
   }else if(visual==='incense'){
    box(props,0,.92,.17,.55,.10,.3,wood);for(let i=0;i<3;i++)ball(props,-.13+i*.13,1.02,.19,.07,gold);connect(props,[-.2,.97,.22],[.28,1.42,.22],.014,cream);
+  }else if(visual==='material'){
+   const maps=createMaterialMaps();
+   const sampleMaterial=new T.MeshStandardMaterial({color:townSurface?.color??'#b5a58c',roughness:townSurface?.roughness??.96,map:maps.color,normalMap:maps.normal,roughnessMap:maps.roughness});
+   sampleMaterial.normalScale.set(townSurface?.normalScale.x??.4,townSurface?.normalScale.y??.4);sampleMaterial.depthTest=false;sampleMaterial.toneMapped=false;temporaryMaterials.push(sampleMaterial);
+   const sample=new T.Mesh(new T.BoxGeometry(1.32,1.12,.22,4,4,1),sampleMaterial);sample.name='Town plaster material sample';sample.position.set(0,1.24,.2);props.add(sample);materialSample=sample;
+   applyMaterialViewToSample();
   }else if(visual==='flower'){
    for(let i=0;i<12;i++){const a=i*Math.PI/6;ball(props,Math.cos(a)*.25,1.13+Math.sin(a)*.25,.2,.1,gold);}ball(props,0,1.13,.25,.13,wood);box(props,0,.75,.15,.025,.4,.025,teal);
   }else if(visual==='portrait'){
@@ -383,14 +392,31 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
    const task=currentTask();task?.choices.forEach((choice,i)=>{const c=document.createElement('canvas');c.width=1024;c.height=180;const cx=c.getContext('2d')!;cx.fillStyle='#362539';cx.fillRect(0,0,1024,180);cx.fillStyle='#f8ead1';cx.font='43px "Source Sans 3",sans-serif';wrap(cx,`${i+1}. ${choice}`,40,57,944,52,3);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:t,depthTest:false});const mesh=new T.Mesh(new T.PlaneGeometry(2.2,.39),m);mesh.position.set(0,1.64-i*.43,.2);mesh.userData.answer=i;props.add(mesh);temporaryTextures.push(t);temporaryMaterials.push(m);});
   }else if(!BOARD_IMAGES[visual]&&visual!=='timeline'){box(props,-.23,1.12,.13,.45,.44,.065,wood);box(props,.23,1.12,.13,.45,.44,.065,cream);box(props,0,1.12,.18,.025,.45,.02,gold);}
   // Inspection is a foreground object view; nearby architecture cannot obscure its text.
-  detail.traverse(obj=>{obj.layers.set(1);obj.renderOrder=1999;if(obj instanceof T.Mesh){for(const mat of Array.isArray(obj.material)?obj.material:[obj.material])mat.depthTest=false;}});face.renderOrder=2000;props.traverse(obj=>obj.renderOrder=2002);
+  detail.traverse(obj=>{obj.layers.set(1);obj.renderOrder=1999;if(obj instanceof T.Mesh){for(const mat of Array.isArray(obj.material)?obj.material:[obj.material])mat.depthTest=false;}});face.renderOrder=2000;props.traverse(obj=>obj.renderOrder=2002);materialSample?.layers.enable(0);
  }
  const temporaryTextures:T.Texture[]=[],temporaryMaterials:T.Material[]=[];
- function releaseTemporary(){temporaryTextures.splice(0).forEach(t=>t.dispose());temporaryMaterials.splice(0).forEach(m=>m.dispose());}
+ let materialMaps:{color:T.Texture;normal:T.Texture;roughness:T.Texture}|undefined,materialSample:T.Mesh|undefined;
+ function createMaterialMaps(){
+  if(materialMaps)return materialMaps;
+  if(townSurface?.map&&townSurface.normalMap&&townSurface.roughnessMap){materialMaps={color:townSurface.map,normal:townSurface.normalMap,roughness:townSurface.roughnessMap};return materialMaps;}
+  const loader=new T.TextureLoader();
+  const load=(filename:string,colorSpace:T.ColorSpace)=>{const texture=loader.load('/textures/town/'+filename);texture.name=filename;texture.colorSpace=colorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(3,2);texture.anisotropy=4;temporaryTextures.push(texture);return texture;};
+  materialMaps={color:load('plaster-color.webp',T.SRGBColorSpace),normal:load('plaster-normal.webp',T.NoColorSpace),roughness:load('plaster-roughness.webp',T.NoColorSpace)};
+  return materialMaps;
+ }
+ function applyMaterialViewToSample(){
+  if(!materialSample||!materialMaps)return;
+  const mat=materialSample.material as T.MeshStandardMaterial,finished=materialView==='finished';
+  if(finished&&townSurface)mat.color.copy(townSurface.color);else mat.color.set(finished?'#b5a58c':'#ffffff');
+  mat.map=materialView==='normal'?materialMaps.normal:materialView==='roughness'?materialMaps.roughness:materialMaps.color;
+  mat.normalMap=finished?materialMaps.normal:null;mat.roughnessMap=finished?materialMaps.roughness:null;
+  mat.roughness=finished?(townSurface?.roughness??.96):1;mat.normalScale.set(townSurface?.normalScale.x??.4,townSurface?.normalScale.y??.4);mat.needsUpdate=true;
+ }
+ function releaseTemporary(){temporaryTextures.splice(0).forEach(t=>t.dispose());temporaryMaterials.splice(0).forEach(m=>m.dispose());materialMaps=undefined;materialSample=undefined;}
  function highlightBone(){boneMeshes.forEach((mesh,i)=>mesh.material=i===selectedBone?gold:boneMaterial);}
  function open(id:string,motion=true,firstPage=0){
   const ex=exhibitById(id),loc=exhibitLocations.find(l=>l.id===id);if(!ex||!loc)return false;
-  active=id;page=Math.min(ex.pages.length-1,Math.max(0,firstPage));challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
+  active=id;page=Math.min(ex.pages.length-1,Math.max(0,firstPage));challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;materialView='finished';
   detail.position.fromArray(loc.position);detail.rotation.y=loc.yaw;detail.visible=true;
   if(id==='story'){
    animateBook=motion&&!isReducedMotion();bookOpen=animateBook?0:1;turnProgress=1;
@@ -403,14 +429,14 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   boards.forEach(b=>b.group.visible=false);releaseTemporary();buildProps();draw();changed();return true;
  }
  function close(){
-  wood.depthTest=true;challenge=null;active='';walking=false;keyWalk=0;bookOpen=1;turnProgress=1;turnLeafPivot.visible=false;
+  wood.depthTest=true;challenge=null;active='';walking=false;keyWalk=0;bookOpen=1;turnProgress=1;turnLeafPivot.visible=false;materialView='finished';
   detail.visible=false;bookDetail.visible=false;face.visible=true;detailBoardBack.visible=true;detailBoardFoot.visible=true;detailBoardStem.visible=true;
   clearProps();releaseTemporary();boards.forEach(b=>b.group.visible=enabled||b.ex.id==='story');changed();
  }
  function pageBy(delta:number){
   const ex=exhibitById(active);if(!ex)return;
   const prevPage=page;const nextPage=Math.max(0,Math.min(ex.pages.length-1,page+delta));
-  quiz=false;feedback='';page=nextPage;
+  quiz=false;feedback='';page=nextPage;materialView='finished';
   if(active==='story'&&nextPage!==prevPage&&animateBook){turnDir=nextPage>prevPage?1:-1;turnProgress=0;turnLeafPivot.visible=true;}
   releaseTemporary();buildProps();draw();changed();
  }
@@ -501,6 +527,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   pauseWalk(){if(walking||keyWalk){walking=false;keyWalk=0;changed();}},
   toggleWalk(){if(active==='math'&&!quiz){walking=!walking;changed();}},restartCourse(){x=0;completed=0;walking=false;keyWalk=0;courier.position.fromArray(courseSample(0).position);draw();changed();},
   selectBone(){selectedBone=(selectedBone+1)%boneFacts.length;highlightBone();draw();changed();},moveJoint(){jointBent=!jointBent;buildProps();draw();changed();},
+  setMaterialView(value:MaterialView){if(active!=='design'||quiz||currentPage().visual!=='material'||!materialSample||!MATERIAL_VIEWS.includes(value))return;materialView=value;applyMaterialViewToSample();changed();},
   dispose(){disposed=true;close();canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointerup',pointerUp);if(typeof window!=='undefined'){window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);}root.removeFromParent();detail.removeFromParent();bookDetail.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());faceMaterial.dispose();detailGeometry.dispose();pageTexture.dispose();covers.clear();}
  };
 }

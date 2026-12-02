@@ -198,7 +198,7 @@ function openCdModal(opener?:HTMLElement){
 }
 function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Maths rally unavailable — opened the 2D bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the maths rally first — this required stop can’t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Maths rally complete · proceed to the film room';hint.textContent='Maths rally finished — proceeding to the film room.';world?.setPaused(false);m.close();advanceAcademicTour();};
 const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the maths rally — mark rally complete';hint.textContent='All spans and joins verified — mark the maths rally complete to continue.';};
-window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data&&e.data.type==='math-bridge-complete')enableDone();},{once:true});m.addEventListener('close',()=>{world?.setPaused(false);},{once:true});m.showModal();}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='math-bridge-complete')return;enableDone();world?.triggerRallyFireworks();});m.addEventListener('close',()=>{world?.setPaused(false);},{once:true});m.showModal();}
 function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete — thank you for joining the Class 10E journey.');}}
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
@@ -337,6 +337,14 @@ function nearestAfterlifeSpiritProgress(){
   if(d<bestD){bestD=d;best=p;}
  }
  return best;
+}
+/** Camera lane: called when the tour settles on a district so the dolly-and-orbit
+ * plays on the destination. Manual walking never calls it, so free-roam control is
+ * never decorated with motion the visitor did not ask for. */
+let districtArrivalSide=1;
+function announceDistrictArrival(){
+ districtArrivalSide*=-1;
+ world?.announceArrival(districtArrivalSide);
 }
 function renderFooterStops(realm:'living'|'afterlife'){
  const strip=$('.journey-stops');
@@ -1337,6 +1345,7 @@ function advanceJourney(_time:number,deltaMS:number){
     afterlifeDesiredDistance=step.snap;
     afterlifeAutoProgress=afterlifeSpiritRoute.progressAt(step.snap);
     world.setAfterlifeSpiritPose(afterlifeAutoProgress);
+    announceDistrictArrival();
    }else{afterlifeTravel.velocity=0;afterlifeDesiredDistance=afterlifeTravel.distance;}
   }else{
    afterlifeDesiredDistance=step.target!;
@@ -1374,7 +1383,7 @@ function advanceJourney(_time:number,deltaMS:number){
    const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive});
    if(step.closeStory)cancelHostStory();
    if(step.done){finishGuidedLivingTour();return;}
-   if(step.hold){if(step.snap!==undefined)placeAt(route.progressAt(step.snap));else if(travel.velocity)stopTravel();return;}
+   if(step.hold){if(step.snap!==undefined){placeAt(route.progressAt(step.snap));announceDistrictArrival();}else if(travel.velocity)stopTravel();return;}
    desiredDistance=step.target!;
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
  else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
@@ -1840,10 +1849,12 @@ function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;
 /** Cross-fade helpers for entry-screen transitions. No hard cuts, no white flashes. */
 const ENTRY_FADE_MS=350;
 /** Overlapping cross-fade: outEls fade out while inEls fade in simultaneously,
- *  both animating over ~0.35s. No blank moment, no hard cut, no layout jump. */
+ *  both animating over ~0.35s. Opacity/transform only — no layout work during
+ *  the fade. Caller must set inEls.hidden=false before calling so they're
+ *  already in the layout; crossFade only animates opacity. */
 function crossFade(outEls:HTMLElement[],inEls:HTMLElement[],onComplete?:()=>void){
   for(const el of inEls){el.hidden=false;el.classList.add('entry-fade-out');}
-  for(const el of inEls){el.offsetHeight;}
+  if(inEls[0])inEls[0].offsetHeight;
   for(const el of inEls){el.classList.remove('entry-fade-out');}
   for(const el of outEls){el.classList.add('entry-fade-out');}
   setTimeout(()=>{
@@ -1856,25 +1867,28 @@ function showWorldShell(){
   worldEl.removeAttribute('aria-hidden');
   experienceEl.removeAttribute('aria-hidden');
   if(dataFilesEl)dataFilesEl.hidden=true;
+  worldEl.hidden=false;
+  experienceEl.hidden=false;
   crossFade([chooserEl],[worldEl,experienceEl]);
 }
 function hideWorldShell(){
   worldEl.removeAttribute('aria-hidden');
   experienceEl.removeAttribute('aria-hidden');
   if(dataFilesEl)dataFilesEl.hidden=true;
+  chooserEl.hidden=false;
   crossFade([worldEl,experienceEl],[chooserEl]);
 }
 let dataFilesFromWorld=false;
 function showDataFilesShell(){
   if(!dataFilesEl)return;
+  // Build all 18 entries BEFORE the fade so nothing pops in mid-transition
+  renderDataFiles();
   dataFilesEl.removeAttribute('aria-hidden');
   dataFilesEl.hidden=false;
   dataFilesEl.setAttribute('data-visible','true');
-  crossFade([worldEl,experienceEl,chooserEl],[dataFilesEl],()=>{
-    renderDataFiles();
-    const smb=document.getElementById('site-menu-button');
-    if(smb)smb.hidden=true;
-  });
+  const smb=document.getElementById('site-menu-button');
+  if(smb)smb.hidden=true;
+  crossFade([worldEl,experienceEl,chooserEl],[dataFilesEl]);
 }
 function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}

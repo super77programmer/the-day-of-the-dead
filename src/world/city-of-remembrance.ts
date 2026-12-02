@@ -11,6 +11,9 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
 import {createPortraitTexture} from './portraits';
+import {collectFrontages,dressDistrict} from './facades';
+import {InstancedProps} from './prop-instancing';
+import {GOOD} from './market-goods';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -76,6 +79,19 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   function house(x:number,z:number,w:number,h:number,d:number,color:T.Material,angle:number,variant:number) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
+    // Detail lane: the avenue's elevations are recorded here so the dressing pass can put
+    // balconies, banners and window altars on the real openings. The house's own balcony
+    // is flagged so it is never doubled.
+    g.name='Family avenue house frontage';
+    g.userData.frontageWidth=w;
+    g.userData.openings=[
+      {x:0,bottom:0,top:2.36,width:1.05,kind:'door'},
+      {x:-w*.3,bottom:1.05,top:2.15,width:.68,kind:'window'},
+      {x:w*.3,bottom:1.05,top:2.15,width:.68,kind:'window'},
+      {x:-w*.25,bottom:h*.74-.61,top:h*.74+.61,width:.79,kind:'window'},
+      {x:w*.25,bottom:h*.74-.61,top:h*.74+.61,width:.79,kind:'window'},
+      {x:0,bottom:h*.74-.8,top:h*.74+.4,width:w*.74,kind:'window',balcony:true},
+    ];
     solid(box(g,color,0,h*.5,-d*.5,w,h,d),'family avenue house');
     box(g,p.terra,0,.32,.03,w,.64,.08);
     for(const yy of [h*.49,h-.1])box(g,p.cream,0,yy,.065,w+.13,.14,.16);
@@ -183,8 +199,31 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   bicycle(30.25,-19.6,Math.PI/2);
   bicycle(38.55,-7.4,.12);
 
-  function flowerStall(x:number,z:number,angle:number) {
+  // Compact hand-pulled flower and pan carts repeat as lightweight, static street props.
+  function remembranceCart(x:number,z:number,angle=0,variant=0) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
+    box(g,p.wood,0,.72,0,1.35,.58,.82);
+    box(g,p.woodLight,0,1.04,-.02,1.48,.09,.94);
+    for(const side of [-1,1]){
+      const wheel=mesh(g,ringGeo,p.iron,side*.53,.31,.18,.28,.28,.28);wheel.rotation.y=Math.PI/2;
+      cylinder(g,p.wood,side*.53,.31,.18,.07,.34);
+    }
+    for(const side of [-1,1])box(g,p.iron,side*.47,.42,-.56,.055,.055,.72);
+    if(variant%2===0){for(let i=0;i<4;i++){const xx=-.45+i*.3;mesh(g,potGeo,i%2?p.teal:p.terra,xx,.99,0,.13,.18,.13);blossom(g,xx,1.22,0,.085,i%2?p.orange:p.yellow);}}
+    else {
+      for(let i=0;i<3;i++){
+        cylinder(g,p.cream,-.34+i*.34,1.12,.02,.14,.035);
+        mesh(g,roundGeo,p.bread,-.34+i*.34,1.20,.02,.13,.075,.11);
+        box(g,p.icing,-.34+i*.34,1.27,.02,.12,.02,.025);
+      }
+    }
+  }
+  remembranceCart(28.8,-23.1,.15,0);
+  remembranceCart(35.2,-28.8,-.18,1);
+  remembranceCart(29.2,-13.1,Math.PI/2,0);
+
+  function flowerStall(x:number,z:number,angle:number) {
+    const g=new T.Group();g.name='Avenue flower stall';g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
     solid(box(g,p.wood,0,.58,0,2.25,1.08,.77),'avenue flower stall');
     box(g,p.woodLight,0,1.17,0,2.43,.13,.94);
     for(const xx of [-1.13,1.13])solid(box(g,p.wood,xx,1.36,-.29,.07,2.72,.07),'flower stall canopy post');
@@ -484,6 +523,54 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   for(let i=0;i<7;i++)blossom(cemetery,54+(i%2-.5)*.22,.09,-32.4+i*.25,.12,i%2?p.orange:p.yellow);
   cemeteryAltar(49.4,-23.8,1.85,0,false,false);
   cemeteryAltar(55.7,-23.85,1.9,0,false,true);
+
+  // Plaza showpiece: thousands of individually placed, static petals form a broad
+  // marigold approach to the central altar. Three batched meshes keep it inexpensive.
+  const petalGeometry=new T.SphereGeometry(1,5,3);
+  const petalMats=[p.orange,p.yellow,p.pink].map(material=>new T.MeshStandardMaterial({color:material.color,roughness:.9}));
+  const petalBatches=petalMats.map((material,index)=>{
+    const batch=new T.InstancedMesh(petalGeometry,material,1200);batch.name=`Ofrenda plaza instanced marigold petals ${index+1}`;batch.count=0;cemetery.add(batch);return batch;
+  });
+  const dummy=new T.Object3D();
+  for(let i=0;i<3600;i++){
+    // Deterministic low-discrepancy scatter, bounded to the open approach in front of the altar.
+    const u=((i*0.61803398875)%1),v=((i*0.75487766625)%1);
+    const x=51.35+u*5.3,z=-30.7+v*5.7;
+    const batch=petalBatches[i%3],index=batch.count++;
+    dummy.position.set(x,.105+(i%4)*.002,z);dummy.rotation.set(0,(i*2.399963)%Math.PI,((i%5)-2)*.08);
+    const s=.035+(i%7)*.004;dummy.scale.set(s*1.65,s*.34,s*.72);dummy.updateMatrix();batch.setMatrixAt(index,dummy.matrix);
+  }
+  for(const batch of petalBatches){batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();}
+
+  // Candle-sea rows use shared geometry/material and stay on the outer edges of the plaza.
+  const candleGeo=new T.CylinderGeometry(.075,.09,.32,6),candleMat=new T.MeshStandardMaterial({color:p.cream.color,roughness:.8});
+  const candleRows=new T.InstancedMesh(candleGeo,candleMat,112);candleRows.name='Ofrenda plaza static candle sea';cemetery.add(candleRows);
+  for(let i=0;i<112;i++){
+    const side=i%2?1:-1,row=Math.floor(i/2),z=-30.2+(row%14)*.43,x=54+side*(3.15+Math.floor(row/14)*.3);
+    dummy.position.set(x,.23,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();candleRows.setMatrixAt(i,dummy.matrix);
+  }
+  candleRows.instanceMatrix.needsUpdate=true;candleRows.computeBoundingSphere();
+
+  // A dense sugar-skull tableau crowns the central altar; each ivory face is an
+  // instanced generic calavera form, never a portrait or a named likeness.
+  const sugarGeo=new T.SphereGeometry(1,8,6),sugarMat=new T.MeshStandardMaterial({color:p.cream.color,roughness:.72});
+  const sugarWall=new T.InstancedMesh(sugarGeo,sugarMat,48);sugarWall.name='Ofrenda plaza generic sugar skull wall';cemetery.add(sugarWall);
+  for(let i=0;i<48;i++){
+    const col=i%12,row=Math.floor(i/12);dummy.position.set(51.55+col*.445,1.05+row*.36,-32.62);
+    dummy.rotation.set(0,(col%2)*.06,0);dummy.scale.set(.15,.13,.075);dummy.updateMatrix();sugarWall.setMatrixAt(i,dummy.matrix);
+  }
+  sugarWall.instanceMatrix.needsUpdate=true;sugarWall.computeBoundingSphere();
+  // Papel picado canopy ribbons echo the cemetery palette over the plaza approach.
+  const canopyGeo=new T.PlaneGeometry(.42,.58),canopyMats=[p.purple,p.orange,p.pink,p.paperTeal].map(m=>new T.MeshStandardMaterial({color:m.color,side:T.DoubleSide,roughness:.88}));
+  for(let row=0;row<3;row++){
+    const canopy=new T.InstancedMesh(canopyGeo,canopyMats[row],22);canopy.name=`Ofrenda plaza papel picado canopy ${row+1}`;cemetery.add(canopy);
+    for(let i=0;i<22;i++){
+      const t=i/21;dummy.position.set(48.2+t*11.6,5.3-Math.sin(t*Math.PI)*.45,-29.8+row*2.15);
+      dummy.rotation.set(0,Math.PI/2,0);dummy.scale.setScalar(1);dummy.updateMatrix();canopy.setMatrixAt(i,dummy.matrix);
+    }
+    canopy.instanceMatrix.needsUpdate=true;canopy.computeBoundingSphere();
+  }
+
   // Overhead cemetery papel picado and warm lanterns along the main promenade (keeping x=55 sky clear for lettering).
   const cemAlpha=paperTexture(),cemPaper=[p.orange,p.pink,p.paperTeal,p.purple];
   const cemPaperMats=cemPaper.map(m=>new T.MeshStandardMaterial({color:m.color,alphaMap:cemAlpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));
@@ -715,6 +802,16 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     return {group,torso,head,arms,elbows,legs,knees};
   }
   const livingHomes=buildLivingHomes(district,dynamic,p,resident);
+  // Detail lane: the family avenue's elevations get their own ornament - balconies above
+  // the porch bands, banners beside the doors, window altars with tiny ofrendas on the
+  // street-facing windows, printed notices on the blank piers - and the avenue's flower
+  // stall trades fruit as well as flowers. One flush for the whole avenue, all static.
+  const avenueProps=new InstancedProps(district);
+  dressDistrict(avenueProps,'avenue',collectFrontages(district,/family avenue house|street home|family courtyard street wall/i));
+  district.traverse(object=>{
+    if(object.name==='Avenue flower stall')avenueProps.addOn(object,GOOD.fruitCrate,{x:0,y:1.24,z:.02,s:1});
+  });
+  avenueProps.flush();
   const storyHosts=buildRemembranceHosts(dynamic,p,resident);
   const clusterData=[
     {name:'Family square residents',center:vec(35,1,-16),radius:25},
