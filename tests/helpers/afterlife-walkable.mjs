@@ -10,6 +10,7 @@ if(!globalThis.document){
 const {createPalette}=await import(await sourceURL(new URL('../../src/world/materials.ts',import.meta.url).pathname));
 const {createAfterlifeDistricts}=await import(await sourceURL(new URL('../../src/world/afterlife-districts.ts',import.meta.url).pathname));
 const _tmpGroup=new T.Group(),_palette=createPalette(),_districts=createAfterlifeDistricts(_tmpGroup,_palette,x=>x);
+export const DISTRICT_DISTRICTS=_districts;
 export const DISTRICT_FLOORS=_districts.floorRects;
 export const DISTRICT_SOLIDS=_districts.solids.map(s=>[s.x0,s.x1,s.z0,s.z1]);
 
