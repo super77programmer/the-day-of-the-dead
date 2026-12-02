@@ -37,6 +37,7 @@ body.reading-mode .site-menu-floating:hover:not(:disabled),body.hub-open .site-m
 .sm-exp:hover:not(:disabled){background:#fffdf9;border-color:rgba(201,115,22,.45);box-shadow:0 4px 14px rgba(30,25,21,.06);color:var(--hub-ink)}
 .sm-exp.is-current{background:#fff8ed;border-color:var(--hub-gold);box-shadow:0 4px 16px rgba(201,115,22,.12)}.sm-exp.is-current b:after{content:'  •';font-size:14px;color:var(--hub-gold);vertical-align:middle}
 .sm-subjects,.sm-list{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.sm-sound-row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:4px 10px 8px}.sm-sound-mute,.sm-sound-volume{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--hub-ink)}.sm-sound-volume input{width:min(220px,50vw);accent-color:var(--hub-gold)}.sm-sound-volume output{min-width:3.5ch;font-variant-numeric:tabular-nums;color:var(--hub-muted)}
 .sm-subjects li{display:flex;align-items:stretch;gap:4px}
 .sm-subjects li>button:first-child,.sm-list button{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 10px;border-radius:12px;min-height:50px;color:var(--hub-ink)}
 .sm-subjects b,.sm-list b{display:block;font-weight:600;font-size:16px;line-height:1.2;color:var(--hub-ink)}.sm-subjects small,.sm-list small{display:block;font-size:13px;color:var(--hub-muted)}

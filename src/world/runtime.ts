@@ -1,6 +1,6 @@
 import {createRendererWithDiagnostics,configureShaderDiagnostics} from './renderer-diagnostics.mjs';
-import {applySurfaceResize} from './surface-size.mjs';
-import {probeGraphicsBackend,probeGraphicsInfo,contextAntialias} from './graphics-capability.mjs';
+import {applySurfaceResize,createSurfaceSizer} from './surface-size.mjs';
+import {probeGraphicsBackend,probeGraphicsInfo,contextAntialias,shaderDiagnostics} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
 import {createEscortClock} from './escort-clock.mjs';
@@ -73,8 +73,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400});
   host.dataset.qualityPreset=preset;
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
-  const shaderDiagnostics=configureShaderDiagnostics(renderer,graphicsBackend);
-  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnostics);
+const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBackend);
+  renderer.debug.checkShaderErrors=shaderDiagnostics(graphicsBackend);
+  host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnosticsResult);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=WORLD_EXPOSURE;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=graphicsBackend==='software'?T.BasicShadowMap:T.PCFSoftShadowMap;
@@ -129,6 +130,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   }
   const guide=createTourGuide(scene,world.p,world.colliders);
   let scenePass:{scene:T.Scene}|undefined;let composer:EffectComposer|undefined,loadingComposer=false,bloomDisabled=false;
+  // Reallocating the WebGL drawing buffer stalls the main thread; only touch it on a real change.
+  const surfaces=createSurfaceSizer();
   async function ensureComposer(){
     if(composer||loadingComposer||bloomDisabled||!profile.bloom||host.clientWidth<=700)return;loadingComposer=true;
     try{
@@ -249,6 +252,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const restoreShadows=!renderer.shadowMap.enabled&&profile.shadows;renderer.shadowMap.enabled=profile.shadows;
     if(sun.shadow.mapSize.x!==profile.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.needsUpdate=true;}
     if(restoreShadows){sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
+    camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);surfaces.sync(renderer,composer,w,h,profile.ratio);dirty=true;
+    worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
+    host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
     if((w<=700||!profile.bloom)&&composer){composer.dispose();composer=undefined;}else if(profile.bloom&&!bloomDisabled&&!composer&&!loadingComposer)void ensureComposer();
     const surfacePlan=applySurfaceResize(surfaceState,{width:w,height:h,ratio:profile.ratio},{renderer,composer});
     surfaceState=surfacePlan.state;
