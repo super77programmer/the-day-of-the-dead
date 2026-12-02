@@ -6,6 +6,9 @@
 ::   run-local.bat                adaptive quality (the cloud default)
 ::   run-local.bat high           local high-quality preset (recommended on a
 ::                                discrete GPU laptop such as the RTX 5050)
+::   run-local.bat school         school-PC preset: 150-draw ceiling, no shadows,
+::                                no bloom, fog despawn at 52 m (classroom PC)
+::   run-local.bat laptop         laptop preset: half-res bloom, 260-draw ceiling
 ::   run-local.bat detect         pick high only when a discrete GPU is detected
 ::   run-local.bat perf           add the ?perf=1 frame-rate / draw-call overlay
 ::   run-local.bat high perf      combine flags in any order
@@ -29,6 +32,8 @@ set PAGE=rally
 for %%A in (%*) do (
     if /i "%%~A"=="high"     set QUALITY=high
     if /i "%%~A"=="adaptive" set QUALITY=adaptive
+    if /i "%%~A"=="school"   set QUALITY=school
+    if /i "%%~A"=="laptop"   set QUALITY=laptop
     if /i "%%~A"=="auto"     set QUALITY=adaptive
     if /i "%%~A"=="detect"   set QUALITY=detect
     if /i "%%~A"=="gpu"      set QUALITY=detect

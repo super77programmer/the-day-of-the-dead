@@ -10,13 +10,53 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  * shadows on, and scales crowd and particle density and postprocessing quality.
  * It is a floor: it never lowers a profile the visitor chose explicitly.
  */
-export const QUALITY_PRESETS=['adaptive','high'];
-const HIGH={dprCap:2.5,pixels:6200000,detail:1.75,crowd:1.4,particles:1.6,effects:1.25,msaa:4,bloomStrength:.4,shadowSize:2048,fps:60};
+export const QUALITY_PRESETS=['adaptive','high','school','laptop'];
+export const HIGH={dprCap:2.5,pixels:6200000,detail:1.75,crowd:1.4,particles:1.6,effects:1.25,msaa:4,bloomStrength:.4,shadowSize:2048,fps:60};
+
+/**
+ * Wave-4 presets for machines that are neither the cloud default nor the LOQ.
+ *
+ * `school` is the adviser checklist's target: an integrated-GPU classroom PC at
+ * 1366x768. It is the only preset with a *hard draw ceiling* (150 submissions),
+ * because a school machine is bound by submission cost, not fill rate. It turns
+ * bloom off (the cheapest big win), halves the pixel budget, drops MSAA to 0 and
+ * switches shadows off rather than paying for a 1024 shadow pass.
+ *
+ * `laptop` is the middle rung: a recent integrated GPU at 1080p. Keeps bloom at
+ * half resolution and soft shadows at 1024, caps DPR at 1.5, holds a 260-draw
+ * ceiling.
+ *
+ * Neither is reachable without `?quality=school` / `?quality=laptop`: the cloud
+ * default stays adaptive.
+ */
+export const SCHOOL={dprCap:1,pixels:700000,detail:.55,crowd:.45,particles:.4,effects:.35,msaa:0,bloomStrength:0,shadowSize:0,fps:30,maxDraws:150,fogFar:52,fogNear:26,textureMB:96,halfResBloom:false,shadows:false};
+export const LAPTOP={dprCap:1.5,pixels:2000000,detail:.9,crowd:.8,particles:.75,effects:.7,msaa:0,bloomStrength:.24,shadowSize:1024,fps:60,maxDraws:260,fogFar:74,fogNear:38,textureMB:180,halfResBloom:true,shadows:true};
+
+/** Draw ceilings per preset. `adaptive`/`high` have no hard ceiling: the guard adapts. */
+export function drawCeiling(preset){
+ return preset==='school'?SCHOOL.maxDraws:preset==='laptop'?LAPTOP.maxDraws:undefined;
+}
 
 /** Bound physical pixel work independently of a device's advertised DPR. */
 export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0,preset='adaptive'}={}){
  const limited=saveData||memory<=4||cores<=4,constrained=coarse||limited;
  const mode=['auto','balanced','high','low'].includes(quality)?quality:'auto';
+ // `school` and `laptop` are explicit profiles, not deltas on `high`: they
+ // differ in what they turn off, not only in how much they scale.
+ if(preset==='school'||preset==='laptop'){
+  const p=preset==='school'?SCHOOL:LAPTOP;
+  const base=Math.min(Math.max(.1,dpr),p.dprCap,Math.sqrt(p.pixels/(Math.max(1,width)*Math.max(1,height))));
+  const ratio=clamp(tier===2?base*.8:tier===1?base*.9:base,.1,p.dprCap);
+  const shadows=p.shadows&&mode!=='low'&&!(mode==='auto'&&(constrained||tier===2));
+  return {ratio,shadows,shadowSize:p.shadowSize,fps:tier>1?30:p.fps,
+   bloom:p.bloomStrength>0&&mode!=='low',
+   detail:p.detail*(tier===2?.8:1),preset,
+   density:{crowd:p.crowd*(tier===2?.7:1),particles:p.particles*(tier===2?.7:1),effects:p.effects},
+   msaa:p.msaa,bloomStrength:p.bloomStrength,halfResBloom:p.halfResBloom,
+   // The despawn plane: geometry past `fog.far` fades into the fog and is culled
+   // by the sector pass, so a dense district cannot pay for unseen detail.
+   fog:{near:p.fogNear,far:p.fogFar},maxDraws:p.maxDraws,textureMB:p.textureMB};
+ }
  const high=preset==='high';
  // Base ceils per requested mode. The high preset only raises the automatic and
  // balanced bases, so adaptive downshift tiers still reduce work on a slow laptop.
@@ -35,7 +75,13 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
   // Multipliers for build-time crowd/particle density and effect quality (1 = adaptive default).
   density:high?{crowd:HIGH.crowd,particles:HIGH.particles,effects:HIGH.effects}:{crowd:1,particles:1,effects:1},
   msaa:high?HIGH.msaa:mode==='high'?4:2,
-  bloomStrength:high?HIGH.bloomStrength:mode==='high'?.36:.28};
+  bloomStrength:high?HIGH.bloomStrength:mode==='high'?.36:.28,
+  // Fog is the despawn plane on every preset; adaptive's distances are the
+  // round-20 defaults. Bloom stays full resolution here.
+  halfResBloom:false,
+  fog:{near:high?46:mode==='low'?18:30,far:high?120:mode==='low'?60:96},
+  maxDraws:undefined,
+  textureMB:high?512:256};
 }
 
 /**
@@ -55,7 +101,7 @@ export function gpuTierPreset(rendererName,{cores=8,memory=8}={}){
 /** Normalise a `?quality=` style preset string; unknown values keep the adaptive default. */
 export function normalisePreset(value){
  const key=typeof value==='string'?value.trim().toLowerCase():'';
- return key==='high'||key==='adaptive'?key:'adaptive';
+ return QUALITY_PRESETS.includes(key)?key:'adaptive';
 }
 
 /**
@@ -67,13 +113,13 @@ export function normalisePreset(value){
  * The GPU name is only read when `detect` is requested: pass a function and it
  * is called once, so the extra capability probe costs nothing on the cloud site.
  * @param {{search?:string,gpu?:string|(()=>string),cores?:number,memory?:number}} [options]
- * @returns {'adaptive'|'high'}
+ * @returns {'adaptive'|'high'|'school'|'laptop'}
  */
 export function resolvePreset({search='',gpu='',cores=8,memory=8}={}){
  let value='';
  try{value=new URLSearchParams(search||'').get('quality')??'';}catch{value='';}
  const key=value.trim().toLowerCase();
- if(key==='high'||key==='adaptive')return key;
+ if(QUALITY_PRESETS.includes(key))return key;
  if(key==='detect'||key==='gpu'||key==='auto-high'){
   // `gpu` may be a getter so the extra probe only runs when detection is asked for.
   return gpuTierPreset(typeof gpu==='function'?gpu():gpu,{cores,memory});

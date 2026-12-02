@@ -29,7 +29,10 @@ export async function buildAfterlifeDistricts(){
  const {createPalette}=await import(await sourceURL(new URL('../../src/world/materials.ts',import.meta.url).pathname));
  const {createAfterlifeDistricts}=await import(await sourceURL(new URL('../../src/world/afterlife-districts.ts',import.meta.url).pathname));
  const root=new T.Group();root.name='afterlife districts';
- const world=createAfterlifeDistricts(root,createPalette());
+ // The builder takes a disposer hook so the runtime can free what it creates;
+ // the tests only read the scene, so identity is the right hook here.
+ const own=x=>x;
+ const world=createAfterlifeDistricts(root,createPalette(),own);
  root.updateMatrixWorld(true);
  return {root,world};
 }
@@ -86,8 +89,29 @@ export async function avenueOccupancy({cell=0.1,corridor=CORRIDOR,root}={}){
  for(let i=0;i<occupied.length;i++)if(occupied[i]&&!source[i])source[i]=2;
  // 3. a closed solid (a column base, a planter, a lamp post) rasterises as an outline only, so fill
  //    whatever the avenue cannot reach: 4-connected flood fill from the middle of the avenue.
- const seed=at(86,-105);
- if(seed<0||occupied[seed])throw new Error('avenue seed (86,-105) is occupied; cannot separate solids from open street');
+ // The seed only has to be *somewhere* the avenue genuinely reaches, so rather
+ // than pinning a coordinate that new dressing can invalidate (a memory-scroll
+ // archive now stands where the old seed sat), start from the centre of the
+ // largest 4-connected open region. That is the open street by construction.
+ const seen=new Uint8Array(cols*rows);
+ let seed=-1,best=0;
+ for(let start=0;start<occupied.length;start++){
+  if(occupied[start]||seen[start])continue;
+  const queue=[start];seen[start]=1;
+  let size=0,candidate=-1;
+  while(queue.length){
+   const i=queue.pop();size++;
+   const r=Math.floor(i/cols),c=i%cols;
+   // Prefer a cell near the avenue centre so the walk starts where a visitor would.
+   if(candidate<0||Math.abs(c-cols/2)+Math.abs(r-rows/2)<Math.abs(candidate%cols-cols/2)+Math.abs(Math.floor(candidate/cols)-rows/2))candidate=i;
+   for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+    const rr=r+dr,cc=c+dc;if(rr<0||cc<0||rr>=rows||cc>=cols)continue;
+    const j=rr*cols+cc;if(seen[j]||occupied[j])continue;seen[j]=1;queue.push(j);
+   }
+  }
+  if(size>best){best=size;seed=candidate;}
+ }
+ if(seed<0||occupied[seed])throw new Error('no open street region to seed the flood fill from');
  const reached=new Uint8Array(cols*rows),stack=[seed];reached[seed]=1;let filled=0;
  while(stack.length){
   const i=stack.pop(),r=Math.floor(i/cols),c=i%cols;

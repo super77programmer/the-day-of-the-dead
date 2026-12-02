@@ -40,10 +40,14 @@ import {createTownMaterials,waitForTownTextures} from './town-materials';
 import {createTourGuide} from './tour-guide';
 import {walkingKey} from '../explore-input.mjs';
 import {createGait,easeWalk,walkSubsteps} from './walk-motion.mjs';
-import {renderProfile,createFrameBudget,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {createDrawGuard} from '../draw-budget.mjs';
 import {createShaderWarmup,warmInBackground} from './shader-warmup.mjs';
+import {bakeSectors} from './sector-bake.mjs';
+import {collectSectors,createSectorCuller,bloomResolution,createTextureBudget} from './sector-cull.mjs';
+import {createPixelMonitor} from '../pixel-monitor.mjs';
+import {createLightPool,lightBudget} from './light-pool.mjs';
+import {renderProfile,createFrameBudget,resolvePreset,drawCeiling} from '../render-policy.mjs';
 import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
@@ -70,7 +74,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // Submission cost is not covered by the pixel or frame budget: the high preset
   // raises the crowd LOD distance, which can triple draw calls at busy stops.
   // This guard trades only that distance back, never the pixel ratio or shadows.
-  const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400});
+  // The school and laptop presets carry a hard submission ceiling (the adviser
+  // checklist's 150 for a classroom PC); adaptive and high keep the round-20
+  // limits and adapt instead.
+  const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400,ceiling:drawCeiling(preset)});
+  // A frame-time monitor under the tier system: it nudges the pixel ratio by a few
+  // percent instead of stepping a whole quality tier.
+  const pixelMonitor=createPixelMonitor({targetFps:profile.fps,min:.5,max:Math.max(.5,Math.min(1.5,profile.ratio))});
   host.dataset.qualityPreset=preset;
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
 const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBackend);
@@ -85,9 +95,27 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
+  // scene fog makes everything past `far` fade out, so the sector culler can stop
+  // submitting it without anything popping.
+  scene.fog=new T.Fog(0x1a1526,profile.fog.near,profile.fog.far);
+  // WAVE 4 — merge every untextured mesh in a sector into one vertex-coloured draw.
+  // This is the school preset's main win: the static town goes from ~1 000 draws to
+  // ~250 before any culling. Left out on the high preset, where draw count is free.
+  const bakeReport=preset==='school'||preset==='laptop'?bakeSectors(livingRoot,{minSectorSize:2}):undefined;
   // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
   // fades with it, and its size follows the adaptive-DPR profile from render-policy.
-  world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  // The Light lane's own practicals are only used on presets without the pool
+  // ceiling; with the pool active they would be 4 extra per-fragment lights.
+  if(!(preset==='school'||preset==='laptop'))world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  // WAVE 4 — at most four real point lights, all of them near the camera. Everything
+  // else glows via emissive materials and additive sprites. The pool is created once:
+  // adding or removing lights at runtime recompiles every affected shader.
+  const anchorPoints=world.lightLane.reflectAnchors.map((a:any)=>({position:new T.Vector3(a.x,a.y,a.z),intensity:12,distance:14,decay:2}));
+  const lightPool=createLightPool({size:lightBudget(preset),anchors:anchorPoints,range:22});
+  lightPool.lights.forEach(light=>livingRoot.add(light));
+  // WAVE 4 — sector culling with the preset's fog distance and draw ceiling.
+  const sectorCuller=createSectorCuller(collectSectors(livingRoot),{despawn:profile.fog.far,ceiling:profile.maxDraws});
   world.lightLane.setQuality(profile.detail);
   const rallyFireworks=createRallyFireworks(scene);
   // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
@@ -119,6 +147,11 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   let onStudyRequest:((id:string)=>void)|undefined,onStudyPiece:((piece:number)=>void)|undefined,onStudyAnswer:((id:string,choice:number)=>string)|undefined;
   const studies=createLearningObjects(scene,host,renderer.domElement,{activityAnswer:choice=>onActivityAnswer?.(choice),request:id=>onStudyRequest?.(id),change:()=>{dirty=true;},piece:n=>onStudyPiece?.(n),answer:(id,choice)=>onStudyAnswer?.(id,choice)??'inactive'},createTownMaterials(world.p).limestone);
   host.dataset.geometryMs=(performance.now()-buildStarted).toFixed(0);
+  // WAVE 4 — what the sector bake actually removed, and the ceilings in force.
+  if(bakeReport)host.dataset.sectorBake=JSON.stringify({sectors:bakeReport.applied.length,saved:bakeReport.saved,draws:bakeReport.drawsAfter});
+  host.dataset.drawCeiling=String(profile.maxDraws??'none');
+  host.dataset.fogDespawn=String(profile.fog.far);
+  host.dataset.pooledLightCap=String(lightBudget(preset));
   sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
   const lettering=createLettering(scene);
   // The exhaustive geometry audit is a developer check, not startup work for every visitor.
@@ -142,7 +175,12 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       composer=new EffectComposer(renderer,target);
       const pass=new RenderPass(scene,camera);scenePass=pass;composer.addPass(pass);
       // Threshold just under white: flames, halos, lit windows and fireworks bloom; plaster, roofs and faces stay crisp.
-      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),profile.bloomStrength,.62,.96));
+      // WAVE 4 — half-resolution bloom where the preset asks for it. Bloom is a blur,
+      // so quartering its pixels is invisible in motion and is the single cheapest
+      // full-screen saving on an integrated GPU.
+      const bloomSize=bloomResolution(host.clientWidth,host.clientHeight,profile.halfResBloom===true);
+      composer.addPass(new UnrealBloomPass(new T.Vector2(bloomSize.width,bloomSize.height),profile.bloomStrength,.62,.96));
+      host.dataset.bloomResolution=`${bloomSize.width}x${bloomSize.height}`;
       composer.addPass(new OutputPass());
       composer.setPixelRatio(profile.ratio);
       composer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));
@@ -578,9 +616,26 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     } else if(cinematicWeight>0)clearCinematic();
     if(!dirty&&(!motion||studies.active)&&!changed){if(cinematicApplied)clearCinematic();drawGuard.sample(renderDt,0);return;}
     if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
+    // WAVE 4 — the fine control under the tier system: nudge the pixel ratio a few
+    // percent from a median frame time. Never on an explicit quality, and never while
+    // the visitor is reading the studies panel (that is not a representative load).
+    if(quality==='auto'&&!studies.active&&!cinematicWeight){
+      const pixel=pixelMonitor.sample(renderDt,{active:motion,fps:profile.fps});
+      if(pixel.changed){
+        profile.ratio=pixel.ratio;renderer.setPixelRatio(profile.ratio);
+        composer?.setPixelRatio(profile.ratio);
+        applySurfaceResize(surfaceState,{width:host.clientWidth,height:host.clientHeight,ratio:profile.ratio},{renderer,composer});
+        host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.pixelMonitor=String(Math.round(pixel.ratio*1000)/1000);
+      }
+    }
+    // WAVE 4 — despawn past the fog and hold the preset's draw ceiling. Runs before the
+    // render so the counters the overlay reads are the ones actually submitted.
+    if(livingRoot.visible)sectorCuller.apply(camera);
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
     updateHalos(elapsed,motion&&!paused);
+    // WAVE 4 — the four pooled practicals follow the camera and obey the fog despawn.
+    if(livingRoot.visible){lightPool.update(camera.position,{despawn:profile.fog.far});host.dataset.pooledLights=String(lightPool.active);}
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     let moodNightMix=0;
@@ -893,7 +948,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     dispose(){
       disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
-      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();cancelWarmup?.();shaderWarmup.reset();
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();cancelWarmup?.();shaderWarmup.reset();lightPool.dispose();
     },
   };
 }
