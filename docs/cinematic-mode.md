@@ -35,6 +35,7 @@ console, returns the normal view (the world is put back at a walkable, guided po
 | Flag | Meaning | Default |
 | --- | --- | --- |
 | `cinematic=1` | Turn the mode on. `cinematic=0` forces it off. | on for `/cinematic.html` |
+| `cinematic=editor` | Open the path editor (see the companion doc). | off |
 | `cinematic=night` | Start on the night pass instead of dusk. | `dusk` |
 | `cinematic=<vista>` | Start at a vista by name: `threshold`, `calle`, `market`, `cemetery`, `garden`. | first vista |
 | `vista=<1–5>` | The same, by number (1 = threshold … 5 = garden). | `1` |
@@ -160,7 +161,14 @@ teleports the camera.
 
 ---
 
-## 7. For the integrator (optional, one line)
+## 7. Making your own paths
+
+`/cinematic.html?cinematic=editor` opens the hidden **path editor**: record waypoints from the pose
+you are looking at, preview them as one smooth spline flythrough, and export/import the path as
+JSON. It lives in [`camera-path-editor.md`](./camera-path-editor.md). It records nothing either —
+it is the same camera and the same light rig, driven by your own timeline.
+
+## 8. For the integrator (optional, one line)
 
 This lane may not edit the entry flow, so `/index.html?cinematic=1` is deliberately inert: the
 flag is only armed by `/cinematic.html`. If you want the flag to work on the main page too, add
@@ -175,7 +183,7 @@ if(location.search.includes('cinematic='))void import('./cinematic-auto').then(m
 `armFromQuery()` is a two-line export that does exactly what `cinematic.html` does without
 importing the entry (which would recurse). Until then, `/cinematic.html` is the supported way in.
 
-## 8. Verification
+## 9. Verification
 
 The mode is covered by `tests/cinematic-mode.test.mjs` (the path: flags, shot list, smoothness,
 no clipping, the dusk→night ramp, the loop cut, hostile input) and
