@@ -338,6 +338,14 @@ function nearestAfterlifeSpiritProgress(){
  }
  return best;
 }
+/** Camera lane: called when the tour settles on a district so the dolly-and-orbit
+ * plays on the destination. Manual walking never calls it, so free-roam control is
+ * never decorated with motion the visitor did not ask for. */
+let districtArrivalSide=1;
+function announceDistrictArrival(){
+ districtArrivalSide*=-1;
+ world?.announceArrival(districtArrivalSide);
+}
 function renderFooterStops(realm:'living'|'afterlife'){
  const strip=$('.journey-stops');
  if(realm==='afterlife'){
@@ -1337,6 +1345,7 @@ function advanceJourney(_time:number,deltaMS:number){
     afterlifeDesiredDistance=step.snap;
     afterlifeAutoProgress=afterlifeSpiritRoute.progressAt(step.snap);
     world.setAfterlifeSpiritPose(afterlifeAutoProgress);
+    announceDistrictArrival();
    }else{afterlifeTravel.velocity=0;afterlifeDesiredDistance=afterlifeTravel.distance;}
   }else{
    afterlifeDesiredDistance=step.target!;
@@ -1374,7 +1383,7 @@ function advanceJourney(_time:number,deltaMS:number){
    const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive});
    if(step.closeStory)cancelHostStory();
    if(step.done){finishGuidedLivingTour();return;}
-   if(step.hold){if(step.snap!==undefined)placeAt(route.progressAt(step.snap));else if(travel.velocity)stopTravel();return;}
+   if(step.hold){if(step.snap!==undefined){placeAt(route.progressAt(step.snap));announceDistrictArrival();}else if(travel.velocity)stopTravel();return;}
    desiredDistance=step.target!;
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
  else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
