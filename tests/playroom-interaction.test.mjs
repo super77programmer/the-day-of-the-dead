@@ -14,19 +14,19 @@ const canvasContext=new Proxy({measureText:value=>({width:String(value).length*1
 });
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>canvasContext}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(value){}})};
 T.TextureLoader.prototype.load=function(){return new T.Texture();};
-const {createPalette}=await import(await sourceURL(new URL('../src/world/materials.ts',import.meta.url).pathname));
-const {buildUpperHome}=await import(await sourceURL(new URL('../src/world/upper-home.ts',import.meta.url).pathname));
-const palette=createPalette(),staticRoot=new T.Group(),dynamicRoot=new T.Group();
-buildUpperHome(staticRoot,dynamicRoot,palette);
-staticRoot.updateMatrixWorld(true);dynamicRoot.updateMatrixWorld(true);
+const {createNeighborhood}=await import(await sourceURL(new URL('../src/world/neighborhood.ts',import.meta.url).pathname));
+const scene=new T.Scene();
+createNeighborhood(scene);
+scene.updateMatrixWorld(true);
+const [staticRoot,dynamicRoot]=scene.children;
 
 test('Playroom CD and PS5 ray targets survive static-world batching',async()=>{
-  const [neighborhoodSource,runtimeSource]=await Promise.all([
-    readFile(new URL('../src/world/neighborhood.ts',import.meta.url),'utf8'),
-    readFile(new URL('../src/world/runtime.ts',import.meta.url),'utf8'),
-  ]);
-  assert.match(neighborhoodSource,/staticRoot\.clear\(\)/,'the regression check covers the static bake that removes source meshes');
+  const runtimeSource=await readFile(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
+  assert.ok(staticRoot.children.length>0,'the actual neighborhood contains its baked static-world batches');
   assert.match(runtimeSource,/pickPlayroomAction[\s\S]*?intersectObjects\(scene\.children,true\)/,'the live pointer picker raycasts the built scene');
+  const staticActions=[];
+  staticRoot.traverse(object=>{if(object.userData.playroomAction)staticActions.push(object);});
+  assert.deepEqual(staticActions,[],'the static bake does not retain the source meshes action tags');
   const actions=[];
   dynamicRoot.traverse(object=>{if(object.userData.playroomAction)actions.push(object);});
   assert.deepEqual(actions.map(object=>object.userData.playroomAction).sort(),['cd','ps5'],
@@ -40,7 +40,7 @@ test('Playroom CD and PS5 ray targets survive static-world batching',async()=>{
     const center=target.getWorldPosition(new T.Vector3());
     const ndc=center.clone().project(camera);
     raycaster.setFromCamera(new T.Vector2(ndc.x,ndc.y),camera);
-    const taggedHits=raycaster.intersectObject(dynamicRoot,true).flatMap(intersection=>{
+    const taggedHits=raycaster.intersectObjects(scene.children,true).flatMap(intersection=>{
       let ancestor=intersection.object;
       while(ancestor&&!ancestor.userData.playroomAction)ancestor=ancestor.parent;
       return ancestor?[{action:ancestor.userData.playroomAction,distance:intersection.distance}]:[];
