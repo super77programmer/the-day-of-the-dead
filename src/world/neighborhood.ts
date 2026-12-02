@@ -719,6 +719,8 @@ export function createNeighborhood(scene:T.Object3D) {
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
   return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,
+    ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
+    lightOfrenda(position:T.Vector3){return city.lightOfrenda(position);},
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});

@@ -42,6 +42,7 @@ import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
+import './ofrenda-candles.css';
 
 export type World=ReturnType<typeof createWorld>;
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
@@ -199,6 +200,31 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let onExploreInput:(()=>void)|undefined;
   let escortFollowing=false;
   let underworldExplore=false,interactionBlocked=false,scoreControlled=false;let scoreTime:number|null=null,musicEnergy=0,smoothMusicEnergy=0;
+  const ofrendaLayer=document.getElementById('experience')??host;
+  const ofrendaPrompt=document.createElement('div');ofrendaPrompt.className='ofrenda-key-prompt';ofrendaPrompt.hidden=true;ofrendaPrompt.dataset.state='away';
+  const ofrendaMessage=document.createElement('span');ofrendaMessage.className='ofrenda-key-message';ofrendaMessage.setAttribute('role','status');ofrendaMessage.setAttribute('aria-live','polite');
+  const ofrendaAction=document.createElement('button');ofrendaAction.type='button';ofrendaAction.className='ofrenda-key-action';ofrendaAction.setAttribute('aria-keyshortcuts','E');ofrendaAction.setAttribute('aria-label','Light the community ofrenda candles with E');
+  ofrendaAction.append(document.createTextNode('Light candles '));const ofrendaKey=document.createElement('kbd');ofrendaKey.className='ofrenda-keycap';ofrendaKey.textContent='E';ofrendaAction.append(ofrendaKey);
+  ofrendaPrompt.append(ofrendaMessage,ofrendaAction);ofrendaLayer.append(ofrendaPrompt);
+  let lastOfrendaPromptState='away';
+  const syncOfrendaPrompt=()=>{
+    const eligible=visible&&!paused&&!interactionBlocked&&!underworldExplore&&mode==='explore'&&!studies.active&&livingRoot.visible;
+    const state=eligible?world.ofrendaStatus(camera.position):'away';
+    ofrendaPrompt.hidden=state==='away';ofrendaPrompt.dataset.state=state;ofrendaAction.hidden=state!=='ready';
+    if(state!==lastOfrendaPromptState){
+      lastOfrendaPromptState=state;
+      if(state==='ready')ofrendaMessage.textContent='Nearby: community ofrenda. Press E or select Light candles.';
+      else if(state==='lit')ofrendaMessage.textContent='The community ofrenda candles are lit.';
+    }
+  };
+  const lightNearbyOfrenda=()=>{
+    if(!visible||paused||interactionBlocked||studies.active||underworldExplore||mode!=='explore'||!livingRoot.visible)return false;
+    const result=world.lightOfrenda(camera.position);if(!result)return false;
+    if(result==='lit')world.triggerInteraction('candle',camera.position);
+    onExploreInput?.();lastOfrendaPromptState='lit';ofrendaMessage.textContent=result==='lit'?'You lit the community ofrenda candles.':'The community ofrenda is already glowing.';
+    dirty=true;syncOfrendaPrompt();scheduleTick();return true;
+  };
+  ofrendaAction.addEventListener('click',lightNearbyOfrenda);
   // A small original spirit guide leads the optional aerial circuit.
   const flightGuide=new T.Group();flightGuide.name='Flying spirit guide';flightGuide.visible=false;
   const guideBody=new T.Mesh(new T.SphereGeometry(.42,12,8),new T.MeshStandardMaterial({color:'#39bdb1',roughness:.7}));guideBody.scale.set(.85,.7,1.4);flightGuide.add(guideBody);
@@ -211,7 +237,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const flightRunning=()=>!!skyFlight&&!skyFlight.paused&&visible&&!paused&&motion;
   const stopSkyFlight=(restore=true)=>{if(!skyFlight)return;const saved=skyFlight;skyFlight=undefined;flightGuide.visible=false;clearInput();if(restore&&underworldExplore){camera.position.copy(saved.position);camera.quaternion.copy(saved.rotation);camera.fov=saved.fov;camera.updateProjectionMatrix();camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}delete host.dataset.skyFlight;delete host.dataset.skyFlightProgress;dirty=true;scheduleTick();};
 
-  const keydown=(e:KeyboardEvent)=>{if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='Shift')running=true;const key=walkingKey(e.key);if(key){escortFollowing=false;onExploreInput?.();e.preventDefault();keys.add(key);}};
+  const keydown=(e:KeyboardEvent)=>{
+    if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key.toLowerCase()==='e'){if(!e.repeat&&lightNearbyOfrenda())e.preventDefault();return;}
+    if(e.key==='Shift')running=true;
+    const key=walkingKey(e.key);if(key){escortFollowing=false;onExploreInput?.();e.preventDefault();keys.add(key);}
+  };
   const keyup=(e:KeyboardEvent)=>{if(e.key==='Shift')running=false;const key=walkingKey(e.key);if(key)keys.delete(key);};
   const gait=createGait();let running=false;
   const releaseControls=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;running=false;gait.forward=gait.strafe=0;};
@@ -440,7 +471,9 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       livingHalos.setStrength(livingHaloStrength(moodNightMix));
     }
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
-    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
+    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}
+    syncOfrendaPrompt();
+    const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     renderFrame();
     if(drawGuard.sample(renderDt,renderer.info.render.calls)){applyCrowdScale();host.dataset.crowdScale=(worldCull.crowd??1).toFixed(2);dirty=true;scheduleTick();}
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
@@ -467,7 +500,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     setAfterlifePose(value:number){spiritBank=0;stopSkyFlight(false);stopEscortWalk();scoreControlled=false;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);const p=T.MathUtils.clamp(value,0,1);escortProgress=p<0.02?0:1;escortAnimating=false;worldOfTheDead.setEscortProgress(escortProgress);const pose=afterlifePose(p);camera.position.fromArray(pose.position);target.fromArray(pose.target);camera.fov=pose.fov;camera.far=950;camera.updateProjectionMatrix();camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);(scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);host.dataset.worldOfTheDead=afterlifeChapterAt(p).id;dirty=true;scheduleTick();},
     setAfterlifeSpiritPose(value:number){stopSkyFlight(false);stopEscortWalk();scoreControlled=false;underworldExplore=true;lanternFinale=false;lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);const p=T.MathUtils.clamp(value,0,1);escortProgress=p<0.015?0:1;escortAnimating=false;worldOfTheDead.setEscortProgress(escortProgress);const pose=afterlifeSpiritPose(p);camera.position.fromArray(pose.position);target.fromArray(pose.target);camera.fov=pose.fov;camera.far=950;camera.updateProjectionMatrix();camera.lookAt(target);if(pose.position[1]>86.5){const prev=afterlifeSpiritPose(Math.max(0,p-.015)),next=afterlifeSpiritPose(Math.min(1,p+.015));const yPrev=Math.atan2(prev.target[0]-prev.position[0],prev.target[2]-prev.position[2]);const yNext=Math.atan2(next.target[0]-next.position[0],next.target[2]-next.position[2]);let dYaw=yNext-yPrev;while(dYaw>Math.PI)dYaw-=Math.PI*2;while(dYaw<-Math.PI)dYaw+=Math.PI*2;const aerialWeight=T.MathUtils.smoothstep(pose.position[1],86.5,93);spiritBank=T.MathUtils.lerp(spiritBank,T.MathUtils.clamp(-dYaw*.22,-.055,.055)*aerialWeight,.15);camera.rotateZ(spiritBank);}else spiritBank=T.MathUtils.lerp(spiritBank,0,.22);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);(scene.fog as T.FogExp2).density=.0016;(scene.fog as T.FogExp2).color.copy(finalFogColor);host.dataset.worldOfTheDead=afterlifeSpiritChapterAt(p).checkpointId;dirty=true;scheduleTick();},
     adoptAfterlifeInPlace(){spiritBank=0;stopSkyFlight(false);stopEscortWalk();scoreControlled=false;scoreTime=null;underworldExplore=true;lanternFinale=false;mode='explore';lantern?.dispose();lantern=undefined;worldOfTheDead.setVisible(true);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);clearInput();dirty=true;scheduleTick();},
-    setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();},
+    setInteractionBlocked(value:boolean){interactionBlocked=value;clearInput();syncOfrendaPrompt();},
     clearInput,
     hotspots:world.hotspots,
     nearbyLivingNeighbor(){return nearbyLivingNeighbor(camera.position,[...world.npcAgents,...world.householdNeighbors],world.colliders);},
@@ -689,7 +722,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
       }
       project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
-      disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;ofrendaPrompt.remove();releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();
     },

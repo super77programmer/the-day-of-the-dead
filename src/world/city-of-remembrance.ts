@@ -14,6 +14,8 @@ import {createPortraitTexture} from './portraits';
 import {collectFrontages,dressDistrict} from './facades';
 import {InstancedProps} from './prop-instancing';
 import {GOOD} from './market-goods';
+import {buildCempasuchilBridge} from './cempasuchil-bridge';
+import {createOfrendaCandleController} from './ofrenda-candles';
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -331,6 +333,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     const xx=44.8+i*1.18;
     for(const zz of [-22.1,-19.9])blossom(cemetery,xx,.115,zz,.095,i%3?p.orange:p.yellow);
   }
+  buildCempasuchilBridge(cemetery,p);
 
   function portrait(parent:T.Object3D,x:number,y:number,z:number,variant:number) {
     box(parent,p.wood,x,y,z,.39,.51,.065);box(parent,p.gold,x,y,z+.04,.33,.45,.025);
@@ -361,9 +364,16 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   function sugarSkullOrnament(parent:T.Object3D,x:number,y:number,z:number,scale=.13) {
     const sk=calavera(p,true);sk.position.set(x,y,z);sk.scale.setScalar(scale);parent.add(sk);return sk;
   }
-  function cemeteryAltar(x:number,z:number,w:number,angle=0,hasArch=false,hasGuitar=false) {
+  let communityOfrenda:ReturnType<typeof createOfrendaCandleController>|undefined;
+  function cemeteryAltar(x:number,z:number,w:number,angle=0,hasArch=false,hasGuitar=false,interactive=false) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;cemetery.add(g);
     g.name='Cemetery family remembrance altar';
+    const lightableFlames:T.Mesh[]=[];
+    const addAltarCandle=(cx:number,cy:number,cz:number,height:number)=>{
+      const flame=candle(g,p,cx,cy,cz,height);
+      if(interactive)lightableFlames.push(flame);
+      return flame;
+    };
     const colors=[p.cloth,p.purple,p.rose];
     for(let tier=0;tier<3;tier++){
       const tw=w-tier*.34,td=.64-tier*.11,ty=.24+tier*.38,tz=-.22+tier*.08;
@@ -384,11 +394,11 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
     for(let i=0;i<6;i++){
       const cx=-w*.40+i*(w*.8/5);
-      candle(g,p,cx,.49+(i%2)*.38,.12-(i%2)*.14,.19+(i%3)*.06);
+      addAltarCandle(cx,.49+(i%2)*.38,.12-(i%2)*.14,.19+(i%3)*.06);
     }
     for(const side of [-1,1]){
       pot(g,side*(w*.48),.18,.18,.04);
-      candle(g,p,side*(w*.34),1.23,-.10,.26);
+      addAltarCandle(side*(w*.34),1.23,-.10,.26);
     }
     // Pan de muerto, water glass, copal chalice, and sugar skulls on the altar table.
     cylinder(g,p.cream,-.28,.50,.10,.13,.025);mesh(g,roundGeo,p.bread,-.28,.56,.10,.11,.055,.09);box(g,p.icing,-.28,.61,.10,.13,.02,.024);
@@ -399,6 +409,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       const tribute=acousticGuitar(g,w*.46,.04,.16,false,.78);
       tribute.rotation.set(-.18,-.35,.16);
     }
+    if(interactive)communityOfrenda=createOfrendaCandleController(dynamic,g,lightableFlames,new T.Vector3(0,1.0,0),4.7);
     return g;
   }
   function grave(x:number,z:number,variant:number) {
@@ -519,7 +530,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     flowers(vault,0,.12,.68,2.1);
   }
   // Three rich outdoor altars and a marigold carpet facing down the central corridor.
-  cemeteryAltar(54,-33.2,2.4,0,true,false);
+  cemeteryAltar(54,-33.2,2.4,0,true,false,true);
   for(let i=0;i<7;i++)blossom(cemetery,54+(i%2-.5)*.22,.09,-32.4+i*.25,.12,i%2?p.orange:p.yellow);
   cemeteryAltar(49.4,-23.8,1.85,0,false,false);
   cemeteryAltar(55.7,-23.85,1.9,0,false,true);
@@ -912,7 +923,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
 
   cemetery.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='cemetery';});
   let lastCityTime=0;
-  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],personalSpaces:people.map(({actor,x,z},i)=>({minX:x-.38,maxX:x+.38,minZ:z-.38,maxZ:z+.38,minY:actor.group.position.y,maxY:actor.group.position.y+1.8,name:`resident personal space ${i}`})),hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],personalSpaces:people.map(({actor,x,z},i)=>({minX:x-.38,maxX:x+.38,minZ:z-.38,maxZ:z+.38,minY:actor.group.position.y,maxY:actor.group.position.y+1.8,name:`resident personal space ${i}`})),hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,
+    ofrendaStatus(position:T.Vector3){return communityOfrenda?.status(position)??'away';},
+    lightOfrenda(position:T.Vector3){return communityOfrenda?.lightAt(position)??null;},
+    update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
     const lookingDownFromAfterworld=camera.y>55;
     for(let idx=0;idx<clusters.length;idx++){
       const c=clusters[idx];
@@ -921,6 +935,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
     livingHomes.update(time,motion,camera,cull);
     storyHosts.update(time,motion,camera,cull);
+    communityOfrenda?.update(time,motion);
     const dt=Number.isFinite(time)?Math.min(.1,Math.max(0,time-lastCityTime)):0;
     if(Number.isFinite(time))lastCityTime=time;
     if(!motion)return;
