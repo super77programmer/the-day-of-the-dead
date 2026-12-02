@@ -72,8 +72,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400});
   host.dataset.qualityPreset=preset;
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
-<<  const shaderDiagnostics=configureShaderDiagnostics(renderer,graphicsBackend);
-  renderer.debug.checkShaderErrors=shaderDiagnostics(graphicsBackend);
+  const shaderDiagnostics=configureShaderDiagnostics(renderer,graphicsBackend);
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnostics);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=WORLD_EXPOSURE;renderer.outputColorSpace=T.SRGBColorSpace;

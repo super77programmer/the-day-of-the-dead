@@ -3,6 +3,7 @@ import {addHead,torsoGeo,neckGeo,sleeveGeo,cuffSleeveGeo,forearmGeo,handGeo,thig
 import type {Palette} from './materials';
 import {pomGeo} from './flora';
 import {labelTexture,random} from './materials';
+import {shopSignGlow} from './lighting';
 import {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -74,9 +75,9 @@ export function candle(parent:T.Object3D,p:Palette,x:number,y:number,z:number,h=
 }
 export function sign(parent:T.Object3D,text:string,x:number,y:number,z:number,w=2,h=.7,rotation=0,textureOptions:{background?:string;color?:string;width?:number;height?:number;size?:number}={}) {
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=rotation;parent.add(g);
-  const tex=labelTexture(text,textureOptions);
-  // A whisper of self-light keeps destinations readable after dusk without adding another lamp.
-  const face=new T.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:'#ffd9a0',emissiveIntensity:.22,roughness:.78});
+  const shopGlow=shopSignGlow(text),tex=labelTexture(text,shopGlow?{...textureOptions,color:textureOptions.color??shopGlow.color}:textureOptions);
+  // Shop lettering carries a restrained cempasúchil-neon self-glow; no extra lamp or draw call.
+  const face=new T.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:shopGlow?.color??'#ffd9a0',emissiveIntensity:shopGlow?.intensity??.22,roughness:.78});
   box(g,face,0,0,0,w,h,.075);return g;
 }
 export function frame(parent:T.Object3D,p:Palette,texture:T.Texture,x:number,y:number,z:number,w=.65,h=.85) {
