@@ -40,6 +40,11 @@
   min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--pad-line);
   background:rgba(255,255,255,.06);color:var(--pad-cream);font-size:18px;line-height:1;
 }
+.pad-host-use{
+  border:1px solid var(--pad-line);border-radius:10px;background:rgba(255,255,255,.06);
+  color:var(--pad-cream);font-size:13px;padding:6px 12px;cursor:pointer;margin-top:6px;
+}
+.pad-host-use:hover{border-color:var(--pad-gold);color:var(--pad-gold)}
 .pad-host-body{padding:0 14px 14px;display:grid;gap:12px}
 .pad-host[data-collapsed="true"] .pad-host-body{display:none}
 .pad-host-qr{

@@ -55,7 +55,7 @@ import {setLivingMoodEffects} from './living-mood-effects';
 export type World=ReturnType<typeof createWorld>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
 const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
-export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
+export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void) {
   const buildStarted=performance.now();
   const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
   let spiritBank=0;
@@ -169,6 +169,12 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const applyCrowdScale=()=>{worldCull.crowd=profile.density.crowd*drawGuard.scale;};
   const updateFrustum=()=>{camera.updateMatrixWorld();projScreenMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(projScreenMatrix);worldCull.far=camera.far;worldCull.inRoom=camera.far<40;worldCull.detail=profile.detail;applyCrowdScale();worldCull.particles=profile.density.particles;worldCull.near=mode==='guided'?2.5:.55;};
   let dirty=true,lastRendered=0,renderFrames=0,lastFov=NaN,lastAspect=NaN,warmed=false,request=0;
+  /** Consecutive render-frame exceptions; stops the loop and offers recovery after N. */
+  let renderErrorStreak=0;
+  const MAX_CONSECUTIVE_RENDER_ERRORS=3;
+  let renderFailed=false;
+  /** Retry the render loop after a recoverable render error. */
+  function recoverRender(){if(!renderFailed)return;renderFailed=false;renderErrorStreak=0;dirty=true;scheduleTick();host.dataset.renderError='false';}
   const renderedPosition=new T.Vector3(NaN,NaN,NaN),renderedRotation=new T.Quaternion();
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
   const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
@@ -811,13 +817,21 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     publishWorldNightMix(moodNightMix);
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
     if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
+    // Clamp the camera above the scenery so it never drops below ground
+    // (seen in Playroom, Lantern Street after disc inspector, pad collapse,
+    // district jump). Only clamp in the living realm, never in the underworld
+    // or during scripted flights where low altitude is intended.
+    if(!underworldExplore&&!skyFlight&&!vistaFlight&&!customCameraDriver&&camera.position.y<0.15){
+      camera.position.y=0.15;camera.updateProjectionMatrix();dirty=true;
+    }
     // Step the storm with the final camera pose so the petals wrap the lens,
     // not the authored pose the lane may have just offset.
     const petalFrame=petalStorm.active?petalStorm.step(dt,camera):undefined;
     petalVeil=petalFrame?petalFrame.opacity*.72:0;
     const petalState=petalStorm.active?'swirling':'off';
     if(lastPetalState!==petalState){lastPetalState=petalState;host.dataset.petalStorm=petalState;}
-    renderFrame();
+    try{renderFrame();renderErrorStreak=0;if(renderFailed){renderFailed=false;host.dataset.renderError='false';onRenderError?.('Render recovered — the 3D view is back.');}}
+    catch(error){renderErrorStreak++;if(renderErrorStreak>=MAX_CONSECUTIVE_RENDER_ERRORS&&!renderFailed){renderFailed=true;cancelTick();host.dataset.renderError='true';onRenderError?.('The 3D view stopped after repeated render errors. Try Retry 3D or open Data / Files to keep visiting without 3D.');console.error('Render loop error',error);}else{console.error('Render frame error',error);}}
     if(drawGuard.sample(renderDt,renderer.info.render.calls)){applyCrowdScale();host.dataset.crowdScale=(worldCull.crowd??1).toFixed(2);dirty=true;scheduleTick();}
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
     if(cinematicApplied)clearCinematic();
@@ -1137,6 +1151,11 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
         point=guardian;
       }
       project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
+    /** Reset the camera to the current authored pose (checkpoint). */
+    resetCamera(){applyPose();authoredPosition.copy(camera.position);worldMoved=true;dirty=true;scheduleTick();},
+    /** Retry the 3D render loop after a recoverable render error. */
+    recoverRender(){recoverRender();},
+    get renderFailed(){return renderFailed;},
     dispose(){
       disposed=true;padHostDispose?.();padHostDispose=null;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);

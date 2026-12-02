@@ -1112,9 +1112,11 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   const root = makeEl('section', 'pad-host');
   root.setAttribute('aria-label', 'Phone pad pairing');
   root.dataset.state = 'waiting';
+  root.dataset.collapsed = 'true';
   root.innerHTML =
     '<div class="pad-host-head"><h2>Phone pad</h2>' +
-    '<button type="button" class="pad-host-toggle" aria-expanded="true" aria-label="Collapse phone pad panel">-</button></div>' +
+    '<button type="button" class="pad-host-toggle" aria-expanded="false" aria-label="Expand phone pad panel">+</button>' +
+    '<button type="button" class="pad-host-use" aria-label="Use phone as controller">Use phone as controller</button></div>' +
     '<div class="pad-host-body">' +
     '<div class="pad-host-qr"><div class="pad-host-qr-slot"></div><div class="pad-host-code"></div><div class="pad-host-url"></div></div>' +
     '<p class="pad-host-status"><span class="pad-host-dot" aria-hidden="true"></span><span class="pad-host-status-text">Waiting for phone</span></p>' +
@@ -1352,12 +1354,17 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     }
   }
 
-  toggleBtn.addEventListener('click', () => {
-    const collapsed = root.dataset.collapsed === 'true';
-    root.dataset.collapsed = collapsed ? 'false' : 'true';
-    toggleBtn.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
-    toggleBtn.textContent = collapsed ? '-' : '+';
-  });
+  const bodyEl = root.querySelector<HTMLElement>('.pad-host-body')!;
+  const useBtn = root.querySelector<HTMLButtonElement>('.pad-host-use')!;
+  const toggleCollapse = (expand: boolean) => {
+    root.dataset.collapsed = expand ? 'false' : 'true';
+    toggleBtn.setAttribute('aria-expanded', expand ? 'true' : 'false');
+    toggleBtn.textContent = expand ? '-' : '+';
+    bodyEl.hidden = !expand;
+    useBtn.hidden = expand;
+  };
+  toggleBtn.addEventListener('click', () => toggleCollapse(root.dataset.collapsed === 'true'));
+  useBtn.addEventListener('click', () => toggleCollapse(true));
   root.querySelector<HTMLButtonElement>('.pad-host-create-offer')!.addEventListener('click', () => void createOffer());
   root.querySelector<HTMLButtonElement>('.pad-host-use-answer')!.addEventListener('click', () => void useAnswer());
   root.querySelector<HTMLButtonElement>('.pad-host-show-offer-qr')!.addEventListener('click', () => {

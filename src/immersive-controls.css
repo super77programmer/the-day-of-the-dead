@@ -376,13 +376,14 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #data-files[hidden]{display:none}
 .dfiles-shell{width:min(1200px,94vw);max-width:1200px;margin:0 auto}
 .dfiles-shell h2{font:500 26px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;color:#fff6e6}
-.dfiles-lead{color:#d6c4b0;font-size:15px;margin:0 0 20px}
-.dfiles-search{width:min(600px,92vw);min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid rgba(244,179,83,.38);background:rgba(255,255,255,.08);color:#f4e8d2;font:inherit}
-.dfiles-search:focus-visible{border-color:#f4b353;outline:3px solid #ffd98a;outline-offset:2px}
+.dfiles-lead{color:#d6c4b0;font-size:15px;margin:0 0 14px}
+.dfiles-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.dfiles-jump a{font:600 12.5px 'Source Sans 3',sans-serif;color:#bdb5ad;text-decoration:none;padding:4px 10px;border:1px solid rgba(244,179,83,.24);border-radius:999px}
+.dfiles-jump a:hover{color:#f4b353;border-color:rgba(244,179,83,.45)}
 .dfiles-subjects{display:grid;grid-template-columns:1fr;gap:16px;margin-top:18px}
 @media(min-width:1180px){.dfiles-subjects{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 .dfiles-subject{background:rgba(255,255,255,.05);border:1px solid rgba(244,179,83,.24);border-radius:14px;padding:16px 18px}
-.dfiles-subject h3{font:600 16px/1.3 'Source Sans 3',sans-serif;margin:0 0 10px;color:#ffd98a}
+.dfiles-subject h3{font:600 16px/1.3 'Source Sans 3',sans-serif;margin:0 0 10px;color:#ffd98a}.dfiles-optional{color:#9ca3af;font-size:11px;font-weight:500;margin-left:8px}
 .dfiles-list{display:flex;flex-direction:column;gap:8px}
 .dfiles-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.03)}
 .dfiles-item:hover{background:rgba(244,179,83,.08);border-color:rgba(244,179,83,.3)}
@@ -465,7 +466,6 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
  .dfiles-subject:hover{border-color:rgba(244,179,83,.42);box-shadow:0 10px 28px rgba(0,0,0,.34)}
  .dfiles-close:hover{transform:rotate(90deg)}}
 .dfiles-item a{transition:color .15s ease,border-bottom-color .15s ease}
-.dfiles-search{transition:border-color .18s ease,background .18s ease,box-shadow .22s ease}
 .dfiles-close{transition:background .16s ease,border-color .2s ease,transform .24s var(--ui-lift)}
 .dfiles-close:active{transform:rotate(90deg) scale(.94)}
 
