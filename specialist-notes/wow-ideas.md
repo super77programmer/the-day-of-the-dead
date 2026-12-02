@@ -195,14 +195,14 @@ The order balances **first-glance wow, teacher-demo clarity and feasibility**. C
 - Check both desktop targets—**1366×768** and **1920×1080**—for readable captions and uninterrupted hero framing; respect reduced motion and keep controls interruptible.
 - Likely regression surfaces include `tests/phase14-three-modes-and-perf.test.mjs`, `tests/render-policy.test.mjs`, `tests/audio-manager.test.mjs`, the relevant learning/Afterlife tests, plus a focused test for whichever idea is chosen.
 
-## Follow-up shortlist under the active constraints
+## Top 5 picks under the active constraints
 
-Filter: inexpensive, bounded changes behind existing learning/atlas systems; no new lighting, crowd/NPC work, music, or camera work; preserve Rally safeguards; leave `src/main.ts` entry flow untouched.
+Ranked by feasible wow, delivery cost, and fit to the standing exclusions—not by raw wow score alone. Filter: bounded changes behind existing learning/atlas systems; no new lighting, crowd/NPC work, music, or camera work; preserve Rally safeguards; leave `src/main.ts` entry flow untouched.
 
-1. **#8 Evidence / imagination lens — selected.** A small, accessible atlas disclosure with a UNESCO source anchor and explicit labels for fictional settings. DOM and copy only; no scene, audio, camera, or runtime cost.
-2. **#14 Compare the town’s real materials — selected.** Reuse the existing plaster color, normal, and roughness maps in one foreground learning-object preview. Keep the switcher on the design exhibit page and reuse the current lights; no new asset, scene pass, or camera move.
-3. **#12 Fold a paper flower.** A stronger interactive craft lesson using the existing flower exhibit, but it needs step state and a new small 3D construction model, so it is deferred behind the map explorer.
-4. **#5 A constellation of places actually visited.** Safe only as a static, data-backed route diagram; omit checkpoint-jump behavior in this constrained version so it does not introduce camera/navigation work.
-5. **#7 One coherent breeze crosses the town.** Possible with existing flags and a small bounded petal set, but deferred because it adds cross-world motion and needs visibility/reduced-motion regression coverage.
+1. **#8 Evidence / imagination lens — implemented.** A small, accessible atlas disclosure with a UNESCO source anchor and explicit labels for fictional settings. DOM and copy only; no scene, audio, camera, or runtime cost.
+2. **#14 Compare the town’s real materials — implemented.** Reuse the existing plaster color, normal, and roughness maps in one foreground learning-object preview. The design-exhibit switcher reuses town textures and current lighting; no new asset, scene pass, or camera move.
+3. **#12 Fold a paper flower — deferred.** A stronger interactive craft lesson using the existing flower exhibit, but it needs step state and a new small 3D construction model.
+4. **#5 A constellation of places actually visited — deferred, static-only scope.** Use a data-backed route diagram with place labels; omit checkpoint jumps so it does not introduce camera/navigation work.
+5. **#7 One coherent breeze crosses the town — deferred.** It can reuse existing flags and a bounded petal set, but adds cross-world motion and needs visibility/reduced-motion regression coverage.
 
-**Implementation choice:** #8 and #14 provide the strongest low-cost combination of cultural/source literacy and visible 3D craft. The material inspector is an optional page in the existing ICT exhibit; its four controls switch between the exact local map channels and their combined finished material. The evidence lens is an optional atlas disclosure. Neither changes entry flow, adds a light or renderer, or touches Rally/audio/crowd/camera systems.
+**Selection:** #8 and #14 are the two implemented picks, pairing cultural/source literacy with visible 3D craft. The material inspector stays on an optional ICT exhibit page and switches the local map channels on one foreground sample. Neither feature adds a light or renderer, changes entry flow, or touches Rally/audio/crowd/camera systems.
