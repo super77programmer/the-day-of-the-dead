@@ -27,6 +27,7 @@ import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createLightLane} from './light-lane';
 import {createHeroLighting} from './hero-lighting';
+import {createPetalPath} from './petal-path';
 import {createCrowdLod} from './crowd-lod';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
@@ -562,6 +563,11 @@ export function createNeighborhood(scene:T.Object3D) {
   // Anchors are scanned before static batching merges the facades away.
   const lightLane=createLightLane(staticRoot,flameBatches.flatMap(fb=>fb.entries));
   scene.add(lightLane.group);
+  // GLOWING PETAL PATH: one unlit instanced draw carries the cempasúchil trail from the
+  // street to the bridge, market, avenue, cemetery and cathedral. Built before the
+  // ≥12-copy batching pass so the InstancedMesh is left whole (the pass skips instances)
+  // and re-added by identity, then culled with the rest of staticRoot.
+  const petalPath=createPetalPath(staticRoot);
   // HERO LIGHTING: warm pools, god-rays, wet-cobble reflections and beat-synced breathing
   // on the cathedral, plaza stage and big ofrendas — no new PointLights, all instanced.
   const hero=createHeroLighting(lightLane.reflectAnchors);
@@ -727,7 +733,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,petalPath,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     setPrewarm(active:boolean){
@@ -753,7 +759,7 @@ export function createNeighborhood(scene:T.Object3D) {
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
-      if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
+      if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);petalPath.update(time);}
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
       const detail=cull?.detail??1;
       // The high preset keeps figures articulated further out; particle work follows its own multiplier.
