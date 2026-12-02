@@ -31,8 +31,9 @@
  *   import { autoInitPad } from the pad module;
  *   autoInitPad();
  * autoInitPad mounts the phone remote when ?pad=CODE is present, and the
- * host panel on pad.html when no code is present. On other pages it does
- * nothing until the integrator calls attachPadHost.
+ * host panel on pad.html when no code is present. The world runtime lazily
+ * mounts its host through attachPadHost on desktop; other pages may call it
+ * explicitly when they have a World instance.
  *
  * Performance notes: the QR is rendered once, pad messages are small JSON
  * sent at 20 Hz plus immediately on button changes, DOM nodes are reused,

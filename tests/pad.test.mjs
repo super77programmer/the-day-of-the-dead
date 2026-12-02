@@ -12,6 +12,7 @@ const padCss = await readFile(path.join(root, 'src/pad.css'), 'utf8');
 const padHtml = await readFile(path.join(root, 'pad.html'), 'utf8');
 const viteTs = await readFile(path.join(root, 'vite.config.ts'), 'utf8');
 const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
+const runtimeTs = await readFile(path.join(root, 'src/world/runtime.ts'), 'utf8');
 
 test('room codes are 6 unambiguous characters and validate strictly', () => {
   for (let i = 0; i < 20; i++) {
@@ -194,4 +195,7 @@ test('pad module is standalone, English only, and leaves the entry flow intact',
   assert.ok(padCss.includes('touch-action:none'), 'touch controls block scrolling');
   assert.ok(mainTs.includes('id="mode-chooser"'), 'entry-flow mode chooser is intact');
   assert.ok(mainTs.includes('Three-mode controller'), 'entry-flow controller is intact');
+  assert.ok(runtimeTs.includes("void import('../pad')"), 'world runtime lazily loads the PC pad on desktop');
+  assert.ok(runtimeTs.includes('attachPadHost(this)'), 'runtime uses the single world input hook');
+  assert.ok(runtimeTs.includes('padHostDispose?.()'), 'world disposal releases the pad hook');
 });
