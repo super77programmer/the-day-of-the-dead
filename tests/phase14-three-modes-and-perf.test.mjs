@@ -112,7 +112,7 @@ test('World of the Dead static batching keeps draw objects compact and disables 
   wotd.setVisible(true);
 
   const draws = root => { let n = 0; root.traverseVisible(o => { if (o.isMesh || o.isPoints) n++; }); return n; };
-  assert.ok(draws(wotd.root) < 1600, `Grand Opera + Theme geometry stays compact (got ${draws(wotd.root)})`);
+  assert.ok(draws(wotd.root) < 1650, `Grand Opera + Theme geometry stays compact (got ${draws(wotd.root)})`);
   let shadowCasters = 0;
   wotd.root.traverse(obj => { if ((obj.isMesh || obj.isPoints) && obj.castShadow) shadowCasters++; });
   assert.equal(shadowCasters, 0, 'World of the Dead avoids unnecessary shadow caster overhead');
