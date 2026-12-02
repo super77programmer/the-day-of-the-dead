@@ -11,7 +11,7 @@ of any real phone or laptop.
 
 | Guided stop | Draw calls before | Draw calls after |
 | --- | --- | --- |
-| Calle de las flores | 1,956 | 970 |
+| Calle de las Flores | 1,956 | 970 |
 | An open home | 1,542 | 994 |
 | At the family table | 543 | 495 |
 | Celebration courtyard | 1,331 | 800 |
@@ -92,7 +92,7 @@ environment, so only draw calls and triangles are listed. Budget: 1,200 draws in
 
 | View | Draws | Triangles |
 | --- | --- | --- |
-| Calle de las flores | 1,074 | 1.91M (before the petal mesh was cut from 20 to 8 triangles) |
+| Calle de las Flores | 1,074 | 1.91M (before the petal mesh was cut from 20 to 8 triangles) |
 | Procession plaza | 891 | 0.92M |
 | Marigold crossing | 950 | 1.32M |
 | Lantern market | 938 | 1.76M |
