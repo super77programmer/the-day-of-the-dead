@@ -172,6 +172,8 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
 
   // --- Fake glow for every anchor: one additive sprite cloud ---
   const all=[...sills.map(a=>({a,y:.32})),...lanterns.map(a=>({a,y:.15})),...votives.map(a=>({a,y:.3})),...ofrendas.map(a=>({a,y:.45}))];
+  // School-PC particle cap: one additive draw, bounded fill on integrated GPUs.
+  if(all.length>512)all.length=512;
   const spritePos=new Float32Array(all.length*3),spriteSeed=new Float32Array(all.length),spriteSize=new Float32Array(all.length),spriteGate=new Float32Array(all.length);
   all.forEach(({a,y},i)=>{spritePos.set([a.x,a.y+y,a.z],i*3);spriteSeed[i]=a.phase;spriteSize[i]=a.size;});
   const spriteGeo=new T.BufferGeometry();
