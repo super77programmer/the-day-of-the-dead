@@ -407,7 +407,7 @@ void main(){
   float pulse = 0.5 + 0.5 * sin(uTime * 1.6 + aPhase);
   vColor = vec3(1.0, 0.9 + aHue, 0.68 + aHue * 0.45);
   vAlpha = twinkle * pulse;
-  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = 1.5 + 1.3 * twinkle;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
