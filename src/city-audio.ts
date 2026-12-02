@@ -1,10 +1,12 @@
 import {createSoundSession,cityMusicMix} from './city-audio-model.mjs';
 import {getSharedAudioContext,getSharedMasterDestination} from './audio-manager.ts';
 
-type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
+/** scene: where the journey is. town=false while the music library is in front, which silences the town layers. */
+type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean;scene?:{chapter:string;progress:number;underworld:boolean;town:boolean}};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
 import {buildMusicScore,musicTracks} from './music-scores.mjs';
 import {publishSiteMusicClock} from './site-music-clock.ts';
+import {createAmbientSoundscape,type AmbientSoundscape} from './ambient-soundscape.ts';
 type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'strings'|'bell'|'choir'|'horn';level:number};
 
 export function createCityAudio(options:{onState?:(state:string)=>void}={}){
@@ -35,6 +37,8 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   const impulse=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.45),ctx.sampleRate);let seed=76521;
   for(let c=0;c<2;c++){const d=impulse.getChannelData(c);for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;d[i]=((seed>>>0)/2147483648-1)*Math.exp(-i/d.length*6)*.28;}}
   reverb.buffer=impulse;wet.gain.value=.17;master.gain.value=0;bus.connect(pan).connect(master);master.connect(dest);master.connect(reverb).connect(wet).connect(dest);
+  // Place-reactive layers (murmur, dusk bells, night fireworks, footsteps). Created here, so only after a user-enabled start.
+  const ambient:AmbientSoundscape=createAmbientSoundscape(ctx,dest);
   // Subtle ambient neighborhood soundscape (warm soft courtyard air)
   const ambBuf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),ambData=ambBuf.getChannelData(0);let aSeed=99173;
   for(let i=0;i<ambData.length;i++){aSeed=(Math.imul(aSeed,1664525)+1013904223)|0;const white=(aSeed>>>0)/2147483648-1;ambData[i]=(ambData[i-1]??0)*.97+white*.03;}
@@ -98,10 +102,11 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   };changeTrack=change;
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
+    ambient.update({position:state.position,progress:state.scene?.progress??0,chapter:state.scene?.chapter??'',underworld:!!state.scene?.underworld||state.scene?.town===false,paused:nextPaused,musicGain:mix.gain});
     publishSiteMusicClock({level:nextPaused?0:mix.gain});
     if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
     if(paused!==nextPaused){paused=nextPaused;if(paused){publishSiteMusicClock({playing:false});stopAmbient();clearSources();}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;publishTiming(start,true);startAmbient();schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;stopAmbient();master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
+   },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;stopAmbient();master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{ambient.dispose();try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
