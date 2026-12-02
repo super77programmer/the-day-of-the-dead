@@ -92,3 +92,32 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
  const parts=exhibitSections[s.id].map(sec=>holder.querySelector('#'+sec)?.outerHTML||'').join('');
  const back=api.returnPlace();
  const play=s.id==='math'?'<div class="ex-play"><div><h3>Drive the rally</h3><p>Park at each glowing marker to read f(x). Clear the numbered domain gates, check all five joins and finish the cross-check lap to (24, 2). 2D fallback available without WebGL.</p></div><a class="hub-btn is-primary" href="/maths-rally.html" target="_blank" rel="noopener">Open maths rally &rarr;</a><a class="hub-btn" href="/math-bridge.html" target="_blank" rel="noopener">Open 2D Math Bridge (archive) &rarr;</a></div>':'';
+ const exOpt=s.optional?'<span class="rd-optional-badge" aria-label="Optional archive">Optional · archive</span>':'';root.innerHTML=chrome(`${s.name}${exOpt}`,`Academic 3D Journey · ${s.place}`,`<div class="ex-layout s-${s.id}"><div class="ex-intro"><span class="sm-glyph s-${s.id}" aria-hidden="true">${s.glyph}</span><p>${exhibitIntro[s.id]}</p><div class="ex-actions"><button class="hub-btn" data-inspect="${s.study}">Inspect the 3D object</button><button class="hub-btn" data-read-subject="${s.id}">Full Read section</button>${back?`<button class="hub-btn is-quiet" data-return>← Back to ${back.name}</button>`:''}</div></div>${play}<div class="rd-body">${parts}</div><footer class="ex-foot"><div><p class="hp-kicker">Take it with you</p>${downloadsHTML(s)}</div></footer></div>`,'is-exhibit');
+ common(root,api);
+ const inherited=root.onclick!
+ root.onclick=ev=>{const t=ev.target instanceof Element?ev.target:null;if(!t)return;
+  const inspect=t.closest<HTMLElement>('[data-inspect]');if(inspect){const study=inspect.dataset.inspect!;api.close();void api.host.showWorld().then(ok=>{if(ok)api.host.inspect(study);});return;}
+  if(t.closest('[data-return]')){const place=api.returnPlace();api.close();if(place)void api.goToPlace(place);return;}
+  inherited.call(root,ev);};
+}
+
+/* ───────── Project documents ───────── */
+function renderDocuments(root:HTMLElement,api:HubApi){
+ const rosterHTML=`<section class="doc-roster"><h2>Group 2 · Class 10E &amp; Language Tracks</h2><p>Foreign language split: <b>Malek Wessam</b> and <b>Kareem Mokhless</b> are in <b>German</b>; <b>Ahmad Rami</b>, <b>Kareem Hazem</b>, <b>Omar Hani</b>, <b>Maya Tamer</b>, and <b>Sara Kadry</b> are in <b>French</b>.</p><ul>${groupRoster.map((m:{name:string;language:string;role:string})=>`<li><b>${esc(m.name)}</b><span class="doc-lang-tag is-${m.language.toLowerCase()}">${esc(m.language)}</span><small>${esc(m.role)}</small></li>`).join('')}</ul></section>`;
+ root.innerHTML=chrome('Project Documents','Downloads and printable copies',`<div class="doc-layout"><p class="doc-lead">Every finished piece of work can be downloaded on its own. “Print view” opens a clean page sized for paper.</p>${rosterHTML}<div class="doc-grid">${documents.map(d=>`<article class="doc-card s-${d.subject}"><p class="hp-kicker">${d.subjectName}</p><h3>${d.title}</h3><p>${d.note}</p><div class="doc-actions">${d.files.map(([label,f])=>`<a class="hub-btn is-primary" href="/project/${f}" download>${label} ↓</a>`).join('')}${d.print?`<a class="hub-btn" href="/documents.html?doc=${d.print}" target="_blank" rel="noreferrer">Print view</a>`:''}${d.id==='promo'||d.id==='video-script'?'<button class="hub-btn" data-open-studio>▸ Open Studio</button>':''}${d.read?`<button class="hub-btn is-quiet" data-read-subject="${d.subject}">Read</button>`:''}</div></article>`).join('')}</div><section class="doc-todo"><h2>School hand-in checklist</h2><p>Use this list to check your group and individual submissions in Google Classroom. These belong to the group itself and are never marked complete automatically.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('')}</ul></section></div>`,'is-documents');
+ common(root,api);
+}
+
+/* ───────── Group Task Sheet (walkthrough) ───────── */
+function renderWalkthrough(root:HTMLElement,api:HubApi){
+ const steps=requirementSteps.map(raw=>{
+  const step=raw as unknown as {step:string;title:string;checks:string[];files:[string,string][];remaining:string;optional?:boolean};
+  const label=step.step==='End product'?'End product':`Step ${step.step}`;
+  const stepOpt=step.optional?'<span class="rd-optional-badge" aria-label="Optional archive">Optional · archive</span>':'';
+  return `<section class="requirement-step${step.optional?' is-optional':''}"><p class="requirement-number">${label}</p><h3>${esc(step.title)}${stepOpt}</h3><ul>${step.checks.map(c=>`<li>${esc(c)}</li>`).join('')}</ul><p class="source-note"><span aria-hidden="true">☐</span> ${esc(step.remaining)}</p><p>${step.files.map(([name,f])=>`<a class="study-file" href="/project/${f}" target="_blank" rel="noreferrer">${esc(name)} ↗</a>`).join(' ')}</p></section>`;
+ }).join('');
+ const timeline=`<h3>A checked public-history timeline</h3><p class="source-note">Early public arts events in Los Angeles and San Francisco date to 1972. No single first-ever US observance is asserted.</p><ol class="requirement-timeline">${historyMilestones.map(item=>`<li><strong>${item.year} · ${esc(item.title)}</strong><p>${esc(item.text)}</p><a href="${item.source}" target="_blank" rel="noreferrer">Source ↗</a></li>`).join('')}</ol>`;
+ const todo=`<section class="doc-todo"><h2>Still for the group to do</h2><p>These need the group itself. The website cannot complete them and does not mark them as done.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></li>`).join('')}</ul></section>`;
+ root.innerHTML=chrome('Group Task Sheet','Semester project · eight steps',`<div class="doc-layout"><p class="doc-lead">Every step lists what to check, the files to hand in, and what still belongs to your group. Nothing here is marked complete — the group does that work.</p><div class="requirements-list">${steps}</div>${timeline}${todo}</div>`,'is-walkthrough');
+ common(root,api);
+}

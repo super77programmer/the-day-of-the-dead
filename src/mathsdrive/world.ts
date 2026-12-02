@@ -4,7 +4,7 @@
  * Follows repo's renderer policy (Three.js).
  */
 import * as T from 'three';
-import { GRAPH_SEGMENTS, DOMAIN_GATES, EVAL_POINTS, JOIN_POINTS } from './model';
+import { GRAPH_SEGMENTS, DOMAIN_GATES, EVAL_POINTS, JOIN_POINTS } from './model.mjs';
 
 export interface DriveWorld {
   dispose(): void;

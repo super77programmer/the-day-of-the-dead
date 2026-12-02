@@ -1,7 +1,7 @@
 /**
  * 2D fallback for the Driving Game (no WebGL)
  */
-import { GRAPH_SEGMENTS } from './model';
+import { GRAPH_SEGMENTS } from './model.mjs';
 
 export interface DriveFallback {
   dispose(): void;

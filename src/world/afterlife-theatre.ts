@@ -625,5 +625,6 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   chandelier.rotation.z=Math.sin(time*.55)*.012;
  };
  return {group,chandelier,spaces,solids,seats,reservedSeat,floorBounds:{x0:-39.6,x1:39.6,z0:-141.6,z1:11.2},update,
+  openCurtain(_v:any=1){},
   dispose(){ownedGeometry.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());}};
 }

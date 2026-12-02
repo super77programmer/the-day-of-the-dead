@@ -16,7 +16,7 @@ import {
   getHint,
   serializeState,
   hydrateState,
-} from './model';
+} from './model.mjs';
 
 import { createDriveWorld, type DriveWorld } from './world';
 import { createDriveFallback, type DriveFallback } from './fallback';

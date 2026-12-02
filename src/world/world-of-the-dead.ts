@@ -859,7 +859,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   const places=afterlifePlaces;
   const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...courtSpectators.map(s=>({g:s.actor.g,radius:.42})),...districts.residents.map(r=>({g:r.group,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
-  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0,ambienceTime=0;
+  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0,ambienceTime=0,showArrival:number|undefined;
+  const mus=(a:number,b:number)=>a+b;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
   let lanternGiven=false,givenEase=0;
