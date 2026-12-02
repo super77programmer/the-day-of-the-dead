@@ -6,7 +6,7 @@ import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {escortFollowPose,operaSeatReveal,operaSeatRevealDuration} from '../src/world/afterlife-layout.mjs';
 import {concertPosition} from '../src/world/afterlife-concert.mjs';
 import {afterlifeFlightPose} from '../src/world/afterlife-flight.mjs';
-import {afterlifeWalkable} from './helpers/afterlife-walkable.mjs';
+import {afterlifeWalkable,afterlifeRegion} from './helpers/afterlife-walkable.mjs';
 import {createAfterlifeJourney} from '../src/afterlife-journey.mjs';
 
 const context=new Proxy({measureText:v=>({width:String(v).length*12}),createLinearGradient:()=>({addColorStop(){}})},
@@ -33,12 +33,30 @@ test('the named recipient receives the lantern and sits beside the visitor in th
 });
 
 test('the companion and visitor enter through the actual doorway before approaching their seats',()=>{
- for(let i=0;i<=1000;i++){
-  const p=i/1000,person=underworldRecipientWalk(p),view=escortFollowPose(p);
+ // The walk used to be a straight line down x=58, so "stays in the central aisle" held for the whole
+ // route. It is now a procession through the arch and the cross street, so it deliberately leaves the
+ // aisle and the opera's x-range for most of its length; what must still hold is that she is on ground
+ // the runtime accepts, that she enters the opera through the doorway in its north wall rather than
+ // through a wall, and that from the doorway to the seat she uses the central aisle.
+ let entered=null;
+ for(let i=0;i<=2000;i++){
+  const p=i/2000,person=underworldRecipientWalk(p),view=escortFollowPose(p);
   assert.ok(afterlifeWalkable(person.x,person.z),'recipient crosses a wall or unsupported floor at '+p);
-  assert.ok(afterlifeWalkable(view.position[0],view.position[2]),'visitor crosses a wall or unsupported floor at '+p);
-  if(p<=.82)assert.equal(person.x,58,'stay in the central aisle until reaching the reserved row');
+  const region=afterlifeRegion(view.position[0],view.position[2]);
+  assert.ok(!/interior|furniture/.test(region),
+   `visitor is carried inside ${region} at (${view.position[0].toFixed(2)},${view.position[2].toFixed(2)}) p=${p}`);
+  // Crossing the opera's north wall plane (local z 11.5 -> world z -114.5) counts as entering, and it
+  // must happen inside the 4.4 m doorway, whose jambs leave x 55.8..60.2 open.
+  if(entered===null&&person.z<-114.5){
+   entered=p;
+   assert.ok(person.x>55.8&&person.x<60.2,`she enters the opera at x ${person.x.toFixed(2)}, not through the doorway`);
+  }
+  if(entered!==null)assert.ok(person.x>=56.2-1e-9&&person.x<=59.8+1e-9,
+   `after entering she leaves the central aisle at x ${person.x.toFixed(3)}, p=${p}`);
  }
+ assert.ok(entered!==null&&entered>0.8,'she must reach the opera at the end of the procession, not early');
+ const end=underworldRecipientWalk(1);
+ assert.ok(Math.abs(end.x-56.2)<1e-9&&Math.abs(end.z+119.4)<1e-9,'she must end in the reserved seat');
  assert.deepEqual(escortFollowPose(1).position,concertPosition);
 });
 
