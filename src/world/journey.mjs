@@ -4,7 +4,7 @@ import {HOME_LAYOUT} from './home-layout.mjs';
 const quarterProgress=p=>p<=.9?p:.9+(p-.9)*(.025/.072);
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
-  {id:'street',name:'Calle de las flores',progress:.27,start:.215},
+  {id:'street',name:'Calle de las Flores',progress:.27,start:.215},
   {id:'home',name:'An open home',progress:.42,start:.34},
   {id:'music-salon',name:'Villa music salon',progress:.442,start:.428},
   {id:'hearth-parlor',name:'West hearth parlor',progress:.474,start:.462},
