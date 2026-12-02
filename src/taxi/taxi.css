@@ -1,0 +1,649 @@
+/* TAXI-PAD — Day of the Dead Mexico taxi: HUD, phone dashboard, host panel.
+   Desktop-first (1366x768 and 1920x1080); the phone dashboard is
+   portrait-friendly but the PC layout never depends on it. */
+
+/* ---------------------------- PC game HUD -------------------------- */
+
+.taxi-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  background: #120b22;
+  overflow: hidden;
+  font-family: 'Source Sans 3', 'Source Sans Pro', system-ui, sans-serif;
+  color: #f7ead2;
+}
+
+.taxi-canvas-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.taxi-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.taxi-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 22px;
+}
+
+.taxi-hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.taxi-question-banner {
+  background: rgba(18, 11, 34, 0.86);
+  border: 1px solid rgba(244, 179, 83, 0.5);
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  color: #ffd9a0;
+  max-width: 520px;
+}
+
+.taxi-question-banner strong {
+  color: #ffb84d;
+  font-size: 26px;
+}
+
+.taxi-stats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.taxi-stat {
+  background: rgba(18, 11, 34, 0.82);
+  border: 1px solid rgba(244, 179, 83, 0.35);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 96px;
+  text-align: right;
+}
+
+.taxi-stat span {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #c9a3d4;
+}
+
+.taxi-stat b {
+  font-size: 21px;
+  font-weight: 600;
+  color: #ffe9c4;
+}
+
+.taxi-hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.taxi-typed {
+  background: rgba(18, 11, 34, 0.86);
+  border: 1px solid rgba(244, 179, 83, 0.5);
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-size: 25px;
+  font-family: 'Fraunces', Georgia, serif;
+  letter-spacing: 0.14em;
+  color: #ffe9c4;
+  min-width: 130px;
+  text-align: center;
+}
+
+.taxi-feedback {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 23px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.taxi-feedback[data-show='true'] {
+  opacity: 1;
+}
+
+.taxi-feedback[data-ok='true'] {
+  background: rgba(38, 111, 58, 0.88);
+  color: #e7ffd9;
+}
+
+.taxi-feedback[data-ok='false'] {
+  background: rgba(122, 38, 50, 0.88);
+  color: #ffe1e1;
+}
+
+.taxi-hint {
+  font-size: 13px;
+  color: #cbb7d8;
+  background: rgba(18, 11, 34, 0.66);
+  border-radius: 8px;
+  padding: 5px 10px;
+  align-self: flex-end;
+}
+
+.taxi-progress {
+  width: 100%;
+  max-width: 340px;
+}
+
+.taxi-progress-track {
+  height: 8px;
+  border-radius: 5px;
+  background: rgba(244, 179, 83, 0.22);
+  overflow: hidden;
+}
+
+.taxi-progress-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #e2652f, #ffb84d);
+}
+
+.taxi-progress-label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c9a3d4;
+  margin-bottom: 5px;
+}
+
+/* Paused / route complete overlays */
+
+.taxi-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 7, 22, 0.72);
+  z-index: 4;
+}
+
+.taxi-overlay[data-show='true'] {
+  display: flex;
+}
+
+.taxi-overlay-card {
+  background: #1b1030;
+  border: 1px solid rgba(244, 179, 83, 0.5);
+  border-radius: 16px;
+  padding: 30px 44px;
+  text-align: center;
+  max-width: 520px;
+}
+
+.taxi-overlay-card h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  color: #ffd9a0;
+  font-size: 30px;
+  margin: 0 0 10px;
+}
+
+.taxi-overlay-card p {
+  color: #e4d4ef;
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 6px 0;
+}
+
+.taxi-overlay-card button {
+  margin-top: 16px;
+  pointer-events: auto;
+  background: #e2652f;
+  color: #1b1030;
+  font-weight: 600;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 26px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.taxi-overlay-card button:hover {
+  background: #ff9d4d;
+}
+
+/* ------------------------- phone dashboard ------------------------- */
+
+.taxi-phone {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 10px 12px 20px;
+  font-family: 'Source Sans 3', 'Source Sans Pro', system-ui, sans-serif;
+  color: #f7ead2;
+  background: #150d26;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+
+.taxi-phone-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px 10px;
+}
+
+.taxi-phone-code {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #ffd9a0;
+}
+
+.taxi-phone-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #cbb7d8;
+  flex: 1;
+}
+
+.taxi-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #8a6d3b;
+  display: inline-block;
+}
+
+[data-state='connected'] .taxi-dot {
+  background: #57c76b;
+}
+
+[data-state='disconnected'] .taxi-dot {
+  background: #b0455a;
+}
+
+.taxi-phone-disconnect,
+.taxi-pad-disconnect {
+  background: transparent;
+  border: 1px solid rgba(244, 179, 83, 0.4);
+  color: #e4d4ef;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.taxi-phone-question {
+  background: rgba(244, 179, 83, 0.12);
+  border: 1px solid rgba(244, 179, 83, 0.42);
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 18px;
+  color: #ffd9a0;
+}
+
+.taxi-phone-answer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+
+.taxi-phone-answer {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 34px;
+  letter-spacing: 0.16em;
+  color: #ffe9c4;
+  min-width: 120px;
+  text-align: center;
+}
+
+.taxi-phone-feedback {
+  font-size: 17px;
+  font-weight: 600;
+  min-width: 96px;
+}
+
+.taxi-phone-feedback[data-ok='true'] {
+  color: #7ee08c;
+}
+
+.taxi-phone-feedback[data-ok='false'] {
+  color: #ef8b9c;
+}
+
+.taxi-phone-drive {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 12px;
+}
+
+.taxi-wheel {
+  width: 128px;
+  height: 128px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 9px solid #3a2452;
+  background: radial-gradient(circle at 50% 38%, #4c2f6b 0%, #2a1942 70%);
+  position: relative;
+  cursor: grab;
+  transition: transform 0.12s ease-out;
+}
+
+.taxi-wheel-hub {
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: #e2652f;
+  border: 3px solid #ffb84d;
+}
+
+.taxi-pedals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.taxi-pedal {
+  height: 58px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  color: #1b1030;
+  touch-action: none;
+}
+
+.taxi-gas {
+  background: #57c76b;
+}
+
+.taxi-gas.held {
+  background: #8ee89c;
+}
+
+.taxi-brake {
+  background: #d9576c;
+  color: #fff0f2;
+}
+
+.taxi-brake.held {
+  background: #f2899a;
+}
+
+.taxi-horn {
+  width: 92px;
+  height: 92px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 4px solid #ffb84d;
+  background: #b8451f;
+  color: #ffe9c4;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.taxi-horn.held {
+  background: #e2652f;
+  transform: scale(0.95);
+}
+
+.taxi-keypad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.taxi-keypad-row {
+  display: flex;
+  gap: 8px;
+}
+
+.taxi-key {
+  flex: 1;
+  height: 56px;
+  font-size: 21px;
+  font-weight: 600;
+  border: 1px solid rgba(244, 179, 83, 0.4);
+  border-radius: 10px;
+  background: #241539;
+  color: #ffe9c4;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.taxi-key:active {
+  background: #3a2452;
+}
+
+.taxi-key[data-key='enter'] {
+  background: #e2652f;
+  color: #1b1030;
+  border-color: #ffb84d;
+}
+
+.taxi-key[data-key='clear'] {
+  background: #4c2f6b;
+}
+
+.taxi-phone-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cbb7d8;
+  padding: 6px 2px;
+}
+
+.taxi-phone-signaling {
+  border-top: 1px solid rgba(244, 179, 83, 0.25);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.taxi-phone-signaling label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #c9a3d4;
+}
+
+.taxi-phone-signaling textarea,
+.taxi-pad-manual textarea {
+  background: #241539;
+  border: 1px solid rgba(244, 179, 83, 0.35);
+  border-radius: 8px;
+  color: #f7ead2;
+  padding: 8px;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  resize: vertical;
+}
+
+.taxi-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.taxi-row button {
+  background: #4c2f6b;
+  border: 1px solid rgba(244, 179, 83, 0.4);
+  color: #ffe9c4;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.taxi-row button:hover {
+  background: #5f3b84;
+}
+
+.taxi-phone-error,
+.taxi-pad-error {
+  color: #ef8b9c;
+  font-size: 13px;
+  min-height: 1.2em;
+}
+
+.taxi-signal-qr {
+  background: #241539;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+}
+
+.taxi-signal-qr-image svg {
+  width: 180px;
+  height: 180px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px;
+}
+
+.taxi-signal-qr-progress {
+  font-size: 12px;
+  color: #c9a3d4;
+  margin: 8px 0;
+}
+
+/* --------------------------- PC host panel -------------------------- */
+
+.taxi-pad-host {
+  background: #150d26;
+  border: 1px solid rgba(244, 179, 83, 0.4);
+  border-radius: 14px;
+  color: #f7ead2;
+  font-family: 'Source Sans 3', 'Source Sans Pro', system-ui, sans-serif;
+  padding: 14px 16px;
+  width: 320px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.taxi-pad-host-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.taxi-pad-host-head h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 19px;
+  color: #ffd9a0;
+  margin: 0;
+}
+
+.taxi-pad-host-toggle {
+  background: #241539;
+  border: 1px solid rgba(244, 179, 83, 0.4);
+  color: #ffe9c4;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.taxi-pad-host[data-collapsed='true'] .taxi-pad-host-body {
+  display: none;
+}
+
+.taxi-pad-host-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.taxi-pad-qr {
+  text-align: center;
+}
+
+.taxi-pad-qr-slot svg {
+  width: 168px;
+  height: 168px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 7px;
+}
+
+.taxi-pad-code {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 21px;
+  letter-spacing: 0.22em;
+  color: #ffd9a0;
+  margin: 8px 0 2px;
+}
+
+.taxi-pad-url {
+  font-size: 11px;
+  color: #c9a3d4;
+  word-break: break-all;
+}
+
+.taxi-pad-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #cbb7d8;
+  margin: 0;
+}
+
+.taxi-pad-manual {
+  border-top: 1px solid rgba(244, 179, 83, 0.25);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.taxi-pad-manual summary {
+  cursor: pointer;
+  color: #ffd9a0;
+  font-size: 13px;
+}
+
+.taxi-pad-manual label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #c9a3d4;
+}
+
+.taxi-pad-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbb7d8;
+  margin: 0;
+}
