@@ -49,6 +49,15 @@ World controls stay at the edges. Free exploration hides the chapter caption and
 
 Reduced motion starts in Read, available WebGL is optional, and /?no3d forces the accessible alternative. Reading return preserves route position. Dedications are optional, bounded, safely rendered and locally stored, with clearing and storage-error handling.
 
+## Calle Taxi
+
+The fourth mode is an original driving game built from the town the project already has: eleven kerb stands are the shared Afterlife landmarks, one block is eighteen metres, and the main avenue is the six-span bridge of Task Sheet 2, so the deck's hills are literally `pieceAt(x).at(x)` and every span plaque quotes its own equation. Nothing about it is copied from a third-party game.
+
+A shift is one candle. Passengers wait at a ring, pay in marigold petals for distance (`6 + 2 × blocks`, plus a bridge bonus for using the avenue, plus a speed bonus), and give the candle back fifteen seconds each; a bump the cab caused costs the rally's 1.5 seconds. Driving, traffic and that penalty come from `src/mathsrally/model.mjs`, the streets and landmarks from `src/world/afterlife-places.mjs`, so the taxi adds a layer rather than a second town. `src/taxi/model.mjs` holds every rule as pure data and returns typed events; `main.ts` only reads state and writes pixels, and `/taxi.html` is its own page, not a route inside the world.
+
+Traffic is the town's own courtesy: each car is a rally car on a one-block lane, obeys the light at the intersection it is driving up to, and brakes for a cab that has stopped in the road. A stopped taxi is never shoved and is never charged for being in the street.
+
+The entry flow belongs to the integrator. `src/taxi/entry-hook.mjs` supplies the fourth chooser card, the `?mode=calle-taxi` deep link, the modal opener and a shift-result listener; `src/main.ts` is not edited by this lane. Quality follows the single `renderProfile` switch with `?quality=`, the frame budget lowers pixel ratio on slow machines, the town is merged and instanced with three lights and no shadow maps, and the page is measured to fit above the fold at 1366 × 768 and 1920 × 1080.
 ## Efficiency
 
 Reuse materials and geometry. Merge or instance static objects within spatial cells; retain frustum, native bounded frustum culling. Architecture and permanent residents never hide at room or distance boundaries. Guide and walkers must not block the measured rail. Cache static shadows, cull distant actors, freeze ambient animation independently, and pause hidden/reading views. Balanced quality uses a pixel-density ceiling of one. No additional scene light is required.
