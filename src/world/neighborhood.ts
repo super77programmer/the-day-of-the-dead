@@ -31,8 +31,11 @@ import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-p
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-/** `detail` scales distance-based level of detail: 1 is the default, lower values simplify sooner. */
-export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number};
+/**
+ * `detail` scales distance-based level of detail (1 = default, lower simplifies sooner).
+ * `crowd` and `particles` are quality-preset density multipliers (1 = adaptive default).
+ */
+export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const domestic=createDomesticSurfaces(p);
@@ -739,7 +742,9 @@ export function createNeighborhood(scene:T.Object3D) {
       staticRoot.visible=true;dynamic.visible=true;
       if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
-      const detail=cull?.detail??1;crowdLod.update(cull?camera:undefined,detail,cull?.near??0);
+      const detail=cull?.detail??1;
+      // The high preset keeps figures articulated further out; particle work follows its own multiplier.
+      crowdLod.update(cull?camera:undefined,detail*(cull?.crowd??1),cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}

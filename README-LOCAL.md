@@ -41,6 +41,60 @@ not include Python by default.
 4. If the browser doesn't open automatically, go to:
    `http://localhost:8000/maths-rally.html`
 
+The default run uses the same automatic quality the cloud site uses. To use the
+laptop's graphics card properly, start it in high-quality mode (see below).
+
+## High-quality mode (discrete GPU laptops)
+
+The Lenovo LOQ (i7-14700HX, RTX 5050 8 GB) can draw a much sharper, fuller
+picture than the automatic profile allows, because that profile has to assume a
+weak device. High-quality mode raises the pixel-density cap (up to 2.5x instead
+of 1.25x) and the physical-pixel budget, keeps shadows on, adds the candle-glow
+pass, and increases crowd and particle density and effect quality.
+
+**Option 1 - the run script flag (recommended).**
+
+    run-local.bat high
+
+That opens `maths-rally.html?quality=high`. The flag also works with the
+PowerShell script, in any order with the other flags:
+
+    .\run-local.ps1 high perf     # high quality + performance overlay
+
+Supported flags:
+
+| Flag | Effect |
+| --- | --- |
+| `high` | Local high-quality preset |
+| `adaptive` (or `auto`) | The cloud default, forced explicitly |
+| `detect` (or `gpu`) | High only if a discrete GPU is detected, else adaptive |
+| `perf` | Adds `?perf=1`: an on-screen frame-rate / draw-call overlay |
+| `town` | Opens `index.html` (the 3D town) instead of the rally |
+| `none` | Starts the server but does not open a browser |
+
+**Option 2 - the URL parameter.** Add `?quality=high` to any page:
+
+    http://localhost:8000/maths-rally.html?quality=high
+    http://localhost:8000/index.html?quality=high
+
+Both pages also accept `?quality=detect` (cheap GPU-name check) and combine with
+`&perf=1`. Normal links, bookmarks and the cloud site keep the automatic profile,
+so nothing changes for ordinary visitors.
+
+If a laptop still struggles in high mode, the automatic frame budget keeps
+working inside it: it lowers pixel density and, if it must, turns shadows off.
+A separate draw-call guard shortens the crowd-detail distance if a busy view
+submits too many draws, so the lesson never stalls on a full street.
+
+## Measuring performance
+
+Add `?perf=1` to the address for an overlay showing frames per second, frame
+time (with the worst frame in the window), a rolling frame-time graph, draw
+calls, triangles, geometry/texture/program counts, the active preset, quality,
+adaptive tier and the rendered resolution. It also mirrors the numbers onto the
+`#world` element's `data-fps` and `data-draw-calls` attributes for capture
+scripts. Leave it off for the class; it is a check for us.
+
 ## If the batch file doesn't work
 
 Use the PowerShell alternative:

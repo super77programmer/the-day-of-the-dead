@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
-import {renderProfile} from '../render-policy.mjs';
+import {renderProfile,resolvePreset} from '../render-policy.mjs';
+import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
+import {probeGraphicsInfo} from '../world/graphics-capability.mjs';
 import {getSharedAudioContext,getSharedMasterDestination,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import './style.css';
 
@@ -14,6 +16,11 @@ const progressBar=$<HTMLElement>('#mr-progress-fill'),objective=$<HTMLElement>('
 const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-section'),speedEl=$<HTMLElement>('#mr-speed');
 const pieceList=$<HTMLElement>('#mr-piece-list'),rallyTime=$<HTMLElement>('#mr-rally-time'),sectorTime=$<HTMLElement>('#mr-sector-time'),sectorPar=$<HTMLElement>('#mr-sector-par');
 let renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamera,car:THREE.Group;
+// The local run scripts pass ?quality=high; the cloud site stays on the adaptive default.
+// `detect` reads the GPU name from the same throwaway probe the town uses.
+const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name});
+const perfOverlay=perfRequested(location.search)?createPerfOverlay():undefined;
+let profile=renderProfile({width:1,height:1,dpr:1,preset});
 let hasWebGL=false;
 let visible=true;
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
@@ -34,7 +41,12 @@ function buildScene(){
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{
     host.innerHTML='<div class="mr-fallback"><h2>WebGL is unavailable here</h2><p>The 3D rally needs WebGL. Use the 2D fallback to study the same six functions.</p><a href="/math-bridge.html">Open 2D Math Bridge</a></div>';throw new Error('WebGL unavailable');
   }
-  const mrProfile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'});renderer.setPixelRatio(mrProfile.ratio);renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;host.append(renderer.domElement);hasWebGL=true;
+  profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto',preset});
+  // The preset only changes how many physical pixels are drawn: the adaptive
+  // default keeps its existing ceiling, the local high preset raises the DPR cap.
+  renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;
+  host.dataset.qualityPreset=preset;host.dataset.pixelRatio=profile.ratio.toFixed(3);
+  host.append(renderer.domElement);hasWebGL=true;
   scene=new THREE.Scene();scene.background=new THREE.Color('#160f25');scene.fog=new THREE.FogExp2('#21152b',.0025);
   const duskDome=new THREE.Mesh(new THREE.SphereGeometry(500,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 d;void main(){vec3 c=mix(vec3(.76,.28,.38),vec3(.28,.18,.52),smoothstep(-.08,.4,d.y));c=mix(c,vec3(.06,.07,.2),smoothstep(.36,.85,d.y));float s=exp(-length(d-vec3(-.4,.1,-.9))*38.);c+=vec3(1.,.4,.12)*s;gl_FragColor=vec4(c,1.);\\n#include <tonemapping_fragment>\\n#include <colorspace_fragment>\\n}'}));scene.add(duskDome);
   camera=new THREE.PerspectiveCamera(62,w/h,.1,700);
@@ -223,17 +235,18 @@ function tick(now:number){if(disposed||!visible)return;raf=requestAnimationFrame
  const markers=(scene.userData.markers as THREE.Group[]|undefined)||[];markers.forEach((m,i)=>{const ring=m.children[0] as THREE.Mesh;ring.rotation.z=now*.0008+i*.6;ring.scale.setScalar(1+Math.sin(now*.003+i)*.055);});
  if(burstGeometry){const attr=burstGeometry.getAttribute('position') as THREE.BufferAttribute;let brightest=0;for(let i=0;i<burstLife.length;i++){const j=i*3;if(burstLife[i]>0){burstLife[i]-=dt;brightest=Math.max(brightest,burstLife[i]);attr.setXYZ(i,attr.getX(i)+burstVelocity[j]*dt,attr.getY(i)+burstVelocity[j+1]*dt,attr.getZ(i)+burstVelocity[j+2]*dt);burstVelocity[j+1]-=6*dt;}else attr.setXYZ(i,-100,-100,-100);}attr.needsUpdate=true;if(burstMaterial)burstMaterial.opacity=Math.min(1,brightest*1.5);}
  updateTelemetry();updateAudio();renderer.render(scene,camera);
+ perfOverlay?.frame(dt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality:'auto',tier:0,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:'rally',fpsLimit:profile.fps});
 }
 
 try{buildScene();}catch{ /* A clear 2D fallback link is shown by buildScene when WebGL cannot initialize. */}
-window.addEventListener('resize',()=>{if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();});
-window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);
+const onResize=()=>{if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto',preset});renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('resize',onResize);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,true);});button.addEventListener('pointerup',()=>setControl(key,false));button.addEventListener('pointercancel',()=>setControl(key,false));button.addEventListener('lostpointercapture',()=>setControl(key,false));});
 function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
 document.addEventListener('visibilitychange',onVisibilityChange);
 
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();renderer?.dispose();}catch{}closeSharedAudio();}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});renderer?.dispose();}catch{}perfOverlay?.dispose();closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
 window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);
