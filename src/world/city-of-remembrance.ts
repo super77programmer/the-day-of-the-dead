@@ -186,14 +186,14 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   // Compact hand-pulled flower and pan carts repeat as lightweight, static street props.
   function remembranceCart(x:number,z:number,angle=0,variant=0) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;street.add(g);
-    solid(box(g,p.wood,0,.72,0,1.35,.58,.82),'avenue remembrance cart body');
+    box(g,p.wood,0,.72,0,1.35,.58,.82);
     box(g,p.woodLight,0,1.04,-.02,1.48,.09,.94);
     for(const side of [-1,1]){
       const wheel=mesh(g,ringGeo,p.iron,side*.53,.31,.18,.28,.28,.28);wheel.rotation.y=Math.PI/2;
       cylinder(g,p.wood,side*.53,.31,.18,.07,.34);
     }
     for(const side of [-1,1])box(g,p.iron,side*.47,.42,-.56,.055,.055,.72);
-    if(variant%2===0){for(let i=0;i<4;i++)pot(g,-.45+i*.3,0,.13,.98,i%2?p.terra:p.teal);}
+    if(variant%2===0){for(let i=0;i<4;i++){const xx=-.45+i*.3;mesh(g,potGeo,i%2?p.teal:p.terra,xx,.99,0,.13,.18,.13);blossom(g,xx,1.22,0,.085,i%2?p.orange:p.yellow);}}
     else {
       for(let i=0;i<3;i++){
         cylinder(g,p.cream,-.34+i*.34,1.12,.02,.14,.035);
@@ -507,6 +507,54 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   for(let i=0;i<7;i++)blossom(cemetery,54+(i%2-.5)*.22,.09,-32.4+i*.25,.12,i%2?p.orange:p.yellow);
   cemeteryAltar(49.4,-23.8,1.85,0,false,false);
   cemeteryAltar(55.7,-23.85,1.9,0,false,true);
+
+  // Plaza showpiece: thousands of individually placed, static petals form a broad
+  // marigold approach to the central altar. Three batched meshes keep it inexpensive.
+  const petalGeometry=new T.SphereGeometry(1,5,3);
+  const petalMats=[p.orange,p.yellow,p.pink].map(material=>new T.MeshStandardMaterial({color:material.color,roughness:.9}));
+  const petalBatches=petalMats.map((material,index)=>{
+    const batch=new T.InstancedMesh(petalGeometry,material,1200);batch.name=`Ofrenda plaza instanced marigold petals ${index+1}`;batch.count=0;cemetery.add(batch);return batch;
+  });
+  const dummy=new T.Object3D();
+  for(let i=0;i<3600;i++){
+    // Deterministic low-discrepancy scatter, bounded to the open approach in front of the altar.
+    const u=((i*0.61803398875)%1),v=((i*0.75487766625)%1);
+    const x=51.35+u*5.3,z=-30.7+v*5.7;
+    const batch=petalBatches[i%3],index=batch.count++;
+    dummy.position.set(x,.105+(i%4)*.002,z);dummy.rotation.set(0,(i*2.399963)%Math.PI,((i%5)-2)*.08);
+    const s=.035+(i%7)*.004;dummy.scale.set(s*1.65,s*.34,s*.72);dummy.updateMatrix();batch.setMatrixAt(index,dummy.matrix);
+  }
+  for(const batch of petalBatches){batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();}
+
+  // Candle-sea rows use shared geometry/material and stay on the outer edges of the plaza.
+  const candleGeo=new T.CylinderGeometry(.075,.09,.32,6),candleMat=new T.MeshStandardMaterial({color:p.cream.color,roughness:.8});
+  const candleRows=new T.InstancedMesh(candleGeo,candleMat,112);candleRows.name='Ofrenda plaza static candle sea';cemetery.add(candleRows);
+  for(let i=0;i<112;i++){
+    const side=i%2?1:-1,row=Math.floor(i/2),z=-30.2+(row%14)*.43,x=54+side*(3.15+Math.floor(row/14)*.3);
+    dummy.position.set(x,.23,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();candleRows.setMatrixAt(i,dummy.matrix);
+  }
+  candleRows.instanceMatrix.needsUpdate=true;candleRows.computeBoundingSphere();
+
+  // A dense sugar-skull tableau crowns the central altar; each ivory face is an
+  // instanced generic calavera form, never a portrait or a named likeness.
+  const sugarGeo=new T.SphereGeometry(1,8,6),sugarMat=new T.MeshStandardMaterial({color:p.cream.color,roughness:.72});
+  const sugarWall=new T.InstancedMesh(sugarGeo,sugarMat,48);sugarWall.name='Ofrenda plaza generic sugar skull wall';cemetery.add(sugarWall);
+  for(let i=0;i<48;i++){
+    const col=i%12,row=Math.floor(i/12);dummy.position.set(51.55+col*.445,1.05+row*.36,-32.62);
+    dummy.rotation.set(0,(col%2)*.06,0);dummy.scale.set(.15,.13,.075);dummy.updateMatrix();sugarWall.setMatrixAt(i,dummy.matrix);
+  }
+  sugarWall.instanceMatrix.needsUpdate=true;sugarWall.computeBoundingSphere();
+  // Papel picado canopy ribbons echo the cemetery palette over the plaza approach.
+  const canopyGeo=new T.PlaneGeometry(.42,.58),canopyMats=[p.purple,p.orange,p.pink,p.paperTeal].map(m=>new T.MeshStandardMaterial({color:m.color,side:T.DoubleSide,roughness:.88}));
+  for(let row=0;row<3;row++){
+    const canopy=new T.InstancedMesh(canopyGeo,canopyMats[row],22);canopy.name=`Ofrenda plaza papel picado canopy ${row+1}`;cemetery.add(canopy);
+    for(let i=0;i<22;i++){
+      const t=i/21;dummy.position.set(48.2+t*11.6,5.3-Math.sin(t*Math.PI)*.45,-29.8+row*2.15);
+      dummy.rotation.set(0,Math.PI/2,0);dummy.scale.setScalar(1);dummy.updateMatrix();canopy.setMatrixAt(i,dummy.matrix);
+    }
+    canopy.instanceMatrix.needsUpdate=true;canopy.computeBoundingSphere();
+  }
+
   // Overhead cemetery papel picado and warm lanterns along the main promenade (keeping x=55 sky clear for lettering).
   const cemAlpha=paperTexture(),cemPaper=[p.orange,p.pink,p.paperTeal,p.purple];
   const cemPaperMats=cemPaper.map(m=>new T.MeshStandardMaterial({color:m.color,alphaMap:cemAlpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));
