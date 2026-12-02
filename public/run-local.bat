@@ -12,7 +12,9 @@
 ::   run-local.bat page           also choose the opening page: rally (default),
 ::                                town, or none to leave the browser closed
 
-setlocal enabledelayedexpansion
+setlocal
+
+set "SCRIPT=%~dp0run-local.ps1"
 
 echo.
 echo ============================================
@@ -56,12 +58,6 @@ for %%I in (python py python3) do (
 if not defined PY (
     echo ERROR: Python was not found on this computer.
     echo.
-    echo To install Python:
-    echo  1. Open the Microsoft Store.
-    echo  2. Search for "Python" and install it.
-    echo  3. Restart this script after installing.
-    echo.
-    echo Without Python, no local server is available.
     pause
     exit /b 1
 )
@@ -92,5 +88,7 @@ echo   http://localhost:8000/maths-rally.html?quality=%QUALITY% (the rally)
 echo Add ^&perf=1 to any of these for the frame-rate and draw-call overlay.
 echo.
 echo Press Ctrl+C in the server window to stop.
+
 echo.
 pause
+exit /b %RC%
