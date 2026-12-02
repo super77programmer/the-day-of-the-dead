@@ -229,10 +229,15 @@ window.addEventListener('resize',()=>{if(!renderer)return;const w=host.clientWid
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,true);});button.addEventListener('pointerup',()=>setControl(key,false));button.addEventListener('pointercancel',()=>setControl(key,false));button.addEventListener('lostpointercapture',()=>setControl(key,false));});
-function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
+// Only undo a pause that the tab switch itself caused. A pause the player chose (P / Escape) stays until they resume.
+let pausedByVisibility=false;
+function onVisibilityChange(){visible=!document.hidden;if(!visible){if(!paused){paused=true;pausedByVisibility=true;}cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){if(pausedByVisibility){paused=false;pausedByVisibility=false;}raf=requestAnimationFrame(tick);}}
 document.addEventListener('visibilitychange',onVisibilityChange);
 
 function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();renderer?.dispose();}catch{}closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
-window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);
+// Dispose only when the document is really leaving. A page parked in the back/forward cache (persisted) keeps its
+// loop and shared audio so Back restores a playable rally instead of a dead canvas. beforeunload is not used: it fires
+// before the browser decides whether to cache the page, so it would dispose pages that are about to be restored.
+window.addEventListener('pagehide',event=>{if(!event.persisted)disposeRally();});
