@@ -151,8 +151,8 @@ function fareQuestion(level, seed, random) {
   const rate = integer(random, 2 + level, 5 + level * 2);
   const base = level >= 3 ? integer(random, 1, 6) : 0;
   const answer = calculateFare(distance, rate, base);
-  const expression = base ? `${distance} miles at $${rate} per mile, plus a $${base} starting fare` : `${distance} miles at $${rate} per mile`;
-  return makeQuestion(level, seed, 'fare', `A taxi travels ${expression}. What is the fare in dollars?`, answer, 'dollars', ['Multiply the distance by the rate.', base ? 'Then add the starting fare.' : 'The product is the fare.'], `(${distance} × ${rate})${base ? ` + ${base}` : ''} = $${answer.toFixed(2)}.`);
+  const expression = base ? `${distance} km at MXN ${rate} per km, plus an MXN ${base} starting fare` : `${distance} km at MXN ${rate} per km`;
+  return makeQuestion(level, seed, 'fare', `A taxi travels ${expression}. What is the fare in MXN?`, answer, 'MXN', ['Multiply the distance by the rate.', base ? 'Then add the starting fare.' : 'The product is the fare.'], `(${distance} × ${rate})${base ? ` + ${base}` : ''} = MXN ${answer.toFixed(2)}.`);
 }
 
 function changeQuestion(level, seed, random) {
@@ -160,7 +160,7 @@ function changeQuestion(level, seed, random) {
   const tenderChoices = [500, 1000, 2000, 5000, 10000].filter((value) => value >= fareCents);
   const paidCents = pick(random, tenderChoices.length ? tenderChoices : [5000]);
   const answer = makeChange(fareCents / 100, paidCents / 100);
-  return makeQuestion(level, seed, 'change', `The fare is $${(fareCents / 100).toFixed(2)}. A passenger pays $${(paidCents / 100).toFixed(2)}. How much change is due?`, answer.amount, 'dollars', ['Subtract the fare from the amount paid.', 'Check that change plus fare equals the amount paid.'], `$${(paidCents / 100).toFixed(2)} − $${(fareCents / 100).toFixed(2)} = $${answer.amount.toFixed(2)}.`);
+  return makeQuestion(level, seed, 'change', `The fare is MXN ${(fareCents / 100).toFixed(2)}. A passenger pays MXN ${(paidCents / 100).toFixed(2)}. How much change is due?`, answer.amount, 'MXN', ['Subtract the fare from the amount paid.', 'Check that change plus fare equals the amount paid.'], `MXN ${(paidCents / 100).toFixed(2)} − MXN ${(fareCents / 100).toFixed(2)} = MXN ${answer.amount.toFixed(2)}.`);
 }
 
 function speedQuestion(level, seed, random) {
@@ -169,20 +169,20 @@ function speedQuestion(level, seed, random) {
     const speed = integer(random, 20, 35 + level * 5);
     const time = integer(random, 1, 2 + Math.floor(level / 2));
     const answer = calculateDistance(speed, time);
-    return makeQuestion(level, seed, 'speed', `A taxi averages ${speed} miles per hour for ${time} hours. How far does it travel?`, answer, 'miles', ['Use distance = speed × time.', 'Keep the units consistent: miles per hour × hours.'], `${speed} × ${time} = ${answer} miles.`);
+    return makeQuestion(level, seed, 'speed', `A taxi averages ${speed} km/h for ${time} hours. How far does it travel?`, answer, 'km', ['Use distance = speed × time.', 'Keep the units consistent: km/h × hours.'], `${speed} × ${time} = ${answer} km.`);
   }
   if (kind === 'speed') {
     const time = integer(random, 1, 3);
     const speed = integer(random, 24, 60);
     const distance = speed * time;
     const answer = calculateSpeed(distance, time);
-    return makeQuestion(level, seed, 'speed', `A taxi travels ${distance} miles in ${time} hours. What is its average speed in miles per hour?`, answer, 'miles per hour', ['Use speed = distance ÷ time.', 'Divide miles by hours.'], `${distance} ÷ ${time} = ${answer} miles per hour.`);
+    return makeQuestion(level, seed, 'speed', `A taxi travels ${distance} km in ${time} hours. What is its average speed in km/h?`, answer, 'km/h', ['Use speed = distance ÷ time.', 'Divide km by hours.'], `${distance} ÷ ${time} = ${answer} km/h.`);
   }
   const speed = integer(random, 24, 60);
   const time = integer(random, 2, 5);
   const distance = speed * time;
   const answer = calculateTravelTime(distance, speed);
-  return makeQuestion(level, seed, 'speed', `A ${distance}-mile journey is driven at ${speed} miles per hour. How many hours does it take?`, answer, 'hours', ['Use time = distance ÷ speed.', 'Divide miles by miles per hour.'], `${distance} ÷ ${speed} = ${answer} hours.`);
+  return makeQuestion(level, seed, 'speed', `A ${distance}-km journey is driven at ${speed} km/h. How many hours does it take?`, answer, 'hours', ['Use time = distance ÷ speed.', 'Divide km by km/h.'], `${distance} ÷ ${speed} = ${answer} hours.`);
 }
 
 function ratioQuestion(level, seed, random) {
@@ -193,15 +193,15 @@ function ratioQuestion(level, seed, random) {
   const total = (first + second) * unitValue;
   const answer = ratioShare(total, [first, second], selectedPart);
   const names = ['driver', 'community fund'];
-  return makeQuestion(level, seed, `ratio`, `A $${total} pool is divided between the ${names[0]} and ${names[1]} in the ratio ${first}:${second}. How many dollars go to the ${names[selectedPart]}?`, answer, 'dollars', ['Add the ratio parts to find the total number of equal shares.', `Divide $${total} by ${first + second}, then multiply by the selected part (${selectedPart === 0 ? first : second}).`], `$${total} ÷ ${first + second} = $${unitValue} per part; ${selectedPart === 0 ? first : second} parts = $${answer}.`);
+  return makeQuestion(level, seed, `ratio`, `A pool of MXN ${total} is divided between the ${names[0]} and ${names[1]} in the ratio ${first}:${second}. How many MXN go to the ${names[selectedPart]}?`, answer, 'MXN', ['Add the ratio parts to find the total number of equal shares.', `Divide MXN ${total} by ${first + second}, then multiply by the selected part (${selectedPart === 0 ? first : second}).`], `MXN ${total} ÷ ${first + second} = MXN ${unitValue} per part; ${selectedPart === 0 ? first : second} parts = MXN ${answer}.`);
 }
 
 function tipQuestion(level, seed, random) {
-  const wholeDollars = integer(random, 12, 80 + level * 20);
+  const wholePesos = integer(random, 12, 80 + level * 20);
   const percent = pick(random, level < 3 ? [5, 10, 15, 20] : [8, 12, 15, 18, 20, 25]);
-  const amount = wholeDollars + (level >= 4 ? integer(random, 0, 99) / 100 : 0);
+  const amount = wholePesos + (level >= 4 ? integer(random, 0, 99) / 100 : 0);
   const answer = calculateTip(amount, percent);
-  return makeQuestion(level, seed, 'tip', `A passenger tips ${percent}% on a $${amount.toFixed(2)} fare. What is the tip in dollars?`, answer, 'dollars', ['Convert the percentage to a decimal by dividing by 100.', `Multiply $${amount.toFixed(2)} by ${percent / 100}.`], `$${amount.toFixed(2)} × ${percent / 100} = $${answer.toFixed(2)}.`);
+  return makeQuestion(level, seed, 'tip', `A passenger tips ${percent}% on an MXN ${amount.toFixed(2)} fare. What is the tip in MXN?`, answer, 'MXN', ['Convert the percentage to a decimal by dividing by 100.', `Multiply MXN ${amount.toFixed(2)} by ${percent / 100}.`], `MXN ${amount.toFixed(2)} × ${percent / 100} = MXN ${answer.toFixed(2)}.`);
 }
 
 function algebraQuestion(level, seed, random) {
@@ -276,7 +276,7 @@ export const createDropOffChallenge = (options) => createTaxiChallenge('dropOff'
 function numericResponse(response) {
   if (typeof response === 'number') return Number.isFinite(response) ? response : NaN;
   if (typeof response !== 'string') return NaN;
-  const normalized = response.trim().replace(/[$,]/g, '').replace(/\s*(?:dollars?|miles per hour|miles|hours|x)\s*$/i, '');
+  const normalized = response.trim().replace(/[$,]/g, '').replace(/\bMXN\b/gi, '').replace(/\s*(?:km\/h|km|hours|x)\s*$/i, '');
   if (!normalized) return NaN;
   return Number(normalized);
 }

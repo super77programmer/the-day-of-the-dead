@@ -64,6 +64,8 @@ test('seeded question generation is deterministic and covers every requested top
       assert.ok(Number.isFinite(first.answer));
       assert.ok(first.explanation.length > 0);
       assert.equal(scoreAnswer(first, first.answer).correct, true);
+      if (['fare', 'change', 'ratio', 'tip'].includes(category)) assert.match(first.prompt, /MXN/);
+      if (category === 'speed') assert.match(first.prompt, /km|km\/h/);
     }
   }
   assert.deepEqual(generateQuestionSet({ level: 3, seed: 17, count: 8 }), generateQuestionSet({ level: 3, seed: 17, count: 8 }));
