@@ -1,3 +1,4 @@
+@import './controls/controls.css';
 /* Slim edge-tucked UI: bottom-left tour bar, bottom-right ⋮ popover, ultra-minimal right-corner YouTube widget. */
 #experience .chapter-caption{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);border:0!important}
 #experience .journey-footer,#experience>.tour-controls,#experience .movement-tools{display:none!important}
