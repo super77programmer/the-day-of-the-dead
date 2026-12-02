@@ -40,6 +40,7 @@ export default defineConfig({
         cinematic:resolve(__dirname,'cinematic.html'),
         mathsrally:resolve(__dirname,'maths-rally.html'),
         maths3d:resolve(__dirname,'maths-3d.html'),
+        pad:resolve(__dirname,'pad.html'),
       },
       output:{
         // Route data is used by the entry screen. Keep the scene and Three.js lazy.
