@@ -31,6 +31,7 @@ import {
 } from './path.mjs';
 import { createBridgeScene, type BridgeScene } from './scene';
 import { createBridgeFallback, type BridgeFallback } from './fallback';
+import {getSharedAudioContext, getSharedMasterDestination} from '../audio-manager';
 
 type View = BridgeScene | BridgeFallback;
 
@@ -111,17 +112,13 @@ export function mountBridgeGame(root: HTMLElement) {
   let walking = false;
 
   // ------------------------------------------------------------------ sound
-  let audio: AudioContext | null = null;
+  // One AudioContext for the page, owned by the shared audio manager (no second context per module).
   function audioContext(): AudioContext | null {
     if (!settings.sound) return null;
     try {
-      if (!audio) {
-        const Ctor = window.AudioContext || (window as any).webkitAudioContext;
-        if (!Ctor) return null;
-        audio = new Ctor();
-      }
-      if (audio.state === 'suspended') void audio.resume();
-      return audio;
+      const ctx = getSharedAudioContext();
+      if (ctx?.state === 'suspended') void ctx.resume().catch(() => {});
+      return ctx;
     } catch {
       return null;
     }
@@ -137,7 +134,7 @@ export function mountBridgeGame(root: HTMLElement) {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.connect(gain).connect(getSharedMasterDestination() ?? ctx.destination);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
   }

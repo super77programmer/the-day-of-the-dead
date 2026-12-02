@@ -2,7 +2,7 @@ import {mathEvidenceHTML} from './academics/math-evidence.mjs';
 import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
-import {sharedBeep,closeSharedAudio} from './audio-manager';
+import {sharedBeep} from './audio-manager';
 
 export interface Ps5RacingSession {
   dispose(): void;
@@ -868,7 +868,8 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
-      try { closeSharedAudio(); } catch {}
+      // The AudioContext is shared with the whole page (city music, ambience, other games). Closing it here would
+      // silence those modules for the rest of the visit, so this game only stops its own sounds, which are one-shots.
       renderer.dispose();
       renderer.forceContextLoss?.();
       const geos = new Set<T.BufferGeometry>();
