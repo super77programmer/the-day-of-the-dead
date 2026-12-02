@@ -7,6 +7,7 @@ import {furnishAfterlife} from './afterlife-craft';
 import {pomGeo,pomScatter} from './flora';
 import {galleryPendant} from './afterlife-concert.mjs';
 import {createSpiritNeighbor} from './spirit-neighbor';
+import {createAmbientVillagers} from './ambient-villagers';
 
 export type DistrictRect={x0:number;x1:number;z0:number;z1:number;name?:string};
 export type ResidentRole=
@@ -1524,12 +1525,13 @@ export function createAfterlifeDistricts(
   residents.push({id,name:npc.group.name,role,...npc,homeX:x,homeZ:z,baseYaw:yaw,phase:variant*.7,shopkeeper:true});
  }
  for(const r of residents)compactResident(r,own);
+ const ambientVillagers=createAmbientVillagers(dynamicGroup,solids);
 
  // Every declared landmark must have been built: a missing one would leave a silent hole in a district.
  const missingLandmarks=afterlifeDistrictLandmarks.filter(l=>!builtLandmarks.some(b=>b.spec.id===l.id));
  if(missingLandmarks.length)throw new Error(`Afterlife landmarks declared without geometry: ${missingLandmarks.map(l=>l.id).join(', ')}`);
 
- function update(time:number,motion:number,cameraPos?:T.Vector3){
+ function update(time:number,motion:number,cameraPos?:T.Vector3,frustum?:T.Frustum){
   if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
   const nearFalls=!cameraPos||Math.abs(cameraPos.x-26.5)<95&&Math.abs(cameraPos.z+145)<95;
   fallsGroup.visible=nearFalls;
@@ -1614,6 +1616,7 @@ export function createAfterlifeDistricts(
     r.head.rotation.y=Math.sin(t*1.5)*0.22*motion;r.torso.rotation.y=Math.sin(t*0.9)*0.08*motion;
    }
   }
+  ambientVillagers.update(time,motion,cameraPos,frustum,residents);
  }
 
  return {
@@ -1625,6 +1628,6 @@ export function createAfterlifeDistricts(
   landmarks:builtLandmarks,
   districts:afterlifeDistrictProfiles,
   update,
-  dispose(){},
+  dispose(){ambientVillagers.dispose();},
  };
 }
