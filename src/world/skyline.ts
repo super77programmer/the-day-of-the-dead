@@ -726,7 +726,7 @@ export function createSkylineLayer(parent: T.Object3D, {freeRoam = false} = {}):
       depthWrite: false,
       blending: T.AdditiveBlending,
       fog: true,
-      uniforms: T.UniformsUtils.merge([{uMap: {value: balloonTex}, uTime: {value: 0}}]),
+      uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {uMap: {value: balloonTex}, uTime: {value: 0}}]),
       vertexShader: lanternBalloonVertexShader,
       fragmentShader: lanternBalloonFragmentShader,
     }),
