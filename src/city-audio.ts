@@ -1,5 +1,5 @@
 import {createSoundSession,cityMusicMix} from './city-audio-model.mjs';
-import {getSharedAudioContext} from './audio-manager';
+import {getSharedAudioContext,getSharedMasterDestination} from './audio-manager.ts';
 
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
@@ -7,7 +7,7 @@ import {buildMusicScore,musicTracks} from './music-scores.mjs';
 type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'strings'|'bell'|'choir'|'horn';level:number};
 
 export function createCityAudio(options:{onState?:(state:string)=>void}={}){
- let context:AudioContext|undefined,suspendTimer:ReturnType<typeof setTimeout>|undefined,enableRevision=0,disposed=false;
+ let enableRevision=0,disposed=false;
  // Persisted volume: free, license-clean WebAudio; no external audio.
  const STORAGE_VOLUME='dia-city-volume', STORAGE_MUTED='dia-city-muted';
  let volume=.8,lastState:Mix={position:[0,1.75,0]},selected='courtyard',changeTrack:(()=>void)|undefined;
@@ -29,17 +29,28 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  }
  function engine(assets:Assets){
   let {score,period}=buildMusicScore(selected) as {score:Event[];period:number};
-  const ctx=getContext(),bus=ctx.createGain(),pan=ctx.createStereoPanner(),master=ctx.createGain(),reverb=ctx.createConvolver(),wet=ctx.createGain();
+  const ctx=getContext(),dest=getSharedMasterDestination()??ctx.destination;
+  const bus=ctx.createGain(),pan=ctx.createStereoPanner(),master=ctx.createGain(),reverb=ctx.createConvolver(),wet=ctx.createGain();
   const impulse=ctx.createBuffer(2,Math.round(ctx.sampleRate*1.45),ctx.sampleRate);let seed=76521;
   for(let c=0;c<2;c++){const d=impulse.getChannelData(c);for(let i=0;i<d.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;d[i]=((seed>>>0)/2147483648-1)*Math.exp(-i/d.length*6)*.28;}}
-  reverb.buffer=impulse;wet.gain.value=.17;master.gain.value=0;bus.connect(pan).connect(master);master.connect(ctx.destination);master.connect(reverb).connect(wet).connect(ctx.destination);
+  reverb.buffer=impulse;wet.gain.value=.17;master.gain.value=0;bus.connect(pan).connect(master);master.connect(dest);master.connect(reverb).connect(wet).connect(dest);
   // Subtle ambient neighborhood soundscape (warm soft courtyard air)
   const ambBuf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),ambData=ambBuf.getChannelData(0);let aSeed=99173;
   for(let i=0;i<ambData.length;i++){aSeed=(Math.imul(aSeed,1664525)+1013904223)|0;const white=(aSeed>>>0)/2147483648-1;ambData[i]=(ambData[i-1]??0)*.97+white*.03;}
-  const ambGain=ctx.createGain(),ambFilter=ctx.createBiquadFilter();ambFilter.type='bandpass';ambFilter.frequency.value=320;ambFilter.Q.value=.7;ambGain.gain.value=.035;
+  const ambGain=ctx.createGain(),ambFilter=ctx.createBiquadFilter();ambFilter.type='bandpass';ambFilter.frequency.value=320;ambFilter.Q.value=.7;ambGain.gain.value=0;
   let ambSrc:AudioBufferSourceNode|undefined;
-  const startAmbient=()=>{if(ambSrc||stopped||paused)return;ambSrc=ctx.createBufferSource();ambSrc.buffer=ambBuf;ambSrc.loop=true;ambSrc.connect(ambFilter).connect(ambGain).connect(master);ambSrc.start();};
-  const stopAmbient=()=>{if(!ambSrc)return;try{ambSrc.stop();}catch{}ambSrc.disconnect();ambSrc=undefined;};
+  const startAmbient=()=>{
+   if(ambSrc||stopped||paused)return;
+   const src=ctx.createBufferSource();src.buffer=ambBuf;src.loop=true;src.connect(ambFilter).connect(ambGain).connect(master);
+   ambGain.gain.setTargetAtTime(.032,ctx.currentTime,.45);
+   src.start();ambSrc=src;
+  };
+  const stopAmbient=()=>{
+   if(!ambSrc)return;
+   const dying=ambSrc;ambSrc=undefined;
+   try{ambGain.gain.setTargetAtTime(0,ctx.currentTime,.06);}catch{}
+   setTimeout(()=>{try{dying.stop();}catch{}try{dying.disconnect();}catch{}},160);
+  };
   const sources=new Set<AudioScheduledSourceNode>();let timer:ReturnType<typeof setTimeout>|undefined,index=0,cycle=0,start=0,paused=true,stopped=false,lastGain=-1,lastPan=-2;
   function register(source:AudioScheduledSourceNode,gain:GainNode){sources.add(source);source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};}
   function note(event:Event,when:number){
@@ -68,18 +79,24 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   function schedule(){if(stopped||paused)return;while(start+cycle*period+score[index].time<ctx.currentTime+.17){note(score[index],Math.max(ctx.currentTime+.006,start+cycle*period+score[index].time));if(++index===score.length){index=0;cycle++;}}timer=setTimeout(schedule,60);}
   function clearSources(){if(timer)clearTimeout(timer);timer=undefined;for(const source of sources){try{source.stop(ctx.currentTime+.04);}catch{}}}
   const change=()=>{
-   // Smooth crossfade when entering/leaving World of the Dead: dip gain briefly so the track switch is not a hard cut.
-   try{ master.gain.setTargetAtTime(0, ctx.currentTime, 0.08); }catch{}
+   // Smooth crossfade when entering/leaving World of the Dead or switching tracks:
+   // dip gain briefly, swap score, then restore target gain smoothly so stationary listeners don't stay muted.
+   const now=ctx.currentTime;
+   try{ master.gain.setTargetAtTime(0, now, 0.06); }catch{}
    clearSources();
-   ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=ctx.currentTime+.22;
-   // Restore target gain on next mix(); schedule new notes after the dip.
-   if(!paused&&!stopped)schedule();
+   ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=now+.22;
+   lastGain=-1;
+   if(!paused&&!stopped){
+    const target=cityMusicMix(lastState).gain*volume;
+    try{ master.gain.setTargetAtTime(target, now+.18, .22); lastGain=target; }catch{}
+    schedule();
+   }
   };changeTrack=change;
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
     if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
-    if(paused!==nextPaused){paused=nextPaused;if(paused){stopAmbient();clearSources();suspendTimer=setTimeout(()=>{void ctx.suspend().catch(()=>{});},300);}else{if(suspendTimer)clearTimeout(suspendTimer);void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;startAmbient();schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;stopAmbient();master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();},220);suspendTimer=setTimeout(()=>{void ctx.suspend().catch(()=>{});},300);}};
+    if(paused!==nextPaused){paused=nextPaused;if(paused){stopAmbient();clearSources();}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;startAmbient();schedule();}).catch(()=>{});}}
+   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;stopAmbient();master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
@@ -96,26 +113,32 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
      // Still allow enable if user explicitly clicked sound toggle (which calls enable); the check in main.ts prevents auto-start.
     }
    }catch{}
-   if(disposed)return false;const token=++enableRevision;try{if(suspendTimer)clearTimeout(suspendTimer);await getContext().resume();if(disposed||token!==enableRevision)return false;try{ localStorage.setItem(STORAGE_MUTED,'0'); }catch{};return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
+   if(disposed)return false;const token=++enableRevision;try{await getContext().resume();if(disposed||token!==enableRevision)return false;try{ localStorage.setItem(STORAGE_MUTED,'0'); }catch{};return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
   setEnabled(value:boolean){
    try{
     if(!value) localStorage.setItem(STORAGE_MUTED,'1'); else localStorage.setItem(STORAGE_MUTED,'0');
    }catch{}
    if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
   playInteractionChime(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){
-   if(disposed)return;
+   if(disposed||lastState.paused||volume<=.001)return;
    try{
     const ctx=getContext();
-    void ctx.resume().then(()=>{
+    if(!ctx)return;
+    const play=()=>{
+     if(disposed||lastState.paused||ctx.state!=='running')return;
+     const dest=getSharedMasterDestination()??ctx.destination;
+     const peak=Math.max(.0001,.065*volume);
      const freqs=kind==='music'?[392,493.88,587.33]:kind==='shop'?[440,554.37,659.25]:kind==='wheel'?[329.63,440,523.25]:[523.25,659.25,783.99];
      freqs.forEach((f,i)=>{
       const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.065;
       osc.type=kind==='wheel'?'triangle':'sine';osc.frequency.value=f;
-      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08*volume,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.52);
-      osc.connect(g).connect(ctx.destination);osc.start(t);osc.stop(t+.55);
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.52);
+      osc.connect(g).connect(dest);osc.onended=()=>{try{osc.disconnect();g.disconnect();}catch{}};osc.start(t);osc.stop(t+.55);
      });
-    }).catch(()=>{});
+    };
+    if(ctx.state==='running')play();
+    else void ctx.resume().then(play).catch(()=>{});
    }catch{}
   },
-  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;session.dispose();if(suspendTimer)clearTimeout(suspendTimer);void context?.close();plucks.clear();}};
+  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;session.dispose();plucks.clear();}};
 }

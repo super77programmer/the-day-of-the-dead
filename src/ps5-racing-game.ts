@@ -210,7 +210,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
 
   // Optional crisp Web Audio synth feedback (shared audio context)
   let muted = false;
-  const beep = (freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.08) => {
+  const beep = (freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.065) => {
     if (muted) return;
     sharedBeep(freq, dur, type, vol);
   };
@@ -593,7 +593,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     overTitle.textContent = 'Run Finished!';
     overStats.textContent = `Score: ${finalScore} · Best: ${bestScore}`;
     overlay.hidden = false;
-    beep(180, 0.3, 'sawtooth', 0.1);
+    beep(180, 0.3, 'sawtooth', 0.065);
   };
 
   const steer = (dir: -1 | 1) => {
@@ -818,7 +818,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
           c.group.visible = false;
           hearts--;
           invuln = 1.4;
-          beep(140, 0.22, 'sawtooth', 0.12);
+          beep(140, 0.22, 'sawtooth', 0.075);
           if (hearts <= 0) {
             endGame();
             break;
@@ -842,7 +842,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
           coin.mesh.visible = false;
           score += 100;
           boostEnergy = Math.min(2.2, boostEnergy + 0.9);
-          beep(780, 0.11, 'triangle', 0.08);
+          beep(780, 0.11, 'triangle', 0.065);
         }
       }
 
