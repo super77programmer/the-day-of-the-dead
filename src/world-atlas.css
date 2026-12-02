@@ -23,3 +23,23 @@
   .atlas-realms small { display: none; }
   .atlas-destinations { grid-template-columns: 1fr; }
 }
+
+/* ── Wayfinding & focus polish (Round 26) ─────────────────────────────────────
+   Rings, tints and a "you are here" marker for the destination list. No measured
+   geometry moves: outline / box-shadow / colour / transform only, hover behind
+   @media(hover:hover), and nothing animates under prefers-reduced-motion.     */
+.atlas-realms button,.atlas-destinations button{transition:background .18s ease,border-color .18s ease,box-shadow .2s ease,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.world-atlas :focus-visible{outline:3px solid #ffd18a;outline-offset:3px;box-shadow:0 0 0 6px rgba(255,209,138,.14)}
+.atlas-search input:focus-visible{border-color:#ffcf91;box-shadow:0 0 0 4px rgba(255,207,145,.16)}
+/* The destination you are standing in: a marigold plot marker in the existing gutter. */
+.atlas-destinations [aria-current=step]{position:relative;border-color:#ffcf91;background:#f2ba6928}
+.atlas-destinations [aria-current=step]:before{content:"";position:absolute;left:3px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:#ffd98a;box-shadow:0 0 0 3px rgba(255,217,138,.18)}
+.atlas-realms button[aria-pressed=true],.atlas-realms button[aria-current=step]{box-shadow:inset 0 0 0 1px #ffcf91,0 8px 20px rgba(0,0,0,.3)}
+@media(hover:hover){
+  .atlas-realms button:hover{transform:translateY(-1px);border-color:#ffcf91aa;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+  .atlas-destinations button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.24)}
+}
+.atlas-realms button:active,.atlas-destinations button:active:not(:disabled){transform:translateY(1px) scale(.99);transition-duration:70ms}
+@media(prefers-reduced-motion:reduce){
+  .atlas-realms button,.atlas-destinations button{transition:none!important}
+}
