@@ -6,17 +6,19 @@ import {requirementSteps,historyMilestones} from '../project-requirements.mjs';
 export {subjectById};
 
 let disposer:(()=>void)|null=null;
-export function disposePanel(_root:HTMLElement){disposer?.();disposer=null;}
+/** Bumped whenever a panel is torn down, so a team-guide import that resolves late cannot render into a closed or replaced panel. */
+let renderTicket=0;
+export function disposePanel(_root:HTMLElement){renderTicket++;disposer?.();disposer=null;}
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const chrome=(title:string,kicker:string,body:string,cls='')=>`<div class="hp-shell ${cls}"><header class="hp-bar"><div><p class="hp-kicker">${kicker}</p><h1 id="hp-title" tabindex="-1">${title}</h1></div><button class="hub-btn hp-back" data-hp-close>← Back to the 3D world</button></header>${body}</div>`;
 
 export function renderPanel(root:HTMLElement,view:PanelView,api:HubApi){
- disposePanel(root);root.scrollTop=0;
+ disposePanel(root);const ticket=renderTicket;root.scrollTop=0;
  if(view.view==='read')renderRead(root,api,view.subject,view.section);
  else if(view.view==='exhibit')renderExhibit(root,api,view.subject);
  else if(view.view==='documents')renderDocuments(root,api);
  else if(view.view==='walkthrough')renderWalkthrough(root,api);
- else void import('./team-guide').then(m=>{disposer=m.renderTeamGuide(root,api);});
+ else void import('./team-guide').then(m=>{if(ticket!==renderTicket)return;disposer=m.renderTeamGuide(root,api);});
  root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','hp-title');
 }
  function common(root:HTMLElement,api:HubApi){
