@@ -37,6 +37,7 @@ import {createGait,easeWalk,walkSubsteps} from './walk-motion.mjs';
 import {renderProfile,createFrameBudget,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {createDrawGuard} from '../draw-budget.mjs';
+import {createShaderWarmup,warmInBackground} from './shader-warmup.mjs';
 import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
@@ -187,7 +188,26 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
-  },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();}});
+  },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);scheduleTick();void warmFirstUseShaders();}});
+  // First-use hitches: three.js compiles a material the first time it is drawn, so the
+  // cemetery's variants, the Afterlife realm, bloom and the wave-1 lanes would each hitch
+  // on first visit. Queue every distinct variant after the entry view is up and warm it in
+  // idle slices; three.js' program cache makes anything the entry view already built free.
+  // Fire-and-forget by design: it never blocks input, touring, or the first painted frame.
+  const shaderWarmup=createShaderWarmup({slice:8,onDone:summary=>{host.dataset.shaderWarm='ready';host.dataset.shaderWarmCount=String(summary.compiled);}});
+  let cancelWarmup:(()=>void)|undefined;
+  async function warmFirstUseShaders(){
+   if(disposed)return;
+   try{
+    shaderWarmup.add(scene);shaderWarmup.add(afterlifeScene);
+    host.dataset.shaderWarmQueue=String(shaderWarmup.total);
+    host.dataset.shaderWarm='warming';
+    // If the idle budget runs out before the queue empties, say so rather than
+    // leaving the host stuck on "warming": the variants are still compiled on
+    // first use, exactly as before this round.
+    cancelWarmup=warmInBackground(shaderWarmup,renderer,camera,{doc:document,slices:64,onExhausted:()=>{host.dataset.shaderWarm='deferred';}});
+   }catch{host.dataset.shaderWarm='unavailable';}
+  }
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
   let escortFollowing=false;
@@ -435,7 +455,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(drawGuard.sample(renderDt,renderer.info.render.calls)){applyCrowdScale();host.dataset.crowdScale=(worldCull.crowd??1).toFixed(2);dirty=true;scheduleTick();}
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
     statsTime+=renderDt;statsFrames++;
-    overlay?.frame(renderDt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality,tier:budget.tier,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:livingRoot.visible?'living':'afterlife',fpsLimit:profile.fps,note:profile.shadows?'shadows':''});
+    overlay?.frame(renderDt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality,tier:budget.tier,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:livingRoot.visible?'living':'afterlife',fpsLimit:profile.fps,shaders:shaderWarmup.done?undefined:`${shaderWarmup.pending}/${shaderWarmup.total}`,note:profile.shadows?'shadows':''});
     if(!motion||statsTime>(statsPanel?.5:2)){const fps=Math.round(statsFrames/(statsTime||1));host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(fps);host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);if(statsPanel)statsPanel.textContent=`${fps} fps (limit ${profile.fps}) · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles/1000).toFixed(0)}k triangles\n${preset} preset · ${quality} quality · tier ${budget.tier} · ×${profile.ratio.toFixed(2)} pixels · detail ${profile.detail.toFixed(2)}${profile.shadows?' · shadows':''}${profile.bloom&&composer?' · glow':''}`;statsTime=statsFrames=0;}
     onFrame?.(camera);
   }
@@ -680,7 +700,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     dispose(){
       disposed=true;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
-      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();cancelWarmup?.();shaderWarmup.reset();
     },
   };
 }
