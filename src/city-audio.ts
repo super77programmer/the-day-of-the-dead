@@ -4,6 +4,7 @@ import {getSharedAudioContext,getSharedMasterDestination} from './audio-manager.
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
 import {buildMusicScore,musicTracks} from './music-scores.mjs';
+import {publishSiteMusicClock} from './site-music-clock.ts';
 type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'strings'|'bell'|'choir'|'horn';level:number};
 
 /** Read-only beat clock for visual music sync (hero glow breathing). The audio engine
@@ -59,6 +60,8 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    try{ambGain.gain.setTargetAtTime(0,ctx.currentTime,.06);}catch{}
    setTimeout(()=>{try{dying.stop();}catch{}try{dying.disconnect();}catch{}},160);
   };
+  // Publish the beat grid so visuals and the plaza band can lock to the score (see site-music-clock.ts).
+  const publishTiming=(origin:number,playing:boolean)=>{const track=(musicTracks as {id:string;bpm:number;chords:number[][];harmony:number[]}[]).find(t=>t.id===selected)??musicTracks[0] as {id:string;bpm:number;chords:number[][];harmony:number[]};publishSiteMusicClock({playing,origin,bpm:track.bpm,trackId:track.id,chords:track.chords,harmony:track.harmony,clockTime:()=>ctx.currentTime});};
   const sources=new Set<AudioScheduledSourceNode>();let timer:ReturnType<typeof setTimeout>|undefined,index=0,cycle=0,start=0,paused=true,stopped=false,lastGain=-1,lastPan=-2;
   function register(source:AudioScheduledSourceNode,gain:GainNode){sources.add(source);source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};}
   function note(event:Event,when:number){
@@ -94,7 +97,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    clearSources();
    ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=now+.22;
    lastGain=-1;
-   musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=!paused&&!stopped;
+   musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=!paused&&!stopped;publishTiming(start,!paused&&!stopped);
    if(!paused&&!stopped){
     const target=cityMusicMix(lastState).gain*volume;
     try{ master.gain.setTargetAtTime(target, now+.18, .22); lastGain=target; }catch{}
@@ -103,9 +106,10 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   };changeTrack=change;
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix(state);mix.gain*=volume;
+    publishSiteMusicClock({level:nextPaused?0:mix.gain});
     if(Math.abs(lastGain-mix.gain)>.001){master.gain.setTargetAtTime(mix.gain,ctx.currentTime,.18);lastGain=mix.gain;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
-    if(paused!==nextPaused){paused=nextPaused;if(paused){stopAmbient();clearSources();musicBeatClock.playing=false;}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;startAmbient();schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;if(changeTrack===change)changeTrack=undefined;stopAmbient();musicBeatClock.playing=false;master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
+    if(paused!==nextPaused){paused=nextPaused;if(paused){publishSiteMusicClock({playing:false});stopAmbient();clearSources();musicBeatClock.playing=false;publishTiming(start,false);}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;publishTiming(start,true);startAmbient();schedule();}).catch(()=>{});}}
+   },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;stopAmbient();musicBeatClock.playing=false;publishTiming(start,false);master.gain.setTargetAtTime(0,ctx.currentTime,.04);clearSources();setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambFilter.disconnect();ambGain.disconnect();}catch{}},220);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
