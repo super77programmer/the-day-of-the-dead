@@ -289,21 +289,23 @@ test('tour-mode layout rules keep Start, controls, HUD and mute above the fold a
   assert.ok(rallyCss.includes('body.mr-tour .mr-world{height:min(calc(100vh - 110px),520px);min-height:340px}'), 'tour mode reduces world height');
 
   // Tour mode CSS: overlay tighter so Start button is visible
-  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:150px 0 90px}'), 'tour mode overlay starts below HUD');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:160px 0 60px}'), 'tour mode overlay starts below HUD');
 
   // Tour mode CSS: dialog caps to viewport height so content scrolls, not the page
-  assert.ok(rallyCss.includes('.mr-dialog{width:min(580px,100%);max-height:calc(100% - 60px);overflow:auto;display:flex;flex-direction:column'), 'dialog caps height and scrolls internally');
+  assert.ok(rallyCss.includes('.mr-dialog{width:min(580px,100%);max-height:calc(100% - 40px);overflow:auto;display:flex;flex-direction:column'), 'dialog caps height and scrolls internally');
 
   // Tour mode CSS: Start button stays in a sticky footer always visible without scrolling
   assert.ok(rallyCss.includes('.mr-dialog-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:auto;padding-top:14px'), 'dialog actions pushed to bottom by flex, not sticky');
-  assert.ok(rallyCss.includes('body.mr-tour .mr-dialog-actions{margin-top:auto;padding-top:10px}'), 'tour mode dialog actions pushed to bottom by flex');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-dialog-actions{margin-top:auto;padding-top:12px}'), 'tour mode dialog actions pushed to bottom by flex');
 
   // Tour mode CSS: overlay starts below the HUD so it never covers objective readout or timer captions
-  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:150px 0 90px}'), 'tour mode overlay top clears the HUD');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-overlay{inset:160px 0 60px}'), 'tour mode overlay top clears the HUD');
+  // Tour mode CSS: intro dialog uses two-column grid so all content fits without scrolling
+  assert.ok(rallyCss.includes('body.mr-tour .mr-intro-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}'), 'tour mode intro uses two-column grid');
 
   // Tour mode CSS: dialog has bottom padding so last instruction line is never under the sticky Start footer
-  assert.ok(rallyCss.includes('.mr-dialog{width:min(580px,100%);max-height:calc(100% - 60px);overflow:auto;display:flex;flex-direction:column;padding:25px 27px 90px'), 'dialog has bottom padding for footer');
-  assert.ok(rallyCss.includes('body.mr-tour .mr-dialog{padding:20px 22px 80px}'), 'tour mode dialog has bottom padding for footer');
+  assert.ok(rallyCss.includes('.mr-dialog{width:min(580px,100%);max-height:calc(100% - 40px);overflow:auto;display:flex;flex-direction:column;padding:25px 27px 90px'), 'dialog has bottom padding for footer');
+  assert.ok(rallyCss.includes('body.mr-tour .mr-dialog{padding:18px 20px 26px}'), 'tour mode dialog has bottom padding for footer');
 
   // Tour mode CSS: controls closer to bottom edge
   assert.ok(rallyCss.includes('body.mr-tour .mr-controls{bottom:8px}'), 'tour mode moves controls up');
