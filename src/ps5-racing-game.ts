@@ -2,7 +2,7 @@ import {mathEvidenceHTML} from './academics/math-evidence.mjs';
 import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
-import {sharedBeep,closeSharedAudio,resumeSharedAudio} from './audio-manager';
+import {sharedBeep,resumeSharedAudio} from './audio-manager';
 import {isActivatableTarget} from './input-lifecycle.mjs';
 import {attachContextRecovery} from './webgl-recovery.mjs';
 
@@ -897,7 +897,8 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       window.removeEventListener('blur', releaseHeld);
       document.removeEventListener('visibilitychange', onVisibility);
       detachRecovery();
-      try { closeSharedAudio(); } catch {}
+      // Deliberately not closing the shared audio context: it outlives this drive (city music,
+      // rally and other modes keep their node graph on it). Closing here left them on a dead context.
       renderer.dispose();
       renderer.forceContextLoss?.();
       const geos = new Set<T.BufferGeometry>();

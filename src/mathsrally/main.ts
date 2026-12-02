@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,stepRallyCar,taskFor} from './model.mjs';
+import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,resetRallyState,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
 import {renderProfile} from '../render-policy.mjs';
 import {controlForKey,createHeldInputs,shouldAutoPauseOnHide,shouldPreventGameKey,steerFromHeld} from '../input-lifecycle.mjs';
@@ -198,7 +198,7 @@ function onKeyDown(e:KeyboardEvent){if(shouldPreventGameKey(e.key,e.target,{dial
 }
 function onKeyUp(e:KeyboardEvent){const control=controlForKey(e.key);if(control)setControl('key:'+e.key.toLowerCase(),control,false);}
 function unlockAudio(){if(disposed||muted)return;startAudio();resumeSharedAudio();}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;autoPaused=false;releaseControls();notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function restart(){resetRallyState(state);rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();started=false;paused=false;autoPaused=false;releaseControls();notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  syncControls();

@@ -127,5 +127,5 @@ test('round-20 perf guards remain wired in the rally and 3D modes', async () => 
   assert.ok(rally.includes('function disposeRally()') && rally.includes('closeSharedAudio()'), 'rally disposeRally + shared audio close');
   assert.ok(rally.includes("from '../audio-manager'") && rally.includes('getSharedAudioContext'), 'rally uses the shared audio manager');
   assert.ok(scene.includes('document.hidden') && scene.includes('renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))'), 'maths-3d visibility + DPR guard');
-  assert.ok(racing.includes("from './audio-manager'") && racing.includes('closeSharedAudio'), 'racing shared audio');
+  assert.ok(racing.includes("from './audio-manager'") && racing.includes('resumeSharedAudio()'), 'racing uses the shared audio manager and unlocks it on gestures');
 });

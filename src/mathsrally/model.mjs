@@ -44,6 +44,11 @@ export function applyRallyCollision(car,obstacleLane=0){
 export function createRallyState(){
   return {piece:0,phase:'start-gate',completedPieces:[],answers:[],wrong:0,won:false,crosscheckStart:null,practiceIndex:0};
 }
+/** Reset a rally run in place (restart loop). Keeps the same objects so callers can hold references. */
+export function resetRallyState(state){
+  state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;
+  return state;
+}
 /** @param {RallyState} state @returns {RallyTask} */
 export function taskFor(state){
   if(state.won)return {type:'complete'};
