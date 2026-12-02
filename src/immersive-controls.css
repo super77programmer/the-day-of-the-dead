@@ -575,3 +575,94 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
  #mode-chooser .mode-btn,.chooser-hint,.mode-btn:after{animation:none!important}
  #math-bridge-modal[open],#academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open],#ps5-modal[open]{animation:none!important}
 }
+
+/* ══════════════════════════════════════════════════════════════
+   WAYFINDING — compass readout, district map, arrival card
+   (see src/wayfinding.ts; built inside #bottom-dock-shell so the
+   dock's own auto-hide, pointer-events and focus ring apply).
+   Same guard-rails as the UI-lane block above: transform / opacity /
+   box-shadow only — no new backdrop-filter, no filter(), no
+   will-change, nothing that moves measured HUD geometry; hover states
+   behind @media(hover:hover); everything quiet under
+   prefers-reduced-motion.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Peek readout: dial, district name, and a rail that opens on hover/expand ── */
+#wayfinder-peek{display:flex;align-items:center;gap:8px;flex:none;min-width:0;padding:0 3px 0 2px;margin-right:1px;border-right:1px solid rgba(255,255,255,.14)}
+#wayfinder-peek[hidden]{display:none}
+.wf-dial{position:relative;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,217,138,.34);background:radial-gradient(circle at 50% 42%,rgba(255,193,110,.2),rgba(12,9,18,.55) 68%)}
+.wf-dial:after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,241,215,.08)}
+.wf-rose{position:absolute;top:1px;left:50%;transform:translateX(-50%);font:700 6.5px/1 'Source Sans 3',sans-serif;color:#ffd98a;opacity:.7}
+.wf-needle{position:absolute;left:50%;top:50%;width:1.5px;height:8px;margin:-8px 0 0 -.75px;border-radius:1px;background:linear-gradient(#fff1d7,#f4b353);transform:rotate(var(--wf-turn,0deg));transform-origin:50% 100%;transition:transform .55s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.wf-now{display:grid;gap:3px;min-width:0}
+.wf-district{font:600 12.5px 'Source Sans 3',sans-serif;color:#f5ead7;white-space:nowrap;min-width:96px;overflow:hidden;text-overflow:ellipsis;max-width:min(150px,20vw);transition:color .2s ease}
+.wf-rail{display:block;width:0;height:3px;overflow:hidden;border-radius:999px;background:rgba(255,241,215,.15);opacity:0;transition:width .3s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),opacity .28s ease}
+.wf-rail-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#e86f15,#ffd98a);box-shadow:0 0 8px rgba(244,179,83,.4)}
+.wf-meta:empty{display:none}
+.wf-meta{font:700 10.5px 'Source Sans 3',sans-serif;min-width:26px;letter-spacing:.08em;text-transform:uppercase;color:#f4b353;font-variant-numeric:tabular-nums}
+#bottom-dock-shell:hover #wayfinder-peek .wf-rail,#bottom-dock-shell:focus-within #wayfinder-peek .wf-rail,#bottom-dock-shell.is-expanded #wayfinder-peek .wf-rail{width:92px;opacity:1}
+#wayfinder-peek.is-locating .wf-rail-fill{width:36%!important;animation:wf-hunt 1.3s linear infinite}
+#wayfinder-peek.is-locating .wf-district{color:#c9b6a0}
+#wayfinder-peek.is-locating .wf-needle{animation:wf-sweep 2.4s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) infinite}
+@keyframes wf-hunt{0%{transform:translateX(-102%)}100%{transform:translateX(280%)}}
+@keyframes wf-sweep{0%{transform:rotate(var(--wf-turn,0deg))}55%{transform:rotate(calc(var(--wf-turn,0deg) + 210deg))}100%{transform:rotate(calc(var(--wf-turn,0deg) + 360deg))}}
+
+/* ── Map card: dots on the route, district steppers, key hints ── */
+#wayfinder-map{position:relative;display:flex;align-items:center;gap:14px;width:100%;max-width:min(620px,calc(100vw - 64px));margin:0 auto;padding:9px 12px;border:1px solid rgba(244,179,83,.24);border-radius:16px;background:linear-gradient(180deg,rgba(30,21,42,.72),rgba(14,11,21,.78));box-shadow:inset 0 1px 0 rgba(255,236,196,.07)}
+#wayfinder-map[hidden]{display:none}
+/* While the district list is open the map is redundant — and the tray has a height budget. */
+#dock-expand-tray:has(#district-jump-bar:not([hidden])) #wayfinder-map{display:none}
+.wf-svg{flex:none;width:min(258px,38vw);height:auto;overflow:visible}
+.wf-road{fill:none;stroke:rgba(255,241,215,.18);stroke-width:2.4;stroke-linecap:round}
+.wf-road-on{fill:none;stroke:#f4b353;stroke-width:2.4;stroke-linecap:butt;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--wf-progress,0));transition:stroke-dashoffset .5s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.wf-ties{fill:none;stroke:rgba(255,241,215,.13);stroke-width:1.2}
+.wf-node circle{fill:rgba(214,196,175,.55);transition:fill .2s ease}
+.wf-node[data-towards=true] circle{fill:#ffc16e}
+.wf-node[data-current=true] circle{fill:#ffd98a}
+.wf-you-halo{fill:rgba(244,179,83,.14);stroke:rgba(255,217,138,.6);stroke-width:1;transform-box:fill-box;transform-origin:50% 50%}
+.wf-you-core{fill:#fff1d7}
+.wf-you.is-new .wf-you-halo{animation:wf-ping .68s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) backwards}
+@keyframes wf-ping{0%{transform:scale(.3);opacity:.18}55%{opacity:1}100%{transform:scale(1);opacity:1}}
+.wf-map-body{flex:1;min-width:0;display:grid;gap:1px}
+.wf-realm{font:700 10.5px 'Source Sans 3',sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#a487a8}
+.wf-place{font:600 15px/1.2 Fraunces,serif;color:#fff1d7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-count{font:400 12px 'Source Sans 3',sans-serif;color:#c9b6a0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-stepper{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0}
+.wf-towards{min-width:0;font:600 12px 'Source Sans 3',sans-serif;color:#f4b353;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-keys{margin:3px 0 0;font:400 11px 'Source Sans 3',sans-serif;color:#a487a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wf-move{flex:none;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(255,241,215,.2);background:rgba(255,243,220,.08);color:#f9edda;font:600 15px/1 'Source Sans 3',sans-serif;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .18s ease,transform .15s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.wf-move:disabled{opacity:.34;cursor:default}
+.wf-move:active:not(:disabled){transform:translateY(1px) scale(.95);transition-duration:70ms}
+.wf-move:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px;box-shadow:var(--ui-halo,0 0 0 5px rgba(255,217,138,.16))}
+
+/* ── Arrival card: the district name lands as the world finishes cross-fading ── */
+#wayfinder-arrival{position:absolute;z-index:6;left:0;right:0;top:24px;width:max-content;max-width:min(460px,54vw);margin-inline:auto;display:grid;justify-items:center;gap:2px;padding:9px 22px 11px;border:1px solid rgba(244,179,83,.26);border-radius:16px;background:radial-gradient(140% 180% at 50% -10%,rgba(58,38,66,.86),rgba(14,11,21,.86));box-shadow:0 14px 36px rgba(0,0,0,.4);color:#fff1d7;text-align:center;opacity:0;visibility:hidden;pointer-events:none}
+#wayfinder-arrival[data-realm=dead]{border-color:rgba(164,135,168,.42);background:radial-gradient(140% 180% at 50% -10%,rgba(46,30,64,.88),rgba(11,9,18,.9))}
+#wayfinder-arrival[data-realm=dead] .wf-kicker{color:#ffd98a}
+#wayfinder-arrival[data-realm=night]{border-color:rgba(255,193,110,.38);background:radial-gradient(140% 180% at 50% -10%,rgba(64,42,30,.86),rgba(12,9,17,.9))}
+#experience:not(.has-wayfinder) #wayfinder-arrival{display:none}
+/* A card competing with an open reader, hub or finale would just be noise. */
+body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experience.ending #wayfinder-arrival,body.checkpoint-transition #wayfinder-arrival{display:none}
+#wayfinder-arrival.is-in{visibility:visible;animation:wf-arrive 3s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) both}
+.wf-kicker{font:700 10.5px 'Source Sans 3',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f4b353}
+.wf-name{font:600 clamp(19px,2.1vw,25px)/1.15 Fraunces,serif;color:#fff1d7;text-wrap:balance}
+.wf-arrival-meta{font:400 12px 'Source Sans 3',sans-serif;color:#c9b6a0;font-variant-numeric:tabular-nums}
+@keyframes wf-arrive{0%{opacity:0;transform:translateY(11px) scale(.985)}14%{opacity:1;transform:none}76%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-5px)}}
+
+/* ── Focus states: close the rings that were only colour hints ── */
+.world-hotspot:focus-visible,.hotspot-dot:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px}
+#altar-objects:focus-visible{outline:3px solid #ffd57e;outline-offset:3px}
+#sky-flight-controls button:focus-visible,#escort-tracker button:focus-visible,#escort-tracker summary:focus-visible,#touch-controls button:focus-visible{outline:3px solid #ffd57e;outline-offset:2px}
+
+@media(hover:hover){
+ #bottom-dock-shell:hover #wayfinder-peek .wf-district{color:#ffe7ba}
+ .wf-move:hover:not(:disabled){background:rgba(244,179,83,.22);border-color:rgba(244,179,83,.5);color:#ffe7ba;transform:translateY(-1px);box-shadow:0 4px 12px var(--ui-glow,rgba(244,179,83,.22))}
+ .wf-node:hover circle{fill:#ffe7ba}
+}
+
+/* ── Reduced motion: the readout stays, the movement stops ── */
+@media(prefers-reduced-motion:reduce){
+ #wayfinder-peek .wf-needle,#wayfinder-peek .wf-rail,#wayfinder-peek .wf-district,.wf-road-on,.wf-move,.wf-node circle,#wayfinder-arrival{transition:none!important}
+ #wayfinder-peek.is-locating .wf-rail-fill,#wayfinder-peek.is-locating .wf-needle,.wf-you.is-new .wf-you-halo{animation:none!important}
+ #wayfinder-arrival.is-in{animation:none;opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,visibility 0s linear .35s}
+}
