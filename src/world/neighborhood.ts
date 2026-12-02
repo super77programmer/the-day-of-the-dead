@@ -22,6 +22,7 @@ import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
 import {createTownMaterials} from './town-materials';
 import {buildStreetNeighbors} from './street-neighbors';
+import {buildCalaveraGate} from './calavera-gate';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
@@ -119,6 +120,8 @@ export function createNeighborhood(scene:T.Object3D) {
   arch(staticRoot,p,0,0,-16.15,6.1,4.35);
   for(const x of [-3.05,3.05]){solid(box(staticRoot,p.cream,x,1.62,-16.15,.25,3.25,.3),'welcome arch');for(let y=.35;y<3.35;y+=.3)flower(staticRoot,p,x,y,-15.94,.18);}
   for(let i=0;i<25;i++){const a=i/24*Math.PI;flower(staticRoot,p,Math.cos(a)*3.05,3.3+Math.sin(a)*1.04,-15.94,.21,i%5?p.orange:p.pink);}
+  // The town gate stands on the paving seam where the approach road becomes the main street.
+  buildCalaveraGate(staticRoot,p);
   // A living street: a bakery table, chairs, planted pots, baskets and folded textiles.
   solid(box(staticRoot,p.woodLight,2.5,.8,-13,1.2,.12,2.2),'bakery table');
   for(const z of [-13.8,-12.2])for(const x of [2.1,2.9])box(staticRoot,p.wood,x,.4,z,.06,.8,.06);
