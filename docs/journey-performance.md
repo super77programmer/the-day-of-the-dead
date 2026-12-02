@@ -61,9 +61,11 @@ instantly, Shift hurries (1.8×), and diagonal movement is no faster than straig
 Long steps are resolved in 10 cm pieces so hurrying at a low frame rate cannot
 pass through a thin wall.
 
-**Live readout.** Add `?stats` to the address to see frame rate, draw calls,
-triangles, quality, adaptive tier and detail factor. Frame statistics now count
-the whole frame including bloom passes.
+**Live readout.** Add `?perf=1` (or `?stats`) to the address to see frame rate,
+frame time with a rolling graph, draw calls, triangles, resource counts, quality,
+adaptive tier, preset and detail factor. Frame statistics count the whole frame
+including bloom passes. The later [frame budget and quality presets](performance/frame-budget-and-quality-presets.md)
+pass adds the draw-count guard and the local `?quality=high` preset.
 
 ## Not changed, and why
 

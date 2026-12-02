@@ -1,16 +1,86 @@
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/**
+ * Quality presets, chosen once per page load.
+ *
+ * `adaptive` is the default and is what the cloud site uses: pixels, shadows,
+ * crowds and detail follow the measured device and the frame budget.
+ * `high` is the local-only preset for the offline Windows package running on a
+ * discrete GPU. It raises the DPR cap and the physical-pixel budget, keeps
+ * shadows on, and scales crowd and particle density and postprocessing quality.
+ * It is a floor: it never lowers a profile the visitor chose explicitly.
+ */
+export const QUALITY_PRESETS=['adaptive','high'];
+const HIGH={dprCap:2.5,pixels:6200000,detail:1.75,crowd:1.4,particles:1.6,effects:1.25,msaa:4,bloomStrength:.4,shadowSize:2048,fps:60};
+
 /** Bound physical pixel work independently of a device's advertised DPR. */
-export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0}={}){
+export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0,preset='adaptive'}={}){
  const limited=saveData||memory<=4||cores<=4,constrained=coarse||limited;
  const mode=['auto','balanced','high','low'].includes(quality)?quality:'auto';
- let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:1.25;
- let pixels=mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:(constrained?800000:1200000);
- if(mode==='auto'){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited)cap=Math.min(cap,1.1);}
+ const high=preset==='high';
+ // Base ceils per requested mode. The high preset only raises the automatic and
+ // balanced bases, so adaptive downshift tiers still reduce work on a slow laptop.
+ let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:high?HIGH.dprCap:1.25;
+ let pixels=mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:high?HIGH.pixels:(constrained?800000:1200000);
+ if(mode==='auto'){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited&&!high)cap=Math.min(cap,1.1);}
  // Scales the distances at which crowds and small decorations simplify (1 = default).
- const detail=mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.6:(constrained?.68:1)*(tier===2?.7:tier===1?.85:1);
- const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,2.0);
- return {ratio,shadows:mode!=='low'&&!(mode==='auto'&&(tier===2||constrained)),shadowSize:mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536),fps:mode==='low'||(mode==='auto'&&(coarse||limited||tier>1))?30:60,bloom:mode==='high'||(mode==='balanced'&&tier===0&&!coarse&&!limited),detail};
+ const tierDetail=mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.6:(constrained?.68:1)*(tier===2?.7:tier===1?.85:1);
+ const detail=mode==='low'?tierDetail:tierDetail*(high?HIGH.detail:1);
+ const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,high?HIGH.dprCap:2.0);
+ const shadows=mode!=='low'&&!(mode==='auto'&&(tier===2||(constrained&&!high)));
+ const shadowSize=high&&mode!=='low'?HIGH.shadowSize:(mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536));
+ const fps=mode==='low'?30:high?HIGH.fps:(mode==='auto'&&(coarse||limited||tier>1)?30:60);
+ const bloom=mode==='low'?false:high?true:(mode==='high'||(mode==='balanced'&&tier===0&&!coarse&&!limited));
+ return {ratio,shadows,shadowSize,fps,bloom,detail,preset:high?'high':'adaptive',
+  // Multipliers for build-time crowd/particle density and effect quality (1 = adaptive default).
+  density:high?{crowd:HIGH.crowd,particles:HIGH.particles,effects:HIGH.effects}:{crowd:1,particles:1,effects:1},
+  msaa:high?HIGH.msaa:mode==='high'?4:2,
+  bloomStrength:high?HIGH.bloomStrength:mode==='high'?.36:.28};
 }
+
+/**
+ * Cheap GPU-tier guess from the WebGL renderer string. Never used by the cloud
+ * site: only `preset:'auto'` consults it, and only the local run scripts pass
+ * that. A positively identified software rasteriser always stays adaptive.
+ */
+const DISCRETE_GPU=/\b(?:rtx|gtx|geforce|radeon\s*(?:rx|pro)|rx\s*\d{3,4}|quadro|arc\s*a\d|apple\s*m[1-9]|adreno\s*(?:7[4-9]|[89]\d\d))\b/i;
+const SOFTWARE_GPU=/swiftshader|llvmpipe|softpipe|software|basic render driver|mesa offscreen/i;
+export function gpuTierPreset(rendererName,{cores=8,memory=8}={}){
+ const name=typeof rendererName==='string'?rendererName:'';
+ if(!name||SOFTWARE_GPU.test(name))return 'adaptive';
+ if(Number.isFinite(cores)&&cores<=4)return 'adaptive';
+ if(DISCRETE_GPU.test(name)&&(!Number.isFinite(memory)||memory>=8))return 'high';
+ return 'adaptive';
+}
+/** Normalise a `?quality=` style preset string; unknown values keep the adaptive default. */
+export function normalisePreset(value){
+ const key=typeof value==='string'?value.trim().toLowerCase():'';
+ return key==='high'||key==='adaptive'?key:'adaptive';
+}
+
+/**
+ * Resolve the preset for this page load. Precedence:
+ *   1. `?quality=high` / `?quality=adaptive` (what the local run scripts pass)
+ *   2. `?quality=detect`, which consults the GPU string via gpuTierPreset
+ *   3. the adaptive default used by the cloud site
+ *
+ * The GPU name is only read when `detect` is requested: pass a function and it
+ * is called once, so the extra capability probe costs nothing on the cloud site.
+ * @param {{search?:string,gpu?:string|(()=>string),cores?:number,memory?:number}} [options]
+ * @returns {'adaptive'|'high'}
+ */
+export function resolvePreset({search='',gpu='',cores=8,memory=8}={}){
+ let value='';
+ try{value=new URLSearchParams(search||'').get('quality')??'';}catch{value='';}
+ const key=value.trim().toLowerCase();
+ if(key==='high'||key==='adaptive')return key;
+ if(key==='detect'||key==='gpu'||key==='auto-high'){
+  // `gpu` may be a getter so the extra probe only runs when detection is asked for.
+  return gpuTierPreset(typeof gpu==='function'?gpu():gpu,{cores,memory});
+ }
+ return 'adaptive';
+}
+
 /** Sustained slow frames lower automatic quality; long healthy windows cautiously restore one tier. */
 export function createFrameBudget(){
  let tier=0,elapsed=0,frames=0,warmup=0,healthy=0,cooldown=0,recoveryDelay=20,probe=false,lastFps=0;

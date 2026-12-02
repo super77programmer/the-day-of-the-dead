@@ -47,9 +47,12 @@ export function createFlameHalos(root:T.Object3D,flame:T.Material,options:{max?:
     vertexShader:'attribute float seed;attribute float size;uniform float time;uniform float scale;varying float flick;varying float near;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;float d=max(.6,-mv.z);gl_PointSize=clamp(size*1.5*scale/d,3.0,190.0);flick=.82+.12*sin(time*7.3+seed*5.0)+.06*sin(time*13.7+seed*9.0);near=smoothstep(.5,2.2,d)*mix(1.0,.5,smoothstep(40.0,160.0,d));}',
     fragmentShader:'uniform float strength;varying float flick;varying float near;void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p)*4.0;float core=exp(-r*38.0);float halo=exp(-r*4.2)*.52+exp(-r*1.6)*.10;float a=(core+halo)*flick*near*strength;if(a<.004)discard;gl_FragColor=vec4(mix(vec3(1.0,.50,.12),vec3(1.0,.86,.56),core)*a,a);}'});
   const points=new T.Points(geo,material);points.name='Candle and lantern halos';points.frustumCulled=false;points.renderOrder=6;
+  // A hidden or never-warmed pass costs nothing: shader warm-up compiles a halo
+  // batch deliberately hidden, and it must not take over the visible realm's uniforms.
+  let warm=false;
   return {points,count:flames.length,
-    resize(height:number,fov:number){material.uniforms.scale.value=height/(2*Math.tan(T.MathUtils.degToRad(fov)/2))*.85;},
-    update(time:number,motion:boolean){material.uniforms.time.value=motion?time:0;},
+    resize(height:number,fov:number){if(!points.visible)return;material.uniforms.scale.value=height/(2*Math.tan(T.MathUtils.degToRad(fov)/2))*.85;warm=true;},
+    update(time:number,motion:boolean){if(!points.visible&&warm)return;material.uniforms.time.value=motion?time:0;},
     setStrength(value:number){material.uniforms.strength.value=value;},
     dispose(){points.removeFromParent();geo.dispose();material.dispose();}};
 }

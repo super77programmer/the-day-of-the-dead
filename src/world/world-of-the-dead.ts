@@ -30,7 +30,9 @@ import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underw
  * Arrival Terrace (y=82) with Sky Overlook & Loved-One Reception ->
  * Marigold Promenade -> Plaza de los Ancestros Concert, 5-Piece Band & Calavera Parade.
  */
-export function createWorldOfTheDead(scene:T.Scene,p:Palette){
+export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{crowd?:number;particles?:number;effects?:number}}={}){
+  // Density multipliers come from the quality preset; adaptive leaves every count unchanged.
+  const localDensity={crowd:options.density?.crowd??1,particles:options.density?.particles??1,effects:options.density?.effects??1};
   const root=new T.Group();root.name='World of the Dead';root.visible=false;scene.add(root);
   const metropolis=new T.Group();metropolis.name='World of the Dead metropolis';root.add(metropolis);
   const rng=random(2026);
@@ -815,8 +817,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       return dx*dx+dz*dz<1.15**2;
     });
   };
+  // Crowd density follows the quality preset (24 adaptive, 34 on the local high preset).
   const streetCrowd=buildInstancedStreetCrowd(metropolis,
-    generateAfterlifeCrowdSpecs(24,UNDERWORLD_Y+.055,streetBlocked),
+    generateAfterlifeCrowdSpecs(Math.round(24*localDensity.crowd),UNDERWORLD_Y+.055,streetBlocked),
     'Spirit Street evening procession',[82,UNDERWORLD_Y+1,-130],28);
 
   // A single texture-free point batch adds soft marigold glints above the
