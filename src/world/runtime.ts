@@ -559,7 +559,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     updateHalos(elapsed,motion&&!paused);
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
-    if(livingRoot.visible)skyline.update(elapsed);
+    if(livingRoot.visible){skyline.setFreeRoam(mode==='explore');skyline.update(elapsed);}
     let moodNightMix=0;
     if(livingRoot.visible&&!lanternFinale){
       const moodProgress=mode==='explore'?T.MathUtils.smoothstep(elapsed%420,0,360):effectiveProgress;

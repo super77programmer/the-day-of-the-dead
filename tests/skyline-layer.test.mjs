@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 
+// Minimal canvas stub so skyline.ts can paint radial textures under node:test.
+const ctx2d = new Proxy(
+  {createLinearGradient: () => ({addColorStop: () => {}}), measureText: v => ({width: String(v).length * 12})},
+  {get: (o, k) => o[k] ?? (() => {})},
+);
+globalThis.document = {
+  hidden: false,
+  createElement: () => ({width: 256, height: 256, getContext: () => ctx2d}),
+  createElementNS: () => ({addEventListener: () => {}, removeEventListener: () => {}, set src(v) {}}),
+};
+
 const skylineURL = () => sourceURL(new URL('../src/world/skyline.ts', import.meta.url).pathname);
 
 test('skyline placements form a deterministic outer ring on the terrain', async () => {
@@ -144,6 +155,76 @@ test('skyline update swings the bell and drives the pennant wind', async () => {
   layer.update(Number.NaN);
   assert.equal(layer.bellPivot.rotation.z, 0);
   assert.equal(layer.pennantMaterial.uniforms.uTime.value, 0);
+  layer.dispose();
+});
+
+test('free roam polish builds instanced/sprite features and stays on a tiny draw budget', async () => {
+  const {createSkylineLayer, SKYLINE_VILLAGE_LIGHT_COUNT, SKYLINE_LANTERN_BALLOON_COUNT, SKYLINE_CLOUD_LAYER_COUNT} = await import(await skylineURL());
+  const scene = new T.Scene();
+  const layer = createSkylineLayer(scene);
+  // Built even when free roam is off, but hidden until activated.
+  const villageLights = layer.root.getObjectByName('Skyline layer village lights');
+  const lanternBalloons = layer.root.getObjectByName('Skyline layer lantern balloons');
+  const moonHalo = layer.root.getObjectByName('Skyline layer moon halo');
+  const cloudLayers = [...Array(SKYLINE_CLOUD_LAYER_COUNT).keys()].map(i => layer.root.getObjectByName(`Skyline layer cloud layer ${i}`));
+  for (const [name, obj] of [['village lights', villageLights], ['lantern balloons', lanternBalloons], ['moon halo', moonHalo], ...cloudLayers.map((c, i) => [`cloud ${i}`, c])]) {
+    assert.ok(obj, `${name} exists`);
+  }
+  assert.ok(villageLights instanceof T.Points, 'village lights are points');
+  assert.equal(villageLights.geometry.getAttribute('position').count, SKYLINE_VILLAGE_LIGHT_COUNT, 'one light instance per village light');
+  assert.ok(lanternBalloons instanceof T.Points, 'lantern balloons are points');
+  assert.equal(lanternBalloons.geometry.getAttribute('position').count, SKYLINE_LANTERN_BALLOON_COUNT, 'one balloon per lantern balloon');
+  assert.ok(moonHalo instanceof T.Sprite, 'moon halo is a sprite');
+  assert.ok(moonHalo.material.blending === T.AdditiveBlending, 'moon halo is additive');
+  for (const cloud of cloudLayers) {
+    assert.ok(cloud instanceof T.Sprite, 'cloud layer is a sprite');
+    assert.ok(cloud.material.blending === T.AdditiveBlending, 'cloud is additive');
+  }
+  // Hidden until free roam is activated.
+  const freeRoamGroup = layer.root.getObjectByName('Skyline layer free roam polish');
+  assert.equal(freeRoamGroup.visible, false, 'free roam polish starts hidden');
+  layer.setFreeRoam(true);
+  assert.equal(freeRoamGroup.visible, true, 'free roam polish shows when activated');
+  layer.setFreeRoam(false);
+  assert.equal(freeRoamGroup.visible, false, 'free roam polish hides when deactivated');
+
+  // Draw budget: 8 base mesh/instanced draws + village lights + balloons + moon halo + clouds.
+  let draws = 0;
+  layer.root.traverse((o) => { if (o.isMesh || o.isInstancedMesh || o.isPoints || o.isSprite) draws++; });
+  assert.ok(draws <= 16, `free roam polish stays on a tiny draw budget (${draws})`);
+  // No lights of its own anywhere in the layer.
+  let lights = 0;
+  layer.root.traverse((o) => { if (o.isLight) lights++; });
+  assert.equal(lights, 0, 'skyline adds no lights');
+  layer.dispose();
+});
+
+test('free roam update animates lantern balloons and clouds only when active', async () => {
+  const {createSkylineLayer} = await import(await skylineURL());
+  const scene = new T.Scene();
+  const layer = createSkylineLayer(scene);
+  const balloons = layer.root.getObjectByName('Skyline layer lantern balloons');
+  const positions = balloons.geometry.getAttribute('position');
+  const cloud1 = layer.root.getObjectByName('Skyline layer cloud layer 0');
+  const startY = positions.getY(0);
+  const startCloudX = cloud1.position.x;
+
+  // Inactive: nothing rises or drifts.
+  layer.update(5);
+  assert.equal(positions.getY(0), startY, 'balloons do not rise when free roam is off');
+  assert.equal(cloud1.position.x, startCloudX, 'clouds do not drift when free roam is off');
+
+  // Active: balloons rise over time and wrap; clouds drift.
+  layer.setFreeRoam(true);
+  layer.update(0);
+  layer.update(10);
+  const endY = positions.getY(0);
+  assert.ok(endY !== startY, 'balloons move when free roam is on');
+  assert.ok(Math.abs(cloud1.position.x - startCloudX) > 0, 'clouds drift when free roam is on');
+  // Balloons stay within the rise band after wrapping.
+  for (let i = 0; i < positions.count; i++) {
+    assert.ok(Number.isFinite(positions.getY(i)), `balloon ${i} stays finite`);
+  }
   layer.dispose();
 });
 

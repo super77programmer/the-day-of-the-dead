@@ -40,6 +40,19 @@ export const SKYLINE_BELL_SWING = 0.42;
 /** Bell swing angular speed in radians per second. */
 export const SKYLINE_BELL_SPEED = 1.9;
 
+/** Twinkling village lights on the distant hills (Free Roam polish). One draw. */
+export const SKYLINE_VILLAGE_LIGHT_COUNT = 96;
+/** Drifting lantern balloons rising slowly (Free Roam polish). One draw. */
+export const SKYLINE_LANTERN_BALLOON_COUNT = 24;
+/** Soft cloud layers drifting behind the cemetery (Free Roam polish). */
+export const SKYLINE_CLOUD_LAYER_COUNT = 4;
+/** Height above the terrain at which the village lights sit. */
+export const SKYLINE_VILLAGE_LIGHT_HEIGHT = 10;
+/** Height band for the drifting lantern balloons. */
+export const SKYLINE_LANTERN_BALLOON_HEIGHT = 34;
+/** Slow rise speed of the lantern balloons in metres per second. */
+export const SKYLINE_LANTERN_BALLOON_RISE = 0.34;
+
 const PLASTER_TINTS = ['#e0c090', '#d18a41', '#bf4f68', '#268e91', '#485b91', '#a34e34'];
 const PENNANT_COLORS = ['#f29821', '#e83c78', '#46b5a4', '#ffc852', '#813f8b'];
 const ROOF_TINT = '#8c4a34';
@@ -329,11 +342,161 @@ function bellGeometry(): T.BufferGeometry {
   return new T.LatheGeometry(points, 12);
 }
 
+/** Soft radial fall-off texture painted to a canvas: no external image assets. */
+function createRadialTexture(inner: string, mid: string, outer: string, size = 64): T.Texture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    const tex = new T.CanvasTexture(canvas);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+  if (typeof ctx.createRadialGradient === 'function') {
+    const h = size / 2, g = ctx.createRadialGradient(h, h, 0, h, h, h);
+    if (g && typeof g.addColorStop === 'function') {
+      g.addColorStop(0, inner);
+      g.addColorStop(0.4, mid);
+      g.addColorStop(1, outer);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = inner;
+    }
+  } else {
+    ctx.fillStyle = inner;
+  }
+  ctx.fillRect(0, 0, size, size);
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+/** Lights placed on / above the distant hills, one per instance position. */
+function villageLightsGeometry(count: number): T.BufferGeometry {
+  const rng = random(20261203);
+  const positions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const hues = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.1;
+    const radius = SKYLINE_HILL_RADIUS * (0.78 + rng() * 0.3);
+    const x = SKYLINE_CENTER.x + Math.cos(angle) * radius;
+    const z = SKYLINE_CENTER.z + Math.sin(angle) * radius;
+    const y = terrainHeight(x, z) + SKYLINE_VILLAGE_LIGHT_HEIGHT + rng() * 12;
+    positions.set([x, y, z], i * 3);
+    phases[i] = rng() * Math.PI * 2;
+    hues[i] = 0.06 + rng() * 0.05;
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+  geometry.setAttribute('aPhase', new T.InstancedBufferAttribute(phases, 1));
+  geometry.setAttribute('aHue', new T.InstancedBufferAttribute(hues, 1));
+  return geometry;
+}
+
+const villageLightsVertexShader = `
+attribute float aPhase;
+attribute float aHue;
+uniform float uTime;
+varying vec3 vColor;
+varying float vAlpha;
+#include <common>
+#include <fog_pars_vertex>
+void main(){
+  float twinkle = 0.3 + 0.7 * sin(uTime * 2.3 + aPhase * 1.4);
+  float pulse = 0.5 + 0.5 * sin(uTime * 1.6 + aPhase);
+  vColor = vec3(1.0, 0.9 + aHue, 0.68 + aHue * 0.45);
+  vAlpha = twinkle * pulse;
+  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  gl_PointSize = 1.5 + 1.3 * twinkle;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+
+const villageLightsFragmentShader = `
+varying vec3 vColor;
+varying float vAlpha;
+#include <common>
+#include <fog_pars_fragment>
+void main(){
+  float r = dot(gl_PointCoord - 0.5, gl_PointCoord - 0.5) * 4.0;
+  float a = exp(-r * 3.6) * vAlpha;
+  if(a < 0.01) discard;
+  gl_FragColor = vec4(vColor, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+/** Lantern balloons: each point is one balloon whose position is driven on the CPU. */
+function lanternBalloonsGeometry(count: number): {geometry: T.BufferGeometry; baseX: Float32Array; baseZ: Float32Array; baseY: Float32Array} {
+  const rng = random(20261204);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const speeds = new Float32Array(count);
+  const baseX = new Float32Array(count);
+  const baseZ = new Float32Array(count);
+  const baseY = new Float32Array(count);
+  const balloonColors = ['#ff6b6b', '#feca57', '#ff9ff3', '#54a0ff', '#5f27cd', '#48dbfb'];
+  const tmp = new T.Color();
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.15;
+    const radius = 150 + rng() * 130;
+    const x = SKYLINE_CENTER.x + Math.cos(angle) * radius;
+    const z = SKYLINE_CENTER.z + Math.sin(angle) * radius;
+    const y = terrainHeight(x, z) + SKYLINE_LANTERN_BALLOON_HEIGHT + rng() * 42;
+    positions.set([x, y, z], i * 3);
+    baseX[i] = x;
+    baseZ[i] = z;
+    baseY[i] = y;
+    tmp.set(balloonColors[i % balloonColors.length]);
+    colors.set([tmp.r, tmp.g, tmp.b], i * 3);
+    phases[i] = rng() * Math.PI * 2;
+    speeds[i] = SKYLINE_LANTERN_BALLOON_RISE + rng() * 0.22;
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3).setUsage(T.DynamicDrawUsage));
+  geometry.setAttribute('aColor', new T.BufferAttribute(colors, 3));
+  geometry.setAttribute('aPhase', new T.BufferAttribute(phases, 1));
+  geometry.setAttribute('aSpeed', new T.BufferAttribute(speeds, 1));
+  return {geometry, baseX, baseZ, baseY};
+}
+
+const lanternBalloonVertexShader = `
+attribute vec3 aColor;
+attribute float aPhase;
+attribute float aSpeed;
+uniform float uTime;
+varying vec3 vColor;
+varying float vGlow;
+void main(){
+  vColor = aColor;
+  float bob = sin(uTime * 1.7 + aPhase) * 0.28;
+  vec4 mvPosition = modelViewMatrix * vec4(position.x, position.y + bob, position.z, 1.0);
+  gl_PointSize = 10.0 + 2.0 * vGlow;
+  gl_Position = projectionMatrix * mvPosition;
+  vGlow = 0.5 + 0.5 * sin(uTime * 2.4 + aPhase);
+}`;
+
+const lanternBalloonFragmentShader = `
+uniform sampler2D uMap;
+varying vec3 vColor;
+varying float vGlow;
+void main(){
+  vec2 p = gl_PointCoord - 0.5;
+  float r = dot(p, p) * 4.0;
+  float a = exp(-r * 3.0) * vGlow;
+  if(a < 0.01) discard;
+  gl_FragColor = vec4(vColor * a, a);
+}`;
+
 export type SkylineLayer = {
   root: T.Group;
   bellPivot: T.Group;
   pennantMaterial: T.ShaderMaterial;
   update: (time: number) => void;
+  setFreeRoam: (active: boolean) => void;
   dispose: () => void;
 };
 
@@ -342,7 +505,7 @@ export type SkylineLayer = {
  * call `update(elapsed)` while the living realm is visible and `dispose()`
  * when the world is torn down.
  */
-export function createSkylineLayer(parent: T.Object3D): SkylineLayer {
+export function createSkylineLayer(parent: T.Object3D, {freeRoam = false} = {}): SkylineLayer {
   const root = new T.Group();
   root.name = 'Skyline layer';
   parent.add(root);
@@ -522,10 +685,151 @@ export function createSkylineLayer(parent: T.Object3D): SkylineLayer {
   bell.receiveShadow = false;
   bellPivot.add(bell);
 
+  // ------------------------------------------------------------------
+  // Free Roam polish: village lights, lantern balloons, moon halo, clouds.
+  // All instanced or sprite based, a handful of draws, gated behind setFreeRoam.
+  // ------------------------------------------------------------------
+  const freeRoamGroup = new T.Group();
+  freeRoamGroup.name = 'Skyline layer free roam polish';
+  freeRoamGroup.userData.cityZone = 'skyline-layer';
+  freeRoamGroup.visible = freeRoam;
+  root.add(freeRoamGroup);
+
+  const villageLightsGeo = own(villageLightsGeometry(SKYLINE_VILLAGE_LIGHT_COUNT));
+  const villageLightsTex = own(createRadialTexture('#fff7e0', '#ffd88a', '#f4a460', 48));
+  const villageLightsMat = own(
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: true,
+      uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {uTime: {value: 0}}]),
+      vertexShader: villageLightsVertexShader,
+      fragmentShader: villageLightsFragmentShader,
+    }),
+  );
+  const villageLights = new T.Points(villageLightsGeo, villageLightsMat);
+  villageLights.name = 'Skyline layer village lights';
+  villageLights.userData.cityZone = 'skyline-layer';
+  villageLights.frustumCulled = false;
+  freeRoamGroup.add(villageLights);
+
+  const balloonResult = lanternBalloonsGeometry(SKYLINE_LANTERN_BALLOON_COUNT);
+  const balloonGeo = own(balloonResult.geometry);
+  const balloonBaseX = balloonResult.baseX;
+  const balloonBaseZ = balloonResult.baseZ;
+  const balloonBaseY = balloonResult.baseY;
+  const balloonTex = own(createRadialTexture('#ffffff', '#ffd27a', '#ffb86b', 64));
+  const balloonMat = own(
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      fog: true,
+      uniforms: T.UniformsUtils.merge([{uMap: {value: balloonTex}, uTime: {value: 0}}]),
+      vertexShader: lanternBalloonVertexShader,
+      fragmentShader: lanternBalloonFragmentShader,
+    }),
+  );
+  const balloonPositions = balloonGeo.getAttribute('position') as T.BufferAttribute;
+  const balloonPhases = balloonGeo.getAttribute('aPhase') as T.BufferAttribute;
+  const balloonSpeeds = balloonGeo.getAttribute('aSpeed') as T.BufferAttribute;
+  const balloonCount = SKYLINE_LANTERN_BALLOON_COUNT;
+  const balloonDummy = new T.Object3D();
+  const lanternBalloons = new T.Points(balloonGeo, balloonMat);
+  lanternBalloons.name = 'Skyline layer lantern balloons';
+  lanternBalloons.userData.cityZone = 'skyline-layer';
+  lanternBalloons.frustumCulled = false;
+  freeRoamGroup.add(lanternBalloons);
+
+  const moonHaloTex = own(createRadialTexture('#fff4dc', '#e8c49a', '#b08ee800', 128));
+  const moonHalo = new T.Sprite(
+    new T.SpriteMaterial({
+      map: moonHaloTex,
+      color: '#ffe8b6',
+      transparent: true,
+      opacity: 0.5,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    }),
+  );
+  moonHalo.name = 'Skyline layer moon halo';
+  moonHalo.userData.cityZone = 'skyline-layer';
+  moonHalo.position.set(-28, 116, -312);
+  moonHalo.scale.set(52, 52, 1);
+  moonHalo.renderOrder = -8;
+  freeRoamGroup.add(moonHalo);
+
+  const cloudTex = own(createRadialTexture('#dcd6f0', '#b8b0e033', '#7060a800', 256));
+  const cloudColors = ['#d8d4f0', '#e4e2f8', '#c8c4e8'];
+  const clouds: T.Sprite[] = [];
+  for (let i = 0; i < SKYLINE_CLOUD_LAYER_COUNT; i++) {
+    const angle = (i / SKYLINE_CLOUD_LAYER_COUNT) * Math.PI * 2;
+    const radius = 430 + i * 26;
+    const x = SKYLINE_CENTER.x + Math.cos(angle) * radius;
+    const z = SKYLINE_CENTER.z + Math.sin(angle) * radius;
+    const y = 96 + i * 13;
+    const sprite = new T.Sprite(
+      new T.SpriteMaterial({
+        map: cloudTex,
+        color: cloudColors[i % cloudColors.length],
+        transparent: true,
+        opacity: 0.14 + i * 0.035,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      }),
+    );
+    sprite.name = `Skyline layer cloud layer ${i}`;
+    sprite.userData.cityZone = 'skyline-layer';
+    sprite.position.set(x, y, z);
+    sprite.scale.setScalar(64 + i * 10);
+    sprite.userData.cloudDrift = 0.035 + i * 0.012;
+    sprite.userData.cloudPhase = i * 1.7;
+    sprite.userData.cloudBaseX = x;
+    freeRoamGroup.add(sprite);
+    clouds.push(sprite);
+  }
+
+  let freeRoamActive = freeRoam;
+  let lastTime = 0;
+
+  const setFreeRoam = (active: boolean) => {
+    freeRoamActive = !!active;
+    freeRoamGroup.visible = freeRoamActive;
+  };
+
   const update = (time: number) => {
     const t = Number.isFinite(time) ? time : 0;
     pennantMat.uniforms.uTime.value = t;
     bellPivot.rotation.z = bellSwingAngle(t);
+    if (!freeRoamActive) {
+      lastTime = t;
+      return;
+    }
+    villageLightsMat.uniforms.uTime.value = t;
+    balloonMat.uniforms.uTime.value = t;
+    const dt = t - lastTime;
+    lastTime = t;
+    // Lantern balloons rise slowly and drift, wrapping back down when too high.
+    for (let i = 0; i < balloonCount; i++) {
+      let y = balloonPositions.getY(i) + balloonSpeeds.getX(i) * dt;
+      if (y > balloonBaseY[i] + 96) y = balloonBaseY[i] - 10;
+      const driftX = Math.sin(t * 0.13 + balloonPhases.getX(i)) * 1.6;
+      const driftZ = Math.cos(t * 0.1 + balloonPhases.getX(i) * 1.4) * 1.6;
+      balloonPositions.setXYZ(i, balloonBaseX[i] + driftX, y, balloonBaseZ[i] + driftZ);
+    }
+    balloonPositions.needsUpdate = true;
+    // Cloud layers drift slowly behind the cemetery and wrap around the ring.
+    for (const cloud of clouds) {
+      cloud.position.x += cloud.userData.cloudDrift * dt;
+      const span = 620;
+      if (cloud.position.x > SKYLINE_CENTER.x + span) cloud.position.x = SKYLINE_CENTER.x - span;
+      cloud.position.y += Math.sin(t * 0.06 + cloud.userData.cloudPhase) * 0.018 * dt;
+    }
   };
   update(0);
 
@@ -535,5 +839,5 @@ export function createSkylineLayer(parent: T.Object3D): SkylineLayer {
     disposables.length = 0;
   };
 
-  return {root, bellPivot, pennantMaterial: pennantMat, update, dispose};
+  return {root, bellPivot, pennantMaterial: pennantMat, update, setFreeRoam, dispose};
 }
