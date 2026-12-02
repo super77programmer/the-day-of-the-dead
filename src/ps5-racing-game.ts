@@ -12,6 +12,7 @@ const BEST_KEY = 'dotd-ps5-sunset-drive-best';
 const LANES = raceRoad.laneCentres;
 
 type RacingOptions = { startMath?:boolean; completeAcademic?:()=>void };
+type PhonePadSample = { steer?:unknown; throttle?:unknown; buttons?:unknown };
 
 function bindBridgeDrive(pane:HTMLElement, completeAcademic:(()=>void)|undefined, showCar:(x:number,y:number)=>void) {
   const range=pane.querySelector<HTMLInputElement>('#ps5-t-slider')!;
@@ -462,8 +463,21 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   let spawnTimer = 0.6;
   let coinTimer = 0.35;
   let disposed = false;
+  let padSteer = 0;
+  let padThrottle = 0;
+  let padGas = false;
+  let padBrake = false;
+  let padHandbrake = false;
+  let padPauseHeld = false;
+  let padBus: BroadcastChannel | null = null;
   let rafId = 0;
   let lastNow = performance.now();
+  const publishPadState = (mode:'walk'|'rally', isPaused=paused):void => {
+    try { padBus?.postMessage({kind:'mode',mode});padBus?.postMessage({kind:'pause-state',paused:isPaused}); } catch {}
+  };
+  if (typeof BroadcastChannel !== 'undefined') {
+    try { padBus = new BroadcastChannel('dotd-pad-runtime'); } catch { padBus = null; }
+  }
 
   const bridgeScene = new T.Scene();
   bridgeScene.background = new T.Color('#19132d');
@@ -509,6 +523,9 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     pauseBtn.disabled = teacher;
     boosting = false;
     braking = false;
+    padSteer = padThrottle = 0;
+    padGas = padBrake = padHandbrake = false;
+    padPauseHeld = false;
     if (teacher) {
       stage.classList.add('ps5-measuring');
       bridgeView.append(renderer.domElement);
@@ -524,6 +541,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     teacherModeBtn.setAttribute('aria-pressed', String(teacher));
     teacherModeBtn.setAttribute('aria-selected', String(teacher));
     if (!teacher) lastNow = performance.now();
+    publishPadState(teacher ? 'walk' : 'rally', paused);
   };
   playModeBtn.onclick = () => setMode(false);
   teacherModeBtn.onclick = () => setMode(true);
@@ -568,6 +586,8 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     gameOver = false;
     boosting = false;
     braking = false;
+    padSteer = padThrottle = 0;
+    padGas = padBrake = padHandbrake = padPauseHeld = false;
     jumpT = 0;
     player.visible = true;
     player.position.set(playerX, 0, 1.4);
@@ -581,6 +601,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     spawnTimer = 0.5;
     coinTimer = 0.2;
     updateHud(110);
+    publishPadState(teacherMode ? 'walk' : 'rally', false);
     beep(440, 0.12);
   };
 
@@ -641,7 +662,33 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       overlay.hidden = true;
       lastNow = performance.now();
     }
+    publishPadState(teacherMode ? 'walk' : 'rally', paused);
   };
+
+  if (padBus) {
+    padBus.onmessage = (event: MessageEvent): void => {
+      const data = event.data as { kind?: string; mode?: string; input?: PhonePadSample } | null;
+      if (!data || teacherMode || disposed) return;
+      if (data.kind !== 'input' || data.mode !== 'rally' || !data.input) {
+        if (data.kind === 'mode' && data.mode === 'walk') {
+          padSteer = padThrottle = 0;
+          padGas = padBrake = padHandbrake = padPauseHeld = false;
+        }
+        return;
+      }
+      const sample = data.input;
+      const numeric = (value: unknown): number => typeof value === 'number' && Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+      padSteer = numeric(sample.steer);
+      padThrottle = numeric(sample.throttle);
+      const held = typeof sample.buttons === 'object' && sample.buttons !== null ? sample.buttons as Record<string, unknown> : {};
+      padGas = held.gas === true;
+      padBrake = held.brake === true;
+      padHandbrake = held.handbrake === true;
+      const pauseNow = held.pause === true;
+      if (pauseNow && !padPauseHeld) togglePause();
+      padPauseHeld = pauseNow;
+    };
+  }
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -736,9 +783,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     }
     if (!paused && !gameOver) {
       const difficulty = Math.min(22, score * 0.0055);
-      const isBoosting = boosting || boostEnergy > 0;
+      const isHandbraking = padHandbrake;
+      const isBraking = braking || padBrake || isHandbraking || padThrottle < -.15;
+      const isBoosting = boosting || padGas || padThrottle > .15 || boostEnergy > 0;
       if (boostEnergy > 0) boostEnergy = Math.max(0, boostEnergy - dt);
-      const baseSpeed = 30 + difficulty + (isBoosting ? 18 : braking ? -10 : 0);
+      const baseSpeed = 30 + difficulty + (isHandbraking ? -20 : isBraking ? -10 : isBoosting ? 18 : 0);
 
       score += dt * baseSpeed * 0.9;
 
@@ -755,13 +804,19 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
         player.position.y = 0;
       }
 
-      // Smooth steering & chassis roll/pitch
+      // The phone wheel is analog: small turns move a little; full lock crosses
+      // the road in about a second and a half. Keyboard arrows keep their lane steps.
       const targetX = LANES[laneIndex];
-      const dx = targetX - playerX;
-      playerX += dx * Math.min(1, dt * 14);
+      if (Math.abs(padSteer) > 0.025) {
+        playerX = T.MathUtils.clamp(playerX + padSteer * dt * 6, LANES[0] - 1.1, LANES[2] + 1.1);
+        laneIndex = LANES.reduce((nearest, lane, index) => Math.abs(lane - playerX) < Math.abs(LANES[nearest] - playerX) ? index : nearest, 0);
+      } else {
+        playerX += (targetX - playerX) * Math.min(1, dt * 14);
+      }
+      const steeringVisual = Math.abs(padSteer) > 0.025 ? padSteer : T.MathUtils.clamp((targetX - playerX) / (LANES[1] - LANES[0]), -1, 1);
       player.position.x = playerX;
-      player.rotation.z = -dx * 0.08;
-      player.rotation.y = -dx * 0.04;
+      player.rotation.z = -steeringVisual * 0.18;
+      player.rotation.y = -steeringVisual * 0.08;
       player.rotation.x = jumpT > 0 ? Math.cos((jumpT / raceJump.duration) * Math.PI) * 0.22 : 0;
       camera.position.x = playerX * 0.35;
       camera.position.y = 3.3 + player.position.y * 0.45;
@@ -857,12 +912,16 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     setMode(true);
     teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
   }
+  publishPadState(teacherMode ? 'walk' : 'rally', paused);
   rafId = requestAnimationFrame(tick);
 
   return {
     dispose() {
       if (disposed) return;
+      publishPadState('walk', false);
       disposed = true;
+      try { padBus?.close(); } catch {}
+      padBus = null;
       saveBest(score);
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
