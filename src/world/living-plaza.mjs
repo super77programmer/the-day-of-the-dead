@@ -14,3 +14,9 @@ export function livingParadePose(angle) {
   return {x:Math.sin(angle)*rx,z:-41.55+Math.cos(angle)*rz,
     yaw:Math.atan2(Math.cos(angle)*rx,-Math.sin(angle)*rz)};
 }
+
+/** Small, non-synchronised warmth changes for shared practical lights, not new lights. */
+export function nightLightPulse(time,phase=0) {
+  const t=Number.isFinite(time)?time:0,p=Number.isFinite(phase)?phase:0;
+  return 1+.018*Math.sin(t*1.7+p)+.012*Math.sin(t*3.9+p*1.7);
+}
