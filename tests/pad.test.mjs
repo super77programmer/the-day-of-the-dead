@@ -155,6 +155,21 @@ test('manual offer/answer signaling round-trips and rejects bad input', () => {
   assert.equal(decoded.type, 'offer');
   assert.equal(decoded.sdp, sdp);
   assert.equal(decoded.code, 'ABCDEF');
+
+  const frames = pad.encodeSignalQrFrames(encoded, 'ABCDEF', 'AB23');
+  assert.ok(frames.length > 1, 'long signaling payload is split into multiple QR frames');
+  assert.ok(frames.every((frame) => new TextEncoder().encode(frame).length <= pad.QR_MAX_BYTES), 'each frame fits the local QR encoder');
+  assert.equal(pad.decodeSignalQrFrame(frames[0]).code, 'ABCDEF');
+  assert.equal(pad.decodeSignalQrFrame('not a frame'), null);
+  const collector = pad.createSignalQrCollector('ABCDEF');
+  let collected = null;
+  for (const frame of [...frames].reverse()) collected = collector.add(frame) ?? collected;
+  assert.equal(collected?.complete, true, 'out-of-order frames reassemble');
+  assert.equal(collected?.signal, encoded);
+  assert.deepEqual(pad.decodeSignal(collected.signal), decoded);
+  assert.equal(pad.createSignalQrCollector('XYZ234').add(frames[0]), null, 'foreign room frames are rejected');
+  assert.throws(() => pad.encodeSignalQrFrames(encoded, 'ABCDEF', 'I123'), /nonce/);
+
   assert.equal(pad.decodeSignal(''), null);
   assert.equal(pad.decodeSignal('not valid!!!'), null);
   assert.equal(pad.decodeSignal(pad.encodeSignal({ type: 'answer', sdp, code: 'ABC' })), null, 'bad code rejected');
@@ -168,6 +183,8 @@ test('pad module is standalone, English only, and leaves the entry flow intact',
   assert.ok(padTs.includes('?pad='), 'phone opens with ?pad=CODE');
   assert.ok(padTs.includes('parsePadCode'), 'parses the room code from the URL');
   assert.ok(padTs.includes('encodeQrMatrix') && padTs.includes('qrSvg'), 'renders a local QR code');
+  assert.ok(padTs.includes('encodeSignalQrFrames'), 'offers and answers can be shared through QR sequences');
+  assert.ok(padTs.includes('createSignalQrScanner') && padTs.includes('BarcodeDetector'), 'QR signaling can be scanned locally');
   assert.ok(padTs.includes('autoInitPad'), 'auto-init for the phone page');
   assert.ok(padHtml.includes('/src/pad.ts'), 'pad.html loads pad.ts');
   assert.ok(padHtml.includes('autoInitPad'), 'pad.html starts the pad');

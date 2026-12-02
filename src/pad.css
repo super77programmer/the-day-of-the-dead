@@ -75,6 +75,34 @@
 .pad-host-hint{font-size:12px;color:var(--pad-muted);margin:0}
 .pad-host-error{font-size:12px;color:var(--pad-bad);margin:0;min-height:1em}
 
+/* Manual QR signaling uses a short animated frame sequence so long SDP fits
+   the dependency-free encoder. A camera scanner is opt-in and only runs while open. */
+.pad-signal-qr{
+  display:grid;justify-items:center;gap:8px;padding:8px;
+  border:1px solid var(--pad-line);border-radius:12px;background:rgba(0,0,0,.2);
+}
+.pad-signal-qr[hidden],.pad-signal-scanner[hidden]{display:none!important}
+.pad-signal-qr-image{
+  display:grid;place-items:center;max-width:100%;padding:6px;border-radius:8px;background:#fff;
+}
+.pad-signal-qr-image svg{display:block;width:min(220px,64vw);height:auto;max-height:220px}
+.pad-signal-qr-progress{margin:0;color:var(--pad-muted);font-size:12px;text-align:center}
+.pad-signal-qr .pad-host-row{justify-content:center}
+.pad-signal-qr button,.pad-signal-scanner button{
+  min-height:44px;padding:8px 12px;border:1px solid var(--pad-line);border-radius:10px;
+  background:rgba(255,255,255,.06);color:var(--pad-cream);font-size:12px;font-weight:600;
+}
+.pad-signal-qr button:disabled{opacity:.4}
+.pad-signal-scanner{
+  display:grid;justify-items:center;gap:8px;padding:10px;
+  border:1px solid var(--pad-line);border-radius:12px;background:rgba(0,0,0,.22);
+}
+.pad-signal-scanner video{
+  display:block;width:min(100%,320px);aspect-ratio:4/3;object-fit:cover;
+  border-radius:10px;background:#05040a;
+}
+.pad-signal-scan-status{margin:0;color:var(--pad-muted);font-size:12px;text-align:center}
+
 /* ---------- Phone remote surface ---------- */
 .pad-phone{
   position:fixed;inset:0;z-index:50;

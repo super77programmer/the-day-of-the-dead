@@ -4,9 +4,9 @@
  * The PC page shows a QR code plus a 6-character room code. The phone opens
  * the pad page with ?pad=CODE and sends steer, throttle, look and buttons
  * over a WebRTC data channel (free STUN only, no paid service, no TURN).
- * A manual offer/answer copy-paste fallback is included for networks where
- * automatic signaling is unavailable. Same-device tabs also connect
- * automatically through BroadcastChannel.
+ * A manual offer/answer QR exchange (with copy/paste fallback) is included
+ * for networks where automatic signaling is unavailable. Same-device tabs
+ * also connect automatically through BroadcastChannel.
  *
  * Controls on the phone:
  * - Touch stick (left): steer (left/right) plus throttle (up/down).
@@ -699,7 +699,7 @@ export function drawQr(canvas: HTMLCanvasElement, text: string, scale = 6, borde
 }
 
 /* ------------------------------------------------------------------ */
-/* Manual signaling (offer/answer copy-paste fallback)                 */
+/* Manual signaling (offer/answer QR frames plus copy/paste fallback)  */
 /* ------------------------------------------------------------------ */
 
 export interface PadSignal {
@@ -739,6 +739,107 @@ export function decodeSignal(text: string): PadSignal | null {
   const code = typeof rec.code === 'string' ? normalizeRoomCode(rec.code) : '';
   if (!isValidRoomCode(code)) return null;
   return { type: rec.type, sdp: rec.sdp, code };
+}
+
+export interface PadQrSignalFrame {
+  code: string;
+  nonce: string;
+  index: number;
+  count: number;
+  chunk: string;
+}
+
+const PAD_QR_SIGNAL_CHUNK_SIZE = 80;
+
+function signalQrNonce(): string {
+  const alphabet = ROOM_ALPHABET;
+  const values = new Uint8Array(4);
+  if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(values);
+    return Array.from(values, (v) => alphabet[v % alphabet.length]).join('');
+  }
+  return Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');
+}
+
+/** Split a base64url offer/answer into small QR frames for offline manual signaling. */
+export function encodeSignalQrFrames(signal: string, code: string, nonce = signalQrNonce()): string[] {
+  const cleanCode = normalizeRoomCode(code);
+  if (!isValidRoomCode(cleanCode)) throw new Error('QR signaling needs a valid 6-character room code.');
+  if (!/^[A-Za-z0-9_-]+$/.test(signal)) throw new Error('QR signaling must be a base64url string.');
+  if (!Array.from(nonce).every((ch) => ROOM_ALPHABET.includes(ch)) || nonce.length !== 4) {
+    throw new Error('QR signaling nonce must be 4 unambiguous characters.');
+  }
+  const count = Math.ceil(signal.length / PAD_QR_SIGNAL_CHUNK_SIZE);
+  if (!count || count > 9999) throw new Error('QR signaling payload is empty or too long.');
+  const frames: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const chunk = signal.slice(i * PAD_QR_SIGNAL_CHUNK_SIZE, (i + 1) * PAD_QR_SIGNAL_CHUNK_SIZE);
+    frames.push(`DP1:${cleanCode}:${nonce}:${i + 1}/${count}:${chunk}`);
+  }
+  if (frames.some((frame) => utf8Bytes(frame).length > QR_MAX_BYTES)) {
+    throw new Error('QR signaling frame exceeds the built-in QR capacity.');
+  }
+  return frames;
+}
+
+/** Parse one QR signaling frame; malformed, oversized or foreign frames are rejected. */
+export function decodeSignalQrFrame(raw: string): PadQrSignalFrame | null {
+  if (utf8Bytes(raw).length > QR_MAX_BYTES) return null;
+  const match = /^DP1:([A-Z0-9]{6}):([A-Z0-9]{4}):(\d{1,4})\/(\d{1,4}):([A-Za-z0-9_-]+)$/.exec(raw);
+  if (!match) return null;
+  const [, code, nonce, indexText, countText, chunk] = match;
+  const index = Number(indexText);
+  const count = Number(countText);
+  if (!isValidRoomCode(code) || !Array.from(nonce).every((ch) => ROOM_ALPHABET.includes(ch))) return null;
+  if (!Number.isInteger(index) || !Number.isInteger(count) || index < 1 || count < 1 || index > count) return null;
+  return { code, nonce, index, count, chunk };
+}
+
+export interface PadQrCollection {
+  code: string;
+  received: number;
+  total: number;
+  complete: boolean;
+  signal?: string;
+}
+
+/** Collect out-of-order QR frames and reset automatically when a new signal begins. */
+export function createSignalQrCollector(expectedCode?: string): {
+  add(raw: string): PadQrCollection | null;
+  reset(): void;
+} {
+  const expected = expectedCode ? normalizeRoomCode(expectedCode) : '';
+  let key = '';
+  let parts: string[] = [];
+  let count = 0;
+  let received = 0;
+  const reset = (): void => { key = ''; parts = []; count = 0; received = 0; };
+  return {
+    add(raw: string): PadQrCollection | null {
+      const frame = decodeSignalQrFrame(raw);
+      if (!frame || (expected && frame.code !== expected)) return null;
+      const frameKey = `${frame.code}:${frame.nonce}:${frame.count}`;
+      if (frameKey !== key) {
+        key = frameKey;
+        count = frame.count;
+        parts = new Array<string>(count);
+        received = 0;
+      }
+      if (parts[frame.index - 1] === undefined) {
+        parts[frame.index - 1] = frame.chunk;
+        received++;
+      }
+      const complete = received === count;
+      return {
+        code: frame.code,
+        received,
+        total: count,
+        complete,
+        ...(complete ? { signal: parts.join('') } : {}),
+      };
+    },
+    reset,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -784,6 +885,183 @@ function copyText(text: string): Promise<boolean> {
   return Promise.resolve(false);
 }
 
+interface SignalQrCarousel {
+  show(signal: string): void;
+  hide(): void;
+  dispose(): void;
+}
+
+/** Render an animated set of small QR frames for an offer or answer. */
+function createSignalQrCarousel(root: HTMLElement, selector: string, code: string): SignalQrCarousel {
+  const panel = root.querySelector<HTMLElement>(selector);
+  if (!panel) return { show: () => {}, hide: () => {}, dispose: () => {} };
+  const image = panel.querySelector<HTMLElement>('.pad-signal-qr-image')!;
+  const progress = panel.querySelector<HTMLElement>('.pad-signal-qr-progress')!;
+  const previous = panel.querySelector<HTMLButtonElement>('.pad-signal-qr-prev')!;
+  const next = panel.querySelector<HTMLButtonElement>('.pad-signal-qr-next')!;
+  const play = panel.querySelector<HTMLButtonElement>('.pad-signal-qr-play')!;
+  let frames: string[] = [];
+  let index = 0;
+  let timer = 0;
+  let playing = false;
+  const render = (): void => {
+    if (!frames.length) return;
+    image.innerHTML = qrSvg(frames[index], 5, 4);
+    progress.textContent = `Frame ${index + 1} of ${frames.length}`;
+    previous.disabled = frames.length < 2;
+    next.disabled = frames.length < 2;
+  };
+  const stop = (): void => {
+    if (timer) window.clearInterval(timer);
+    timer = 0;
+    playing = false;
+    play.textContent = 'Play';
+    play.setAttribute('aria-pressed', 'false');
+  };
+  const step = (direction: number): void => {
+    if (!frames.length) return;
+    index = (index + direction + frames.length) % frames.length;
+    render();
+  };
+  previous.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  play.addEventListener('click', () => {
+    if (playing) {
+      stop();
+      return;
+    }
+    if (frames.length < 2) return;
+    playing = true;
+    play.textContent = 'Pause';
+    play.setAttribute('aria-pressed', 'true');
+    timer = window.setInterval(() => step(1), 900);
+  });
+  return {
+    show(signal: string): void {
+      stop();
+      try {
+        frames = encodeSignalQrFrames(signal, code);
+      } catch {
+        panel.hidden = true;
+        return;
+      }
+      index = 0;
+      panel.hidden = false;
+      render();
+      if (frames.length > 1) play.click();
+    },
+    hide(): void {
+      stop();
+      panel.hidden = true;
+      image.replaceChildren();
+      frames = [];
+    },
+    dispose(): void {
+      stop();
+      panel.hidden = true;
+      image.replaceChildren();
+      frames = [];
+    },
+  };
+}
+
+interface BarcodeDetectorLike {
+  detect(source: CanvasImageSource): Promise<Array<{ rawValue?: string }>>;
+}
+
+interface BarcodeDetectorConstructor {
+  new (options?: { formats?: string[] }): BarcodeDetectorLike;
+}
+
+/** Scan a sequence of manual offer/answer QR frames with the local camera (no service). */
+function createSignalQrScanner(
+  root: HTMLElement,
+  expectedCode: string,
+  onSignal: (signal: PadSignal) => boolean,
+): () => void {
+  const panel = root.querySelector<HTMLElement>('.pad-signal-scanner')!;
+  const video = panel.querySelector<HTMLVideoElement>('video')!;
+  const status = panel.querySelector<HTMLElement>('.pad-signal-scan-status')!;
+  const stopButton = panel.querySelector<HTMLButtonElement>('.pad-signal-scan-stop')!;
+  panel.hidden = false;
+  const Collector = createSignalQrCollector(expectedCode);
+  const Detector = (window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
+  let stopped = false;
+  let timer = 0;
+  let busy = false;
+  let stream: MediaStream | null = null;
+  let detector: BarcodeDetectorLike | null = null;
+  const stop = (hidePanel = true): void => {
+    if (!stopped) {
+      stopped = true;
+      if (timer) window.clearInterval(timer);
+      timer = 0;
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      video.pause();
+      video.srcObject = null;
+    }
+    if (hidePanel) {
+      panel.hidden = true;
+      stopButton.removeEventListener('click', clickStop);
+    }
+  };
+  const clickStop = (): void => stop(true);
+  stopButton.addEventListener('click', clickStop, { once: true });
+  if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+    status.textContent = 'QR camera scanning is not supported here. Use the copy/paste offer and answer instead.';
+    return stop;
+  }
+  status.textContent = 'Allow camera access, then point it at the other screen. Keep the other device on its QR sequence.';
+  void navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(async (camera) => {
+    if (stopped) {
+      camera.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    stream = camera;
+    video.srcObject = camera;
+    detector = new Detector({ formats: ['qr_code'] });
+    try {
+      await video.play();
+    } catch {
+      status.textContent = 'Could not start the camera preview. Use copy/paste signaling instead.';
+      stop(false);
+      return;
+    }
+    const scan = async (): Promise<void> => {
+      if (stopped || busy || !detector || video.readyState < 2) return;
+      busy = true;
+      try {
+        const hits = await detector.detect(video);
+        for (const hit of hits) {
+          if (typeof hit.rawValue !== 'string') continue;
+          const result = Collector.add(hit.rawValue);
+          if (!result) continue;
+          status.textContent = `Reading QR frames: ${result.received} of ${result.total}`;
+          if (result.complete && result.signal) {
+            const signal = decodeSignal(result.signal);
+            if (signal && signal.code === expectedCode && onSignal(signal)) {
+              stop();
+              return;
+            }
+            Collector.reset();
+            status.textContent = 'That QR sequence is not a valid offer or answer for this room.';
+          }
+        }
+      } catch {
+        status.textContent = 'Could not read that QR frame. Move closer or use copy/paste signaling.';
+      } finally {
+        busy = false;
+      }
+    };
+    timer = window.setInterval(() => { void scan(); }, 250);
+  }).catch(() => {
+    status.textContent = 'Camera access was unavailable. Use the copy/paste offer and answer instead.';
+    stop(false);
+  });
+  return stop;
+}
+
 /* ------------------------------------------------------------------ */
 /* Host (PC page): QR + room code, receives pad input                  */
 /* ------------------------------------------------------------------ */
@@ -814,7 +1092,7 @@ export interface PadHost {
 
 /**
  * Create the PC-side pad host: QR code, room code, WebRTC data channel and
- * manual offer/answer fallback. When a world is provided, pad input is
+ * manual QR and copy/paste offer/answer fallback. When a world is provided, pad input is
  * merged with on-screen touch input through one setTouch wrapper and
  * keyboard input keeps working unchanged.
  */
@@ -841,12 +1119,20 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     '<p class="pad-host-status"><span class="pad-host-dot" aria-hidden="true"></span><span class="pad-host-status-text">Waiting for phone</span></p>' +
     '<div class="pad-host-row"><button type="button" class="pad-host-copy-url">Copy link</button>' +
     '<button type="button" class="pad-host-disconnect">Disconnect</button></div>' +
-    '<label>Offer (copy to phone)<textarea class="pad-host-offer" readonly rows="3" aria-label="Offer to copy to phone"></textarea></label>' +
+    '<label>Offer (copy or scan to phone)<textarea class="pad-host-offer" readonly rows="3" aria-label="Offer to send to phone"></textarea></label>' +
     '<div class="pad-host-row"><button type="button" class="pad-host-create-offer">Create offer</button>' +
-    '<button type="button" class="pad-host-copy-offer">Copy offer</button></div>' +
-    '<label>Answer (paste from phone)<textarea class="pad-host-answer" rows="3" aria-label="Answer pasted from phone"></textarea></label>' +
-    '<div class="pad-host-row"><button type="button" class="pad-host-use-answer">Use answer</button></div>' +
-    '<p class="pad-host-hint">Same Wi-Fi: scan the QR, then copy the offer to the phone and paste the answer back. Keyboard stays default; the pad only adds steering.</p>' +
+    '<button type="button" class="pad-host-copy-offer">Copy offer</button>' +
+    '<button type="button" class="pad-host-show-offer-qr">Show offer QR</button></div>' +
+    '<div class="pad-host-signal-qr pad-signal-qr" hidden><div class="pad-signal-qr-image"></div>' +
+    '<p class="pad-signal-qr-progress" aria-live="polite"></p><div class="pad-host-row">' +
+    '<button type="button" class="pad-signal-qr-prev">Previous</button><button type="button" class="pad-signal-qr-play" aria-pressed="false">Play</button>' +
+    '<button type="button" class="pad-signal-qr-next">Next</button></div></div>' +
+    '<label>Answer (paste or scan from phone)<textarea class="pad-host-answer" rows="3" aria-label="Answer from phone"></textarea></label>' +
+    '<div class="pad-host-row"><button type="button" class="pad-host-use-answer">Use answer</button>' +
+    '<button type="button" class="pad-host-scan-answer">Scan answer QR</button></div>' +
+    '<div class="pad-signal-scanner" hidden><video playsinline muted aria-label="Camera scanning QR frames"></video>' +
+    '<p class="pad-signal-scan-status" aria-live="polite"></p><button type="button" class="pad-signal-scan-stop">Stop scanning</button></div>' +
+    '<p class="pad-host-hint">Scan the link QR on your phone. Then exchange the offer and answer QR sequences (or use copy and paste). Keyboard stays default; the pad only adds input.</p>' +
     '<p class="pad-host-error" role="alert"></p>' +
     '</div>';
 
@@ -884,6 +1170,8 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   const setError = (text: string): void => {
     errorEl.textContent = text;
   };
+  const offerQr = createSignalQrCarousel(root, '.pad-host-signal-qr', code);
+  let stopScan: (() => void) | null = null;
 
   // One-hook merge: wrap world.setTouch so touch buttons and pad input sum.
   const world = options.world ?? null;
@@ -939,6 +1227,9 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   };
 
   const closeConnection = (): void => {
+    stopScan?.();
+    stopScan = null;
+    offerQr.hide();
     const closingChannel = channel;
     channel = null;
     if (closingChannel) {
@@ -1013,7 +1304,8 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
       }
       const encoded = encodeSignal({ type: 'offer', sdp: local.sdp, code });
       offerBox.value = encoded;
-      setStatus('waiting', 'Offer ready — copy it to the phone');
+      offerQr.show(encoded);
+      setStatus('waiting', 'Offer ready — scan its QR sequence or copy it to the phone');
       if (bus) {
         try { bus.postMessage({ kind: 'offer', signal: encoded }); } catch { /* no-op */ }
       }
@@ -1067,6 +1359,26 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   });
   root.querySelector<HTMLButtonElement>('.pad-host-create-offer')!.addEventListener('click', () => void createOffer());
   root.querySelector<HTMLButtonElement>('.pad-host-use-answer')!.addEventListener('click', () => void useAnswer());
+  root.querySelector<HTMLButtonElement>('.pad-host-show-offer-qr')!.addEventListener('click', () => {
+    if (!offerBox.value) {
+      setError('Create an offer first.');
+      return;
+    }
+    offerQr.show(offerBox.value);
+    setError('');
+  });
+  root.querySelector<HTMLButtonElement>('.pad-host-scan-answer')!.addEventListener('click', () => {
+    stopScan?.();
+    stopScan = createSignalQrScanner(root, code, (signal) => {
+      if (signal.type !== 'answer') {
+        setError('That QR contains an offer, not an answer.');
+        return false;
+      }
+      answerBox.value = encodeSignal(signal);
+      void useAnswer();
+      return true;
+    });
+  });
   root.querySelector<HTMLButtonElement>('.pad-host-copy-url')!.addEventListener('click', () => {
     void copyText(url).then((ok) => setError(ok ? '' : 'Copy failed. Select the link text to copy it.'));
   });
@@ -1162,11 +1474,19 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
     '</div>' +
     '</div>' +
     '<div class="pad-phone-signaling">' +
-    '<label>Offer from PC (paste)<textarea class="pad-phone-offer" rows="2" aria-label="Offer pasted from PC"></textarea></label>' +
+    '<label>Offer from PC (paste or scan)<textarea class="pad-phone-offer" rows="2" aria-label="Offer from PC"></textarea></label>' +
     '<div class="pad-host-row"><button type="button" class="pad-phone-create-answer">Create answer</button>' +
-    '<button type="button" class="pad-phone-copy-answer">Copy answer</button></div>' +
-    '<label>Answer (copy to PC)<textarea class="pad-phone-answer" readonly rows="2" aria-label="Answer to copy to PC"></textarea></label>' +
-    '<p class="pad-phone-hint">Scan the QR on the PC, paste the offer here, then paste the answer back on the PC. Stick steers, wheel sets throttle, drag the top area to look.</p>' +
+    '<button type="button" class="pad-phone-scan-offer">Scan offer QR</button></div>' +
+    '<div class="pad-signal-scanner" hidden><video playsinline muted aria-label="Camera scanning QR frames"></video>' +
+    '<p class="pad-signal-scan-status" aria-live="polite"></p><button type="button" class="pad-signal-scan-stop">Stop scanning</button></div>' +
+    '<label>Answer (copy or scan to PC)<textarea class="pad-phone-answer" readonly rows="2" aria-label="Answer to send to PC"></textarea></label>' +
+    '<div class="pad-host-row"><button type="button" class="pad-phone-copy-answer">Copy answer</button>' +
+    '<button type="button" class="pad-phone-show-answer-qr">Show answer QR</button></div>' +
+    '<div class="pad-phone-signal-qr pad-signal-qr" hidden><div class="pad-signal-qr-image"></div>' +
+    '<p class="pad-signal-qr-progress" aria-live="polite"></p><div class="pad-host-row">' +
+    '<button type="button" class="pad-signal-qr-prev">Previous</button><button type="button" class="pad-signal-qr-play" aria-pressed="false">Play</button>' +
+    '<button type="button" class="pad-signal-qr-next">Next</button></div></div>' +
+    '<p class="pad-phone-hint">Scan the room link, then scan the offer and answer QR sequences; copy and paste is also available. Stick steers, wheel sets throttle, drag the top area to look.</p>' +
     '<p class="pad-phone-error" role="alert"></p>' +
     '</div>';
 
@@ -1196,6 +1516,8 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
   const setError = (text: string): void => {
     errorEl.textContent = text;
   };
+  const answerQr = createSignalQrCarousel(root, '.pad-phone-signal-qr', code);
+  let stopScan: (() => void) | null = null;
 
   // Buttons (hold to press).
   const buttonEls = new Map<PadButtonId, HTMLButtonElement>();
@@ -1246,13 +1568,20 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
   const sendTimer = window.setInterval(sendNow, 50);
 
   const closeConnection = (): void => {
-    if (channel) {
-      try { channel.close(); } catch { /* already closed */ }
-      channel = null;
+    stopScan?.();
+    stopScan = null;
+    answerQr.hide();
+    const closingChannel = channel;
+    channel = null;
+    if (closingChannel) {
+      closingChannel.onclose = null;
+      try { closingChannel.close(); } catch { /* already closed */ }
     }
-    if (pc) {
-      try { pc.close(); } catch { /* already closed */ }
-      pc = null;
+    const closingPeer = pc;
+    pc = null;
+    if (closingPeer) {
+      closingPeer.onconnectionstatechange = null;
+      try { closingPeer.close(); } catch { /* already closed */ }
     }
   };
 
@@ -1263,25 +1592,37 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
       return null;
     }
     pc = new RTCPeerConnection({ iceServers: PAD_ICE_SERVERS });
-    pc.ondatachannel = (event: RTCDataChannelEvent): void => {
-      channel = event.channel;
-      channel.onopen = (): void => {
+    const activePeer = pc;
+    activePeer.ondatachannel = (event: RTCDataChannelEvent): void => {
+      const activeChannel = event.channel;
+      channel = activeChannel;
+      activeChannel.onopen = (): void => {
         setStatus('connected', 'Connected to PC');
         setError('');
         sendNow();
       };
-      channel.onclose = (): void => {
+      activeChannel.onclose = (): void => {
+        if (channel !== activeChannel) return;
+        channel = null;
+        const closingPeer = pc;
+        pc = null;
+        if (closingPeer) {
+          closingPeer.onconnectionstatechange = null;
+          try { closingPeer.close(); } catch { /* already closed */ }
+        }
+        stopScan?.();
+        stopScan = null;
         if (!disposed) setStatus('disconnected', 'Disconnected from PC');
       };
     };
-    pc.onconnectionstatechange = (): void => {
-      if (!pc) return;
-      if (pc.connectionState === 'failed') {
+    activePeer.onconnectionstatechange = (): void => {
+      if (pc !== activePeer) return;
+      if (activePeer.connectionState === 'failed') {
         setStatus('disconnected', 'Connection failed');
         setError('Connection failed. Create a new answer and try again.');
       }
     };
-    return pc;
+    return activePeer;
   };
 
   const createAnswer = async (): Promise<void> => {
@@ -1313,7 +1654,8 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
       }
       const encoded = encodeSignal({ type: 'answer', sdp: local.sdp, code });
       answerBox.value = encoded;
-      setStatus('waiting', 'Answer ready — paste it on the PC');
+      answerQr.show(encoded);
+      setStatus('waiting', 'Answer ready — scan its QR sequence or copy it to the PC');
       if (bus) {
         try { bus.postMessage({ kind: 'answer', signal: encoded }); } catch { /* no-op */ }
       }
@@ -1515,6 +1857,26 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
   });
 
   root.querySelector<HTMLButtonElement>('.pad-phone-create-answer')!.addEventListener('click', () => void createAnswer());
+  root.querySelector<HTMLButtonElement>('.pad-phone-show-answer-qr')!.addEventListener('click', () => {
+    if (!answerBox.value) {
+      setError('Create an answer first.');
+      return;
+    }
+    answerQr.show(answerBox.value);
+    setError('');
+  });
+  root.querySelector<HTMLButtonElement>('.pad-phone-scan-offer')!.addEventListener('click', () => {
+    stopScan?.();
+    stopScan = createSignalQrScanner(root, code, (signal) => {
+      if (signal.type !== 'offer') {
+        setError('That QR contains an answer, not an offer.');
+        return false;
+      }
+      offerBox.value = encodeSignal(signal);
+      void createAnswer();
+      return true;
+    });
+  });
   root.querySelector<HTMLButtonElement>('.pad-phone-copy-answer')!.addEventListener('click', () => {
     if (!answerBox.value) {
       setError('Create an answer first.');
@@ -1565,10 +1927,11 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
 export function autoInitPad(): PadHost | PadPhone | null {
   if (typeof document === 'undefined' || typeof location === 'undefined') return null;
   if (document.querySelector('.pad-host, .pad-phone')) return null;
-  const code = parsePadCode(location.search);
-  if (code) return createPadPhone({ code });
+  const params = new URLSearchParams(location.search);
+  const code = parsePadCode(params);
+  if (code || params.has('pad')) return createPadPhone({ code: code ?? '' });
   const isPadPage = location.pathname.endsWith('pad.html');
-  const wantsHost = new URLSearchParams(location.search).has('padhost');
+  const wantsHost = params.has('padhost');
   if (isPadPage || wantsHost) return createPadHost();
   return null;
 }
