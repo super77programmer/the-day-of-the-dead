@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "test": "node --max-old-space-size=4096 --test tests/*.test.mjs",
     "audit:world": "node tools/afterlife-world-audit.mjs && node tools/afterlife-geometry-audit.mjs",
+    "perf:budget": "node tools/school-pc-budget.mjs --width=1366 --height=768",
     "verify": "npm run check && npm run audit:world && npm test && npm run build"
   },
   "dependencies": {

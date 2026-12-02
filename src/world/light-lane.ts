@@ -172,6 +172,8 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
 
   // --- Fake glow for every anchor: one additive sprite cloud ---
   const all=[...sills.map(a=>({a,y:.32})),...lanterns.map(a=>({a,y:.15})),...votives.map(a=>({a,y:.3})),...ofrendas.map(a=>({a,y:.45}))];
+  // School-PC particle cap: one additive draw, bounded fill on integrated GPUs.
+  if(all.length>512)all.length=512;
   const spritePos=new Float32Array(all.length*3),spriteSeed=new Float32Array(all.length),spriteSize=new Float32Array(all.length),spriteGate=new Float32Array(all.length);
   all.forEach(({a,y},i)=>{spritePos.set([a.x,a.y+y,a.z],i*3);spriteSeed[i]=a.phase;spriteSize[i]=a.size;});
   const spriteGeo=new T.BufferGeometry();
@@ -269,7 +271,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     /** Ground-near glow anchors for the hero layer's wet-cobble reflections and sparkles. */
     get reflectAnchors(){return[...votives,...lanterns.filter(a=>a.y<3.4),...sills.filter(a=>a.y<3.4)].map(a=>({x:a.x,y:a.y,z:a.z,district:a.district}));},
     /** Adaptive DPR hook: the pool shrinks and flicker strides ease on lower detail tiers. */
-    setQuality(detail:number){poolSize=detail>=.88?4:detail>=.72?3:2;},
+    setQuality(detail:number,preset?:string){poolSize=preset==='low'?1:detail>=.88?4:detail>=.72?3:2;},
     prewarm(){lightUp=1;applyGates();poseStatic();staticBaked=true;group.visible=true;},
     update(time:number,motion:boolean,camera:T.Vector3,cull:Cull|undefined,progress:number,breath=1){
       if(disposed)return;

@@ -1,16 +1,21 @@
 @echo off
 :: Run Local — start the maths rally on a Windows laptop with no internet.
-:: This script starts a local file server on port 8000 and opens the rally.
+:: This script starts a local file server and opens the rally.
+::
+:: No Python, no Node, no internet, and no admin rights are required.
+:: It uses the PowerShell HTTP listener built into Windows 10/11, which binds
+:: to localhost only (127.0.0.1) and never touches the network.
 ::
 :: Usage:
 ::   run-local.bat                adaptive quality (the cloud default)
-::   run-local.bat high           local high-quality preset (recommended on a
-::                                discrete GPU laptop such as the RTX 5050)
+::   run-local.bat high           local high-quality preset (discrete GPU)
 ::   run-local.bat detect         pick high only when a discrete GPU is detected
+::   run-local.bat low            low-end preset (integrated GPU, weak laptop)
 ::   run-local.bat perf           add the ?perf=1 frame-rate / draw-call overlay
 ::   run-local.bat high perf      combine flags in any order
-::   run-local.bat page           also choose the opening page: rally (default),
-::                                town, or none to leave the browser closed
+::   run-local.bat page           rally (default), town, or none (no browser)
+::
+:: Flags can be combined in any order. Unknown words are reported.
 
 setlocal
 
@@ -22,73 +27,41 @@ echo   The Day of the Dead - Maths Rally (Local)
 echo ============================================
 echo.
 
-:: Read the flags. Unknown words are reported rather than silently ignored.
-set QUALITY=
-set OVERLAY=
-set PAGE=rally
-for %%A in (%*) do (
-    if /i "%%~A"=="high"     set QUALITY=high
-    if /i "%%~A"=="adaptive" set QUALITY=adaptive
-    if /i "%%~A"=="auto"     set QUALITY=adaptive
-    if /i "%%~A"=="detect"   set QUALITY=detect
-    if /i "%%~A"=="gpu"      set QUALITY=detect
-    if /i "%%~A"=="perf"     set OVERLAY=1
-    if /i "%%~A"=="perf=1"   set OVERLAY=1
-    if /i "%%~A"=="rally"    set PAGE=rally
-    if /i "%%~A"=="town"     set PAGE=town
-    if /i "%%~A"=="none"     set PAGE=none
-)
-if not defined QUALITY set QUALITY=adaptive
+:: Read the flags and pass them straight through to the PowerShell server.
+:: The PowerShell script parses them, starts the server, and opens the browser.
+set FLAGS=%*
+if not defined FLAGS set FLAGS=
 
-:: Build the query string, e.g. "?quality=high&perf=1" or "".
-set QUERY=
-if defined OVERLAY set "QUERY=?quality=%QUALITY%&perf=1"
-if not defined OVERLAY if /i not "%QUALITY%"=="adaptive" set "QUERY=?quality=%QUALITY%"
-
-:: Choose the opening page.
-if /i "%PAGE%"=="town"  set "TARGET=index.html" else set "TARGET=maths-rally.html"
-if /i "%PAGE%"=="none"  set "TARGET="
-
-:: Look for a Python interpreter
-set PY=
-for %%I in (python py python3) do (
-    where %%I >nul 2>&1 && if not defined PY set PY=%%I
-)
-
-if not defined PY (
-    echo ERROR: Python was not found on this computer.
+:: Prefer PowerShell (built into Windows, no Python needed, no admin rights
+:: for a localhost-only listener). Fall back to Python only as a last resort.
+where powershell >nul 2>&1
+if errorlevel 1 (
+    echo PowerShell was not found on this computer.
+    echo Looking for Python as a fallback...
+    set PY=
+    for %%I in (python py python3) do (
+        where %%I >nul 2>&1 && if not defined PY set PY=%%I
+    )
+    if not defined PY (
+        echo.
+        echo ERROR: Neither PowerShell nor Python was found on this computer.
+        echo Copy the dist/ folder to any Windows laptop and run run-local.bat there.
+        echo.
+        pause
+        exit /b 1
+    )
+    echo Found Python: %PY%
     echo.
-    pause
-    exit /b 1
+    echo NOTE: Python mode requires port 8000 to be free and does not
+    echo       fall back to another port if it is already in use.
+    echo.
+    %PY% -m http.server 8000
+    exit /b %RC%
 )
 
-echo Found Python: %PY%
-set PRESETLABEL=%QUALITY% quality
-if defined OVERLAY set "PRESETLABEL=%QUALITY% quality + perf overlay"
-echo Preset: %PRESETLABEL%
-echo Starting local server on port 8000...
+echo Using the built-in PowerShell server (no Python, no install, no internet).
 echo.
-
-:: Start the server from this directory (dist/)
-start "" /b %PY% -m http.server 8000
-
-:: Wait briefly for the server to start
-timeout /t 2 >nul
-
-:: Open the default browser at the chosen page
-if defined TARGET start "" "http://localhost:8000/%TARGET%%QUERY%"
-
-echo.
-echo The page should now be open in your browser.
-if defined TARGET echo   http://localhost:8000/%TARGET%%QUERY%
-echo.
-echo Other pages you can open by hand:
-echo   http://localhost:8000/index.html?quality=%QUALITY%      (the 3D town)
-echo   http://localhost:8000/maths-rally.html?quality=%QUALITY% (the rally)
-echo Add ^&perf=1 to any of these for the frame-rate and draw-call overlay.
-echo.
-echo Press Ctrl+C in the server window to stop.
-
-echo.
-pause
+:: Start PowerShell with the same flags, running in this window so the
+:: server stays up until you press Ctrl+C.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT%" %FLAGS%
 exit /b %RC%

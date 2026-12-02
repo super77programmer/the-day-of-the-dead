@@ -575,7 +575,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   instanced(own(new T.ConeGeometry(1,1,8)),crownMat,spireList);
 
   // Animated Cascadas de Cempasúchil (Marigold Waterfalls) flanking the horizon beyond the 10x opera palace
-  const waterfallCount=260,waterfallPos=new Float32Array(waterfallCount*3);
+  const waterfallCount=140,waterfallPos=new Float32Array(waterfallCount*3); // school-PC particle cap
   const wfAnchors=[[-32,-285,118,42],[148,-285,118,42],[-58,-325,132,48],[174,-325,132,48]];
   const wfRipples:{mesh:T.Mesh;phase:number}[]=[];
   for(const [idx,[wx,wz,wTop,wHeight]] of wfAnchors.entries()){
@@ -653,7 +653,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   // Ornate Gilded Roof Vent Halo Ring & Rising Golden Petal Vortex around Grand Opera skylight exit (58, 122..130, -176)
   const ventHalo=mesh(metropolis,own(new T.TorusGeometry(4.4,.14,8,36)),cityGlowMat,58,125.0,-176);
   ventHalo.name='Opera roof vent gilded halo';ventHalo.rotation.x=Math.PI/2;
-  const ventPetalCount=84,ventPetalPos=new Float32Array(ventPetalCount*3);
+  const ventPetalCount=48,ventPetalPos=new Float32Array(ventPetalCount*3); // school-PC particle cap
   const fillVentPetals=(t:number)=>{
     for(let i=0;i<ventPetalCount;i++){
       const ph=((i/ventPetalCount)+t*.22)%1,a=i*2.399+t*1.4,rad=2.1+ph*2.3;
@@ -668,7 +668,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   ventVortex.name='Opera roof vent rising petal vortex';ventVortex.frustumCulled=false;metropolis.add(ventVortex);
 
   const afterlifeFireworks=[[-36,148,-305],[12,162,-325],[58,168,-318],[104,160,-322],[152,148,-305],[58,156,-360]].map((anchor,idx)=>{
-    const dirs=Array.from({length:80},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);});
+    const dirs=Array.from({length:40},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);}); // school-PC particle cap
     const data=new Float32Array(dirs.length*3),geo=own(new T.BufferGeometry());
     geo.setAttribute('position',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
     const fMat=own(new T.PointsMaterial({color:['#ffd16e','#ff66ae','#54f0e0','#ffa238'][idx%4],...(sparkMap?{map:sparkMap,alphaTest:.01}:{}),size:2.25,transparent:true,opacity:0,depthWrite:false,fog:false,blending:T.AdditiveBlending,toneMapped:false}));
@@ -824,7 +824,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
 
   // A single texture-free point batch adds soft marigold glints above the
   // existing flower beds and candle shrine. No extra PointLights or shadows.
-  const glowCount=64,glowPositions=new Float32Array(glowCount*3),glowSeeds=new Float32Array(glowCount),glowSizes=new Float32Array(glowCount),glowColors=new Float32Array(glowCount*3);
+  const glowCount=40,glowPositions=new Float32Array(glowCount*3),glowSeeds=new Float32Array(glowCount),glowSizes=new Float32Array(glowCount),glowColors=new Float32Array(glowCount*3); // school-PC particle cap
   const glowRng=random(73912),glowColor=new T.Color();
   for(let i=0;i<glowCount;i++){
     let x:number,y:number,z:number;

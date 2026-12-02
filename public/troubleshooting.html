@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Troubleshooting — The Day of the Dead (Maths Rally)</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#222;}
+  h1{font-size:1.5rem;margin-top:0;border-bottom:2px solid #8b5cf6;padding-bottom:.5rem;}
+  h2{font-size:1.15rem;margin-top:1.5rem;color:#7c3aed;}
+  p{margin:.6rem 0;}
+  ul,ol{margin:.4rem 0 .8rem 1.2rem;}
+  li{margin:.35rem 0;}
+  code{background:#f3f4f6;padding:.1rem .4rem;border-radius:.3rem;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9rem;}
+  pre{background:#f3f4f6;padding:.7rem;border-radius:.5rem;overflow-x:auto;font-size:.85rem;}
+  .note{background:#fef3c7;border-left:4px solid #d97706;padding:.6rem .9rem;margin:.8rem 0;border-radius:0 .5rem .5rem 0;}
+  .ok{background:#d1fae5;border-left:4px solid #10b981;padding:.6rem .9rem;margin:.8rem 0;border-radius:0 .5rem .5rem 0;}
+  .warn{background:#fee2e2;border-left:4px solid #ef4444;padding:.6rem .9rem;margin:.8rem 0;border-radius:0 .5rem .5rem 0;}
+  table{width:100%;border-collapse:collapse;margin:.6rem 0;}
+  th,td{border:1px solid #e5e7eb;padding:.5rem;text-align:left;font-size:.9rem;}
+  th{background:#f9fafb;}
+  .kbd{display:inline-block;background:#eee;border:1px solid #ccc;border-radius:.25rem;padding:.1rem .4rem;font-family:monospace;font-size:.85rem;}
+</style>
+<body>
+<h1>Windows Troubleshooting — The Day of the Dead (Maths Rally)</h1>
+<p>One-page guide for running the offline school package on Windows 10/11 laptops
+(desktop-first: 1366×768 and 1920×1080). No internet, no Python, no Node, no
+admin rights required.</p>
+
+<h2>1. If run-local.bat does not start</h2>
+<ul>
+<li><strong>PowerShell not found:</strong> run-local.bat needs the PowerShell
+HTTP listener built into Windows. On a very locked-down machine, PowerShell may
+be disabled. Ask your IT admin to enable it, or install Python and run
+<code>python -m http.server 8000</code> from the <code>dist/</code> folder instead.</li>
+<li><strong>“Execution policy” error:</strong> run-local.bat already passes
+<code>-ExecutionPolicy Bypass</code>. If your IT policy blocks that too, run the
+PowerShell script directly: right-click <code>run-local.ps1</code> → “Run with
+PowerShell”.</li>
+<li><strong>Nothing opens:</strong> the script prints the server address (for
+example <code>http://localhost:8000/maths-rally.html</code>). Open that address
+manually in Chrome or Edge.</li>
+<li><strong>Port 8000 already in use:</strong> the PowerShell script
+automatically tries ports 8000–8020 and prints the one it chose. No action
+needed.</li>
+<li><strong>“No free port” error:</strong> close any program using ports
+8000–8020 (another web server, Skype, etc.), then try again.</li>
+</ul>
+
+<h2>2. If the 3D world does not load (WebGL)</h2>
+<ul>
+<li>Make sure hardware GPU acceleration is on in Chrome/Edge:
+<code>Settings → System → Use hardware acceleration when available</code>, then
+restart the browser.</li>
+<li>On very old integrated graphics, WebGL 2 may not be available. The page will
+show a fallback link to the 2D maths bridge — all task-sheet content still
+works without WebGL.</li>
+<li>If the screen stays blank, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd>,
+open the Console tab, and look for red error messages. Share them with your IT
+support.</li>
+</ul>
+
+<h2>3. If the 3D world is slow or stutters</h2>
+<p>School laptops with integrated (shared-memory) GPUs benefit from the low-end
+quality preset.</p>
+<ul>
+<li><strong>Start in low mode:</strong> run
+<code>run-local.bat low</code> or open
+<code>http://localhost:8000/maths-rally.html?quality=low</code>.</li>
+<li><strong>In-game:</strong> open the Pause &amp; Settings panel and set Graphics
+Preset to <strong>MEDIUM</strong> or <strong>LOW</strong>. Avoid HIGH on
+integrated graphics.</li>
+<li>Keep the browser window maximised at the laptop’s native resolution
+(1366×768 or 1920×1080). Do not resize or zoom the page while the 3D world is
+running.</li>
+<li>Close other browser tabs and applications — the 3D world uses the GPU and
+CPU heavily.</li>
+<li>Add <code>?perf=1</code> to the address for an on-screen frame-rate and
+draw-call overlay. If FPS stays well below 30, switch to a lower preset.</li>
+</ul>
+
+<h2>4. If audio does not play</h2>
+<p>Browsers block audio until you interact with the page. Click anywhere on the
+page first, then audio will start. This is normal browser behaviour, not a bug.</p>
+
+<h2>5. If the page looks blurry</h2>
+<ul>
+<li>Set your Windows display scaling to 100% (or the laptop’s recommended
+setting) in <code>Settings → System → Display → Scale</code>.</li>
+<li>Use the laptop’s native desktop resolution. Do not use a lower resolution
+and stretch it.</li>
+<li>In the 3D world, choose a higher quality preset if the laptop can handle it
+(<code>run-local.bat high</code> on a discrete-GPU laptop such as RTX 5050).</li>
+</ul>
+
+<h2>6. Quick reference</h2>
+<table>
+<tr><th>Problem</th><th>First thing to try</th></tr>
+<tr><td>run-local.bat won’t open</td><td>Right-click run-local.ps1 → “Run with PowerShell”</td></tr>
+<tr><td>Port already in use</td><td>Wait — the script picks the next free port automatically</td></tr>
+<tr><td>3D world won’t load</td><td>Enable hardware acceleration in Chrome/Edge, restart browser</td></tr>
+<tr><td>3D world is slow</td><td>Use <code>?quality=low</code> or set Graphics Preset to MEDIUM/LOW</td></tr>
+<tr><td>No audio</td><td>Click anywhere on the page first</td></tr>
+<tr><td>Blurry display</td><td>Set display scaling to 100%, use native resolution</td></tr>
+</ul>
+
+<div class="note">
+<strong>Offline use:</strong> everything in the <code>dist/</code> folder works
+without an internet connection. Only YouTube embeds and external reference links
+need the internet.
+</div>
+
+<div class="ok">
+<strong>Supported preset flags (any order):</strong>
+<code>high</code> · <code>adaptive</code> / <code>auto</code> ·
+<code>detect</code> / <code>gpu</code> · <code>low</code> ·
+<code>perf</code> · <code>town</code> · <code>none</code>
+</div>
+
+<p><em>Desktop-first: designed for 1366×768 and 1920×1080 screens. Keep the
+window maximised and use the laptop’s native resolution.</em></p>
+</body>
+</html>
