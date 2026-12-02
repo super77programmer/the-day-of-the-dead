@@ -5,6 +5,9 @@ import {theatreDancePose} from './theatre-performance.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {afterlifePlaces} from './afterlife-places.mjs';
 import {galleryPendant,guardianFlightStart,concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
+import {afterlifePose} from './afterlife-layout.mjs';
+import {nightLightPulse} from './living-plaza.mjs';
+import {buildInstancedStreetCrowd,generateAfterlifeCrowdSpecs} from './street-crowd-extra';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
 import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
@@ -756,6 +759,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   // Batch fixed light fittings by geometry and district. Moving figures and
   // the chandelier keep their own bulbs so the light follows its fixture.
   const fittingBatches:{draw:T.InstancedMesh;entries:{position:T.Vector3;rotation:T.Quaternion;scale:T.Vector3;phase:number}[]}[]=[];
+  const fittingTints=['#fff5de','#ffe9bf','#ffd99e','#fff0cb'].map(color=>new T.Color(color));
   for(const [district,zones] of [
     [root,[portalGate,terrace,grandPlaza]], [districts.staticGroup,[districts.staticGroup]],
   ] as const){
@@ -778,9 +782,12 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         const position=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
         mat.multiplyMatrices(local,fixture.matrixWorld).decompose(position,rotation,scale);
         draw.setMatrixAt(i,mat);
+        const phase=position.x*4.7+position.z*8.1;
+        draw.setColorAt(i,fittingTints[Math.abs(Math.floor(phase*3))%fittingTints.length]);
         fixture.removeFromParent();
-        return {position,rotation,scale,phase:position.x*4.7+position.z*8.1};
+        return {position,rotation,scale,phase};
       });
+      if(draw.instanceColor)draw.instanceColor.needsUpdate=true;
       draw.computeBoundingSphere();
       if(draw.boundingSphere)draw.boundingSphere.radius+=.15;
       district.add(draw);fittingBatches.push({draw,entries});
@@ -789,10 +796,66 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
   const underworldFlames:{mesh:T.Mesh;baseScl:T.Vector3;baseY:number;phase:number}[]=[];
   root.traverse(o=>{if(o instanceof T.Mesh&&!(o instanceof T.InstancedMesh)&&o.material===p.flame)underworldFlames.push({mesh:o,baseScl:o.scale.clone(),baseY:o.position.y,phase:Math.abs(o.position.x*4.7+o.position.z*8.1)});});
 
+  // Background street life is decorative: reserve the real tour, shop solids,
+  // and the existing residents' patrols instead of adding navigation colliders.
+  const guidedStreet:number[][]=[];
+  for(let i=0;i<=3600;i++){
+    const position=afterlifePose(i/3600).position;
+    if(position[1]<UNDERWORLD_Y+5&&position[0]>70&&position[0]<95&&position[2]>-154&&position[2]<-106)guidedStreet.push(position);
+  }
+  const streetSolids=districts.solids.filter(s=>s.x0<92&&s.x1>72&&s.z0< -108&&s.z1> -152);
+  const streetResidents=districts.residents.filter(r=>(r.homeY??UNDERWORLD_Y)<UNDERWORLD_Y+2&&r.homeX>70&&r.homeX<94&&r.homeZ> -153&&r.homeZ< -107);
+  const streetBlocked=(x:number,z:number)=>{
+    if(streetSolids.some(s=>x>=s.x0-.55&&x<=s.x1+.55&&z>=s.z0-.55&&z<=s.z1+.55))return true;
+    if(guidedStreet.some(p=>(x-p[0])**2+(z-p[2])**2<1.5**2))return true;
+    return streetResidents.some(r=>{
+      const span=(r.patrolSpan??0)/2;
+      const dx=Math.max(0,Math.abs(x-r.homeX)-(r.patrolAxis==='x'?span:0));
+      const dz=Math.max(0,Math.abs(z-r.homeZ)-(r.patrolAxis==='z'?span:0));
+      return dx*dx+dz*dz<1.15**2;
+    });
+  };
+  const streetCrowd=buildInstancedStreetCrowd(metropolis,
+    generateAfterlifeCrowdSpecs(24,UNDERWORLD_Y+.055,streetBlocked),
+    'Spirit Street evening procession',[82,UNDERWORLD_Y+1,-130],28);
+
+  // A single texture-free point batch adds soft marigold glints above the
+  // existing flower beds and candle shrine. No extra PointLights or shadows.
+  const glowCount=64,glowPositions=new Float32Array(glowCount*3),glowSeeds=new Float32Array(glowCount),glowSizes=new Float32Array(glowCount),glowColors=new Float32Array(glowCount*3);
+  const glowRng=random(73912),glowColor=new T.Color();
+  for(let i=0;i<glowCount;i++){
+    let x:number,y:number,z:number;
+    if(i<36){x=58+(glowRng()-.5)*2.8;y=UNDERWORLD_Y+.22+glowRng()*.48;z=-110-glowRng()*10;}
+    else if(i<48){x=61.4+glowRng()*2.8;y=UNDERWORLD_Y+1.18+glowRng()*.42;z=-107.55+(glowRng()-.5)*.65;}
+    else{const a=glowRng()*Math.PI*2,r=.25+glowRng()*1.25;x=81.5+Math.cos(a)*r;y=UNDERWORLD_Y+1.05+glowRng()*.75;z=-130+Math.sin(a)*r;}
+    glowPositions.set([x,y,z],i*3);glowSeeds[i]=glowRng()*Math.PI*2;glowSizes[i]=.65+glowRng()*.5;
+    glowColor.set(i%3===0?'#ffd780':i%3===1?'#ffac42':'#ffe6a2');
+    glowColors.set([glowColor.r,glowColor.g,glowColor.b],i*3);
+  }
+  const glowGeo=own(new T.BufferGeometry());
+  glowGeo.setAttribute('position',new T.BufferAttribute(glowPositions,3));
+  glowGeo.setAttribute('aPhase',new T.BufferAttribute(glowSeeds,1));
+  glowGeo.setAttribute('aSize',new T.BufferAttribute(glowSizes,1));
+  glowGeo.setAttribute('aTint',new T.BufferAttribute(glowColors,3));
+  glowGeo.computeBoundingSphere();if(glowGeo.boundingSphere)glowGeo.boundingSphere.radius+=.2;
+  const glowMat=own(new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,
+    uniforms:{time:{value:0}},
+    vertexShader:`uniform float time;attribute float aPhase;attribute float aSize;attribute vec3 aTint;
+      varying vec3 vTint;varying float vGlow;
+      void main(){vec3 p=position;p.x+=sin(time*.27+aPhase)*.08;p.y+=sin(time*.6+aPhase)*.06;
+        vec4 view=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*view;
+        gl_PointSize=clamp(190.0*aSize/max(1.0,-view.z),1.5,20.0);
+        vTint=aTint;vGlow=.72+.18*sin(time*1.7+aPhase)+.10*sin(time*3.4+aPhase*1.6);}`,
+    fragmentShader:`varying vec3 vTint;varying float vGlow;
+      void main(){vec2 d=gl_PointCoord-.5;float alpha=exp(-dot(d,d)*15.0)*.22*vGlow;
+        if(alpha<.004)discard;gl_FragColor=vec4(vTint,alpha);\n#include <colorspace_fragment>\n}`,
+  }));
+  const glowMotes=new T.Points(glowGeo,glowMat);glowMotes.name='Marigold and candle glow motes';metropolis.add(glowMotes);
+
   const places=afterlifePlaces;
   const actorSpaces=[...theatre.spaces,{g:recipient,radius:.55},...afterlifeCitizens.map(c=>({g:c.c.g,radius:.42})),...courtSpectators.map(s=>({g:s.actor.g,radius:.42})),...districts.residents.map(r=>({g:r.group,radius:.42})),...plazaCalaveras.map(c=>({g:c.c.g,radius:.48})),...afterlifeParade.map(c=>({g:c.g,radius:c.kind==='float'?1.35:c.kind==='mojiganga'?.72:.42}))];
   const spacePoint=new T.Vector3(),personalSpaces=actorSpaces.map(a=>({x:0,y:0,z:0,radius:a.radius}));
-  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0;
+  let activeEscortProgress=0,musicEnergy=0,lastCrowdTime=0,ambienceTime=0;
   // Distant plaza crowds and parade figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(root);let lodDetail=1;
   let lanternGiven=false,givenEase=0;
@@ -823,7 +886,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
     setActivities(states:Record<string,Record<string,unknown>>){const terrace=states.terrace??{};lanternGiven=terrace.given===true;if(lanternGiven&&typeof terrace.name==='string'&&terrace.name){drawCarriedName(terrace.name);recipient.userData.dedication=terrace.name;}},
     get lanternGiven(){return lanternGiven;},
     setPrewarm(active:boolean){
-      root.visible=true;metropolis.visible=active;burstHalo.visible=active;
+      root.visible=true;metropolis.visible=active;burstHalo.visible=active;streetCrowd.group.visible=active;
       afterlifeFireworks.forEach(f=>{f.pts.visible=active;});crowdLod.setPrewarm(active);
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
@@ -831,13 +894,16 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       crowdLod.update(cameraPos,lodDetail,.55);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       metropolis.visible=horizonReveal>.01;
+      streetCrowd.update(residentTime,motion&&metropolis.visible,cameraPos,frustum);
+      if(motion&&metropolis.visible)ambienceTime+=npcDt;
+      glowMat.uniforms.time.value=ambienceTime;
       const inCourt=!!cameraPos&&cameraPos.x<43.4&&cameraPos.x>19.2&&cameraPos.z>-134&&cameraPos.z<-118.1&&cameraPos.y<89;
       const inGallery=!!cameraPos&&cameraPos.x>93&&cameraPos.x<106.5&&Math.abs(cameraPos.z+145)<5.9&&cameraPos.y<90;
       if(inGallery)terraceLight.position.fromArray(galleryPendant);
       else if(inCourt)terraceLight.position.set(35,UNDERWORLD_Y+2.64,-118.24);
       else terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);
       terraceLight.distance=inGallery?17:102;
-      terraceLight.intensity=inGallery?72:(inCourt?47:34)+receive*22+worldReveal*25+musicEnergy*6;
+      terraceLight.intensity=(inGallery?72:(inCourt?47:34)+receive*22+worldReveal*25+musicEnergy*6)*nightLightPulse(ambienceTime,.6);
       portalShimmerMat.opacity=.12+portalPulse*.18;portalAuraMat.opacity=.08+portalPulse*.12;
       portalVeil.scale.setScalar(1+portalPulse*.14);portalGlowDisc.scale.setScalar(1+portalPulse*.22);
       if(escortProgress>0.005){
@@ -999,6 +1065,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){releaseCharacterLife(root);elder.dispose();theatre.dispose();districts.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){releaseCharacterLife(root);streetCrowd.dispose();elder.dispose();theatre.dispose();districts.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }
