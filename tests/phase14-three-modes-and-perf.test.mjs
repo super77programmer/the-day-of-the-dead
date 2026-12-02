@@ -261,18 +261,17 @@ test('Academic Tour opens the rally iframe at /maths-rally.html?tour=academic', 
   assert.ok(mainTs.includes("iframe.src='/math-bridge.html?tour=academic'"), '2D bridge fallback src present');
 });
 
-test('Rally posts math-bridge-complete exactly once in tour mode, never in standalone mode', async () => {
+test('Rally posts math-bridge-complete on each tour completion, never in standalone mode', async () => {
   const { readFile } = await import('node:fs/promises');
   const rallyTs = await readFile(path.join(root, 'src/mathsrally/main.ts'), 'utf8');
   // Tour mode: postMessage called when tour=academic is in the URL
   assert.ok(rallyTs.includes("location.search.includes('tour=academic')"), 'rally detects tour=academic');
-  assert.ok(rallyTs.includes("window.parent.postMessage({type:'math-bridge-complete'},'*')"), 'rally posts completion message');
-  // Standalone mode: no postMessage when tour param absent
-  const standaloneCheck = rallyTs.split('if(location.search.includes').pop();
-  assert.ok(standaloneCheck.includes("tour=academic')"), 'postMessage is guarded by tour=academic check');
-  // The postMessage appears exactly once in showVictory
+  assert.ok(rallyTs.includes("if(isTourMode&&window.parent!==window)window.parent.postMessage({type:'math-bridge-complete'},location.origin)"), 'rally posts a same-origin completion event to its parent');
+  // Standalone mode: the parent notification is guarded by the academic tour mode.
+  assert.ok(rallyTs.includes("if(isTourMode&&window.parent!==window)"), 'postMessage is guarded by tour mode');
+  // One notification site is re-entered whenever showVictory runs, including replay completions.
   const postMsgCount = (rallyTs.match(/postMessage\(\{type:'math-bridge-complete'\}/g) || []).length;
-  assert.equal(postMsgCount, 1, 'postMessage called exactly once in rally code');
+  assert.equal(postMsgCount, 1, 'postMessage notification site exists once in rally code');
 });
 
 test('tour-mode layout rules keep Start, controls, HUD and mute above the fold at 1366x768 and 1920x1080', async () => {
