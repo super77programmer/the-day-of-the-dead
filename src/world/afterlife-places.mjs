@@ -10,7 +10,7 @@ export const afterlifePlaces=[
  {id:'alebrije-gallery',name:'Galería de Alebrijes',position:[95.5,83.805,-145.0],look:[101.5,84.5,-145.0],dwellMs:6500},
  {id:'cafe',name:'Café del Reencuentro',position:[79.5,83.805,-155.5],look:[79.5,84.5,-161.0],dwellMs:6500},
  {id:'lantern-court',name:'Patio de los Faroles · Lantern Court',position:[111.5,83.805,-122.5],look:[116.7,84.7,-122.5],dwellMs:6000},
- {id:'panteon-hill',name:'Panteón de las Flores · Marigold Cemetery Hill',position:[114.5,83.805,-138.0],look:[114.5,84.2,-149.5],dwellMs:7000},
+ {id:'panteon-hill',name:'Panteón de las Flores · Marigold Cemetery Hill',position:[111.5,83.805,-155.0],look:[114.5,84.2,-149.5],dwellMs:7000},
  {id:'foyer',name:'Grand Opera · Royal Marble Foyer',position:[58.0,83.75,-119.4],look:[58.0,86.2,-162.0],dwellMs:6000},
  {id:'court',name:'Grand Opera · Procession Court & Parade',position:processionPosition,look:processionLook,dwellMs:7000},
  {id:'waterfalls',name:'Cascadas de Cempasúchil Overlook',position:cascadesPosition,look:cascadesLook,dwellMs:7000},

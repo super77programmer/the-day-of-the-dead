@@ -167,10 +167,10 @@ export const afterlifeDistrictProfiles:readonly DistrictProfile[]=[
  {
   id:'panteon-hill',name:'Panteón de las Flores',englishName:'Marigold Cemetery Hill',
   identity:'A quiet candlelit hill of family graves joined by marigold paths.',accent:'candlelight, marigolds, cantera',
-  bounds:{x0:105,x1:124,z0:-162,z1:-136},
+  bounds:{x0:90,x1:124,z0:-162,z1:-136},
   landmarks:[
-   {id:'panteon-family-graves',district:'panteon-hill',name:'Tumbas de las Familias',kind:'shrine',x:114.5,z:-151,detail:'Family graves with votive candles, framed remembrance and marigold offerings.'},
-   {id:'panteon-memory-arch',district:'panteon-hill',name:'Arco de Cempasúchil',kind:'arch',x:114.5,z:-140.5,detail:'Cantera entrance arch dressed with marigold garlands.'},
+   {id:'panteon-family-graves',district:'panteon-hill',name:'Tumbas de las Familias',kind:'shrine',x:114.5,z:-151,detail:'Family graves with votive candles, framed remembrance and marigold offerings.',solids:[{x0:108.1,x1:110.1,z0:-157.8,z1:-155.8},{x0:118.9,x1:120.9,z0:-157.8,z1:-155.8},{x0:108.1,x1:110.1,z0:-153.8,z1:-151.8},{x0:118.9,x1:120.9,z0:-153.8,z1:-151.8},{x0:108.1,x1:110.1,z0:-149.8,z1:-147.8},{x0:118.9,x1:120.9,z0:-149.8,z1:-147.8},{x0:108.1,x1:110.1,z0:-145.8,z1:-143.8},{x0:118.9,x1:120.9,z0:-145.8,z1:-143.8}]},
+   {id:'panteon-memory-arch',district:'panteon-hill',name:'Arco de Cempasúchil',kind:'arch',x:114.5,z:-140.5,detail:'Cantera entrance arch dressed with marigold garlands.',solids:[{x0:112.55,x1:112.95,z0:-140.75,z1:-140.25},{x0:116.05,x1:116.45,z0:-140.75,z1:-140.25}]},
   ],
  },
 ];
@@ -726,14 +726,15 @@ export function createAfterlifeDistricts(
  kit.rail(street,70.15,FLOOR_TOP,-142.2,42.4,0.9,true);
  kit.rail(street,81.75,FLOOR_TOP,-96.65,23.2,0.9,false);
  kit.rail(street,88.25,FLOOR_TOP,-163.35,36.2,.9,false);
- for(const [low,high] of [[-163.4,-123.65],[-121.35,-107.6]])
+ for(const [low,high] of [[-163.4,-153.2],[-146.8,-123.65],[-121.35,-107.6]])
   kit.rail(street,106.35,FLOOR_TOP,(low+high)/2,high-low,.9,true);
  kit.rail(street,100.0,FLOOR_TOP,-107.65,12.8,0.9,false);
  addRectSolid(solids,69.8,70.4,-117.8,-96.3,'Spirit Street west rail south');
  addRectSolid(solids,69.8,70.4,-163.7,-121.0,'Spirit Street west rail north');
  addRectSolid(solids,69.8,93.7,-96.8,-96.2,'Spirit Street south perimeter rail');
  addRectSolid(solids,69.8,106.7,-163.8,-163.2,'Spirit Street north perimeter rail');
- addRectSolid(solids,106.1,106.7,-163.7,-123.65,'Spirit Street east rail north of the court');
+ addRectSolid(solids,106.1,106.7,-163.7,-153.2,'Spirit Street east rail north gate');
+ addRectSolid(solids,106.1,106.7,-146.8,-123.65,'Spirit Street east rail north of the court');
  addRectSolid(solids,106.1,106.7,-121.35,-107.3,'Spirit Street east rail south of the court');
  addRectSolid(solids,93.3,106.7,-107.8,-107.2,'Spirit Street south-east terrace rail');
 
@@ -1043,24 +1044,29 @@ export function createAfterlifeDistricts(
  }
 
  // ── Panteón de las Flores: connected candlelit family cemetery hill ──
- addFloor('Marigold Cemetery Hill',105,124,-162,-136,stone,false);
- addFloor('Cemetery path connection from Lantern Court',112,118,-139,-134.5,darkCobble,false);
- floorRects.push({x0:105,x1:124,z0:-162,z1:-136,name:'Marigold Cemetery Hill walkable'});
- floorRects.push({x0:112,x1:118,z0:-139,z1:-134.5,name:'Cemetery path connection'});
+ addFloor('Marigold Cemetery Hill',90,124,-162,-136,stone,false);
+ addFloor('Cemetery path connection from Calle de los Espíritus',100,112,-157,-151,darkCobble,false);
+ floorRects.push({x0:90,x1:124,z0:-162,z1:-136,name:'Marigold Cemetery Hill walkable'});
+ floorRects.push({x0:100,x1:112,z0:-157,z1:-151,name:'Cemetery path connection'});
  const cemetery=landmarkRoot('panteon-family-graves');
- box(cemetery,p.terra,114.5,FLOOR_TOP+.03,-149.5,1.35,.06,20);
- for(const [i,z] of [-157,-153,-149,-145].entries()){
-  // A few low family markers grouped together, with candle and flower offerings.
-  const x=109.1+(i%2)*10.8;
-  box(cemetery,p.cream,x,FLOOR_TOP+.36,z,1.55,.58,.36);
-  box(cemetery,p.gold,x,FLOOR_TOP+.68,z,1.38,.07,.27);
-  box(cemetery,p.terra,x,FLOOR_TOP+.91,z-.08,.12,.42,.12);
-  votive(cemetery,x-.42,FLOOR_TOP+.45,z-.3,.32);
-  for(let k=0;k<5;k++)flower(cemetery,p,x-.5+k*.25,FLOOR_TOP+.08,z+.35,.14,k%2?p.yellow:p.orange);
+ box(cemetery,p.terra,0,.03,1.5,1.35,.06,20);
+ for(const [i,z] of [-6,-2,2,6].entries()){
+  const x=i%2?-5.4:5.4;
+  box(cemetery,p.cream,x,.36,z,1.55,.58,.36);
+  box(cemetery,p.gold,x,.68,z,1.38,.07,.27);
+  box(cemetery,p.terra,x,.91,z-.08,.12,.42,.12);
+  box(cemetery,p.flame,x-.42,.43,z-.3,.10,.18,.10);
+  for(let k=0;k<3;k++)box(cemetery,k%2?p.yellow:p.orange,x-.25+k*.25,.09,z+.35,.10,.035,.12);
  }
  const entry=landmarkRoot('panteon-memory-arch');
- mesh(entry,archFrameGeo(3.6,3.4,.24,.18),kit.stone,0,1.7,0);
- for(let i=0;i<40;i++)flower(cemetery,p,105.8+i%10*1.8,FLOOR_TOP+.08,-139.8-Math.floor(i/10)*5,.13,i%3?p.orange:p.yellow);
+ box(entry,kit.stone,-1.65,1.35,0,.28,2.7,.28);
+ box(entry,kit.stone,1.65,1.35,0,.28,2.7,.28);
+ for(let i=0;i<6;i++){
+  const a=Math.PI-i*Math.PI/5;
+  const b=box(entry,kit.stone,Math.cos(a)*1.65,2.45+Math.sin(a)*.68,0,.48,.30,.28);
+  b.rotation.z=a-Math.PI/2;
+ }
+ for(let i=0;i<6;i++)box(entry,i%3?p.orange:p.yellow,-1.5+i*.6,.08,.20,.18,.035,.16);
 
  // ── 4. SIX RECREATED GRAND TWO-STOREY OPEN COLONIAL WORKSHOPS & HALLS ──
  type ShopSpec={

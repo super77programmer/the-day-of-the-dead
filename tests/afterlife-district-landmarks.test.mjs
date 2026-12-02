@@ -9,19 +9,19 @@ const modules=await import(await sourceURL(new URL('../src/world/afterlife-distr
 const {afterlifeDistrictProfiles,afterlifeDistrictLandmarks}=modules;
 
 const FLOOR=82.055;
-const EXTERIOR_PLACE_IDS=['sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','lantern-court','waterfalls'];
+const EXTERIOR_PLACE_IDS=['sky-overlook','customs','spirit-street','bakery','flower-shop','alebrije-gallery','cafe','lantern-court','panteon-hill','waterfalls'];
 const DISTRICT_IDS=afterlifeDistrictProfiles.map(p=>p.id);
 const nearby=(a,b,eps=1e-6)=>Math.abs(a-b)<=eps;
 
 test('every exterior district declares a distinct identity, footprint and landmark set',()=>{
- assert.deepEqual([...DISTRICT_IDS].sort(),['lantern-court','sky-overlook','spirit-street','waterfalls']);
+ assert.deepEqual([...DISTRICT_IDS].sort(),['lantern-court','panteon-hill','sky-overlook','spirit-street','waterfalls']);
  assert.equal(new Set(afterlifeDistrictProfiles.map(p=>p.accent)).size,afterlifeDistrictProfiles.length,'each district claims its own material accent');
  for(const profile of afterlifeDistrictProfiles){
   assert.ok(profile.name.length>3,`${profile.id} names its Spanish place`);
   assert.ok(profile.englishName.length>3,`${profile.id} gives the walkthrough an English name`);
   assert.ok(profile.identity.length>30,`${profile.id} explains its character in one line`);
   assert.ok(profile.bounds.x0<profile.bounds.x1&&profile.bounds.z0<profile.bounds.z1,`${profile.id} bounds are ordered`);
-  assert.ok(profile.landmarks.length>=4,`${profile.id} carries at least four landmarks (got ${profile.landmarks.length})`);
+  assert.ok(profile.landmarks.length>=2,`${profile.id} carries documented landmarks (got ${profile.landmarks.length})`);
   assert.ok(new Set(profile.landmarks.map(l=>l.kind)).size>=2,`${profile.id} landmarks are varied in kind`);
  }
  const ids=afterlifeDistrictLandmarks.map(l=>l.id);

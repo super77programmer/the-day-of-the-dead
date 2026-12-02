@@ -720,7 +720,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette){
       const m=new T.Mesh(own(merged),material);m.castShadow=false;m.receiveShadow=false;container.add(m);
     }
   };
-  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates,districts.staticGroup])mergeStaticContainer(c);
+  const streamedCemeteryMeshes=new Set<T.Object3D>(districts.staticGroup.children.filter(ch=>/Panteón|Tumbas de las Familias|Arco de Cempasúchil|Marigold Cemetery Hill|Cemetery path connection/.test(ch.name)));
+  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates])mergeStaticContainer(c);
+  mergeStaticContainer(districts.staticGroup,streamedCemeteryMeshes);
   for(const st of [afterlifeCrooner,leadGuitarist]){
     mergeStaticContainer(st.g,new Set<T.Object3D>([st.torso]));
     mergeStaticContainer(st.torso,new Set<T.Object3D>([st.head,...st.arms]));
