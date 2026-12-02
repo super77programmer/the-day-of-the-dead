@@ -15,7 +15,7 @@ function createRadialTexture(inner:string,mid:string,outer:string,size=64){
 
 export function createNightSky(scene:T.Scene,options:{offset?:[number,number,number];fireworks?:boolean;moon?:boolean}={}){
   const root=new T.Group();root.name='Moon stars and celebration fireworks';root.visible=false;scene.add(root);if(options.offset)root.position.fromArray(options.offset);
-  const domeGeometry=new T.SphereGeometry(850,32,16),domeMaterial=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{zenith:{value:new T.Color('#060a2b')},middle:{value:new T.Color('#1a1f6b')},horizon:{value:new T.Color('#5a4298')}},vertexShader:'varying vec3 skyDir; void main(){skyDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 zenith;uniform vec3 middle;uniform vec3 horizon;varying vec3 skyDir;void main(){float altitude=skyDir.y;vec3 color=mix(horizon,middle,smoothstep(-0.02,0.19,altitude));color=mix(color,zenith,smoothstep(0.14,0.72,altitude));float band=exp(-pow((skyDir.x*0.58+skyDir.y*0.42-skyDir.z*0.32-0.12)*4.4,2.0))*smoothstep(0.05,0.48,altitude);color+=vec3(0.10,0.09,0.26)*band+vec3(0.05,0.03,0.12)*band*band;color+=vec3(0.30,0.12,0.10)*(1.0-smoothstep(-0.02,0.07,altitude));gl_FragColor=vec4(color,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  const domeGeometry=new T.SphereGeometry(850,32,16),domeMaterial=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{time:{value:0}},vertexShader:'varying vec3 skyDir; void main(){skyDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float time;varying vec3 skyDir;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}\nvoid main(){float h=skyDir.y;vec3 color=mix(vec3(.82,.28,.36),vec3(.30,.20,.56),smoothstep(-.02,.36,h));color=mix(color,vec3(.075,.075,.24),smoothstep(.24,.82,h));float sun=exp(-length(skyDir-vec3(-.43,.10,-.90))*42.0);color+=vec3(1.0,.43,.15)*sun*.95;vec2 p=skyDir.xz*7.0+vec2(time*.008,-time*.003);float cloud=smoothstep(.57,.76,noise(p)+noise(p*2.1)*.34)*smoothstep(-.03,.22,h)*(1.0-smoothstep(.32,.55,h));color=mix(color,vec3(.82,.42,.48),cloud*.25);float edge=smoothstep(.24,.94,length(skyDir.xz));color*=1.0-edge*.18;gl_FragColor=vec4(color,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   const dome=new T.Mesh(domeGeometry,domeMaterial);dome.position.set(12,0,-34);dome.renderOrder=-10;root.add(dome);
   const sparkTex=createRadialTexture('rgba(255,255,255,1)','rgba(255,235,195,0.55)','rgba(255,200,140,0)');
   const haloTex=createRadialTexture('rgba(255,238,200,0.65)','rgba(210,185,245,0.22)','rgba(120,100,190,0)',128);
@@ -85,7 +85,9 @@ export function createNightSky(scene:T.Scene,options:{offset?:[number,number,num
     setPrewarm(active:boolean){root.visible=true;fireworks.forEach(f=>{f.points.visible=active&&options.fireworks!==false;});},
     update(time:number,motion:boolean,progress=1,frustum?:T.Frustum,inRoom=false,pixelHeight?:number){
       root.visible=progress>.157;
-      if(!root.visible||!motion)return;
+      if(!root.visible)return;
+      domeMaterial.uniforms.time.value=time;
+      if(!motion)return;
       skyLanterns.visible=lanternHalos.visible=!inRoom;if(!inRoom){lanternHaloMat.uniforms.scale.value=(pixelHeight||(typeof innerHeight==='number'?innerHeight:720))*.9;moveLanterns(time);}starsMat.opacity=.78+Math.sin(time*.24)*.04;brightMat.opacity=.90+Math.sin(time*.17)*.05;
       if(inRoom||options.fireworks===false){fireworks.forEach(f=>{f.points.visible=false;});return;}
       fireworks.forEach((f)=>{
