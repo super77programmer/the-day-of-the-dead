@@ -23,6 +23,7 @@ import {createLantern} from './lantern';
 import {createLettering} from './lettering';
 import {createNightSky} from './night-sky';
 import {createFlameHalos} from './glow';
+import {createMusicBreath} from './hero-lighting';
 import {updateCharacterLife,releaseCharacterLife} from './anatomy';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
@@ -66,7 +67,12 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
+  // fades with it, and its size follows the adaptive-DPR profile from render-policy.
+  world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  world.lightLane.setQuality(profile.detail);
   const livingHalos=createFlameHalos(livingRoot,world.p.flame);livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
+  const musicBreath=createMusicBreath();
   // Scene fill comes from the sky. Warm highlights stay on their lamps and candles.
   function updateHalos(time:number,moving:boolean){
     const h=renderer.domElement.height;
@@ -155,6 +161,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(surfacePlan.sizeChanged){camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);}
     if(surfacePlan.changed||restoreShadows)dirty=true;
     worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
+    world.lightLane.setQuality(profile.detail);
     host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
   };
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
@@ -227,6 +234,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     if(motion)elapsed+=dt;
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
+    // Hero glow breathing: one shared beat follower drives pools, shafts, lane sprites and flame halos.
+    world.setBreath(musicBreath.update(elapsed,smoothMusicEnergy));
     if(studies.active)studies.applyCamera(camera);
     else if(customCameraDriver?.(dt,elapsed,camera)){
       if(underworldExplore){
@@ -410,7 +419,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     if(livingRoot.visible&&!lanternFinale){
       const nightMix=applyLivingMood(hemi,sun,scene.fog as T.FogExp2,effectiveProgress,smoothMusicEnergy);
-      livingHalos.setStrength(livingHaloStrength(nightMix));
+      livingHalos.setStrength(livingHaloStrength(nightMix)*musicBreath.value);
     }
     if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
     if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
