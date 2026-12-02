@@ -30,7 +30,7 @@ import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,underworldArrivalFrame,underworldBridgePoi
 import {operaLocalFloorAt,operaParterreFloorAt,operaUpperWalkable} from './opera-layout.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createWorldOfTheDead} from './world-of-the-dead';
-import {waitForTownTextures} from './town-materials';
+import {createTownMaterials,waitForTownTextures} from './town-materials';
 import {createTourGuide} from './tour-guide';
 import {walkingKey} from '../explore-input.mjs';
 import {createGait,easeWalk,walkSubsteps} from './walk-motion.mjs';
@@ -91,7 +91,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   let studyReturnPose:{position:T.Vector3;rotation:T.Quaternion;fov:number}|undefined;
   let onActivityAnswer:((choice:number)=>void)|undefined;
   let onStudyRequest:((id:string)=>void)|undefined,onStudyPiece:((piece:number)=>void)|undefined,onStudyAnswer:((id:string,choice:number)=>string)|undefined;
-  const studies=createLearningObjects(scene,host,renderer.domElement,{activityAnswer:choice=>onActivityAnswer?.(choice),request:id=>onStudyRequest?.(id),change:()=>{dirty=true;},piece:n=>onStudyPiece?.(n),answer:(id,choice)=>onStudyAnswer?.(id,choice)??'inactive'});
+  const studies=createLearningObjects(scene,host,renderer.domElement,{activityAnswer:choice=>onActivityAnswer?.(choice),request:id=>onStudyRequest?.(id),change:()=>{dirty=true;},piece:n=>onStudyPiece?.(n),answer:(id,choice)=>onStudyAnswer?.(id,choice)??'inactive'},createTownMaterials(world.p).limestone);
   host.dataset.geometryMs=(performance.now()-buildStarted).toFixed(0);
   sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
   const lettering=createLettering(scene);
@@ -449,7 +449,7 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
     onActivityAnswer(callback:(choice:number)=>void){onActivityAnswer=callback;},
     openStudy(id:string,firstPage=0){clearInput();if(studies.active){studies.close();clearStudyBackdrop();applyPose();}if(mode==='guided')applyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);studyReturnPose={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
     closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();if(mode==='explore'&&studyReturnPose){camera.position.copy(studyReturnPose.position);camera.quaternion.copy(studyReturnPose.rotation);camera.fov=studyReturnPose.fov;camera.updateProjectionMatrix();}else applyPose();host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;scheduleTick();},
-    studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,
+    studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,studyMaterialView:studies.setMaterialView,
     studyNearby(optional=false){return studies.nearby(camera,optional);},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
     get camera(){return camera;},

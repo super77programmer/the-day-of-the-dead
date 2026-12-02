@@ -1,6 +1,6 @@
 # Ideas lane — 15 ranked wow features
 
-**Scope:** Read-only creative audit of the current checkout. This note is the only intended change; no application code, assets, student names, or public credits were changed.
+**Scope:** Ranked creative audit of the current checkout. This note preserves the original 15 ideas; the constrained follow-up shortlist and selected low-risk implementations are recorded at the end. No student names or public credits were changed.
 
 ## What is already here
 
@@ -170,7 +170,7 @@ The order balances **first-glance wow, teacher-demo clarity and feasibility**. C
 
 **Wow factor:** **4.2/5** — teachers see a flat texture turn into convincing plaster, paving or tile in the actual scene.
 
-**Cost:** **S, ~3–4 files** — likely `src/world/town-materials.ts`, `src/world/architecture.ts`, `src/world/learning-objects.ts` / `src/world-study-ui.ts`; reuse `public/textures/town/`. Systems: existing material references, texture-map explainer, accessible view toggle.
+**Cost:** **M, ~5–7 files** — reuse the existing maps from `src/world/town-materials.ts`, add one foreground sample in `src/world/learning-objects.ts`, connect four view controls through the study UI/runtime, and add focused regression tests. Systems: existing material references, texture-map explainer, accessible view toggle.
 
 **Perf risk:** **Low** — switch maps on one selected material; add no texture set and no new scene pass.
 
@@ -195,4 +195,14 @@ The order balances **first-glance wow, teacher-demo clarity and feasibility**. C
 - Check both desktop targets—**1366×768** and **1920×1080**—for readable captions and uninterrupted hero framing; respect reduced motion and keep controls interruptible.
 - Likely regression surfaces include `tests/phase14-three-modes-and-perf.test.mjs`, `tests/render-policy.test.mjs`, `tests/audio-manager.test.mjs`, the relevant learning/Afterlife tests, plus a focused test for whichever idea is chosen.
 
-**Best first-demo shortlist:** #1 for emotional continuity, #3 for visible 3D craft, and #4 for a verifiable mathematics payoff. #2 is the strongest scale reveal, but also the highest-cost/highest-risk idea.
+## Follow-up shortlist under the active constraints
+
+Filter: inexpensive, bounded changes behind existing learning/atlas systems; no new lighting, crowd/NPC work, music, or camera work; preserve Rally safeguards; leave `src/main.ts` entry flow untouched.
+
+1. **#8 Evidence / imagination lens — selected.** A small, accessible atlas disclosure with a UNESCO source anchor and explicit labels for fictional settings. DOM and copy only; no scene, audio, camera, or runtime cost.
+2. **#14 Compare the town’s real materials — selected.** Reuse the existing plaster color, normal, and roughness maps in one foreground learning-object preview. Keep the switcher on the design exhibit page and reuse the current lights; no new asset, scene pass, or camera move.
+3. **#12 Fold a paper flower.** A stronger interactive craft lesson using the existing flower exhibit, but it needs step state and a new small 3D construction model, so it is deferred behind the map explorer.
+4. **#5 A constellation of places actually visited.** Safe only as a static, data-backed route diagram; omit checkpoint-jump behavior in this constrained version so it does not introduce camera/navigation work.
+5. **#7 One coherent breeze crosses the town.** Possible with existing flags and a small bounded petal set, but deferred because it adds cross-world motion and needs visibility/reduced-motion regression coverage.
+
+**Implementation choice:** #8 and #14 provide the strongest low-cost combination of cultural/source literacy and visible 3D craft. The material inspector is an optional page in the existing ICT exhibit; its four controls switch between the exact local map channels and their combined finished material. The evidence lens is an optional atlas disclosure. Neither changes entry flow, adds a light or renderer, or touches Rally/audio/crowd/camera systems.
