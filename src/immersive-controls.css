@@ -347,7 +347,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #experience #bottom-dock-shell #resume-visit{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 
 /* ─── Three-mode landing chooser ─── */
-#mode-chooser{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0a070f;background:radial-gradient(circle at 25% 30%, rgba(244,179,83,.14), transparent 50%), linear-gradient(160deg,#0c0713 0%, #130b1f 70%);color:#f4e8d2;padding:max(68px,env(safe-area-inset-top)) 24px 24px;overflow-y:auto}
+#mode-chooser{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0a070f;background:radial-gradient(ellipse at 50% 88%,rgba(255,126,64,.30),transparent 42%),linear-gradient(155deg,#28164b 0%,#563066 38%,#d46e55 72%,#f3a05d 100%);color:#f4e8d2;padding:max(68px,env(safe-area-inset-top)) 24px 24px;overflow-y:auto}
 #mode-chooser[hidden]{display:none!important}
 /* Cross-fade transitions between entry screens: chooser, world shell, data files */
 #mode-chooser,#data-files,#world,#experience{transition:opacity 0.35s ease}
