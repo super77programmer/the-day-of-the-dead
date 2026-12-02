@@ -3,6 +3,8 @@ import {getSharedAudioContext,getSharedMasterDestination} from './audio-manager.
 import {siteMusicClock} from './site-music-clock.ts';
 import {getPlazaBandSettings} from './world/plaza-band-settings.ts';
 import {worldNightMix} from './world/audio-cycle.mjs';
+import {AUDIO_MIX_KEY,getAudioMixSettings,setAudioMixSettings,subscribeAudioMixSettings} from './audio-mix-settings.mjs';
+import {playOfrendaChime} from './audio-cues.ts';
 
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
@@ -21,14 +23,17 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  let enableRevision=0,disposed=false;
  // Persisted volume: free, license-clean WebAudio; no external audio.
  const STORAGE_VOLUME='dia-city-volume', STORAGE_MUTED='dia-city-muted';
- let volume=.8,lastState:Mix={position:[0,1.75,0]},selected='courtyard',changeTrack:(()=>void)|undefined;
+ let volume=.8,lastState:Mix={position:[0,1.75,0]},selected='courtyard',changeTrack:(()=>void)|undefined,hasSavedMix=false;
  try{
   const saved=Number(localStorage.getItem(STORAGE_VOLUME));
   if(Number.isFinite(saved)) volume=Math.max(0,Math.min(1,saved));
+  const storedMix=localStorage.getItem(AUDIO_MIX_KEY);
+  if(storedMix){volume=getAudioMixSettings().music;hasSavedMix=true;}
   // If user previously muted, start muted; actual AudioContext stays suspended until gesture.
   const muted=localStorage.getItem(STORAGE_MUTED);
   if(muted==='1') lastState={position:[0,1.75,0],paused:true};
  }catch{}
+ if(!hasSavedMix)setAudioMixSettings({music:volume});
  const plucks=new Map<number,AudioBuffer>();
  const getContext=()=>getSharedAudioContext()!;
  function pluck(note:number){
@@ -59,28 +64,29 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   noiseSource.start();cricket.start();
   let nextCricketAt=0,lastBellAt=-Infinity;
   const updateSoundscape=(state:Mix)=>{
-   const now=ctx.currentTime,night=worldNightMix(),active=!state.paused&&volume>.001;
+   const now=ctx.currentTime,night=worldNightMix(),mix=getAudioMixSettings(),active=!state.paused&&!mix.muted&&mix.ambience>.001;
+   ambientBus.gain.setTargetAtTime(mix.muted?0:1,now,.025);
    const weights=ambientZoneMix(state.position);
    ambience.forEach((voice,index)=>{
-    voice.gain.gain.setTargetAtTime(active?weights[index].weight*.018*volume:0,now,.55);
+    voice.gain.gain.setTargetAtTime(active?weights[index].weight*.018*mix.ambience:0,now,.55);
     const pan=Math.max(-.7,Math.min(.7,(voice.x-(Number(state.position[0])||0))/32));
     if(Math.abs(voice.pan.pan.value-pan)>.025)voice.pan.pan.setTargetAtTime(pan,now,.4);
    });
    if(active&&night>.57&&now>=nextCricketAt){
-    nextCricketAt=now+2.45;const peak=.014*volume*Math.min(1,(night-.52)/.42);
+    nextCricketAt=now+2.45;const peak=.014*mix.ambience*Math.min(1,(night-.52)/.42);
     for(let chirp=0;chirp<3;chirp++){
      const at=now+.025+chirp*.14,param=cricketGain.gain;param.cancelScheduledValues(at);param.setValueAtTime(.0001,at);param.linearRampToValueAtTime(peak,at+.009);param.setValueAtTime(peak*.62,at+.045);param.exponentialRampToValueAtTime(.0001,at+.078);
     }
    }
    // Sparse synthesized church-bell tones sit in the warm dusk window, then yield to crickets.
    if(active&&night>.08&&night<.57&&now-lastBellAt>28){
-    lastBellAt=now;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=523.25;gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.018*volume,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+2.15);osc.connect(gain).connect(ambientBus);osc.onended=()=>{try{osc.disconnect();gain.disconnect();}catch{}};osc.start(now);osc.stop(now+2.2);
+    lastBellAt=now;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=523.25;gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.018*mix.ambience,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+2.15);osc.connect(gain).connect(ambientBus);osc.onended=()=>{try{osc.disconnect();gain.disconnect();}catch{}};osc.start(now);osc.stop(now+2.2);
    }
   };
   const musicTarget=(state:Mix)=>{
-   const mix=cityMusicMix({...state,ducked:false}),settings=getPlazaBandSettings();
+   const audioMix=getAudioMixSettings(),mix=cityMusicMix({...state,ducked:false}),settings=getPlazaBandSettings();
    const duck=plazaBandDuck(state.position,siteMusicClock().playing,!settings.muted&&settings.volume>0);
-   return mix.gain*(state.ducked ? .22 : duck)*volume;
+   return audioMix.muted?0:mix.gain*(state.ducked ? .22 : duck)*volume;
   };
   // Publish the beat grid so visuals and the plaza band can lock to the score (see site-music-clock.ts).
   const publishTiming=(origin:number,playing:boolean)=>{const track=(musicTracks as {id:string;bpm:number;chords:number[][];harmony:number[]}[]).find(t=>t.id===selected)??musicTracks[0] as {id:string;bpm:number;chords:number[][];harmony:number[]};publishSiteMusicClock({playing,origin,bpm:track.bpm,trackId:track.id,chords:track.chords,harmony:track.harmony,clockTime:()=>ctx.currentTime});};
@@ -129,7 +135,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   return {mix(state:Mix){
     if(stopped)return;const nextPaused=!!state.paused,mix=cityMusicMix({...state,ducked:false}),target=musicTarget(state);
     updateSoundscape(state);
-    publishSiteMusicClock({level:nextPaused?0:mix.gain*volume});
+    publishSiteMusicClock({level:nextPaused||getAudioMixSettings().muted?0:mix.gain*volume});
     if(Math.abs(lastGain-target)>.001){master.gain.setTargetAtTime(target,ctx.currentTime,.18);lastGain=target;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
     if(paused!==nextPaused){paused=nextPaused;if(paused){publishSiteMusicClock({playing:false});clearSources();musicBeatClock.playing=false;publishTiming(start,false);}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;publishTiming(start,true);schedule();}).catch(()=>{});}}
    },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;musicBeatClock.playing=false;publishTiming(start,false);master.gain.setTargetAtTime(0,ctx.currentTime,.04);ambientBus.gain.setTargetAtTime(0,ctx.currentTime,.05);clearSources();try{noiseSource.stop(ctx.currentTime+.06);cricket.stop(ctx.currentTime+.06);}catch{}setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambientBus.disconnect();for(const voice of ambience){voice.filter.disconnect();voice.pan.disconnect();voice.gain.disconnect();}}catch{}},220);}};
@@ -138,10 +144,11 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
   const notes=await Promise.all(specs.map(async([name,midi])=>{const response=await fetch('/audio/instruments/violin-'+name+'.wav');if(!response.ok)throw new Error('Instrument unavailable');return {midi,buffer:await ctx.decodeAudioData(await response.arrayBuffer())};}));return {notes};
  },start:(assets:Assets)=>engine(assets)});
+ const unsubscribeMix=subscribeAudioMixSettings((settings:{music:number;effects:number;ambience:number;muted:boolean})=>{volume=settings.music;session.update(lastState);});
  return {setVolume(value:number){
    volume=Math.max(0,Math.min(1,value));
    try{ localStorage.setItem(STORAGE_VOLUME, String(volume)); }catch{}
-   session.update(lastState);
+   setAudioMixSettings({music:volume});session.update(lastState);
   },get volume(){return volume;},selectTrack(id:string){if(!musicTracks.some(t=>t.id===id)||id===selected)return;selected=id;changeTrack?.();},get selected(){return selected;},async enable(){
    // Respect prefers-reduced-motion and user gesture: do not autoplay if reduced motion is requested unless user explicitly enabled.
    try{
@@ -156,14 +163,15 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    }catch{}
    if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
   playInteractionChime(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){
-   if(disposed||lastState.paused||volume<=.001)return;
+   const audioMix=getAudioMixSettings();if(disposed||lastState.paused||audioMix.muted||audioMix.effects<=.001)return;
+   if(kind==='candle'){playOfrendaChime();return;}
    try{
     const ctx=getContext();
     if(!ctx)return;
     const play=()=>{
      if(disposed||lastState.paused||ctx.state!=='running')return;
      const dest=getSharedMasterDestination()??ctx.destination;
-     const peak=Math.max(.0001,.065*volume);
+     const peak=Math.max(.0001,.065*audioMix.effects);
      const freqs=kind==='music'?[392,493.88,587.33]:kind==='shop'?[440,554.37,659.25]:kind==='wheel'?[329.63,440,523.25]:[523.25,659.25,783.99];
      freqs.forEach((f,i)=>{
       const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.065;
@@ -176,5 +184,5 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
     else void ctx.resume().then(play).catch(()=>{});
    }catch{}
   },
-  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;session.dispose();plucks.clear();}};
+  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;unsubscribeMix();session.dispose();plucks.clear();}};
 }

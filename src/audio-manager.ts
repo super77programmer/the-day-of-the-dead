@@ -1,3 +1,5 @@
+import {getAudioMixSettings} from './audio-mix-settings.mjs';
+
 // Shared audio manager: one AudioContext for the whole app so weak hardware
 // isn't overwhelmed by overlapping contexts from multiple modules.
 
@@ -70,8 +72,9 @@ export function sharedBeep(
   vol = 0.055,
 ): void {
   if (!Number.isFinite(freq) || freq <= 0 || !Number.isFinite(dur) || dur <= 0) return;
-  const clampedVol = Math.max(0, Math.min(0.22, Number.isFinite(vol) ? vol : 0));
-  if (clampedVol <= 0.0001) return;
+  const mix=getAudioMixSettings();
+  const clampedVol = Math.max(0, Math.min(0.22, Number.isFinite(vol) ? vol : 0))*mix.effects;
+  if (mix.muted||clampedVol <= 0.0001) return;
   const ctx = getSharedAudioContext();
   if (!ctx) return;
   if (ctx.state !== 'running') {

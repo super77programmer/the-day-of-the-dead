@@ -50,12 +50,14 @@ import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 import {publishWorldNightMix} from './audio-cycle.mjs';
 import {setLivingMoodEffects} from './living-mood-effects';
+import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 
 export type World=ReturnType<typeof createWorld>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
 const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void) {
   const buildStarted=performance.now();
+  const footsteps=createFootstepAudio(),footstepFrameStart=new T.Vector3();
   const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
   let spiritBank=0;
   const scene=new T.Scene();scene.background=new T.Color('#0a0e30');scene.fog=new T.FogExp2('#1c1b4a',.0038);
@@ -421,6 +423,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     request=0;if(disposed||paused||!visible)return;scheduleTick();
     if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
+    const footstepIntent=mode==='explore'&&!paused&&!studies.active&&!customCameraDriver&&!scoreControlled&&(keys.has('w')||keys.has('s')||keys.has('ArrowUp')||keys.has('ArrowDown')||keys.has('a')||keys.has('d')||touch.forward!==0);
+    footstepFrameStart.copy(camera.position);
 
     if(motion)elapsed+=dt;
     rallyFireworks.update(elapsed,motion&&!paused&&!studies.active);
@@ -569,6 +573,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       }
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }
+    if(footstepIntent){
+      const distance=Math.hypot(camera.position.x-footstepFrameStart.x,camera.position.z-footstepFrameStart.z);
+      if(distance>.001)footsteps.step(distance,footstepSurfaceAt(camera.position,!!worldCull.inRoom));
+    }else footsteps.reset();
     if(lantern&&!underworldExplore){
       if(Math.abs(progress-lanternProgress)>.015&&!lanternFinale){lantern.dispose();lantern=undefined;}
       else if(lanternFinale){
@@ -974,7 +982,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       }
       project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     dispose(){
-      disposed=true;padHostDispose?.();padHostDispose=null;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;footsteps.dispose();padHostDispose?.();padHostDispose=null;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();
     },

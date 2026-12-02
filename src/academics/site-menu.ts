@@ -1,4 +1,5 @@
 import './hub.css';
+import {playUiClick} from '../audio-cues.ts';
 /**
  * The site-wide menu: one hamburger in the upper-right corner that reaches the three
  * experiences, the six subjects and the presentation resources. It is small and loads
@@ -7,7 +8,8 @@ import './hub.css';
 export type SiteMode='journey'|'academic';
 export type Place={realm:'living'|'dead';id:string;name:string};
 /** An optional sound control shown in a Sound section of the menu (e.g. the Plaza band's volume and mute). */
-export type SoundControl={label:string;get:()=>{volume:number;muted:boolean};set:(patch:{volume?:number;muted?:boolean})=>void};
+export type SoundMix={music:number;effects:number;ambience:number;muted:boolean};
+export type SoundControl={label:string;get:()=>{volume:number;muted:boolean};set:(patch:{volume?:number;muted?:boolean})=>void;mix?:{get:()=>SoundMix;set:(patch:Partial<SoundMix>)=>void}};
 export type Host={
  mode:()=>SiteMode;
  sound?:SoundControl;
@@ -43,8 +45,10 @@ const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string
 ];
 
 function soundSection(control:SoundControl){
-  const {volume,muted}=control.get(),pct=Math.round(volume*100),name=control.label.toLowerCase();
-  return `<section class="sm-sound" aria-label="Sound"><h2>Sound · ${control.label}</h2><div class="sm-sound-row"><label class="sm-sound-mute"><input type="checkbox" data-sound-mute${muted?' checked':''}> Mute ${name}</label><label class="sm-sound-volume"><span>Volume</span><input type="range" min="0" max="100" step="5" value="${pct}" data-sound-volume aria-valuetext="${pct}%"><output data-sound-out>${pct}%</output></label></div></section>`;
+  const {volume,muted}=control.get(),pct=Math.round(volume*100),name=control.label.toLowerCase(),mix=control.mix?.get();
+  const channel=(id:'music'|'effects'|'ambience',label:string)=>{const value=Math.round((mix?.[id]??0)*100);return `<label class="sm-sound-volume"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${value}" data-audio-channel="${id}" aria-label="${label} volume" aria-valuetext="${value}%"><output data-audio-out="${id}">${value}%</output></label>`;};
+  const mixer=mix?`<div class="sm-sound-row sm-audio-mixer">${channel('music','Music')}${channel('effects','Effects')}${channel('ambience','Ambience')}<label class="sm-sound-mute"><input type="checkbox" data-audio-muted${mix.muted?' checked':''}> Mute all generated sound</label></div>`:'';
+  return `<section class="sm-sound" aria-label="Sound"><h2>Sound · ${control.label}</h2><div class="sm-sound-row"><label class="sm-sound-mute"><input type="checkbox" data-sound-mute${muted?' checked':''}> Mute ${name}</label><label class="sm-sound-volume"><span>Volume</span><input type="range" min="0" max="100" step="5" value="${pct}" data-sound-volume aria-valuetext="${pct}%"><output data-sound-out>${pct}%</output></label></div>${mixer}</section>`;
 }
 export function createSiteMenu(host:Host){
  const menuButton=document.createElement('button');
@@ -145,9 +149,11 @@ export function createSiteMenu(host:Host){
   else if(t.dataset.open==='places'){closeMenu(false);closePanel();host.openPlaces();}
   else if(t.dataset.open==='studio'||t.dataset.video!==undefined){closeMenu(false);closePanel();if(host.startCinematicStudio)host.startCinematicStudio();else host.videoMode?.();}
   else if(t.dataset.open)void openPanel({view:t.dataset.open as 'guide'|'documents'|'walkthrough'});});
- // Sound controls: volume follows the slider live; mute applies on change.
- menu.addEventListener('input',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound||t.dataset.soundVolume===undefined)return;host.sound.set({volume:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector('[data-sound-out]');if(out)out.textContent=`${t.value}%`;});
- menu.addEventListener('change',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound||t.dataset.soundMute===undefined)return;host.sound.set({muted:t.checked});});
+ // Sound controls: category volumes follow their sliders live; mute applies on change.
+ menu.addEventListener('input',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound)return;if(t.dataset.soundVolume!==undefined){host.sound.set({volume:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector('[data-sound-out]');if(out)out.textContent=`${t.value}%`;return;}const channel=t.dataset.audioChannel as 'music'|'effects'|'ambience'|undefined;if(channel&&host.sound.mix){host.sound.mix.set({[channel]:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector(`[data-audio-out="${channel}"]`);if(out)out.textContent=`${t.value}%`;}});
+ menu.addEventListener('change',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound)return;if(t.dataset.soundMute!==undefined){host.sound.set({muted:t.checked});return;}if(t.dataset.audioMuted!==undefined)host.sound.mix?.set({muted:t.checked});});
+ const soundClick=(ev:MouseEvent)=>{const target=ev.target instanceof Element?ev.target.closest('button,a,[role="button"],input[type="checkbox"],input[type="range"],select'):null;if(target)playUiClick();};
+ document.addEventListener('click',soundClick,true);
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!menu.hidden){ev.stopPropagation();closeMenu();}else if(!panelHost.hidden&&!document.querySelector('dialog[open]')){ev.stopPropagation();closePanel();}},true);
 
  function syncMode(){document.body.dataset.siteMode=host.mode();if(!menu.hidden)render();}
