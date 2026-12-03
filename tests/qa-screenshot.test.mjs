@@ -170,6 +170,9 @@ test('every room id loads under qa=1 and sets __qaReady', async () => {
     assert.ok(globalThis.window.__qaInfo.meshCount > 0, `meshCount should be >0 for ${roomId}`);
     assert.ok(Array.isArray(globalThis.window.__qaInfo.cameraPos), `cameraPos should be array for ${roomId}`);
     assert.ok(globalThis.window.__qaInfo.dataUrl && globalThis.window.__qaInfo.dataUrl !== 'data:,', `dataUrl should be non-blank for ${roomId}`);
+    assert.ok(Number.isFinite(globalThis.window.__qaInfo.frameTimeMs), `frameTimeMs should be finite for ${roomId}`);
+    assert.ok(Number.isFinite(globalThis.window.__qaInfo.fps), `fps should be finite for ${roomId}`);
+    assert.ok(globalThis.window.__qaInfo.fps >= 0, `fps should be >=0 for ${roomId}`);
   }
 });
 

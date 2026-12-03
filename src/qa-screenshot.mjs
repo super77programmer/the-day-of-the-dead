@@ -13,8 +13,15 @@
  *
  * Exposes:
  *   window.__qaReady = true          when the frame is ready
- *   window.__qaInfo = {room, cameraPos, drawCalls, triangles, meshCount}
+ *   window.__qaInfo = {room, cameraPos, drawCalls, triangles, meshCount,
+ *                     frameTimeMs, fps, dataUrl, meshBreakdown}
  *   canvas.toDataURL() via an <img id="qa-screenshot"> or frozen canvas
+ *
+ * FPS measurement note: frameTimeMs/fps are measured by rendering 20 frames
+ * and timing them. In this headless Node sandbox (SwiftShader/CPU software
+ * rasterization) they reflect this environment, not a real RTX 5050 GPU.
+ * Real-GPU fps must be measured on Ahmad's machine; treat these as relative
+ * indicators only. PENDING_VISUAL_QA until real images are seen.
  */
 
 import * as T from 'three';
@@ -321,8 +328,22 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
   cullMeshes(staticRoot);
   cullMeshes(dynamicRoot);
 
-  // Render ONE frame
+  // Render ONE frame (warmup)
   renderer.render(scene, camera);
+
+  // Measure FPS: render multiple frames and time them.
+  // Environment note: this runs headless under Node with SwiftShader/CPU
+  // software rasterization in this sandbox, so numbers reflect this
+  // environment, not a real RTX 5050 GPU. Real-GPU fps must be measured
+  // on Ahmad's machine; this is a relative indicator only.
+  const fpsFrameCount = 20;
+  const t0 = performance.now();
+  for (let i = 0; i < fpsFrameCount; i++) {
+    renderer.render(scene, camera);
+  }
+  const t1 = performance.now();
+  const frameTimeMs = (t1 - t0) / fpsFrameCount;
+  const fps = frameTimeMs > 0 ? 1000 / frameTimeMs : 0;
 
   // Capture frame as data URL (preserveDrawingBuffer must be true above)
   const dataUrl = canvas.toDataURL ? canvas.toDataURL() : '';
@@ -356,6 +377,8 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
     drawCalls: infoObj.render.calls,
     triangles: infoObj.render.triangles,
     meshCount,
+    frameTimeMs,
+    fps,
     dataUrl,
     meshBreakdown: breakdownSorted,
   };
