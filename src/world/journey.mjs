@@ -28,7 +28,7 @@ export const stops = [
   {id:'graves',name:'Among the memories',progress:.9982,start:.9968},
   {id:'garden',name:'A final light',progress:1,start:.9991},
 ];
-const frames = [
+export const frames = [
   [0,[0,2.65,7.9],[0,2.35,0],43],
   [.09,[.38,2.78,3.6],[.58,2.78,-2],48],
   [.16,[.58,2.78,.35],[.58,2.78,-5],62],
