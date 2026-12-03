@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import{renderProfile,createFrameBudget,resolvePreset,gpuTierPreset,normalisePreset,QUALITY_PRESETS}from '../src/render-policy.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import{renderProfile,createFrameBudget,resolvePreset,gpuTierPreset,normalisePreset,QUALITY_PRESETS,MAX_RENDER_RATIO}from '../src/render-policy.mjs';
 test('large high-DPR displays stay within a physical pixel budget',()=>{for(const [width,height,dpr,coarse]of [[390,844,3,true],[1024,1366,2,true],[1440,900,2,false],[3840,2160,2,false],[7680,4320,1,false]]){const p=renderProfile({width,height,dpr,coarse});assert.ok(width*height*p.ratio**2<=1800001);assert.ok(p.ratio<=dpr);assert.equal(p.fps,coarse?30:60);}});
 test('automatic constrained-device profile reduces pixel, shadow and distant-detail work while retaining the 30 FPS cap',()=>{
  for(const [width,height] of [[1366,768],[1920,1080]]){
@@ -47,8 +47,9 @@ test('the high preset raises the DPR cap, shadows, detail and density at both de
   for(const dpr of [1,2]){
    const adaptive=renderProfile({width,height,dpr});
    const high=renderProfile({width,height,dpr,preset:'high'});
-   assert.ok(high.ratio>=adaptive.ratio,`${width}x${height}@${dpr} ratio ${high.ratio} >= ${adaptive.ratio}`);
-   assert.ok(high.ratio<=2.5);
+   // Lane 01: High renders at a default DPR of about 1.0 and never above the global ratio ceiling.
+   assert.equal(high.ratio,1);
+   assert.ok(high.ratio<=MAX_RENDER_RATIO);
    assert.ok(width*height*high.ratio**2<=6200001,`${width}x${height}@${dpr} stays inside the high pixel ceiling`);
    assert.equal(high.shadows,true);
    assert.equal(high.shadowSize,2048);
@@ -61,7 +62,7 @@ test('the high preset raises the DPR cap, shadows, detail and density at both de
   }
  }
  const retina=renderProfile({width:1920,height:1080,dpr:2,preset:'high'});
- assert.ok(retina.ratio>1.7,'a 1080p retina laptop gets a visibly sharper high profile');
+assert.equal(retina.ratio,1,'a 1080p retina laptop renders the high profile at 1.0, not 2x (lane 01 default; the owner may opt in later)');
 });
 
 test('the high preset never lowers an explicit choice and still adapts down when frames are slow',()=>{

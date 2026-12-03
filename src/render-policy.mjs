@@ -11,7 +11,13 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  * It is a floor: it never lowers a profile the visitor chose explicitly.
  */
 export const QUALITY_PRESETS=['adaptive','high','low','school','laptop'];
-export const HIGH={dprCap:2.5,pixels:6200000,detail:1.75,crowd:1.4,particles:1.6,effects:1.25,msaa:4,bloomStrength:.4,shadowSize:2048,fps:60};
+/**
+ * Hard ceiling on the render ratio for every preset and mode. Uncontrolled 2x or 3x supersampling is what
+ * made the owner's laptop slow; no device pixel ratio may push the world past this.
+ */
+export const MAX_RENDER_RATIO=1.5;
+/** High renders at 1.0 by default (native pixels on a 1080p panel); the pixel budget matches 1920x1080. */
+export const HIGH={dprCap:1,pixels:2200000,detail:1.75,crowd:1.4,particles:1.6,effects:1.25,msaa:4,bloomStrength:.4,shadowSize:2048,fps:60,halfResBloom:true};
 const LOW={dprCap:0.85,pixels:800000,detail:0.5,crowd:0.7,particles:0.6,effects:0.5,msaa:2,bloomStrength:.18,shadowSize:1024,fps:30};
 
 /**
@@ -62,13 +68,13 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
  const low=preset==='low';
  // Base ceils per requested mode. The high preset only raises the automatic and
  // balanced bases, so adaptive downshift tiers still reduce work on a slow laptop.
- let cap=low?LOW.dprCap:(mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:high?HIGH.dprCap:1.25);
- let pixels=low?LOW.pixels:(mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:high?HIGH.pixels:(constrained?800000:1200000));
+ let cap=low?LOW.dprCap:(mode==='high'?1.25:mode==='balanced'?1.25:mode==='low'?.85:high?HIGH.dprCap:1.25);
+ let pixels=low?LOW.pixels:(mode==='high'?2600000:mode==='low'?800000:mode==='balanced'?2300000:high?HIGH.pixels:(constrained?800000:1200000));
  if(mode==='auto'&&!low){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited&&!high)cap=Math.min(cap,1.1);}
  // Scales the distances at which crowds and small decorations simplify (1 = default).
  const tierDetail=low?LOW.detail:(mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.6:(constrained?.68:1)*(tier===2?.7:tier===1?.85:1));
  const detail=low?tierDetail:(mode==='low'?tierDetail:tierDetail*(high?HIGH.detail:1));
- const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,low?LOW.dprCap:(high?HIGH.dprCap:2.0));
+ const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,Math.min(MAX_RENDER_RATIO,low?LOW.dprCap:(high?HIGH.dprCap:1.5)));
  const shadows=!low&&mode!=='low'&&!(mode==='auto'&&(tier===2||(constrained&&!high)));
  const shadowSize=high&&!low?HIGH.shadowSize:(low?LOW.shadowSize:(mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536)));
  const fps=low||mode==='low'?30:high?HIGH.fps:(mode==='auto'&&(coarse||limited||tier>1)?30:60);
@@ -79,8 +85,9 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
   msaa:low?LOW.msaa:high?HIGH.msaa:mode==='high'?4:2,
   bloomStrength:low?LOW.bloomStrength:high?HIGH.bloomStrength:mode==='high'?.36:.28,
   // Fog is the despawn plane on every preset; adaptive's distances are the
-  // round-20 defaults. Bloom stays full resolution here.
-  halfResBloom:false,
+  // round-20 defaults.
+  // High uses half-resolution bloom: it is a blur, so a quarter of the pixels is not visible in motion.
+  halfResBloom:high,
   fog:{near:high?46:mode==='low'?18:30,far:high?120:mode==='low'?60:96},
   maxDraws:undefined,
   textureMB:high?512:256};

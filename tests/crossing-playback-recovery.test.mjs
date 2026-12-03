@@ -2,7 +2,9 @@ import {afterlifeStopOrder} from '../src/afterlife-journey.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import ts from 'typescript';
 const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 const parsed=ts.createSourceFile('main.ts',main,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TS);
-const method=name=>parsed.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name).getText(parsed);
+// Functions are searched at any depth: the QA-hook merge wraps main.ts in `if(!qaMode){...}`, which is still the same declaration.
+const findFunction=name=>{let hit;const visit=node=>{if(hit)return;if(ts.isFunctionDeclaration(node)&&node.name?.text===name){hit=node;return;}ts.forEachChild(node,visit);};visit(parsed);return hit;};
+const method=name=>findFunction(name).getText(parsed);
 const source=['crossingActive','skipCrossing','cancelCrossing','exitEnding','finishJourney','beginCrossing'].map(method).join('\n'),code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
 function setup({music=true,index=1,state=1,endingState=!music}={}){const no=()=>{},nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,classList:{add:no,remove:no},focus:no});return nodes.get(id);};let walked=false,checkpoint=0,cancelled=0,starts=0,depart,resolvePreparation,prepared=0,paused=true;const media={index,time:14,state};
  const enterOtherWorld=()=>{starts++;syncWorldSoundtrack(true);};function syncWorldSoundtrack(dead){const next=Number(dead);if(media.index!==next){media.index=next;media.time=0;media.state=1;}}

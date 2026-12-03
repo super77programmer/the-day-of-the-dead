@@ -1,4 +1,5 @@
 import {createRendererWithDiagnostics,configureShaderDiagnostics} from './renderer-diagnostics.mjs';
+import {createRenderStats} from './render-stats.mjs';
 import {applySurfaceResize,createSurfaceSizer} from './surface-size.mjs';
 import {probeGraphicsBackend,probeGraphicsInfo,contextAntialias,shaderDiagnostics} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
@@ -61,6 +62,7 @@ import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 export type World=ReturnType<typeof createWorld>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
 const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
+const LOW_AA_PRESETS=new Set(['low','school','laptop']);
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void) {
   const buildStarted=performance.now();
   const footsteps=createFootstepAudio(),footstepFrameStart=new T.Vector3();
@@ -74,10 +76,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // A CPU software rasteriser pays the MSAA resolve cost every frame. Keep the normal 4x
   // edge sampling on real or unidentified GPUs, and skip it only for a positively identified
   // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
-  const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
+  const graphicsBackend=probeGraphicsBackend();
   // 'adaptive' (the cloud default) unless the local run scripts or ?quality= ask for 'high'.
   // The GPU name is read lazily, and only for the explicit local `?quality=detect` option.
   const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name,cores:hints.cores,memory:hints.memory});
+  // Canvas MSAA is fixed at context creation, so it follows the preset here. The low, school and laptop
+  // presets run with msaa 0 or 2 in the composer and would otherwise still pay for a 4x default framebuffer.
+  const antialias=contextAntialias(graphicsBackend)&&!LOW_AA_PRESETS.has(preset);
   let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints,preset});
   // Submission cost is not covered by the pixel or frame budget: the high preset
   // raises the crowd LOD distance, which can triple draw calls at busy stops.
@@ -93,6 +98,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
 const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBackend);
   renderer.debug.checkShaderErrors=shaderDiagnostics(graphicsBackend);
+  // Lane 01 diagnostics: renderer.info, GPU string, lights and rAF callbacks, published to window.__renderStats.
+  const renderStats=createRenderStats({renderer,preset});
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnosticsResult);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=WORLD_EXPOSURE;renderer.outputColorSpace=T.SRGBColorSpace;
@@ -366,7 +373,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);
     // The petal veil rides on the realm veil, never replaces its timing.
     realmVeil.style.opacity=String(Math.max(frame.veil,petalVeil));
-    if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
+    if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);renderStats.frame(performance.now(),{info:renderer.info,scenes:[activeScene],profile,quality,adaptiveTier:budget.tier,bloom:!!composer,shadowsOn:renderer.shadowMap.enabled,shadowSize:profile.shadowSize,bufferWidth:renderer.domElement.width,bufferHeight:renderer.domElement.height});});
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   let surfaceState:{width:number;height:number;ratio:number}|undefined;
@@ -597,7 +604,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const wantsFlyOver=new URLSearchParams(location.search).has('flyover');
   if(statsPanel){statsPanel.className='world-stats';statsPanel.setAttribute('aria-hidden','true');statsPanel.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483000;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#ffe9b8;background:rgba(10,8,20,.78);padding:5px 10px;border-radius:6px;white-space:pre;pointer-events:none';document.body.append(statsPanel);}
   function tick(now:number) {
-    request=0;if(disposed||paused||!visible)return;scheduleTick();
+    request=0;renderStats.noteCallback();if(disposed||paused||!visible)return;scheduleTick();
     if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
     const footstepIntent=mode==='explore'&&!paused&&!studies.active&&!customCameraDriver&&!scoreControlled&&(keys.has('w')||keys.has('s')||keys.has('ArrowUp')||keys.has('ArrowDown')||keys.has('a')||keys.has('d')||touch.forward!==0);

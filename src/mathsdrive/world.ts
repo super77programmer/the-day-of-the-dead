@@ -24,7 +24,7 @@ export interface DriveWorld {
 
 export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
   // Renderer
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(canvas.clientWidth || 1366, canvas.clientHeight || 768);
   renderer.setPixelRatio(window.devicePixelRatio || 1);
   renderer.shadowMap.enabled = true;

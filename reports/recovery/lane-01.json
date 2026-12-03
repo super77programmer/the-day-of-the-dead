@@ -1,0 +1,1454 @@
+{
+  "lane": "01",
+  "title": "Renderer creation, pipeline, quality settings, GPU diagnostics",
+  "generatedBy": "scripts/recovery/audit-lane-01.ts",
+  "v20Ref": "c9c2a30",
+  "checks": 13,
+  "checksPassing": 13,
+  "status": "PASS_STATIC_PENDING_REAL_PC_QA",
+  "note": "FPS, draw-call and frame-time values are not claimed here. They need a real GPU run (PENDING_REAL_PC_QA).",
+  "recorded_npm_test": {
+    "final_tree": {
+      "tests": 1000,
+      "pass": 962,
+      "fail": 34,
+      "failingNamesMatchBase": true
+    },
+    "base_e8d9349": {
+      "tests": 986,
+      "pass": 948,
+      "fail": 34
+    },
+    "tsc": "npm run check exit 0",
+    "build": "npm run build exit 0",
+    "perfTests": "tests/perf/*.test.mjs 4/4"
+  },
+  "merge_note": "The session branch already contains the remaster-r45 merge (94d68e3). Its main.ts QA-hook wrapper broke one test (crossing-playback-recovery) until the test was made depth-agnostic.",
+  "test_changes": [
+    "tests/render-policy.test.mjs: High expects ratio 1.0 and the global ceiling (was 2.5 / 2.0); retina 1080p expects 1.0 (was >1.7)",
+    "tests/crossing-playback-recovery.test.mjs: finds functions at any depth (the QA-hook merge from remaster-r45 wraps main.ts in if(!qaMode){...})"
+  ],
+  "pre_existing_failures": [
+    "round-20 perf guards remain wired in the rally and 3D modes (fails at V20 base too)",
+    "Rally lifecycle: bfcache-safe disposal (fails at V20 base too)",
+    "the living town holds its per-district draw, instance and memory budgets (fails at V20 base too)",
+    "school and laptop are real presets with a hard draw ceiling (stale preset list; fails at V20 base too)"
+  ],
+  "checksDetail": [
+    {
+      "id": "one-world-renderer",
+      "ok": true,
+      "detail": "exactly one WebGLRenderer is created for the world page (src/world/runtime.ts)"
+    },
+    {
+      "id": "high-performance-request",
+      "ok": true,
+      "detail": "the world and mathsdrive renderers request the high-performance GPU (a request only; the browser decides)"
+    },
+    {
+      "id": "single-animation-loop",
+      "ok": true,
+      "detail": "one requestAnimationFrame call site in the world runtime; scheduleTick guards duplicates"
+    },
+    {
+      "id": "global-ratio-ceiling",
+      "ok": true,
+      "detail": "render-policy clamps every preset and mode to MAX_RENDER_RATIO"
+    },
+    {
+      "id": "antialias-follows-preset",
+      "ok": true,
+      "detail": "context MSAA is off for low, school and laptop, matching the composer msaa setting"
+    },
+    {
+      "id": "diagnostics-wired",
+      "ok": true,
+      "detail": "renderer.info, GPU name, lights and rAF count are published to window.__renderStats every 30 frames"
+    },
+    {
+      "id": "gpu-name-not-claimed",
+      "ok": true,
+      "detail": "GPU string is reported as the driver string; the module states it does not prove the GPU used"
+    },
+    {
+      "id": "counter-reset-kept",
+      "ok": true,
+      "detail": "renderWithFrameCounters still owns renderer.info reset for the frame"
+    },
+    {
+      "id": "shader-warmup-untouched",
+      "ok": true,
+      "detail": "startup shader warm-up (c9c2a30) is kept as is"
+    },
+    {
+      "id": "matrix-ratio-ceiling",
+      "ok": true,
+      "detail": "every size x DPR x preset cell is <= 1.5 (worst new 1.381)"
+    },
+    {
+      "id": "high-default-dpr-1",
+      "ok": true,
+      "detail": "High at 1920x1080 DPR 1 renders at ratio 1"
+    },
+    {
+      "id": "high-retina-capped",
+      "ok": true,
+      "detail": "High at 1920x1080 DPR 2 renders at ratio 1 (V20 1.729)"
+    },
+    {
+      "id": "high-pixel-budget",
+      "ok": true,
+      "detail": "High respects its 2,200,000 pixel budget unless pinned at ratio 1"
+    }
+  ],
+  "table": {
+    "columns": [
+      "Metric",
+      "V20 configuration",
+      "New configuration",
+      "Measured or estimated",
+      "Status"
+    ],
+    "rows": [
+      {
+        "metric": "High DPR cap",
+        "v20": "2.5 (mode high: 2.0)",
+        "next": "1",
+        "basis": "static",
+        "status": "DONE"
+      },
+      {
+        "metric": "Global render ratio ceiling",
+        "v20": "none (2.5 high, 2.0 for mode high)",
+        "next": "1.5",
+        "basis": "static",
+        "status": "DONE"
+      },
+      {
+        "metric": "High ratio at 1920x1080 DPR 2",
+        "v20": "1.729",
+        "next": "1",
+        "basis": "measured",
+        "status": "DONE (code path)"
+      },
+      {
+        "metric": "High ratio at 2560x1440 DPR 2.5",
+        "v20": "1.297",
+        "next": "0.773",
+        "basis": "measured",
+        "status": "DONE (code path)"
+      },
+      {
+        "metric": "High pixels at 1920x1080 DPR 2 (ratio squared x pixels)",
+        "v20": "6,200,000",
+        "next": "2,073,600",
+        "basis": "measured",
+        "status": "DONE (code path)"
+      },
+      {
+        "metric": "High MSAA samples",
+        "v20": "4",
+        "next": "4 (unchanged)",
+        "basis": "static",
+        "status": "UNCHANGED"
+      },
+      {
+        "metric": "Context antialias (canvas MSAA)",
+        "v20": "on for every non-software backend, all presets",
+        "next": "off for low, school, laptop; on for high and adaptive on non-software backends",
+        "basis": "static",
+        "status": "DONE"
+      },
+      {
+        "metric": "High bloom resolution",
+        "v20": "full",
+        "next": "half",
+        "basis": "static",
+        "status": "DONE"
+      },
+      {
+        "metric": "Shadow map size (1920x1080 DPR 1): high / low / laptop / school",
+        "v20": "2048 / 1024 / 1024 / 0",
+        "next": "2048 / 1024 / 1024 / 0",
+        "basis": "measured",
+        "status": "REPORTED (unchanged)"
+      },
+      {
+        "metric": "GPU power preference (world renderer)",
+        "v20": "high-performance (already requested)",
+        "next": "high-performance (unchanged)",
+        "basis": "static",
+        "status": "UNCHANGED"
+      },
+      {
+        "metric": "GPU power preference (mathsdrive renderer)",
+        "v20": "unset",
+        "next": "high-performance requested",
+        "basis": "static",
+        "status": "DONE"
+      },
+      {
+        "metric": "Renderer info exposed",
+        "v20": "none on window",
+        "next": "window.__renderStats every 30 frames",
+        "basis": "static",
+        "status": "DONE (headless verified only by static check)"
+      },
+      {
+        "metric": "Draw calls: High interior / exterior",
+        "v20": "not measured in this lane",
+        "next": "target <=150 / <=250",
+        "basis": "estimated",
+        "status": "PENDING_REAL_PC_QA"
+      },
+      {
+        "metric": "Draw calls: Low interior / exterior",
+        "v20": "not measured in this lane",
+        "next": "target <=70 / <=120",
+        "basis": "estimated",
+        "status": "PENDING_REAL_PC_QA"
+      },
+      {
+        "metric": "Frame rate floor / headroom",
+        "v20": "not measured in this lane",
+        "next": "target 80 FPS floor, 100 FPS headroom; 30 FPS school PCs",
+        "basis": "estimated",
+        "status": "PENDING_REAL_PC_QA"
+      }
+    ]
+  },
+  "matrix": {
+    "sizes": [
+      [
+        1366,
+        768
+      ],
+      [
+        1920,
+        1080
+      ],
+      [
+        2560,
+        1440
+      ]
+    ],
+    "dprs": [
+      1,
+      1.25,
+      2,
+      2.5,
+      3
+    ],
+    "presets": [
+      "adaptive",
+      "high",
+      "low",
+      "school",
+      "laptop"
+    ],
+    "v20": [
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "adaptive",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "high",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "laptop",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "high",
+        "ratio": 1.25,
+        "px": 1639200
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "laptop",
+        "ratio": 1.25,
+        "px": 1639200
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "high",
+        "ratio": 2,
+        "px": 4196352
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "laptop",
+        "ratio": 1.3807308806437621,
+        "px": 2000000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "high",
+        "ratio": 2.4310275750731885,
+        "px": 6200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "laptop",
+        "ratio": 1.3807308806437621,
+        "px": 2000000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "high",
+        "ratio": 2.4310275750731885,
+        "px": 6200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "laptop",
+        "ratio": 1.3807308806437621,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "high",
+        "ratio": 1,
+        "px": 2073600
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "high",
+        "ratio": 1.25,
+        "px": 3240000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "high",
+        "ratio": 1.7291527219428795,
+        "px": 6200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "high",
+        "ratio": 1.7291527219428795,
+        "px": 6200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "high",
+        "ratio": 1.7291527219428795,
+        "px": 6200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "high",
+        "ratio": 1,
+        "px": 3686400
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "high",
+        "ratio": 1.25,
+        "px": 5760000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "high",
+        "ratio": 1.2968645414571596,
+        "px": 6200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "high",
+        "ratio": 1.2968645414571596,
+        "px": 6200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "high",
+        "ratio": 1.2968645414571596,
+        "px": 6200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      }
+    ],
+    "next": [
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "adaptive",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "high",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1,
+        "preset": "laptop",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "high",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 1.25,
+        "preset": "laptop",
+        "ratio": 1.25,
+        "px": 1639200
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "high",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2,
+        "preset": "laptop",
+        "ratio": 1.3807308806437621,
+        "px": 2000000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "high",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 2.5,
+        "preset": "laptop",
+        "ratio": 1.3807308806437621,
+        "px": 2000000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "adaptive",
+        "ratio": 1.0695095412655184,
+        "px": 1200000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "high",
+        "ratio": 1,
+        "px": 1049088
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "low",
+        "ratio": 0.85,
+        "px": 757966
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "school",
+        "ratio": 0.8168514048877891,
+        "px": 700000
+      },
+      {
+        "w": 1366,
+        "h": 768,
+        "dpr": 3,
+        "preset": "laptop",
+        "ratio": 1.3807308806437621,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "high",
+        "ratio": 1,
+        "px": 2073600
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "high",
+        "ratio": 1,
+        "px": 2073600
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 1.25,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "high",
+        "ratio": 1,
+        "px": 2073600
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "high",
+        "ratio": 1,
+        "px": 2073600
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 2.5,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "adaptive",
+        "ratio": 0.7607257743127307,
+        "px": 1200000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "high",
+        "ratio": 1,
+        "px": 2073600
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "low",
+        "ratio": 0.6211299937499416,
+        "px": 800000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "school",
+        "ratio": 0.5810139073153302,
+        "px": 700000
+      },
+      {
+        "w": 1920,
+        "h": 1080,
+        "dpr": 3,
+        "preset": "laptop",
+        "ratio": 0.9820927516479826,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "high",
+        "ratio": 0.7725206757391315,
+        "px": 2200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "high",
+        "ratio": 0.7725206757391315,
+        "px": 2200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 1.25,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "high",
+        "ratio": 0.7725206757391315,
+        "px": 2200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "high",
+        "ratio": 0.7725206757391315,
+        "px": 2200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 2.5,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "adaptive",
+        "ratio": 0.570544330734548,
+        "px": 1200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "high",
+        "ratio": 0.7725206757391315,
+        "px": 2200000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "low",
+        "ratio": 0.4658474953124562,
+        "px": 800000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "school",
+        "ratio": 0.4357604304864977,
+        "px": 700000
+      },
+      {
+        "w": 2560,
+        "h": 1440,
+        "dpr": 3,
+        "preset": "laptop",
+        "ratio": 0.736569563735987,
+        "px": 2000000
+      }
+    ]
+  }
+}
