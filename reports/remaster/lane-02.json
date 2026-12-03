@@ -1,0 +1,809 @@
+{
+  "lane": "02",
+  "branch": "arena/8b49d813-the-day-of-the-dead",
+  "baseCommit": "d5560f651f76cb9836e076166663632d616e6807",
+  "viewports": [
+    "1366x768",
+    "1920x1080"
+  ],
+  "thresholds": {
+    "camHeight": [
+      1.55,
+      1.75
+    ],
+    "fov": [
+      55,
+      65
+    ],
+    "near": [
+      0.05,
+      0.1
+    ],
+    "furnitureClearance": 0.75,
+    "maxSingleCoverage": 0.2,
+    "maxNearIncidental": 0.08,
+    "maxCombinedForeground": 0.15,
+    "minFocalVisibility": 0.9
+  },
+  "beforeDefectCount": 60,
+  "afterDefectCount": 0,
+  "before": [
+    {
+      "defects": [
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "bedroom west wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "bedroom east wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "bedroom south wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "bedroom north wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-floor",
+          "object": "bedroom floor",
+          "detail": "floor has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "window-no-treatment",
+          "object": "bedroom window",
+          "detail": "light=false curtain=false",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "character-incomplete",
+          "object": "bedroom resident",
+          "detail": "face=false hair=false clothing=true",
+          "severity": "P0"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "off-palette",
+          "object": "room",
+          "detail": "1 off-palette material(s)",
+          "severity": "P2"
+        }
+      ],
+      "metrics": {
+        "room": "room-04-bedroom",
+        "variant": "before",
+        "viewport": "1366x768",
+        "meshes": 17,
+        "instanced": 2,
+        "triangles": 400,
+        "textured": 4,
+        "untextured": 13,
+        "propsPerSqm": 0.5,
+        "objectCount": 12,
+        "lightsOn": 0,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "bedroom west wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "bedroom east wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "bedroom south wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "bedroom north wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-floor",
+          "object": "bedroom floor",
+          "detail": "floor has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "window-no-treatment",
+          "object": "bedroom window",
+          "detail": "light=false curtain=false",
+          "severity": "P1"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "character-incomplete",
+          "object": "bedroom resident",
+          "detail": "face=false hair=false clothing=true",
+          "severity": "P0"
+        },
+        {
+          "room": "room-04-bedroom",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "off-palette",
+          "object": "room",
+          "detail": "1 off-palette material(s)",
+          "severity": "P2"
+        }
+      ],
+      "metrics": {
+        "room": "room-04-bedroom",
+        "variant": "before",
+        "viewport": "1920x1080",
+        "meshes": 17,
+        "instanced": 2,
+        "triangles": 400,
+        "textured": 4,
+        "untextured": 13,
+        "propsPerSqm": 0.5,
+        "objectCount": 12,
+        "lightsOn": 0,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "kitchen west wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "kitchen east wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "kitchen south wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "kitchen north wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-floor",
+          "object": "kitchen floor",
+          "detail": "floor has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "window-no-treatment",
+          "object": "kitchen window",
+          "detail": "light=false curtain=false",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "character-incomplete",
+          "object": "kitchen resident",
+          "detail": "face=false hair=false clothing=true",
+          "severity": "P0"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "sparse-props",
+          "object": "room",
+          "detail": "0.35 props/m² (< 0.5)",
+          "severity": "P2"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "off-palette",
+          "object": "room",
+          "detail": "3 off-palette material(s)",
+          "severity": "P2"
+        }
+      ],
+      "metrics": {
+        "room": "room-05-kitchen",
+        "variant": "before",
+        "viewport": "1366x768",
+        "meshes": 16,
+        "instanced": 2,
+        "triangles": 384,
+        "textured": 1,
+        "untextured": 15,
+        "propsPerSqm": 0.35,
+        "objectCount": 12,
+        "lightsOn": 0,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "kitchen west wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "kitchen east wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "kitchen south wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "kitchen north wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-floor",
+          "object": "kitchen floor",
+          "detail": "floor has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "window-no-treatment",
+          "object": "kitchen window",
+          "detail": "light=false curtain=false",
+          "severity": "P1"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "character-incomplete",
+          "object": "kitchen resident",
+          "detail": "face=false hair=false clothing=true",
+          "severity": "P0"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "sparse-props",
+          "object": "room",
+          "detail": "0.35 props/m² (< 0.5)",
+          "severity": "P2"
+        },
+        {
+          "room": "room-05-kitchen",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "off-palette",
+          "object": "room",
+          "detail": "3 off-palette material(s)",
+          "severity": "P2"
+        }
+      ],
+      "metrics": {
+        "room": "room-05-kitchen",
+        "variant": "before",
+        "viewport": "1920x1080",
+        "meshes": 16,
+        "instanced": 2,
+        "triangles": 384,
+        "textured": 1,
+        "untextured": 15,
+        "propsPerSqm": 0.35,
+        "objectCount": 12,
+        "lightsOn": 0,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "near-opaque-mesh",
+          "object": "family room yellow rectangle 1",
+          "detail": "0.70 m from camera (< 0.75 m)",
+          "severity": "P0"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "near-opaque-mesh",
+          "object": "family room yellow rectangle 2",
+          "detail": "0.57 m from camera (< 0.75 m)",
+          "severity": "P0"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "near-opaque-mesh",
+          "object": "family room yellow rectangle 3",
+          "detail": "0.70 m from camera (< 0.75 m)",
+          "severity": "P0"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room west wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room east wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room south wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room north wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room yellow rectangle 1",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room yellow rectangle 2",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-wall",
+          "object": "family room yellow rectangle 3",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "flat-floor",
+          "object": "family room floor",
+          "detail": "floor has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "window-no-treatment",
+          "object": "family room window",
+          "detail": "light=false curtain=false",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1366x768",
+          "rule": "character-incomplete",
+          "object": "family room resident",
+          "detail": "face=false hair=false clothing=true",
+          "severity": "P0"
+        }
+      ],
+      "metrics": {
+        "room": "room-06-family-room",
+        "variant": "before",
+        "viewport": "1366x768",
+        "meshes": 18,
+        "instanced": 2,
+        "triangles": 412,
+        "textured": 2,
+        "untextured": 16,
+        "propsPerSqm": 0.63,
+        "objectCount": 14,
+        "lightsOn": 0,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "near-opaque-mesh",
+          "object": "family room yellow rectangle 1",
+          "detail": "0.70 m from camera (< 0.75 m)",
+          "severity": "P0"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "near-opaque-mesh",
+          "object": "family room yellow rectangle 2",
+          "detail": "0.57 m from camera (< 0.75 m)",
+          "severity": "P0"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "near-opaque-mesh",
+          "object": "family room yellow rectangle 3",
+          "detail": "0.70 m from camera (< 0.75 m)",
+          "severity": "P0"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room west wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room east wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room south wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room north wall",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room yellow rectangle 1",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room yellow rectangle 2",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-wall",
+          "object": "family room yellow rectangle 3",
+          "detail": "wall has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "flat-floor",
+          "object": "family room floor",
+          "detail": "floor has no procedural texture",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "window-no-treatment",
+          "object": "family room window",
+          "detail": "light=false curtain=false",
+          "severity": "P1"
+        },
+        {
+          "room": "room-06-family-room",
+          "variant": "before",
+          "viewport": "1920x1080",
+          "rule": "character-incomplete",
+          "object": "family room resident",
+          "detail": "face=false hair=false clothing=true",
+          "severity": "P0"
+        }
+      ],
+      "metrics": {
+        "room": "room-06-family-room",
+        "variant": "before",
+        "viewport": "1920x1080",
+        "meshes": 18,
+        "instanced": 2,
+        "triangles": 412,
+        "textured": 2,
+        "untextured": 16,
+        "propsPerSqm": 0.63,
+        "objectCount": 14,
+        "lightsOn": 0,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    }
+  ],
+  "after": [
+    {
+      "defects": [],
+      "metrics": {
+        "room": "room-04-bedroom",
+        "variant": "after",
+        "viewport": "1366x768",
+        "meshes": 28,
+        "instanced": 2,
+        "triangles": 784,
+        "textured": 13,
+        "untextured": 15,
+        "propsPerSqm": 0.5,
+        "objectCount": 13,
+        "lightsOn": 1,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [],
+      "metrics": {
+        "room": "room-04-bedroom",
+        "variant": "after",
+        "viewport": "1920x1080",
+        "meshes": 28,
+        "instanced": 2,
+        "triangles": 784,
+        "textured": 13,
+        "untextured": 15,
+        "propsPerSqm": 0.5,
+        "objectCount": 13,
+        "lightsOn": 1,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [],
+      "metrics": {
+        "room": "room-05-kitchen",
+        "variant": "after",
+        "viewport": "1366x768",
+        "meshes": 29,
+        "instanced": 3,
+        "triangles": 836,
+        "textured": 13,
+        "untextured": 16,
+        "propsPerSqm": 0.5,
+        "objectCount": 15,
+        "lightsOn": 1,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [],
+      "metrics": {
+        "room": "room-05-kitchen",
+        "variant": "after",
+        "viewport": "1920x1080",
+        "meshes": 29,
+        "instanced": 3,
+        "triangles": 836,
+        "textured": 13,
+        "untextured": 16,
+        "propsPerSqm": 0.5,
+        "objectCount": 15,
+        "lightsOn": 1,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [],
+      "metrics": {
+        "room": "room-06-family-room",
+        "variant": "after",
+        "viewport": "1366x768",
+        "meshes": 27,
+        "instanced": 2,
+        "triangles": 772,
+        "textured": 12,
+        "untextured": 15,
+        "propsPerSqm": 0.63,
+        "objectCount": 13,
+        "lightsOn": 2,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    },
+    {
+      "defects": [],
+      "metrics": {
+        "room": "room-06-family-room",
+        "variant": "after",
+        "viewport": "1920x1080",
+        "meshes": 27,
+        "instanced": 2,
+        "triangles": 772,
+        "textured": 12,
+        "untextured": 15,
+        "propsPerSqm": 0.63,
+        "objectCount": 13,
+        "lightsOn": 2,
+        "camHeight": 1.65,
+        "fov": 60,
+        "near": 0.05
+      }
+    }
+  ],
+  "pass": true
+}
