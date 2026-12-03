@@ -1,0 +1,342 @@
+{
+ "url": "http://127.0.0.1:4175/",
+ "ready": true,
+ "elapsedMs": 100344,
+ "sampledMs": 100381,
+ "frames": 130,
+ "draws": 7093,
+ "tris": 7682034,
+ "programs": 194,
+ "texUploads": 7,
+ "longtasks": 21,
+ "longtaskMs": 75744,
+ "longtaskTop": [
+  [
+   23180,
+   20993
+  ],
+  [
+   5465,
+   17648
+  ],
+  [
+   44181,
+   13820
+  ],
+  [
+   58208,
+   5227
+  ],
+  [
+   81394,
+   5215
+  ],
+  [
+   96224,
+   4399
+  ],
+  [
+   69194,
+   4321
+  ],
+  [
+   462,
+   2647
+  ],
+  [
+   3110,
+   578
+  ],
+  [
+   73517,
+   124
+  ]
+ ],
+ "linkTop": [
+  [
+   22700,
+   0
+  ],
+  [
+   22700,
+   0
+  ],
+  [
+   22701,
+   0
+  ],
+  [
+   22705,
+   0
+  ],
+  [
+   22706,
+   0
+  ]
+ ],
+ "linkTotalMs": 0,
+ "topFunctions": [
+  [
+   "getProgramParameter @:0",
+   48183
+  ],
+  [
+   "(idle) @:0",
+   27211
+  ],
+  [
+   "getContext @:0",
+   5487
+  ],
+  [
+   "WebGLRenderer.setSize @three-DNfS2NVW.js:29279",
+   4935
+  ],
+  [
+   "(garbage collector) @:0",
+   2643
+  ],
+  [
+   "getExtension @:0",
+   2135
+  ],
+  [
+   "getParameter @:0",
+   846
+  ],
+  [
+   "Object3D @three-DNfS2NVW.js:7577",
+   406
+  ],
+  [
+   "bake @living-plaza-C5ZC8RM0.js:44",
+   367
+  ],
+  [
+   "updateMatrixWorld @three-DNfS2NVW.js:8212",
+   313
+  ],
+  [
+   "getPoint @three-DNfS2NVW.js:15867",
+   230
+  ],
+  [
+   "Float32BufferAttribute @three-DNfS2NVW.js:10524",
+   202
+  ],
+  [
+   "surface @objects-731OixBV.js:1114",
+   183
+  ],
+  [
+   "(program) @:0",
+   183
+  ],
+  [
+   "getX @three-DNfS2NVW.js:10306",
+   167
+  ],
+  [
+   "readBackend @cinematic-camera-Bk6z8OZc.js:228",
+   167
+  ],
+  [
+   "traverse @three-DNfS2NVW.js:8156",
+   161
+  ],
+  [
+   "texSubImage2D @:0",
+   160
+  ],
+  [
+   "slimFlowers @objects-731OixBV.js:1988",
+   143
+  ],
+  [
+   "getParameters @three-DNfS2NVW.js:24645",
+   141
+  ],
+  [
+   "shaderSource @:0",
+   126
+  ],
+  [
+   "createNeighborhood @neighborhood-CXohIxdi.js:4074",
+   123
+  ],
+  [
+   "visit @living-plaza-C5ZC8RM0.js:109",
+   123
+  ],
+  [
+   "addTriangle @three-addons-AHiIb0ai.js:357",
+   108
+  ],
+  [
+   "addVertex @three-DNfS2NVW.js:17674",
+   108
+  ],
+  [
+   "normalizeNormals @three-DNfS2NVW.js:11097",
+   107
+  ],
+  [
+   "Uint16BufferAttribute @three-DNfS2NVW.js:10500",
+   107
+  ],
+  [
+   "applyMatrix4 @three-DNfS2NVW.js:10675",
+   100
+  ],
+  [
+   "getProgramCacheKey @three-DNfS2NVW.js:24860",
+   85
+  ],
+  [
+   "fillRect @:0",
+   84
+  ],
+  [
+   "WebGLRenderer.renderBufferDirect @three-DNfS2NVW.js:29467",
+   82
+  ],
+  [
+   "computeVertexNormals @three-DNfS2NVW.js:11039",
+   82
+  ],
+  [
+   "multiplyMatrices @three-DNfS2NVW.js:6539",
+   81
+  ],
+  [
+   "addUV @three-DNfS2NVW.js:17679",
+   80
+  ],
+  [
+   "getZ @three-DNfS2NVW.js:10352",
+   80
+  ],
+  [
+   "getProgram @three-DNfS2NVW.js:29919",
+   75
+  ],
+  [
+   "mergeGeometries @three-addons-AHiIb0ai.js:2",
+   75
+  ],
+  [
+   "setXYZ @three-DNfS2NVW.js:10419",
+   73
+  ],
+  [
+   "getY @three-DNfS2NVW.js:10329",
+   68
+  ],
+  [
+   "mergeAttributes @three-addons-AHiIb0ai.js:97",
+   66
+  ]
+ ],
+ "topFiles": [
+  [
+   "getProgramParameter",
+   48183
+  ],
+  [
+   "(idle)",
+   27211
+  ],
+  [
+   "three-DNfS2NVW.js",
+   10129
+  ],
+  [
+   "getContext",
+   5487
+  ],
+  [
+   "(garbage collector)",
+   2643
+  ],
+  [
+   "getExtension",
+   2135
+  ],
+  [
+   "getParameter",
+   846
+  ],
+  [
+   "objects-731OixBV.js",
+   595
+  ],
+  [
+   "living-plaza-C5ZC8RM0.js",
+   531
+  ],
+  [
+   "calavera-gate-ChGfQfEK.js",
+   439
+  ],
+  [
+   "neighborhood-CXohIxdi.js",
+   430
+  ],
+  [
+   "three-addons-AHiIb0ai.js",
+   401
+  ],
+  [
+   "runtime-zchL5N1W.js",
+   242
+  ],
+  [
+   "(program)",
+   183
+  ],
+  [
+   "cinematic-camera-Bk6z8OZc.js",
+   167
+  ],
+  [
+   "texSubImage2D",
+   160
+  ],
+  [
+   "shaderSource",
+   126
+  ],
+  [
+   "fillRect",
+   84
+  ],
+  [
+   "glow-CCl-23TX.js",
+   55
+  ],
+  [
+   "drawElements",
+   27
+  ],
+  [
+   "guide-FdmB4sbq.js",
+   26
+  ],
+  [
+   "fillText",
+   26
+  ],
+  [
+   "bufferData",
+   25
+  ],
+  [
+   "main-D_9dFu_z.js",
+   22
+  ],
+  [
+   "bindVertexArray",
+   21
+  ]
+ ]
+}

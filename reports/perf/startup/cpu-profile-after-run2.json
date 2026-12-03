@@ -1,0 +1,345 @@
+{
+ "warmCount": "209",
+ "warmQueue": "209",
+ "readyMs": "38406",
+ "url": "http://127.0.0.1:4175/",
+ "ready": true,
+ "elapsedMs": 146306,
+ "sampledMs": 146360,
+ "frames": 121,
+ "draws": 12325,
+ "tris": 13388360,
+ "programs": 194,
+ "texUploads": 7,
+ "longtasks": 28,
+ "longtaskMs": 81614,
+ "longtaskTop": [
+  [
+   22248,
+   22233
+  ],
+  [
+   5530,
+   16626
+  ],
+  [
+   44492,
+   15056
+  ],
+  [
+   95883,
+   7227
+  ],
+  [
+   59788,
+   5184
+  ],
+  [
+   70924,
+   4376
+  ],
+  [
+   132124,
+   3636
+  ],
+  [
+   587,
+   3156
+  ],
+  [
+   83220,
+   1717
+  ],
+  [
+   3745,
+   570
+  ]
+ ],
+ "linkTop": [
+  [
+   21866,
+   0
+  ],
+  [
+   21867,
+   0
+  ],
+  [
+   21868,
+   0
+  ],
+  [
+   21868,
+   0
+  ],
+  [
+   21869,
+   0
+  ]
+ ],
+ "linkTotalMs": 0,
+ "topFunctions": [
+  [
+   "(idle) @:0",
+   68015
+  ],
+  [
+   "getProgramParameter @:0",
+   47308
+  ],
+  [
+   "WebGLRenderer.setSize @three-DNfS2NVW.js:29279",
+   11401
+  ],
+  [
+   "getContext @:0",
+   2840
+  ],
+  [
+   "(garbage collector) @:0",
+   2716
+  ],
+  [
+   "getExtension @:0",
+   2118
+  ],
+  [
+   "getParameter @:0",
+   860
+  ],
+  [
+   "Object3D @three-DNfS2NVW.js:7577",
+   575
+  ],
+  [
+   "updateMatrixWorld @three-DNfS2NVW.js:8212",
+   511
+  ],
+  [
+   "bake @living-plaza-C5ZC8RM0.js:44",
+   423
+  ],
+  [
+   "Float32BufferAttribute @three-DNfS2NVW.js:10524",
+   263
+  ],
+  [
+   "(program) @:0",
+   241
+  ],
+  [
+   "surface @objects-731OixBV.js:1114",
+   239
+  ],
+  [
+   "copy @three-DNfS2NVW.js:10158",
+   203
+  ],
+  [
+   "getPoint @three-DNfS2NVW.js:15867",
+   194
+  ],
+  [
+   "getX @three-DNfS2NVW.js:10306",
+   182
+  ],
+  [
+   "traverse @three-DNfS2NVW.js:8156",
+   170
+  ],
+  [
+   "readBackend @cinematic-camera-Bk6z8OZc.js:228",
+   169
+  ],
+  [
+   "texSubImage2D @:0",
+   152
+  ],
+  [
+   "Uint16BufferAttribute @three-DNfS2NVW.js:10500",
+   143
+  ],
+  [
+   "getParameters @three-DNfS2NVW.js:24645",
+   129
+  ],
+  [
+   "getZ @three-DNfS2NVW.js:10352",
+   125
+  ],
+  [
+   "multiplyMatrices @three-DNfS2NVW.js:6539",
+   122
+  ],
+  [
+   "slimFlowers @objects-731OixBV.js:1988",
+   121
+  ],
+  [
+   "visit @living-plaza-C5ZC8RM0.js:109",
+   109
+  ],
+  [
+   "getY @three-DNfS2NVW.js:10329",
+   108
+  ],
+  [
+   "setXYZ @three-DNfS2NVW.js:10419",
+   108
+  ],
+  [
+   "addUV @three-DNfS2NVW.js:17679",
+   106
+  ],
+  [
+   "projectObject @three-DNfS2NVW.js:29746",
+   103
+  ],
+  [
+   "mergeVertices @three-addons-AHiIb0ai.js:150",
+   101
+  ],
+  [
+   "fillRect @:0",
+   98
+  ],
+  [
+   "addVertex @three-DNfS2NVW.js:17674",
+   97
+  ],
+  [
+   "createNeighborhood @neighborhood-CXohIxdi.js:4074",
+   97
+  ],
+  [
+   "copy @three-DNfS2NVW.js:11240",
+   97
+  ],
+  [
+   "computeBoundingSphere @three-DNfS2NVW.js:10886",
+   93
+  ],
+  [
+   "addTriangle @three-addons-AHiIb0ai.js:357",
+   92
+  ],
+  [
+   "applyMatrix4 @three-DNfS2NVW.js:10675",
+   86
+  ],
+  [
+   "generateUUID @three-DNfS2NVW.js:222",
+   86
+  ],
+  [
+   "WebGLRenderer.renderBufferDirect @three-DNfS2NVW.js:29467",
+   86
+  ],
+  [
+   "mergeAttributes @three-addons-AHiIb0ai.js:97",
+   75
+  ]
+ ],
+ "topFiles": [
+  [
+   "(idle)",
+   68015
+  ],
+  [
+   "getProgramParameter",
+   47308
+  ],
+  [
+   "three-DNfS2NVW.js",
+   17999
+  ],
+  [
+   "getContext",
+   2840
+  ],
+  [
+   "(garbage collector)",
+   2716
+  ],
+  [
+   "getExtension",
+   2118
+  ],
+  [
+   "getParameter",
+   860
+  ],
+  [
+   "objects-731OixBV.js",
+   724
+  ],
+  [
+   "living-plaza-C5ZC8RM0.js",
+   589
+  ],
+  [
+   "three-addons-AHiIb0ai.js",
+   489
+  ],
+  [
+   "neighborhood-CXohIxdi.js",
+   474
+  ],
+  [
+   "calavera-gate-ChGfQfEK.js",
+   423
+  ],
+  [
+   "runtime-zchL5N1W.js",
+   335
+  ],
+  [
+   "(program)",
+   241
+  ],
+  [
+   "cinematic-camera-Bk6z8OZc.js",
+   169
+  ],
+  [
+   "texSubImage2D",
+   152
+  ],
+  [
+   "fillRect",
+   98
+  ],
+  [
+   "glow-CCl-23TX.js",
+   71
+  ],
+  [
+   "main-D_9dFu_z.js",
+   63
+  ],
+  [
+   "shaderSource",
+   63
+  ],
+  [
+   "uniformMatrix4fv",
+   52
+  ],
+  [
+   "bufferData",
+   50
+  ],
+  [
+   "guide-FdmB4sbq.js",
+   49
+  ],
+  [
+   "bindBuffer",
+   48
+  ],
+  [
+   "vertexAttribPointer",
+   45
+  ]
+ ]
+}

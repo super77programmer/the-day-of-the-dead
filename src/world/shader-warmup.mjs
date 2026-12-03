@@ -39,22 +39,37 @@ export function materialKey(material){
  * subtrees are included because they are exactly what compiles on first use.
  */
 export function collectMaterials(root){
- const seen=new Set(),materials=[],order=[];
- const consider=material=>{
+ const seen=new Set(),materials=[],order=[],objects=[];
+ const consider=(material,object)=>{
   if(!material)return;
   const key=materialKey(material);
   if(seen.has(key))return;
-  seen.add(key);materials.push(material);order.push(key);
+  seen.add(key);materials.push(material);order.push(key);objects.push(object);
  };
  const visit=object=>{
   const draw=object instanceof T.Mesh||object instanceof T.Points||object instanceof T.Line||object instanceof T.Sprite;
   if(draw){
-   for(const material of Array.isArray(object.material)?object.material:[object.material])consider(material);
+   for(const material of Array.isArray(object.material)?object.material:[object.material])consider(material,object);
   }
   for(const child of object.children)visit(child);
  };
  visit(root);
- return {materials,keys:order};
+ return {materials,keys:order,objects};
+}
+
+/**
+ * A small scene that compiles one material exactly as the real scene would: the same visible lights
+ * (their count and types are part of the program) plus a shallow clone of one object that uses it.
+ * Built once per source scene; `renderer.compile(scene)` on the full town walks every object on each call.
+ */
+const probeCache=new WeakMap();
+function lightProbe(source,camera){
+ let probe=probeCache.get(source);
+ if(probe)return probe;
+ probe=new T.Scene();
+ source.traverseVisible(object=>{if(object.isLight&&object.layers.test(camera.layers))probe.add(object.clone());});
+ probeCache.set(source,probe);
+ return probe;
 }
 
 /**
@@ -79,10 +94,10 @@ export function createShaderWarmup({slice=6,onDone}={}){
   /** Queue a scene. Repeat calls with the same scene add nothing new. */
   add(scene){
    if(!scene)return 0;
-   const {materials,keys}=collectMaterials(scene);
+   const {materials,keys,objects}=collectMaterials(scene);
    const known=new Set(queue.map(entry=>entry.key));
    let added=0;
-   materials.forEach((material,i)=>{if(known.has(keys[i])){skipped++;return;}known.add(keys[i]);queue.push({material,key:keys[i],scene});added++;});
+   materials.forEach((material,i)=>{if(known.has(keys[i])){skipped++;return;}known.add(keys[i]);queue.push({material,key:keys[i],scene,object:objects[i]});added++;});
    if(!queue.length)finish();
    return added;
   },
@@ -95,15 +110,21 @@ export function createShaderWarmup({slice=6,onDone}={}){
    if(done||!renderer)return {done,pending:this.pending,compiled};
    const batch=[];
    while(index<queue.length&&batch.length<slice)batch.push(queue[index++]);
-   for(const {material,scene} of batch){
+   for(const {material,scene,object} of batch){
     try{
-     // Compile exactly this variant. `renderer.compile(scene, camera)` would
-     // re-walk the whole scene once per queued material, which on the town is
-     // thousands of redundant traversals for the same program.
+     // Compile exactly this variant. `renderer.compile(scene, camera)` walks every
+     // object of the town and re-derives each program key, so calling it once per
+     // queued material cost ~175 full-scene passes on the town (measured: the warm-up
+     // dominated the post-entry CPU profile). A probe holds the same lights and one
+     // clone of an object that uses the material, so the program is identical.
      if(typeof renderer.compileAsync==='function'&&material.userData?.warmAsync===true){
       void renderer.compileAsync(scene,camera);
      }else if(typeof renderer.compile==='function'){
-      if(typeof renderer.compileMaterial==='function')renderer.compileMaterial(material,scene,camera);
+      if(object&&object.isObject3D){
+       const probe=lightProbe(scene,camera),clone=object.clone(false);
+       probe.add(clone);
+       try{renderer.compile(probe,camera);}finally{probe.remove(clone);}
+      }else if(typeof renderer.compileMaterial==='function')renderer.compileMaterial(material,scene,camera);
       else renderer.compile(scene??new T.Scene(),camera);
      }
      compiled++;

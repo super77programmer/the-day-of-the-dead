@@ -1,0 +1,178 @@
+{
+ "url": "http://127.0.0.1:4175/",
+ "ready": true,
+ "elapsedMs": 81695,
+ "sampledMs": 82039,
+ "readyMs": "41015",
+ "warmQueue": "209",
+ "warmCompiled": "209",
+ "programsLinked": 194,
+ "draws": 4213,
+ "trianglesSubmitted": 4590822,
+ "frames": 130,
+ "longtasks": 14,
+ "longtaskTotalMs": 72856,
+ "longtaskMaxMs": 21192,
+ "topSelf": [
+  [
+   "getProgramParameter @:0",
+   46349
+  ],
+  [
+   "(idle) @:0",
+   12807
+  ],
+  [
+   "getContext @:0",
+   7118
+  ],
+  [
+   "(garbage collector) @:0",
+   2361
+  ],
+  [
+   "getExtension @:0",
+   2110
+  ],
+  [
+   "getParameter @:0",
+   841
+  ],
+  [
+   "Object3D @three-DNfS2NVW.js:7577",
+   536
+  ],
+  [
+   "WebGLRenderer.setSize @three-DNfS2NVW.js:29279",
+   534
+  ],
+  [
+   "bake @living-plaza-C5ZC8RM0.js:44",
+   411
+  ],
+  [
+   "Float32BufferAttribute @three-DNfS2NVW.js:10524",
+   306
+  ],
+  [
+   "surface @objects-731OixBV.js:1114",
+   278
+  ],
+  [
+   "updateMatrixWorld @three-DNfS2NVW.js:8212",
+   274
+  ],
+  [
+   "(program) @:0",
+   226
+  ],
+  [
+   "getX @three-DNfS2NVW.js:10306",
+   202
+  ],
+  [
+   "traverse @three-DNfS2NVW.js:8156",
+   188
+  ],
+  [
+   "getPoint @three-DNfS2NVW.js:15867",
+   188
+  ],
+  [
+   "readBackend @cinematic-camera-Bk6z8OZc.js:228",
+   175
+  ],
+  [
+   "texSubImage2D @:0",
+   170
+  ],
+  [
+   "Uint16BufferAttribute @three-DNfS2NVW.js:10500",
+   145
+  ],
+  [
+   "copy @three-DNfS2NVW.js:11240",
+   141
+  ],
+  [
+   "getY @three-DNfS2NVW.js:10329",
+   134
+  ],
+  [
+   "slimFlowers @objects-731OixBV.js:1988",
+   133
+  ],
+  [
+   "applyMatrix4 @three-DNfS2NVW.js:10675",
+   123
+  ],
+  [
+   "getZ @three-DNfS2NVW.js:10352",
+   119
+  ],
+  [
+   "fillRect @:0",
+   117
+  ],
+  [
+   "computeBoundingSphere @three-DNfS2NVW.js:10886",
+   111
+  ],
+  [
+   "shaderSource @:0",
+   107
+  ],
+  [
+   "normalizeNormals @three-DNfS2NVW.js:11097",
+   107
+  ],
+  [
+   "createNeighborhood @neighborhood-CXohIxdi.js:4074",
+   104
+  ],
+  [
+   "multiplyMatrices @three-DNfS2NVW.js:6539",
+   104
+  ],
+  [
+   "visit @living-plaza-C5ZC8RM0.js:109",
+   96
+  ],
+  [
+   "mergeAttributes @three-addons-AHiIb0ai.js:97",
+   96
+  ],
+  [
+   "generateUUID @three-DNfS2NVW.js:222",
+   95
+  ],
+  [
+   "addVertex @three-DNfS2NVW.js:17674",
+   91
+  ],
+  [
+   "getParameters @three-DNfS2NVW.js:24645",
+   86
+  ],
+  [
+   "addTriangle @three-addons-AHiIb0ai.js:357",
+   86
+  ],
+  [
+   "mergeVertices @three-addons-AHiIb0ai.js:150",
+   83
+  ],
+  [
+   "setXYZ @three-DNfS2NVW.js:10419",
+   71
+  ],
+  [
+   "(anon) @neighborhood-CXohIxdi.js:4913",
+   69
+  ],
+  [
+   "projectObject @three-DNfS2NVW.js:29746",
+   69
+  ]
+ ]
+}

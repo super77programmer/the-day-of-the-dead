@@ -1,0 +1,178 @@
+{
+ "url": "http://127.0.0.1:4174/",
+ "ready": true,
+ "elapsedMs": 152385,
+ "sampledMs": 152423,
+ "readyMs": "36315",
+ "warmQueue": "209",
+ "warmCompiled": "209",
+ "programsLinked": 175,
+ "draws": 12325,
+ "trianglesSubmitted": 13388360,
+ "frames": 124,
+ "longtasks": 53,
+ "longtaskTotalMs": 96390,
+ "longtaskMaxMs": 22076,
+ "topSelf": [
+  [
+   "(idle) @:0",
+   58534
+  ],
+  [
+   "getProgramParameter @:0",
+   36960
+  ],
+  [
+   "WebGLRenderer.setSize @three-DNfS2NVW.js:29279",
+   12463
+  ],
+  [
+   "getParameters @three-DNfS2NVW.js:24645",
+   10796
+  ],
+  [
+   "getProgramCacheKey @three-DNfS2NVW.js:24860",
+   6127
+  ],
+  [
+   "(garbage collector) @:0",
+   4719
+  ],
+  [
+   "getProgram @three-DNfS2NVW.js:29919",
+   3792
+  ],
+  [
+   "getContext @:0",
+   2622
+  ],
+  [
+   "getExtension @:0",
+   2052
+  ],
+  [
+   "traverse @three-DNfS2NVW.js:8156",
+   1076
+  ],
+  [
+   "getParameter @:0",
+   823
+  ],
+  [
+   "prepareMaterial @three-DNfS2NVW.js:29556",
+   762
+  ],
+  [
+   "getProgramCacheKeyParameters @three-DNfS2NVW.js:24882",
+   735
+  ],
+  [
+   "updateMatrixWorld @three-DNfS2NVW.js:8212",
+   493
+  ],
+  [
+   "Object3D @three-DNfS2NVW.js:7577",
+   431
+  ],
+  [
+   "bake @living-plaza-C5ZC8RM0.js:44",
+   394
+  ],
+  [
+   "getProgramCacheKeyBooleans @three-DNfS2NVW.js:24932",
+   391
+  ],
+  [
+   "updateCommonMaterialProperties @three-DNfS2NVW.js:29989",
+   344
+  ],
+  [
+   "customProgramCacheKey @three-DNfS2NVW.js:9718",
+   257
+  ],
+  [
+   "(anon) @three-DNfS2NVW.js:29594",
+   249
+  ],
+  [
+   "texSubImage2D @:0",
+   230
+  ],
+  [
+   "Float32BufferAttribute @three-DNfS2NVW.js:10524",
+   227
+  ],
+  [
+   "surface @objects-731OixBV.js:1114",
+   226
+  ],
+  [
+   "(program) @:0",
+   220
+  ],
+  [
+   "computeBoundingSphere @three-DNfS2NVW.js:10886",
+   196
+  ],
+  [
+   "getPoint @three-DNfS2NVW.js:15867",
+   183
+  ],
+  [
+   "traverseVisible @three-DNfS2NVW.js:8171",
+   177
+  ],
+  [
+   "readBackend @cinematic-camera-Bk6z8OZc.js:228",
+   167
+  ],
+  [
+   "getX @three-DNfS2NVW.js:10306",
+   161
+  ],
+  [
+   "slimFlowers @objects-731OixBV.js:1988",
+   125
+  ],
+  [
+   "addVertex @three-DNfS2NVW.js:17674",
+   112
+  ],
+  [
+   "Uint16BufferAttribute @three-DNfS2NVW.js:10500",
+   108
+  ],
+  [
+   "multiplyMatrices @three-DNfS2NVW.js:6539",
+   105
+  ],
+  [
+   "addTriangle @three-addons-AHiIb0ai.js:357",
+   104
+  ],
+  [
+   "normalizeNormals @three-DNfS2NVW.js:11097",
+   101
+  ],
+  [
+   "setProgram @three-DNfS2NVW.js:30008",
+   98
+  ],
+  [
+   "copy @three-DNfS2NVW.js:11240",
+   96
+  ],
+  [
+   "getZ @three-DNfS2NVW.js:10352",
+   94
+  ],
+  [
+   "visit @living-plaza-C5ZC8RM0.js:109",
+   93
+  ],
+  [
+   "projectObject @three-DNfS2NVW.js:29746",
+   88
+  ]
+ ]
+}
