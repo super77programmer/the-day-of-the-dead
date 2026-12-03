@@ -4,6 +4,7 @@
 import {siteMusicClock} from '../site-music-clock.ts';
 import {getSharedAudioContext,getSharedMasterDestination} from '../audio-manager.ts';
 import {getPlazaBandSettings,subscribePlazaBandSettings} from './plaza-band-settings.ts';
+import {getAudioMixSettings,subscribeAudioMixSettings} from '../audio-mix-settings.mjs';
 
 /** Band level relative to the site master target. Kept below the score so the band colours it. */
 const BAND_MIX=.85;
@@ -33,16 +34,18 @@ export function createPlazaBandAudio():PlazaBandAudio{
   /** Target for the band bus: site level x band mix, capped, scaled by the player's volume (0 when muted). */
   function targetGain(level:number){
     const {volume,muted}=getPlazaBandSettings();
-    return muted?0:Math.min(BAND_MAX,level*BAND_MIX)*volume;
+    return muted||getAudioMixSettings().muted?0:Math.min(BAND_MAX,level*BAND_MIX)*volume;
   }
 
   // Mute and volume changes from the menu take effect immediately, even while the world is paused.
-  const unsubscribe=subscribePlazaBandSettings(()=>{
+  const refreshMute=()=>{
     if(!ctx||!bus)return;
     const now=ctx.currentTime;
     bus.gain.setTargetAtTime(targetGain(lastLevel),now,.05);
-    if(getPlazaBandSettings().muted){stopAll(now+.05);live.clear();wasOn=false;}
-  });
+    if(getPlazaBandSettings().muted||getAudioMixSettings().muted){stopAll(now+.05);live.clear();wasOn=false;}
+  };
+  const unsubscribe=subscribePlazaBandSettings(refreshMute);
+  const unsubscribeAudioMix=subscribeAudioMixSettings(refreshMute);
 
   function bind(){
     const next=getSharedAudioContext();
@@ -103,7 +106,7 @@ export function createPlazaBandAudio():PlazaBandAudio{
   function update(audible:boolean){
     const clock=siteMusicClock();
     const settings=getPlazaBandSettings();
-    const on=audible&&!settings.muted&&settings.volume>0&&clock.playing&&clock.clockTime!==null&&clock.level>.0005;
+    const on=audible&&!settings.muted&&settings.volume>0&&!getAudioMixSettings().muted&&clock.playing&&clock.clockTime!==null&&clock.level>.0005;
     if(!on){
       if(wasOn&&ctx&&bus){
         const now=ctx.currentTime;
@@ -137,7 +140,7 @@ export function createPlazaBandAudio():PlazaBandAudio{
   return {
     update,
     dispose(){
-      unsubscribe();
+      unsubscribe();unsubscribeAudioMix();
       if(ctx)stopAll(ctx.currentTime);
       live.clear();
       try{bus?.disconnect();}catch{}
