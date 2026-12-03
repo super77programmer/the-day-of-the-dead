@@ -11,7 +11,7 @@ import {nightLightPulse} from './living-plaza.mjs';
 import {buildInstancedStreetCrowd,generateAfterlifeCrowdSpecs} from './street-crowd-extra';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
-import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld} from './opera-layout.mjs';
+import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld,operaExterior} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import * as T from 'three';
@@ -19,7 +19,7 @@ import {petalCarpet,pomScatter} from './flora';
 import {addSkull,pelvisGeo,torsoGeo,sleeveGeo,boneForearmGeo,boneHandGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo} from './anatomy';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random,paperTexture} from './materials';
-import {createFacadeMaterial} from './architecture';
+import {createFacadeMaterial,createArchitectureKit,archWallGeo,archFrameGeo} from './architecture';
 import type {Palette} from './materials';
 import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,mesh,sign,cloneGeometry} from './objects';
 import {createPortraitTexture} from './portraits';
@@ -296,33 +296,89 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   pomScatter(grandPlaza,[p.orange,p.yellow,p.pink],Array.from({length:96},(_,k)=>[(k%2?1:-1)*(1.62+(k%3)*.12),.11,6.2+(k>>1)*.2] as [number,number,number]),.12);
 
   // The 10x monumental opera house sits on obsidian foundations (Royal Foyer + 80 m × 106 m Main Hall), with the outdoor procession court to its west.
-  box(grandPlaza,obsidianMat,-1.9,-.30,-12.25,24.8,.60,48.0);
-  box(grandPlaza,obsidianMat,0,-.30,-89.0,81.2,.60,107.2);
-  box(grandPlaza,obsidianMat,-26.5,-.30,0,25,.60,16);
-  // A paved court over a ribbed stone plinth, with a clear center aisle.
-  box(grandPlaza,p.stone,-26.5,.005,0,25,.11,16).name='Procession Court stone paving';
-  for(const x of [-36.7,-31.6,-26.5,-21.4,-16.3]){
-    box(grandPlaza,obsidianMat,x,-4.55,0,1.5,8.6,15.45);
-    box(grandPlaza,p.stone,x,-1.18,0,1.94,.37,15.75);
+  // ── GRAND OPERA EXTERIOR: colonial theatre building with facade depth ──
+  // Replaces the former obsidian foundation boxes and generic window barriers
+  // with a believable theatre facade: portico, columns, doors, stairs, decorative motifs.
+  const exterior=new T.Group();exterior.name='Gran Teatro de los Recuerdos · exterior';grandPlaza.add(exterior);
+  const kit=createArchitectureKit(p);
+  const theatrePlaster=kit.plaster('#e8dcc8');
+  const theatreStone=kit.stone;
+  const theatreRoof=kit.roof;
+  const theatreGold=p.gold;
+  const theatreDark=p.dark;
+
+  // Main theatre building: two-storey lime-plastered facade, cantera stone base, tiled roof
+  // Footprint: x -14..10.2 (foyer width), z -36..11.5 (foyer depth), wall top y=9.6
+  box(exterior,theatrePlaster,0,9.6/2,-12.5+0.15,24.2,9.3,11.5+36.0-0.3);            // front + side walls merged
+  box(exterior,theatreStone,0,0.55,-12.65+0.15,24.4,1.1,11.8+36.0-0.3);              // stone dado/base
+  box(exterior,theatreRoof,0,9.6+0.22,-12.55,24.8,0.55,11.6+36.0-0.35);              // eaves slab
+  kit.eave(exterior,0,9.6+0.30,-12.55+0.18,24.9,0,0.85);                             // front eave
+  kit.eave(exterior,0,9.6+0.30,11.45-0.18,24.9,Math.PI,0.85);                         // back eave
+  kit.eave(exterior,-12.1+0.15,9.6+0.30,-1.0,11.9,Math.PI/2,0.85);                    // west eave
+  kit.eave(exterior,12.1-0.15,9.6+0.30,-1.0,-Math.PI/2,0.85);                         // east eave
+
+  // Portico columns at the front entrance (four Tuscan cantera columns)
+  for(const cx of operaExterior.columns){
+    kit.column(exterior,cx,0.55,operaExterior.columnZ,5.2,0.24,theatreStone);
   }
-  for(let i=0;i<14;i++){
-    const z=-6.5+i;
-    box(grandPlaza,i%2?p.dark:p.terra,-26.5,.064,z,2.15,.018,.965);
-    for(const x of [-28.6,-24.4])box(grandPlaza,p.gold,x,.069,z,.115,.016,.82);
+  // Portico entablature across the columns
+  box(exterior,theatreStone,0,5.9,operaExterior.columnZ,9.2,0.7,0.5);
+  box(exterior,theatreGold,0,6.6,operaExterior.columnZ,9.6,0.2,0.55);
+
+  // Front facade wall between/above columns with central doorway
+  box(exterior,theatrePlaster,-7.1,9.6/2,operaExterior.columnZ-0.2,3.4,9.0,0.3);     // left wing wall
+  box(exterior,theatrePlaster,7.1,9.6/2,operaExterior.columnZ-0.2,3.4,9.0,0.3);      // right wing wall
+  box(exterior,theatrePlaster,0,9.6/2+4.6,operaExterior.columnZ-0.2,7.6,4.6,0.3);    // center wall above door
+
+  // Main entrance doors under round stone arch (centred on x=0, z=front)
+  mesh(exterior,archWallGeo(4.4,5.2,4.4,3.5,0.32),theatrePlaster,0,0,operaExterior.front+0.18);
+  mesh(exterior,archFrameGeo(4.4,5.2,0.24,0.18),theatreGold,0,0,operaExterior.front+0.5);
+  box(exterior,theatreDark,0,0.15,operaExterior.front+0.55,1.3,.04,1.0);             // door leaves
+  box(exterior,p.stone,0,2.7,operaExterior.front+0.55,4.6,.18,.4);                    // keystone lintel
+  box(exterior,p.stone,0,-0.1,operaExterior.front+0.2,4.8,.22,.6);                    // threshold
+
+  // Entrance stairs: three wide flights rising from plaza to portico level
+  const stairW=7.0,stairD=4.6,stairRise=0.16,stairGoing=0.28;
+  const nStairTreads=Math.round(5.2/stairGoing);
+  for(let i=1;i<=nStairTreads;i++){
+    const sy=i*stairRise,sz=operaExterior.front+i*stairGoing;
+    box(exterior,theatreStone,0,sy-stairRise/2,sz,stairW,stairRise,stairGoing);     // tread
+    box(exterior,p.wood,0,sy+stairRise*0.02,sz,stairW*0.85,0.015,stairGoing*0.85);  // carpet runner
+    if(i<nStairTreads)box(exterior,theatreStone,0,sy-stairRise-stairRise/2,sz,stairW,stairRise,stairGoing);
   }
-  for(const x of [-37.9,-30.5,-23.0,-15.4]){
-    box(grandPlaza,p.wood,x,.17,7.73,.44,.27,.53);
-    cylinder(grandPlaza,p.iron,x,1.35,7.76,.055,2.6);
-    box(grandPlaza,p.dark,x,2.46,7.76,.35,.055,.35);
-    box(grandPlaza,p.window,x,2.64,7.76,.26,.31,.26);
-    box(grandPlaza,p.gold,x,2.83,7.76,.36,.075,.36);
+  // Landing at portico level
+  box(exterior,theatreStone,0,5.2,operaExterior.front+nStairTreads*stairGoing+0.6,stairW+1.0,0.5,2.0);
+  box(exterior,p.wood,0,5.2+0.06,operaExterior.front+nStairTreads*stairGoing+0.6,stairW*0.9,0.02,1.8);
+
+  // Marquee lantern above the door (point light lives in a drawn lantern body)
+  const [mlX,mlY,mlZ]=operaExterior.marqueeLantern;
+  const lantern=box(exterior,p.iron,mlX,mlY,mlZ+1.0,0.5,0.5,0.5);
+  lantern.name='Opera marquee lantern';
+  const lanternLight=new T.PointLight('#ffcf86',20,14,1.5);
+  lanternLight.position.set(mlX,mlY,mlZ);
+  exterior.add(lanternLight);
+  root.add(lanternLight);
+
+  // Gilded sign above the entrance
+  sign(exterior,'TEATRO DE LOS RECUERDOS\\nGran Teatro de los Recuerdos',0,8.2,operaExterior.front-0.35,7.2,1.0);
+
+  // Adjacent colonial buildings flanking the theatre (left = customs house, right = ticket office)
+  // Left flanking building
+  kit.rowHouse(exterior,{x:-19.5,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#c45a82',variant:1});
+  kit.rowHouse(exterior,{x:-10.6,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#c45a82',variant:2});
+  // Right flanking building
+  kit.rowHouse(exterior,{x:13.0,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#d97a4a',variant:0});
+  kit.rowHouse(exterior,{x:21.9,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#d97a4a',variant:3});
+
+  // Decorative facade motifs: pilasters, cornices, window surrounds on the theatre flanks
+  for(const fx of [-10.2,10.2]){
+    kit.column(exterior,fx,4.0,-8.0,3.2,0.20,theatreStone);
+    kit.wallLamp(exterior,fx,3.2,-8.0,0.45);
   }
-  for(const [x,width,z] of [[-26.5,25,7.77],[-37.5,3,-7.77],[-20,12,-7.77]]){
-    box(grandPlaza,p.gold,x,1.04,z,width,.08,.26);
-    box(grandPlaza,obsidianMat,x,.18,z,width,.17,.28);
+  // Corner quoins on the main theatre facade
+  for(const qx of [-12.1,12.1])for(const qy of [1.5,4.0,6.5]){
+    box(exterior,theatreStone,qx,qy,-11.9,0.5,0.8,0.5);
   }
-  box(grandPlaza,p.gold,-38.82,1.04,0,.26,.08,16);
-  box(grandPlaza,obsidianMat,-38.82,.18,0,.30,.16,16);
   // The gate immediately beside the court leads to the theatre foyer.
   arch(grandPlaza,p,-14.18,0,6.6,1.90,3.90,Math.PI/2);
   box(grandPlaza,p.gold,-14.19,4.03,6.6,.22,.14,2.38);

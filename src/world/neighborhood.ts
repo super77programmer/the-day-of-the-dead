@@ -244,6 +244,12 @@ export function createNeighborhood(scene:T.Object3D) {
   addHotspot('hearth-parlor',[-18.8,1.5,-20.5],'hearth-parlor','West hearth parlor');
   addHotspot('elder-memory',[-12.1,1.45,-26.2],'celebration','Abuela’s keepsake portrait');
   addHotspot('burial-vigil',[50.2,1.5,-11.5],'graves','Traditional graveside burial vigil');
+  // Grand Opera exterior hotspots on physically meaningful objects
+  addHotspot('opera-entrance',[58,82.15,-113.95],'underworld','Gran Teatro de los Recuerdos · main doors');
+  addHotspot('opera-marquee',[58,93,-112.4],'underworld','Marquee lantern over the entrance');
+  addHotspot('opera-sign',[58,90.2,-114.85],'underworld','Teatro de los Recuerdos sign');
+  addHotspot('opera-ticket-office',[79.9,83,-128.5],'underworld','Ticket office · enter the theatre');
+  addHotspot('opera-customs-house',[38.5,83,-128.5],'underworld','Customs house · district services');
   addHotspot('mother-portrait',[-11.15,4.15,-12.92],'family','Portrait of her mother');
   addHotspot('ps5-game',[-22.1,4.9,-12.35],'playroom','🎮 Play DDE 6 on PS5');
   // Vibrant Coco-inspired owl alebrije spirit perched above the Plaza Concert arch.

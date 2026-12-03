@@ -39,6 +39,7 @@ export const operaSupportWorld=[
  operaFloorWorld,
  operaWorldRect(operaWestStairHall),
  operaWorldRect([-14.6,-13.4,-26.0,-21.6]),
+ operaWorldRect([-23.0,-17.95,-34.2,-33.0]), // gallery stair flights (west wing)
  operaCourtWorld,
  [43.4,44.6,-120.4,-118.4],
  [67.4,69.0,-120.4,-118.4],
@@ -95,6 +96,20 @@ export const operaUpperBridges=[
 
 /** Roof Belvedere behind the open auditorium ceiling sky vent (z = -54..-46 remains open sky for spirit exit). */
 export const operaSkyCrownRect=[-20.0,20.0,-44.0,-28.0];
+
+/** Grand Opera exterior specification, shared with the walkability and tests.
+ * The theatre's south facade sits at z = front (local), with a portico of columns,
+ * a stepped entrance stair, and a tiled roof that rises above the wall top.
+ * Coordinates are local to the theatre origin [58, 82, -126].
+ */
+export const operaExterior={
+  front:11.5,            // south facade face (z local), where the marquee and doors sit
+  wallTop:9.6,           // top of the main facade wall, below the roof eaves
+  maxHeight:15.2,        // absolute height ceiling for roof ornament
+  columns:[-3.6,-1.2,1.2,3.6], // portico column x positions (local)
+  columnZ:10.2,          // portico column z (local), just inside the front face
+  marqueeLantern:[0,11.0,12.6], // [x,y,z] local position of the hanging lantern over the door
+};
 
 /** Local-space balcony decks at y = 8, 16, 24, 32, 37.8 and the Sky Crown Roof Belvedere at y = 40.5. */
 export const operaUpperDecks=[
