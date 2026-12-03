@@ -1,11 +1,20 @@
 import * as T from 'three';
 import type {HomeInteriorKey} from './index';
+import {applyLightingPreset,type InteriorLighting} from '../core/lighting.ts';
 
 type Rig={root:T.Group;arms:T.Mesh[];head:T.Mesh;};
 type Handle={group:T.Group;update(time:number,active:boolean):void};
 const palette={plaster:'#e8d7b8',terracotta:'#a95039',wood:'#674637',woodLight:'#b17a4b',gold:'#d6a64c',rose:'#b55768',teal:'#4c9992',cream:'#f5e6c7',bread:'#bd7544',green:'#55795b',dark:'#3c2d35'};
 const sites:Record<HomeInteriorKey,[number,number,number]>={
   'family-house':[-10.5,0,-12.2],kitchen:[-20.4,0,-12.2],'ofrenda-room':[24.65,0,-13.9],bedroom:[-10.5,3.3,-14.5],courtyard:[-10.5,0,-6.36],
+};
+/** Each home room's lighting preset. Warm Hearth Glow for the hearth rooms. */
+const roomLightingPreset:Record<HomeInteriorKey,import('../core/types.ts').LightingPresetId>={
+  'family-house':'warm-hearth-glow',
+  kitchen:'warm-hearth-glow',
+  'ofrenda-room':'candle-warm',
+  bedroom:'night-practical',
+  courtyard:'dusk-cool',
 };
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,10,8),candleGeo=new T.CylinderGeometry(.045,.06,.32,6),dishGeo=new T.CylinderGeometry(.16,.17,.035,12);
 const white=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83}),candleMat=new T.MeshStandardMaterial({color:palette.cream,roughness:.8}),dishMat=new T.MeshStandardMaterial({color:palette.terracotta,roughness:.78});
@@ -53,6 +62,12 @@ export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):H
   instances(group,key==='kitchen'?'Pan dulce and cooking dishes':'Family food offering instance batch',dishGeo,dishMat,food);
   // A single warm window light per room; keep point-light count modest.
   const windowLight=new T.PointLight('#ffd49a',key==='bedroom'?5:7,5,2);windowLight.name=`Window light · ${key}`;windowLight.position.set(0,2.15,-1.8);group.add(windowLight);
+  // REMASTER: apply the room's lighting preset as real ambient/hemisphere/key
+  // lights parented to this room group, so the preset drives the room's light
+  // whenever the room is visible. These are non-shadowing so they spend none
+  // of the 4-light budget.
+  const roomLighting=applyLightingPreset(group,roomLightingPreset[key],1);
+  group.userData.roomLighting=roomLighting;
   const actor=familyFigure(group,key);
   // A flat pan/steam marker is fixed scenery, never a particle emitter.
   if(key==='kitchen'){

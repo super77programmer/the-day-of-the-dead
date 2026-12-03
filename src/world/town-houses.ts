@@ -4,6 +4,7 @@ import {ball,box,cylinder,line,mesh} from './objects';
 import {createTownMaterials} from './town-materials';
 import {InstancedProps} from './prop-instancing';
 import {dressShopCounter} from './market-dressing';
+import {dressWindowOpening} from './window';
 
 const clayTileGeometry=new T.CylinderGeometry(1,1,1,8);
 const petalGeometry=new T.SphereGeometry(1,6,4),leafGeometry=new T.IcosahedronGeometry(1,1);
@@ -96,6 +97,10 @@ export function createTownBuilder(root:T.Group,p:Palette){
         for(const xx of [left+.065,opening.x,right-.065])box(facade,m.wood,xx,cy,.115,.045,h-.08,.065);
         for(const yy of [opening.bottom+.045,cy,opening.top-.045])box(facade,m.wood,opening.x,yy,.115,opening.width-.08,.04,.065);
         solid(box(facade,m.limestone,opening.x,opening.bottom-.04,.12,opening.width+.27,.12,.38),'town window sill');
+        // REMASTER: every window gets an outside-view glow, hanging curtains and a
+        // light shaft pouring into the room. The shaft mesh is collected later by
+        // the shared window shaft field for one merged draw across the whole town.
+        dressWindowOpening(facade,{x:opening.x,bottom:opening.bottom,top:opening.top,width:opening.width},p,Math.round((opening.x*131+opening.bottom*73)%997));
         if(decorateWindows&&opening.bottom<2){
           for(let xx=left+.14;xx<right;xx+=.17)box(facade,m.iron,xx,cy,.26,.018,h-.04,.018);
           for(const yy of [opening.bottom+.20,opening.top-.20])box(facade,m.iron,opening.x,yy,.26,opening.width-.05,.023,.023);

@@ -1,3 +1,4 @@
+import * as T from 'three';
 import type {LightingPresetId} from './types.ts';
 
 export interface LightingPreset {
@@ -39,6 +40,13 @@ export const LIGHTING_PRESETS: Readonly<Record<LightingPresetId, LightingPreset>
     fog: {color: '#2b2b33', density: 0.005},
     exposure: 1.05,
   },
+  'warm-hearth-glow': {
+    id: 'warm-hearth-glow', label: 'Warm Hearth Glow',
+    ambient: {color: '#ffcf94', intensity: 0.62},
+    key: {color: '#ff9a3c', intensity: 1.05},
+    fog: {color: '#241408', density: 0.024},
+    exposure: 1.02,
+  },
 });
 
 export interface LightingValues {
@@ -46,6 +54,18 @@ export interface LightingValues {
   readonly key: {readonly color: string; readonly intensity: number};
   readonly fog: {readonly color: string; readonly density: number};
   readonly exposure: number;
+}
+
+export interface InteriorLighting {
+  /** The lights this preset materialised. Fog values are exposed for adapters. */
+  ambient: T.AmbientLight;
+  hemisphere: T.HemisphereLight;
+  key: T.DirectionalLight;
+  /** The fog colour/density the preset calls for (adapters apply it scoped to a room). */
+  fogColor: T.Color;
+  fogDensity: number;
+  exposure: number;
+  dispose(): void;
 }
 
 /** Resolve a preset with an intensity scale (clamped to 0..1.5, so a weak PC can dial lights down). */
@@ -83,5 +103,41 @@ export function blendLighting(a: LightingValues, b: LightingValues, t: number): 
     key: {color: mixColor(a.key.color, b.key.color, k), intensity: f(a.key.intensity, b.key.intensity)},
     fog: {color: mixColor(a.fog.color, b.fog.color, k), density: f(a.fog.density, b.fog.density)},
     exposure: f(a.exposure, b.exposure),
+  };
+}
+
+/**
+ * Materialise a lighting preset as real ambient, hemisphere and key lights on a
+ * parent object. This is the runtime half of the presets: previously they only
+ * validated; now each room actually receives its lights. The lights are added
+ * to `parent` (a room group), so they only contribute while that room is
+ * visible. None of them cast shadows, so they spend none of the 4-light budget.
+ * Fog colour/density and exposure are returned for a scoped adapter to apply.
+ */
+export function applyLightingPreset(parent: T.Object3D, id: LightingPresetId, intensityScale = 1): InteriorLighting {
+  const v = resolveLighting(id, intensityScale);
+  const ambient = new T.AmbientLight(new T.Color(v.ambient.color), v.ambient.intensity);
+  ambient.name = `Interior ambient · ${id}`;
+  const hemisphere = new T.HemisphereLight(new T.Color(v.ambient.color), new T.Color(v.fog.color), v.ambient.intensity * 0.7);
+  hemisphere.name = `Interior hemisphere · ${id}`;
+  // A soft, shadow-free key light gives the room a warm direction without
+  // spending the 4-light budget on a shadow-casting light.
+  const key = new T.DirectionalLight(new T.Color(v.key.color), v.key.intensity);
+  key.name = `Interior key · ${id}`;
+  key.position.set(2.4, 3.2, 1.6);
+  parent.add(ambient, hemisphere, key);
+  return {
+    ambient,
+    hemisphere,
+    key,
+    fogColor: new T.Color(v.fog.color),
+    fogDensity: v.fog.density,
+    exposure: v.exposure,
+    dispose() {
+      parent.remove(ambient, hemisphere, key);
+      ambient.dispose();
+      hemisphere.dispose();
+      key.dispose();
+    },
   };
 }

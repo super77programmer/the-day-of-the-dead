@@ -38,7 +38,7 @@ export interface Doorway {
   readonly radius: number;
 }
 
-export type LightingPresetId = 'candle-warm' | 'dusk-cool' | 'night-practical' | 'bright-study';
+export type LightingPresetId = 'candle-warm' | 'dusk-cool' | 'night-practical' | 'bright-study' | 'warm-hearth-glow';
 
 /** Per-interior budget overrides; anything omitted falls back to the school-PC budget. */
 export interface InteriorBudgetOverride {

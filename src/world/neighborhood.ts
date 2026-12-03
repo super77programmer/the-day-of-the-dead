@@ -28,6 +28,7 @@ import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createLightLane} from './light-lane';
+import {createWindowShaftField,collectWindowShafts,type WindowShaftField} from './window';
 import {createHeroLighting} from './hero-lighting';
 import {createStreetFestoons} from './street-festoons';
 import {createStreetLife} from './street-life';
@@ -581,6 +582,13 @@ export function createNeighborhood(scene:T.Object3D) {
   // on the cathedral, plaza stage and big ofrendas — no new PointLights, all instanced.
   const hero=createHeroLighting(lightLane.reflectAnchors);
   scene.add(hero.group);
+  // REMASTER WINDOW SHAFTS: every window's light shaft is collected from the
+  // built facades into ONE merged shader mesh (the same pattern as the hero
+  // god-rays), so a street of windows costs a single draw for all of their
+  // shafts. The individual shaft meshes are removed from the facades here.
+  const windowShafts=createWindowShaftField();
+  collectWindowShafts(staticRoot,windowShafts);
+  scene.add(windowShafts.group);
   // WAVE 3: overhead papel picado garlands on the remaining main streets + marigold petal trails.
   const festoons=createStreetFestoons(p,paperColors);
   scene.add(festoons.group);
@@ -750,7 +758,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,traffic,marketInteriors,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,windowShafts,catrinaCourtyard,festoons,streetLife,traffic,marketInteriors,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
@@ -777,6 +785,7 @@ export function createNeighborhood(scene:T.Object3D) {
         nightAtmosphere.setVisible(false);
         lightLane.group.visible=false;
         hero.group.visible=false;
+        windowShafts.group.visible=false;
         festoons.group.visible=false;
         streetLife.group.visible=false;
         return;
@@ -823,6 +832,7 @@ export function createNeighborhood(scene:T.Object3D) {
       nightAtmosphere.update(time,motion);
       lightLane.update(time,motion,camera,cull,progress,breathValue);
       hero.update(time,motion,camera,cull,lightLane.lightUp,breathValue);
+      windowShafts.update(time,motion,lightLane.lightUp);
       festoons.update(time,motion,camera,cull);
       streetLife.update(time,motion,camera,cull,progress,breathValue);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
