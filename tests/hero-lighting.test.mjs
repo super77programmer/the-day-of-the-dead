@@ -76,17 +76,17 @@ test('reflection smears lie flat on the paving beneath real glow anchors',()=>{
   }
 });
 
-test('pools and rays arrive with their district wave and settle lit',()=>{
+test('pools and rays are lit from the first frame — persistent hero lighting',()=>{
   simTime=50;world.update(simTime,.5,true,null,camera);
-  assert.equal(hero.group.visible,false,'hero layer stays dark before dusk falls');
-  advance(1.2);
-  assert.ok(hero.group.visible,'hero layer shows as the first waves land');
+  // Lane 09 contract: no district wave. The hero layer is present and fully
+  // gated the moment the world updates — nothing lights up after an arrival.
+  assert.ok(hero.group.visible,'hero layer is present on the first update');
   const pools=named('Hero glow pools'),shafts=named('Hero god-ray shafts');
   const color=i=>{const c=pools.instanceColor.array;return c[i*3]+c[i*3+1]+c[i*3+2];};
-  assert.ok(color(3)>.3,'the family altar pool glows with the homes wave');
-  assert.ok(color(6)<.05,'the cemetery altar pool waits for its own wave');
+  assert.ok(color(3)>.3,'the family altar pool glows before anyone arrives');
+  assert.ok(color(6)>.3,'the cemetery altar pool is lit from the first frame too');
   assert.ok(gateAt(shafts,16)>.6,'family ofrenda up-shaft is lit');
-  assert.ok(gateAt(shafts,18)<.05,'cemetery ofrenda shaft still dark');
+  assert.ok(gateAt(shafts,18)>.6,'cemetery ofrenda shaft is lit from the first frame');
   advance(9.5);
   assert.equal(lane.lightUp,1,'steady state');
   for(let i=0;i<pools.count;i++)assert.ok(color(i)>.3,`pool ${i} is lit at steady state`);

@@ -76,22 +76,21 @@ test('the marigold palette holds and the capped practical pool stays out of the 
   assert.ok(sceneLights<=8,`the neighborhood still keeps its 8-light budget (got ${sceneLights})`);
 });
 
-test('the dusk light-up comes on in district waves and settles to steady state',()=>{
+test('lighting is persistent: every district is lit from the first frame, no dusk wave',()=>{
   const lanternIM=named('Light lane doorway farolitos'),ofrendaIM=named('Light lane lit ofrendas'),candleIM=named('Light lane windowsill veladoras');
   simTime=100;world.update(simTime,.5,true,null,camera);
-  assert.equal(lane.lightUp,0,'the sequence has not begun on the very first frame');
-  advance(1.2,.1);
-  const early=lane.lightUp;
-  assert.ok(early>0&&early<.25,'the sequence runs over the first live seconds');
-  assert.ok(scalesOf(candleIM).some(s=>s>.05),'the homes district lights first');
-  assert.ok(scalesOf(ofrendaIM).every(s=>s<.01),'the cemetery ofrendas are still dark while the first wave crosses');
+  // Lane 09 contract: lights are on 24/7. Nothing waits for an arrival, a wave
+  // or elapsed motion time — the very first frame is already the steady state.
+  assert.equal(lane.lightUp,1,'lighting is on before any arrival — no wave sequence');
+  assert.ok(scalesOf(candleIM).some(s=>s>.05),'windowsill veladoras are lit on the first frame');
+  assert.ok(scalesOf(ofrendaIM).every(s=>s>=.4),'the cemetery ofrendas glow before anyone arrives');
   const gates=named('Light lane glow sprites').geometry.attributes.gate.array;
-  assert.ok([...gates].some(g=>g>0)&&[...gates].some(g=>g<1),'sprite gates split the town by district');
+  assert.ok([...gates].every(g=>g===1),'every sprite gate is open from the start');
   advance(9.5,.1);
-  assert.equal(lane.lightUp,1,'steady state');
+  assert.equal(lane.lightUp,1,'steady state is the only state');
   assert.ok(scalesOf(lanternIM).every(s=>s>.5),'every doorway farolito is lit');
   assert.ok(scalesOf(ofrendaIM).every(s=>s>=.4),'every ofrenda glows');
-  assert.ok([...named('Light lane glow sprites').geometry.attributes.gate.array].every(g=>g===1),'every glow sprite is on');
+  assert.ok([...named('Light lane glow sprites').geometry.attributes.gate.array].every(g=>g===1),'every glow sprite stays on');
 });
 
 test('gentle flicker with motion, a clean freeze without',()=>{
@@ -135,12 +134,12 @@ test('farolitos rise gently forever and freeze without motion',()=>{
   const frozen=bytesOf(farIM);
   world.update(frozenTime+2,.5,false,null,camera);
   assert.equal(frozen,bytesOf(farIM),'farolitos freeze with motion off');
-  // A fresh page starts dark until elapsed motion time drives the dusk sequence.
+  // A fresh page starts lit: lighting state is persistent, never arrival-driven.
   const fresh=new THREE.Scene();
   const freshWorld=createNeighborhood(fresh);
-  assert.equal(freshWorld.lightLane.lightUp,0,'a fresh page starts dark');
+  assert.equal(freshWorld.lightLane.lightUp,1,'a fresh page starts fully lit');
   freshWorld.update(.01,.5,true,null,new THREE.Vector3(0,2,-42));
-  assert.equal(freshWorld.lightLane.lightUp,0,'no light-up without elapsed motion time');
+  assert.equal(freshWorld.lightLane.lightUp,1,'the first frame is already the steady state');
 });
 
 test('prewarmed audits and screenshots see the finished steady state',()=>{

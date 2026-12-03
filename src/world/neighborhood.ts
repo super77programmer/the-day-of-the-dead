@@ -28,6 +28,7 @@ import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createLightLane} from './light-lane';
+import {MEMORY_LIGHT_BASE,PRACTICAL_GLIDE,PRACTICAL_SNAP_DISTANCE,TOMB_PRACTICAL} from './lighting';
 import {createHeroLighting} from './hero-lighting';
 import {createStreetFestoons} from './street-festoons';
 import {createStreetLife} from './street-life';
@@ -65,8 +66,9 @@ export function createNeighborhood(scene:T.Object3D) {
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   buildCityEnvelope(staticRoot,p);
   // Two shared practical lights support the cathedral, evening homes, cemetery altars and guitarist's mausoleum.
-  const chancelLight=new T.PointLight('#ffb96b',44,18,2);chancelLight.position.set(-46,3.2,29);scene.add(chancelLight);
-  const courtLight=new T.PointLight('#ffd39b',30,17,2);courtLight.position.set(-46,4.5,19.6);scene.add(courtLight);
+  // Lane 09 — named for the lighting audit; these are persistent: presence never changes, only position and level.
+  const chancelLight=new T.PointLight('#ffb96b',44,18,2);chancelLight.name='Shared practical A';chancelLight.position.set(-46,3.2,29);scene.add(chancelLight);
+  const courtLight=new T.PointLight('#ffd39b',30,17,2);courtLight.name='Shared practical B';courtLight.position.set(-46,4.5,19.6);scene.add(courtLight);
   // Reuse the same two practical lights in the nearest evening interior.
   const chancelPosition=new T.Vector3(-46,3.2,29),courtPosition=new T.Vector3(-46,4.5,19.6);
   const candleHomePosition=new T.Vector3(-57,2.5,11),musicHomePosition=new T.Vector3(-35,2.5,11);
@@ -170,7 +172,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Interactive anchors correspond to actual objects in the room.
   addHotspot('portrait',[-11.05,2.25,-21],'home','The portrait');addHotspot('bread',[-11.23,.92,-20.65],'home','Pan de muerto');
   addHotspot('water',[-11.28,.98,-21.65],'home','Water');addHotspot('flowers',[-11.2,1.3,-22.4],'home','Cempasúchil');addHotspot('candles',[-11.15,1.55,-20],'home','Candlelight');addHotspot('skull',[-11.3,1.6,-22],'home','Calaveritas');
-  const altarLight=new T.PointLight('#ffb75c',16,10,1.8);altarLight.position.set(-10.3,2.4,-21);scene.add(altarLight);
+  const altarLight=new T.PointLight('#ffb75c',16,10,1.8);altarLight.name='Family altar light';altarLight.position.set(-10.3,2.4,-21);scene.add(altarLight);
   // Plaza: a bandstand, ribbons, a flower arch and community noticeboard.
   for(const z of [-36,-44]){building(-1,z,colors[z===-36?1:0],5.3,7,z===-36?12.8:9.5);building(1,z,colors[z===-36?2:1],5.8,7,9.5);}
   for(const [i,x] of [-8,-2,4].entries()){const backdrop=building(1,-53,colors[(i+1)%5],5.8+i*.35,5.9);backdrop.position.set(x,0,-53);backdrop.rotation.y=0;}
@@ -370,7 +372,8 @@ export function createNeighborhood(scene:T.Object3D) {
   for(const x of [54.5,57.5])bouquet(staticRoot,p,x,.04,-5,.35);
   const memoryGroup=new T.Group();memoryGroup.position.fromArray(MEMORIAL.candle);dynamic.add(memoryGroup);
   const memoryFlame=candle(memoryGroup,p,0,0,0,.5);memoryFlame.visible=false;
-  const memoryLight=new T.PointLight('#ffbc63',0,5,2);memoryLight.position.set(56,1.8,-5);scene.add(memoryLight);
+  // Lane 09 — persistent floor at build time: the table is lit before anyone arrives.
+  const memoryLight=new T.PointLight('#ffbc63',MEMORY_LIGHT_BASE,5,2);memoryLight.name='Remembrance table light';memoryLight.position.set(56,1.8,-5);scene.add(memoryLight);
   addHotspot('remember',[56,1.6,-5],'garden','Light a remembrance candle');
   chair(staticRoot,p,6.5,-55,Math.PI/2);chair(staticRoot,p,12.7,-55,-Math.PI/2);
   for(const z of [-50.5,-58.5])bouquet(staticRoot,p,9.7,.1,z,.55);
@@ -438,8 +441,8 @@ export function createNeighborhood(scene:T.Object3D) {
   const maskShape=new T.Shape();maskShape.moveTo(-50,-30);maskShape.lineTo(50,-30);maskShape.lineTo(50,30);maskShape.lineTo(-50,30);maskShape.closePath();
   for(const x of [-.58,.58]){const hole=new T.Path();hole.absellipse(x,2.78,.54,.62,0,Math.PI*2,true);maskShape.holes.push(hole);}
   const maskMat=new T.MeshBasicMaterial({color:'#100f1b',transparent:true,depthWrite:false});const thresholdMask=mesh(dynamic,new T.ShapeGeometry(maskShape,40),maskMat,0,0,-.65);
-  const key=new T.PointLight('#ffe0ae',24,11,2);key.position.set(-2,4,3);scene.add(key);
-  const rim=new T.PointLight('#d25b88',12,7,2);rim.position.set(2,3,-1);scene.add(rim);
+  const key=new T.PointLight('#ffe0ae',24,11,2);key.name='Threshold key light';key.position.set(-2,4,3);scene.add(key);
+  const rim=new T.PointLight('#d25b88',12,7,2);rim.name='Threshold rim light';rim.position.set(2,3,-1);scene.add(rim);
   const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
   const plazuela=buildPlazuela(staticRoot,plazuelaDyn,p);
@@ -750,6 +753,10 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
+  // Lane 09 — shared practical glide state: the pair converges on its new post
+  // instead of teleporting the instant a region box is entered, so illumination
+  // never "changes on arrival" and neighbouring areas cross-fade during traversal.
+  let lastPracticalTime=-1;const lastPracticalCam=new T.Vector3(NaN,NaN,NaN);
   return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,traffic,marketInteriors,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
@@ -772,8 +779,9 @@ export function createNeighborhood(scene:T.Object3D) {
       interactionBoost=Math.max(0,interactionBoost-.35);
       if(cull&&!cull.frustum.intersectsSphere(livingWorldSphere)){
         staticRoot.visible=false;dynamic.visible=false;
-        key.visible=rim.visible=altarLight.visible=memoryLight.visible=false;
-        familyLights.forEach(l=>{l.visible=false;});
+        // Lane 09 — the practical lights keep their presence for the realm's whole
+        // lifetime; nothing draws while the town is off-screen, and flipping light
+        // visibility here would recompile every shader when it comes back.
         nightAtmosphere.setVisible(false);
         lightLane.group.visible=false;
         hero.group.visible=false;
@@ -797,15 +805,22 @@ export function createNeighborhood(scene:T.Object3D) {
       }
       for(const h of haloSprites)h.sp.visible=!cull||canSee(h.sphere,camera,cull,72);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
-      skull.visible=progress<.24;key.visible=rim.visible=approach<1;key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
+      skull.visible=progress<.24;
+      // Lane 09 — persistent lighting state: the practicals stay resident and all
+      // state (threshold approach, memory moments) rides on intensity. Never flip
+      // a light's `visible` inside the realm: it recompiles every lit material and
+      // makes illumination appear to switch on only after the player arrives.
+      key.intensity=24*(1-approach);rim.intensity=12*(1-approach);
       altarLight.distance=12;altarLight.decay=1.6;
-      altarLight.visible=!cull||camera.distanceToSquared(altarLight.position)<28*28;
-      altarLight.intensity=altarLight.visible?(18+(motion?Math.sin(time*5.2)*1.0:0)+interactionBoost*.35):0;
-      memoryFlame.visible=memory||interactionBoost>4;
-      memoryLight.visible=(memory||interactionBoost>4)&&(!cull||camera.distanceToSquared(memoryLight.position)<26*26);
-      memoryLight.intensity=memoryLight.visible?(7+interactionBoost*.45+(motion?Math.sin(time*6.4)*.8:0)):0;
-      if((memory||interactionBoost>4)&&motion&&memoryLight.visible)memoryFlame.scale.set(.036*(1+Math.cos(time*6.4)*.08+interactionBoost*.01),.085*(1+Math.sin(time*7.9)*.18+interactionBoost*.02),.036);
-      familyLights.forEach(l=>{l.visible=!cull||camera.distanceToSquared(l.position)<34*34;});
+      // The altar keeps its light before anyone arrives — figures and altars read
+      // the same from every approach, with only the flicker and interaction lift.
+      altarLight.intensity=18+(motion?Math.sin(time*5.2)*1.0:0)+interactionBoost*.35;
+      const memoryMoment=memory||interactionBoost>4;
+      memoryFlame.visible=memoryMoment;
+      // A permanent floor keeps the remembrance table readable; the memory moment
+      // brightens the light instead of switching it on.
+      memoryLight.intensity=MEMORY_LIGHT_BASE+(memoryMoment?4.6+interactionBoost*.45+(motion?Math.sin(time*6.4)*.8:0):0);
+      if(memoryMoment&&motion)memoryFlame.scale.set(.036*(1+Math.cos(time*6.4)*.08+interactionBoost*.01),.085*(1+Math.sin(time*7.9)*.18+interactionBoost*.02),.036);
       doors.group.visible=!cull||canSee(doorsSphere,camera,cull,76);
       doors.update(camera);
       if(processionDyn.visible=!cull||canSee(processionSphere,camera,cull,74))procession.update(time,motion,camera);
@@ -840,6 +855,17 @@ export function createNeighborhood(scene:T.Object3D) {
       const inMarket=camera.x>14&&camera.x<=44&&camera.z<-36&&camera.z>-64;
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
       const marketShop=marketInteriorAt(camera);
+      // Lane 09 — snapshot before the region chain writes its targets; the pair
+      // glides to them afterwards, so the practicals travel ahead of the player
+      // instead of snapping on arrival (and a camera teleport snaps cleanly).
+      const chancelPrevPos=chancelLight.position.clone(),courtPrevPos=courtLight.position.clone();
+      const chancelPrevI=chancelLight.intensity,courtPrevI=courtLight.intensity;
+      const chancelPrevD=chancelLight.distance,courtPrevD=courtLight.distance;
+      const chancelPrevK=chancelLight.decay,courtPrevK=courtLight.decay;
+      const practicalDt=lastPracticalTime<0?1/30:Math.max(1/120,Math.min(.25,time-lastPracticalTime));lastPracticalTime=time;
+      const practicalSnap=Number.isNaN(lastPracticalCam.x)||lastPracticalCam.distanceTo(camera)>PRACTICAL_SNAP_DISTANCE;
+      lastPracticalCam.copy(camera);
+      const practicalGlide=practicalSnap?1:1-Math.exp(-practicalDt*PRACTICAL_GLIDE);
       chancelLight.distance=inVilla?22:(inArtisanQuarter||inMemorialMarket?27:22);chancelLight.decay=inVilla?1.48:1.68;
       courtLight.distance=inVilla?22:(inArtisanQuarter||inMemorialMarket?27:22);courtLight.decay=inVilla?1.48:1.68;
       chancelLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffcb82':'#ffb96b');
@@ -847,8 +873,13 @@ export function createNeighborhood(scene:T.Object3D) {
       if(memorialMarket.placePracticalLights(camera,chancelLight,courtLight)){
         // Both points sit inside supported lamp fittings.
       }else if(inTomb){
+        // Lane 09 — task 9: the emissive flames, halos and slabs carry the glow;
+        // the practicals step back to TOMB_PRACTICAL so the coffin, guitar and
+        // altar keep their modelling instead of washing out.
         chancelLight.position.copy(tombLightPosition);courtLight.position.copy(tombPortalPosition);
-        chancelLight.intensity=18+interactionBoost*.4;courtLight.intensity=13;
+        chancelLight.distance=courtLight.distance=TOMB_PRACTICAL.distance;
+        chancelLight.decay=courtLight.decay=TOMB_PRACTICAL.decay;
+        chancelLight.intensity=TOMB_PRACTICAL.key+interactionBoost*.4;courtLight.intensity=TOMB_PRACTICAL.fill;
       }else if(inCemetery){
         chancelLight.position.copy(tombLightPosition);courtLight.position.copy(cemeteryAltarPosition);
         chancelLight.intensity=16+interactionBoost*.35;courtLight.intensity=14+interactionBoost*.35;
@@ -935,6 +966,16 @@ export function createNeighborhood(scene:T.Object3D) {
         courtLight.position.copy(inHome?homeCourtLightPos.set(camera.x,2.4,10.2):courtPosition);
         chancelLight.intensity=(inHome?17:20)+interactionBoost*.4;courtLight.intensity=inHome?12:16;
       }
+      // Lane 09 — converge on the region targets above (position and level), so
+      // neighbouring areas stay lit through the transition instead of popping.
+      chancelLight.position.lerpVectors(chancelPrevPos,chancelLight.position,practicalGlide);
+      courtLight.position.lerpVectors(courtPrevPos,courtLight.position,practicalGlide);
+      chancelLight.intensity=chancelPrevI+(chancelLight.intensity-chancelPrevI)*practicalGlide;
+      courtLight.intensity=courtPrevI+(courtLight.intensity-courtPrevI)*practicalGlide;
+      chancelLight.distance=chancelPrevD+(chancelLight.distance-chancelPrevD)*practicalGlide;
+      courtLight.distance=courtPrevD+(courtLight.distance-courtPrevD)*practicalGlide;
+      chancelLight.decay=chancelPrevK+(chancelLight.decay-chancelPrevK)*practicalGlide;
+      courtLight.decay=courtPrevK+(courtLight.decay-courtPrevK)*practicalGlide;
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.
       if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(residentTime,motion,camera);

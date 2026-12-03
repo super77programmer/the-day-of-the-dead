@@ -116,20 +116,19 @@ test('marigold petal trails line the main streets as two static instanced draws'
   assert.equal(a,bytesOf(orange),'petal trails are static decoration');
 });
 
-test('candle clusters crown the big ofrendas, lit by the district waves and gently flickering',()=>{
+test('candle clusters crown the big ofrendas, lit from the first frame and gently flickering',()=>{
   const counts=lane.counts;
   assert.ok(counts.clusters>=22,`cluster veladoras across family, cathedral, cemetery and vigil ofrendas (got ${counts.clusters})`);
   const clusterIM=named('Light lane ofrenda candle clusters');
   assert.ok(clusterIM instanceof THREE.InstancedMesh,'clusters are one instanced batch');
-  // Fresh clock: homes wave lands first, cemetery waits.
+  // Lane 09 contract: persistent lighting. Family and burial vigil clusters are
+  // both lit before anyone arrives — no wave, no arrival-gated activation.
   simTime=300;world.update(simTime,.5,true,null,camera);
-  advance(1.2,.1);
   const sc=scales(clusterIM);
   const homeIdx=positions(clusterIM).map((p,i)=>p[0]<-11&&p[0]>-13?i:-1).filter(i=>i>=0);
   const cemIdx=positions(clusterIM).map((p,i)=>p[0]>49&&p[0]<52?i:-1).filter(i=>i>=0);
-  assert.ok(homeIdx.some(i=>sc[i]>.05),'family ofrenda cluster lights with the homes wave');
-  assert.ok(cemIdx.every(i=>sc[i]<.01),'burial vigil cluster still dark during the first wave');
-  advance(9.5,.1);
+  assert.ok(homeIdx.some(i=>sc[i]>.05),'family ofrenda cluster is lit on the first frame');
+  assert.ok(cemIdx.every(i=>sc[i]>.05),'burial vigil cluster is lit on the first frame too');
   assert.ok(scales(clusterIM).every(s=>s>.5),'every cluster veladora is lit at steady state');
   // Flicker with motion, freeze without.
   advance(.3,.1,true);

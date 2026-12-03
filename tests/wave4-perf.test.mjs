@@ -23,7 +23,9 @@ const neighbourhood=async()=>{
 // ---- presets ---------------------------------------------------------------
 
 test('school and laptop are real presets with a hard draw ceiling',async()=>{
- assert.deepEqual(policy.QUALITY_PRESETS,['adaptive','high','school','laptop']);
+ // Lane 09 cross-check (Lane 01 coordination): the render policy also carries a
+ // `low` tier — Low keeps zero shadow-casting lights, High keeps the single sun.
+ assert.deepEqual(policy.QUALITY_PRESETS,['adaptive','high','low','school','laptop']);
  assert.equal(policy.drawCeiling('school'),150,'the adviser checklist number');
  assert.equal(policy.drawCeiling('laptop'),260);
  assert.equal(policy.drawCeiling('adaptive'),undefined,'adaptive has no hard ceiling');

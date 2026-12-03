@@ -11,6 +11,12 @@
  * programs and stalls on some drivers). It creates exactly `size` lights up front,
  * keeps only the nearest `size` anchors lit, and re-targets them with a hysteresis
  * band so a light does not flicker between two nearly-equal anchors.
+ *
+ * Lane 09 — persistent lighting state: the lights are also never hidden inside a
+ * realm. Toggling `visible` changes three.js' lights-state version and recompiles
+ * every lit material at the moment of the flip, which reads as "lights switch on
+ * only after the player arrives". Presence is constant; assignment rides on
+ * intensity (a released light fades to 0 and stays resident in the shader).
  */
 import * as T from 'three';
 
@@ -29,7 +35,11 @@ export function createLightPool({size=4,anchors=[],range=20,color='#ffd9a0',inte
  for(let i=0;i<capacity;i++){
   const light=new T.PointLight(color,intensity,distance,decay);
   light.name=`Pooled practical ${i+1}`;
-  light.visible=false;
+  // Lane 09 — resident in the shader from the first frame; an unassigned pool
+  // slot is intensity 0, never `visible=false` (visibility flips recompile every
+  // lit material and make light appear to arrive after the player does).
+  light.visible=true;
+  light.intensity=0;
   // Pooled lights never cast shadows: a shadow map per light is the single most
   // expensive thing a school machine could be asked to do.
   light.castShadow=false;
@@ -70,22 +80,23 @@ export function createLightPool({size=4,anchors=[],range=20,color='#ffd9a0',inte
    const candidates=select(camera).filter(anchor=>anchor.position.distanceTo(camera)<=despawn);
    claimed.clear();
    let active=0;
-   for(let i=0;i<capacity;i++){
-    const anchor=candidates[i];
-    if(!anchor){if(assigned[i]){assigned[i]=null;lights[i].visible=false;}continue;}
-    claimed.add(anchor);
-    // Stable targeting: move the light only when the anchor actually changed.
-    if(assigned[i]!==anchor){
-     assigned[i]=anchor;
-     lights[i].position.copy(anchor.position);
-     if(anchor.color!==undefined&&anchor.color!==null)lights[i].color.set(anchor.color);
-     if(Number.isFinite(anchor.intensity))lights[i].intensity=anchor.intensity;
-     if(Number.isFinite(anchor.distance))lights[i].distance=anchor.distance;
-     if(Number.isFinite(anchor.decay))lights[i].decay=anchor.decay;
-    }
-    lights[i].visible=true;
-    active++;
+  for(let i=0;i<capacity;i++){
+   const anchor=candidates[i];
+   // Lane 09 — a released slot fades to intensity 0 and stays resident; the
+   // light's presence never changes, so no shader recompiles on assignment.
+   if(!anchor){if(assigned[i])assigned[i]=null;lights[i].intensity=0;continue;}
+   claimed.add(anchor);
+   // Stable targeting: move the light only when the anchor actually changed.
+   if(assigned[i]!==anchor){
+    assigned[i]=anchor;
+    lights[i].position.copy(anchor.position);
+    if(anchor.color!==undefined&&anchor.color!==null)lights[i].color.set(anchor.color);
+    if(Number.isFinite(anchor.intensity))lights[i].intensity=anchor.intensity;
+    if(Number.isFinite(anchor.distance))lights[i].distance=anchor.distance;
+    if(Number.isFinite(anchor.decay))lights[i].decay=anchor.decay;
    }
+   active++;
+  }
    return active;
   },
   dispose(){

@@ -8,6 +8,7 @@ import {afterlifePlaces} from './afterlife-places.mjs';
 import {galleryPendant,guardianFlightStart,concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
 import {afterlifePose} from './afterlife-layout.mjs';
 import {nightLightPulse} from './living-plaza.mjs';
+import {AFTERLIFE_PRACTICAL_FLOOR} from './lighting';
 import {buildInstancedStreetCrowd,generateAfterlifeCrowdSpecs} from './street-crowd-extra';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
@@ -41,7 +42,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   const disposables:{dispose():void}[]=[boxGeo,sphereGeo,cylGeo,planeGeo];
   const own=<D extends {dispose():void}>(d:D):D=>{disposables.push(d);return d;};
 
-  const terraceLight=new T.PointLight('#ffbe66',0,102,1.18);terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);root.add(terraceLight);
+  // Lane 09 — persistent lighting state: the realm's single budgeted practical
+  // starts at its steady floor (not 0), so every afterlife environment is lit
+  // before it becomes visible — including frames taken before the first update.
+  // The reveal terms in `update` only add warmth on top of this floor.
+  const terraceLight=new T.PointLight('#ffbe66',AFTERLIFE_PRACTICAL_FLOOR,102,1.18);terraceLight.name='Afterlife shared practical';terraceLight.position.set(58,UNDERWORLD_Y+6.2,-115);root.add(terraceLight);
   let sparkMap:T.CanvasTexture|undefined;
   if(typeof document!=='undefined'){
     const sc=document.createElement('canvas');sc.width=sc.height=64;const sctx=sc.getContext('2d');
