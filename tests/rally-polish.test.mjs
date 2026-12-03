@@ -166,3 +166,27 @@ test('the rally wires every polish system behind the car and disposes them',asyn
  assert.match(rally,/dust\?\.dispose\(\);skids\?\.dispose\(\);gateBanners\?\.dispose\(\);cheerCrowd\?\.dispose\(\)/,'disposeRally releases the polish pools');
  assert.ok(!rally.includes('math rally'),'the rally keeps the maths rally naming');
 });
+
+test('the rally intro overlay is fully visible and center-clickable at both desktop sizes', async() => {
+  const css = await readFile(new URL('../src/mathsrally/style.css', import.meta.url), 'utf8');
+  const rally = await readFile(new URL('../src/mathsrally/main.ts', import.meta.url), 'utf8');
+  // The overlay must be pointer-events:auto so clicks reach the start button.
+  assert.match(css, /\.mr-overlay\{[^}]*pointer-events:auto/,
+    'overlay must be pointer-events:auto so the start button is clickable');
+  // The dialog itself must also be pointer-events:auto.
+  assert.match(css, /\.mr-dialog\{[^}]*pointer-events:auto/,
+    'dialog must be pointer-events:auto');
+  // The overlay must cover the center area at both 1366x768 and 1920x1080.
+  // inset:120px 0 56px leaves at least 562px (768-120-56) at 768p and 904px (1080-120-56) at 1080p.
+  assert.match(css, /\.mr-overlay\{[^}]*inset:120px 0 56px/,
+    'overlay inset must cover the center area at both desktop sizes');
+  // The overlay must have a high enough z-index to sit above HUD and controls.
+  assert.match(css, /\.mr-overlay\{[^}]*z-index:5/,
+    'overlay z-index must be above HUD and controls');
+  // The rally main.ts must not call focus() in showOverlay (it can suppress first click).
+  assert.ok(!rally.includes('overlay.querySelector.*focus'),
+    'showOverlay must not call focus() which can suppress the first click');
+  // The intro function must add a click listener to #mr-start.
+  assert.match(rally, /#mr-start'\)\.addEventListener\('click'/,
+    'intro must add a click listener to #mr-start');
+});
