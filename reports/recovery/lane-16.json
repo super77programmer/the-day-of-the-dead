@@ -1,0 +1,262 @@
+{
+  "lane": "16 · Open-world exterior architecture",
+  "status": "PASS_STATIC_AUDIT",
+  "pass": true,
+  "thresholds": {
+    "estimatedExteriorDrawsHighMax": 250,
+    "estimatedExteriorDrawsHigh": 236,
+    "addedStaticDraws": 18,
+    "minimumClearShopEntranceM": 1.5,
+    "minimumRouteSamples": 80
+  },
+  "geometryEstimateNotes": "Estimated from the existing afterlife exterior builder plus 18 batched draws (terrain 1, pavement 4, backdrop buildings 9, landmarks 4); actors, particles and interiors excluded.",
+  "districts": [
+    {
+      "id": "Calle de las Flores / Calavera Gate",
+      "previous": "Pillar lower fields lacked a continuous floral cadence at pedestrian eye level.",
+      "replacement": "Added paired street-level marigold reliefs below the skull medallions; sculpted open-span cantera gate and clear road aperture remain unchanged.",
+      "geometry": "Instanced into the existing bloom batch; no new draw call.",
+      "routeValidity": "Connected route samples; see routeResults."
+    },
+    {
+      "id": "Grand Opera exterior",
+      "previous": "Interiors and ticket marquee read as isolated giant box; long side walls lacked scale cues.",
+      "replacement": "Grounded wall plinths, repeated engaged pilasters, gold cornice, stepped corner towers and raised entrance crown.",
+      "geometry": "4 batched static draws (included in lane addition).",
+      "routeValidity": "Connected route samples; see routeResults."
+    },
+    {
+      "id": "Calle de los Espíritus",
+      "previous": "Disconnected paving patches, flat repeated street edge.",
+      "replacement": "Continuous pedestrian shoulders, low curbs and centered connected plaza boulevard.",
+      "geometry": "4 batched pavement draws.",
+      "routeValidity": "Connected route samples; see routeResults."
+    },
+    {
+      "id": "Florería entrance",
+      "previous": "Generic shop arch repeated across the artisan row.",
+      "replacement": "Dedicated pilaster portal, carved banding, flower-pot capitals and marigold crest; 5.2 m clear door.",
+      "geometry": "Merged into static shop district.",
+      "routeValidity": "Connected route samples; see routeResults."
+    },
+    {
+      "id": "Lantern Court district link",
+      "previous": "East parapet sealed off the published Lantern Court destination.",
+      "replacement": "A 14 m parapet opening, a 2.2 m threshold through the shop-end alley and a flush courtyard floor connect Calle de los Espíritus to Patio de los Faroles.",
+      "geometry": "Merged into the existing district-floor batch.",
+      "routeValidity": "Connected route samples; see routeResults."
+    },
+    {
+      "id": "Artisan quarter fringe",
+      "previous": "Exposed edge/parapet with no surrounding urban silhouette.",
+      "replacement": "Four varied plaster houses with stepped, gabled, lantern and tiled roof profiles, set beyond the Lantern Court approach.",
+      "geometry": "9 batched static draws.",
+      "routeValidity": "Connected route samples; see routeResults."
+    },
+    {
+      "id": "Island terrain",
+      "previous": "Floating architecture over ungrounded void.",
+      "replacement": "Continuous broad basalt landform with level city shelf and sloped, terraced outer escarpments.",
+      "geometry": "1 vertex-colored static draw.",
+      "routeValidity": "Connected route samples; see routeResults."
+    }
+  ],
+  "routeResults": [
+    {
+      "id": "mirador-to-terrace",
+      "positions": 81,
+      "valid": true,
+      "unsupported": []
+    },
+    {
+      "id": "opera-to-cascades",
+      "positions": 81,
+      "valid": true,
+      "unsupported": []
+    },
+    {
+      "id": "opera-east-gateway",
+      "positions": 81,
+      "valid": true,
+      "unsupported": []
+    },
+    {
+      "id": "spirit-street-main",
+      "positions": 81,
+      "valid": true,
+      "unsupported": []
+    },
+    {
+      "id": "artisan-east-arcade",
+      "positions": 81,
+      "valid": true,
+      "unsupported": []
+    },
+    {
+      "id": "artisan-street-to-lantern-court",
+      "positions": 81,
+      "valid": true,
+      "unsupported": []
+    }
+  ],
+  "wholeWorldRouteAudit": {
+    "pass": true,
+    "command": "node tools/afterlife-world-audit.mjs",
+    "outputTail": "\ntour frames: 18; eye height 83.75; 0 destination failures\nAUDIT PASS\n"
+  },
+  "shopEntrances": [
+    {
+      "id": "customs",
+      "role": "archivist",
+      "entranceWidthM": 5.2,
+      "door": [
+        81.5,
+        -107.5
+      ],
+      "approach": [
+        81.5,
+        -108
+      ],
+      "activity": [
+        81.5,
+        -99.25
+      ],
+      "valid": true
+    },
+    {
+      "id": "bakery",
+      "role": "baker",
+      "entranceWidthM": 5.2,
+      "door": [
+        93.5,
+        -115
+      ],
+      "approach": [
+        92.8,
+        -115
+      ],
+      "activity": [
+        102.75,
+        -115
+      ],
+      "valid": true
+    },
+    {
+      "id": "flower-shop",
+      "role": "florist",
+      "entranceWidthM": 5.2,
+      "door": [
+        93.5,
+        -130
+      ],
+      "approach": [
+        92.8,
+        -130
+      ],
+      "activity": [
+        102.75,
+        -130
+      ],
+      "valid": true
+    },
+    {
+      "id": "alebrije-gallery",
+      "role": "painter",
+      "entranceWidthM": 5.2,
+      "door": [
+        93.5,
+        -145
+      ],
+      "approach": [
+        92.8,
+        -145
+      ],
+      "activity": [
+        102.75,
+        -145
+      ],
+      "valid": true
+    },
+    {
+      "id": "cafe",
+      "role": "guitarist",
+      "entranceWidthM": 5.2,
+      "door": [
+        79.5,
+        -152.5
+      ],
+      "approach": [
+        79.5,
+        -152
+      ],
+      "activity": [
+        79.5,
+        -160.65
+      ],
+      "valid": true
+    },
+    {
+      "id": "workshop",
+      "role": "maskmaker",
+      "entranceWidthM": 5.2,
+      "door": [
+        93.5,
+        -157.8
+      ],
+      "approach": [
+        92.8,
+        -157.8
+      ],
+      "activity": [
+        102.75,
+        -157.8
+      ],
+      "valid": true
+    }
+  ],
+  "workshopFountainStairClearance": [
+    {
+      "stair": "Pottery superstore",
+      "nearestM": 7.61,
+      "clearanceAfter2_5mFountainDressM": 5.11
+    },
+    {
+      "stair": "Alebrije superstore",
+      "nearestM": 28.46,
+      "clearanceAfter2_5mFountainDressM": 25.96
+    },
+    {
+      "stair": "Luthier superstore",
+      "nearestM": 27.72,
+      "clearanceAfter2_5mFountainDressM": 25.22
+    }
+  ],
+  "checks": {
+    "continuousTerrain": true,
+    "terrainSlope": true,
+    "roadsAndPavements": true,
+    "lanternCourtLink": true,
+    "shopOpenings": true,
+    "flowerPortal": true,
+    "operaExterior": true,
+    "variedFringe": true,
+    "workshopFountainClearance": true,
+    "wholeWorldRouteConnectivity": true,
+    "placementMetadata": true,
+    "originalGate": true,
+    "gateFlowerReliefs": true,
+    "familyHomeUnmodified": true
+  },
+  "preservedLandmarks": {
+    "calleDeLasFlores": true,
+    "skyCrown": true,
+    "burialArea": true,
+    "firstHome": true,
+    "barrioDeLosTronos": "Preserved as-is per visual QA plan; exterior lane makes no edits to burial district."
+  },
+  "browserVerification": {
+    "required": true,
+    "status": "REQUIRED_NOT_RUN",
+    "note": "Static source/route audit only. Playwright browser launch was attempted but the sandbox has no Chromium executable. Verify the live Three.js scene on desktop and mobile, inspect the sky-crown view and all shop thresholds, and confirm no facade occlusion before visual sign-off."
+  }
+}

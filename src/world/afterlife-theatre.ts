@@ -623,8 +623,49 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   }
   chandelier.rotation.y=time*.045;
   chandelier.rotation.z=Math.sin(time*.55)*.012;
- };
+  };
+
+ // Lane 16 exterior-only remaster: the auditorium receives a readable, grounded
+ // rhythm of monumental pilasters, base plinths and gold cornice bands; the open
+ // roof vent, foyer arches, routes and all performance/finale wiring remain intact.
+ const exterior=new T.Group();exterior.name='Grand Opera exterior · sculpted stone envelope';group.add(exterior);
+ for(const side of [-1,1]){
+  for(const z of [-47,-65,-83,-101,-119,-137]){
+   const x=side*40.58;
+   box(exterior,ivory,x,4.35,z,1.12,8.7,1.65);
+   box(exterior,gilding,x,8.62,z,1.42,.24,1.92);
+   box(exterior,ivory,x,.38,z,1.54,.76,2.02);
+   box(exterior,gilding,x,.82,z,1.62,.12,2.10);
+   for(const front of [-1,1]){
+    box(exterior,gilding,x,2.9,z+front*.84,.10,4.05,.08);
+    box(exterior,carpet,x,5.05,z+front*.88,.68,.86,.08);
+   }
+  }
+  // Continuous cornice and stepped corner towers terminate the enormous side walls.
+  box(exterior,gilding,side*40.52,9.05,-92,1.72,.34,94);
+  box(exterior,ivory,side*40.55,10.08,-137,2.0,2.05,2.1);
+  box(exterior,gilding,side*40.55,11.18,-137,2.35,.22,2.42);
+  box(exterior,ivory,side*40.55,10.08,-47,2.0,2.05,2.1);
+  box(exterior,gilding,side*40.55,11.18,-47,2.35,.22,2.42);
+ }
+ // The ceremonial southern entry gets a higher crown and paired side-bays, but its 4.4 m door stays clear.
+ for(const x of [-8.0,-5.35,5.35,8.0]){
+  box(exterior,ivory,x,7.2,11.46,.62,14.4,.72);
+  box(exterior,gilding,x,14.3,11.47,.88,.30,.98);
+  box(exterior,ivory,x,1.15,11.50,.98,2.3,1.08);
+  box(exterior,gilding,x,2.35,11.51,1.16,.16,1.2);
+ }
+ box(exterior,gilding,0,17.95,11.47,19.5,.46,1.08);
+ box(exterior,ivory,0,18.48,11.47,14.2,.52,.86);
+ for(let i=-5;i<=5;i++){
+  const x=i*1.18;
+  box(exterior,i%2?velvet:gilding,x,18.58,11.93,.26,.34,.08);
+ }
+ box(exterior,ivory,0,19.15,11.48,4.8,.72,1.0);
+ box(exterior,gilding,0,19.60,11.49,3.8,.16,.9);
+ batchRigid(exterior);
+
  return {group,chandelier,spaces,solids,seats,reservedSeat,floorBounds:{x0:-39.6,x1:39.6,z0:-141.6,z1:11.2},update,
-  openCurtain(_v:any=1){},
+  exterior,openCurtain(_v:any=1){},
   dispose(){ownedGeometry.forEach(g=>g.dispose());ownedMaterials.forEach(m=>m.dispose());}};
 }

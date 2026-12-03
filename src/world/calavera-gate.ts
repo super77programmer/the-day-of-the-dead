@@ -170,6 +170,10 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
   }
   for(const side of [-1,1])for(let i=0;i<4;i++) // cornice blooms above the attic steps
     props.addOn(gate,GATE_BLOOM,{x:side*(2.0+i*.5),y:6.98,z:0,s:1.5});
+  // Marigold reliefs now complete each pillar's lower field: a vertical floral cadence
+  // below the skull medallions makes the gate read as a flower entrance at street level.
+  for(const side of [-1,1])for(const face of [-1,1])for(const y of [1.12,3.05])
+    props.addOn(gate,GATE_BLOOM,{x:side*5.02,y,z:face*.70,s:1.05});
   props.flush();
   return gate;
 }
