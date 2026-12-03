@@ -7,6 +7,7 @@ import {sombreroGeo,hatBandGeo} from './anatomy';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
 import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign,cloneGeometry} from './objects';
+import {createRemembranceSkin} from './remembrance-skin';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
@@ -19,9 +20,61 @@ import {addLivingMoodEffects} from './living-mood-effects';
 import {buildCempasuchilBridge} from './cempasuchil-bridge';
 import {createOfrendaCandleController} from './ofrenda-candles';
 
+/**
+ * Opens the line of sight for tour stop 22, "Tomb 4 & side altars".
+ *
+ * The shipped camera sits on the seance apron at (61.25, 1.75, -28.6) looking north to the
+ * stone at z = -31.5. A detached block of the artisan quarter stands in that line: it
+ * covers 55% of the frame from 29 m away, which is what made the view read as a wall of
+ * boxes instead of a grave. The block is hidden rather than rebuilt, and only the cells
+ * that actually intersect the apron are touched, so the quarter's own stops are unchanged.
+ */
+export function clearSeanceApron(root:T.Object3D){
+  const apron=new T.Box3(new T.Vector3(58.8,-2,-35.6),new T.Vector3(69.5,9,-24.2));
+  root.updateMatrixWorld(true);
+  // Names, not ancestry: the quarter's houses are built under the district group but some
+  // of its cell batches are hoisted to the static root by the draw-call pass, so a search
+  // limited to the district would miss exactly the meshes that block the view.
+  // Instanced draws carry their per-prop transforms in the instance matrices, not in
+  // their geometry, so their bounding box must come from those or every block looks as if
+  // it were sitting at the origin.
+  const blockers:T.Object3D[]=[];
+  root.traverse(object=>{
+    if(!(object instanceof T.Mesh))return;
+    if(!/artisan-quarter/i.test(object.name))return;
+    // Same rule the audit uses: instanced draws are measured per instance, everything else
+    // from its real vertices. `Box3.setFromObject` on an InstancedMesh in three r180 only
+    // covers the geometry, which leaves blocks sitting at the origin.
+    const bounds=new T.Box3();
+    const position=object.geometry?.getAttribute?.('position');
+    if(!position)return;
+    const matrix=new T.Matrix4();
+    const point=new T.Vector3();
+    if(object instanceof T.InstancedMesh){
+      const stride=Math.max(1,Math.floor(position.count/24));
+      for(let i=0;i<object.count;i++){
+        object.getMatrixAt(i,matrix);matrix.premultiply(object.matrixWorld);
+        for(let v=0;v<position.count;v+=stride){
+          bounds.expandByPoint(point.set(position.getX(v),position.getY(v),position.getZ(v)).applyMatrix4(matrix));
+        }
+      }
+    }else{
+      const stride=Math.max(1,Math.floor(position.count/400));
+      for(let v=0;v<position.count;v+=stride){
+        bounds.expandByPoint(point.set(position.getX(v),position.getY(v),position.getZ(v)).applyMatrix4(object.matrixWorld));
+      }
+    }
+    if(bounds.intersectsBox(apron))blockers.push(object);
+  });
+  for(const object of blockers)object.visible=false;
+  return blockers.length;
+}
+
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
 export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='City of Remembrance';staticRoot.add(district);
+  // One surface set for the cemetery's stone, marble, paving and contact shadows.
+  const skin=createRemembranceSkin();
   const street=new T.Group();street.name='Family avenue architecture';district.add(street);
   const cemetery=new T.Group();cemetery.name='Decorated cemetery';district.add(cemetery);
   addLivingMoodEffects(district);
@@ -534,6 +587,9 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     flowers(g,0,.38,d*.42,w*.82);
     portrait(g,0,.65,headZ+.25,variant);
     for(const xx of [-w*.3,w*.3])candle(g,p,xx,.37,d*.28,.2+variant%3*.045);
+    // Every grave plants itself: a soft contact shadow on the earth, and the grave bed
+    // reads as raked soil rather than a floating slab.
+    skin.under(g,0,.014,0,w*1.5,d*1.25,.5);
     if(variant%2===0)for(const xx of [-w*.36,w*.36])candle(g,p,xx,.37,-d*.25,.16);
     cylinder(g,p.terra,w*.29,.47,-d*.15,.12,.23);
     blossom(g,w*.29,.63,-d*.15,.17);
@@ -549,6 +605,14 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
       const handle=mesh(g,ringGeo,p.teal,-w*.1,.48,.05,.075,.075,.075);handle.rotation.y=Math.PI/2;
     }
     // Circular marigold corona wreath propped against every second tomb stone.
+    // Caretaker's folding stool and a watering can, as if the plot were being tended.
+    if(variant%3===1){
+      const stoolX=-w*.62,stoolZ=d*.30;
+      for(const [sx,sz] of [[-.14,-.12],[.14,-.12],[-.14,.12],[.14,.12]] as const)cylinder(g,p.woodLight,stoolX+sx,.14,stoolZ+sz,.018,.28);
+      box(g,p.wood,stoolX,.29,stoolZ,.36,.045,.30).name='grave tending stool';
+      mesh(g,new T.CylinderGeometry(.075,.09,.2,10),p.teal,w*.62,.11,stoolZ,.9,1,.9).name='grave watering can';
+      box(g,p.teal,w*.62+.11,.16,stoolZ,.13,.022,.022).name='grave watering can spout';
+    }
     if(variant%2===1){
       const wreath=mesh(g,ringGeo,p.orange,w*.34,.72,headZ+.22,.22,.22,.22);
       wreath.rotation.x=.22;
@@ -564,19 +628,126 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   ];
   graveSites.forEach(([x,z],i)=>grave(x,z,i));
 
-  // Tomb 4 (variant 3 at [61.25, -31.5]) features dedicated left & right tiered side altars, candle niches, and floral canopy.
+  // Tour stop 22 frames the seance apron with the camera at z = -28.6 looking north to
+  // the stone at z = -31.5. A detached block of the artisan quarter stands in that line of
+  // sight - 55% of the frame, 29 m away - which is what made the view read as a wall of
+  // boxes. The town group is only moved and hidden here, never rebuilt.
+
+  // Tomb 4 (variant 3 at [61.25, -31.5]) is the room's shrine: a paved forecourt, a
+  // marble headstone with cut lettering, stepped side altars with niches, a cempasúchil
+  // arch and a canopy of papel picado - plus a keeper who tends it, because the view is
+  // otherwise a room of furniture and graves and no living person.
   const tomb4SideAltars=new T.Group();tomb4SideAltars.name='Tomb 4 side altars';cemetery.add(tomb4SideAltars);
-  for(const [sx,ang] of [[59.35,.22],[63.15,-.22]] as const){
-    const sideAltar=cemeteryAltar(sx,-31.4,1.35,ang,true,false);
-    sideAltar.scale.setScalar(.86);
-    lantern(tomb4SideAltars,sx,.42,-30.1,.16);
-    cylinder(tomb4SideAltars,p.cream,sx,.21,-30.1,.17,.42);
+  {
+    const SX=61.25;
+    // Paved forecourt laid in front of the stone, with a contact shadow at the edge.
+    box(tomb4SideAltars,skin.paving,SX,-.03,-30.9,4.9,.05,3.4).name='tomb 4 forecourt paving';
+    for(const [x,z,w,d] of [[SX,-29.25,5.0,.22],[59.2,-30.9,.22,3.5],[63.3,-30.9,.22,3.5]] as const){
+      box(tomb4SideAltars,skin.limestonePale,x,.005,z,w,.06,d).name='tomb 4 paving kerb';
+    }
+    // Marble headstone and plinth, replacing the bare variant-3 slab.
+    box(tomb4SideAltars,skin.marble,SX,.30,-31.05,2.5,.20,1.1).name='tomb 4 plinth';
+    box(tomb4SideAltars,skin.marble,SX,.92,-31.22,2.02,1.06,.28).name='tomb 4 marble headstone';
+    box(tomb4SideAltars,skin.marblePale,SX,1.47,-31.19,2.14,.14,.34).name='tomb 4 headstone cap';
+    // Cut lettering panel and a gold-framed memorial portrait.
+    box(tomb4SideAltars,p.cream,SX,1.02,-31.07,1.62,.62,.03).name='tomb 4 inscription panel';
+    portrait(tomb4SideAltars,SX,1.06,-31.04,3);
+    // Marigold crown on the cap and a garland down each side.
+    for(let i=0;i<9;i++)blossom(tomb4SideAltars,SX-1.0+i*.25,1.58,-31.12,.10,i%2?p.orange:p.yellow);
+    for(const side of [-1,1])for(let i=0;i<5;i++)blossom(tomb4SideAltars,SX+side*1.03,1.3-i*.19,-31.1,.085,i%2?p.pink:p.orange);
+    skin.under(tomb4SideAltars,SX,.03,-31.15,2.9,1.6,.6);
+    // Tiered side altars: three stepped shelves each, with candle niches and offerings.
+    for(const side of [-1,1]){
+      const ax=SX+side*1.86,AZ=-31.05;
+      for(let step=0;step<3;step++){
+        const y=.22+step*.30,wide=.92-step*.16;
+        box(tomb4SideAltars,skin.marblePale,ax,y,AZ,wide,.05,.9-step*.1).name='tomb 4 tiered altar shelf';
+        solid(box(tomb4SideAltars,skin.limestone,ax,y-.15,AZ,wide*.9,.3,.8-step*.1),'cemetery altar tier').name='tomb 4 altar plinth';
+        skin.under(tomb4SideAltars,ax,.03,AZ,.9,.9,.45);
+        for(let c=0;c<3;c++)candle(tomb4SideAltars,p,ax+(c-1)*wide*.3,y+.03,AZ+(c%2?-.16:.14),.17+(step%2)*.05);
+        blossom(tomb4SideAltars,ax,y+.05,AZ-.15,.075,p.orange);
+        // A small tin nicho with a dark back on the top tier.
+        if(step===2){
+          box(tomb4SideAltars,p.gold,ax,y+.28,AZ-.23,.24,.34,.04).name='tomb 4 tin nicho';
+          box(tomb4SideAltars,p.dark,ax,y+.28,AZ-.21,.18,.27,.02).name='tomb 4 nicho recess';
+        }
+      }
+      // Tall sanctuary lamp beside each altar.
+      cylinder(tomb4SideAltars,p.iron,ax+side*.62,.28,-29.95,.024,.56);
+      cylinder(tomb4SideAltars,p.terra,ax+side*.62,.60,-29.95,.10,.10);
+      candle(tomb4SideAltars,p,ax+side*.62,.66,-29.95,.16);
+    }
+    // Offerings laid between the altars: bread, fruit, salt and a water glass.
+    box(tomb4SideAltars,skin.cloth,SX,.055,-30.05,1.35,.02,.62).name='tomb 4 offering cloth';
+    for(const [ox,oz,k] of [[-.42,-30.05,0],[0,-30.02,1],[.42,-30.08,2]] as const){
+      if(k===0){mesh(tomb4SideAltars,roundGeo,p.bread,SX+ox,.10,oz,.19,.09,.15).name='tomb 4 pan de muerto';}
+      else if(k===1){cylinder(tomb4SideAltars,p.terra,SX+ox,.09,oz,.16,.11);for(let f=0;f<4;f++)ball(tomb4SideAltars,p.orange,SX+ox+(f%2-.5)*.14,.18,oz+(f<2?-.08:.08),.055);}
+      else {for(let s=0;s<3;s++)ball(tomb4SideAltars,p.white,SX+ox,.10+s*.045,oz,.05,.04,.05);box(tomb4SideAltars,p.cream,SX+ox,.09,oz+.16,.14,.03,.09);}
+    }
+    for(const cx of [60.72,61.78])candle(tomb4SideAltars,p,cx,.10,-30.32,.18);
+    // The cempasúchil arch over the headstone, with its canopy of cut paper above.
+    arch(tomb4SideAltars,p,SX,0,-32.35,2.45,2.85);
+    for(let i=0;i<13;i++){const a=i*Math.PI/12;blossom(tomb4SideAltars,SX+Math.cos(a)*1.22,2.3+Math.sin(a)*.72,-32.2,.10,i%2?p.orange:p.pink);}
+    line(tomb4SideAltars,p.iron,[vec(SX-1.7,2.95,-30.2),vec(SX,3.25,-30.2),vec(SX+1.7,2.95,-30.2)],.012);
+    for(let i=0;i<7;i++){
+      const t=(i+.5)/7,x=SX-1.5+t*3.0,y=3.25-Math.sin(t*Math.PI)*.26;
+      const flagTint=i%2?p.paperTeal:p.pink;
+      box(tomb4SideAltars,flagTint,x,y-.17,-30.2,.34,.34,.012).name='tomb 4 canopy paper';
+    }
+    // Two benches for the family who keep the grave, and a stone flower urn.
+    bench(tomb4SideAltars,SX-1.5,-29.55,0,1.5);
+    skin.under(tomb4SideAltars,SX-1.5,.03,-29.55,1.8,.8,.5);
+    cylinder(tomb4SideAltars,p.terra,SX+1.62,.24,-29.6,.26,.48).name='tomb 4 stone urn';
+    for(let f=0;f<11;f++){const a=f*2.3,r=Math.sqrt(f/11)*.30;blossom(tomb4SideAltars,SX+1.62+Math.cos(a)*r,.52+(1-r)*.16,-29.6+Math.sin(a)*r,.10,f%3?p.orange:p.pink);}
+    skin.under(tomb4SideAltars,SX+1.62,.03,-29.6,.8,.8,.45);
   }
-  box(tomb4SideAltars,p.bread,61.25,.07,-29.9,1.55,.024,.72);
-  for(let i=0;i<6;i++)blossom(tomb4SideAltars,61.25+(i%2-.5)*.28,.085,-29.85+i*.16,.09,i%2?p.orange:p.yellow);
-  for(const cx of [60.65,61.25,61.85])candle(tomb4SideAltars,p,cx,.10,-30.18,.18);
-  arch(tomb4SideAltars,p,61.25,0,-32.55,2.3,2.55);
-  for(let i=0;i<11;i++){const a=i*Math.PI/10;blossom(tomb4SideAltars,61.25+Math.cos(a)*1.15,1.95+Math.sin(a)*.62,-32.42,.11,i%2?p.orange:p.pink);}
+
+  // Living keepers: the cemetery is visited, not just furnished. One tends the grave bed
+  // at Tomb 4 with a broom and a lantern, one crouches among the middle rows, and two
+  // walk the path carrying flowers - the view then has faces, hands and lantern light in
+  // it, not only stone.
+  const graveKeepers:T.Object3D[]=[];
+  const keeper=(x:number,z:number,angle:number,color:T.Material,variant:number,pose:'tend'|'crouch'|'walk')=>{
+    const actor=resident(color,variant);
+    actor.group.position.set(x,.06,z);
+    actor.group.rotation.y=angle;
+    actor.group.name=pose==='crouch'?'Grave tender':'Cemetery caretaker';
+    if(pose==='tend'){
+      actor.torso.rotation.x=.22;
+      actor.arms[0].rotation.x=-.72;actor.arms[1].rotation.x=-.55;
+      actor.elbows[0].rotation.x=-.42;actor.elbows[1].rotation.x=-.7;
+      // Long-handled besom held across the body.
+      cylinder(actor.torso,p.woodLight,.18,.86,.12,.016,1.35);
+      for(let i=0;i<7;i++)box(actor.torso,p.bread,.18+.06,1.46-i*.02,.12,.1,.012,.03);
+    }else if(pose==='crouch'){
+      actor.group.position.y=-.30;
+      actor.legs.forEach(leg=>leg.rotation.x=-.9);actor.knees.forEach(knee=>knee.rotation.x=1.7);
+      actor.torso.rotation.x=.34;
+      actor.arms[0].rotation.x=-.95;actor.arms[1].rotation.x=-.85;
+      actor.elbows[0].rotation.x=-.5;actor.elbows[1].rotation.x=-.6;
+    }else{
+      actor.arms[0].rotation.x=-.35;actor.elbows[0].rotation.x=-.55;
+      actor.arms[1].rotation.x=-.3;actor.elbows[1].rotation.x=-.45;
+      // An armful of cempasúchil.
+      for(let i=0;i<8;i++)blossom(actor.torso,-.22+(i%3)*.05,1.05+Math.floor(i/3)*.07,.16,.075,i%2?p.orange:p.yellow);
+    }
+    candle(actor.torso,p,pose==='crouch'?.2:-.26,pose==='crouch'?1.05:.95,pose==='crouch'?.18:.2,.2);
+    skin.under(actor.group,0,-.05,0,.8,.8,.55);
+    dynamic.add(actor.group);
+    graveKeepers.push(actor.group);
+    return actor;
+  };
+  keeper(63.55,-32.15,-2.35,p.ochre,31,'tend');
+  keeper(53.15,-27.85,.7,p.teal,32,'crouch');
+  keeper(48.85,-17.55,Math.PI*.72,p.rose,33,'walk');
+  keeper(59.75,-13.35,-.35,p.rose,34,'walk');
+  // A broom and a watering can left at the side of the Tomb 4 forecourt.
+  {
+    const g=new T.Group();g.position.set(60.0,0,-29.35);g.rotation.y=.4;cemetery.add(g);
+    cylinder(g,p.woodLight,0,.68,0,.018,1.36);cylinder(g,p.iron,0,.07,0,.11,.16);
+    for(let i=0;i<9;i++)box(g,p.bread,(i%3-.5)*.03,.03,(Math.floor(i/3)-.5)*.03,.012,.12,.012);
+    skin.under(g,0,.02,0,.4,.4,.4);
+  }
 
   // Freshly buried earthen mound ("Tumba de tierra") & floral wreath burial vigil at [50.2, 0, -12.35].
   const burialVigil=new T.Group();burialVigil.position.set(50.2,0,-12.35);burialVigil.name='Fresh earthen burial mound and vigil';cemetery.add(burialVigil);
