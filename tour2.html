@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#130e1c">
+  <meta name="description" content="R35 preview: the cinematic arrival and guided tour remake — gate, bridge of flowers, first street reveal, and Marisol the town guide.">
+  <title>R35 · The Arrival — Guided Tour Preview</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" href="/favicon.ico">
+  <style>
+    html,body{margin:0;height:100%;background:#130e1c;overflow:hidden;font-family:'Source Sans 3',system-ui,sans-serif;}
+    #tour2-stage{position:fixed;inset:0;}
+    #tour2-controls{position:fixed;left:16px;bottom:16px;z-index:40;display:flex;gap:8px;}
+    #tour2-controls button{pointer-events:auto;background:rgba(16,10,22,.8);color:#f6ead2;border:1px solid rgba(240,189,99,.5);border-radius:8px;padding:8px 14px;font:600 13px/1 system-ui;cursor:pointer;}
+    #tour2-controls button:hover{background:rgba(40,26,44,.9);}
+    #tour2-status{position:fixed;right:16px;bottom:16px;z-index:40;color:rgba(246,234,210,.75);font:12px/1.4 ui-monospace,monospace;background:rgba(16,10,22,.7);padding:6px 10px;border-radius:6px;max-width:46vw;}
+  </style>
+</head>
+<body>
+  <div id="tour2-stage"></div>
+  <div id="tour2-hud"></div>
+  <div id="tour2-controls" aria-label="Preview controls">
+    <button id="tour2-skip" type="button">Skip arrival</button>
+    <button id="tour2-objective" type="button">Complete objective</button>
+    <button id="tour2-advance" type="button">Next stop</button>
+    <button id="tour2-restart" type="button">Restart</button>
+  </div>
+  <div id="tour2-status" role="status">loading the town…</div>
+  <script type="module" src="/src/tour2/preview.ts"></script>
+</body>
+</html>

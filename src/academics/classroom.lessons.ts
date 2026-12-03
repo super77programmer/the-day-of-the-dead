@@ -142,6 +142,7 @@ export function createClassroomLessons() {
       let comicPage=0;
       function chooseLanguage(focus?:Language|'comic') {
         view(station.title,`<p class="class-intro">Watch the two captioned animations. Each imagines a TV interview between a journalist and a tourist visiting Mexico for Día de Muertos.</p>
+          <p class="class-intro class-intro-music">Music from the town: a mariachi band plays by the Procession Plaza bandstand. Open <strong>Plaza &amp; band</strong> on the district bar in the world to hear it.</p>
           <div class="class-language-choices">${countries.map(({ id,label,medium })=>`
             <button type="button" data-class-lang="${id}" class="class-language-card">
               ${folio(`/project/interviews/${id}.jpg`,'')}

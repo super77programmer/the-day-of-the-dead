@@ -1,6 +1,7 @@
 import type {HubApi} from './site-menu';
 import {guideSections,speakerSlots,paces,totalSeconds,filmingScriptShots} from './guide-data.mjs';
 import {groupRoster} from './data.mjs';
+import {createGuideTimer,guideElapsed,toggleGuideTimer,resetGuideTimer,markGuideSection,guideTimerSnapshot,applyGuideTimerSnapshot} from './guide-timer.mjs';
 
 type Section=(typeof guideSections)[number];
 type Saved={names:string[];slots:Record<string,number>;done:string[];lines:Record<string,string>;pace:string;current:number};
@@ -13,8 +14,8 @@ const clock=(s:number)=>`${s<0?'−':''}${Math.floor(Math.abs(s)/60)}:${String(M
 
 /* The timer lives outside the panel so it keeps running while the group previews a scene.
    The presenter window owns it; the audience window follows broadcasts so both clocks agree. */
-const timer={running:false,startedAt:0,banked:0,sectionAt:0};
-const elapsed=()=>timer.banked+(timer.running?(performance.now()-timer.startedAt)/1000:0);
+const timer=createGuideTimer();
+const elapsed=()=>guideElapsed(timer,performance.now());
 const isPresenterWindow=new URLSearchParams(location.search).has('presenter');
 let state=load(),hud:HTMLElement|null=null,hudTick=0,api_:HubApi|null=null;
 const channel=typeof BroadcastChannel==='undefined'?null:new BroadcastChannel('dia-team-guide');
@@ -26,8 +27,8 @@ const speaker=(s:Section)=>state.names[slotOf(s)-1]?.trim()||s.speaker||`Speaker
 const linesOf=(s:Section)=>state.lines[s.id]??s.script;
 
 async function preview(index:number){const s=guideSections[index],api=api_;if(isPresenterWindow){channel?.postMessage({type:'section',index,navigate:true});api?.host.announce('Sent to the main window.');return;}if(!api)return;api.close();const arrived=await api.goToPlace({realm:s.target.realm as 'living'|'dead',id:s.target.id,name:s.scene});if(!arrived){api.host.announce('You can keep presenting from the guide while 3D is unavailable.');await api.open({view:'guide'});return;}showHud();}
-function go(index:number,navigate:boolean){state.current=Math.max(0,Math.min(guideSections.length-1,index));timer.sectionAt=elapsed();save();channel?.postMessage({type:'section',index:state.current,navigate});}
-channel?.addEventListener('message',ev=>{const d=ev.data;if(d?.type==='timer'&&typeof d.banked==='number'){if(isPresenterWindow)return;timer.running=!!d.running;applyTimer({banked:d.banked,sectionAt:d.sectionAt});rerender?.();return;}if(d?.type==='section'&&typeof d.index==='number'){state=load();state.current=d.index;if(d.navigate&&!isPresenterWindow)void preview(d.index);else rerender?.();}});
+function go(index:number,navigate:boolean){state.current=Math.max(0,Math.min(guideSections.length-1,index));markGuideSection(timer,performance.now());save();broadcastTimer();channel?.postMessage({type:'section',index:state.current,navigate});}
+channel?.addEventListener('message',ev=>{const d=ev.data;if(d?.type==='timer'&&typeof d.banked==='number'){if(isPresenterWindow)return;applyGuideTimerSnapshot(timer,d,performance.now());rerender?.();return;}if(d?.type==='section'&&typeof d.index==='number'){state=load();state.current=d.index;if(d.navigate&&!isPresenterWindow)void preview(d.index);else rerender?.();}});
 let rerender:(()=>void)|null=null;
 
 function showHud(){
@@ -49,10 +50,9 @@ function showHud(){
  paint();clearInterval(hudTick);hudTick=window.setInterval(()=>{if(hud?.querySelector('.gh-lines:hover'))return;tickHud();},1000);
 }
 function hideHud(){clearInterval(hudTick);hud?.remove();hud=null;}
-function toggleTimer(){if(timer.running){timer.banked=elapsed();timer.running=false;}else{timer.startedAt=performance.now();timer.running=true;}broadcastTimer();}
-function resetTimer(){timer.running=false;timer.banked=0;timer.sectionAt=0;broadcastTimer();}
-function broadcastTimer(){channel?.postMessage({type:'timer',running:timer.running,banked:timer.banked,sectionAt:timer.sectionAt});}
-function applyTimer(d:{banked:number;sectionAt:number}){timer.banked=d.banked;timer.sectionAt=d.sectionAt;timer.startedAt=timer.running?performance.now():0;}
+function toggleTimer(){toggleGuideTimer(timer,performance.now());broadcastTimer();}
+function resetTimer(){resetGuideTimer(timer);broadcastTimer();}
+function broadcastTimer(){channel?.postMessage(guideTimerSnapshot(timer,performance.now()));}
 
 export function renderTeamGuide(root:HTMLElement,api:HubApi){
  api_=api;hideHud();state=load();

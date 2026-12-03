@@ -121,10 +121,10 @@ app.innerHTML=`
   <section id="tab-science" class="gp-panel" role="tabpanel" hidden>
     <div class="gp-card">
       <h2>Step 7 · Biology &amp; Chemistry Science Poster</h2>
-      <p style="color:var(--muted)">Separated here outside the main cultural tour: explore all <strong>16 labelled skeletal regions</strong>, test <strong>3 joint types &amp; antagonistic muscle movement</strong>, and review <strong>preservation chemistry</strong>.</p>
+      <p style="color:var(--muted)">Separated here outside the main cultural tour: explore all <strong>16 labeled skeletal regions</strong>, test <strong>3 joint types &amp; antagonistic muscle movement</strong>, and review <strong>preservation chemistry</strong>.</p>
       <div class="skel-layout" style="margin-top:16px">
         <div class="skel-box">
-          <svg id="skel-svg" viewBox="0 0 240 315" width="240" height="315" aria-label="Labelled skeletal anatomy diagram">
+          <svg id="skel-svg" viewBox="0 0 240 315" width="240" height="315" aria-label="Labeled skeletal anatomy diagram">
             <g stroke="#d8c3a5" stroke-width="5" stroke-linecap="round" fill="none">
               <circle cx="120" cy="30" r="18" fill="#e9d8be" stroke="#f4b353" stroke-width="2.5"/>
               <line x1="120" y1="48" x2="120" y2="162"/>
@@ -142,7 +142,7 @@ app.innerHTML=`
           <p id="bone-readout" style="text-align:center;font-size:14px;color:var(--gold);margin:8px 0 0">Select a bone to inspect its role</p>
         </div>
         <div>
-          <h3 style="font-size:18px">16 Labelled Skeletal Regions</h3>
+          <h3 style="font-size:18px">16 Labeled Skeletal Regions</h3>
           <div class="bone-pills" id="bone-pills"></div>
           <div class="joint-demo">
             <h3 style="font-size:18px">Three Joint Types &amp; Antagonistic Muscle Action</h3>
@@ -195,7 +195,7 @@ app.innerHTML=`
     <div class="gp-grid">
       <article class="gp-card">
         <h2>Step 6 · ICT Game CD Cover (Front &amp; Back)</h2>
-        <p style="color:var(--muted)">Complementary orange-gold and deep violet colour-wheel pairing, blended marigold/candle/avatar artwork, title, barcode, story summary, and copyright.</p>
+        <p style="color:var(--muted)">Complementary orange-gold and deep violet color-wheel pairing, blended marigold/candle/avatar artwork, title, barcode, story summary, and copyright.</p>
         <div class="cd-grid">
           <div class="cd-frame">
             <img src="./project/cd-front.png" alt="Front CD Cover artwork for the Day of the Dead game" loading="lazy">
@@ -216,14 +216,14 @@ app.innerHTML=`
         <p style="color:var(--muted)">French/German captioned animated interviews (silent films; student voiceover available in the studio), persuasive techniques, and 3-minute presentation tips.</p>
         <div class="cause-box" style="margin-bottom:10px">
           <h4>French animated interview (Step 5 · Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer &amp; Sara Kadry)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video><a class="file-chip" href="./?no3d&studio=fr">Open French scripts &amp; voiceover studio →</a>
-          <p><strong>Journaliste :</strong> Bonjour ! Pourquoi décore-t-on les rues avec des soucis orange ?<br><strong>Touriste :</strong> Bonjour ! Leur couleur et leur parfum guident les souvenirs vers l’autel familial avec joie.</p>
+          <p><strong>Journaliste :</strong> Bonjour ! Pourquoi décore-t-on les rues avec des roses d’Inde ?<br><strong>Touriste :</strong> Bonjour ! Leur couleur et leur parfum guident les proches vers l’autel familial avec joie.</p>
         </div>
         <div class="cause-box" style="margin-bottom:10px">
           <h4>German comic &amp; interview (Step 5 · Malek Wessam &amp; Kareem Mokhless)</h4>
           <img src="./academics/german-comic.jpg" alt="Eine Zitrone für Oma — 8-panel German comic book by Malek Wessam and Kareem Mokhless" loading="lazy" style="width:100%;max-width:460px;display:block;margin:8px auto 10px;border-radius:10px;border:1px solid rgba(244,179,83,.45)">
           <video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt"></video>
           <div class="file-row" style="margin-top:8px"><a class="file-chip" href="./?no3d&studio=de">Open German scripts &amp; voiceover studio →</a><a class="file-chip" href="./project/german-interview.pdf" target="_blank" rel="noopener">German Comic &amp; Script PDF ↗</a></div>
-          <p><strong>Malek (Journalist):</strong> Willkommen zurück zur Feier! Sag mal, Diego … warum hast du eine Zitrone mitgebracht?<br><strong>Karim (Tourist):</strong> Meine Oma hat Zitronentee geliebt. Auf Spanisch heißt es: Sie war meine ‚Media Naranja‘!</p>
+          <p><strong>Malek (Journalist):</strong> Willkommen zurück zur Feier! Sag mal, Karim … warum hast du eine Zitrone mitgebracht?<br><strong>Karim (Tourist):</strong> Meine Oma hat Zitronentee geliebt. Auf Spanisch heißt es: Sie war meine ‚Media Naranja‘!</p>
         </div>
         <div class="cause-box">
           <h4>Part C · Persuasion &amp; 3-Min Live Presentation</h4>

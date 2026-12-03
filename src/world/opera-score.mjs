@@ -80,3 +80,7 @@ export function operaScoreAt(seconds) {
 export function performerBar(seconds, phaseBars = 0) {
   return scoreCycleSeconds(seconds) / BAR_SECONDS + phaseBars;
 }
+
+export function arrivalCurtain(time, showArrival) {
+  return showArrival ? 1 : 0;
+}

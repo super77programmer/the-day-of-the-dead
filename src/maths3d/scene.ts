@@ -9,6 +9,7 @@
  * use the 2D fallback instead.
  */
 import * as THREE from 'three';
+import {attachContextRecovery} from '../webgl-recovery.mjs';
 import {SPAN_TARGETS,PIERS,TOTAL_SPAN,buildSpan,checkSpan} from './path.mjs';
 
 export interface BridgeScene {
@@ -303,6 +304,7 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
 
   // ------------------------------------------------------------------ loop
   let rafId = 0;
+  let contextLost = false;
   let lastTime = performance.now();
   let elapsed = 0;
 
@@ -313,7 +315,7 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
   }
 
   function tick() {
-    if (disposed) return;
+    if (disposed || contextLost) return;
     rafId = requestAnimationFrame(tick);
     const now = performance.now();
     const dt = Math.min(0.06, (now - lastTime) / 1000);
@@ -419,13 +421,22 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
     if (document.hidden) {
       cancelAnimationFrame(rafId);
       rafId = 0;
-    } else if (!rafId && !disposed) {
+    } else if (!rafId && !disposed && !contextLost) {
       lastTime = performance.now();
       rafId = requestAnimationFrame(tick);
     }
   };
   document.addEventListener('visibilitychange', onVisibility);
   rafId = requestAnimationFrame(tick);
+  // Context loss stops the loop; a restored context restarts it with a clean time step.
+  const detachRecovery = attachContextRecovery(renderer.domElement, {
+    onLost() { contextLost = true; cancelAnimationFrame(rafId); rafId = 0; },
+    onRestored() {
+      if (disposed) return;
+      contextLost = false;
+      if (!document.hidden && !rafId) { lastTime = performance.now(); rafId = requestAnimationFrame(tick); }
+    },
+  });
 
   function update(bridge: any, active: number) {
     if (disposed) return;
@@ -510,6 +521,7 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
       observer?.disconnect();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
+      detachRecovery();
       spanGroups.forEach((group) => group && disposeTree(group));
       pylonGroup.clear();
       scene.traverse((object: any) => { if (object.isMesh || object.isPoints) object.geometry?.dispose?.(); });

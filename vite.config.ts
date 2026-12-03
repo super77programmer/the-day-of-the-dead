@@ -36,8 +36,13 @@ export default defineConfig({
         music:resolve(__dirname,'music.html'),
         game:resolve(__dirname,'game.html'),
         documents:resolve(__dirname,'documents.html'),
+        // Hidden filming page (`?cinematic=1` tooling); not linked from the site navigation.
+        cinematic:resolve(__dirname,'cinematic.html'),
         mathsrally:resolve(__dirname,'maths-rally.html'),
         maths3d:resolve(__dirname,'maths-3d.html'),
+        pad:resolve(__dirname,'pad.html'),
+        tour2:resolve(__dirname,'tour2.html'),
+        ui2:resolve(__dirname,'ui2-preview.html'),
       },
       output:{
         // Route data is used by the entry screen. Keep the scene and Three.js lazy.

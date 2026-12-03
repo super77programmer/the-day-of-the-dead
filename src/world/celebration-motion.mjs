@@ -1,3 +1,4 @@
+import {PROCESSION_LENGTH,processionAtProgress,processionProgressAtWaypoint} from './afterlife-procession.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {operaParterreFloorAt} from './opera-layout.mjs';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -94,6 +95,8 @@ export function underworldFinaleFrame(seconds){
  * Arrival Terrace (58, 82.06, -103.2) -> down the marigold promenade & Royal Foyer -> into
  * the 10x Teatro de los Recuerdos grand parterre stalls beside the visitor (56.2, 82.06, -188.0).
  */
+/** Remaining distance at which she counts as seated; 0.35 m is inside the reserved chair's own footprint. */
+const ARRIVE_DISTANCE=.35;
 export function underworldRecipientWalk(progress){
   const p=clamp(progress,0,1);
   const rowStep=smooth(clamp((p-.82)/.18,0,1));

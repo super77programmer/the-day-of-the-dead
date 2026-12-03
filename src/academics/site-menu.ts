@@ -1,4 +1,6 @@
 import './hub.css';
+import {createLatestRequest} from './latest-request.mjs';
+import {playUiClick} from '../audio-cues.ts';
 /**
  * The site-wide menu: one hamburger in the upper-right corner that reaches the three
  * experiences, the six subjects and the presentation resources. It is small and loads
@@ -6,8 +8,12 @@ import './hub.css';
  */
 export type SiteMode='journey'|'academic';
 export type Place={realm:'living'|'dead';id:string;name:string};
+/** An optional sound control shown in a Sound section of the menu (e.g. the Plaza band's volume and mute). */
+export type SoundMix={music:number;effects:number;ambience:number;muted:boolean};
+export type SoundControl={label:string;get:()=>{volume:number;muted:boolean};set:(patch:{volume?:number;muted?:boolean})=>void;mix?:{get:()=>SoundMix;set:(patch:Partial<SoundMix>)=>void}};
 export type Host={
  mode:()=>SiteMode;
+ sound?:SoundControl;
  startAcademic:()=>Promise<void>;
  startFree:()=>Promise<void>;
  /** Leave any reading view and show the 3D world in its current place. */
@@ -39,6 +45,12 @@ const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string
  ['science','Biology & Chemistry','The movement pavilion','B','anatomy'],
 ];
 
+function soundSection(control:SoundControl){
+  const {volume,muted}=control.get(),pct=Math.round(volume*100),name=control.label.toLowerCase(),mix=control.mix?.get();
+  const channel=(id:'music'|'effects'|'ambience',label:string)=>{const value=Math.round((mix?.[id]??0)*100);return `<label class="sm-sound-volume"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${value}" data-audio-channel="${id}" aria-label="${label} volume" aria-valuetext="${value}%"><output data-audio-out="${id}">${value}%</output></label>`;};
+  const mixer=mix?`<div class="sm-sound-row sm-audio-mixer">${channel('music','Music')}${channel('effects','Effects')}${channel('ambience','Ambience')}<label class="sm-sound-mute"><input type="checkbox" data-audio-muted${mix.muted?' checked':''}> Mute all generated sound</label></div>`:'';
+  return `<section class="sm-sound" aria-label="Sound"><h2>Sound · ${control.label}</h2><div class="sm-sound-row"><label class="sm-sound-mute"><input type="checkbox" data-sound-mute${muted?' checked':''}> Mute ${name}</label><label class="sm-sound-volume"><span>Volume</span><input type="range" min="0" max="100" step="5" value="${pct}" data-sound-volume aria-valuetext="${pct}%"><output data-sound-out>${pct}%</output></label></div>${mixer}</section>`;
+}
 export function createSiteMenu(host:Host){
  const menuButton=document.createElement('button');
  menuButton.id='site-menu-button';menuButton.type='button';menuButton.className='site-menu-button site-menu-floating';
@@ -52,6 +64,8 @@ export function createSiteMenu(host:Host){
 
  let returnPlace:Place|null=null,panels:typeof import('./panels')|null=null,pausedByHub=false;
  const loadPanels=async()=>panels??=await import('./panels');
+ // Only the newest open may paint; closing the panel cancels a slow chunk that is still loading.
+ const panelRequests=createLatestRequest();
 
  function render(){
   const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read',guiding=!panelHost.hidden&&panelHost.dataset.view==='guide',adv=!!host.isAdventureActive?.();
@@ -60,6 +74,7 @@ export function createSiteMenu(host:Host){
   <nav class="sm-scroll" aria-label="Site">
    <h2>Experiences</h2>
    <div class="sm-exps">${exp('academic','Academic 3D Journey','A required school tour through the project',mode==='academic'&&!reading&&!guiding&&!adv)}${exp('present','Presenter journey','A named running order, notes and timer',guiding)}${exp('adventure','Night of Memories (3D Adventure)','10-chapter story game: Ofrenda, Bridge of Destiny & Rhythm',adv)}${exp('journey','Free roam','Walk both worlds and open any exhibit you like',mode==='journey'&&!reading&&!guiding&&!adv)}${exp('read','Read','Every subject explained, with search',reading)}</div>
+   ${host.sound?soundSection(host.sound):''}
    <h2>Subjects</h2>
    <ul class="sm-subjects">${subjectLinks.map(([id,name,place,glyph])=>`<li><button data-subject="${id}"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span><span><b>${name}</b>${id==='english'?' <span class="sm-optional" aria-label="Optional archive">Optional · archive</span>':''}<small>${place}</small></span></button><button class="sm-read" data-read="${id}" aria-label="Read ${name}">Read</button></li>`).join('')}</ul>
    <h2>Presentation Resources</h2>
@@ -108,8 +123,8 @@ export function createSiteMenu(host:Host){
  scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}
- async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&!prev.closest('[hidden],[inert]')&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');syncBackgroundInert();setPaused(true);m.renderPanel(panelHost,view,api);}
- function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');syncBackgroundInert();setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&!panelReturnFocus.closest('[hidden],[inert]')&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
+ async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&!prev.closest('[hidden],[inert]')&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const ticket=panelRequests.begin();let m:typeof import('./panels');try{m=await loadPanels();}catch{if(panelRequests.isCurrent(ticket))host.announce('This panel could not load. Try opening it again.');return;}if(!panelRequests.isCurrent(ticket))return;panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');syncBackgroundInert();setPaused(true);m.renderPanel(panelHost,view,api);}
+ function closePanel(){panelRequests.cancel();if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');syncBackgroundInert();setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&!panelReturnFocus.closest('[hidden],[inert]')&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
 
  async function goToPlace(place:Place){return place.realm==='dead'?host.visitAfterlife(place.id):host.visitStop(place.id);}
  async function visitSubject(id:string){
@@ -137,6 +152,11 @@ export function createSiteMenu(host:Host){
   else if(t.dataset.open==='places'){closeMenu(false);closePanel();host.openPlaces();}
   else if(t.dataset.open==='studio'||t.dataset.video!==undefined){closeMenu(false);closePanel();if(host.startCinematicStudio)host.startCinematicStudio();else host.videoMode?.();}
   else if(t.dataset.open)void openPanel({view:t.dataset.open as 'guide'|'documents'|'walkthrough'});});
+ // Sound controls: category volumes follow their sliders live; mute applies on change.
+ menu.addEventListener('input',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound)return;if(t.dataset.soundVolume!==undefined){host.sound.set({volume:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector('[data-sound-out]');if(out)out.textContent=`${t.value}%`;return;}const channel=t.dataset.audioChannel as 'music'|'effects'|'ambience'|undefined;if(channel&&host.sound.mix){host.sound.mix.set({[channel]:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector(`[data-audio-out="${channel}"]`);if(out)out.textContent=`${t.value}%`;}});
+ menu.addEventListener('change',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound)return;if(t.dataset.soundMute!==undefined){host.sound.set({muted:t.checked});return;}if(t.dataset.audioMuted!==undefined)host.sound.mix?.set({muted:t.checked});});
+ const soundClick=(ev:MouseEvent)=>{const target=ev.target instanceof Element?ev.target.closest('button,a,[role="button"],input[type="checkbox"],input[type="range"],select'):null;if(target)playUiClick();};
+ document.addEventListener('click',soundClick,true);
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!menu.hidden){ev.stopPropagation();closeMenu();}else if(!panelHost.hidden&&!document.querySelector('dialog[open]')){ev.stopPropagation();closePanel();}},true);
 
  function syncMode(){document.body.dataset.siteMode=host.mode();if(!menu.hidden)render();}
