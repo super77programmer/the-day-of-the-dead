@@ -135,8 +135,8 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   // Small framed family portraits above the cabinet use the same original geometry.
   for(const [i,x] of [-11.55,-9.4].entries()){
     const portrait=new T.Group();portrait.name='Family portrait above sideboard';portrait.position.set(x,2.4,-8.065);portrait.rotation.y=Math.PI;room.add(portrait);
-    box(portrait,p.wood,0,0,0,.7,.86,.065);box(portrait,p.gold,0,0,.037,.61,.77,.018);
-    box(portrait,p.teal,0,0,.049,.54,.7,.012);
+    box(portrait,p.wood,0,0,0,.7,.86,.065);box(portrait,p.gold,0,0,-0.037,.61,.77,.018);
+    box(portrait,p.teal,0,0,-0.049,.54,.7,.012);
     for(const side of [-1,1]){
       ball(portrait,p.terra,side*.13,.1,.06,.082,.1,.012);
       ball(portrait,side<0?p.cream:p.rose,side*.13,-.15,.06,.12,.17,.012);
