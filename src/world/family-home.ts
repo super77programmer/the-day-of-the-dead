@@ -25,9 +25,8 @@ export function reachHouseholdHand(rig:EverydayResident,index:number,target:T.Ve
 /** Label physical rig parts and palm centers for contact audits; no costume is constructed. */
 export function labelHouseholdContacts(rig:EverydayResident,p:Palette){
   rig.elbows.forEach((elbow,index)=>{const hand=new T.Object3D();hand.name=(index===0?'Left':'Right')+' hand contact';hand.position.set(0,-.258,.012);elbow.add(hand);});
-  rig.knees.forEach((knee,index)=>{const shoe=knee.children.find(object=>object instanceof T.Mesh&&object.material===p.wood);if(shoe)shoe.name=(index===0?'Left':'Right')+' shoe';});
-  const pelvis=rig.torso.children.find(object=>object instanceof T.Mesh&&(object.material===p.blue||object.material===p.dark));
-  if(pelvis)pelvis.name='Pelvis in everyday clothes';
+  rig.shoes.forEach((shoe,index)=>{shoe.name=(index===0?'Left':'Right')+' shoe';});
+  rig.pelvis.name='Pelvis in everyday clothes';
 }
 
 /** A connected family dining room below the bedroom and shared upstairs lounge. */

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {instancedFace} from '../characters/human';
 
 /**
  * Instanced roadside spectators and the travelling cheer wave a rally car sets
@@ -53,19 +54,34 @@ export function createCheerCrowd(parent:T.Object3D,options:CheerCrowdOptions={})
   const name=options.name??'Rally course spectators';
   const legsGeo=new T.BoxGeometry(.34,.42,.24);legsGeo.translate(0,.21,0);
   const bodyGeo=new T.BoxGeometry(.42,.78,.26);bodyGeo.translate(0,.72,0);
-  const headGeo=new T.SphereGeometry(.165,10,8);headGeo.translate(0,1.29,0);
+  // A sculpted face for each spectator, shared with the rest of the crowd: skin, one hair style and the eyes, brows and lips.
+  // The head centre sits on top of the body at 1.29, so the face rides the same hop and lean as the body.
+  const face=instancedFace(0,{feminine:false,styles:['crop']});
+  const headGeo=face.skin.clone().translate(0,1.29,0);
+  const hairGeo=face.hair.crop!.clone().translate(0,1.29,0);
+  const detailGeo=face.detail.clone().translate(0,1.29,0);
+  const hairTones=['#1d1614','#3a2a22','#5a3d2c','#2b2320'];
+  // A contact shadow under each spectator, one flat transparent disc per spectator (drawn as one instanced batch).
+  const contactMat=new T.MeshBasicMaterial({color:'#140a06',transparent:true,opacity:.3,depthWrite:false});
+  const contacts=new T.InstancedMesh(new T.CircleGeometry(.3,12).rotateX(-Math.PI/2),contactMat,capacity);
+  contacts.name=(options.name??'Rally course spectators')+' contact shadows';contacts.count=0;
+  contacts.castShadow=false;contacts.receiveShadow=false;contacts.renderOrder=-1;contacts.frustumCulled=false;parent.add(contacts);
   const armGeo=new T.BoxGeometry(.1,.46,.1);
   // Arm pivot at the shoulder so a rotation raises the hand.
   armGeo.translate(0,-.23,0);
   const pantsMat=new T.MeshBasicMaterial({color:0xffffff});
   const shirtMat=new T.MeshBasicMaterial({color:0xffffff});
   const skinMat=new T.MeshBasicMaterial({color:0xffffff});
-  pantsMat.name=name+' trousers';shirtMat.name=name+' shirts';skinMat.name=name+' skin';
+  const hairMat=new T.MeshBasicMaterial({color:0xffffff});
+  const detailMat=new T.MeshBasicMaterial({vertexColors:true});
+  pantsMat.name=name+' trousers';shirtMat.name=name+' shirts';skinMat.name=name+' skin';hairMat.name=name+' hair';detailMat.name=name+' face';
   const legs=new T.InstancedMesh(legsGeo,pantsMat,capacity);
   const bodies=new T.InstancedMesh(bodyGeo,shirtMat,capacity);
   const heads=new T.InstancedMesh(headGeo,skinMat,capacity);
+  const hairs=new T.InstancedMesh(hairGeo,hairMat,capacity);
+  const faces=new T.InstancedMesh(detailGeo,detailMat,capacity);
   const arms=new T.InstancedMesh(armGeo,shirtMat,capacity*2);
-  const parts:[T.InstancedMesh,string][]=[[legs,'trousers'],[bodies,'shirts'],[heads,'skin'],[arms,'arms']];
+  const parts:[T.InstancedMesh,string][]=[[legs,'trousers'],[bodies,'shirts'],[heads,'skin'],[hairs,'hair'],[faces,'faces'],[arms,'arms']];
   for(const [part,label] of parts){
     part.name=name+' '+label;
     part.castShadow=false;part.receiveShadow=false;
@@ -97,6 +113,8 @@ export function createCheerCrowd(parent:T.Object3D,options:CheerCrowdOptions={})
     write(legs,0,0);
     write(bodies,hop,lean);
     write(heads,hop,lean*.6);
+    write(hairs,hop,lean*.6);
+    write(faces,hop,lean*.6);
     const raise=pose.armRaise*2.45*strength;
     for(let side=0;side<2;side++){
       const sign=side===0?-1:1;
@@ -115,6 +133,8 @@ export function createCheerCrowd(parent:T.Object3D,options:CheerCrowdOptions={})
     legs.instanceMatrix.needsUpdate=true;
     bodies.instanceMatrix.needsUpdate=true;
     heads.instanceMatrix.needsUpdate=true;
+    hairs.instanceMatrix.needsUpdate=true;
+    faces.instanceMatrix.needsUpdate=true;
     arms.instanceMatrix.needsUpdate=true;
   };
   const restPose={hop:0,armRaise:0,lean:0};
@@ -131,6 +151,10 @@ export function createCheerCrowd(parent:T.Object3D,options:CheerCrowdOptions={})
       const pants=new T.Color((spectator.pants??'#2c2436') as T.ColorRepresentation);
       const skin=new T.Color((spectator.skin??'#c98d63') as T.ColorRepresentation);
       legs.setColorAt(i,pants);bodies.setColorAt(i,shirt);heads.setColorAt(i,skin);
+      contacts.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(px[i],.004,pz[i]),new T.Quaternion(),new T.Vector3(scaleOf[i],1,scaleOf[i])));
+      contacts.count=count;contacts.instanceMatrix.needsUpdate=true;
+      hairs.setColorAt(i,new T.Color(hairTones[i%hairTones.length]));
+      faces.setColorAt(i,new T.Color(1,1,1));
       arms.setColorAt(i*2,shirt);arms.setColorAt(i*2+1,shirt);
       for(const [part] of parts)if(part.instanceColor)part.instanceColor.needsUpdate=true;
       writePose(i,restPose,1);
@@ -178,8 +202,9 @@ export function createCheerCrowd(parent:T.Object3D,options:CheerCrowdOptions={})
     },
     dispose(){
       for(const [part] of parts){parent.remove(part);part.dispose();}
-      legsGeo.dispose();bodyGeo.dispose();headGeo.dispose();armGeo.dispose();
-      pantsMat.dispose();shirtMat.dispose();skinMat.dispose();
+      parent.remove(contacts);contacts.geometry.dispose();contactMat.dispose();
+      legsGeo.dispose();bodyGeo.dispose();headGeo.dispose();hairGeo.dispose();detailGeo.dispose();armGeo.dispose();
+      pantsMat.dispose();shirtMat.dispose();skinMat.dispose();hairMat.dispose();detailMat.dispose();
     },
   };
 }

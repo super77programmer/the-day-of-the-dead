@@ -59,7 +59,8 @@ export const SCENE_BUDGETS={
    cemetery:{maxDraws:195,maxInstances:8500,maxGeometryKB:3400},
    plazuela:{maxDraws:170,maxInstances:9700,maxGeometryKB:2400},
    'evening-interiors':{maxDraws:80,maxInstances:3300,maxGeometryKB:700},
-   'evening-residents':{maxDraws:450,maxInstances:0,maxGeometryKB:2300},
+   // R1: every resident has a sculpted face, hair and clothing layers (measured 3336 KB; was 2300).
+   'evening-residents':{maxDraws:450,maxInstances:0,maxGeometryKB:3500},
    home:{maxDraws:78,maxInstances:3400,maxGeometryKB:1500},
    'upper-home':{maxDraws:70,maxInstances:1650,maxGeometryKB:450},
    'stair-hall':{maxDraws:40,maxInstances:960,maxGeometryKB:180},
@@ -78,12 +79,15 @@ export const SCENE_BUDGETS={
    'living-home-kitchen':{maxDraws:38,maxInstances:450,maxGeometryKB:220},
    celebration:{maxDraws:34,maxInstances:900,maxGeometryKB:320},
    crossing:{maxDraws:25,maxInstances:760,maxGeometryKB:120},
-   'street-neighbors':{maxDraws:18,maxInstances:880,maxGeometryKB:60},
+   // R1: the crowd shares one sculpted face (skin, two hair styles, detail) and a contact-shadow batch
+   // (measured 20 draws and 150 KB; was 18 and 60).
+   'street-neighbors':{maxDraws:20,maxInstances:880,maxGeometryKB:160},
    'street-house-roof':{maxDraws:10,maxInstances:400,maxGeometryKB:360},
   },
   // Unbatched actors (residents, articulated figures) are the single most
   // expensive owner and the place new crowds land.
-  actors:{maxDraws:7400,maxInstances:9600,maxGeometryKB:36000},
+  // R1: faces on the articulated figures (measured 39295 KB; was 36000).
+  actors:{maxDraws:7400,maxInstances:9600,maxGeometryKB:40000},
   // Baked rest-pose proxies for distant figures. Cheap in draws, big in memory.
   proxies:{maxDraws:320,maxInstances:0,maxGeometryKB:58000},
   particles:{maxDraws:60,maxInstances:1000,maxGeometryKB:400},

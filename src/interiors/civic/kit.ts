@@ -4,6 +4,8 @@
 // allowed per room so the scene's light count stays bounded when a visitor enters.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {createHuman, type Human} from '../../characters/human';
+import {releaseCharacterLife, updateCharacterLife} from '../../world/anatomy';
 
 export type Vec3 = [number, number, number];
 /** x0, x1, z0, z1 in metres, in the interior's own coordinates (floor centre at 0,0). */
@@ -31,6 +33,8 @@ export interface CivicInterior {
   labels: string[];
   /** Floor positions of every figure, for the aisle check. */
   figures: Array<{x: number; z: number; pose: 'stand' | 'sit'}>;
+  /** The articulated people in the room, for the character audit and the tests. */
+  humans: readonly Human[];
   /** Advances flicker and sway animation. Cheap and safe to call every frame. */
   update(time: number): void;
   stats(): InteriorStats;
@@ -92,6 +96,7 @@ export class Kit {
   private readonly materials = new Map<string, T.Material>();
   private readonly flickers: Flicker[] = [];
   private readonly animators: Array<(time: number) => void> = [];
+  private readonly humans: Human[] = [];
 
   constructor(private readonly maxLights = 4) {
     this.group.name = 'civic interior';
@@ -230,46 +235,30 @@ export class Kit {
     this.flowers(points, 0.075, hex);
   }
 
-  /** A figure of simple sculpted parts. Pose "sit" is for benches, stools and pews. */
+  /**
+   * A seated or standing person from the shared character builder: sculpted face, hair, clothing,
+   * hands, shoes, contact shadow and an idle or activity pose. Pose "sit" is for benches, stools and pews.
+   */
   figure(x: number, z: number, o: FigureOptions = {}) {
     const sit = o.pose === 'sit';
-    const facing = o.facing ?? 0, s = o.scale ?? 1, base = o.base ?? 0;
-    const forward = o.armsForward ?? sit;
-    const shirt = this.color(o.shirt ?? '#b8552f', 0.95);
-    const trousers = this.color(o.trousers ?? '#2f3d5e', 0.95);
-    const skin = this.color(SKIN[(o.skin ?? 1) % SKIN.length], 0.8);
-    const hair = this.color(HAIR[(o.hair ?? 0) % HAIR.length], 0.75);
-    const shoe = this.color('#2a1d17', 0.8);
-    const cosF = Math.cos(facing), sinF = Math.sin(facing);
-    const part = (geo: T.BufferGeometry, mat: T.Material, lx: number, ly: number, lz: number, rx = 0, ry = 0) => {
-      const px = x + (lx * cosF + lz * sinF) * s, pz = z + (-lx * sinF + lz * cosF) * s;
-      this.put(geo, mat, transform(px, base + ly * s, pz, rx, facing + ry, 0, s, s, s));
-    };
-    const hipY = sit ? 0.47 : 0.92;
-    for (const side of [-0.1, 0.1]) {
-      if (sit) {
-        part(new T.CylinderGeometry(0.085, 0.085, 0.44, 8), trousers, side, 0.5, 0.2, Math.PI / 2);
-        part(new T.CylinderGeometry(0.075, 0.075, 0.46, 8), trousers, side, 0.25, 0.43);
-        part(new T.BoxGeometry(0.12, 0.07, 0.24), shoe, side, 0.035, 0.5);
-      } else {
-        part(new T.CylinderGeometry(0.085, 0.085, 0.42, 8), trousers, side, 0.71, 0);
-        part(new T.CylinderGeometry(0.075, 0.075, 0.46, 8), trousers, side, 0.27, 0);
-        part(new T.BoxGeometry(0.12, 0.07, 0.24), shoe, side, 0.035, 0.04);
-      }
-    }
-    part(new T.CylinderGeometry(0.17, 0.2, 0.6, 12), shirt, 0, hipY + 0.3, 0);
-    part(new T.SphereGeometry(0.12, 10, 8), skin, 0, hipY + 0.5 + 0.1, 0);
-    part(new T.SphereGeometry(0.122, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, 0, hipY + 0.62, -0.012);
-    const shoulderY = hipY + 0.42;
-    for (const side of [-0.22, 0.22]) {
-      if (forward) {
-        part(new T.CylinderGeometry(0.05, 0.045, 0.56, 8), shirt, side * 0.9, shoulderY - 0.08, 0.26, Math.PI / 2);
-        part(new T.SphereGeometry(0.05, 6, 5), skin, side * 0.9, shoulderY - 0.08, 0.55);
-      } else {
-        part(new T.CylinderGeometry(0.05, 0.045, 0.6, 8), shirt, side, shoulderY - 0.2, 0);
-        part(new T.SphereGeometry(0.05, 6, 5), skin, side, shoulderY - 0.5, 0);
-      }
-    }
+    const skinIndex = o.skin ?? 1, hairIndex = o.hair ?? 0;
+    const human = createHuman({
+      variant: Math.abs(Math.round(x * 3 + z * 5)) % 16,
+      skin: SKIN[skinIndex % SKIN.length],
+      hair: HAIR[hairIndex % HAIR.length],
+      shirt: o.shirt ?? '#b8552f',
+      trousers: o.trousers ?? '#2f3d5e',
+      shoes: '#2a1d17',
+      apron: false,
+      x,
+      z,
+      base: o.base ?? 0,
+      facing: o.facing ?? 0,
+    });
+    if (o.scale && o.scale !== 1) human.group.scale.setScalar(o.scale);
+    human.setPose(sit ? 'sit-talk' : (o.armsForward ?? false) ? 'work' : 'stand-talk');
+    this.group.add(human.group);
+    this.humans.push(human);
     this.people++;
     this.figures.push({x, z, pose: sit ? 'sit' : 'stand'});
   }
@@ -392,6 +381,7 @@ export class Kit {
       people: this.people,
       labels: [...this.labels].sort(),
       figures: this.figures,
+      humans: self.humans,
       update(time: number) {
         if (disposed) return;
         for (const f of self.flickers) {
@@ -399,6 +389,8 @@ export class Kit {
           f.light.intensity = f.base * (1 + f.amp * wave);
         }
         for (const fn of self.animators) fn(time);
+        for (const human of self.humans) human.update(time);
+        updateCharacterLife(time, true, self.group);
       },
       stats: () => self.stats(),
       dispose() {
@@ -406,6 +398,9 @@ export class Kit {
         disposed = true;
         self.group.removeFromParent();
         self.group.clear();
+        releaseCharacterLife(self.group);
+        self.humans.forEach(human => human.dispose());
+        self.humans.length = 0;
         self.owned.forEach(g => g.dispose());
         self.owned.length = 0;
         for (const m of self.materials.values()) m.dispose();

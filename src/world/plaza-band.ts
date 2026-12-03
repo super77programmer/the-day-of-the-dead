@@ -8,6 +8,8 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {siteMusicClock} from '../site-music-clock.ts';
+import {colouredPiece, rigidFace} from '../characters/human';
+import {handGeo} from './anatomy';
 import {createPlazaBandAudio} from './plaza-band-audio';
 
 const TAU=Math.PI*2;
@@ -32,22 +34,26 @@ const PARENT=[-1,0,1,1,3,1,5,0,0];
 const BRASS=0xc9a23a,WOOD=0x8a5a33,DARK=0x2a1f1a,HAT=0x2b2b2b,CREAM=0xe9dcc0;
 const SKINS=[0xb77954,0xd3a079,0x955e45,0xc08b63];
 
-type Part={b:number;c:[number,number,number];s:[number,number,number];col:number};
+type Part={b:number;c:[number,number,number];s:[number,number,number];col:number;round?:boolean};
 type Pose=(b:T.Bone[],beats:number)=>void;
 type Prop='trumpet'|'violin'|'guitarron'|'vihuela'|'skirt'|null;
-type Figure={group:T.Group;skinned:T.SkinnedMesh;proxy:T.Mesh;bones:T.Bone[];geometries:T.BufferGeometry[];pose:Pose};
+type Figure={group:T.Group;skinned:T.SkinnedMesh;proxy:T.Mesh;bones:T.Bone[];faceAudit:{role:'skin'|'hair'|'detail';geometry:T.BufferGeometry}[];geometries:T.BufferGeometry[];pose:Pose};
+const contactGeometry=new T.CircleGeometry(.22,12).rotateX(-Math.PI/2);
+const contactMaterial=new T.MeshBasicMaterial({color:'#140a06',transparent:true,opacity:.3,depthWrite:false});
+const HAND_SKIN=0xc08b63;
+const hexString=(n:number)=>'#'+n.toString(16).padStart(6,'0');
 
 function bodyParts(shirt:number,pants:number,skin:number,hat:boolean):Part[]{
   const parts:Part[]=[
-    {b:BONE.spine,c:[0,.27,0],s:[.44,.52,.24],col:shirt},
-    {b:BONE.root,c:[0,-.04,0],s:[.42,.14,.22],col:pants},
-    {b:BONE.head,c:[0,.12,0],s:[.2,.24,.2],col:skin},
-    {b:BONE.armL,c:[0,-.22,0],s:[.12,.44,.13],col:shirt},
-    {b:BONE.foreL,c:[0,-.2,0],s:[.11,.4,.12],col:shirt},
-    {b:BONE.armR,c:[0,-.22,0],s:[.12,.44,.13],col:shirt},
-    {b:BONE.foreR,c:[0,-.2,0],s:[.11,.4,.12],col:shirt},
-    {b:BONE.legL,c:[0,-.42,0],s:[.15,.84,.17],col:pants},
-    {b:BONE.legR,c:[0,-.42,0],s:[.15,.84,.17],col:pants},
+    // Torso, sleeves and trousers are rounded; the face is a modelled head on the head bone (see buildFigure).
+    {b:BONE.spine,c:[0,.27,0],s:[.44,.52,.24],col:shirt,round:true},
+    {b:BONE.root,c:[0,-.04,0],s:[.42,.14,.22],col:pants,round:true},
+    {b:BONE.armL,c:[0,-.22,0],s:[.12,.44,.13],col:shirt,round:true},
+    {b:BONE.foreL,c:[0,-.2,0],s:[.11,.4,.12],col:shirt,round:true},
+    {b:BONE.armR,c:[0,-.22,0],s:[.12,.44,.13],col:shirt,round:true},
+    {b:BONE.foreR,c:[0,-.2,0],s:[.11,.4,.12],col:shirt,round:true},
+    {b:BONE.legL,c:[0,-.42,0],s:[.15,.84,.17],col:pants,round:true},
+    {b:BONE.legR,c:[0,-.42,0],s:[.15,.84,.17],col:pants,round:true},
     {b:BONE.legL,c:[0,-.86,.04],s:[.16,.08,.26],col:DARK},
     {b:BONE.legR,c:[0,-.86,.04],s:[.16,.08,.26],col:DARK},
   ];
@@ -83,7 +89,8 @@ function propParts(prop:Prop,shirt:number):Part[]{
 function partGeometry(parts:Part[],skinned:boolean):T.BufferGeometry{
   const geos:T.BufferGeometry[]=[];
   for(const part of parts){
-    const g=new T.BoxGeometry(...part.s);
+    // Rounded parts are a unit capsule scaled to the part's size; the rest stay boxes (hats, shoes, instruments).
+    const g=part.round?new T.CapsuleGeometry(0.5,1,4,8).scale(part.s[0],part.s[1]/2,part.s[2]):new T.BoxGeometry(...part.s);
     const j=JOINT[part.b];
     g.translate(j[0]+part.c[0],j[1]+part.c[1],j[2]+part.c[2]);
     const count=g.attributes.position.count,colors=new Float32Array(count*3),color=new T.Color(part.col);
@@ -120,7 +127,18 @@ function buildFigure(o:{name:string;material:T.Material;shirt:number;pants:numbe
   const proxy=new T.Mesh(proxyGeometry,o.material);
   proxy.name=`${o.name} far proxy`;proxy.visible=false;proxy.frustumCulled=false;
   group.add(proxy);
-  return {group,skinned,proxy,bones,geometries:[skinGeometry,proxyGeometry],pose:o.pose};
+  // A modelled head with eyes, brows, nose, mouth and ears, rigidly on the head bone (its centre is .12 above the joint).
+  const face=rigidFace({variant:o.skin%7,skin:hexString(o.skin),hair:hexString(o.hat?0x2b2b2b:0x1d1614),style:'crop'});
+  const faceGeometry=face.geometry.translate(0,.12,0);
+  const faceMesh=new T.Mesh(faceGeometry,o.material);faceMesh.name=`${o.name} face`;faceMesh.frustumCulled=false;
+  const faceAudit=face.audit;
+  bones[BONE.head].add(faceMesh);
+  // Modelled hands at the wrists, rigidly on the forearm bones (the wrist is .4 below the elbow joint).
+  const handMaterialGeometries=[colouredPiece(handGeo.left,hexString(HAND_SKIN)),colouredPiece(handGeo.right,hexString(HAND_SKIN))];
+  [BONE.foreL,BONE.foreR].forEach((b,k)=>{const hand=new T.Mesh(handMaterialGeometries[k],o.material);hand.name=`${o.name} hand ${k?'right':'left'}`;hand.position.set(0,-.4,0);hand.frustumCulled=false;bones[b].add(hand);});
+  // A contact shadow under the feet: a flat, transparent disc that never occludes the figure.
+  const contact=new T.Mesh(contactGeometry,contactMaterial);contact.name=`${o.name} contact shadow`;contact.renderOrder=-1;contact.position.y=.004;group.add(contact);
+  return {group,skinned,proxy,bones,faceAudit,geometries:[skinGeometry,proxyGeometry,faceGeometry,...handMaterialGeometries],pose:o.pose};
 }
 
 const set=(bones:T.Bone[],i:number,x=0,y=0,z=0)=>{bones[i].rotation.set(x,y,z);};
@@ -236,6 +254,8 @@ const WALTZ:{man:Pose;woman:Pose;sway:(beats:number)=>number}={
 export type PlazaBand={
   group:T.Group;
   figureCount:number;
+  /** The modelled head every musician carries (for the character audit). */
+  faces:{role:'skin'|'hair'|'detail';geometry:T.BufferGeometry}[];
   coupleChoreographies:string[];
   update(time:number,camera:T.Vector3,motion:boolean):void;
   dispose():void;
@@ -313,6 +333,7 @@ export function buildPlazaBand(parent:T.Group):PlazaBand{
   return {
     group,
     figureCount:figures.length,
+    faces:figures[0]?.faceAudit??[],
     coupleChoreographies:['jarabe (2 beats)','waltz (3 beats)'],
     update,
     dispose(){

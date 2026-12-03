@@ -69,10 +69,14 @@ test('each interior is merged and instanced, and stays inside its draw and light
   for (const [id, it] of interiors) {
     const s = it.stats();
     assert.equal(it.id, id);
-    assert.ok(s.meshes <= 75, `${id} has ${s.meshes} meshes`);
+    // Structure and props share a 75-mesh base. Each articulated figure adds its own 12-draw R1 budget.
+    const meshBudget = 75 + 12 * it.humans.length;
+    assert.ok(s.meshes <= meshBudget, `${id} has ${s.meshes} meshes (budget ${meshBudget})`);
     assert.ok(s.instances >= 30, `${id} should instance its repeated props, found ${s.instances}`);
     assert.ok(s.lights >= 2 && s.lights <= 4, `${id} has ${s.lights} point lights`);
-    assert.ok(s.triangles <= 25000, `${id} has ${s.triangles} triangles`);
+    // A sculpted head is about 4.2k triangles and a figure about 7.3k in all. The base covers structure and props.
+    const triangleBudget = 25000 + 7500 * it.humans.length;
+    assert.ok(s.triangles <= triangleBudget, `${id} has ${s.triangles} triangles (budget ${triangleBudget})`);
     assert.ok(it.lights.length === s.lights);
     let instanced = 0;
     it.group.traverse(object => {
@@ -223,7 +227,9 @@ test('the civic sources are original: self-contained, canvas-free and free of Ar
     assert.doesNotMatch(source, /[\u0600-\u06FF]/, `${file} contains Arabic script`);
     assert.doesNotMatch(source, /document\.|getContext|new Image\(/, `${file} needs a canvas or DOM`);
     for (const [, specifier] of source.matchAll(/from\s+'([^']+)'/g)) {
-      const ok = specifier === 'three' || specifier.startsWith('three/') || specifier.startsWith('./');
+      // The shared character builder and its anatomy parts are the only project modules a room may use.
+      const shared = specifier === '../../characters/human' || specifier === '../../world/anatomy';
+      const ok = specifier === 'three' || specifier.startsWith('three/') || specifier.startsWith('./') || shared;
       assert.ok(ok, `${file} imports ${specifier}`);
     }
   }

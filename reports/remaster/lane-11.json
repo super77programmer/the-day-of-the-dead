@@ -1,0 +1,888 @@
+{
+  "lane": 11,
+  "status": "HEADLESS_FAIL",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "generatedFor": "procedural seeds 0-39, figure builder src/characters/human.ts",
+  "checks": [
+    {
+      "id": "inventory.featured-faces",
+      "status": "pass",
+      "detail": "20 character groups checked; each has eyes, brows, nose, mouth, ears and hair"
+    },
+    {
+      "id": "defects.zero-per-viewport",
+      "status": "pass",
+      "detail": "defects {\"1366x768\":0,\"1920x1080\":0}"
+    },
+    {
+      "id": "figure.head-to-height",
+      "status": "fail",
+      "detail": "face height ratio 0.175–0.236 (target 1:6 to 1:8 = 0.125–0.167)"
+    },
+    {
+      "id": "figure.draw-calls",
+      "status": "pass",
+      "detail": "max 14 meshes per figure (budget 14)"
+    },
+    {
+      "id": "figure.shoes-and-hands",
+      "status": "pass",
+      "detail": "figures without exactly two shoes: 0; without exactly two hands: 0"
+    },
+    {
+      "id": "figure.finite-and-planted",
+      "status": "pass",
+      "detail": "worst sole drift 0.00 cm over 12 s (tolerance 0.6 cm); non-finite samples 0"
+    },
+    {
+      "id": "animation.idle-cycle",
+      "status": "pass",
+      "detail": "torso sway 3.31 s, arm sway 6.98 s (idle band 3–8 s)"
+    }
+  ],
+  "inventory": [
+    {
+      "view": "Civic plaza (covered market hall)",
+      "family": "civic figure · plaza",
+      "count": 9,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Artisan workshops (loom, clay, paint, carving)",
+      "family": "civic figure · artisans",
+      "count": 5,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 100,
+          "earR": 96
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Town hall (council dais)",
+      "family": "civic figure · town-hall",
+      "count": 11,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 339,
+          "mouth": 211,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Church nave (pews, chancel)",
+      "family": "civic figure · church",
+      "count": 10,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 94,
+          "earR": 91
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Musicians hall (stage and audience)",
+      "family": "civic figure · musicians-hall",
+      "count": 9,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 94,
+          "earR": 91
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Market: sugar-skull workshop",
+      "family": "market people · sugar-skull-workshop",
+      "count": 3,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Market: lantern shop",
+      "family": "market people · lantern-shop",
+      "count": 3,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Market: panaderia",
+      "family": "market people · panaderia",
+      "count": 3,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Market: fonda kitchen",
+      "family": "market people · fonda-kitchen",
+      "count": 3,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Market: flower stall",
+      "family": "market people · flower-stall",
+      "count": 3,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Home: family room",
+      "family": "home household member · family-house",
+      "count": 1,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 100,
+          "earR": 96
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Home: kitchen",
+      "family": "home household member · kitchen",
+      "count": 1,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 339,
+          "mouth": 211,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Home: ofrenda room",
+      "family": "home household member · ofrenda-room",
+      "count": 1,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Home: bedroom",
+      "family": "home household member · bedroom",
+      "count": 1,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 94,
+          "earR": 91
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Home: courtyard",
+      "family": "home household member · courtyard",
+      "count": 1,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    },
+    {
+      "view": "Calle de las Flores: district street life",
+      "family": "street life · adults",
+      "count": 24,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 186,
+          "eyeR": 184,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 11,
+      "defects": 0
+    },
+    {
+      "view": "Calle de las Flores: district street life",
+      "family": "street life · children",
+      "count": 2,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 186,
+          "eyeR": 184,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 11,
+      "defects": 0
+    },
+    {
+      "view": "Town neighbours walking the sidewalks",
+      "family": "town neighbours",
+      "count": 10,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 186,
+          "eyeR": 184,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 10,
+      "defects": 0
+    },
+    {
+      "view": "Plaza mariachi band",
+      "family": "plaza band",
+      "count": 14,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 186,
+          "eyeR": 184,
+          "browL": 34,
+          "browR": 32,
+          "nose": 339,
+          "mouth": 211,
+          "earL": 106,
+          "earR": 103
+        }
+      },
+      "draws": 6,
+      "defects": 0
+    },
+    {
+      "view": "Shared resident gallery (every household costume)",
+      "family": "shared resident",
+      "count": 8,
+      "features": {
+        "eyes": true,
+        "brows": true,
+        "nose": true,
+        "mouth": true,
+        "ears": true,
+        "hair": true,
+        "detail": {
+          "eyeL": 213,
+          "eyeR": 210,
+          "browL": 34,
+          "browR": 32,
+          "nose": 315,
+          "mouth": 179,
+          "earL": 94,
+          "earR": 91
+        }
+      },
+      "draws": 14,
+      "defects": 0
+    }
+  ],
+  "defectsByViewport": {
+    "1366x768": 0,
+    "1920x1080": 0
+  },
+  "figure": {
+    "seeds": 40,
+    "triangles": {
+      "min": 5514,
+      "max": 5898,
+      "class": "hero",
+      "bands": {
+        "hero": [
+          5000,
+          15000
+        ],
+        "background": [
+          1000,
+          4000
+        ],
+        "distant": [
+          200,
+          1000
+        ]
+      }
+    },
+    "drawCallsMax": 14,
+    "faceHeightRatio": {
+      "min": 0.175,
+      "max": 0.236
+    },
+    "worstSoleDriftCm": 0
+  },
+  "views": [
+    {
+      "name": "civic-plaza",
+      "label": "Civic plaza (covered market hall)",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          4.8
+        ],
+        "target": [
+          0,
+          1.45,
+          -6
+        ]
+      }
+    },
+    {
+      "name": "civic-artisans",
+      "label": "Artisan workshops (loom, clay, paint, carving)",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          4.8
+        ],
+        "target": [
+          0,
+          1.45,
+          -6
+        ]
+      }
+    },
+    {
+      "name": "civic-town-hall",
+      "label": "Town hall (council dais)",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          6.2
+        ],
+        "target": [
+          0,
+          1.45,
+          -6.5
+        ]
+      }
+    },
+    {
+      "name": "civic-church",
+      "label": "Church nave (pews, chancel)",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          11.8
+        ],
+        "target": [
+          0,
+          1.5,
+          -9.5
+        ]
+      }
+    },
+    {
+      "name": "civic-musicians-hall",
+      "label": "Musicians hall (stage and audience)",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          4.8
+        ],
+        "target": [
+          0,
+          1.4,
+          -4.6
+        ]
+      }
+    },
+    {
+      "name": "market-sugar-skull-workshop",
+      "label": "Market: sugar-skull workshop",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          2.1
+        ],
+        "target": [
+          0,
+          1.35,
+          -4.9
+        ]
+      }
+    },
+    {
+      "name": "market-lantern-shop",
+      "label": "Market: lantern shop",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          2.1
+        ],
+        "target": [
+          0,
+          1.35,
+          -4.9
+        ]
+      }
+    },
+    {
+      "name": "market-panaderia",
+      "label": "Market: panaderia",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          2.1
+        ],
+        "target": [
+          0,
+          1.35,
+          -4.9
+        ]
+      }
+    },
+    {
+      "name": "market-fonda-kitchen",
+      "label": "Market: fonda kitchen",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          1.4
+        ],
+        "target": [
+          0,
+          1.35,
+          -2.6
+        ]
+      }
+    },
+    {
+      "name": "market-flower-stall",
+      "label": "Market: flower stall",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          1.4
+        ],
+        "target": [
+          0,
+          1.35,
+          -2.6
+        ]
+      }
+    },
+    {
+      "name": "home-family-house",
+      "label": "Home: family room",
+      "camera": {
+        "position": [
+          -10.5,
+          2.7,
+          -9.6
+        ],
+        "target": [
+          -10.5,
+          1.2,
+          -11.65
+        ]
+      }
+    },
+    {
+      "name": "home-kitchen",
+      "label": "Home: kitchen",
+      "camera": {
+        "position": [
+          -20.4,
+          2.7,
+          -9.6
+        ],
+        "target": [
+          -20.4,
+          1.2,
+          -11.65
+        ]
+      }
+    },
+    {
+      "name": "home-ofrenda-room",
+      "label": "Home: ofrenda room",
+      "camera": {
+        "position": [
+          24.65,
+          2.7,
+          -11.3
+        ],
+        "target": [
+          24.65,
+          1.2,
+          -13.35
+        ]
+      }
+    },
+    {
+      "name": "home-bedroom",
+      "label": "Home: bedroom",
+      "camera": {
+        "position": [
+          -10.5,
+          4.9,
+          -11.9
+        ],
+        "target": [
+          -10.5,
+          4.5,
+          -14.05
+        ]
+      }
+    },
+    {
+      "name": "home-courtyard",
+      "label": "Home: courtyard",
+      "camera": {
+        "position": [
+          -10.5,
+          2.5,
+          -3.8
+        ],
+        "target": [
+          -10.5,
+          1.2,
+          -6.9
+        ]
+      }
+    },
+    {
+      "name": "street-life",
+      "label": "Calle de las Flores: district street life",
+      "camera": {
+        "position": [
+          -2,
+          1.6,
+          -15
+        ],
+        "target": [
+          -2.2,
+          1.2,
+          -22
+        ]
+      }
+    },
+    {
+      "name": "street-neighbors",
+      "label": "Town neighbours walking the sidewalks",
+      "camera": {
+        "position": [
+          -48,
+          1.7,
+          -36
+        ],
+        "target": [
+          -54.34,
+          1.2,
+          -36
+        ]
+      }
+    },
+    {
+      "name": "plaza-band",
+      "label": "Plaza mariachi band",
+      "camera": {
+        "position": [
+          -7,
+          1.7,
+          -35.5
+        ],
+        "target": [
+          -7,
+          1.2,
+          -43.5
+        ]
+      }
+    },
+    {
+      "name": "shared-residents",
+      "label": "Shared resident gallery (every household costume)",
+      "camera": {
+        "position": [
+          0,
+          1.6,
+          6
+        ],
+        "target": [
+          0,
+          1.2,
+          0
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "Browser screenshots, FPS and visual review were not run. The status is headless, not VISUAL_PASS.",
+    "Figure triangle cost sits in the hero band; background and distant LOD variants are not implemented.",
+    "Eyes, brows and mouth are checked through the shared face geometry, not as an authored texture."
+  ]
+}

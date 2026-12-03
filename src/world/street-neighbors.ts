@@ -1,8 +1,9 @@
-import {createNpcCrowd,residentBlink} from './npc-behavior.mjs';
+import {createNpcCrowd} from './npc-behavior.mjs';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from './materials';
 import {streetLegPose,streetWalkers} from './street-neighbor-motion.mjs';
+import {instancedFace,crowdDetailMaterial,crowdHairMaterial,crowdSkinMaterial} from '../characters/human';
 
 /** Ordinary-clothed town neighbors with stateful multi-agent AI (greeting, conversations, errands) in six instanced draws. */
 export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalkers){
@@ -21,21 +22,30 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
   const routeBounds=new T.Box3();
   for(const {sidewalk:[minX,maxX,minZ,maxZ]} of walkers){routeBounds.expandByPoint(new T.Vector3(minX,0,minZ));routeBounds.expandByPoint(new T.Vector3(maxX,2.2,maxZ));}
   const routeSphere=routeBounds.getBoundingSphere(new T.Sphere());
-  function batch(name:string,geometry:T.BufferGeometry,count:number){
-    const object=new T.InstancedMesh(geometry,material,count*walkers.length);
+  function batch(name:string,geometry:T.BufferGeometry,count:number,mat:T.Material=material){
+    const object=new T.InstancedMesh(geometry,mat,count*walkers.length);
     object.name='Street residents '+name;object.instanceMatrix.setUsage(T.DynamicDrawUsage);
     object.castShadow=false;object.receiveShadow=true;object.boundingSphere=routeSphere.clone();
     object.userData.cityZone='street-neighbors';root.add(object);return object;
   }
-  const skin=batch('skin',sphere,7),faces=batch('hair and faces',sphere,9),shirts=batch('shirts',torso,1);
+  // The head is one sculpted face shared by the crowd: skin, hair in two styles, and the eyes, brows and lips.
+  const face=instancedFace(0,{feminine:false,styles:['crop','bun']});
+  // Walkers use 80% of the shared face (set per instance, so the cached face geometry is never copied): a 1.7 m walker's head reads as a person's, not a doll's.
+  const HEAD_SCALE=.8;
+  const skin=batch('skin',sphere,3,crowdSkinMaterial),headSkin=batch('head skin',face.skin,1,crowdSkinMaterial);
+  const hairCrop=batch('hair crop',face.hair.crop!,1,crowdHairMaterial),hairBun=batch('hair bun',face.hair.bun!,1,crowdHairMaterial);
+  const faces=batch('faces',face.detail,1,crowdDetailMaterial),shirts=batch('shirts',torso,1);
   const arms=batch('arms',cylinder,4),legs=batch('trousers',cylinder,5),shoes=batch('shoes',shoe,2);
-  const batches=[skin,faces,shirts,arms,legs,shoes],indices=new Map<T.InstancedMesh,number>();
+  // A contact shadow under each walker: a flat, transparent disc, one instanced draw for the crowd.
+  const contacts=batch('contact shadows',new T.CircleGeometry(.3,14).rotateX(-Math.PI/2),1,new T.MeshBasicMaterial({color:'#140a06',transparent:true,opacity:.3,depthWrite:false}));
+  contacts.renderOrder=-1;contacts.castShadow=false;contacts.receiveShadow=false;
+  const batches=[skin,headSkin,hairCrop,hairBun,faces,shirts,arms,legs,shoes,contacts],indices=new Map<T.InstancedMesh,number>();
   const skins=[0xa66b49,0xc18a61,0x89583f,0xd3a079].map(color=>new T.Color(color));
   const hairColors=[p.iron.color,p.wood.color,new T.Color('#484039'),new T.Color('#65554a')];
   const shirtColors=[p.teal.color,p.rose.color,p.cream.color,p.ochre.color,p.blue.color,p.green.color,p.terra.color,new T.Color('#7c3a8a'),new T.Color('#e0683c'),new T.Color('#2d958c')];
   const trouserColors=[p.dark.color,p.blue.color,p.iron.color,new T.Color('#5a483e'),new T.Color('#3b3248')];
   const shoeColors=[p.wood.color,p.iron.color,new T.Color('#685747')];
-  const eyeWhite=new T.Color('#e2d7c3'),mouth=new T.Color('#804c43');
+  const keepVertexColours=new T.Color(1,1,1),headQuat=new T.Quaternion();
   const position=new T.Vector3(),scale=new T.Vector3(),matrix=new T.Matrix4(),up=new T.Vector3(0,1,0);
   const direction=new T.Vector3(),boneRotation=new T.Quaternion(),rotation=new T.Quaternion(),yawRotation=new T.Quaternion();
   let actorX=0,actorZ=0,actorScale=1,cos=1,sin=0,colorise=true;
@@ -65,20 +75,19 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
       actorX=agent.x;actorZ=agent.z;actorScale=walker.height/1.742;cos=Math.cos(agent.yaw);sin=Math.sin(agent.yaw);
       yawRotation.setFromAxisAngle(up,agent.yaw);
       const bob=-Math.abs(Math.sin(agent.gait))*.008*agent.strength,headY=1.59+bob;
-      const headLook=agent.headYaw,lookCos=Math.cos(headLook),lookSin=Math.sin(headLook);
+      const headLook=agent.headYaw;
+      emit(contacts,0,-.03,0,.3,1,.3,keepVertexColours);
       emit(shirts,0,bob,0,1,1,1,shirt);
       emit(legs,0,.86+bob,0,.166,.12,.127,trousers);
       emit(skin,0,1.43+bob,0,.050,.075,.050,skinColor);
-      emit(skin,0,headY,0,.099,.13,.10,skinColor);
-      emit(skin,lookSin*.108,headY-.017+agent.headPitch*.04,lookCos*.108,.015,.022,.020,skinColor);
-      emit(faces,-lookSin*.022,headY+.077,-lookCos*.022,.103,.074,.10,hair);
-      emit(faces,-lookSin*.069,headY+(variant%3===1?-.012:.005),-lookCos*.069,.096,variant%3===1?.12:.085,.048,hair);
+      // The head turns with the look direction. Its hair is one of two styles; the other batch is held at zero.
+      headQuat.setFromAxisAngle(up,headLook);
+      emit(headSkin,0,headY,0,HEAD_SCALE,HEAD_SCALE,HEAD_SCALE,skinColor,headQuat);
+      const styleIndex=i%2;
+      emit(styleIndex?hairBun:hairCrop,0,headY,0,HEAD_SCALE,HEAD_SCALE,HEAD_SCALE,hair,headQuat);
+      emit(styleIndex?hairCrop:hairBun,0,headY,0,0,0,0,hair,headQuat);
+      emit(faces,0,headY,0,HEAD_SCALE,HEAD_SCALE,HEAD_SCALE,keepVertexColours,headQuat);
       for(const side of [-1,1]){
-        emit(skin,side*.101*lookCos,headY-.004,-side*.101*lookSin,.014,.027,.018,skinColor);
-        const ex=side*.033*lookCos+.097*lookSin,ez=.097*lookCos-side*.033*lookSin;
-        emit(faces,ex,headY+.014+agent.headPitch*.04,ez,.016,.011*residentBlink(time,i),.005,eyeWhite);
-        emit(faces,ex+lookSin*.006,headY+.014+agent.headPitch*.04,ez+lookCos*.006,.006,.008*residentBlink(time,i),.002,p.iron.color);
-        emit(faces,side*.034*lookCos+.094*lookSin,headY+.040+agent.headPitch*.04,.094*lookCos-side*.034*lookSin,.019,.004,.005,hair);
         const gait=agent.gait+(side===1?Math.PI:0),leg=streetLegPose(gait,agent.strength,bob),hipX=side*.095;
         bone(legs,hipX,leg.hipY,0,hipX,leg.kneeY,leg.kneeZ,.071,trousers);
         bone(legs,hipX,leg.kneeY,leg.kneeZ,hipX,leg.ankleY,leg.footZ,.057,trousers);
@@ -95,14 +104,13 @@ export function buildStreetNeighbors(parent:T.Group,p:Palette,walkers=streetWalk
         bone(arms,side*.224+(side===1?agent.wave*.03:0),elbowY,elbowZ,side*.230+(side===1?agent.wave*.06:0),wristY,wristZ,.042,skinColor);
         emit(skin,side*.230+(side===1?agent.wave*.06:0),wristY-.024,wristZ+.006,.040,.056,.030,skinColor);
       }
-      emit(faces,lookSin*.092,headY-.060+agent.headPitch*.04,lookCos*.092,.019,.004,.006,mouth);
     }
     for(const object of batches){object.instanceMatrix.needsUpdate=true;if(colorise)object.instanceColor!.needsUpdate=true;}
     colorise=false;
   }
   renderPose(0);
   let elapsed=0,lastTime=0;
-  return {root,sphere:routeSphere,setObstacles(obstacles:Parameters<typeof behavior.setObstacles>[0]){behavior.setObstacles(obstacles);renderPose(elapsed);},agents,update(time:number,motion:boolean,camera:T.Vector3){
+  return {root,faces:face.audit,sphere:routeSphere,setObstacles(obstacles:Parameters<typeof behavior.setObstacles>[0]){behavior.setObstacles(obstacles);renderPose(elapsed);},agents,update(time:number,motion:boolean,camera:T.Vector3){
     const nearby=walkers.some(walker=>(walker.x-camera.x)**2+(walker.z-camera.z)**2<(48+walker.reach)**2);
     const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;
     if(Number.isFinite(time))lastTime=time;

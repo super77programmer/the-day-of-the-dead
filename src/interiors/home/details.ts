@@ -1,13 +1,13 @@
 import * as T from 'three';
 import type {HomeInteriorKey} from './index';
+import {createHuman,HAIR_TONES,SKIN_TONES,type Human,type Pose} from '../../characters/human';
 
-type Rig={root:T.Group;arms:T.Mesh[];head:T.Mesh;};
-type Handle={group:T.Group;update(time:number,active:boolean):void};
+type Handle={group:T.Group;update(time:number,active:boolean):void;figure:Human};
 const palette={plaster:'#e8d7b8',terracotta:'#a95039',wood:'#674637',woodLight:'#b17a4b',gold:'#d6a64c',rose:'#b55768',teal:'#4c9992',cream:'#f5e6c7',bread:'#bd7544',green:'#55795b',dark:'#3c2d35'};
 const sites:Record<HomeInteriorKey,[number,number,number]>={
   'family-house':[-10.5,0,-12.2],kitchen:[-20.4,0,-12.2],'ofrenda-room':[24.65,0,-13.9],bedroom:[-10.5,3.3,-14.5],courtyard:[-10.5,0,-6.36],
 };
-const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,10,8),candleGeo=new T.CylinderGeometry(.045,.06,.32,6),dishGeo=new T.CylinderGeometry(.16,.17,.035,12);
+const boxGeo=new T.BoxGeometry(1,1,1),candleGeo=new T.CylinderGeometry(.045,.06,.32,6),dishGeo=new T.CylinderGeometry(.16,.17,.035,12);
 const white=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83}),candleMat=new T.MeshStandardMaterial({color:palette.cream,roughness:.8}),dishMat=new T.MeshStandardMaterial({color:palette.terracotta,roughness:.78});
 const dummy=new T.Object3D();
 function instances(parent:T.Object3D,name:string,geometry:T.BufferGeometry,material:T.Material,items:Array<{p:[number,number,number];s:[number,number,number];c:string}>){
@@ -15,15 +15,28 @@ function instances(parent:T.Object3D,name:string,geometry:T.BufferGeometry,mater
   items.forEach((item,index)=>{dummy.position.set(...item.p);dummy.scale.set(...item.s);dummy.rotation.set(0,0,0);dummy.updateMatrix();batch.setMatrixAt(index,dummy.matrix);batch.setColorAt(index,new T.Color(item.c));});
   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();parent.add(batch);return batch;
 }
-function familyFigure(parent:T.Object3D,key:HomeInteriorKey):Rig{
-  const root=new T.Group();root.name=`Generic household member · ${key}`;parent.add(root);
-  const clothes=new T.MeshStandardMaterial({color:key==='kitchen'?palette.rose:key==='bedroom'?palette.teal:palette.woodLight,roughness:.9});
-  const torso=new T.Mesh(new T.CapsuleGeometry(.18,.34,3,7),clothes);torso.position.y=.77;root.add(torso);
-  const head=new T.Mesh(sphereGeo,new T.MeshStandardMaterial({color:'#b77c59',roughness:.8}));head.position.set(0,1.17,.02);head.scale.set(.14,.17,.14);root.add(head);
-  const armMat=clothes,arms:T.Mesh[]=[];
-  for(const side of [-1,1]){const arm=new T.Mesh(new T.CapsuleGeometry(.055,.28,2,6),armMat);arm.position.set(side*.24,.83,.02);arm.rotation.z=side*.35;root.add(arm);arms.push(arm);}
-  root.position.set(key==='kitchen'?.45:key==='ofrenda-room'?.55:key==='courtyard'?-1.15:0,0,.55);
-  return {root,arms,head};
+/** One household member per room: a sculpted, dressed figure with a pose that suits the room. */
+const FIGURE:Record<HomeInteriorKey,{x:number;z:number;facing:number;pose:Pose;variant:number}>={
+  'family-house':{x:0,z:.55,facing:0,pose:'stand-talk',variant:2},
+  kitchen:{x:.45,z:.55,facing:0,pose:'work',variant:3},
+  'ofrenda-room':{x:.55,z:.55,facing:0,pose:'stand-talk',variant:5},
+  bedroom:{x:1,z:.6,facing:-Math.PI/2,pose:'stand-talk',variant:4},
+  courtyard:{x:-1.15,z:.35,facing:0,pose:'sit-talk',variant:1},
+};
+function familyFigure(parent:T.Object3D,key:HomeInteriorKey):Human{
+  const plan=FIGURE[key];
+  const shirt=key==='kitchen'?palette.rose:key==='bedroom'?palette.teal:palette.woodLight;
+  const human=createHuman({
+    name:`Generic household member · ${key}`,
+    variant:plan.variant,
+    skin:SKIN_TONES[plan.variant%SKIN_TONES.length],
+    hair:HAIR_TONES[plan.variant%HAIR_TONES.length],
+    shirt,trousers:palette.dark,shoes:'#3b2a20',
+    x:plan.x,z:plan.z,facing:plan.facing,
+  });
+  human.setPose(plan.pose);
+  parent.add(human.group);
+  return human;
 }
 /** Shared, original, low-draw-count furnishing details loaded when a home is entered. */
 export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):Handle{
@@ -62,5 +75,6 @@ export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):H
     }
   }
   group.visible=false;
-  return {group,update(time,active){if(!active)return;actor.root.rotation.y=Math.sin(time*.28)*.08;actor.arms[0].rotation.z=-.35+Math.sin(time*1.2)*.18;actor.arms[1].rotation.z=.35+Math.sin(time*1.2+1)*.18;actor.head.rotation.y=Math.sin(time*.55)*.12;}};
+  // Blink and glance run once, in the world loop (runtime.ts), for every figure under the scene.
+  return {group,figure:actor,update(time,active){if(!active)return;actor.update(time,true);}};
 }

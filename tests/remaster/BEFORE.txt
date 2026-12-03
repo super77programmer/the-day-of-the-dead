@@ -1,0 +1,118 @@
+view                                               family                                n   eyes  brows  nose  mouth  ears  hair  cloth  hands  shoes  anim  contact  draws  defects
+Civic plaza (covered market hall)                  civic figure · plaza                  9   NO    NO     NO    NO     NO    NO    2      0      2      NO    NO       0      5      
+Artisan workshops (loom, clay, paint, carving)     civic figure · artisans               5   NO    NO     NO    NO     NO    NO    2      0      2      NO    NO       0      5      
+Town hall (council dais)                           civic figure · town-hall              11  NO    NO     NO    NO     NO    NO    2      0      2      NO    NO       0      5      
+Church nave (pews, chancel)                        civic figure · church                 10  NO    NO     NO    NO     NO    NO    2      0      2      NO    NO       0      5      
+Musicians hall (stage and audience)                civic figure · musicians-hall         9   NO    NO     NO    NO     NO    NO    2      0      2      NO    NO       0      5      
+Market: sugar-skull workshop                       market people · sugar-skull-workshop  3   NO    NO     NO    NO     NO    NO    2      2      0      yes   NO       6      4      
+Market: lantern shop                               market people · lantern-shop          3   NO    NO     NO    NO     NO    NO    2      2      0      yes   NO       6      4      
+Market: panaderia                                  market people · panaderia             3   NO    NO     NO    NO     NO    NO    2      2      0      yes   NO       6      4      
+Market: fonda kitchen                              market people · fonda-kitchen         3   NO    NO     NO    NO     NO    NO    2      2      0      yes   NO       6      4      
+Market: flower stall                               market people · flower-stall          3   NO    NO     NO    NO     NO    NO    2      2      0      yes   NO       6      4      
+Home: family room                                  home household member · family-house  1   NO    NO     NO    NO     NO    NO    1      0      0      yes   NO       4      6      
+Home: kitchen                                      home household member · kitchen       1   NO    NO     NO    NO     NO    NO    1      0      0      yes   NO       4      6      
+Home: ofrenda room                                 home household member · ofrenda-room  1   NO    NO     NO    NO     NO    NO    1      0      0      yes   NO       4      6      
+Home: bedroom                                      home household member · bedroom       1   NO    NO     NO    NO     NO    NO    1      0      0      yes   NO       4      6      
+Home: courtyard                                    home household member · courtyard     1   NO    NO     NO    NO     NO    NO    1      0      0      yes   NO       4      6      
+Calle de las Flores: district street life          street life · adults                  24  NO    NO     NO    NO     NO    NO    2      0      2      yes   NO       6      5      
+Calle de las Flores: district street life          street life · children                2   NO    NO     NO    NO     NO    NO    2      0      2      yes   NO       6      5      
+Town neighbours walking the sidewalks              town neighbours                       10  NO    NO     NO    NO     NO    NO    2      2      2      yes   NO       6      3      
+Plaza mariachi band                                plaza band                            14  NO    NO     NO    NO     NO    NO    2      0      2      yes   NO       2      5      
+Shared resident gallery (every household costume)  shared resident                       8   yes   yes    yes   yes    yes   yes   2      2      2      yes   NO       22     2      
+
+DEFECTS: 1366x768 95, 1920x1080 95 (table shows 1366x768; the two 16:9 viewports are measured separately)
+  - Civic plaza (covered market hall) · civic figure · plaza: faceless: no sculpted head model
+  - Civic plaza (covered market hall) · civic figure · plaza: no hair model
+  - Civic plaza (covered market hall) · civic figure · plaza: no hands
+  - Civic plaza (covered market hall) · civic figure · plaza: no idle or activity animation
+  - Civic plaza (covered market hall) · civic figure · plaza: no contact shadow
+  - Artisan workshops (loom, clay, paint, carving) · civic figure · artisans: faceless: no sculpted head model
+  - Artisan workshops (loom, clay, paint, carving) · civic figure · artisans: no hair model
+  - Artisan workshops (loom, clay, paint, carving) · civic figure · artisans: no hands
+  - Artisan workshops (loom, clay, paint, carving) · civic figure · artisans: no idle or activity animation
+  - Artisan workshops (loom, clay, paint, carving) · civic figure · artisans: no contact shadow
+  - Town hall (council dais) · civic figure · town-hall: faceless: no sculpted head model
+  - Town hall (council dais) · civic figure · town-hall: no hair model
+  - Town hall (council dais) · civic figure · town-hall: no hands
+  - Town hall (council dais) · civic figure · town-hall: no idle or activity animation
+  - Town hall (council dais) · civic figure · town-hall: no contact shadow
+  - Church nave (pews, chancel) · civic figure · church: faceless: no sculpted head model
+  - Church nave (pews, chancel) · civic figure · church: no hair model
+  - Church nave (pews, chancel) · civic figure · church: no hands
+  - Church nave (pews, chancel) · civic figure · church: no idle or activity animation
+  - Church nave (pews, chancel) · civic figure · church: no contact shadow
+  - Musicians hall (stage and audience) · civic figure · musicians-hall: faceless: no sculpted head model
+  - Musicians hall (stage and audience) · civic figure · musicians-hall: no hair model
+  - Musicians hall (stage and audience) · civic figure · musicians-hall: no hands
+  - Musicians hall (stage and audience) · civic figure · musicians-hall: no idle or activity animation
+  - Musicians hall (stage and audience) · civic figure · musicians-hall: no contact shadow
+  - Market: sugar-skull workshop · market people · sugar-skull-workshop: faceless: no sculpted head model
+  - Market: sugar-skull workshop · market people · sugar-skull-workshop: no hair model
+  - Market: sugar-skull workshop · market people · sugar-skull-workshop: no shoes
+  - Market: sugar-skull workshop · market people · sugar-skull-workshop: no contact shadow
+  - Market: lantern shop · market people · lantern-shop: faceless: no sculpted head model
+  - Market: lantern shop · market people · lantern-shop: no hair model
+  - Market: lantern shop · market people · lantern-shop: no shoes
+  - Market: lantern shop · market people · lantern-shop: no contact shadow
+  - Market: panaderia · market people · panaderia: faceless: no sculpted head model
+  - Market: panaderia · market people · panaderia: no hair model
+  - Market: panaderia · market people · panaderia: no shoes
+  - Market: panaderia · market people · panaderia: no contact shadow
+  - Market: fonda kitchen · market people · fonda-kitchen: faceless: no sculpted head model
+  - Market: fonda kitchen · market people · fonda-kitchen: no hair model
+  - Market: fonda kitchen · market people · fonda-kitchen: no shoes
+  - Market: fonda kitchen · market people · fonda-kitchen: no contact shadow
+  - Market: flower stall · market people · flower-stall: faceless: no sculpted head model
+  - Market: flower stall · market people · flower-stall: no hair model
+  - Market: flower stall · market people · flower-stall: no shoes
+  - Market: flower stall · market people · flower-stall: no contact shadow
+  - Home: family room · home household member · family-house: faceless: no sculpted head model
+  - Home: family room · home household member · family-house: no hair model
+  - Home: family room · home household member · family-house: fewer than two clothing layers
+  - Home: family room · home household member · family-house: no hands
+  - Home: family room · home household member · family-house: no shoes
+  - Home: family room · home household member · family-house: no contact shadow
+  - Home: kitchen · home household member · kitchen: faceless: no sculpted head model
+  - Home: kitchen · home household member · kitchen: no hair model
+  - Home: kitchen · home household member · kitchen: fewer than two clothing layers
+  - Home: kitchen · home household member · kitchen: no hands
+  - Home: kitchen · home household member · kitchen: no shoes
+  - Home: kitchen · home household member · kitchen: no contact shadow
+  - Home: ofrenda room · home household member · ofrenda-room: faceless: no sculpted head model
+  - Home: ofrenda room · home household member · ofrenda-room: no hair model
+  - Home: ofrenda room · home household member · ofrenda-room: fewer than two clothing layers
+  - Home: ofrenda room · home household member · ofrenda-room: no hands
+  - Home: ofrenda room · home household member · ofrenda-room: no shoes
+  - Home: ofrenda room · home household member · ofrenda-room: no contact shadow
+  - Home: bedroom · home household member · bedroom: faceless: no sculpted head model
+  - Home: bedroom · home household member · bedroom: no hair model
+  - Home: bedroom · home household member · bedroom: fewer than two clothing layers
+  - Home: bedroom · home household member · bedroom: no hands
+  - Home: bedroom · home household member · bedroom: no shoes
+  - Home: bedroom · home household member · bedroom: no contact shadow
+  - Home: courtyard · home household member · courtyard: faceless: no sculpted head model
+  - Home: courtyard · home household member · courtyard: no hair model
+  - Home: courtyard · home household member · courtyard: fewer than two clothing layers
+  - Home: courtyard · home household member · courtyard: no hands
+  - Home: courtyard · home household member · courtyard: no shoes
+  - Home: courtyard · home household member · courtyard: no contact shadow
+  - Calle de las Flores: district street life · street life · adults: faceless: no sculpted head model
+  - Calle de las Flores: district street life · street life · adults: no hair model
+  - Calle de las Flores: district street life · street life · adults: plain box body where a modelled body belongs
+  - Calle de las Flores: district street life · street life · adults: no hands
+  - Calle de las Flores: district street life · street life · adults: no contact shadow
+  - Calle de las Flores: district street life · street life · children: faceless: no sculpted head model
+  - Calle de las Flores: district street life · street life · children: no hair model
+  - Calle de las Flores: district street life · street life · children: plain box body where a modelled body belongs
+  - Calle de las Flores: district street life · street life · children: no hands
+  - Calle de las Flores: district street life · street life · children: no contact shadow
+  - Town neighbours walking the sidewalks · town neighbours: faceless: no sculpted head model
+  - Town neighbours walking the sidewalks · town neighbours: no hair model
+  - Town neighbours walking the sidewalks · town neighbours: no contact shadow
+  - Plaza mariachi band · plaza band: faceless: no sculpted head model
+  - Plaza mariachi band · plaza band: no hair model
+  - Plaza mariachi band · plaza band: plain box body where a modelled body belongs
+  - Plaza mariachi band · plaza band: no hands
+  - Plaza mariachi band · plaza band: no contact shadow
+  - Shared resident gallery (every household costume) · shared resident: no contact shadow
+  - Shared resident gallery (every household costume) · shared resident: too many draw calls (22 > 14)

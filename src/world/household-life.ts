@@ -13,7 +13,7 @@ export function createHouseholdLife(living:T.Group,p:Palette,guests:HouseholdGue
   rig.group.name=g.name;rig.group.userData.householdRole=g.role;rig.group.userData.householdSeated=g.seat!==undefined;rig.group.userData.floorHeight=g.floor;
   rig.group.position.set(g.x,g.floor+(g.seat===undefined?-.031:g.seat-.84),g.z);rig.group.rotation.y=g.yaw;living.add(rig.group);
   if(g.seat!==undefined){const kneeAngle=Math.acos(T.MathUtils.clamp((g.seat-.409)/.4,-1,1));rig.legs.forEach(l=>{l.rotation.x=-kneeAngle;});rig.knees.forEach(k=>{k.rotation.x=kneeAngle;});}
-  rig.knees.forEach((k,index)=>{const shoe=k.children.find(o=>o instanceof T.Mesh&&o.material===p.wood);if(shoe)shoe.name=(index?'Right':'Left')+' shoe';});
+  rig.shoes.forEach((shoe,index)=>{shoe.name=(index?'Right':'Left')+' shoe';});
   const attention=createResidentAttention([g.x,g.floor,g.z],g.yaw,g.variant);
   if(g.role==='cards'||g.role==='reading'){
    const prop=new T.Group();prop.name=g.role==='cards'?'Hand of illustrated playing cards':'Open household book';prop.position.set(.04,-.258,.035);rig.elbows[0].add(prop);

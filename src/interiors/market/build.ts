@@ -2,6 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from '../../world/materials';
 import type {MarketInteriorId,MarketInteriorSite} from './catalog';
+import {createHuman,HAIR_TONES,SKIN_TONES,type Human} from '../../characters/human';
 
 const UNIT_BOX=new T.BoxGeometry(1,1,1);
 const productMaterial=new T.MeshStandardMaterial({color:'#ffffff',roughness:.84});
@@ -33,7 +34,7 @@ class BoxBatch{
 }
 
 type ActorSpec={role:'vendor'|'customer';x:number;z:number;yaw:number;coat:T.Color;apron:T.Color;hat:T.Color;phase:number};
-type MarketInteriorBuild={group:T.Group;update(time:number,motion:boolean):void};
+type MarketInteriorBuild={group:T.Group;update(time:number,motion:boolean):void;humans:readonly Human[]};
 
 function addInstances(parent:T.Group,geometry:T.BufferGeometry,material:T.Material,items:{position:[number,number,number];scale:[number,number,number];rotation?:[number,number,number];color?:T.Color}[],name:string,usage:T.Usage= T.StaticDrawUsage){
   const mesh=new T.InstancedMesh(geometry,material,Math.max(1,items.length));mesh.name=name;mesh.count=items.length;mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;mesh.instanceMatrix.setUsage(usage);
@@ -90,31 +91,34 @@ function buildActors(parent:T.Group,site:MarketInteriorSite){
     {role:'customer',x:-.55,z:-.83,yaw:Math.PI/2,coat:paletteColors.pink,apron:paletteColors.teal,hat:paletteColors.cream,phase:1.7},
     {role:'customer',x:.22,z:-Math.max(1.48,d*.52),yaw:Math.PI/2,coat:paletteColors.purple,apron:paletteColors.yellow,hat:paletteColors.rose,phase:2.8},
   ];
-  const capsule=new T.CapsuleGeometry(.18,.48,2,6),headGeo=new T.SphereGeometry(.155,8,6),apronGeo=new T.BoxGeometry(.34,.48,.055),armGeo=new T.CapsuleGeometry(.052,.34,2,5),legGeo=new T.CapsuleGeometry(.065,.35,2,5),hatGeo=new T.ConeGeometry(.15,.19,7);
-  const dummy=new T.Object3D(),actorMatrix=new T.Matrix4(),partMatrix=new T.Matrix4(),quat=new T.Quaternion(),euler=new T.Euler(),scale=new T.Vector3(),pos=new T.Vector3();
-  const actorPose=(actor:ActorSpec)=>{dummy.position.set(actor.x,0,actor.z);dummy.rotation.set(0,actor.yaw,0);dummy.scale.setScalar(1);dummy.updateMatrix();actorMatrix.copy(dummy.matrix);};
-  const place=(actor:ActorSpec,offset:[number,number,number],shapeScale:[number,number,number],rotation:[number,number,number]=[0,0,0])=>{
-    actorPose(actor);pos.set(...offset);euler.set(...rotation);quat.setFromEuler(euler);scale.set(...shapeScale);partMatrix.compose(pos,quat,scale).premultiply(actorMatrix);return partMatrix;
-  };
-  const torsos=addInstances(parent,capsule,peopleClothes,specs.map(actor=>({position:[actor.x,1.03,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0],color:actor.coat})),'Market interior vendors and customers · clothing');
-  const heads=addInstances(parent,headGeo,peopleSkin,specs.map(actor=>({position:[actor.x,1.58,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0]})),'Market interior vendors and customers · faces');
-  const aprons=addInstances(parent,apronGeo,peopleApron,specs.map(actor=>({position:[actor.x,1.00,actor.z+.16],scale:[1,1,1],rotation:[0,actor.yaw,0],color:actor.apron})),'Market interior vendor aprons');
-  const legs=addInstances(parent,legGeo,peopleShoes,specs.flatMap(actor=>[-1,1].map(side=>({position:[actor.x+side*.10,.36,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0]}))),'Market interior customers · walking legs');
-  const hats=addInstances(parent,hatGeo,peopleHat,specs.map(actor=>({position:[actor.x,1.80,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0],color:actor.hat})),'Market interior vendors and customers · hats');
-  const arms=new T.InstancedMesh(armGeo,peopleSkin,specs.length*2);arms.name='Market interior vendors at work · animated arms';arms.count=specs.length*2;arms.castShadow=false;arms.receiveShadow=false;arms.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(arms);
-  const poseArms=(time:number,motion:boolean)=>{
-    specs.forEach((actor,index)=>{
-      const action=motion?Math.sin(time*1.65+actor.phase):0;
-      for(const side of [-1,1]){
-        const armIndex=index*2+(side===1?1:0),base=actor.role==='vendor'?(side===1?-.78:.24):(side===1?-.20:.16);
-        const reach=actor.role==='vendor'&&side===1?Math.sin(time*2.25+actor.phase)*.28:action*.10;
-        const matrix=place(actor,[side*.225,1.12,-.01],[1,1,1],[0,0,base+reach]);arms.setMatrixAt(armIndex,matrix);
-      }
+  // Each person is an articulated figure from the shared character builder: a sculpted face,
+  // hair, a shirt, apron, hat, hands, shoes and a contact shadow. Vendors work at the counter.
+  const group=new T.Group();group.name='Market interior vendors and customers · figures';parent.add(group);
+  const hex=(colour:T.Color)=>`#${colour.getHexString()}`;
+  const humans=specs.map((actor,index)=>{
+    const human=createHuman({
+      name:`Market ${actor.role} ${index+1}`,
+      variant:index*3+site.id.length,
+      feminine:index===1,
+      skin:SKIN_TONES[(index*2+site.id.length)%SKIN_TONES.length],
+      hair:HAIR_TONES[index%HAIR_TONES.length],
+      shirt:hex(actor.coat),
+      trousers:'#4a3f58',
+      apron:hex(actor.apron),
+      hat:hex(actor.hat),
+      shoes:'#59423e',
+      x:actor.x,z:actor.z,facing:actor.yaw,
     });
-    arms.instanceMatrix.needsUpdate=true;
+    human.setPose(actor.role==='vendor'?'work':'stand-talk');
+    group.add(human.group);
+    return human;
+  });
+  const update=(time:number,motion:boolean)=>{
+    // Blink and glance run once, in the world loop (runtime.ts), for every figure under the scene.
+    humans.forEach(human=>human.update(time,motion));
   };
-  poseArms(0,false);arms.computeBoundingSphere();
-  return {update:poseArms,count:specs.length,torsos,heads,aprons,legs,hats,arms};
+  update(0,false);
+  return {update,count:specs.length,humans};
 }
 
 function buildProducts(parent:T.Group,p:Palette,site:MarketInteriorSite){
@@ -248,7 +252,7 @@ export function buildMarketInterior(parent:T.Group,p:Palette,site:MarketInterior
     // Named references make the crafted goods and working scene easy to inspect without extra per-frame traversal.
     void merchandise;
   };
-  return {group,update};
+  return {group,update,humans:actorRig.humans};
 }
 
 export const MARKET_INTERIOR_DRAW_BUDGET={visibleRooms:1,maximumPeople:3,lights:0,shadowCastingMeshes:0} as const;

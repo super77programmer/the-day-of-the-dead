@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from './materials';
+import {instancedFace, crowdDetailMaterial, crowdHairMaterial, crowdSkinMaterial} from '../characters/human';
 
 /** One of the scheduled street activities a resident can be doing. */
 export type StreetLifeRole =
@@ -154,6 +155,9 @@ function instanced(geometry: T.BufferGeometry, material: T.Material, count: numb
   mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = true;
+  // Every batch carries a per-instance colour, so a tint never needs a rebuilt batch. White leaves vertex colours as authored.
+  const white = new T.Color(1, 1, 1);
+  for (let i = 0; i < count; i++) mesh.setColorAt(i, white);
   return mesh;
 }
 
@@ -170,16 +174,43 @@ function bone(mesh: T.InstancedMesh, index: number, ax: number, ay: number, az: 
   mesh.setMatrixAt(index, matrix);
 }
 
+// Rounded torsos at the same proportions the boxes had: a capsule scaled to the body's size.
+const torsoCapsule = (w: number, h: number, d: number, centre: number) => new T.CapsuleGeometry(0.5, 1, 4, 8).scale(w, h / 2, d).translate(0, centre, 0);
+export const streetBodyShape = 'capsule' as const;
+const contactGeo = new T.CircleGeometry(0.3, 14).rotateX(-Math.PI / 2);
+const contactMat = new T.MeshBasicMaterial({color: '#140a06', transparent: true, opacity: 0.3, depthWrite: false});
+contactMat.name = 'Street life · contact shadow';
+const contactMatrix = new T.Matrix4();
+const handMatrix = new T.Matrix4();
+const handGeo = new T.SphereGeometry(1, 6, 5);
+const flat = new T.Quaternion();
 const adultBodyGeo = merged([
-  new T.BoxGeometry(0.44, 0.72, 0.30).translate(0, 0.5, 0),
+  torsoCapsule(0.44, 0.72, 0.30, 0.5),
   new T.CylinderGeometry(0.09, 0.09, 0.30, 6).translate(0, 1.05, 0),
 ]);
-const adultHeadGeo = new T.SphereGeometry(0.135, 10, 8).translate(0, 1.58, 0);
+/**
+ * Body-space height of each head centre. The torso tops out at 1.20 (adult) and 0.94 (child) and the
+ * neck cylinder ends at the same height. The head (0.35 tall) sits on the neck with its chin a few
+ * centimetres inside the collar, so the face clears the shoulders instead of sinking into them.
+ */
+const ADULT_HEAD_Y = 1.33;
+const CHILD_HEAD_Y = 1.09;
 const childBodyGeo = merged([
-  new T.BoxGeometry(0.32, 0.54, 0.24).translate(0, 0.38, 0),
+  torsoCapsule(0.32, 0.54, 0.24, 0.38),
   new T.CylinderGeometry(0.07, 0.07, 0.24, 6).translate(0, 0.82, 0),
 ]);
-const childHeadGeo = new T.SphereGeometry(0.11, 10, 8).translate(0, 1.22, 0);
+// Sculpted faces, shared with every other crowd. Adults and children each get skin, detail and
+// one hair batch per style; every actor shows one style and zeroes the other.
+const adultFace = instancedFace(0, {feminine: false, styles: ['crop', 'bun']});
+const childFace = instancedFace(1, {feminine: false, styles: ['crop', 'bun']});
+// The shared face is sized for close-up figures. Walking adults use 80% of it, so a 1.7 m walker reads as a person, not a doll.
+const ADULT_HEAD_SCALE = 0.8;
+const placeHead = (geo: T.BufferGeometry, y: number, s = 1) => geo.clone().scale(s, s, s).translate(0, y, 0);
+const adultSkinGeo = placeHead(adultFace.skin, ADULT_HEAD_Y, ADULT_HEAD_SCALE), adultDetailGeo = placeHead(adultFace.detail, ADULT_HEAD_Y, ADULT_HEAD_SCALE);
+const adultHairGeo = [placeHead(adultFace.hair.crop!, ADULT_HEAD_Y, ADULT_HEAD_SCALE), placeHead(adultFace.hair.bun!, ADULT_HEAD_Y, ADULT_HEAD_SCALE)] as const;
+const childSkinGeo = placeHead(childFace.skin, CHILD_HEAD_Y), childDetailGeo = placeHead(childFace.detail, CHILD_HEAD_Y);
+const childHairGeo = [placeHead(childFace.hair.crop!, CHILD_HEAD_Y), placeHead(childFace.hair.bun!, CHILD_HEAD_Y)] as const;
+const hairTones = [new T.Color('#1d1614'), new T.Color('#3a2a22'), new T.Color('#5a3d2c'), new T.Color('#6b4a2e')];
 const armGeo = new T.CylinderGeometry(0.042, 0.042, 0.62);
 const thighGeo = new T.CylinderGeometry(0.058, 0.05, 0.44);
 const shinGeo = new T.CylinderGeometry(0.05, 0.042, 0.40);
@@ -257,6 +288,7 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
   const roleCap = (role: StreetLifeRole) => lifeRoleCaps.get(role) ?? 0;
 
   const white = new T.MeshStandardMaterial({color: '#ffffff', roughness: 0.88});
+  white.name = 'Street life · cloth';
   const shirtColors = [p.ochre.color, p.rose.color, p.teal.color, p.terra.color, p.blue.color];
   const skinColors = [new T.Color('#a66b49'), new T.Color('#c18a61'), new T.Color('#89583f'), new T.Color('#d3a079')];
   const trouserColors = [new T.Color('#291d29'), new T.Color('#485b91'), new T.Color('#292d36'), new T.Color('#5a483e'), new T.Color('#3b3248')];
@@ -264,14 +296,20 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
   const propColor = new T.Color('#d3a079');
 
   const adultTorso = instanced(adultBodyGeo, white, adultTotal, 'Street life · adult bodies');
-  const adultHead = instanced(adultHeadGeo, white, adultTotal, 'Street life · adult heads');
+  const adultHead = instanced(adultSkinGeo, crowdSkinMaterial, adultTotal, 'Street life · adult heads');
+  const adultDetail = instanced(adultDetailGeo, crowdDetailMaterial, adultTotal, 'Street life · adult faces');
+  const adultHair = adultHairGeo.map((geo, k) => instanced(geo, crowdHairMaterial, adultTotal, `Street life · adult hair ${k ? 'bun' : 'crop'}`));
   const adultArms = instanced(armGeo, white, adultTotal * 2, 'Street life · adult arms');
+  const adultHands = instanced(handGeo, crowdSkinMaterial, adultTotal * 2, 'Street life · adult hands');
   const adultThighs = instanced(thighGeo, white, adultTotal * 2, 'Street life · adult thighs');
   const adultShins = instanced(shinGeo, white, adultTotal * 2, 'Street life · adult shins');
   const adultShoes = instanced(shoeGeo, white, adultTotal * 2, 'Street life · adult shoes');
   const childTorso = instanced(childBodyGeo, white, childTotal, 'Street life · child bodies');
-  const childHead = instanced(childHeadGeo, white, childTotal, 'Street life · child heads');
+  const childHead = instanced(childSkinGeo, crowdSkinMaterial, childTotal, 'Street life · child heads');
+  const childDetail = instanced(childDetailGeo, crowdDetailMaterial, childTotal, 'Street life · child faces');
+  const childHair = childHairGeo.map((geo, k) => instanced(geo, crowdHairMaterial, childTotal, `Street life · child hair ${k ? 'bun' : 'crop'}`));
   const childArms = instanced(armGeo, white, childTotal * 2, 'Street life · child arms');
+  const childHands = instanced(handGeo, crowdSkinMaterial, childTotal * 2, 'Street life · child hands');
   const childThighs = instanced(thighGeo, white, childTotal * 2, 'Street life · child thighs');
   const childShins = instanced(shinGeo, white, childTotal * 2, 'Street life · child shins');
   const childShoes = instanced(shoeGeo, white, childTotal * 2, 'Street life · child shoes');
@@ -282,7 +320,15 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
   const baskets = instanced(basketGeo, white, roleCap('basket'), 'Street life · market baskets');
   const pennants = instanced(pennantGeo, white, roleCap('play'), 'Street life · children pennants');
 
-  const allMeshes = [adultTorso, adultHead, adultArms, adultThighs, adultShins, adultShoes, childTorso, childHead, childArms, childThighs, childShins, childShoes, brooms, doughs, papelPoles, guitars, baskets, pennants];
+  // A contact shadow under every actor: one instanced disc for the whole street.
+  const contacts = new T.InstancedMesh(contactGeo, contactMat, adultTotal + childTotal);
+  contacts.name = 'Street life · contact shadows';
+  contacts.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  contacts.castShadow = false;
+  contacts.receiveShadow = false;
+  contacts.renderOrder = -1;
+  for (let i = 0; i < contacts.count; i++) contacts.setColorAt(i, new T.Color(1, 1, 1));
+  const allMeshes = [adultTorso, adultHead, adultDetail, ...adultHair, adultArms, adultHands, adultThighs, adultShins, adultShoes, childTorso, childHead, childDetail, ...childHair, childArms, childHands, childThighs, childShins, childShoes, brooms, doughs, papelPoles, guitars, baskets, pennants, contacts];
   root.add(...allMeshes);
 
   // Expand stations into actors (visiting pairs and dance pairs field two facing residents).
@@ -329,8 +375,13 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
     const bs = batchesOf(a);
     bs.torso.setColorAt(a.slot, cloth);
     bs.head.setColorAt(a.slot, skin);
+    const hairTone = hairTones[a.variant % hairTones.length];
+    bs.hair[0].setColorAt(a.slot, hairTone);
+    bs.hair[1].setColorAt(a.slot, hairTone);
     bs.arms.setColorAt(a.slot * 2, cloth);
     bs.arms.setColorAt(a.slot * 2 + 1, cloth);
+    bs.hands.setColorAt(a.slot * 2, skin);
+    bs.hands.setColorAt(a.slot * 2 + 1, skin);
     bs.thighs.setColorAt(a.slot * 2, trousers);
     bs.thighs.setColorAt(a.slot * 2 + 1, trousers);
     bs.shins.setColorAt(a.slot * 2, trousers);
@@ -340,7 +391,7 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
     const prop = propMesh(a);
     if (prop) prop.setColorAt(a.slot, propColor);
   });
-  for (const m of [adultTorso, adultHead, adultArms, adultThighs, adultShins, adultShoes, childTorso, childHead, childArms, childThighs, childShins, childShoes]) {
+  for (const m of [adultTorso, adultHead, ...adultHair, adultArms, adultHands, adultThighs, adultShins, adultShoes, childTorso, childHead, ...childHair, childArms, childHands, childThighs, childShins, childShoes]) {
     m.instanceColor!.needsUpdate = true;
   }
   for (const m of [brooms, doughs, papelPoles, guitars, baskets, pennants]) {
@@ -353,8 +404,8 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
 
   function batchesOf(a: LifeActor) {
     return a.child
-      ? {torso: childTorso, head: childHead, arms: childArms, thighs: childThighs, shins: childShins, shoes: childShoes}
-      : {torso: adultTorso, head: adultHead, arms: adultArms, thighs: adultThighs, shins: adultShins, shoes: adultShoes};
+      ? {torso: childTorso, head: childHead, detail: childDetail, hair: childHair, arms: childArms, hands: childHands, thighs: childThighs, shins: childShins, shoes: childShoes}
+      : {torso: adultTorso, head: adultHead, detail: adultDetail, hair: adultHair, arms: adultArms, hands: adultHands, thighs: adultThighs, shins: adultShins, shoes: adultShoes};
   }
 
   function zeroActor(a: LifeActor) {
@@ -362,15 +413,25 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
     const i = a.slot;
     s.torso.setMatrixAt(i, ZERO);
     s.head.setMatrixAt(i, ZERO);
+    s.detail.setMatrixAt(i, ZERO);
+    s.hair[0].setMatrixAt(i, ZERO);
+    s.hair[1].setMatrixAt(i, ZERO);
     s.arms.setMatrixAt(i * 2, ZERO);
     s.arms.setMatrixAt(i * 2 + 1, ZERO);
+    s.hands.setMatrixAt(i * 2, ZERO);
+    s.hands.setMatrixAt(i * 2 + 1, ZERO);
     s.thighs.setMatrixAt(i * 2, ZERO);
     s.thighs.setMatrixAt(i * 2 + 1, ZERO);
     s.shins.setMatrixAt(i * 2, ZERO);
     s.shins.setMatrixAt(i * 2 + 1, ZERO);
     s.shoes.setMatrixAt(i * 2, ZERO);
     s.shoes.setMatrixAt(i * 2 + 1, ZERO);
+    contacts.setMatrixAt(contactIndex(a), ZERO);
     propZero(a);
+  }
+
+  function contactIndex(a: LifeActor) {
+    return a.child ? adultTotal + a.slot : a.slot;
   }
 
   function propZero(a: LifeActor) {
@@ -444,6 +505,13 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
     matrix.compose(vec.set(a.x, bodyY, a.z), yawQ.setFromAxisAngle(up, a.yaw), scale.set(scaleS, scaleS, scaleS));
     bs.torso.setMatrixAt(i, matrix);
     bs.head.setMatrixAt(i, matrix);
+    bs.detail.setMatrixAt(i, matrix);
+    // Each actor shows one hair style; the other batch holds the actor at zero scale.
+    const style = a.slot % 2;
+    bs.hair[style].setMatrixAt(i, matrix);
+    bs.hair[1 - style].setMatrixAt(i, ZERO);
+    contactMatrix.compose(vec.set(a.x, 0.004, a.z), flat, scale.set(scaleS, 1, scaleS));
+    contacts.setMatrixAt(contactIndex(a), contactMatrix);
 
     // Role animation dial 0..1ish, cycled.
     let roleA = 0;
@@ -479,6 +547,9 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
       const dz = -Math.sin(pitch) + 0.12 * Math.cos(pitch);
       const hw = localWorld(sh.x, sh.z, a.yaw, 0, dz * 0.62);
       bone(bs.arms, i * 2 + (side === 1 ? 1 : 0), sh.x, 1.16 + bob, sh.z, hw.x, 1.16 + bob + dy * 0.62, hw.z, 0.042, a.yaw);
+      // A modelled hand at the wrist: a small skin-tinted ellipsoid, turned with the body.
+      handMatrix.compose(vec.set(hw.x, 1.16 + bob + dy * 0.62 - 0.03 * scaleS, hw.z), yawQ.setFromAxisAngle(up, a.yaw), scale.set(scaleS * 0.05, scaleS * 0.07, scaleS * 0.04));
+      bs.hands.setMatrixAt(i * 2 + (side === 1 ? 1 : 0), handMatrix);
     }
 
     for (const side of [-1, 1]) {
@@ -592,6 +663,8 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
     root,
     group: root,
     actors,
+    faces: {adult: adultFace.audit, child: childFace.audit},
+    contacts,
     MAX_ACTIVE: MAX_ACTIVE_ACTORS,
     roleCaps: lifeRoleCaps,
     stations: lifeStations,
@@ -604,8 +677,8 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
       disposed = true;
       root.removeFromParent();
       allMeshes.forEach((m) => m.dispose());
-      [adultBodyGeo, adultHeadGeo, childBodyGeo, childHeadGeo, armGeo, thighGeo, shinGeo, shoeGeo, broomGeo, guitarGeo, basketGeo, papelPoleGeo, pennantGeo, doughGeo].forEach((g) => g.dispose());
-      [white].forEach((m) => m.dispose());
+      [adultBodyGeo, childBodyGeo, armGeo, thighGeo, shinGeo, shoeGeo, broomGeo, guitarGeo, basketGeo, papelPoleGeo, pennantGeo, doughGeo, adultSkinGeo, adultDetailGeo, ...adultHairGeo, childSkinGeo, childDetailGeo, ...childHairGeo, handGeo, contactGeo].forEach((g) => g.dispose());
+      [white, contactMat].forEach((m) => m.dispose());
     },
   };
 }

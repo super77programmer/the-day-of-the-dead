@@ -1,0 +1,23 @@
+view                                               family                                n   eyes  brows  nose  mouth  ears  hair  cloth  hands  shoes  anim  contact  draws  defects
+Civic plaza (covered market hall)                  civic figure · plaza                  9   yes   yes    yes   yes    yes   yes   3      2      2      yes   yes      14     0      
+Artisan workshops (loom, clay, paint, carving)     civic figure · artisans               5   yes   yes    yes   yes    yes   yes   3      2      2      yes   yes      14     0      
+Town hall (council dais)                           civic figure · town-hall              11  yes   yes    yes   yes    yes   yes   3      2      2      yes   yes      14     0      
+Church nave (pews, chancel)                        civic figure · church                 10  yes   yes    yes   yes    yes   yes   3      2      2      yes   yes      14     0      
+Musicians hall (stage and audience)                civic figure · musicians-hall         9   yes   yes    yes   yes    yes   yes   3      2      2      yes   yes      14     0      
+Market: sugar-skull workshop                       market people · sugar-skull-workshop  3   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Market: lantern shop                               market people · lantern-shop          3   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Market: panaderia                                  market people · panaderia             3   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Market: fonda kitchen                              market people · fonda-kitchen         3   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Market: flower stall                               market people · flower-stall          3   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Home: family room                                  home household member · family-house  1   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Home: kitchen                                      home household member · kitchen       1   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Home: ofrenda room                                 home household member · ofrenda-room  1   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Home: bedroom                                      home household member · bedroom       1   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Home: courtyard                                    home household member · courtyard     1   yes   yes    yes   yes    yes   yes   4      2      2      yes   yes      14     0      
+Calle de las Flores: district street life          street life · adults                  24  yes   yes    yes   yes    yes   yes   2      2      2      yes   yes      11     0      
+Calle de las Flores: district street life          street life · children                2   yes   yes    yes   yes    yes   yes   2      2      2      yes   yes      11     0      
+Town neighbours walking the sidewalks              town neighbours                       10  yes   yes    yes   yes    yes   yes   2      2      2      yes   yes      10     0      
+Plaza mariachi band                                plaza band                            14  yes   yes    yes   yes    yes   yes   2      2      2      yes   yes      6      0      
+Shared resident gallery (every household costume)  shared resident                       8   yes   yes    yes   yes    yes   yes   3      2      2      yes   yes      14     0      
+
+DEFECTS: 1366x768 0, 1920x1080 0 (table shows 1366x768; the two 16:9 viewports are measured separately)

@@ -115,8 +115,8 @@ test('every shop builds original stocked interiors, animated workers, customers,
     assert.ok(meshes.length>=20,`${site.id} should have substantial original room geometry`);
     assert.ok(nodes.some(object=>object.name===`Market interior signboard · ${site.id}`&&object.userData.text===site.exteriorSign),`${site.id} is missing its named sign`);
     assert.ok(nodes.some(object=>object.isInstancedMesh&&/Market interior shelves/.test(object.name)),`${site.id} shelves are not stocked`);
-    assert.ok(nodes.some(object=>object.isInstancedMesh&&/Market interior vendors and customers · clothing/.test(object.name)),`${site.id} needs its working vendor and customers`);
-    assert.ok(nodes.some(object=>object.isInstancedMesh&&/Market interior vendors at work · animated arms/.test(object.name)),`${site.id} vendor arms are not articulated`);
+    assert.ok(nodes.some(object=>/Market interior vendors and customers · figures/.test(object.name)&&object.children.length===3),`${site.id} needs its working vendor and customers`);
+    assert.ok(nodes.some(object=>object.name==='face'&&object.parent?.parent),`${site.id} vendor and customers need sculpted faces`);
     assert.ok(nodes.some(object=>object.isInstancedMesh&&/Market interior hanging lanterns/.test(object.name)),`${site.id} is missing hanging lanterns`);
     assert.ok(nodes.some(object=>object.isPoints&&object.name===`Market interior steam · ${site.id}`)===(site.trade==='bread'||site.trade==='fonda'),`${site.id} steam should match its hot kitchen/bakery`);
     assert.ok(meshes.every(object=>!object.castShadow),`${site.id} added shadow-casting meshes`);

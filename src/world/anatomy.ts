@@ -135,6 +135,8 @@ export function addHead(head:T.Object3D,m:HeadMaterials,options:HeadOptions={}){
 }
 /** Small, never-synchronised glances and nods so a standing crowd reads as alive. */
 function belongsTo(node:T.Object3D,root:T.Object3D){for(let p:T.Object3D|null=node;p;p=p.parent)if(p===root)return true;return false;}
+/** Lets a face built elsewhere (a merged, per-figure head) join the shared blink and glance loop. */
+export function registerCharacterLife(node:T.Object3D,seed:number,blink?:T.Object3D){lives.push({node,seed,blink});}
 /** Release registrations before a realm is detached, so cached heads do not retain a disposed world. */
 export function releaseCharacterLife(root:T.Object3D){let removed=0;for(let i=lives.length-1;i>=0;i--)if(belongsTo(lives[i].node,root)){lives.splice(i,1);removed++;}return removed;}
 export function updateCharacterLife(time:number,motion=true,activeRoot?:T.Object3D){

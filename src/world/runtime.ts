@@ -32,6 +32,7 @@ import {createNightSky} from './night-sky';
 import {createFlameHalos} from './glow';
 import {createMusicBreath} from './hero-lighting';
 import {updateCharacterLife,releaseCharacterLife} from './anatomy';
+import {setCharacterQuality, characterQualityFor} from '../characters/human';
 import {nightPlaces} from './night-locations.mjs';
 import {interiorViewDistance} from './interior-view.mjs';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,underworldArrivalFrame,underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame,underworldRecipientWalk} from './celebration-motion.mjs';
@@ -79,6 +80,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // The GPU name is read lazily, and only for the explicit local `?quality=detect` option.
   const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name,cores:hints.cores,memory:hints.memory});
   let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints,preset});
+  // Character tier for every figure built from here on: low-spec presets drop idle sway and gestures.
+  setCharacterQuality(characterQualityFor(profile));
   // Submission cost is not covered by the pixel or frame budget: the high preset
   // raises the crowd LOD distance, which can triple draw calls at busy stops.
   // This guard trades only that distance back, never the pixel ratio or shadows.

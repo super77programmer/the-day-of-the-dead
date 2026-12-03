@@ -5,16 +5,9 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 import * as T from 'three';
 import ts from 'typescript';
+import {sourceURL} from './helpers/source-loader.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-async function sourceURL(file){
-  let code = ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-  for(const specifier of new Set([...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(match=>match[1]))){
-    const target = specifier.startsWith('.') ? pathToFileURL(path.resolve(path.dirname(file),specifier)).href : import.meta.resolve(specifier);
-    code = code.replaceAll(`'${specifier}'`, `'${target}'`).replaceAll(`"${specifier}"`, `"${target}"`);
-  }
-  return 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
-}
 
 async function loadStreetLife(){
   return import(await sourceURL(new URL('../src/world/street-life.ts', import.meta.url).pathname));
@@ -67,9 +60,11 @@ test('street life is instanced, capped, coloured and adds no lights', async() =>
     }
     if(o instanceof T.Light) lights++;
   });
-  assert.ok(meshes >= 12 && meshes <= 24, `${meshes} draw calls`);
+  // R1 adds hair, sculpted faces, hands, shoes and contact shadows to the adult and child crowds: 27 batches, fixed whatever the population.
+  assert.ok(meshes >= 12 && meshes <= 27, `${meshes} draw calls`);
   assert.equal(lights, 0, 'street life adds no scene lights');
-  assert.equal(instances, 280, `${instances} instances (adult bodies, children and props)`);
+  // R1 gives every walker hands, shoes, thighs, shins and two hair styles as instanced parts: 436 instances (was 280).
+  assert.equal(instances, 436, `${instances} instances (adult bodies, children and props)`);
   const propByRole = new Map([['sweep','Street life · brooms'],['cook','Street life · market dough'],['hang','Street life · papel picado poles'],['guitar','Street life · guitars'],['basket','Street life · market baskets'],['play','Street life · children pennants']]);
   for(const [role, name] of propByRole){
     const mesh = [...parent.children].flatMap(g=>[...g.children]).find(o=>o.name === name);
@@ -201,18 +196,22 @@ test('dispose releases shared geometry and materials exactly once', async() => {
   const {createStreetLife} = await loadStreetLife();
   const parent = new T.Group();
   const life = createStreetLife(parent, palette);
-  let geometryDisposed = 0, materialDisposed = 0;
+  // Each distinct geometry is released once, however many batches share it. Each material this life owns is released once;
+  // the crowd's skin, hair and face materials belong to the shared figure builder and are left alone.
+  let geometryDisposed = 0;
+  const geometries = new Set(), materials = new Set(), owned = new Map();
   parent.traverse((o)=>{
-    if(o.geometry) o.geometry.addEventListener('dispose', () => geometryDisposed++);
-    if(o.material) o.material.addEventListener('dispose', () => materialDisposed++);
+    if(o.geometry) geometries.add(o.geometry);
+    if(o.material) materials.add(o.material);
   });
+  for(const g of geometries) g.addEventListener('dispose', () => geometryDisposed++);
+  for(const m of materials) if(m.name.startsWith('Street life ·')) { owned.set(m, 0); m.addEventListener('dispose', () => owned.set(m, owned.get(m) + 1)); }
   life.dispose();
   assert.equal(life.group.parent, null);
-  assert.equal(geometryDisposed, 18, `${geometryDisposed} geometries released`);
-  assert.equal(materialDisposed, 18, 'the shared material is disposed per mesh');
+  assert.equal(geometryDisposed, geometries.size, `${geometryDisposed} of ${geometries.size} geometries released`);
+  assert.ok(owned.size >= 1, 'the life owns at least one material');
+  for(const [m, n] of owned) assert.equal(n, 1, `${m.name} released ${n} times`);
   const geoAfterFirst = geometryDisposed;
-  const matAfterFirst = materialDisposed;
   life.dispose();
   assert.equal(geometryDisposed, geoAfterFirst, 'double dispose is idempotent for geometries');
-  assert.equal(materialDisposed, matAfterFirst, 'materials are not disposed twice');
 });

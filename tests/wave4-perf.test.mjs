@@ -322,7 +322,9 @@ test('the sector bake makes a real dent in the town and leaves it drawable',asyn
   const before=count();
   const report=bakeSectors(scene);
   const after=count();
-  assert.ok(report.saved>2000,`the bake should fold thousands of meshes, folded ${report.saved}`);
+  // R1: animated figures stay out of the bake (HEAD folded 522 parts of walking neighbours into static geometry, so they could not move).
+  // Static folding is 1722 meshes now, measured; the threshold keeps the same intent.
+  assert.ok(report.saved>1500,`the bake should fold well over a thousand static meshes, folded ${report.saved}`);
   // The bake hides sources and adds one merged draw per folded sector, so the
   // change in visible draws is exactly (baked draws - folded sources).
   assert.equal(after,before-report.saved,'the draw count matches what the bake did');
@@ -345,8 +347,10 @@ test('the mesh count per sector is what makes the 150 ceiling reachable',async()
    total++;
    if(o instanceof T.Mesh&&o.visible&&bakeable(o))bakeableCount++;
   });
-  assert.ok(bakeableCount>3000,`untextured meshes are the bakeable majority (${bakeableCount} of ${total})`);
-  assert.ok(bakeableCount/Math.min(total,100000)>0.3,'a third or more of the town is bakeable');
+  // R1 measured 1750 bakeable of 7901 (HEAD 5257 of 10167, which included the frozen figure parts). The threshold is the R1 floor.
+  assert.ok(bakeableCount>1500,`untextured meshes are the bakeable majority (${bakeableCount} of ${total})`);
+  // R1: 22% of the town is bakeable (1750 of 7901). The rest is the animated figures, which the bake must not freeze.
+  assert.ok(bakeableCount/Math.min(total,100000)>0.2,'a fifth or more of the town is bakeable');
  }finally{world.dispose?.();}
 });
 

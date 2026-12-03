@@ -128,8 +128,9 @@ test('cheer wave rolls across instanced spectators as the car passes',()=>{
  assert.equal(crowd.count,3);
  let meshes=0,instanced=0,armInstances=0;
  scene.traverse(o=>{if(o instanceof T.Mesh){meshes++;if(o instanceof T.InstancedMesh){instanced++;armInstances=Math.max(armInstances,o.count);}}});
- assert.equal(instanced,4,'legs, bodies, heads and arms are four instanced batches');
- assert.equal(meshes,4);
+ // R1 adds hair, sculpted faces and contact shadows to every spectator. The batch count is fixed (seven), whatever the crowd size.
+ assert.equal(instanced,7,'legs, bodies, heads, hair, faces, arms and contact shadows are seven instanced batches');
+ assert.equal(meshes,7);
  assert.equal(armInstances,16,'arms are two instances per spectator slot');
  crowd.waveAt(0,0,1);
  crowd.update(.1);

@@ -6,18 +6,11 @@ import path from 'node:path';
 import ts from 'typescript';
 import * as T from 'three';
 import {groundRooms} from '../src/world/walkable-area.mjs';
+import {sourceURL} from './helpers/source-loader.mjs';
 
 const motionURL=new URL('../src/world/street-neighbor-motion.mjs',import.meta.url);
 const motion=await access(motionURL).then(()=>import(motionURL.href),()=>null);
 const root=fileURLToPath(new URL('../',import.meta.url));
-async function sourceURL(file){
-  let code=ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-  for(const specifier of new Set([...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(match=>match[1]))){
-    const target=specifier.startsWith('.')?pathToFileURL(path.resolve(path.dirname(file),specifier)).href:import.meta.resolve(specifier);
-    code=code.replaceAll(`'${specifier}'`,`'${target}'`).replaceAll(`"${specifier}"`,`"${target}"`);
-  }
-  return 'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
-}
 const builderPath=path.join(root,'src/world/street-neighbors.ts');
 const builder=await access(builderPath).then(async()=>import(await sourceURL(builderPath)),()=>null);
 const palette=Object.fromEntries(['cream','ochre','rose','teal','blue','terra','dark','wood','iron','green','white'].map((name,i)=>[name,new T.MeshStandardMaterial({color:new T.Color().setHSL(i/11,.35,.4)})]));
@@ -70,16 +63,16 @@ test('walking knees remain flexed with fixed limb lengths and a grounded stance 
   }
 });
 
-test('ten ordinary street residents use six colored instance batches and freeze exactly when motion is off',context=>{
+test('ten ordinary street residents use ten colored instance batches and freeze exactly when motion is off',context=>{
   assert.equal(typeof builder?.buildStreetNeighbors,'function','the town needs a shared-instancing street crowd');
   const parent=new T.Group(),crowd=builder.buildStreetNeighbors(parent,palette),camera=new T.Vector3(-40,2,-30);
   const meshes=[];parent.traverse(object=>{if(object instanceof T.Mesh)meshes.push(object);assert.ok(!(object instanceof T.Light),'the crowd adds no scene lights');});
-  assert.equal(meshes.length,6,'all body parts and faces share six draw calls');
+  assert.equal(meshes.length,10,'all body parts and faces share ten draw calls: head skin, hair, faces, shirts, arms, hands, trousers, shoes and contact shadows');
   for(const object of meshes){assert.ok(object instanceof T.InstancedMesh);assert.ok(object.instanceColor,'every body batch supports per-resident colors');assert.equal(object.castShadow,false);assert.equal(object.frustumCulled,true);assert.ok(object.boundingSphere?.radius>0,'moving batches provide complete route bounds');object.geometry.computeBoundingBox();}
-  const skin=meshes.find(mesh=>mesh.name==='Street residents skin'),headMatrix=new T.Matrix4();
+  const skin=meshes.find(mesh=>mesh.name==='Street residents head skin'),headMatrix=new T.Matrix4();
   skin.geometry.computeBoundingBox();
   for(let i=0;i<motion.streetWalkers.length;i++){
-    skin.getMatrixAt(i*7+1,headMatrix);
+    skin.getMatrixAt(i,headMatrix);
     const head=skin.geometry.boundingBox.clone().applyMatrix4(headMatrix);
     assert.ok((head.max.y-head.min.y)/motion.streetWalkers[i].height<=.17,'adult heads retain human proportions rather than oversized doll proportions');
   }
@@ -111,4 +104,4 @@ test('ten ordinary street residents use six colored instance batches and freeze 
   const triangles=meshes.reduce((sum,mesh)=>sum+(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3*mesh.count,0);
   context.diagnostic(`${motion.streetWalkers.length} residents, ${meshes.length} instanced draw calls, ${meshes.reduce((sum,mesh)=>sum+mesh.count,0)} body/face instances, ${triangles} triangles.`);
 });
-test('the collision envelope contains actual animated body vertices during a full greeting and startup recovery renders immediately',()=>{const crowd=builder.buildStreetNeighbors(new T.Group(),palette,[motion.streetWalkers[0]]),a=crowd.agents[0],block={minX:a.x-.1,maxX:a.x+.1,minZ:a.z-.1,maxZ:a.z+.1,minY:0,maxY:3};crowd.setObstacles([block]);const skin=crowd.root.children.find(m=>m.name==='Street residents skin'),m=new T.Matrix4(),point=new T.Vector3();skin.getMatrixAt(1,m);assert.ok(Math.abs(m.elements[12]-a.x)<1e-4&&Math.abs(m.elements[14]-a.z)<1e-4,'safe startup placement must reach the rendered model before motion begins');for(let tick=1;tick<150;tick++){crowd.update(tick*.04,true,new T.Vector3(a.x+2,1.75,a.z));if(tick%3)continue;for(const mesh of crowd.root.children){const vertices=mesh.geometry.getAttribute('position');for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m);for(let j=0;j<vertices.count;j++){point.fromBufferAttribute(vertices,j).applyMatrix4(m);assert.ok(Math.hypot(point.x-a.x,point.z-a.z)<=a.radius+.025,`the collision envelope must include waving hands and feet (${mesh.name})`);}}}}});
+test('the collision envelope contains actual animated body vertices during a full greeting and startup recovery renders immediately',()=>{const crowd=builder.buildStreetNeighbors(new T.Group(),palette,[motion.streetWalkers[0]]),a=crowd.agents[0],block={minX:a.x-.1,maxX:a.x+.1,minZ:a.z-.1,maxZ:a.z+.1,minY:0,maxY:3};crowd.setObstacles([block]);const skin=crowd.root.children.find(m=>m.name==='Street residents head skin'),m=new T.Matrix4(),point=new T.Vector3();skin.getMatrixAt(0,m);assert.ok(Math.abs(m.elements[12]-a.x)<1e-4&&Math.abs(m.elements[14]-a.z)<1e-4,'safe startup placement must reach the rendered model before motion begins');for(let tick=1;tick<150;tick++){crowd.update(tick*.04,true,new T.Vector3(a.x+2,1.75,a.z));if(tick%3)continue;for(const mesh of crowd.root.children){const vertices=mesh.geometry.getAttribute('position');for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m);for(let j=0;j<vertices.count;j++){point.fromBufferAttribute(vertices,j).applyMatrix4(m);assert.ok(Math.hypot(point.x-a.x,point.z-a.z)<=a.radius+.025,`the collision envelope must include waving hands and feet (${mesh.name})`);}}}}});
