@@ -18,7 +18,26 @@ import './cinematic-mode.css';
 
 export type CinematicFrame={position:number[];target:number[];fov:number;mood:number;veil:number;shot:number;label:string;timeOfDay:string;progress:number};
 
-type WorldLike={
+/**
+ * Any camera timeline the mode can drive: the built-in film, or a waypoint path from the hidden
+ * path editor (`camera/waypoint-path.mjs`). Only this much surface is required, so a recorder
+ * can be swapped in for a preview without remounting the mode or touching the world.
+ */
+export type CinematicTimeline={
+  update:(dt:number)=>CinematicFrame;
+  first?:()=>CinematicFrame;
+  start?:()=>CinematicFrame;
+  seek?:(seconds:number)=>CinematicFrame;
+  peek?:()=>CinematicFrame;
+  /** The built-in film exposes both; a custom path may offer neither. */
+  seekShot?:(vista:number,timeOfDay:'dusk'|'night',seconds?:number)=>CinematicFrame;
+  restart?:(pace?:number,loop?:boolean)=>CinematicFrame;
+  readonly pace?:number;
+  readonly shots:readonly unknown[];
+  readonly duration:number;
+};
+
+export type WorldLike={
   ready?:Promise<unknown>;
   /** Scripted camera shots: pose/render/reveal/hideThreshold/restore. */
   cinema?:{
@@ -86,7 +105,8 @@ export function probeWorld():WorldLike|undefined{
 
 export function createCinematicMode(host:CinematicHost={},search:string=hasWindow()?location.search:''){
   const flags=readCinematicFlags(search);
-  let path=createCinematicPath({pace:flags.pace,loop:flags.loop,fade:flags.fade});
+  const builtInPath=()=>createCinematicPath({pace:flags.pace,loop:flags.loop,fade:flags.fade});
+  let path:CinematicTimeline=builtInPath();
   let active=false;
   let attached=false;
   let world:WorldLike|undefined;
@@ -192,9 +212,10 @@ export function createCinematicMode(host:CinematicHost={},search:string=hasWindo
     // Poses are written by the driver, so the world must not re-author them afterwards.
     found.setCustomCameraDriver?.(()=>false);
     document.body.dataset.cinematic='playing';
-    path=createCinematicPath({pace:flags.pace,loop:flags.loop,fade:flags.fade});
-    path.seekShot(flags.start.vista,flags.start.timeOfDay);
-    console.info(`[cinematic] ${path.shots.length} shots · ${path.duration.toFixed(1)} s · pace ×${path.pace}${flags.loop?' · looping':' · once'}`);
+    const film=builtInPath();
+    path=film;
+    film.seekShot(flags.start.vista,flags.start.timeOfDay);
+    console.info(`[cinematic] ${film.shots.length} shots · ${film.duration.toFixed(1)} s · pace ×${film.pace}${flags.loop?' · looping':' · once'}`);
     announce('Cinematic mode. The camera is following its own path; the controls are hidden.');
   }
 
@@ -266,12 +287,21 @@ export function createCinematicMode(host:CinematicHost={},search:string=hasWindo
     get world(){return world;},
     /** Jump to a vista mid-film (0-based; `timeOfDay` picks the pass). */
     seek(vista:number,timeOfDay:'dusk'|'night'='dusk'){
-      path.seekShot(vista,timeOfDay);
+      path.seekShot?.(vista,timeOfDay);
       if(world)frame(0);
     },
     restart(pace=flags.pace,loop=flags.loop){
       path=createCinematicPath({pace,loop,fade:flags.fade});
-      path.start();
+      path.start?.();
+    },
+    /**
+     * Drive another camera timeline through this same loop, veil, HUD and light rig — the hidden
+     * path editor's flythrough preview does exactly that. `null` puts the built-in film back.
+     */
+    usePath(next:CinematicTimeline|null){
+      path=next??builtInPath();
+      if(world)frame(0);
+      return path;
     },
   };
   return api;
