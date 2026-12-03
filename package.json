@@ -14,6 +14,7 @@
     "audit:budget": "node tools/scene-budget-audit.mjs",
     "audit:remaster": "node --max-old-space-size=4096 tests/remaster/audit.mjs",
     "audit:lane-07": "node --experimental-strip-types scripts/remaster/audit-lane-07.ts",
+    "audit:lane-17": "node --experimental-strip-types scripts/recovery/audit-lane-17.ts",
     "verify": "npm run check && npm run audit:world && npm run audit:budget && npm test && npm run build"
   },
   "dependencies": {
