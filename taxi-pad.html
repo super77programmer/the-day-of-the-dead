@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150d26">
+  <meta name="description" content="Taxi phone pad for The Day of the Dead. Steer, drive, honk and type maths answers on your phone while the PC shows the road.">
+  <title>Taxi Phone Pad — The Day of the Dead</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" href="/favicon.ico">
+</head>
+<body>
+  <div id="taxi-pad-root"><p>Loading taxi phone pad...</p></div>
+  <noscript><p>The taxi phone pad needs JavaScript. Open this page on a phone with JavaScript enabled.</p></noscript>
+  <script type="module">
+    import { autoInitTaxiPad } from '/src/taxi/pad-taxi.ts';
+    const root = document.getElementById('taxi-pad-root');
+    if (root) root.replaceChildren();
+    autoInitTaxiPad();
+  </script>
+</body>
+</html>
