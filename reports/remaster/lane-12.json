@@ -1,0 +1,871 @@
+{
+  "summary": {
+    "lane": 12,
+    "commit": "b91185ec6d94611c4c91f5cfff96a1220fc9c0cf",
+    "seed": "deterministic (no RNG in lighting, window or sky contracts)",
+    "qualityTiers": [
+      "high",
+      "low"
+    ],
+    "budgets": {
+      "shadowLights": {
+        "high": 2,
+        "low": 1
+      },
+      "shadowMap": {
+        "high": [
+          1024,
+          2048
+        ],
+        "low": [
+          512,
+          1024
+        ]
+      },
+      "pointLights": {
+        "high": 4,
+        "low": 2
+      },
+      "intensitySum": 2.6,
+      "windowMeshes": {
+        "high": 8,
+        "low": 8
+      },
+      "windowTriangles": {
+        "high": 1200,
+        "low": 1200
+      },
+      "windowTextureBytes": 0,
+      "skyDrawCalls": 4,
+      "coverage": 0.15,
+      "nearClearance": 1
+    },
+    "defectCount": 0,
+    "verdict": "HEADLESS_PASS"
+  },
+  "defects": [],
+  "presets": [
+    {
+      "id": "candle-warm",
+      "tier": "high",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#ffd9a0",
+          "intensity": 0.55,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#ffe2b0",
+          "intensity": 0.3,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ffb866",
+          "intensity": 0.9,
+          "castShadow": true,
+          "position": [
+            -2,
+            4,
+            3
+          ],
+          "mapSize": 1024
+        }
+      ],
+      "exposure": 1,
+      "shadowCasters": 1,
+      "deterministic": true
+    },
+    {
+      "id": "candle-warm",
+      "tier": "low",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#ffd9a0",
+          "intensity": 0.55,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#ffe2b0",
+          "intensity": 0.3,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ffb866",
+          "intensity": 0.9,
+          "castShadow": false,
+          "position": [
+            -2,
+            4,
+            3
+          ]
+        }
+      ],
+      "exposure": 1,
+      "shadowCasters": 0,
+      "deterministic": true
+    },
+    {
+      "id": "dusk-cool",
+      "tier": "high",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#9fb4d8",
+          "intensity": 0.45,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#b8c8e8",
+          "intensity": 0.34,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#d6e2ff",
+          "intensity": 0.7,
+          "castShadow": true,
+          "position": [
+            -3,
+            5,
+            2
+          ],
+          "mapSize": 1024
+        }
+      ],
+      "exposure": 1,
+      "shadowCasters": 1,
+      "deterministic": true
+    },
+    {
+      "id": "dusk-cool",
+      "tier": "low",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#9fb4d8",
+          "intensity": 0.45,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#b8c8e8",
+          "intensity": 0.34,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#d6e2ff",
+          "intensity": 0.7,
+          "castShadow": false,
+          "position": [
+            -3,
+            5,
+            2
+          ]
+        }
+      ],
+      "exposure": 1,
+      "shadowCasters": 0,
+      "deterministic": true
+    },
+    {
+      "id": "night-practical",
+      "tier": "high",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#5c4a7a",
+          "intensity": 0.3,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#4a3d6e",
+          "intensity": 0.25,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ff9e4a",
+          "intensity": 1.1,
+          "castShadow": true,
+          "position": [
+            2,
+            3,
+            -2
+          ],
+          "mapSize": 1024
+        }
+      ],
+      "exposure": 0.95,
+      "shadowCasters": 1,
+      "deterministic": true
+    },
+    {
+      "id": "night-practical",
+      "tier": "low",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#5c4a7a",
+          "intensity": 0.3,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#4a3d6e",
+          "intensity": 0.25,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ff9e4a",
+          "intensity": 1.1,
+          "castShadow": false,
+          "position": [
+            2,
+            3,
+            -2
+          ]
+        }
+      ],
+      "exposure": 0.95,
+      "shadowCasters": 0,
+      "deterministic": true
+    },
+    {
+      "id": "bright-study",
+      "tier": "high",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#fff4e6",
+          "intensity": 0.9,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#fff6ea",
+          "intensity": 0.4,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ffffff",
+          "intensity": 0.6,
+          "castShadow": true,
+          "position": [
+            -1,
+            5,
+            2
+          ],
+          "mapSize": 1024
+        }
+      ],
+      "exposure": 1.05,
+      "shadowCasters": 1,
+      "deterministic": true
+    },
+    {
+      "id": "bright-study",
+      "tier": "low",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#fff4e6",
+          "intensity": 0.9,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#fff6ea",
+          "intensity": 0.4,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ffffff",
+          "intensity": 0.6,
+          "castShadow": false,
+          "position": [
+            -1,
+            5,
+            2
+          ]
+        }
+      ],
+      "exposure": 1.05,
+      "shadowCasters": 0,
+      "deterministic": true
+    },
+    {
+      "id": "warm-hearth-glow",
+      "tier": "high",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#ffcf94",
+          "intensity": 0.62,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#ffd8a0",
+          "intensity": 0.5,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ff9a3c",
+          "intensity": 1.05,
+          "castShadow": true,
+          "position": [
+            -1.5,
+            3.5,
+            2.5
+          ],
+          "mapSize": 1024
+        }
+      ],
+      "exposure": 1.02,
+      "shadowCasters": 1,
+      "deterministic": true
+    },
+    {
+      "id": "warm-hearth-glow",
+      "tier": "low",
+      "lights": [
+        {
+          "type": "AmbientLight",
+          "color": "#ffcf94",
+          "intensity": 0.62,
+          "castShadow": false,
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "type": "HemisphereLight",
+          "color": "#ffd8a0",
+          "intensity": 0.5,
+          "castShadow": false,
+          "position": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "DirectionalLight",
+          "color": "#ff9a3c",
+          "intensity": 1.05,
+          "castShadow": false,
+          "position": [
+            -1.5,
+            3.5,
+            2.5
+          ]
+        }
+      ],
+      "exposure": 1.02,
+      "shadowCasters": 0,
+      "deterministic": true
+    }
+  ],
+  "windows": [
+    {
+      "tier": "high",
+      "meshes": 7,
+      "triangles": 150,
+      "glassEmissive": "#ff9a2e",
+      "glassEmissiveIntensity": 0.9,
+      "glassSize": [
+        0.9,
+        1.3
+      ],
+      "curtainMeshes": 2,
+      "shaft": true,
+      "outsideView": true,
+      "glassOpacity": 0.66,
+      "metalness": 0
+    },
+    {
+      "tier": "low",
+      "meshes": 7,
+      "triangles": 150,
+      "glassEmissive": "#ff9a2e",
+      "glassEmissiveIntensity": 0.9,
+      "glassSize": [
+        0.9,
+        1.3
+      ],
+      "curtainMeshes": 2,
+      "shaft": true,
+      "outsideView": true,
+      "glassOpacity": 0.66,
+      "metalness": 0
+    }
+  ],
+  "street": [
+    {
+      "windows": 8,
+      "glass": 8,
+      "outsideViews": 8,
+      "curtainGroups": 8,
+      "shafts": 8
+    },
+    {
+      "litGlass": 8
+    },
+    {
+      "mergedShaftMeshes": 1,
+      "collectedShafts": 8,
+      "leftover": 0
+    }
+  ],
+  "sky": [
+    {
+      "stops": 6,
+      "top": "#141838",
+      "horizon": "#ff8a3c",
+      "moon": "#fff1c9"
+    },
+    {
+      "tier": "high",
+      "stars": 900,
+      "domeSegments": 48,
+      "drawCalls": 4
+    },
+    {
+      "tier": "low",
+      "stars": 260,
+      "domeSegments": 24,
+      "drawCalls": 3
+    }
+  ],
+  "coverage": [
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1366x768",
+      "mesh": "Window stone frame",
+      "kind": "frame",
+      "coverage": 0.0805,
+      "distance": 2.186,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1366x768",
+      "mesh": "Window timber mullions",
+      "kind": "frame",
+      "coverage": 0.0079,
+      "distance": 2.321,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1366x768",
+      "mesh": "Window glass pane",
+      "kind": "glass",
+      "coverage": 0.1801,
+      "distance": 2.335,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1366x768",
+      "mesh": "Window outside view",
+      "kind": "outside view",
+      "coverage": 0.0975,
+      "distance": 2.37,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1366x768",
+      "mesh": "Window curtain rod",
+      "kind": "curtain",
+      "coverage": 0.005,
+      "distance": 2.415,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1366x768",
+      "mesh": "Window curtain panels",
+      "kind": "curtain",
+      "coverage": 0.0449,
+      "distance": 2.336,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1920x1080",
+      "mesh": "Window stone frame",
+      "kind": "frame",
+      "coverage": 0.0806,
+      "distance": 2.186,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1920x1080",
+      "mesh": "Window timber mullions",
+      "kind": "frame",
+      "coverage": 0.0079,
+      "distance": 2.321,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1920x1080",
+      "mesh": "Window glass pane",
+      "kind": "glass",
+      "coverage": 0.1802,
+      "distance": 2.335,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1920x1080",
+      "mesh": "Window outside view",
+      "kind": "outside view",
+      "coverage": 0.0976,
+      "distance": 2.37,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1920x1080",
+      "mesh": "Window curtain rod",
+      "kind": "curtain",
+      "coverage": 0.005,
+      "distance": 2.415,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window seat · facing window",
+      "aspect": "1920x1080",
+      "mesh": "Window curtain panels",
+      "kind": "curtain",
+      "coverage": 0.0449,
+      "distance": 2.336,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1366x768",
+      "mesh": "Window stone frame",
+      "kind": "frame",
+      "coverage": 0.1075,
+      "distance": 1.776,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1366x768",
+      "mesh": "Window timber mullions",
+      "kind": "frame",
+      "coverage": 0.012,
+      "distance": 1.957,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1366x768",
+      "mesh": "Window glass pane",
+      "kind": "glass",
+      "coverage": 0.1638,
+      "distance": 1.978,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1366x768",
+      "mesh": "Window outside view",
+      "kind": "outside view",
+      "coverage": 0.088,
+      "distance": 1.995,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1366x768",
+      "mesh": "Window curtain rod",
+      "kind": "curtain",
+      "coverage": 0.005,
+      "distance": 2.017,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1366x768",
+      "mesh": "Window curtain panels",
+      "kind": "curtain",
+      "coverage": 0.0524,
+      "distance": 1.855,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1920x1080",
+      "mesh": "Window stone frame",
+      "kind": "frame",
+      "coverage": 0.1075,
+      "distance": 1.776,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1920x1080",
+      "mesh": "Window timber mullions",
+      "kind": "frame",
+      "coverage": 0.012,
+      "distance": 1.957,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1920x1080",
+      "mesh": "Window glass pane",
+      "kind": "glass",
+      "coverage": 0.1639,
+      "distance": 1.978,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1920x1080",
+      "mesh": "Window outside view",
+      "kind": "outside view",
+      "coverage": 0.0881,
+      "distance": 1.995,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1920x1080",
+      "mesh": "Window curtain rod",
+      "kind": "curtain",
+      "coverage": 0.005,
+      "distance": 2.017,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Window side · three-quarter",
+      "aspect": "1920x1080",
+      "mesh": "Window curtain panels",
+      "kind": "curtain",
+      "coverage": 0.0524,
+      "distance": 1.855,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1366x768",
+      "mesh": "Window stone frame",
+      "kind": "frame",
+      "coverage": 0.0895,
+      "distance": 1.989,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1366x768",
+      "mesh": "Window timber mullions",
+      "kind": "frame",
+      "coverage": 0.0096,
+      "distance": 2.209,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1366x768",
+      "mesh": "Window glass pane",
+      "kind": "glass",
+      "coverage": 0.1878,
+      "distance": 2.235,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1366x768",
+      "mesh": "Window outside view",
+      "kind": "outside view",
+      "coverage": 0.1053,
+      "distance": 2.23,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1366x768",
+      "mesh": "Window curtain rod",
+      "kind": "curtain",
+      "coverage": 0.0053,
+      "distance": 2.306,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1366x768",
+      "mesh": "Window curtain panels",
+      "kind": "curtain",
+      "coverage": 0.0473,
+      "distance": 2.224,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1920x1080",
+      "mesh": "Window stone frame",
+      "kind": "frame",
+      "coverage": 0.0896,
+      "distance": 1.989,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1920x1080",
+      "mesh": "Window timber mullions",
+      "kind": "frame",
+      "coverage": 0.0096,
+      "distance": 2.209,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1920x1080",
+      "mesh": "Window glass pane",
+      "kind": "glass",
+      "coverage": 0.1879,
+      "distance": 2.235,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1920x1080",
+      "mesh": "Window outside view",
+      "kind": "outside view",
+      "coverage": 0.1053,
+      "distance": 2.23,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1920x1080",
+      "mesh": "Window curtain rod",
+      "kind": "curtain",
+      "coverage": 0.0053,
+      "distance": 2.306,
+      "nearClipTriangles": 0
+    },
+    {
+      "view": "Street · outside the window",
+      "aspect": "1920x1080",
+      "mesh": "Window curtain panels",
+      "kind": "curtain",
+      "coverage": 0.0473,
+      "distance": 2.224,
+      "nearClipTriangles": 0
+    }
+  ]
+}

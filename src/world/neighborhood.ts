@@ -20,6 +20,7 @@ import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
 import {createTownMaterials} from './town-materials';
+import {collectWindowShafts,createWindowShaftField,windowNoShadowMaterials,type WindowShaftField} from '../remaster/assets/windows/window';
 import {buildStreetNeighbors} from './street-neighbors';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
@@ -570,7 +571,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const tm=createTownMaterials(p);
   const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','artisan-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
   const noShadowZone=/^(city-|skyline|cemetery|artisan-quarter|lantern-quarter)/;
-  const noShadowMats=new Set<T.Material>([p.stone,p.floor,p.flame,p.orange,p.yellow,p.pink,p.leaf,p.water,p.wax,p.bread,p.icing,tm.paving,tm.leaf,tm.window]);
+  const noShadowMats=new Set<T.Material>([p.stone,p.floor,p.flame,p.orange,p.yellow,p.pink,p.leaf,p.water,p.wax,p.bread,p.icing,tm.paving,tm.leaf,tm.window,...windowNoShadowMaterials()]);
   const geoSizeVec=new T.Vector3();
   const geoMaxDim=(g:T.BufferGeometry)=>{if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox)return 1;g.boundingBox.getSize(geoSizeVec);return Math.max(geoSizeVec.x,geoSizeVec.y,geoSizeVec.z);};
   staticRoot.traverse(o=>{
@@ -697,6 +698,9 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
+  // Every window's light shaft, merged into one additive draw. Built after the whole street exists.
+  const windowShafts:WindowShaftField=collectWindowShafts(staticRoot,createWindowShaftField());staticRoot.add(windowShafts.group);
+  windowShafts.group.matrixAutoUpdate=false;windowShafts.group.matrixWorldAutoUpdate=false;windowShafts.group.updateMatrix();
   return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
@@ -707,6 +711,7 @@ export function createNeighborhood(scene:T.Object3D) {
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
+      windowShafts.update(time,motion,1);
       thresholdHidden.splice(0).forEach(o=>{o.visible=true;});
       interactionBoost=Math.max(0,interactionBoost-.35);
       if(cull&&!cull.frustum.intersectsSphere(livingWorldSphere)){

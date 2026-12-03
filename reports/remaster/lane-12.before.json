@@ -1,0 +1,160 @@
+{
+  "summary": {
+    "lane": 12,
+    "commit": "b91185ec6d94611c4c91f5cfff96a1220fc9c0cf",
+    "seed": "deterministic (no RNG in lighting, window or sky contracts)",
+    "qualityTiers": [
+      "high",
+      "low"
+    ],
+    "budgets": {
+      "shadowLights": {
+        "high": 2,
+        "low": 1
+      },
+      "shadowMap": {
+        "high": [
+          1024,
+          2048
+        ],
+        "low": [
+          512,
+          1024
+        ]
+      },
+      "pointLights": {
+        "high": 4,
+        "low": 2
+      },
+      "intensitySum": 2.6,
+      "windowMeshes": {
+        "high": 8,
+        "low": 8
+      },
+      "windowTriangles": {
+        "high": 1200,
+        "low": 1200
+      },
+      "windowTextureBytes": 0,
+      "skyDrawCalls": 4,
+      "coverage": 0.15,
+      "nearClearance": 1
+    },
+    "defectCount": 12,
+    "verdict": "HEADLESS_FAIL"
+  },
+  "defects": [
+    {
+      "id": "L12-001",
+      "category": "preset",
+      "subject": "candle-warm",
+      "expected": "verified structural preset (real lights)",
+      "measured": "module src/remaster/assets/lighting/presets.ts missing or incomplete",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-002",
+      "category": "preset",
+      "subject": "dusk-cool",
+      "expected": "verified structural preset (real lights)",
+      "measured": "module src/remaster/assets/lighting/presets.ts missing or incomplete",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-003",
+      "category": "preset",
+      "subject": "night-practical",
+      "expected": "verified structural preset (real lights)",
+      "measured": "module src/remaster/assets/lighting/presets.ts missing or incomplete",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-004",
+      "category": "preset",
+      "subject": "bright-study",
+      "expected": "verified structural preset (real lights)",
+      "measured": "module src/remaster/assets/lighting/presets.ts missing or incomplete",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-005",
+      "category": "preset",
+      "subject": "warm-hearth-glow",
+      "expected": "verified structural preset (real lights)",
+      "measured": "module src/remaster/assets/lighting/presets.ts missing or incomplete",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-006",
+      "category": "window",
+      "subject": "window factory",
+      "expected": "buildWindow(...) frame, glass, view, curtains, shaft",
+      "measured": "module src/remaster/assets/windows/window.ts missing",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-007",
+      "category": "window",
+      "subject": "street frontage outside view",
+      "expected": "every window (8)",
+      "measured": "0/8 have a view; the rest are a flat cream/emissive rectangle",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-008",
+      "category": "window",
+      "subject": "street frontage curtains",
+      "expected": "every window (8)",
+      "measured": "0/8 dressed",
+      "severity": "P2"
+    },
+    {
+      "id": "L12-009",
+      "category": "window",
+      "subject": "street frontage light shafts",
+      "expected": "every window (8)",
+      "measured": "0/8",
+      "severity": "P2"
+    },
+    {
+      "id": "L12-010",
+      "category": "window",
+      "subject": "shaft field",
+      "expected": "createWindowShaftField / collectWindowShafts exported",
+      "measured": "missing",
+      "severity": "P2"
+    },
+    {
+      "id": "L12-011",
+      "category": "sky",
+      "subject": "procedural sky gradient",
+      "expected": "SKY_GRADIENT stops + moon + tiers in src/remaster/assets/sky/sky.ts",
+      "measured": "module not found: src/remaster/assets/sky/sky.ts",
+      "severity": "P1"
+    },
+    {
+      "id": "L12-012",
+      "category": "preset",
+      "subject": "contact shadows",
+      "expected": "addContactShadow(...) decal for low tier",
+      "measured": "module not found: src/remaster/assets/lighting/contact-shadow.ts",
+      "severity": "P1"
+    }
+  ],
+  "presets": [],
+  "windows": [],
+  "street": [
+    {
+      "windows": 8,
+      "glass": 8,
+      "outsideViews": 0,
+      "curtainGroups": 0,
+      "shafts": 0
+    },
+    {
+      "litGlass": 8
+    }
+  ],
+  "sky": [],
+  "coverage": []
+}
