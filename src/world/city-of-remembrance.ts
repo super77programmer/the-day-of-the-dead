@@ -813,6 +813,16 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     candle(mausoleum,p,3.55,1.32,sz*1.12,.18);candle(mausoleum,p,4.05,1.32,sz*1.12,.21);
   }
 
+  // A worn timber reclinatorio in front of the mourner, and a basket of marigolds beside it.
+  const tombKneeler=new T.Group();tombKneeler.name='Timber reclinatorio inside the tomb';
+  tombKneeler.position.set(66.72,0,-22.55);mausoleum.add(tombKneeler);
+  box(tombKneeler,p.wood,0,.22,0,.34,.1,1.06);
+  box(tombKneeler,p.cloth,0,.30,0,.30,.07,1.02);
+  for(const zz of [-.42,.42]){box(tombKneeler,p.wood,-.1,.11,zz,.06,.22,.08);box(tombKneeler,p.wood,.1,.11,zz,.06,.22,.08);}
+  const tombBasket=new T.Group();tombBasket.name='Marigold offering basket beside the coffin';
+  tombBasket.position.set(66.35,0,-22.05);mausoleum.add(tombBasket);
+  cylinder(tombBasket,p.woodLight,0,.17,0,.21,.34);
+  for(let i=0;i<9;i++)blossom(tombBasket,(i%3-1)*.11,.35,(Math.floor(i/3)-1)*.11,.085,i%2?p.orange:p.yellow);
   // Coco-inspired vibrant Alebrije spirit guardian perched above the mausoleum entrance arch.
   const alebrije=new T.Group();alebrije.position.set(62.25,5.50,-21);alebrije.rotation.y=-Math.PI/2;dynamic.add(alebrije);
   alebrije.name='Alebrije spirit guardian';
@@ -933,6 +943,23 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const clusters=clusterData.map(data=>{const group=new T.Group();group.name=data.name;dynamic.add(group);return {...data,group,sphere:new T.Sphere(data.center.clone(),data.radius)};});
   type Pose='idle'|'seated'|'walk'|'play'|'tend'|'kneel';
   const people:{actor:Resident;x:number;z:number;angle:number;pose:Pose;phase:number;cluster:number;walkClock:number;greet:number;headAim:number;attention:ReturnType<typeof createResidentAttention>}[]=[];
+  // The vigil kept inside the mausoleum: nobody should stand in an empty tomb. A mourner keeps
+  // the south side with hands folded and head bowed, and a mariachi plays at the foot of the
+  // coffin. Both stand well beyond the doorway sightline so neither crowds the entrance camera,
+  // and both are clear of the bier (x 65.7..67.3) and the sanctuary altar (x=68.15).
+  const tombMourner=addPerson(2,67.0,-22.55,.2,p.purple,6);
+  tombMourner.group.name='Mourner keeping vigil at the guitarist tomb';
+  tombMourner.torso.rotation.x=.16;
+  tombMourner.head.rotation.x=.34;
+  for(const arm of tombMourner.arms)arm.rotation.x=-.62;
+  for(const elbow of tombMourner.elbows)elbow.rotation.x=-1.05;
+  const tombMusician=addPerson(2,67.0,-19.45,2.94,p.rose,9);
+  tombMusician.group.name='Mariachi playing at the guitarist tomb';
+  // His hands are on the neck and the body of the guitar he carries.
+  acousticGuitar(tombMusician.torso,-.02,.62,.19,false,.54);
+  tombMusician.arms[1].rotation.x=-.5;tombMusician.elbows[1].rotation.x=-.9;
+  tombMusician.arms[0].rotation.x=-.34;tombMusician.elbows[0].rotation.x=-.98;
+  for(const who of [tombMourner,tombMusician]){who.group.position.y=.075;who.group.traverse((o:T.Object3D)=>{o.userData.cityZone='cemetery';});}
   function addPerson(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,pose:Pose='idle',child=false) {
     const actor=resident(color,variant,child);actor.group.position.set(x,.06,z);actor.group.rotation.y=angle;clusters[cluster].group.add(actor.group);
     actor.group.name=child?'Neighborhood child':pose==='seated'?'Seated family member':pose==='kneel'?'Kneeling mourner':'Neighborhood resident';

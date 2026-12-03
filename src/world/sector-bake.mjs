@@ -44,6 +44,32 @@ export function bakeable(mesh){
  return true;
 }
 
+/**
+ * A mesh that shares one texture with its sector peers can be folded just as safely.
+ *
+ * Vertex colours multiply the map in a standard material, so writing each mesh's own
+ * `material.color` into its vertices keeps the exact appearance while collapsing a whole
+ * sector's timber (or weave, or plaster) into one draw that still carries its map. The
+ * map instance must be *the same object* — the palette builds one per kind — because the
+ * merged mesh can only sample one.
+ */
+export function bakeableMapped(mesh){
+ if(!(mesh instanceof T.Mesh))return false;
+ if(mesh instanceof T.InstancedMesh)return false;
+ if(Array.isArray(mesh.material))return false;
+ const material=mesh.material;
+ if(!material||material.type!=='MeshStandardMaterial')return false;
+ if(material.transparent||material.opacity<1)return false;
+ if(material.side!==T.FrontSide)return false;
+ if(material.vertexColors)return false;
+ if(material.emissive&&material.emissive.getHex()!==0)return false;
+ if((material.emissiveIntensity??1)!==1)return false;
+ if(!material.map)return false;
+ for(const key of MAP_KEYS)if(key!=='map'&&material[key])return false;
+ if(!mesh.geometry?.attributes?.position)return false;
+ return true;
+}
+
 /** The sector a draw belongs to: the batch name's zone prefix, or 'dynamic'. */
 export function sectorKeyOf(mesh){
  const name=typeof mesh.name==='string'?mesh.name:'';
@@ -68,13 +94,14 @@ function layoutKey(geometry){
  * shared layout), which leaves the caller's scene untouched.
  */
 export function bakeSector(meshes,{name='baked',colorOf=mesh=>mesh.material.color}={}){
- const usable=meshes.filter(bakeable);
+ const usable=meshes.filter(mesh=>bakeable(mesh)||bakeableMapped(mesh));
  if(usable.length<2)return undefined;
- // Group by layout: in practice all untextured primitives share position/normal/uv,
- // but the check is what makes that a measurement rather than a hope.
+ // Group by layout *and* by the texture the merged draw will sample. Untextured meshes
+ // share the synthetic 'baked' group; textured ones each join their own map's group.
  const groups=new Map();
  for(const mesh of usable){
-  const key=layoutKey(mesh.geometry);
+  const map=mesh.material.map;
+  const key=`${layoutKey(mesh.geometry)}::${map?map.uuid:'baked'}`;
   const group=groups.get(key)??[];
   group.push(mesh);groups.set(key,group);
  }
@@ -100,12 +127,23 @@ export function bakeSector(meshes,{name='baked',colorOf=mesh=>mesh.material.colo
   const geometry=mergeGeometries(geos,false);
   geos.forEach(geo=>geo.dispose());
   if(!geometry)continue;
-  merged.push({geometry,layout,count:geos.length});
+  merged.push({geometry,layout,map:group[0].material.map??null,count:geos.length});
  }
  if(!merged.length)return undefined;
- // One material for every baked vertex colour: this is the whole point.
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.02,side:T.FrontSide});
- material.name='Sector bake';
+ // One material per distinct texture: vertex colours carry the tint, so a whole sector's
+ // timber still samples its grain while costing a single draw.
+ const materials=new Map();
+ const materialFor=map=>{
+  const key=map?map.uuid:'baked';
+  let material=materials.get(key);
+  if(!material){
+   material=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.02,side:T.FrontSide,...(map?{map}:{})});
+   material.name=map?'Sector bake (mapped)':'Sector bake';
+   materials.set(key,material);
+  }
+  return material;
+ };
+ const material=materialFor(null);
  return {
   mesh:null,
   merged,
@@ -114,7 +152,7 @@ export function bakeSector(meshes,{name='baked',colorOf=mesh=>mesh.material.colo
   apply(parent){
    const created=[];
    for(const [index,entry] of merged.entries()){
-    const mesh=new T.Mesh(entry.geometry,material);
+    const mesh=new T.Mesh(entry.geometry,materialFor(entry.map));
     mesh.name=`${name} baked ${index+1}`;
     mesh.castShadow=false;mesh.receiveShadow=true;
     mesh.matrixAutoUpdate=false;mesh.updateMatrix();
@@ -147,7 +185,7 @@ export function bakeSectors(root,{minSectorSize=2,visibleOnly=false}={}){
  const visit=object=>{
   const isDraw=object instanceof T.Mesh||object instanceof T.Points||object instanceof T.Line;
   if(isDraw){
-   if(!bakeable(object))return;
+   if(!bakeable(object)&&!bakeableMapped(object))return;
    if(visibleOnly&&!object.visible)return;
    const key=sectorKeyOf(object);
    const list=sectors.get(key)??[];

@@ -1,10 +1,43 @@
 import * as T from 'three';
 
 export function random(seed=7283) {return ()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}
-function surface(kind:'plaster'|'stone'|'cloth') {
+function surface(kind:'plaster'|'stone'|'cloth'|'wood'|'woodLight'|'weave'|'metal'|'earth') {
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   const c=canvas.getContext('2d')!;const rng=random(kind.length*123);
-  c.fillStyle=kind==='stone'?'#8c8175':'#e8dece';c.fillRect(0,0,512,512);
+  const base=kind==='stone'?'#8c8175':kind==='wood'?'#a9793f':kind==='woodLight'?'#c39a63':kind==='metal'?'#8e8b86':kind==='earth'?'#b08a63':'#e8dece';
+  c.fillStyle=base;c.fillRect(0,0,512,512);
+  // Timber: long grain, knots and end-grain figure, so a table leg and a door read as wood.
+  if(kind==='wood'||kind==='woodLight'){
+    const dark=kind==='wood'?'66,38,24':'96,64,34',light=kind==='wood'?'255,226,178':'255,238,204';
+    for(let i=0;i<150;i++){
+      const y=rng()*512;c.strokeStyle=`rgba(${i%4?dark:light},${i%4?.10+rng()*.10:.16+rng()*.10})`;
+      c.lineWidth=i%9===0?2.6:rng()*1.5+.4;c.beginPath();c.moveTo(0,y);
+      c.bezierCurveTo(150,y+(rng()-.5)*9,340,y+(rng()-.5)*9,512,y+(rng()-.5)*4);c.stroke();
+    }
+    for(let k=0;k<7;k++){
+      const x=rng()*512,y=rng()*512,r=3+rng()*7;
+      for(let ring=0;ring<4;ring++){c.strokeStyle=`rgba(${dark},${.20-ring*.04})`;c.lineWidth=1.3;
+        c.beginPath();c.ellipse(x,y,r+ring*2.4,(r+ring*2.4)*.62,0,0,Math.PI*2);c.stroke();}
+    }
+  }
+  // Woven textile / lacquer: an over-under basket weave for cloth, screens and matting.
+  if(kind==='weave'){
+    for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=16){
+      const over=((x/16)+(y/16))%2===0;
+      c.fillStyle=over?'rgba(255,244,220,.16)':'rgba(58,30,24,.16)';c.fillRect(x+1,y+1,14,14);
+      c.fillStyle=over?'rgba(58,30,24,.10)':'rgba(255,244,220,.10)';c.fillRect(x+(over?3:9),y+2,3,12);
+    }
+  }
+  // Burnished metal: directional brush plus specular flecks.
+  if(kind==='metal'){
+    for(let i=0;i<900;i++){const y=rng()*512;c.strokeStyle=`rgba(${rng()>.5?'255,252,244':'58,52,46'},${rng()*.09})`;
+      c.lineWidth=rng()*1.4+.3;c.beginPath();c.moveTo(rng()*512,y);c.lineTo(rng()*512,y+(rng()-.5)*3);c.stroke();}
+  }
+  // Packed earth and lime render, mottled rather than flat.
+  if(kind==='earth'){
+    for(let i=0;i<2600;i++){const r=1+rng()*7;c.fillStyle=`rgba(${rng()>.5?'255,236,205':'84,58,36'},${rng()*.07})`;
+      c.beginPath();c.arc(rng()*512,rng()*512,r,0,Math.PI*2);c.fill();}
+  }
   if(kind==='stone') {
     c.fillStyle='#514d49';c.fillRect(0,0,512,512);
     for(let row=0;row<12;row++)for(let col=-1;col<8;col++) {
@@ -21,12 +54,15 @@ function surface(kind:'plaster'|'stone'|'cloth') {
 }
 export function createPalette() {
   const plaster=surface('plaster'),stone=surface('stone'),cloth=surface('cloth');
+  // Timber, wicker, worked metal and packed earth each get their own procedural map. Each is
+  // built once per palette, so a thousand timber boxes stay one material and one texture.
+  const wood=surface('wood'),woodLight=surface('woodLight'),weave=surface('weave'),metal=surface('metal'),earth=surface('earth');
   const standard=(color:T.ColorRepresentation,roughness=.85,map?:T.Texture)=>new T.MeshStandardMaterial({color,roughness,...(map?{map}:{})});
   return {
     cream:standard('#f8e4bd',.72,plaster),ochre:standard('#d18a41',.95,plaster),rose:standard('#bf4f68',.95,plaster),teal:standard('#268e91',.95,plaster),blue:standard('#485b91',.95,plaster),terra:standard('#a34e34',.95,plaster),
-    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.62,metalness:.18}),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30}),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
+    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29',.92,earth),wood:standard('#693e30',.86,wood),woodLight:standard('#af7548',.82,woodLight),gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5,map:metal}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.62,metalness:.18,map:metal}),green:standard('#465e3c',.94,weave),leaf:standard('#6a8249',.9,weave),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42,map:weave}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30,map:weave}),pink:standard('#e83c78',.9,weave),purple:standard('#813f8b',.9,weave),paperTeal:standard('#46b5a4',.88,weave),white:standard('#fff0cc',.6,plaster),bread:standard('#b66c31',.9,earth),icing:standard('#fae7c3',.7,plaster),
     cloth:new T.MeshStandardMaterial({color:'#a92a60',roughness:1,map:cloth,side:T.DoubleSide}),
-    wax:standard('#f2d89a',.55),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62}),
+    wax:standard('#f2d89a',.55,metal),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62}),
     water:new T.MeshStandardMaterial({color:'#4a9aa8',emissive:'#0c2a35',emissiveIntensity:.28,metalness:.12,roughness:.18,transparent:true,opacity:.74}),
   };
 }
