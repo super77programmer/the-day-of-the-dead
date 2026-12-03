@@ -10,6 +10,9 @@ import {buildEntranceHome,buildHomeRoof} from './entrance-home';
 import {buildCelebration} from './celebration';
 import {createAmbientMotion} from './ambient-motion';
 import {buildUpperHome} from './upper-home';
+import {buildRoom as buildRoom04} from '../remaster/rooms/04-06/room-04';
+import {buildRoom as buildRoom05} from '../remaster/rooms/04-06/room-05';
+import {buildRoom as buildRoom06} from '../remaster/rooms/04-06/room-06';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
@@ -441,7 +444,11 @@ export function createNeighborhood(scene:T.Object3D) {
   const key=new T.PointLight('#ffe0ae',24,11,2);key.position.set(-2,4,3);scene.add(key);
   const rim=new T.PointLight('#d25b88',12,7,2);rim.position.set(2,3,-1);scene.add(rim);
   const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
-  const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
+  const familyRoom06=buildRoom06({variant:'after'});
+  familyRoom06.scene.position.set(-10.5,0,-13.8);
+  familyDynamic.add(familyRoom06.scene);
+  familyRoom06.scene.traverse((o)=>{if(o instanceof T.PointLight)scene.add(o);});
+  const family={update:(_time:number,_motion:boolean)=>{}},party=buildCelebration(staticRoot,partyDynamic,p);
   const plazuela=buildPlazuela(staticRoot,plazuelaDyn,p);
   const procession=buildWelcomeProcession(processionDyn,p);
   const quarter=buildLanternQuarter(staticRoot,quarterDyn,p);
@@ -471,6 +478,16 @@ export function createNeighborhood(scene:T.Object3D) {
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
   const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
+  // Remastered Room 4 — Bedroom (playroom) wired into upper home
+  const room04=buildRoom04({variant:'after'});
+  room04.scene.position.set(-18.25,5.05,-9.65);
+  upperDynamic.add(room04.scene);
+  room04.scene.traverse((o)=>{if(o instanceof T.PointLight)scene.add(o);});
+  // Remastered Room 5 — Kitchen wired into family dynamic
+  const room05=buildRoom05({variant:'after'});
+  room05.scene.position.set(30,0,-50);
+  familyDynamic.add(room05.scene);
+  room05.scene.traverse((o)=>{if(o instanceof T.PointLight)scene.add(o);});
   const familyCenter=new T.Vector3(-10.5,1.5,-12),partyCenter=new T.Vector3(-16,1.5,-28);
   // Keep the point-light count stable while distant household animation sleeps.
   const familyLights:T.PointLight[]=[];for(const group of [familyDynamic,upperDynamic])group.traverse(o=>{if(o instanceof T.PointLight)familyLights.push(o);});familyLights.forEach(light=>scene.add(light));

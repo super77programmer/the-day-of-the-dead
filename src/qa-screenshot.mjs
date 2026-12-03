@@ -36,6 +36,9 @@ import {buildCityEnvelope} from './world/city-envelope.ts';
 import {buildWelcomeProcession} from './world/procession.ts';
 import {createEverydayResident} from './world/everyday-resident.ts';
 import {stops, journeyPose} from './world/journey.mjs';
+import {buildRoom as buildRoom04} from './remaster/rooms/04-06/room-04.ts';
+import {buildRoom as buildRoom05} from './remaster/rooms/04-06/room-05.ts';
+import {buildRoom as buildRoom06} from './remaster/rooms/04-06/room-06.ts';
 
 /** 24 room stop IDs in order, matching journey.mjs stops[0..23]. */
 export const ROOM_STOPS = [
@@ -70,15 +73,18 @@ register('hearth-parlor', (staticRoot, dynamicRoot, p) => {
   buildEntranceHome(staticRoot,p,dynamicRoot);
 });
 
-// Family dining room
+// Family dining room — remastered Room 6 (Family Room)
 register('family', (staticRoot, dynamicRoot, p) => {
-  buildFamilyHome(staticRoot,dynamicRoot,p);
+  const room = buildRoom06({variant: 'after'});
+  staticRoot.add(room.scene);
 });
 
-// Upper home (covers playroom, west-study, overlook)
+// Upper home — playroom: remastered Room 4 (Bedroom)
 register('playroom', (staticRoot, dynamicRoot, p) => {
-  buildUpperHome(staticRoot,dynamicRoot,p);
+  const room = buildRoom04({variant: 'after'});
+  staticRoot.add(room.scene);
 });
+// Upper home (covers west-study, overlook)
 register('west-study', (staticRoot, dynamicRoot, p) => {
   buildUpperHome(staticRoot,dynamicRoot,p);
 });
@@ -109,9 +115,10 @@ register('workshop', (staticRoot, dynamicRoot, p) => {
   buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
 });
 
-// Kitchen
+// Kitchen — remastered Room 5 (Kitchen / bread preparation court)
 register('kitchen', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
+  const room = buildRoom05({variant: 'after'});
+  staticRoot.add(room.scene);
 });
 
 // Preparation
