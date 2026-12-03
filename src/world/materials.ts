@@ -19,14 +19,43 @@ function surface(kind:'plaster'|'stone'|'cloth') {
   if(kind==='cloth')for(let y=0;y<512;y+=4){c.fillStyle='rgba(72,24,31,.06)';c.fillRect(0,y,512,1);}
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(kind==='stone'?22:2,kind==='stone'?30:2);tex.anisotropy=8;return tex;
 }
+function woodTexture(dark:string,light:string){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const c=canvas.getContext('2d')!;const rng=random(911);
+  c.fillStyle=light;c.fillRect(0,0,256,256);
+  for(let i=0;i<40;i++){const y=rng()*256;c.strokeStyle='rgba(40,25,12,.18)';c.lineWidth=1+rng()*2;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(60,y+rng()*10-5,190,y+rng()*10-5,256,y);c.stroke();}
+  c.strokeStyle='rgba(55,35,18,.22)';for(const y of [64,128,192]){c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();}
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,2);tex.anisotropy=4;return tex;
+}
+function metalTexture(dark:string,light:string){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const c=canvas.getContext('2d')!;const rng=random(217);
+  c.fillStyle=dark;c.fillRect(0,0,256,256);
+  for(let i=0;i<200;i++){c.fillStyle=`rgba(150,160,170,${rng()*.12})`;c.fillRect(rng()*256,rng()*256,2+rng()*3,2+rng()*3);}
+  c.strokeStyle='rgba(90,100,110,.25)';c.lineWidth=1;for(let i=0;i<6;i++){const y=40+i*36;c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();}
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);tex.anisotropy=4;return tex;
+}
+function grainTexture(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const c=canvas.getContext('2d')!;const rng=random(555);
+  c.fillStyle='rgba(200,180,150,.14)';c.fillRect(0,0,128,128);
+  for(let i=0;i<900;i++){c.fillStyle=`rgba(${120+rng()*40},${90+rng()*40},${60+rng()*40},${rng()*.18})`;c.fillRect(rng()*128,rng()*128,1+rng()*2,1+rng()*2);}
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(4,4);tex.anisotropy=4;return tex;
+}
 export function createPalette() {
   const plaster=surface('plaster'),stone=surface('stone'),cloth=surface('cloth');
   const standard=(color:T.ColorRepresentation,roughness=.85,map?:T.Texture)=>new T.MeshStandardMaterial({color,roughness,...(map?{map}:{})});
+  // Procedural wood grain and brushed-metal maps so no large surface ships as one flat colour.
+  const woodGrain=woodTexture('#8f5e3c','#5c3a1f');
+  const metal=metalTexture('#3d424a','#262a32');
+  // Subtle warm grain applied to every remaining flat material so no large merged
+  // batch ships as one solid colour; the base colour still shows through the map.
+  const grain=grainTexture();
   return {
     cream:standard('#f8e4bd',.72,plaster),ochre:standard('#d18a41',.95,plaster),rose:standard('#bf4f68',.95,plaster),teal:standard('#268e91',.95,plaster),blue:standard('#485b91',.95,plaster),terra:standard('#a34e34',.95,plaster),
-    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.62,metalness:.18}),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30}),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
+    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29',.95,grain),wood:standard('#693e30',.85,woodGrain),woodLight:standard('#af7548',.85,woodGrain),gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5,map:grain}),iron:standard('#292d36',.62,metal),green:standard('#465e3c'),leaf:standard('#6a8249',.95,grain),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42,map:grain}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30,map:grain}),pink:standard('#e83c78',.95,grain),purple:standard('#813f8b',.95,grain),paperTeal:standard('#46b5a4',.95,grain),white:standard('#fff0cc',.6,grain),bread:standard('#b66c31',.95,grain),icing:standard('#fae7c3',.95,grain),
     cloth:new T.MeshStandardMaterial({color:'#a92a60',roughness:1,map:cloth,side:T.DoubleSide}),
-    wax:standard('#f2d89a',.55),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62}),
+    wax:standard('#f2d89a',.55,grain),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62,map:grain}),
     water:new T.MeshStandardMaterial({color:'#4a9aa8',emissive:'#0c2a35',emissiveIntensity:.28,metalness:.12,roughness:.18,transparent:true,opacity:.74}),
   };
 }
