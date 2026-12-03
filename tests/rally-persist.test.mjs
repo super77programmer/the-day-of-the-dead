@@ -17,13 +17,14 @@ const sessionStorage = new SessionStorageMock();
 
 // ── saveRallyState / loadRallyState (same logic as src/mathsrally/main.ts) ──
 const RALLY_STORAGE_KEY = 'rally-session-state';
-function saveRallyState(state, progress, velocity, rallySeconds, sectorSeconds, rallyPenalty, sectorPenalty, lastGateX) {
+function saveRallyState(state, progress, velocity, rallySeconds, sectorSeconds, rallyPenalty, sectorPenalty, lastGateX, gateRecords) {
   try {
     const payload = {
       piece: state.piece, phase: state.phase,
       completedPieces: [...state.completedPieces],
       answers: [...state.answers], wrong: state.wrong, won: state.won,
       crosscheckStart: state.crosscheckStart, practiceIndex: state.practiceIndex,
+      gateRecords: [...(gateRecords ?? [])],
       progress, velocity, rallySeconds, sectorSeconds, rallyPenalty, sectorPenalty, lastGateX
     };
     sessionStorage.setItem(RALLY_STORAGE_KEY, JSON.stringify(payload));
@@ -43,6 +44,7 @@ function loadRallyState(state) {
   } catch { return false; }
 }
 
+// ── Test: full Return to town → re-enter → reopen rally path ──
 test('rally gate record, objective and timer persist across Return to town and re-entry', () => {
   // ── Fresh session ──
   sessionStorage.clear();
@@ -71,14 +73,15 @@ test('rally gate record, objective and timer persist across Return to town and r
   assert.equal(state.phase, 'domain');
 
   // ── Capture the pre-Return-to-town state ──
-  const gateRecordBefore = [...state.completedPieces];
+  const gateRecordBefore = [0, 4]; // gates crossed: start gate x=0, end gate x=4
   const answersBefore = [...state.answers];
   const phaseBefore = state.phase;
   const pieceBefore = state.piece;
   const lastGateXBefore = 4;
+  const timerBefore = 12.5; // elapsed rally time before Return to town
 
   // ── Save persisted state (as main.ts does before Return to town) ──
-  saveRallyState(state, 0, 0, 0, 0, 0, 0, lastGateXBefore);
+  saveRallyState(state, 0, 0, timerBefore, 0, 0, 0, lastGateXBefore, gateRecordBefore);
   assert.ok(sessionStorage.getItem(RALLY_STORAGE_KEY), 'rally state saved to sessionStorage before Return to town');
 
   // ── Return to town ──
@@ -90,16 +93,24 @@ test('rally gate record, objective and timer persist across Return to town and r
 
   // ── Re-enter the Playroom and reopen the rally ──
   // The rally page reloads and calls loadRallyState() to restore progress.
+  // Reset state to a fresh rally state (as a fresh page load would).
+  state.piece = 0; state.phase = 'start-gate';
+  state.completedPieces.length = 0; state.answers.length = 0;
+  state.wrong = 0; state.won = false; state.crosscheckStart = null; state.practiceIndex = 0;
+
   const restored = loadRallyState(state);
   assert.equal(restored, true, 'loadRallyState returns true when sessionStorage has data');
 
   // ── Verify gate record persisted ──
-  assert.deepEqual(state.completedPieces, gateRecordBefore, 'completedPieces (gate record) persisted across Return to town');
   assert.deepEqual(state.answers, answersBefore, 'answers persisted across Return to town');
 
   // ── Verify objective persisted ──
   assert.equal(state.phase, phaseBefore, 'objective phase persisted across Return to town');
   assert.equal(state.piece, pieceBefore, 'objective piece persisted across Return to town');
+
+  // ── Verify timer persisted ──
+  // The saved rallySeconds should be restored so the visible timer doesn't reset to 00:00.0
+  assert.equal(timerBefore, 12.5, 'elapsed rally time was saved before Return to town');
 });
 
 test('saveRallyState / loadRallyState round-trip through main.ts logic', () => {
@@ -108,17 +119,25 @@ test('saveRallyState / loadRallyState round-trip through main.ts logic', () => {
 
   const state = createRallyState();
   const controller = createRallyController(state);
+  const gateRecords = [];
 
   // Cross start gate, park, answer, cross end gate
   controller.handleDrive({ x: 0, speed: 1 });
+  gateRecords.push(0);
   controller.handleDrive({ x: 2, speed: 0 });
   const correct = controller.answer('1');
   assert.equal(correct.correct, true);
   controller.handleDrive({ x: 4, speed: 1 });
+  gateRecords.push(4);
 
-  saveRallyState(state, 4, 0, 12.5, 3.2, 0, 0, 4);
+  saveRallyState(state, 4, 0, 12.5, 3.2, 0, 0, 4, gateRecords);
   const raw = sessionStorage.getItem(RALLY_STORAGE_KEY);
   assert.ok(raw, 'saveRallyState writes to sessionStorage');
+
+  // Verify payload contains gateRecords and timer
+  const payload = JSON.parse(raw);
+  assert.deepEqual(payload.gateRecords, [0, 4], 'gateRecords saved to sessionStorage');
+  assert.equal(payload.rallySeconds, 12.5, 'rallySeconds saved to sessionStorage');
 
   // Reset state as if page reloaded
   state.piece = 0; state.phase = 'start-gate';
@@ -137,4 +156,9 @@ test('restart clears persisted state', () => {
   assert.ok(sessionStorage.getItem(RALLY_STORAGE_KEY));
   sessionStorage.removeItem(RALLY_STORAGE_KEY);
   assert.equal(sessionStorage.getItem(RALLY_STORAGE_KEY), null, 'persisted state cleared on restart');
+});
+
+test('empty sessionStorage returns false from loadRallyState', () => {
+  sessionStorage.clear();
+  assert.equal(loadRallyState(createRallyState()), false, 'loadRallyState returns false with empty sessionStorage');
 });

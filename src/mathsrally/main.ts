@@ -37,6 +37,7 @@ let hasWebGL=false;
 let visible=true,contextLost=false,autoPaused=false,detachRecovery:()=>void=()=>{};
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
 let lastGateX=0,brakingCue=false,showStopZone=false;
+const gateRecords:number[]=[];
 const heldInputs=createHeldInputs();
 // ── Persist rally progress across Return to town / re-entry within the session ──
 const RALLY_STORAGE_KEY='rally-session-state';
@@ -47,6 +48,7 @@ export function saveRallyState(){
       completedPieces:[...state.completedPieces],
       answers:[...state.answers],wrong:state.wrong,won:state.won,
       crosscheckStart:state.crosscheckStart,practiceIndex:state.practiceIndex,
+      gateRecords:[...gateRecords],
       progress,velocity,rallySeconds,sectorSeconds,rallyPenalty,sectorPenalty,lastGateX
     };
     sessionStorage.setItem(RALLY_STORAGE_KEY,JSON.stringify(payload));
@@ -62,16 +64,20 @@ export function loadRallyState():boolean{
     state.answers.length=0;state.answers.push(...(p.answers??[]));
     state.wrong=p.wrong??0;state.won=p.won??false;
     state.crosscheckStart=p.crosscheckStart??null;state.practiceIndex=p.practiceIndex??0;
+    gateRecords.length=0;gateRecords.push(...(p.gateRecords??[]));
     progress=p.progress??0;velocity=p.velocity??0;
     rallySeconds=p.rallySeconds??0;sectorSeconds=p.sectorSeconds??0;
     rallyPenalty=p.rallyPenalty??0;sectorPenalty=p.sectorPenalty??0;
     lastGateX=p.lastGateX??0;
+    // Re-render gate records into the restored notebook so the player sees
+    // what was collected before Return to town.
+    gateRecords.forEach(x=>{const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);});
     return true;
   }catch{return false;}
 }
 // Restore on re-entry: keep gate record, objective and timer across Return to town.
-loadRallyState();
 let rallySeconds=0,sectorSeconds=0,rallyPenalty=0,sectorPenalty=0;
+loadRallyState();
 const spanSplits:number[]=[],SPAN_PAR_SECONDS=10,CROSSCHECK_PAR_SECONDS=18;
 const obstacleHits=new Set<number>();
 const obstacleSpecs=ROAD_HAZARDS;
@@ -241,7 +247,7 @@ function showFinalLapIntro(){saveRallyState();progress=0;velocity=lateral=latera
 function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{saveRallyState();location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
 function showVictory(){started=false;const stars=spanSplits.filter(time=>Number.isFinite(time)&&time<=SPAN_PAR_SECONDS).length;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six spans, their domains and values, all five joins, and the three shifted-join practice checks are recorded. The real road is one continuous path; the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins · <b>${stars}/6 sector stars</b>.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);if(isTourMode&&window.parent!==window)window.parent.postMessage({type:'math-bridge-complete'},location.origin);}
 function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li'),x=prompt.match(/x = ([\d]+)/)?.[1]??'';if(type==='value')li.textContent=`${prompt} → ${value}`;else if(type==='domain')li.textContent=`Domain recorded: ${value}`;else if(type==='practice'){const shift=prompt.match(/shifted (upward|downward) by (\d+)/);li.textContent=`Practice x = ${x} · right span shifted ${shift?.[1]??''} ${shift?.[2]??''}: ${value}`;}else li.textContent=`Join solved at x = ${x}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
-function recordGate(x:number){const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
+function recordGate(x:number){gateRecords.push(x);const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function formatClock(seconds:number){const whole=Math.max(0,seconds);return `${String(Math.floor(whole/60)).padStart(2,'0')}:${(whole%60).toFixed(1).padStart(4,'0')}`;}
 function recordSplit(pieceIndex:number){const time=sectorSeconds+sectorPenalty;spanSplits[pieceIndex]=time;const li=document.createElement('li');li.textContent=`Span ${pieceIndex+1}: ${time.toFixed(1)}s / ${SPAN_PAR_SECONDS}s par · ${time<=SPAN_PAR_SECONDS?'★':'—'}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function miniGraph(piece:typeof RALLY_PIECES[number]){const values=Array.from({length:13},(_,i)=>piece.at(piece.lo+(piece.hi-piece.lo)*i/12));const low=Math.min(...values),high=Math.max(...values),span=Math.max(.01,high-low);const points=values.map((y,i)=>`${(i/12*42+1).toFixed(1)},${(21-(y-low)/span*16).toFixed(1)}`).join(' ');return `<svg class="mr-spark" viewBox="0 0 44 24" aria-hidden="true"><polyline points="${points}" fill="none" stroke="${piece.kind==='line'?'#e9b45f':'#ef8c88'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}

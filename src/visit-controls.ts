@@ -69,7 +69,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  if(introActions)tray.append(introActions);
  tray.append(jumpBar,dockRow);
 
- for(const id of ['interact-chip','altar-objects']){
+ for(const id of ['interact-chip','altar-objects','playroom-cd-chip']){
   const el=opt(id);
   if(el)peek.append(el);
  }

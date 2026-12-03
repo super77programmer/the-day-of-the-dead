@@ -329,6 +329,20 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     return true;
   };
 
+  /** Move the camera out of a walking collider to the nearest free spot on the same floor. */
+  function recoverFromWall(x:number,z:number,eye:number,colliders:typeof walkingColliders):[number,number,number]|null{
+    const step=.5,maxR=8;
+    for(let r=step;r<=maxR;r+=step){
+      const steps=Math.max(8,Math.ceil(r*6));
+      for(let s=0;s<steps;s++){
+        const a=(s/steps)*Math.PI*2;
+        const cx=x+Math.cos(a)*r,cz=z+Math.sin(a)*r;
+        if(!blockedAt(cx,cz,colliders,.24,eye))return [cx,eye,cz];
+      }
+    }
+    return null;
+  }
+
   // Marigold veil: one instanced draw that lives in whichever realm is showing.
   // It is built once and reused, so a crossing never allocates or hitches.
   const petalStorm=createPetalStorm();
@@ -568,6 +582,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const theatreBounds=createTheatreViewBounds();
   const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
   let statsTime=0,statsFrames=0;
+  // Camera-wall recovery: if the camera ends up inside a walking collider (e.g. pushed
+  // into a wall on Lantern Street), track consecutive stuck frames and recover by moving
+  // to the nearest free spot on the same floor.
+  let wallStuckFrames=0;
   // `?perf=1` (and the older `?stats`) show a live readout for checking real devices:
   // frame rate with a frame-time graph, draw calls, triangles and the active quality.
   const overlay=perfRequested(location.search)||new URLSearchParams(location.search).has('stats')?createPerfOverlay():undefined;
@@ -729,6 +747,16 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
           const bounded=resolveWalk(proposed,camera.position.toArray(),walkingColliders);camera.position.fromArray(bounded);
         }
       }
+      // Camera-wall recovery: if stuck inside a collider for several frames, move to
+      // the nearest free spot on the same floor (e.g. Lantern Street wall probe).
+      if(blockedAt(camera.position.x,camera.position.z,walkingColliders,.24,camera.position.y)){
+        wallStuckFrames++;
+        if(wallStuckFrames>=5){
+          const recovered=recoverFromWall(camera.position.x,camera.position.z,camera.position.y,walkingColliders);
+          if(recovered)camera.position.set(recovered[0],recovered[1],recovered[2]);
+          wallStuckFrames=0;
+        }
+      }else wallStuckFrames=0;
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     if(footstepIntent){
