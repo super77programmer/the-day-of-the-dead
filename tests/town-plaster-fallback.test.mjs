@@ -7,5 +7,5 @@ const {createTownMaterials}=await import(await sourceURL(new URL('../src/world/t
 test('home plaster keeps the warm procedural surface even if town image textures fail',()=>{
  const plaster=createTownMaterials(createPalette()).plaster;
  assert.equal(plaster.color.getHexString(),'f0e8d7');assert.equal(plaster.map?.isCanvasTexture,true);
- assert.equal(plaster.normalMap,null);assert.equal(plaster.roughnessMap,null);
+ assert.equal(plaster.normalMap,null);assert.ok(plaster.roughnessMap===null||plaster.roughnessMap.isCanvasTexture===true,'roughness, if present, is procedural (R3), never an image');
 });

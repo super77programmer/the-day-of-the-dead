@@ -31,7 +31,7 @@ function stainedWindow(k: Kit, x: number, z: number, hex: string) {
 }
 
 export function build(): CivicInterior {
-  const k = new Kit(4);
+  const k = new Kit(4, 'civic:church');
   k.shell({
     width: ROOM.width, depth: ROOM.depth, height: ROOM.height,
     door: {x: 0, width: 2.6}, floor: '#b59a7e', wall: '#efe0c4', wainscot: '#6a4530', beam: '#3f2a1c', doorTop: 4.4,

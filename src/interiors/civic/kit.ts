@@ -6,6 +6,8 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createHuman, type Human} from '../../characters/human';
 import {releaseCharacterLife, updateCharacterLife} from '../../world/anatomy';
+import {materialForHex, roomScope} from '../../remaster/materials/palette';
+import type {RoomScope} from '../../remaster/materials/library';
 
 export type Vec3 = [number, number, number];
 /** x0, x1, z0, z1 in metres, in the interior's own coordinates (floor centre at 0,0). */
@@ -98,22 +100,26 @@ export class Kit {
   private readonly animators: Array<(time: number) => void> = [];
   private readonly humans: Human[] = [];
 
-  constructor(private readonly maxLights = 4) {
+  /** The room's material scope in the shared R3 library. Its budget is 12 materials. */
+  readonly scope: RoomScope;
+
+  constructor(private readonly maxLights = 4, room = 'civic') {
     this.group.name = 'civic interior';
+    this.scope = roomScope(room);
   }
 
-  // ---- materials (cached per kit, no textures so no canvas is needed) ----
+  // ---- materials: every colour is routed to the shared R3 library (textured slots, flat metal and glow) ----
 
   color(hex: string, roughness = 0.9, side: T.Side = T.FrontSide): T.MeshStandardMaterial {
-    return this.cached(`s|${hex}|${roughness}|${side}`, () => new T.MeshStandardMaterial({color: hex, roughness, side}));
+    return materialForHex(this.scope, hex, roughness, side);
   }
 
   glow(hex: string, intensity = 1.2): T.MeshStandardMaterial {
-    return this.cached(`g|${hex}|${intensity}`, () => new T.MeshStandardMaterial({color: hex, emissive: hex, emissiveIntensity: intensity, roughness: 0.6}));
+    return this.scope.glow(hex, intensity);
   }
 
   flame(hex: string = PALETTE.flame): T.MeshBasicMaterial {
-    return this.cached(`f|${hex}`, () => new T.MeshBasicMaterial({color: hex, toneMapped: false}));
+    return this.scope.flame(hex);
   }
 
   private cached<M extends T.Material>(key: string, make: () => M): M {
@@ -365,6 +371,8 @@ export class Kit {
       this.group.add(mesh);
     }
     this.buckets.clear();
+    // Record every material in this room (merged batches, lights, figures) so the registry matches the scene.
+    this.scope.adopt(this.group);
     const room = meta.room;
     const walkable: Rect = [-room.width / 2 + 0.4, room.width / 2 - 0.4, -room.depth / 2 + 0.4, room.depth / 2 - 0.4];
     const self = this;

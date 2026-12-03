@@ -1,18 +1,26 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import type {Palette} from '../../world/materials';
+import {createRoomPalette,type Palette} from '../../world/materials';
 import type {MarketInteriorId,MarketInteriorSite} from './catalog';
 import {createHuman,HAIR_TONES,SKIN_TONES,type Human} from '../../characters/human';
+import {getMaterialLibrary} from '../../remaster/materials/shared';
 
 const UNIT_BOX=new T.BoxGeometry(1,1,1);
-const productMaterial=new T.MeshStandardMaterial({color:'#ffffff',roughness:.84});
-const lanternMaterial=new T.MeshStandardMaterial({color:'#ffffff',roughness:.76,metalness:.02});
-const peopleClothes=new T.MeshStandardMaterial({color:'#ffffff',roughness:.88});
-const peopleSkin=new T.MeshStandardMaterial({color:'#c88b64',roughness:.8});
-const peopleHair=new T.MeshStandardMaterial({color:'#45323a',roughness:.95});
-const peopleApron=new T.MeshStandardMaterial({color:'#ffffff',roughness:.92});
-const peopleShoes=new T.MeshStandardMaterial({color:'#59423e',roughness:.9});
-const peopleHat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86});
+// R3 materials: textured shared slots from the library, filled on the first build (no canvas at import).
+let productMaterial!:T.MeshStandardMaterial,lanternMaterial!:T.MeshStandardMaterial,peopleClothes!:T.MeshStandardMaterial,peopleSkin!:T.MeshStandardMaterial,peopleHair!:T.MeshStandardMaterial,peopleApron!:T.MeshStandardMaterial,peopleShoes!:T.MeshStandardMaterial,peopleHat!:T.MeshStandardMaterial,peopleIcing!:T.MeshStandardMaterial;
+function ensureMarketMaterials(){
+  if(productMaterial)return;
+  const lib=getMaterialLibrary();
+  productMaterial=lib.material({family:'plaster',tint:'#ffffff',roughness:.84});
+  lanternMaterial=lib.material({family:'papel',tint:'#ffffff',roughness:.76});
+  peopleClothes=lib.material({family:'fabric',tint:'#ffffff',roughness:.9});
+  peopleApron=lib.material({family:'fabric',tint:'#ffffff',roughness:.9});
+  peopleHat=lib.material({family:'wood',tint:'#ffffff',roughness:.9});
+  peopleSkin=lib.flatMaterial('#c88b64',.8);
+  peopleHair=lib.flatMaterial('#45323a',.95);
+  peopleShoes=lib.flatMaterial('#59423e',.9);
+  peopleIcing=lib.flatMaterial('#fff0d1',.85);
+}
 const v3=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const paletteColors={orange:new T.Color('#ed8c22'),yellow:new T.Color('#ffd15b'),pink:new T.Color('#e95f93'),teal:new T.Color('#4daea5'),purple:new T.Color('#8b5ca4'),cream:new T.Color('#f1e2c7'),rose:new T.Color('#d57078'),green:new T.Color('#668653'),terra:new T.Color('#a34e34')};
 
@@ -143,7 +151,7 @@ function buildProducts(parent:T.Group,p:Palette,site:MarketInteriorSite){
     addInstances(parent,geometry,productMaterial,loaves,named('pan de muerto loaves'));
     const steamBasket=new T.CylinderGeometry(.72,.92,.48,9,1),baskets=[-1,0,1].map((x,i)=>({position:[x,.91,-1.15] as [number,number,number],scale:[.27,.18,.30] as [number,number,number],color:[paletteColors.rose,paletteColors.cream,paletteColors.orange][i]}));
     addInstances(parent,steamBasket,productMaterial,baskets,'Market interior bakery baskets');
-    const icing=new T.CapsuleGeometry(.035,.20,1,4);addInstances(parent,icing,new T.MeshStandardMaterial({color:'#fff0d1',roughness:.85}),loaves.map(item=>({position:[item.position[0],item.position[1]+.12,item.position[2]+.05] as [number,number,number],scale:[.9,.8,.8] as [number,number,number],color:paletteColors.cream})),'Market interior pan de muerto icing crosses');
+    const icing=new T.CapsuleGeometry(.035,.20,1,4);addInstances(parent,icing,peopleIcing,loaves.map(item=>({position:[item.position[0],item.position[1]+.12,item.position[2]+.05] as [number,number,number],scale:[.9,.8,.8] as [number,number,number],color:paletteColors.cream})),'Market interior pan de muerto icing crosses');
     return [];
   }
   if(site.trade==='flowers'){
@@ -231,6 +239,9 @@ function addRoomShell(batch:BoxBatch,p:Palette,site:MarketInteriorSite){
 }
 
 export function buildMarketInterior(parent:T.Group,p:Palette,site:MarketInteriorSite):MarketInteriorBuild{
+  ensureMarketMaterials();
+  // Interiors use the textured room palette. The world palette stays flat where the sector bake needs it.
+  p=createRoomPalette();
   const group=new T.Group();group.name=`Market interior · ${site.id}`;group.position.set(site.x,0,site.z);group.rotation.y=site.yaw;group.visible=false;group.userData.marketInteriorId=site.id;parent.add(group);
   const batch=new BoxBatch();addRoomShell(batch,p,site);addTradeProps(batch,p,site);batch.flush(group,`Market interior · ${site.id}`);
   addTextSign(group,p,site);
@@ -252,6 +263,7 @@ export function buildMarketInterior(parent:T.Group,p:Palette,site:MarketInterior
     // Named references make the crafted goods and working scene easy to inspect without extra per-frame traversal.
     void merchandise;
   };
+  getMaterialLibrary().room(`market:${site.id}`).adopt(group);
   return {group,update,humans:actorRig.humans};
 }
 

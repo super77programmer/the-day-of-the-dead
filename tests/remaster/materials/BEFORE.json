@@ -1,0 +1,155 @@
+{
+  "source": "HEAD a162e4f, src/world/materials.ts createPalette() and the room builders before R3 wiring; measured with the same scene-scan method as lib/measure.mjs (one mesh = one draw; flat = no map; textured = has map).",
+  "rooms": [
+    {
+      "id": "civic-plaza",
+      "label": "Civic plaza (covered market hall)",
+      "draws": 158,
+      "meshes": 158,
+      "materials": 28,
+      "flat": 28,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "civic-artisans",
+      "label": "Artisan workshops (loom, clay, paint, carving)",
+      "draws": 110,
+      "meshes": 110,
+      "materials": 38,
+      "flat": 38,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "civic-town-hall",
+      "label": "Town hall (council dais)",
+      "draws": 178,
+      "meshes": 178,
+      "materials": 26,
+      "flat": 26,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "civic-church",
+      "label": "Church nave (pews, chancel)",
+      "draws": 177,
+      "meshes": 177,
+      "materials": 33,
+      "flat": 33,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "civic-musicians-hall",
+      "label": "Musicians hall (stage and audience)",
+      "draws": 156,
+      "meshes": 156,
+      "materials": 32,
+      "flat": 32,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "market-sugar-skull-workshop",
+      "label": "Market: sugar-skull workshop",
+      "draws": 58,
+      "meshes": 58,
+      "materials": 13,
+      "flat": 8,
+      "textured": 5,
+      "uniqueTextures": 3
+    },
+    {
+      "id": "market-lantern-shop",
+      "label": "Market: lantern shop",
+      "draws": 56,
+      "meshes": 56,
+      "materials": 12,
+      "flat": 8,
+      "textured": 4,
+      "uniqueTextures": 3
+    },
+    {
+      "id": "market-panaderia",
+      "label": "Market: panaderia",
+      "draws": 57,
+      "meshes": 57,
+      "materials": 13,
+      "flat": 9,
+      "textured": 4,
+      "uniqueTextures": 3
+    },
+    {
+      "id": "market-fonda-kitchen",
+      "label": "Market: fonda kitchen",
+      "draws": 56,
+      "meshes": 56,
+      "materials": 12,
+      "flat": 8,
+      "textured": 4,
+      "uniqueTextures": 3
+    },
+    {
+      "id": "market-flower-stall",
+      "label": "Market: flower stall",
+      "draws": 58,
+      "meshes": 58,
+      "materials": 13,
+      "flat": 8,
+      "textured": 5,
+      "uniqueTextures": 3
+    },
+    {
+      "id": "home-family-house",
+      "label": "Home: family room",
+      "draws": 19,
+      "meshes": 19,
+      "materials": 5,
+      "flat": 5,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "home-kitchen",
+      "label": "Home: kitchen",
+      "draws": 20,
+      "meshes": 20,
+      "materials": 6,
+      "flat": 6,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "home-ofrenda-room",
+      "label": "Home: ofrenda room",
+      "draws": 19,
+      "meshes": 19,
+      "materials": 5,
+      "flat": 5,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "home-bedroom",
+      "label": "Home: bedroom",
+      "draws": 19,
+      "meshes": 19,
+      "materials": 5,
+      "flat": 5,
+      "textured": 0,
+      "uniqueTextures": 0
+    },
+    {
+      "id": "home-courtyard",
+      "label": "Home: courtyard",
+      "draws": 19,
+      "meshes": 19,
+      "materials": 5,
+      "flat": 5,
+      "textured": 0,
+      "uniqueTextures": 0
+    }
+  ]
+}

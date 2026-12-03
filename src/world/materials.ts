@@ -1,34 +1,64 @@
 import * as T from 'three';
 
 export function random(seed=7283) {return ()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}
-function surface(kind:'plaster'|'stone'|'cloth') {
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
-  const c=canvas.getContext('2d')!;const rng=random(kind.length*123);
-  c.fillStyle=kind==='stone'?'#8c8175':'#e8dece';c.fillRect(0,0,512,512);
-  if(kind==='stone') {
-    c.fillStyle='#514d49';c.fillRect(0,0,512,512);
-    for(let row=0;row<12;row++)for(let col=-1;col<8;col++) {
-      const x=col*75+(row%2)*37,y=row*44;
-      const n=105+rng()*50;c.fillStyle=`rgb(${n+14},${n+8},${n})`;
-      c.beginPath();c.roundRect(x+2,y+2,69,38,8+rng()*5);c.fill();
-      c.strokeStyle='rgba(246,227,193,.17)';c.stroke();
-    }
-  }
-  for(let i=0;i<14000;i++) {c.fillStyle=`rgba(${rng()>.5?'255,247,225':'55,36,27'},${rng()*.055})`;const s=rng()*3+.3;c.fillRect(rng()*512,rng()*512,s,s);}
-  if(kind==='plaster')for(let i=0;i<40;i++){c.strokeStyle='rgba(71,48,33,.065)';c.beginPath();let x=rng()*512,y=rng()*512;c.moveTo(x,y);for(let j=0;j<4;j++){x+=rng()*12-6;y+=rng()*20;c.lineTo(x,y);}c.stroke();}
-  if(kind==='cloth')for(let y=0;y<512;y+=4){c.fillStyle='rgba(72,24,31,.06)';c.fillRect(0,y,512,1);}
-  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(kind==='stone'?22:2,kind==='stone'?30:2);tex.anisotropy=8;return tex;
-}
-export function createPalette() {
-  const plaster=surface('plaster'),stone=surface('stone'),cloth=surface('cloth');
-  const standard=(color:T.ColorRepresentation,roughness=.85,map?:T.Texture)=>new T.MeshStandardMaterial({color,roughness,...(map?{map}:{})});
+// Two shared palettes, both built once per process from the R3 library (no canvas per call).
+//
+// `createPalette()` is the world palette. Its materials are exactly the HEAD set: plaster, stone and
+// cloth carry their canvas maps, and every other surface is flat, front-side and map-free. The sector
+// bake (src/world/sector-bake.mjs) folds only flat, map-free, front-side meshes, so changing these
+// surfaces to textures would silently raise the street draw count. Keep this palette as it is.
+//
+// `createRoomPalette()` is for the interiors (market shell, room furniture). Interiors are not baked,
+// so their surfaces take the full texture families (wood, wax, tile, paper, fabric and plaster).
+import {getMaterialLibrary} from '../remaster/materials/shared';
+
+function buildWorldPalette() {
+  const lib=getMaterialLibrary();
+  const plaster=(color:string,roughness=.85)=>lib.material({family:'plaster',tint:color,roughness});
+  const stone=(color:string,roughness=.92)=>lib.material({family:'stone',tint:color,roughness});
+  const flat=(color:string,roughness=.9)=>lib.flatMaterial(color,roughness);
   return {
-    cream:standard('#f8e4bd',.72,plaster),ochre:standard('#d18a41',.95,plaster),rose:standard('#bf4f68',.95,plaster),teal:standard('#268e91',.95,plaster),blue:standard('#485b91',.95,plaster),terra:standard('#a34e34',.95,plaster),
-    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.62,metalness:.18}),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30}),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
-    cloth:new T.MeshStandardMaterial({color:'#a92a60',roughness:1,map:cloth,side:T.DoubleSide}),
-    wax:standard('#f2d89a',.55),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62}),
+    cream:plaster('#f8e4bd',.72),ochre:plaster('#d18a41',.95),rose:plaster('#bf4f68',.95),teal:plaster('#268e91',.95),blue:plaster('#485b91',.95),terra:plaster('#a34e34',.95),
+    wall:plaster('#c8a87c',.95),stone:stone('#9e9086',.92),floor:stone('#c1886d',.92),dark:flat('#291d29'),wood:flat('#693e30'),woodLight:flat('#af7548'),
+    gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.62,metalness:.18}),
+    green:flat('#465e3c'),leaf:flat('#6a8249'),
+    orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42}),
+    yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30}),
+    pink:flat('#e83c78',.95),purple:flat('#813f8b',.95),paperTeal:flat('#46b5a4',.95),white:flat('#fff0cc',.6),
+    bread:flat('#b66c31',.85),icing:flat('#fae7c3',.85),
+    cloth:lib.material({family:'fabric',tint:'#a92a60',roughness:1,side:T.DoubleSide}),
+    wax:flat('#f2d89a',.55),
+    flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),
+    window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62}),
     water:new T.MeshStandardMaterial({color:'#4a9aa8',emissive:'#0c2a35',emissiveIntensity:.28,metalness:.12,roughness:.18,transparent:true,opacity:.74}),
   };
+}
+
+function buildRoomPalette() {
+  const lib=getMaterialLibrary();
+  const plaster=(color:string,roughness=.85)=>lib.material({family:'plaster',tint:color,roughness});
+  const wood=(color:string,roughness=.85)=>lib.material({family:'wood',tint:color,roughness});
+  const world=buildWorldPalette();
+  return {
+    ...world,
+    wood:wood('#693e30'),woodLight:wood('#af7548'),
+    pink:plaster('#e83c78',.95),purple:plaster('#813f8b',.95),paperTeal:plaster('#46b5a4',.95),white:plaster('#fff0cc',.6),
+    bread:lib.material({family:'tile',tint:'#b66c31',roughness:.85}),icing:plaster('#fae7c3',.85),
+    wax:lib.material({family:'wax',tint:'#f2d89a',roughness:.55}),
+  };
+}
+
+let sharedWorldPalette:ReturnType<typeof buildWorldPalette>|undefined;
+let sharedRoomPalette:ReturnType<typeof buildRoomPalette>|undefined;
+/** The world palette (street, town, neighbourhood). Shared; unchanged from HEAD in its bake eligibility. */
+export function createPalette() {
+  if(!sharedWorldPalette)sharedWorldPalette=buildWorldPalette();
+  return sharedWorldPalette;
+}
+/** The interior palette (market shell and room furniture). Shared and textured; interiors are not baked. */
+export function createRoomPalette() {
+  if(!sharedRoomPalette)sharedRoomPalette=buildRoomPalette();
+  return sharedRoomPalette;
 }
 export type Palette=ReturnType<typeof createPalette>;
 export function labelTexture(text:string,options:{background?:string;color?:string;width?:number;height?:number;size?:number}={}) {

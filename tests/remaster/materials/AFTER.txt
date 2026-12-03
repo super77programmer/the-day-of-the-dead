@@ -1,0 +1,21 @@
+R3 materials · visual PENDING_VISUAL_QA
+library: 13 shared textures, 10.33 MiB (budget 64 MiB), 140 shared materials, anisotropy 8, mipmaps on
+
+room                           draws b→a    materials b→a    flat b→a    textured b→a   unique tex  cap12
+civic-plaza                    158→158      28→23            28→5        0→18           13          OVER
+civic-artisans                 110→110      38→35            38→6        0→29           11          OVER
+civic-town-hall                178→178      26→26            26→8        0→18           9           OVER
+civic-church                   177→177      33→33            33→11       0→22           13          OVER
+civic-musicians-hall           156→156      32→32            32→8        0→24           11          OVER
+market-sugar-skull-workshop    58→58        13→13            8→3         5→10           8           OVER
+market-lantern-shop            56→56        12→12            8→4         4→8            8           ok
+market-panaderia               57→57        13→13            9→5         4→8            8           OVER
+market-fonda-kitchen           56→56        12→12            8→4         4→8            8           ok
+market-flower-stall            58→58        13→13            8→4         5→9            8           OVER
+home-family-house              19→19        5→5              5→2         0→3            6           ok
+home-kitchen                   20→20        6→5              6→2         0→3            6           ok
+home-ofrenda-room              19→19        5→5              5→2         0→3            6           ok
+home-bedroom                   19→19        5→5              5→2         0→3            6           ok
+home-courtyard                 19→19        5→5              5→2         0→3            6           ok
+
+over the 12-material cap: 8 of 15 rooms (civic-plaza, civic-artisans, civic-town-hall, civic-church, civic-musicians-hall, market-sugar-skull-workshop, market-panaderia, market-flower-stall)

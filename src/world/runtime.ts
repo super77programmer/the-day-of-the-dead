@@ -57,6 +57,7 @@ import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 import {publishWorldNightMix} from './audio-cycle.mjs';
 import {setLivingMoodEffects} from './living-mood-effects';
+import {publishMaterialQaInfo} from '../remaster/materials/qa';
 import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 
 export type World=ReturnType<typeof createWorld>;
@@ -78,6 +79,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
   // 'adaptive' (the cloud default) unless the local run scripts or ?quality= ask for 'high'.
   // The GPU name is read lazily, and only for the explicit local `?quality=detect` option.
+  // R3 materials: `?qa=1` publishes window.__qaInfo (per-room material counts and texture stats).
+  publishMaterialQaInfo(location.search,window as unknown as {__qaInfo?:unknown});
   const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name,cores:hints.cores,memory:hints.memory});
   let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints,preset});
   // Character tier for every figure built from here on: low-spec presets drop idle sway and gestures.

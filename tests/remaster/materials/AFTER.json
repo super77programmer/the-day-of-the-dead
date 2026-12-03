@@ -1,0 +1,413 @@
+{
+  "lane": "R3-materials",
+  "visual": "PENDING_VISUAL_QA",
+  "measuredBy": "tests/remaster/materials/lib/measure.mjs (headless, R1 loader, scene-graph scan)",
+  "budget": {
+    "maxTextureBytes": 67108864,
+    "maxMaterialsPerRoom": 12,
+    "anisotropy": 8
+  },
+  "library": {
+    "textures": 13,
+    "textureBytes": 10835294,
+    "textureBytesMiB": 10.33,
+    "families": [
+      "plaster",
+      "stone",
+      "fabric",
+      "wood",
+      "wax",
+      "tile",
+      "papel",
+      "petal"
+    ],
+    "sharedMaterials": 140
+  },
+  "rooms": [
+    {
+      "id": "civic-plaza",
+      "label": "Civic plaza (covered market hall)",
+      "draws": {
+        "before": 158,
+        "after": 158
+      },
+      "materials": {
+        "before": 28,
+        "after": 23
+      },
+      "flat": {
+        "before": 28,
+        "after": 5
+      },
+      "textured": {
+        "before": 0,
+        "after": 18
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 13
+      },
+      "overBudget": true
+    },
+    {
+      "id": "civic-artisans",
+      "label": "Artisan workshops (loom, clay, paint, carving)",
+      "draws": {
+        "before": 110,
+        "after": 110
+      },
+      "materials": {
+        "before": 38,
+        "after": 35
+      },
+      "flat": {
+        "before": 38,
+        "after": 6
+      },
+      "textured": {
+        "before": 0,
+        "after": 29
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 11
+      },
+      "overBudget": true
+    },
+    {
+      "id": "civic-town-hall",
+      "label": "Town hall (council dais)",
+      "draws": {
+        "before": 178,
+        "after": 178
+      },
+      "materials": {
+        "before": 26,
+        "after": 26
+      },
+      "flat": {
+        "before": 26,
+        "after": 8
+      },
+      "textured": {
+        "before": 0,
+        "after": 18
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 9
+      },
+      "overBudget": true
+    },
+    {
+      "id": "civic-church",
+      "label": "Church nave (pews, chancel)",
+      "draws": {
+        "before": 177,
+        "after": 177
+      },
+      "materials": {
+        "before": 33,
+        "after": 33
+      },
+      "flat": {
+        "before": 33,
+        "after": 11
+      },
+      "textured": {
+        "before": 0,
+        "after": 22
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 13
+      },
+      "overBudget": true
+    },
+    {
+      "id": "civic-musicians-hall",
+      "label": "Musicians hall (stage and audience)",
+      "draws": {
+        "before": 156,
+        "after": 156
+      },
+      "materials": {
+        "before": 32,
+        "after": 32
+      },
+      "flat": {
+        "before": 32,
+        "after": 8
+      },
+      "textured": {
+        "before": 0,
+        "after": 24
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 11
+      },
+      "overBudget": true
+    },
+    {
+      "id": "market-sugar-skull-workshop",
+      "label": "Market: sugar-skull workshop",
+      "draws": {
+        "before": 58,
+        "after": 58
+      },
+      "materials": {
+        "before": 13,
+        "after": 13
+      },
+      "flat": {
+        "before": 8,
+        "after": 3
+      },
+      "textured": {
+        "before": 5,
+        "after": 10
+      },
+      "uniqueTextures": {
+        "before": 3,
+        "after": 8
+      },
+      "overBudget": true
+    },
+    {
+      "id": "market-lantern-shop",
+      "label": "Market: lantern shop",
+      "draws": {
+        "before": 56,
+        "after": 56
+      },
+      "materials": {
+        "before": 12,
+        "after": 12
+      },
+      "flat": {
+        "before": 8,
+        "after": 4
+      },
+      "textured": {
+        "before": 4,
+        "after": 8
+      },
+      "uniqueTextures": {
+        "before": 3,
+        "after": 8
+      },
+      "overBudget": false
+    },
+    {
+      "id": "market-panaderia",
+      "label": "Market: panaderia",
+      "draws": {
+        "before": 57,
+        "after": 57
+      },
+      "materials": {
+        "before": 13,
+        "after": 13
+      },
+      "flat": {
+        "before": 9,
+        "after": 5
+      },
+      "textured": {
+        "before": 4,
+        "after": 8
+      },
+      "uniqueTextures": {
+        "before": 3,
+        "after": 8
+      },
+      "overBudget": true
+    },
+    {
+      "id": "market-fonda-kitchen",
+      "label": "Market: fonda kitchen",
+      "draws": {
+        "before": 56,
+        "after": 56
+      },
+      "materials": {
+        "before": 12,
+        "after": 12
+      },
+      "flat": {
+        "before": 8,
+        "after": 4
+      },
+      "textured": {
+        "before": 4,
+        "after": 8
+      },
+      "uniqueTextures": {
+        "before": 3,
+        "after": 8
+      },
+      "overBudget": false
+    },
+    {
+      "id": "market-flower-stall",
+      "label": "Market: flower stall",
+      "draws": {
+        "before": 58,
+        "after": 58
+      },
+      "materials": {
+        "before": 13,
+        "after": 13
+      },
+      "flat": {
+        "before": 8,
+        "after": 4
+      },
+      "textured": {
+        "before": 5,
+        "after": 9
+      },
+      "uniqueTextures": {
+        "before": 3,
+        "after": 8
+      },
+      "overBudget": true
+    },
+    {
+      "id": "home-family-house",
+      "label": "Home: family room",
+      "draws": {
+        "before": 19,
+        "after": 19
+      },
+      "materials": {
+        "before": 5,
+        "after": 5
+      },
+      "flat": {
+        "before": 5,
+        "after": 2
+      },
+      "textured": {
+        "before": 0,
+        "after": 3
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 6
+      },
+      "overBudget": false
+    },
+    {
+      "id": "home-kitchen",
+      "label": "Home: kitchen",
+      "draws": {
+        "before": 20,
+        "after": 20
+      },
+      "materials": {
+        "before": 6,
+        "after": 5
+      },
+      "flat": {
+        "before": 6,
+        "after": 2
+      },
+      "textured": {
+        "before": 0,
+        "after": 3
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 6
+      },
+      "overBudget": false
+    },
+    {
+      "id": "home-ofrenda-room",
+      "label": "Home: ofrenda room",
+      "draws": {
+        "before": 19,
+        "after": 19
+      },
+      "materials": {
+        "before": 5,
+        "after": 5
+      },
+      "flat": {
+        "before": 5,
+        "after": 2
+      },
+      "textured": {
+        "before": 0,
+        "after": 3
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 6
+      },
+      "overBudget": false
+    },
+    {
+      "id": "home-bedroom",
+      "label": "Home: bedroom",
+      "draws": {
+        "before": 19,
+        "after": 19
+      },
+      "materials": {
+        "before": 5,
+        "after": 5
+      },
+      "flat": {
+        "before": 5,
+        "after": 2
+      },
+      "textured": {
+        "before": 0,
+        "after": 3
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 6
+      },
+      "overBudget": false
+    },
+    {
+      "id": "home-courtyard",
+      "label": "Home: courtyard",
+      "draws": {
+        "before": 19,
+        "after": 19
+      },
+      "materials": {
+        "before": 5,
+        "after": 5
+      },
+      "flat": {
+        "before": 5,
+        "after": 2
+      },
+      "textured": {
+        "before": 0,
+        "after": 3
+      },
+      "uniqueTextures": {
+        "before": 0,
+        "after": 6
+      },
+      "overBudget": false
+    }
+  ],
+  "overBudgetRooms": [
+    "civic-plaza",
+    "civic-artisans",
+    "civic-town-hall",
+    "civic-church",
+    "civic-musicians-hall",
+    "market-sugar-skull-workshop",
+    "market-panaderia",
+    "market-flower-stall"
+  ]
+}

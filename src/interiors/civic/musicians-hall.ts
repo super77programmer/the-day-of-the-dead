@@ -24,7 +24,7 @@ function musicStand(k: Kit, x: number, z: number) {
 }
 
 export function build(): CivicInterior {
-  const k = new Kit(4);
+  const k = new Kit(4, 'civic:musicians-hall');
   k.shell({
     width: ROOM.width, depth: ROOM.depth, height: ROOM.height,
     door: {x: 0, width: 3.2}, floor: '#9d7452', wall: '#f1e0c0', wainscot: '#2f4a7a', beam: '#3f2a1c',

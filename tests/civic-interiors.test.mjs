@@ -228,7 +228,8 @@ test('the civic sources are original: self-contained, canvas-free and free of Ar
     assert.doesNotMatch(source, /document\.|getContext|new Image\(/, `${file} needs a canvas or DOM`);
     for (const [, specifier] of source.matchAll(/from\s+'([^']+)'/g)) {
       // The shared character builder and its anatomy parts are the only project modules a room may use.
-      const shared = specifier === '../../characters/human' || specifier === '../../world/anatomy';
+      // R3 materials lane: civic rooms take their materials from the shared library (canvas-free source).
+      const shared = specifier === '../../characters/human' || specifier === '../../world/anatomy' || specifier.startsWith('../../remaster/materials/');
       const ok = specifier === 'three' || specifier.startsWith('three/') || specifier.startsWith('./') || shared;
       assert.ok(ok, `${file} imports ${specifier}`);
     }

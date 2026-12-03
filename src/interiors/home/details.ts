@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type {HomeInteriorKey} from './index';
 import {createHuman,HAIR_TONES,SKIN_TONES,type Human,type Pose} from '../../characters/human';
+import {getMaterialLibrary} from '../../remaster/materials/shared';
 
 type Handle={group:T.Group;update(time:number,active:boolean):void;figure:Human};
 const palette={plaster:'#e8d7b8',terracotta:'#a95039',wood:'#674637',woodLight:'#b17a4b',gold:'#d6a64c',rose:'#b55768',teal:'#4c9992',cream:'#f5e6c7',bread:'#bd7544',green:'#55795b',dark:'#3c2d35'};
@@ -8,7 +9,6 @@ const sites:Record<HomeInteriorKey,[number,number,number]>={
   'family-house':[-10.5,0,-12.2],kitchen:[-20.4,0,-12.2],'ofrenda-room':[24.65,0,-13.9],bedroom:[-10.5,3.3,-14.5],courtyard:[-10.5,0,-6.36],
 };
 const boxGeo=new T.BoxGeometry(1,1,1),candleGeo=new T.CylinderGeometry(.045,.06,.32,6),dishGeo=new T.CylinderGeometry(.16,.17,.035,12);
-const white=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83}),candleMat=new T.MeshStandardMaterial({color:palette.cream,roughness:.8}),dishMat=new T.MeshStandardMaterial({color:palette.terracotta,roughness:.78});
 const dummy=new T.Object3D();
 function instances(parent:T.Object3D,name:string,geometry:T.BufferGeometry,material:T.Material,items:Array<{p:[number,number,number];s:[number,number,number];c:string}>){
   const batch=new T.InstancedMesh(geometry,material,items.length);batch.name=name;
@@ -40,6 +40,9 @@ function familyFigure(parent:T.Object3D,key:HomeInteriorKey):Human{
 }
 /** Shared, original, low-draw-count furnishing details loaded when a home is entered. */
 export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):Handle{
+  // R3 materials: shared textured slots from the library (wax candles, clay dishes, plaster white).
+  const lib=getMaterialLibrary();
+  const white=lib.material({family:'plaster',tint:'#ffffff',roughness:.83}),candleMat=lib.material({family:'wax',tint:palette.cream,roughness:.8}),dishMat=lib.material({family:'tile',tint:palette.terracotta,roughness:.8});
   const [cx,baseY,cz]=sites[key],group=new T.Group();group.name=`Loaded home interior detail: ${key}`;group.position.set(cx,baseY,cz);parent.add(group);
   const furniture:Array<{p:[number,number,number];s:[number,number,number];c:string}>=[];
   const rug=instances(group,'Woven rug instance batch',boxGeo,white,[{p:[0,.035,0],s:[2.3,.035,1.45],c:key==='ofrenda-room'?palette.rose:palette.terracotta}]);
@@ -69,12 +72,13 @@ export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):H
   const actor=familyFigure(group,key);
   // A flat pan/steam marker is fixed scenery, never a particle emitter.
   if(key==='kitchen'){
-    const pot=new T.Mesh(new T.CylinderGeometry(.21,.24,.24,10),new T.MeshStandardMaterial({color:palette.terracotta,roughness:.82}));pot.name='Cooking olla on the stove';pot.position.set(.15,1.16,-.58);group.add(pot);
+    const pot=new T.Mesh(new T.CylinderGeometry(.21,.24,.24,10),dishMat);pot.name='Cooking olla on the stove';pot.position.set(.15,1.16,-.58);group.add(pot);
     for(let i=0;i<2;i++){
       const steam=new T.Sprite(new T.SpriteMaterial({color:'#fff0d7',transparent:true,opacity:.23,depthWrite:false}));steam.name='Static translucent cooking steam wisp';steam.position.set(.12+i*.14,1.52+i*.12,-.58);steam.scale.set(.2,.3,1);group.add(steam);
     }
   }
   group.visible=false;
   // Blink and glance run once, in the world loop (runtime.ts), for every figure under the scene.
+  lib.room(`home:${key}`).adopt(group);
   return {group,figure:actor,update(time,active){if(!active)return;actor.update(time,true);}};
 }

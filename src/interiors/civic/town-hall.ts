@@ -39,7 +39,7 @@ function ballotBox(k: Kit, x: number, z: number) {
 }
 
 export function build(): CivicInterior {
-  const k = new Kit(4);
+  const k = new Kit(4, 'civic:town-hall');
   k.shell({
     width: ROOM.width, depth: ROOM.depth, height: ROOM.height,
     door: {x: 0, width: 3.2}, floor: '#a98261', wall: '#f0dfbd', wainscot: '#5b3424', beam: '#4a2c1c', doorTop: 3.0,

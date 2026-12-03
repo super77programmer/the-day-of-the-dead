@@ -138,7 +138,7 @@ function paintersAtWork(k: Kit) {
 }
 
 export function build(): CivicInterior {
-  const k = new Kit(4);
+  const k = new Kit(4, 'civic:artisans');
   k.shell({
     width: ROOM.width, depth: ROOM.depth, height: ROOM.height,
     door: {x: 0, width: 3.2}, floor: PALETTE.floor, wall: '#e6cc9c', wainscot: '#7a3f2a', beam: '#5a3520',
