@@ -323,11 +323,11 @@ export function createClassroomLessons() {
     renderReview();
   }
 
-  function summary(total:number, actions:{restart:()=>void;leave:()=>void;presentation:()=>void;exit?:()=>void}) {
+  function summary(total:number, actions:{restart:()=>void;leave:()=>void;presentation:()=>void;exit?:()=>void}, copy:{intro?:string}={}) {
     leave=actions.leave;
     panel.className='';
     panel.innerHTML=`<div class="class-shell"><header class="class-header"><div><p class="class-subject">Class 10E</p><h2 id="classroom-title" tabindex="-1">Academic journey complete</h2></div></header>
-      <div class="class-content"><p class="class-thanks"><strong>Thank you for walking the tour.</strong> <span lang="es">Gracias por recorrer el camino con nosotros.</span></p><p>You finished all ${total} project stops, including the full rally drive and both language interviews.</p>${handIn}<div class="class-links">${teacherDocuments}</div></div>
+      <div class="class-content"><p class="class-thanks"><strong>Thank you for walking the tour.</strong> <span lang="es">Gracias por recorrer el camino con nosotros.</span></p><p>${copy.intro??`You finished all ${total} project stops, including the full rally drive and both language interviews.`}</p>${handIn}<div class="class-links">${teacherDocuments}</div></div>
       <footer class="class-actions"><button type="button" data-class-summary="restart">Start again</button><button type="button" data-class-summary="presentation">Open presentation guide</button>${actions.exit?'<button type="button" data-class-summary="exit">Exit the tour</button>':''}<button type="button" class="class-primary" data-class-summary="leave">Return to walking</button></footer></div>`;
     for (const [name, run] of Object.entries(actions)) {
       const button=panel.querySelector<HTMLButtonElement>(`[data-class-summary="${name}"]`);

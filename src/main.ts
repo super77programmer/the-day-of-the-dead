@@ -58,6 +58,7 @@ import {presentationTopics,presentationTopicFor} from './presentation-notes';
 import {createTour2Director} from './tour2/director';
 import {createTour2Guide} from './tour2/guide';
 import {createShadowPacer} from './tour2/film-budget.mjs';
+import {createAcademicTourFlow,ACADEMIC_TOUR_ORDER} from './academic-tour-flow.mjs';
 import {tour2Stops,tour2StopById} from './tour2/stops';
 import {createPalette} from './world/materials';
 import {createInteractionSystem,createInteractionInput,createDriveModel} from './interact/system.mjs';
@@ -233,7 +234,26 @@ function openCdModal(opener?:HTMLElement){
 function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Maths rally unavailable — opened the 2D bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the maths rally first — this required stop can’t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Maths rally complete · proceed to the film room';hint.textContent='Maths rally finished — proceeding to the film room.';world?.setPaused(false);m.close();advanceAcademicTour();};
 const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the maths rally — mark rally complete';hint.textContent='All spans and joins verified — mark the maths rally complete to continue.';};
 window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='math-bridge-complete')return;enableDone();world?.triggerRallyFireworks();});m.addEventListener('close',()=>{world?.setPaused(false);},{once:true});m.showModal();}
-function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete — thank you for joining the Class 10E journey.');}}
+// Stage order and the finale decision live in src/academic-tour-flow.mjs (see the Game CD contract).
+function advanceAcademicTour(){
+ const step=academicTour.advance();
+ if(step.next==='theater')openTheaterModal();
+ else if(step.next==='video')openGroupVideoPlaceholder();
+ else if(step.next==='finale')void showAcademicTourFinale();
+}
+// The thank-you screen: the academic summary, reached only after the video stop (the final required stop).
+async function showAcademicTourFinale(){
+ announce('Academic Tour complete — thank you for joining the Class 10E journey.');
+ try{await loadClassroom();}catch{return;}
+ if(!classroomLessons)return;
+ world?.setPaused(true);
+ classroomLessons.summary(ACADEMIC_TOUR_ORDER.length,{
+  restart:()=>{classroomLessons?.close(false);world?.setPaused(false);void beginAcademicTour();},
+  presentation:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);void siteMenu?.openPanel({view:'guide'});},
+  leave:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);setExplore(true);announce('Back to walking. The Academic Tour is complete; you can start it again from the menu.');},
+  exit:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);leaveClassroom(false);setTourMode(null);hideWorldShell();announce('Thank you for walking the Academic Tour. Choose a visit to continue.');},
+ },{intro:'You finished the Academic Tour: the maths rally, the film room and the group video. Thank you for walking the tour with Class 10E.'});
+}
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
 function openTheaterModal(){
@@ -1922,7 +1942,7 @@ document.addEventListener('click',e=>{if(['dock-motion','motion-toggle'].include
 type ModeId='academic-tour'|'free-roam'|'data-files';
 let tourMode:ModeId|null=null;
 let academicBridgeDone=false;
-let academicTourStage:'bridge'|'theater'|'video'='bridge';
+const academicTour=createAcademicTourFlow({rallyDone:()=>academicBridgeDone});
 const chooserEl=$('#mode-chooser')!;
 const dataFilesEl=$('#data-files');
 const worldEl=$('#world')!;
@@ -1976,6 +1996,8 @@ function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void 
 function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();void startFreeRoam();}else startDataFilesMode();}
 async function beginAcademicTour(){
+ // Repeated entry starts the required stops again from the rally, never from the finale.
+ academicBridgeDone=false;academicTour.begin();
  announce('Academic Tour: enter the first home — the children are playing at the console. Pick up the ICT Game CD.');
  if(threeDisabled||worldFailed){announce('3D unavailable for this visit; every subject is in the reading view.');return;}
  const ready=worldAvailable||await prepareWorld();

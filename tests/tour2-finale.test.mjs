@@ -195,3 +195,40 @@ test('holding after the film hands the camera to the host without starting the s
   assert.ok(!events.some(e=>e.type==='stop-presented'),'no stop was presented');
   director.dispose();
 });
+
+test('Skip Intro during a held academic film ends the film and hands the camera back without starting the stop tour', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const dom=new JSDOM('<div id="tour2-hud"></div>',{url:'https://test.local'});
+  const previous=globalThis.document;
+  globalThis.document=dom.window.document;
+  try{
+    const events=[],camera=fakeCamera();
+    const host=dom.window.document.getElementById('tour2-hud');
+    const director=createTour2Director({camera,host,onEvent:e=>events.push(e)});
+    director.start({afterFilm:'hold'});
+    director.update(0,camera.position);
+    director.update(.2,camera.position);
+    host.querySelector('.tour2-skip').click();
+    assert.equal(director.state,'idle','skipped film does not enter the stop tour');
+    assert.equal(director.tourProgress(),0);
+    assert.equal(events.filter(e=>e.type==='arrival-end').length,1,'host hears one arrival-end to cut to the playroom');
+    assert.ok(!events.some(e=>e.type==='stop-presented'));
+    assert.equal(host.querySelector('.tour2-hud').hidden,true);
+  }finally{
+    globalThis.document=previous;
+    dom.window.close();
+  }
+});
+
+test('the director can start again after a held film (repeated academic entry)',()=>{
+  const events=[],camera=fakeCamera();
+  const director=createTour2Director({camera,onEvent:e=>events.push(e)});
+  for(let run=0;run<2;run++){
+    director.start({afterFilm:'hold'});
+    runFilm(director,camera);
+    assert.equal(director.state,'idle');
+  }
+  assert.equal(events.filter(e=>e.type==='arrival-start').length,2,'two films, one per entry');
+  assert.equal(events.filter(e=>e.type==='arrival-end').length,2);
+  director.dispose();
+});
