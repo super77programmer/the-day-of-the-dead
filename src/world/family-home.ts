@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,candle,chair,cylinder,flower,mesh} from './objects';
+import {ball,box,candle,cylinder,flower,mesh} from './objects';
+import {createChair,createTable} from './props';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createTownBuilder} from './town-houses';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
@@ -162,7 +163,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   }
 
   // Four places face inward; the entire south edge remains open to the camera.
-  solid(box(room,p.woodLight,-10.5,.78,-10.6,2.7,.12,1.5),'family dining table');
+  const diningTable=createTable(p,{w:2.7,d:1.5,h:.78,color:p.woodLight});diningTable.position.set(-10.5,.78,-10.6);diningTable.name='Family dining table';room.add(diningTable);
   for(const x of [-11.58,-9.42])for(const z of [-11.12,-10.08])box(room,p.wood,x,.36,z,.095,.72,.095);
   box(room,p.cream,-10.5,.848,-10.6,2.73,.016,1.53);
   box(room,p.cloth,-10.5,.86,-10.6,.45,.014,1.58);
@@ -234,7 +235,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   // beyond the edge, and both shoes rest on the .024 m woven floor mat.
   const seatedHip=.62,seatForward=.26,thighPitch=-Math.acos((seatedHip-(.024+.425))/.4);
   const diners=seats.map((seat,i)=>{
-    chair(room,p,seat.x,seat.z,seat.angle);
+    const seatChair=createChair(p,{color:p.wood});seatChair.position.set(seat.x,0,seat.z);seatChair.rotation.y=seat.angle;seatChair.name='Dining chair';room.add(seatChair);
     const actor=createEverydayResident(p,shirts[i],i,{skirt:false});labelHouseholdContacts(actor,p);
     actor.group.name=`Seated family member ${i+1}`;
     actor.group.position.set(seat.x+Math.sin(seat.angle)*seatForward,seatedHip-.86,seat.z+Math.cos(seat.angle)*seatForward);
