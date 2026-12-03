@@ -45,8 +45,8 @@ import {
   applyAnswerKey,
   formatAnswerForHud,
   isTaxiAnswerKey,
-} from './model';
-import type { TaxiAnswerKey } from './model';
+} from './model.ts';
+import type { TaxiAnswerKey } from './model.ts';
 import './taxi.css';
 
 /* ------------------------------------------------------------------ */
@@ -115,8 +115,9 @@ export function encodeTaxiPadMessage(message: TaxiPadMessage): string {
   if (gas > 0) buttons.boost = true;
   if (brake > 0) buttons.jump = true;
   if (message.horn) buttons.interact = true;
+  const btns = message.buttons as Record<string, boolean>;
   for (const id of ['interact', 'jump', 'boost', 'pause'] as const) {
-    if (message.buttons[id]) buttons[id] = true;
+    if (btns[id]) buttons[id] = true;
   }
   return JSON.stringify({
     v: 2,
@@ -151,7 +152,7 @@ export function decodeTaxiPadMessage(raw: string): TaxiPadMessage | null {
   if (typeof obj !== 'object' || obj === null) return null;
   const rec = obj as Record<string, unknown>;
   const num = (field: string): number => (typeof rec[field] === 'number' && Number.isFinite(rec[field]) ? (rec[field] as number) : 0);
-  const buttons: Partial<Record<PadButtonId, boolean>> = {};
+  const buttons: Record<string, boolean> = {};
   if (typeof rec.buttons === 'object' && rec.buttons !== null) {
     const raw2 = rec.buttons as Record<string, unknown>;
     for (const id of ['interact', 'jump', 'boost', 'pause'] as const) {

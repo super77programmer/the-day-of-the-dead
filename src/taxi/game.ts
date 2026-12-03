@@ -40,8 +40,8 @@ import {
   taxiKeyFromKeyboard,
   taxiSpeedKmh,
   applyAnswerKey,
-} from './model';
-import type { TaxiAnswerKey, TaxiState } from './model';
+} from './model.ts';
+import type { TaxiAnswerKey, TaxiState } from './model.ts';
 import './taxi.css';
 
 /* ------------------------------------------------------------------ */

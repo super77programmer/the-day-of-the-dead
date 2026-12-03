@@ -1533,6 +1533,7 @@ function openMenu(){
   <button id="menu-afterlife-concert" class="quiet-button">Visit the Grand Opera</button>
   <button id="menu-ps5-game" class="quiet-button">Play DDE 6</button>
   <button id="menu-cd-inspect" class="quiet-button">Inspect 3D Game CD</button>
+  <button id="menu-taxi" class="quiet-button">🚕 Calle Taxi Night Shift</button>
   <button id="menu-data-files" class="quiet-button">📁 Data / Files</button>
  </div>
  <div class="settings">
@@ -1650,6 +1651,7 @@ content.addEventListener('click',e=>{
  else if(b.id==='menu-afterlife-tour'){dialog.close();void readyForVisit().then(ready=>{if(ready)startAfterlifeAutoTour(true);});}
  else if(b.id==='menu-ps5-game'){openPs5Game();}
  else if(b.id==='menu-cd-inspect'){dialog.close();void readyForVisit().then(ready=>{if(ready)jumpTo('playroom',false,()=>openCdModal($('#menu-button')),true);});}
+ else if(b.id==='menu-taxi'){dialog.close();location.href='/taxi.html';}
  else if(b.id==='menu-data-files'){dialog.close();startDataFilesMode();}
  else if(b.id==='menu-night-of-memories'){dialog.close();void launchNightOfMemories();}
  else if(b.id==='menu-cinematic-studio'){dialog.close();void launchCinematicStudio();}
