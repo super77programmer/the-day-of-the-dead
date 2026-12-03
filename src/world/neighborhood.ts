@@ -13,7 +13,8 @@ import {buildUpperHome} from './upper-home';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
-import {buildCityOfRemembrance} from './city-of-remembrance';
+import {buildCityOfRemembrance,clearSeanceApron} from './city-of-remembrance';
+import {buildRemembranceGarden} from './remembrance-garden';
 import {buildArtisanQuarter} from './artisan-quarter';
 import {buildMemorialMarket} from './memorial-market';
 import {createMarketInteriorLoader,marketInteriorAt} from '../interiors/market/index';
@@ -45,7 +46,14 @@ export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:numbe
  * `crowd` and `particles` are quality-preset density multipliers (1 = adaptive default).
  */
 export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
-export function createNeighborhood(scene:T.Object3D) {
+/**
+ * `options.batch` is the shipped draw-call pass: it merges and instances every static
+ * mesh, which is right for the game and useless for inspection, because a merged mesh
+ * no longer knows which prop it came from. The remaster audit builds with
+ * `batch:false` so it can judge individual graves, walls and mourners.
+ */
+export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={}) {
+  const batchStatic=options.batch!==false;
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const homeInteriorLoader=createHomeInteriorLoader(staticRoot);
   const marketInteriors=createMarketInteriorLoader(dynamic,p);
@@ -348,32 +356,12 @@ export function createNeighborhood(scene:T.Object3D) {
     });
   };
   poseLivingParade(0);
-  // A quieter walled garden beyond the plaza.
-  solid(box(staticRoot,p.teal,9,1.5,-60,12,3,.3),'garden back wall');
-  for(const [z,depth] of [[-56.75,6.5],[-48.75,1.5]])solid(box(staticRoot,p.ochre,14,1.5,z,.3,3,depth),'garden side wall');
-  arch(staticRoot,p,14,0,-51.5,4,3.7,Math.PI/2);
-  solid(box(staticRoot,p.rose,4,1.5,-58,.3,3,4),'garden side wall');
-  arch(staticRoot,p,7.4,0,-49,3.5,3.6);
-  for(let i=0;i<15;i++)flower(staticRoot,p,5.65+i*.25,3.55+Math.sin(i/14*Math.PI)*.3,-48.94,.19);
-  for(const x of [5.2,12.5])for(const originalZ of [-51.5,-58.2]){
-    const z=x===12.5&&originalZ===-51.5?-53.8:originalZ;
-    cylinder(staticRoot,p.terra,x,.24,z,.5,.48);cylinder(staticRoot,p.wood,x,1.6,z,.1,2.7);
-    for(let i=0;i<9;i++){const a=i*2.4;ball(staticRoot,p.green,x+Math.sin(a)*.65,2.5+Math.cos(i)*.4,z+Math.cos(a)*.65,.65,.5,.55);}
-    bouquet(staticRoot,p,x,.48,z,.6);
-  }
-  solid(box(staticRoot,p.cream,9.8,.34,-57.8,4.8,.68,1.15),'memorial table');box(staticRoot,p.terra,9.8,.72,-57.8,4.95,.08,1.25);
-  for(let i=0;i<18;i++){const x=7.7+(i%9)*.52,z=-57.65-Math.floor(i/9)*.4;addCandle(staticRoot,x,.78,z,.2+(i%3)*.12);}
-  // The interactive light belongs to the end of the cemetery walk, outdoors.
-  solid(box(staticRoot,p.wood,56,.45,-5,3.6,.9,1.3),'final remembrance table');
-  box(staticRoot,p.cloth,56,.94,-5,3.72,.08,1.42);
-  for(let i=0;i<8;i++)addCandle(staticRoot,54.6+i*.4,1,-4.9,.18+(i%3)*.08);
-  for(const x of [54.5,57.5])bouquet(staticRoot,p,x,.04,-5,.35);
-  const memoryGroup=new T.Group();memoryGroup.position.fromArray(MEMORIAL.candle);dynamic.add(memoryGroup);
-  const memoryFlame=candle(memoryGroup,p,0,0,0,.5);memoryFlame.visible=false;
+  // The walled remembrance garden and its candle tables live in their own module so the
+  // room can be audited, instanced and remastered without rebuilding the whole town.
+  const garden=buildRemembranceGarden(staticRoot,dynamic,p,addCandle);
+  const memoryGroup=garden.memoryGroup,memoryFlame=garden.memoryFlame;
   const memoryLight=new T.PointLight('#ffbc63',0,5,2);memoryLight.position.set(56,1.8,-5);scene.add(memoryLight);
   addHotspot('remember',[56,1.6,-5],'garden','Light a remembrance candle');
-  chair(staticRoot,p,6.5,-55,Math.PI/2);chair(staticRoot,p,12.7,-55,-Math.PI/2);
-  for(const z of [-50.5,-58.5])bouquet(staticRoot,p,9.7,.1,z,.55);
   // Petal paths follow the street, turn into the home, then return toward the garden.
   const petalGeo=new T.SphereGeometry(1,5,3),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
   // A glowing carpet down the street, as in the key art: dense at the centre, thinning to the kerbs, then into the home and on to the garden.
@@ -633,6 +621,7 @@ export function createNeighborhood(scene:T.Object3D) {
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
   });
+  if(!batchStatic)for(const entry of repeated.values())for(const m of entry.meshes)if(!m.parent)m.parent=staticRoot;
   for(const {key,material,geometry,meshes} of repeated.values()){
     if(meshes.length>=12){
       const batch=new T.InstancedMesh(geometry,material,meshes.length);
@@ -656,15 +645,23 @@ export function createNeighborhood(scene:T.Object3D) {
       batches.set(key,entry);
     }
   }
-  staticRoot.clear();const introGround:T.Mesh[]=[];
-  for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
+  if(!batchStatic){
+    // The audit judges the same rooms the tour does, so the town is opened up exactly as
+    // the shipped build does before batching would have merged it.
+    clearSeanceApron(scene);
+    repeated.clear();
+  }
+  if(batchStatic)staticRoot.clear();const introGround:T.Mesh[]=[];
+  if(batchStatic)for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);
   staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
   const SMALL_DETAIL_SIZE=.5,SMALL_DETAIL_RANGE=90;
   const staticEntries=staticRoot.children.map(o=>{
-    let sphere:T.Sphere;
+    // A group can only survive on the root when the merge pass was skipped for the
+    // remaster audit; it is culled as one unit from the bounds of its whole rig.
+    let sphere:T.Sphere=o instanceof T.Mesh||o instanceof T.InstancedMesh?new T.Sphere().set(new T.Vector3(),0):new T.Box3().setFromObject(o).getBoundingSphere(new T.Sphere());
     // Batches made only of petals, candles and similar small pieces stop drawing once they are a few pixels across.
     let range=Infinity;
     if(o instanceof T.InstancedMesh){
@@ -675,7 +672,7 @@ export function createNeighborhood(scene:T.Object3D) {
       const m=o.material as T.MeshStandardMaterial,glows=Array.isArray(o.material)||!(m instanceof T.MeshStandardMaterial)||(m.emissiveIntensity>=.4&&m.emissive.getHex()!==0);
       if(o.count>0&&largest<SMALL_DETAIL_SIZE&&!glows&&!o.name.startsWith('city-'))range=SMALL_DETAIL_RANGE;
     }
-    else{const m=o as T.Mesh;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
+    else if(o instanceof T.Mesh){const m=o;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
     return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere,range};
   });
   const thresholdHidden:T.Object3D[]=[],thresholdSphere=new T.Sphere();
