@@ -243,6 +243,8 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const farHalos=new T.Points(farHaloGeo,farHaloMat);farHalos.name='Light lane farolito halos';farHalos.frustumCulled=false;farHalos.renderOrder=6;group.add(farHalos);
 
   // --- Dusk light-up clock: starts on the first live frame, waves through the districts ---
+  // Lights are ON 24/7: lightUp starts at 1 so every district is lit from the first frame,
+  // independent of motion or tour progress. Black areas are eliminated.
   let started=false,lastTime=0,animTime=0,lightUp=1,staticBaked=false,lastPoseTime=-1,disposed=false;
   const gates=new Float32Array(DISTRICTS.length);
   const wave=(d:number)=>{const at=DISTRICTS[d]?.at??.9;return T.MathUtils.smoothstep(lightUp,at,at+.1);};

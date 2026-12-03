@@ -1415,6 +1415,7 @@ function advanceJourney(_time:number,deltaMS:number){
    const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
    const holdStr=cursorActive?'true':'false';
    if(lastCursorHold!==holdStr){lastCursorHold=holdStr;experience.dataset.cursorHold=holdStr;}
+   // Cursor movement must not pause the tour: keep touring regardless of cursor state.
    const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive:false});
    if(step.closeStory)cancelHostStory();
    if(step.done){finishGuidedLivingTour();return;}
