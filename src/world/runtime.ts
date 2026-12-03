@@ -55,6 +55,7 @@ import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 import {publishWorldNightMix} from './audio-cycle.mjs';
+import {ENVIRONMENT_LIGHTING,validateLightingEnvironment} from './environment-lighting.mjs';
 import {setLivingMoodEffects} from './living-mood-effects';
 import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 
@@ -103,6 +104,13 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  // Both environments have persistent valid rigs before the first visible frame.
+  for(const id of ['living-town','afterlife-city']){
+    const readiness=validateLightingEnvironment(id);
+    if(!readiness.valid)throw new Error(`Invalid lighting readiness for ${id}: ${readiness.reason}`);
+  }
+  world.lightLane.prewarm();world.hero.prewarm();
+  host.dataset.lightingReady='living-town,afterlife-city';
   // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
   // scene fog makes everything past `far` fade out, so the sector culler can stop
   // submitting it without anything popping.
@@ -115,12 +123,14 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // fades with it, and its size follows the adaptive-DPR profile from render-policy.
   // The Light lane's own practicals are only used on presets without the pool
   // ceiling; with the pool active they would be 4 extra per-fragment lights.
-  if(!(preset==='school'||preset==='laptop'))world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  // The Light Lane's former four independent practicals duplicated the fixed
+  // pooled lights below. Keep all distant sources emissive and use one bounded
+  // four-light pool, with no runtime light creation or district activation.
   // WAVE 4 — at most four real point lights, all of them near the camera. Everything
   // else glows via emissive materials and additive sprites. The pool is created once:
   // adding or removing lights at runtime recompiles every affected shader.
   const anchorPoints=world.lightLane.reflectAnchors.map((a:any)=>({position:new T.Vector3(a.x,a.y,a.z),intensity:12,distance:14,decay:2}));
-  const lightPool=createLightPool({size:lightBudget(preset),anchors:anchorPoints,range:22});
+  const lightPool=createLightPool({size:Math.min(lightBudget(preset),ENVIRONMENT_LIGHTING['living-town'].practicalPointLightPool),anchors:anchorPoints,range:22});
   lightPool.lights.forEach(light=>livingRoot.add(light));
   // WAVE 4 — sector culling with the preset's fog distance and draw ceiling.
   const sectorCuller=createSectorCuller(collectSectors(livingRoot),{despawn:profile.fog.far,ceiling:profile.maxDraws});
@@ -140,6 +150,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}
   }
   const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color(AFTERLIFE_LIGHT.background);afterlifeScene.fog=new T.FogExp2(AFTERLIFE_LIGHT.fog,.0016);const afterSun=new T.DirectionalLight(AFTERLIFE_LIGHT.sun,AFTERLIFE_LIGHT.sunIntensity);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;const afterHemi=hemi.clone();applyAfterlifeMood(afterHemi,afterSun,afterlifeScene.fog as T.FogExp2);afterlifeScene.add(afterHemi,afterSun,afterSun.target);
+  host.dataset.afterlifeLightingReady=String(validateLightingEnvironment('afterlife-city').valid);
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
   const skyline=createSkylineLayer(livingRoot);

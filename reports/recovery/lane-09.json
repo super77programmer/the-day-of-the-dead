@@ -1,0 +1,173 @@
+{
+  "lane": "09 — Lighting & Environment Rendering",
+  "generatedAt": "2026-12-03T21:02:26.606Z",
+  "pass": true,
+  "scope": "Static source/configuration audit; no Node exposure, clipping, or rendered-quality measurement.",
+  "baseline": {
+    "issue": "Arrival/progress visibility gating hid whole city batches before progress 0.157; neighborhood glow groups begin hidden and required prewarm/update before first visibility. Lighting state could therefore appear late despite lights existing.",
+    "activationRootCause": "The arrival threshold was coupled to base visibility of every city static batch. Separately, the Light Lane visual group starts hidden by design and is made visible in prewarm/update; callers that did not prewarm could show a blank first frame."
+  },
+  "changes": [
+    "Removed arrival-progress gating from city static batch visibility; spatial/frustum and closed-room culling remain.",
+    "Runtime validates both realm configurations and prewarms living emissive layers before rendering; afterlife hemisphere/key/fog rig exists before deferred realm geometry.",
+    "District emissive gates initialize fully open and remain independent of arrival progress.",
+    "Removed duplicate Light Lane point practicals from scene; fixed pooled practicals are capped to four. Distant lamps/candles use emissives and proxies.",
+    "Reduced living candle halo range and afterlife halo strength to protect altar/tomb detail; screenshot comparison remains required."
+  ],
+  "environments": [
+    {
+      "id": "living-town",
+      "label": "Living town and traversal districts",
+      "rig": "runtime living HemisphereLight + DirectionalLight; Light Lane emissives",
+      "scene": "scene",
+      "mood": "living-dusk-night",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false,
+      "shadowCasters": {
+        "high": 1,
+        "low": 0
+      },
+      "practicalPointLightPool": 4,
+      "distantSources": "emissive windows, lantern instances and glow proxies"
+    },
+    {
+      "id": "afterlife-city",
+      "label": "World of the Dead city, terrace, opera and skyline",
+      "rig": "eager afterlife HemisphereLight + DirectionalLight; emissive city sources",
+      "scene": "afterlifeScene",
+      "mood": "timeless-blue-hour",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false,
+      "shadowCasters": {
+        "high": 0,
+        "low": 0
+      },
+      "practicalPointLightPool": 0,
+      "distantSources": "emissive facades, lanterns and additive proxies"
+    },
+    {
+      "id": "memorial-market",
+      "label": "Mercado de Recuerdos",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "night-practical",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    },
+    {
+      "id": "supper-court",
+      "label": "Patio del Pan y Atole",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "candle-warm",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    },
+    {
+      "id": "cathedral",
+      "label": "Cathedral of the Lanterns",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "night-practical",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    },
+    {
+      "id": "offerings",
+      "label": "The room of memories",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "candle-warm",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    },
+    {
+      "id": "candle-home",
+      "label": "The candle maker’s home",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "candle-warm",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    },
+    {
+      "id": "music-home",
+      "label": "The musicians’ home",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "candle-warm",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    },
+    {
+      "id": "tomb",
+      "label": "The guitarist’s mausoleum",
+      "rig": "living-town",
+      "scene": "scene",
+      "preset": "night-practical",
+      "preArrivalReady": true,
+      "persistent": true,
+      "activateOnArrival": false
+    }
+  ],
+  "lightBudget": {
+    "high": "generally 1 active shadow-casting directional light (living realm); afterlife 0",
+    "low": "0 or 1 shadow-casting directional light",
+    "pointLights": "maximum 4 pooled, non-shadow-casting near-camera practicals in living realm; afterlife 0",
+    "distant": "emissive materials and sprite/point proxies; no per-source dynamic lights"
+  },
+  "checks": [
+    {
+      "name": "persistent startup state",
+      "pass": true
+    },
+    {
+      "name": "afterlife lighting rig constructed before deferred geometry",
+      "pass": true
+    },
+    {
+      "name": "city batches not gated by arrival progress",
+      "pass": true
+    },
+    {
+      "name": "Light Lane district state starts fully on",
+      "pass": true
+    },
+    {
+      "name": "bounded pooled real lights",
+      "pass": true
+    },
+    {
+      "name": "living and afterlife lighting presets exist",
+      "pass": true
+    },
+    {
+      "name": "warm window emissives exist",
+      "pass": true
+    },
+    {
+      "name": "burial composition remains authored in afterlife district layout",
+      "pass": true
+    }
+  ],
+  "visualVerification": {
+    "status": "not performed in Node; browser screenshots required",
+    "ordinaryInteriorNonEmissiveHighlightClippingTarget": "<2% of comparison capture; unverified",
+    "screenshotsNeeded": [
+      "Before/after ordinary interior (home and market) at fixed camera/exposure, with non-emissive highlight clipping mask/count below 2%.",
+      "Living arrival threshold and neighboring street view: capture immediately before and after crossing progress 0.157; verify no dark/blank frame or lighting pop.",
+      "Burial area wide composition plus close tomb-candle/altar detail, comparing halo reduction and preserving focal hierarchy.",
+      "Sky crown view from the authored skyline lookout; compare against approved reference to ensure framing and glow are unchanged.",
+      "Afterlife arrival terrace and opera interior/window view before player arrival, followed by first visible frame."
+    ]
+  },
+  "failures": []
+}

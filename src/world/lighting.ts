@@ -49,7 +49,7 @@ export const AFTERLIFE_LIGHT:LightMood&{background:string}={
 /** Slightly lower than the old 1.06 so warm highlights keep their colour. */
 export const WORLD_EXPOSURE=1.0;
 /** Candle halos gain presence as the town darkens; the remembered city stays gently luminous. */
-export const AFTERLIFE_HALO_STRENGTH=1.08;
+export const AFTERLIFE_HALO_STRENGTH=.78;
 
 /** Shop lettering gets a marigold-neon emissive tint without adding a lamp or draw call. */
 export function shopSignGlow(text:string):{color:string;intensity:number}|undefined{
@@ -70,7 +70,8 @@ export function livingNightMix(progress:number){
 }
 
 export function livingHaloStrength(mix:number){
-  return T.MathUtils.lerp(.82,1.2,clamp01(mix));
+  // Keep local candle halos legible without additive bloom overwhelming altar detail.
+  return T.MathUtils.lerp(.66,.9,clamp01(mix));
 }
 
 /**

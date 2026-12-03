@@ -76,22 +76,17 @@ test('the marigold palette holds and the capped practical pool stays out of the 
   assert.ok(sceneLights<=8,`the neighborhood still keeps its 8-light budget (got ${sceneLights})`);
 });
 
-test('the dusk light-up comes on in district waves and settles to steady state',()=>{
+test('persistent practical emissives are ready before traversal progress changes',()=>{
   const lanternIM=named('Light lane doorway farolitos'),ofrendaIM=named('Light lane lit ofrendas'),candleIM=named('Light lane windowsill veladoras');
-  simTime=100;world.update(simTime,.5,true,null,camera);
-  assert.equal(lane.lightUp,0,'the sequence has not begun on the very first frame');
-  advance(1.2,.1);
-  const early=lane.lightUp;
-  assert.ok(early>0&&early<.25,'the sequence runs over the first live seconds');
-  assert.ok(scalesOf(candleIM).some(s=>s>.05),'the homes district lights first');
-  assert.ok(scalesOf(ofrendaIM).every(s=>s<.01),'the cemetery ofrendas are still dark while the first wave crosses');
+  lane.prewarm();
+  assert.equal(lane.lightUp,1,'lighting state is fully on at prewarm');
+  assert.ok(scalesOf(candleIM).some(s=>s>.05),'window candles are already present');
+  assert.ok(scalesOf(lanternIM).every(s=>s>.5),'every doorway lantern is present');
+  assert.ok(scalesOf(ofrendaIM).every(s=>s>=.4),'burial ofrendas are present');
   const gates=named('Light lane glow sprites').geometry.attributes.gate.array;
-  assert.ok([...gates].some(g=>g>0)&&[...gates].some(g=>g<1),'sprite gates split the town by district');
-  advance(9.5,.1);
-  assert.equal(lane.lightUp,1,'steady state');
-  assert.ok(scalesOf(lanternIM).every(s=>s>.5),'every doorway farolito is lit');
-  assert.ok(scalesOf(ofrendaIM).every(s=>s>=.4),'every ofrenda glows');
-  assert.ok([...named('Light lane glow sprites').geometry.attributes.gate.array].every(g=>g===1),'every glow sprite is on');
+  assert.ok([...gates].every(g=>g===1),'district gates are fully open before arrival');
+  advance(1.2,.1,true,0);
+  assert.equal(lane.lightUp,1,'walking progress does not control practical lighting');
 });
 
 test('gentle flicker with motion, a clean freeze without',()=>{
@@ -135,12 +130,10 @@ test('farolitos rise gently forever and freeze without motion',()=>{
   const frozen=bytesOf(farIM);
   world.update(frozenTime+2,.5,false,null,camera);
   assert.equal(frozen,bytesOf(farIM),'farolitos freeze with motion off');
-  // A fresh page starts dark until elapsed motion time drives the dusk sequence.
+  // The factory maintains a valid always-on light state, even before motion.
   const fresh=new THREE.Scene();
   const freshWorld=createNeighborhood(fresh);
-  assert.equal(freshWorld.lightLane.lightUp,0,'a fresh page starts dark');
-  freshWorld.update(.01,.5,true,null,new THREE.Vector3(0,2,-42));
-  assert.equal(freshWorld.lightLane.lightUp,0,'no light-up without elapsed motion time');
+  assert.equal(freshWorld.lightLane.lightUp,1,'a fresh scene carries persistent lighting state');
 });
 
 test('prewarmed audits and screenshots see the finished steady state',()=>{
@@ -154,7 +147,8 @@ test('prewarmed audits and screenshots see the finished steady state',()=>{
 test('the runtime feeds the pool and quality tier, and culls the lane with the living realm',async()=>{
   const runtimeSrc=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
   const hoodSrc=await readFile(path.join(root,'src/world/neighborhood.ts'),'utf8');
-  assert.ok(runtimeSrc.includes('world.lightLane.lights.forEach(l=>livingRoot.add(l))'),'the pool rides with the living realm');
+  assert.ok(runtimeSrc.includes('lightPool.lights.forEach(light=>livingRoot.add(light))'),'the bounded practical pool rides with the living realm');
+  assert.ok(!runtimeSrc.includes('world.lightLane.lights.forEach(l=>livingRoot.add(l))'),'duplicate per-lane point lights are not attached');
   assert.ok(runtimeSrc.includes('world.lightLane.setQuality(profile.detail,preset)'),'pool size follows adaptive DPR');
   assert.ok(hoodSrc.includes('lightLane.update(time,motion,camera,cull,progress,breathValue)'),'the lane updates with the town tick');
   assert.ok(hoodSrc.includes('lightLane.group.visible=false'),'out-of-frustum frames hide the lane');

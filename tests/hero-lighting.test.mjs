@@ -76,21 +76,16 @@ test('reflection smears lie flat on the paving beneath real glow anchors',()=>{
   }
 });
 
-test('pools and rays arrive with their district wave and settle lit',()=>{
+test('all hero pools and shafts remain illuminated independent of arrival progress',()=>{
   simTime=50;world.update(simTime,.5,true,null,camera);
-  assert.equal(hero.group.visible,false,'hero layer stays dark before dusk falls');
-  advance(1.2);
-  assert.ok(hero.group.visible,'hero layer shows as the first waves land');
+  hero.prewarm();
   const pools=named('Hero glow pools'),shafts=named('Hero god-ray shafts');
   const color=i=>{const c=pools.instanceColor.array;return c[i*3]+c[i*3+1]+c[i*3+2];};
-  assert.ok(color(3)>.3,'the family altar pool glows with the homes wave');
-  assert.ok(color(6)<.05,'the cemetery altar pool waits for its own wave');
-  assert.ok(gateAt(shafts,16)>.6,'family ofrenda up-shaft is lit');
-  assert.ok(gateAt(shafts,18)<.05,'cemetery ofrenda shaft still dark');
-  advance(9.5);
-  assert.equal(lane.lightUp,1,'steady state');
-  for(let i=0;i<pools.count;i++)assert.ok(color(i)>.3,`pool ${i} is lit at steady state`);
-  for(let q=0;q<hero.counts.shafts;q++)assert.ok(gateAt(shafts,q)>.6,`shaft quad ${q} is lit at steady state`);
+  for(let i=0;i<pools.count;i++)assert.ok(color(i)>.3,`pool ${i} is lit before arrival`);
+  for(let q=0;q<hero.counts.shafts;q++)assert.ok(gateAt(shafts,q)>.6,`shaft quad ${q} is lit before arrival`);
+  advance(1.2,.1,true,0);
+  assert.equal(lane.lightUp,1,'arrival progress does not alter lighting state');
+  for(let i=0;i<pools.count;i++)assert.ok(color(i)>.3,`pool ${i} stays lit during traversal`);
 });
 
 test('glow breathes with the music: energy onsets and the shared beat clock',()=>{

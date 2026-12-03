@@ -33,7 +33,7 @@ test('living mood travels from warm dusk to a cooler candle-lit night',()=>{
 test('living mood is robust to bad progress and music input',()=>{
   const hemi=new T.HemisphereLight(),sun=new T.DirectionalLight();
   near(L.livingNightMix(Number.NaN),0);near(L.livingNightMix(-4),0);near(L.livingNightMix(9),1);
-  near(L.livingHaloStrength(Number.NaN),.82);
+  near(L.livingHaloStrength(Number.NaN),.66);
   const base=L.applyLivingMood(hemi,sun,undefined,0,0);
   const withMusic=L.applyLivingMood(hemi,sun,undefined,0,1);
   near(withMusic,base);assert.ok(sun.intensity>L.LIVING_DUSK.sunIntensity,'music lifts the key very slightly');
@@ -49,7 +49,7 @@ test('the afterlife keeps a warm key and cool indigo fill instead of a frozen cl
   colorNear(hemi.color,L.AFTERLIFE_LIGHT.hemiSky);colorNear(hemi.groundColor,L.AFTERLIFE_LIGHT.hemiGround);colorNear(sun.color,L.AFTERLIFE_LIGHT.sun);colorNear(fog.color,L.AFTERLIFE_LIGHT.fog);
   assert.ok(sun.color.r>sun.color.b,'the remembered city is keyed warmly');
   assert.ok(hemi.intensity>0&&sun.intensity>0,'neither realm is unlit');
-  assert.ok(L.AFTERLIFE_HALO_STRENGTH>1,'afterlife lantern halos stay gently luminous');
+  assert.ok(L.AFTERLIFE_HALO_STRENGTH>0&&L.AFTERLIFE_HALO_STRENGTH<1,'afterlife lantern halos stay legible without washing out detail');
 });
 
 test('shared palette keeps metal from going black and paper from blowing out',async()=>{

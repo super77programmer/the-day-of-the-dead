@@ -242,9 +242,9 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     fragmentShader:'varying float vFade;void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p)*4.0;float a=(exp(-r*30.0)+exp(-r*4.0)*.4)*vFade;if(a<.004)discard;gl_FragColor=vec4(vec3(1.0,.72,.32)*a,a);}'});
   const farHalos=new T.Points(farHaloGeo,farHaloMat);farHalos.name='Light lane farolito halos';farHalos.frustumCulled=false;farHalos.renderOrder=6;group.add(farHalos);
 
-  // --- Dusk light-up clock: starts on the first live frame, waves through the districts ---
-  // Lights are ON 24/7: lightUp starts at 1 so every district is lit from the first frame,
-  // independent of motion or tour progress. Black areas are eliminated.
+  // --- Persistent district lighting ---
+  // Emissives are ready at construction; traversal progress never activates a district.
+  // `lightUp` remains at 1 for legacy metadata and all district gates are fully open.
   let started=false,lastTime=0,animTime=0,lightUp=1,staticBaked=false,lastPoseTime=-1,disposed=false;
   const gates=new Float32Array(DISTRICTS.length);
   const wave=(d:number)=>{const at=DISTRICTS[d]?.at??.9;return T.MathUtils.smoothstep(lightUp,at,at+.1);};
@@ -300,7 +300,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
       if(motion){animTime+=dt;}
       // Whole layer culls with the living world; the light-up keeps it dark until the first wave.
       const citySeen=!cull||(sphere.center.distanceToSquared(camera)<(cull.far+sphere.radius)**2&&cull.frustum.intersectsSphere(sphere));
-      group.visible=lightUp>0&&citySeen;
+      group.visible=citySeen;
       if(!group.visible)return;
       const steady=lightUp>=1;
       if(!steady)applyGates();

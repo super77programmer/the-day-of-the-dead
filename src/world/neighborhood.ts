@@ -791,9 +791,11 @@ export function createNeighborhood(scene:T.Object3D) {
       crowdLod.update(cull?camera:undefined,detail*(cull?.crowd??1),cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
       for(const e of staticEntries){
-        if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
-        const baseVis=!e.isCity||progress>=.157;
-        e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull,e.range*detail)));
+        if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=false;continue;}
+        // Progress gates used to hide every city batch until .157, causing adjacent
+        // facades to pop in only after arrival. Visibility now depends on spatial
+        // culling only; their persistent lighting is already prepared at scene build.
+        e.o.visible=!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull,e.range*detail));
       }
       for(const h of haloSprites)h.sp.visible=!cull||canSee(h.sphere,camera,cull,72);
       const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
