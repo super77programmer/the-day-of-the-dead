@@ -57,10 +57,12 @@ Capture every stop on the Academic Tour path plus the entrance screen. Stop list
 - `production` (celebration) — Foreign Languages: French & German interviews, German comic
 - `chemistry` (workshop) — Chemistry: embalming, preservation diagram, `science-poster.pdf` link
 - `rhetoric` (kitchen) — English: persuasive devices, video script
-- `anatomy` (graves) — Biology: skeleton with 13 labelled bones, 3 joint types, biceps/triceps, bone chemistry
+- `anatomy` (graves) — Biology: poster with 18 labelled skeletal parts, 3 joint types, biceps/triceps, bone chemistry and professional preservation stages
 - `reflection` (garden) — Project review
 
-**Subject content pass criteria:** At each academic stop, the drawer/panel shows the subject content (poster, window chart panels, game, CD disc) — NOT an empty panel. Science poster shows 13 labelled bones, 3 joint types, biceps/triceps, embalming steps, 4 chemistry panels. ICT shows `game-disc.png`.
+**Subject content pass criteria:** At each academic stop, the physical display and opened study panel show its subject artwork/content (poster, Mathematics six-function route graph, brochure/interview/script, game and CD disc) — NOT an empty panel. The checked-in science poster shows 18 labelled skeletal parts, three joint types, opposing biceps/triceps, protein cross-links, material roles and professional preservation stages; it is an educational overview, not a procedural embalming guide. ICT shows `game-disc.png`.
+
+**Count reconciliation:** `public/project/requirements.pdf` Step 7 and `public/project/science-poster.pdf` both specify 18 labelled skeletal parts; the in-world anatomy data/model has been brought into line with those 18 labels. The older 13-bone QA note was stale and is superseded by those checked-in artifacts. `public/project/route-graph.pdf` is the available six-function route graph and is displayed at the Mathematics stop. No separate asset identified as a dedicated classroom window chart was found, so that specific deliverable is not certified by this review. The official classroom rubric pack remains unavailable/incomplete, so this content check is not rubric certification.
 
 **Pause/resume pass criteria:** Moving the cursor does NOT pause the tour. Resume continues from exactly where it paused (no camera snap back). Tour continues regardless of cursor state.
 

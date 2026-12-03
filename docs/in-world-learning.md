@@ -10,7 +10,7 @@ The primary learning experience now uses physical objects at nine distinct stati
 | Flower & chemistry workshop | Paper-flower home | Marigold chemistry, bone composition, conceptual professional preservation and incense combustion |
 | Speaking table | Family kitchen | Four persuasive techniques, examples, counterclaim/refutation and food remembrance |
 | Print & design studio | Home being decorated | Original front/back cover proofs; GIMP, dimensions, resolution, colour depth, colour wheel and colour modes |
-| Movement pavilion | Among the memories | Sixteen selectable skeletal parts, bone counts, preservation, muscles and three joint models |
+| Movement pavilion | Among the memories | Eighteen selectable skeletal parts aligned with the Step 7 poster, bone counts, preservation, muscles and three joint models |
 | Film courtyard | Celebration courtyard | Recording/storyboard guidance, participation, roles, presentation and deferred-language requirements |
 | Reflection garden | Final memorial | Respectful visiting, honest personal reflection prompts and remaining submission requirements |
 

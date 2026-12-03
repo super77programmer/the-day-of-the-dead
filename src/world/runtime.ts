@@ -982,6 +982,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     get studying(){return studies.active;},
     get studyMode(){return studies.enabled;},
     setStudyMode(value:boolean){studies.setEnabled(value);escortClock?.setRunning(escortRunning(),performance.now());dirty=true;scheduleTick();},
+    setTourExhibits(value:boolean){studies.setTourExhibits(value);dirty=true;scheduleTick();},
     studyState:studies.state,
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},

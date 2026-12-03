@@ -74,12 +74,12 @@ test('Data / Files lists seven subjects, and every Download or Watch link resolv
   }
 });
 
-test('Data / Files: every listed asset is in the list at least once (presentation.pdf is reachable)', { todo: 'Defect in src/main.ts (renderDataFiles): presentation.pdf matches no subject filter, so it is never listed.' }, () => {
+test('Data / Files: every listed asset is in the list at least once (presentation.pdf is reachable)', () => {
   const hrefs = [...document.querySelectorAll('.dfiles-subject a[href]')].map(a => a.getAttribute('href'));
   assert.ok(hrefs.includes('/project/presentation.pdf'));
 });
 
-test('Data / Files: no asset is listed under two subjects (story.pdf and teacher-guide.pdf each appear once)', { todo: 'Defect in src/main.ts (renderDataFiles): the keyword filters overlap. story.pdf matches Mathematics (its label contains "Bridge") and English ("story"); teacher-guide.pdf matches English ("guide") and Social Studies ("teacher").' }, () => {
+test('Data / Files: each asset is listed under exactly one subject', () => {
   const hrefs = [...document.querySelectorAll('.dfiles-subject a[href]')].map(a => a.getAttribute('href'));
   const counts = new Map();
   for (const href of hrefs) counts.set(href, (counts.get(href) ?? 0) + 1);
@@ -108,7 +108,7 @@ test('Academic Tour (no 3D): announces the reading-view fallback instead of a bl
   assert.match(state.announcement, /^3D unavailable for this visit; every subject is in the reading view\.$/);
 });
 
-test('Data / Files opened from the in-world Menu returns to the world and keeps the mode', { todo: 'Defect in src/main.ts (dfClose): closing Data / Files calls setTourMode(null), so the world comes back with no mode and the Academic Tour rally route is lost.' }, async () => {
+test('Data / Files opened from the in-world Menu returns to the world and keeps the mode', async () => {
   // Runs after the Academic Tour test, so the live mode is 'academic-tour'. Menu -> Data / Files -> close.
   const before = modeState(document).mode;
   assert.equal(before, 'academic-tour', 'the Academic Tour is the active mode');
@@ -124,11 +124,11 @@ test('Data / Files opened from the in-world Menu returns to the world and keeps 
   assert.equal(state.mode, before, 'the mode is restored with the world');
 });
 
-test('rally entry: the maths rally and its 2D fallback both exist, and the Academic Tour uses the rally modal', () => {
+test('the separate maths rally remains available while Academic Tour CD Insert opens DDE 6', () => {
   const main = readFileSync(path.join(root, 'src/main.ts'), 'utf8');
-  assert.match(main, /iframe\.src='\/maths-rally\.html\?tour=/, 'the rally iframe loads the maths rally');
-  assert.match(main, /iframe\.src='\/math-bridge\.html\?tour=academic'/, 'the 2D bridge is the fallback');
-  assert.ok(existsSync(path.join(root, 'maths-rally.html')), 'maths-rally.html is a built entry page');
-  assert.ok(existsSync(path.join(root, 'public/math-bridge.html')), 'math-bridge.html ships in public/');
-  assert.match(main, /if\(tourMode==='academic-tour'\)\{openAcademicRallyModal\(\);\}else openPs5Game\(\);/, 'the CD insert routes by mode');
+  assert.ok(existsSync(path.join(root, 'maths-rally.html')), 'maths-rally.html remains a separate entry page');
+  assert.ok(existsSync(path.join(root, 'public/math-bridge.html')), 'the archived 2D math bridge remains available');
+  assert.match(main, /openAcademicTourDde6\(\$\('#playroom-cd-chip'\)\)/, 'Academic Tour CD Insert starts its DDE 6 activity');
+  assert.match(main, /void openPs5Game\(opener,true,/, 'DDE 6 starts in the measured bridge-drive mode');
+  assert.doesNotMatch(main, /openAcademicRallyModal/, 'the required tour stop no longer diverts to the separate maths rally');
 });

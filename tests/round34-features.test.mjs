@@ -133,12 +133,11 @@ test('subject jump list present in Data/Files', () => {
   assert.ok(mainTs.includes('href="#df-bio-chem"'), 'Biology & Chemistry jump link present');
 });
 
-test('English card: class video and chapter index first, Lantern story optional background', () => {
-  assert.ok(mainTs.includes('English class video'), 'English class video asset listed');
-  assert.ok(mainTs.includes('English chapter index'), 'English chapter index asset listed');
-  assert.ok(mainTs.includes('/project/class-video.mp4'), 'class video href present');
-  assert.ok(mainTs.includes('/project/english-chapters.pdf'), 'chapter index href present');
-  assert.ok(mainTs.includes('class video|chapter index'), 'English filter matches class video and chapter index');
+test('English card: checked-in story and group presentation files are listed without dead media links', () => {
+  assert.ok(mainTs.includes('Group presentation PDF'), 'the presentation PDF is catalogued');
+  assert.ok(mainTs.includes('Group video script'), 'the video script is catalogued');
+  assert.ok(mainTs.includes("subject:'english'"), 'English files are assigned explicitly rather than by overlapping keyword filters');
+  assert.doesNotMatch(mainTs, /\/project\/(?:class-video\.mp4|english-chapters\.pdf)/, 'unavailable English media files are not linked');
   assert.ok(mainTs.includes('Short story: The Lantern on the Marigold Bridge'), 'Lantern story still listed');
   assert.ok(mainTs.includes('· optional background'), 'Lantern story labeled optional background');
   assert.ok(mainTs.includes('(optional background)'), 'English subject header marked optional background');

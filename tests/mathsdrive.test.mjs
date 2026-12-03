@@ -14,6 +14,8 @@ import {
   getHint,
   processAction,
   resetState,
+  serializeState,
+  hydrateState,
 } from '../src/mathsdrive/model.mjs';
 
 test('six functions follow the Task Sheet 2 path and joins are continuous', () => {
