@@ -17,6 +17,8 @@
  * `body.checkpoint-transition` cross-fade to settle before it appears.
  */
 
+import {wayfindingHint} from './controls/key-map.mjs';
+
 export type WayfinderPorts={mount:HTMLElement;peek:HTMLElement;tray:HTMLElement;jumpBar:HTMLElement;jumpToggle:HTMLElement};
 export type WayfinderHandle={dispose:()=>void};
 
@@ -332,14 +334,7 @@ export function mountWayfinding(ports:WayfinderPorts):WayfinderHandle{
   nextBtn.disabled=cpNext?cpNext.disabled:!towards;
   prevBtn.title=inDistrict&&districtIdx>0?'Back to one district':'You are at the first district';
   nextBtn.title=towards?`Travel to ${towards.label}`:'You are at the last district';
-  /* Three hints inline, the rest lives in the shortcuts panel (hud-polish.ts) so the two
-     never disagree and the legend stays readable at 1366. Wording matches #movement-hint. */
-  keys.textContent=(realm==='night'
-   ? 'Drag to look around \u00b7 Esc to leave this lantern'
-   : mount.dataset.mode==='explore'
-    ? 'W A S D walk \u00b7 Shift to hurry \u00b7 Esc to close'
-    : '\u2191 \u2193 travel \u00b7 Space play or pause \u00b7 J districts')
-   +' \u00b7 ? for every shortcut';
+  keys.textContent=wayfindingHint(realm,mount.dataset.mode);
 
   /* Arrival: one name card per new chapter, released when the world can show it. */
   const chapter=state.chapter;

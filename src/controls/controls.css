@@ -1,0 +1,35 @@
+/* Shared controls, help and accessibility settings. Keep zoom away from the 3D canvas. */
+.controls-help-overlay{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:24px;background:rgba(8,6,12,.76);backdrop-filter:blur(8px)}
+.controls-help-overlay[hidden]{display:none}
+.controls-help-card{width:min(760px,calc(100vw - 32px));max-height:min(82vh,720px);overflow:auto;padding:24px 28px;border:1px solid #c28a58;border-radius:18px;background:linear-gradient(145deg,#271c2a,#15111c);color:#fff2df;box-shadow:0 24px 90px #000b}
+.controls-help-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff22;padding-bottom:12px}
+.controls-help-heading h2{margin:0;font:700 clamp(23px,3vw,32px)/1.1 'Fraunces',Georgia,serif;color:#ffe2a7}
+.controls-help-heading .controls-close{width:42px;height:42px;border:1px solid #866a72;border-radius:50%;background:#392c3c;color:#fff2df;font-size:27px;cursor:pointer}
+.controls-help-content{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding-top:12px}
+.controls-help-content h3{margin:8px 0;color:#ffd081;font-size:16px}
+.controls-help-content dl{display:grid;grid-template-columns:minmax(130px,.9fr) 1.1fr;gap:8px 14px;margin:0;font-size:14px;line-height:1.4}
+.controls-help-content dt{font-weight:700;color:#fff1d3}
+.controls-help-content dd{margin:0;color:#e1d5e4}
+.help-button{min-width:42px}
+.accessibility-settings{display:grid;grid-template-columns:1fr;gap:9px;padding:12px 14px;border:1px solid rgba(255,227,189,.18);border-radius:12px;background:rgba(12,9,16,.35);color:#fff0d9;font:500 14px/1.4 'Source Sans 3',sans-serif}
+.accessibility-settings h3{margin:0;color:#ffd081;font-size:15px}
+.accessibility-settings .settings-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:40px}
+.accessibility-settings select{min-width:94px;min-height:36px;padding:4px 9px;border:1px solid #927875;border-radius:7px;background:#211923;color:#fff2df;font:inherit}
+.accessibility-settings .settings-check{justify-content:flex-start;cursor:pointer}
+.accessibility-settings input{width:20px;height:20px;accent-color:#f4b353;flex:none}
+.controls-help-overlay :focus-visible,.accessibility-settings :focus-visible,.help-button:focus-visible{outline:3px solid #ffd685!important;outline-offset:3px!important;box-shadow:0 0 0 2px #17111c!important}
+
+/* Scale only 2D interface regions; #escort-tracker is inside #visit-tools and is intentionally not scaled twice. */
+html[data-ui-scale="0.9"]{--ui-scale:.9}
+html[data-ui-scale="1"]{--ui-scale:1}
+html[data-ui-scale="1.1"]{--ui-scale:1.1}
+html[data-ui-scale="1.2"]{--ui-scale:1.2}
+html[data-ui-scale] .world-header,html[data-ui-scale] #dock-peek,html[data-ui-scale] #dock-expand-tray,html[data-ui-scale] #visit-tools,html[data-ui-scale] .journey-footer,html[data-ui-scale] .chapter-caption,html[data-ui-scale] #presenter-panel{zoom:var(--ui-scale,1)}
+html[data-ui-scale] .mr-header,html[data-ui-scale] .mr-hud,html[data-ui-scale] .mr-controls,html[data-ui-scale] .mr-side,html[data-ui-scale] .mr-footer,html[data-ui-scale] #accessibility-settings{zoom:var(--ui-scale,1)}
+
+/* User preference mirrors the OS setting and leaves canvas dimensions untouched. */
+@media(prefers-reduced-motion:reduce){.controls-help-overlay,.accessibility-settings{scroll-behavior:auto!important}}
+html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-snap-type:none!important}
+html[data-reduced-motion="true"] .mr-world.is-fast:after,html[data-reduced-motion="true"] .mr-world.is-hit:before{animation:none!important;opacity:0!important}
+html[data-reduced-motion="true"] .mr-overlay:not([hidden]) .mr-dialog{animation:none!important}
+@media(max-width:620px){.controls-help-content{grid-template-columns:1fr;gap:10px}.controls-help-card{padding:18px}.controls-help-content dl{grid-template-columns:minmax(110px,.8fr) 1.2fr}}
