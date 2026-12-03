@@ -1,10 +1,10 @@
 {
  "lane": "10",
  "title": "Original procedural assets: furniture, decoration, workshop props and carryables",
- "generated": "2026-12-03T22:33:01.975Z",
+ "generated": "2026-12-03T23:47:53.330Z",
  "base": {
-  "tree": "HEAD",
-  "note": "the round-22 integration state the placeholders were measured in"
+  "tree": "d367319458bd19314a7159252eabf3046a973292",
+  "note": "the round-22 integration state (branch point) the placeholders were measured in"
  },
  "before": {
   "roots": [

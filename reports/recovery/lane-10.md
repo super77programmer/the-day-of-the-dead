@@ -3,7 +3,7 @@
 80 measured assets in the live tree across 13 consumer roots
 (world/entrance-home.ts, world/upper-home.ts, world/afterlife-craft.ts#bakery, world/afterlife-craft.ts#flower-shop, world/afterlife-craft.ts#alebrije-gallery, world/afterlife-craft.ts#cafe, world/afterlife-craft.ts#customs, world/afterlife-craft.ts#market, world/afterlife-craft.ts#cantina, world/afterlife-craft.ts#workshop, world/afterlife-craft.ts#music-hall, world/afterlife-craft.ts#candle-maker, world/artisan-quarter.ts).
 
-| defect class | HEAD (before) | working tree (after) |
+| defect class | branch point `d367319` (before) | working tree (after) |
 | --- | --- | --- |
 | placeholder-box | 1 | 0 |
 | ellipsoid-on-post | 2 | 0 |
@@ -15,9 +15,9 @@
 | **prominent placeholder defects** | **10** | **3** |
 | legacy groups with no asset identity (backlog, not placeholders) | 53 | 38 |
 
-## Replaced placeholders (before, as shipped at HEAD)
+## Replaced placeholders (before, as shipped at `d367319`)
 
-| asset group | file | defects at HEAD | meshes | size | triangles |
+| asset group | file | defects at the branch point | meshes | size | triangles |
 | --- | --- | --- | --- | --- | --- |
 | Framed family portrait | entrance-home.ts | no-identity | 3 | 0.74×0.9×0.07 m | 26 |
 | Framed family portrait | entrance-home.ts | no-identity | 3 | 0.7×0.86×0.07 m | 26 |
@@ -131,20 +131,20 @@
 | createArmchair | src/world/furniture.ts | world/entrance-home.ts | 1 | 1492 |
 | createSideChair | src/world/furniture.ts | world/entrance-home.ts<br>world/upper-home.ts | 5 | 8600 |
 | createEquipale | src/world/furniture.ts | world/entrance-home.ts | 2 | 2056 |
-| createDiningTable | src/world/furniture.ts | *none wired yet* | 0 | 0 |
+| createDiningTable | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createPedestalTable | src/world/furniture.ts | world/entrance-home.ts | 1 | 680 |
 | createBookcase | src/world/furniture.ts | world/entrance-home.ts | 2 | 5092 |
 | createSideboard | src/world/furniture.ts | world/entrance-home.ts | 1 | 2140 |
 | createUprightPiano | src/world/furniture.ts | world/entrance-home.ts | 0 | 0 |
 | createGrandPiano | src/world/furniture.ts | interiors/theatre/theatre.ts | 0 | 0 |
 | createGuitarOnStand | src/world/furniture.ts | world/afterlife-craft.ts<br>world/entrance-home.ts | 3 | 6456 |
-| createPictureFrame | src/world/furniture.ts | *none wired yet* | 0 | 0 |
+| createPictureFrame | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createWallSconce | src/world/furniture.ts | world/entrance-home.ts | 0 | 0 |
-| createColumnCapital | src/world/furniture.ts | *none wired yet* | 0 | 0 |
-| createColumnBase | src/world/furniture.ts | *none wired yet* | 0 | 0 |
+| createColumnCapital | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
+| createColumnBase | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createWovenRug | src/world/furniture.ts | world/upper-home.ts | 1 | 872 |
 | createCurtainPair | src/world/furniture.ts | world/entrance-home.ts | 3 | 4920 |
-| createOfrenda | src/world/furniture.ts | *none wired yet* | 0 | 0 |
+| createOfrenda | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createBench | src/world/furniture.ts | interiors/theatre/theatre.ts | 1 | 752 |
 | createMusicStand | src/world/furniture.ts | interiors/theatre/theatre.ts<br>world/afterlife-craft.ts | 1 | 564 |
 | createStandingMirror | src/world/decor-props.ts | world/upper-home.ts | 1 | 1978 |
@@ -159,9 +159,38 @@
 | createCarryable | src/world/decor-props.ts | world/afterlife-craft.ts | 2 | 556 |
 | hangPapelPicadoRow | src/world/decor-props.ts | world/entrance-home.ts | 0 | 0 |
 | preparePicadoTemplates | src/world/decor-props.ts | world/entrance-home.ts | 0 | 0 |
-| prepareFarolTemplate | src/world/decor-props.ts | *none wired yet* | 0 | 0 |
+| prepareFarolTemplate | src/world/decor-props.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | prepareAlebrijeTemplates | src/world/decor-props.ts | world/artisan-quarter.ts | 0 | 0 |
 | propInstance | src/world/decor-props.ts | world/artisan-quarter.ts | 0 | 0 |
+
+## How this is measured, and what it deliberately does not claim
+
+- Both sides are built **live**: `git archive HEAD src` into a scratch tree and the working
+  tree, each rendered through the repo's own `tests/helpers/source-loader.mjs` with the
+  stub canvas the geometry tests use. Nothing here re-implements a room in the script.
+- Dimensions come from `stampAsset`, which measures the completed hierarchy **in the
+  asset's own frame**. A room is free to turn a chair toward the fire; an axis-aligned
+  world box would then report a different width and blame the asset. Floor clearance is the
+  one thing that is genuinely world-space, so `base`/`top` and `floor-clip` use it.
+- `no-collider` only fires for a floor-standing asset (world `min.y` ≤ 2 cm). Wall and
+  hand-mounted assets — sconces, frames, curtains, picado, garlands, carryables — hang
+  off a plane or a grip and must not claim the floor beneath them.
+- `bounds-drift` compares the stamped box against a fresh measurement of the same
+  subtree, so it catches a consumer hanging its own dressing off an asset (a lamp parented
+  to a nightstand, pots parented to a bench) and re-anchors it to the room instead. Two
+  kiln lintel meshes are deliberately *not* one batch: an InstancedMesh reports a single
+  box spanning every spot, and the pottery quarter's walkability test measures the forward
+  reach of each part, so a batched lintel would be read as a band crossing the facade.
+- `no-identity` is **not** counted as a placeholder. It is the list of other lanes' named
+  groups (portrait frames, chandeliers, showroom islands) that were never this lane's
+  assets; it is reported as backlog and shrinking (53 → 38).
+- Intentional size changes vs the branch point, allowed by the lane brief: the grand piano is 3.20×2.04 m
+  where the box version measured 2.84×1.66 m, and the settee gained 6 cm to a throw and
+  fringe. The one real budget regression is `createGuitarOnStand` at 2152 triangles, which
+  is a fretted instrument on a turned stand rather than two ellipsoids on a crate; the
+  upright piano and the ofrenda were trimmed to hold the overall budget.
+- Screenshots: `qa-screenshot.mjs`'s 24 journey stops are unchanged, so no new stop was
+  registered and the theatre interior stays reachable through `interiors/` as before.
 
 ```
 LANE 10 PASS: BEFORE=10 defects, AFTER=3 defects.

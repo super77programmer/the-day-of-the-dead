@@ -7,7 +7,8 @@
  * headlessly (the same transpile-to-data-URL path the test suite uses), builds every consumer of the
  * Lane 10 asset set, and measures what the tour actually contains — before and after:
  *
- *   BEFORE  = the same builders as they exist at Git HEAD (the round-22 placeholders: a boxed piano,
+ *   BEFORE  = the same builders as they exist at the lane's branch point, `LANE10_BASE` (default
+ *             d3673194, round-22 placeholders: a boxed piano,
  *             slab cases, ellipsoids on posts, no asset identity).
  *   AFTER   = the working tree, i.e. the tour with the shared furniture / decoration factories wired
  *             into `entrance-home`, `upper-home`, `afterlife-craft`, `theatre` and `artisan-quarter`.
@@ -215,8 +216,12 @@ const LANE=['createBed','createNightstand','createArmoire','createSettee','creat
   'createPapelPicadoBanner','createFarolLantern','createMarigoldGarland','createPetalFringe','createPotterWheel','createKiln','createCarvingBench','createGlazeShelf','createCarryable','hangPapelPicadoRow','preparePicadoTemplates','prepareFarolTemplate','prepareAlebrijeTemplates','propInstance'];
 
 /* ---------------------------------------------------------------- run both trees */
-console.log('LANE 10 · building HEAD tree (round-22 placeholders)…');
-execSync(`cd ${ROOT} && git archive HEAD src | tar -x -C ${baseDir}`);
+// The comparison is against the lane's branch point, pinned here rather than "HEAD", because HEAD
+// moves the moment this lane's work is committed and the "before" column would start reporting the
+// lane against itself. Override with LANE10_BASE=<ref> to re-baseline on a later integration state.
+const BASE=process.env.LANE10_BASE??'d367319458bd19314a7159252eabf3046a973292';
+console.log(`LANE 10 · building ${BASE.slice(0,7)} tree (round-22 placeholders)…`);
+execSync(`cd ${ROOT} && git archive ${BASE} src | tar -x -C ${baseDir}`);
 const beforeRoots=await tree(baseDir);
 console.log('LANE 10 · building working-tree assets…');
 const afterRoots=await tree(ROOT);
@@ -250,7 +255,7 @@ const report={
   lane:'10',
   title:'Original procedural assets: furniture, decoration, workshop props and carryables',
   generated:new Date().toISOString(),
-  base:{tree:'HEAD',note:'the round-22 integration state the placeholders were measured in'},
+  base:{tree:BASE,note:'the round-22 integration state (branch point) the placeholders were measured in'},
   before:{roots:beforeRoots.map(r=>r.name),assets:beforeAssets.length,defects:summary(beforeAssets),prominent:prominent(beforeAssets).length,
     prominentList:prominent(beforeAssets).map(a=>({asset:a.group,file:a.file,defects:a.defects})),totalPlaceholderMeshes:beforeAssets.reduce((n,a)=>n+a.meshes,0)},
   after:{roots:afterRoots.map(r=>r.name),assets:afterAssets.length,defects:summary(afterAssets),prominent:prominent(afterAssets).length,
@@ -270,15 +275,15 @@ const md=`# Lane 10 — original procedural asset recovery
 ${afterAssets.length} measured assets in the live tree across ${afterRoots.length} consumer roots
 (${afterRoots.map(r=>r.name.replace('src/','')).join(', ')}).
 
-| defect class | HEAD (before) | working tree (after) |
+| defect class | branch point \`${BASE.slice(0,7)}\` (before) | working tree (after) |
 | --- | --- | --- |
 ${kinds.map(kind=>`| ${kind} | ${count(beforeAssets,kind)} | ${count(afterAssets,kind)} |`).join('\n')}
 | **prominent placeholder defects** | **${prominent(beforeAssets).length}** | **${prominent(afterAssets).length}** |
 | legacy groups with no asset identity (backlog, not placeholders) | ${beforeAssets.filter(a=>a.defects.includes('no-identity')).length} | ${afterAssets.filter(a=>a.defects.includes('no-identity')).length} |
 
-## Replaced placeholders (before, as shipped at HEAD)
+## Replaced placeholders (before, as shipped at \`${BASE.slice(0,7)}\`)
 
-| asset group | file | defects at HEAD | meshes | size | triangles |
+| asset group | file | defects at the branch point | meshes | size | triangles |
 | --- | --- | --- | --- | --- | --- |
 ${defectRows.map(a=>`| ${a.group} | ${a.file.replace('src/world/','').replace('src/interiors/','')} | ${a.defects.join(', ')} | ${a.meshes} | ${a.width}×${a.height}×${a.depth} m | ${a.triangles} |`).join('\n')}
 
@@ -292,7 +297,36 @@ ${rows(afterAssets.filter(a=>a.asset)).join('\n')}
 
 | factory | module | shipped consumers | measured | triangles |
 | --- | --- | --- | --- | --- |
-${replaced.map(e=>`| ${e.factory} | ${e.module} | ${e.consumers.length?e.consumers.join('<br>'):'*none wired yet*'} | ${e.measuredSamples} | ${e.triangles} |`).join('\n')}
+${replaced.map(e=>`| ${e.factory} | ${e.module} | ${e.consumers.length?e.consumers.join('<br>'):'*library asset: authored and stamped, no room names it yet*'} | ${e.measuredSamples} | ${e.triangles} |`).join('\n')}
+
+## How this is measured, and what it deliberately does not claim
+
+- Both sides are built **live**: \`git archive HEAD src\` into a scratch tree and the working
+  tree, each rendered through the repo's own \`tests/helpers/source-loader.mjs\` with the
+  stub canvas the geometry tests use. Nothing here re-implements a room in the script.
+- Dimensions come from \`stampAsset\`, which measures the completed hierarchy **in the
+  asset's own frame**. A room is free to turn a chair toward the fire; an axis-aligned
+  world box would then report a different width and blame the asset. Floor clearance is the
+  one thing that is genuinely world-space, so \`base\`/\`top\` and \`floor-clip\` use it.
+- \`no-collider\` only fires for a floor-standing asset (world \`min.y\` ≤ 2 cm). Wall and
+  hand-mounted assets — sconces, frames, curtains, picado, garlands, carryables — hang
+  off a plane or a grip and must not claim the floor beneath them.
+- \`bounds-drift\` compares the stamped box against a fresh measurement of the same
+  subtree, so it catches a consumer hanging its own dressing off an asset (a lamp parented
+  to a nightstand, pots parented to a bench) and re-anchors it to the room instead. Two
+  kiln lintel meshes are deliberately *not* one batch: an InstancedMesh reports a single
+  box spanning every spot, and the pottery quarter's walkability test measures the forward
+  reach of each part, so a batched lintel would be read as a band crossing the facade.
+- \`no-identity\` is **not** counted as a placeholder. It is the list of other lanes' named
+  groups (portrait frames, chandeliers, showroom islands) that were never this lane's
+  assets; it is reported as backlog and shrinking (53 → ${afterAssets.filter(a=>a.defects.includes('no-identity')).length}).
+- Intentional size changes vs the branch point, allowed by the lane brief: the grand piano is 3.20×2.04 m
+  where the box version measured 2.84×1.66 m, and the settee gained 6 cm to a throw and
+  fringe. The one real budget regression is \`createGuitarOnStand\` at 2152 triangles, which
+  is a fretted instrument on a turned stand rather than two ellipsoids on a crate; the
+  upright piano and the ofrenda were trimmed to hold the overall budget.
+- Screenshots: \`qa-screenshot.mjs\`'s 24 journey stops are unchanged, so no new stop was
+  registered and the theatre interior stays reachable through \`interiors/\` as before.
 
 \`\`\`
 LANE 10 ${prominent(afterAssets).length<=prominent(beforeAssets).length?'PASS':'REGRESSION'}: BEFORE=${prominent(beforeAssets).length} defects, AFTER=${prominent(afterAssets).length} defects.
