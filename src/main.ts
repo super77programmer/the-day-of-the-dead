@@ -157,6 +157,7 @@ app.innerHTML=`
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
 <div id="concert-player" class="concert-dock-player minimized" hidden role="region" aria-label="Local soundtrack player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-quick-play" type="button" aria-label="Pause soundtrack" aria-pressed="true">Pause</button><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/S2eXKEOw1BU" target="_blank" rel="noopener" aria-label="Open the artist’s original page">↗</a><button id="concert-player-toggle" type="button" aria-expanded="false" aria-label="Expand player">▴</button><button id="concert-player-close" type="button" aria-label="Stop soundtrack">×</button></div></div><div id="concert-frame"></div></div>
 <div id="loading" role="status" aria-live="polite" hidden><span>Preparing the town…</span><span class="loading-detail"></span></div>
+<small id="build-id" aria-hidden="true" style="position:fixed;right:8px;bottom:8px;z-index:200;color:rgba(255,255,255,.45);font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none">Build ${__APP_BUILD__}</small>
 <div id="world-error" hidden role="status" aria-live="polite"><p></p><button id="error-read" type="button">Continue in the reading view</button><button id="reload" type="button">Reload 3D</button></div>
 <div id="render-error" hidden role="status" aria-live="polite"><p id="render-error-msg"></p><button id="render-error-retry" type="button">Retry 3D</button><button id="render-error-files" type="button">Open Data / Files</button><button id="render-error-read" type="button">Continue in the reading view</button></div>
 <main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML(),learningHTML:learningCollectionHTML()})}</main>
@@ -1031,8 +1032,8 @@ function advanceMusicTour(now:number){
  if(![0,1,2].includes(clock.state)||clock.duration<=0)return;
  const cursorActive=typeof pointerIsDown!=='undefined'&&(pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen);
  if(typeof lastCursorHold!=='undefined'){const holdStr=cursorActive?'true':'false';if(lastCursorHold!==holdStr){lastCursorHold=holdStr;experience.dataset.cursorHold=holdStr;}}
- if(cursorActive){if(clock.state===1){cursorPausedTour=true;concertPlayer.pause();}return;}
- if(typeof cursorPausedTour!=='undefined'&&cursorPausedTour&&!userPausedTour&&clock.state!==1){cursorPausedTour=false;concertPlayer.resume();return;}
+if(cursorActive){if(clock.state===1){cursorPausedTour=true;concertPlayer.pause();}}
+  else if(typeof cursorPausedTour!=='undefined'&&cursorPausedTour&&!userPausedTour&&clock.state!==1){cursorPausedTour=false;concertPlayer.resume();}
  if(pendingResumeDistance!==null){const distance=pendingResumeDistance;pendingResumeDistance=null;concertPlayer.seek(musicTour.timeAtDistance(distance,clock.duration));return;}
  const t=playbackTime(clock,now),key=clock.index+':'+t.toFixed(3)+':'+clock.state;
  if(clock.state!==1&&scoreAppliedKey===key)return;scoreAppliedKey=key;
@@ -1413,7 +1414,7 @@ function advanceJourney(_time:number,deltaMS:number){
    const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
    const holdStr=cursorActive?'true':'false';
    if(lastCursorHold!==holdStr){lastCursorHold=holdStr;experience.dataset.cursorHold=holdStr;}
-   const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive});
+   const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive:false});
    if(step.closeStory)cancelHostStory();
    if(step.done){finishGuidedLivingTour();return;}
    if(step.hold){if(step.snap!==undefined){placeAt(route.progressAt(step.snap));announceDistrictArrival();}else if(travel.velocity)stopTravel();return;}
