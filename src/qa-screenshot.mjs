@@ -1,0 +1,300 @@
+/** QA screenshot hook — renders one frame per room for visual QA.
+ *
+ * Activated by ?qa=1 in the URL. Skips mode chooser, intro, tour, music, HUD.
+ * Loads ONLY the requested room (no town, no Lantern Street unless room=street).
+ * Renders ONE frame at ~640x360, shadows/post-processing off, then freezes.
+ *
+ * URL params:
+ *   qa=1           enable QA mode
+ *   quality=lowest force lowest quality preset
+ *   room=<id>      room id (e.g. family, street, home) or index 0-23
+ *   cam=default|corner|door|topdown  camera variant
+ *   frame=1        render frame number (always 1 for now)
+ *
+ * Exposes:
+ *   window.__qaReady = true          when the frame is ready
+ *   window.__qaInfo = {room, cameraPos, drawCalls, triangles, meshCount}
+ *   canvas.toDataURL() via an <img id="qa-screenshot"> or frozen canvas
+ */
+
+import * as T from 'three';
+import {createPalette} from './world/materials.ts';
+import {createTownMaterials} from './world/town-materials.ts';
+import {createTownBuilder} from './world/town-houses.ts';
+import {box, cylinder} from './world/objects.ts';
+import {buildEntranceHome} from './world/entrance-home.ts';
+import {buildFamilyHome} from './world/family-home.ts';
+import {buildUpperHome} from './world/upper-home.ts';
+import {buildCelebration} from './world/celebration.ts';
+import {buildPlazuela} from './world/plazuela.ts';
+import {buildStreetNeighbors} from './world/street-neighbors.ts';
+import {buildMemorialMarket} from './world/memorial-market.ts';
+import {buildArtisanQuarter} from './world/artisan-quarter.ts';
+import {buildCityOfRemembrance} from './world/city-of-remembrance.ts';
+import {buildCalaveraGate} from './world/calavera-gate.ts';
+import {buildCityEnvelope} from './world/city-envelope.ts';
+import {buildWelcomeProcession} from './world/procession.ts';
+import {createEverydayResident} from './world/everyday-resident.ts';
+import {stops, journeyPose} from './world/journey.mjs';
+
+/** 24 room stop IDs in order, matching journey.mjs stops[0..23]. */
+export const ROOM_STOPS = [
+  'threshold', 'street', 'home', 'music-salon', 'hearth-parlor', 'family',
+  'playroom', 'west-study', 'overlook', 'celebration', 'plazuela', 'plaza',
+  'crossing', 'market', 'artisan-courtyard', 'workshop', 'kitchen',
+  'preparation', 'avenue', 'cemetery', 'tomb', 'tombs', 'graves', 'garden',
+];
+
+/** Map stop id -> builder function. Each builder receives (staticRoot, dynamicRoot, p). */
+const BUILDERS = new Map();
+
+function register(stopId, fn){BUILDERS.set(stopId, fn);}
+
+// Street / threshold / plaza / crossing / garden: street + envelope builders
+const streetBuilder = (staticRoot, dynamicRoot, p) => {
+  const {m,solid,frontage} = createTownBuilder(staticRoot,p);
+  buildStreetNeighbors(staticRoot,p);
+  buildCityEnvelope(staticRoot,p);
+  buildCalaveraGate(staticRoot,p);
+  buildWelcomeProcession(staticRoot,p);
+};
+
+// Home entrance (covers home, music-salon, hearth-parlor)
+register('home', (staticRoot, dynamicRoot, p) => {
+  buildEntranceHome(staticRoot,p,dynamicRoot);
+});
+register('music-salon', (staticRoot, dynamicRoot, p) => {
+  buildEntranceHome(staticRoot,p,dynamicRoot);
+});
+register('hearth-parlor', (staticRoot, dynamicRoot, p) => {
+  buildEntranceHome(staticRoot,p,dynamicRoot);
+});
+
+// Family dining room
+register('family', (staticRoot, dynamicRoot, p) => {
+  buildFamilyHome(staticRoot,dynamicRoot,p);
+});
+
+// Upper home (covers playroom, west-study, overlook)
+register('playroom', (staticRoot, dynamicRoot, p) => {
+  buildUpperHome(staticRoot,dynamicRoot,p);
+});
+register('west-study', (staticRoot, dynamicRoot, p) => {
+  buildUpperHome(staticRoot,dynamicRoot,p);
+});
+register('overlook', (staticRoot, dynamicRoot, p) => {
+  buildUpperHome(staticRoot,dynamicRoot,p);
+});
+
+// Celebration courtyard
+register('celebration', (staticRoot, dynamicRoot, p) => {
+  buildCelebration(staticRoot,dynamicRoot,p);
+});
+
+// Plazuela
+register('plazuela', (staticRoot, dynamicRoot, p) => {
+  buildPlazuela(staticRoot,dynamicRoot,p);
+});
+
+// Market
+register('market', (staticRoot, dynamicRoot, p) => {
+  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
+});
+
+// Artisan quarter (covers artisan-courtyard, workshop)
+register('artisan-courtyard', (staticRoot, dynamicRoot, p) => {
+  buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
+});
+register('workshop', (staticRoot, dynamicRoot, p) => {
+  buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
+});
+
+// Kitchen
+register('kitchen', (staticRoot, dynamicRoot, p) => {
+  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
+});
+
+// Preparation
+register('preparation', (staticRoot, dynamicRoot, p) => {
+  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
+});
+
+// Avenue / cemetery
+register('avenue', (staticRoot, dynamicRoot, p) => {
+  buildCityOfRemembrance(staticRoot,dynamicRoot,p);
+});
+register('cemetery', (staticRoot, dynamicRoot, p) => {
+  buildCityOfRemembrance(staticRoot,dynamicRoot,p);
+});
+
+// Tomb / tombs / graves: minimal evening interior representation
+register('tomb', (staticRoot, dynamicRoot, p) => {
+  const room = new T.Group(); room.name='tomb'; staticRoot.add(room);
+  box(staticRoot,p.stone,0,1.5,0,4,.1,4);
+  cylinder(staticRoot,p.terra,0,.5,0,.6,1);
+  box(staticRoot,p.gold,0,1.2,0,2.2,.08,.08);
+});
+register('tombs', (staticRoot, dynamicRoot, p) => {
+  const room = new T.Group(); room.name='tombs'; staticRoot.add(room);
+  box(staticRoot,p.stone,0,1.5,0,4,.1,4);
+  for(let i=-1;i<=1;i++) box(staticRoot,p.wood,i*1.2,.5,0,.4,1,.4);
+});
+register('graves', (staticRoot, dynamicRoot, p) => {
+  const room = new T.Group(); room.name='graves'; staticRoot.add(room);
+  for(let i=0;i<5;i++){
+    const x=(i-2)*1.2;
+    box(staticRoot,p.stone,x,.7,0,.35,1.2,.05);
+    box(staticRoot,p.terra,x,1.4,0,.28,.6,.04);
+  }
+});
+
+// Garden / threshold: street scene
+register('garden', streetBuilder);
+register('threshold', streetBuilder);
+register('crossing', streetBuilder);
+
+// Simple resident factory for builders that need one
+let palette;
+function makeResident(color, variant, child){
+  const resident = createEverydayResident(palette, color, variant, {skirt: variant % 2 === 0});
+  return {
+    group: resident.group,
+    torso: resident.torso,
+    head: resident.head,
+    arms: resident.arms,
+    elbows: resident.elbows,
+    legs: resident.legs,
+    knees: resident.knees,
+  };
+}
+
+/** Resolve room id from raw param (id name or numeric index). */
+export function resolveRoom(raw){
+  const idx = Number(raw);
+  if(Number.isFinite(idx) && idx >= 0 && idx < ROOM_STOPS.length) return ROOM_STOPS[idx];
+  if(ROOM_STOPS.includes(raw)) return raw;
+  if(raw === 'street') return 'street';
+  return 'street';
+}
+
+/** Camera poses for each stop (default camera). */
+export function defaultCamera(stopId){
+  const stop = stops.find(s => s.id === stopId);
+  if(!stop) return {position:[0,1.75,-9.5], look:[0,2.35,-23], fov:56};
+  const pose = journeyPose(stop.progress);
+  return {position: [...pose.position], look: [...pose.target], fov: pose.fov};
+}
+
+/** Camera variants for a given default pose. */
+export function cameraVariant(base, variant){
+  const [px,py,pz] = base.position;
+  const [lx,ly,lz] = base.look;
+  switch(variant){
+    case 'corner':
+      return {position:[px+3,py+1,pz+3], look:[lx,ly,lz], fov: base.fov};
+    case 'door':
+      return {position:[px,py,pz-2], look:[lx,ly,lz], fov: base.fov};
+    case 'topdown':
+      return {position:[px,py+6,pz], look:[px,py-1,pz], fov: base.fov};
+    case 'default':
+    default:
+      return base;
+  }
+}
+
+/** Run QA screenshot for a given room. Returns {ready, info}. */
+export function runQA({room='street', cam='default', quality='lowest', frame=1, rendererCtor=T.WebGLRenderer} = {}){
+  const resolvedRoom = resolveRoom(room);
+  const baseCam = defaultCamera(resolvedRoom);
+  const camObj = cameraVariant(baseCam, cam);
+
+  // Create minimal canvas at ~640x360
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+
+  // Create Three.js renderer
+  const renderer = new rendererCtor({canvas, antialias: false, powerPreference: 'high-performance'});
+  renderer.setSize(640, 360);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = false;
+  renderer.toneMapping = T.NoToneMapping;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+
+  // Scene
+  const scene = new T.Scene();
+  scene.background = new T.Color('#0a0e30');
+  scene.fog = new T.FogExp2('#1c1b4a', .0038);
+
+  // Camera
+  const camera = new T.PerspectiveCamera(camObj.fov, 640/360, 0.045, 200);
+  camera.position.set(...camObj.position);
+  camera.lookAt(...camObj.look);
+  camera.updateProjectionMatrix();
+
+  // Lighting
+  const ambient = new T.AmbientLight('#ffffff', 0.6);
+  scene.add(ambient);
+  const sun = new T.DirectionalLight('#ffd49a', 1.0);
+  sun.position.set(-18, 26, -2);
+  sun.castShadow = false;
+  scene.add(sun, sun.target);
+
+  // Build the requested room
+  palette = createPalette();
+  const staticRoot = new T.Group(); staticRoot.name = 'QA static';
+  const dynamicRoot = new T.Group(); dynamicRoot.name = 'QA dynamic';
+  scene.add(staticRoot, dynamicRoot);
+
+  const builder = BUILDERS.get(resolvedRoom);
+  if(builder){
+    try {
+      builder(staticRoot, dynamicRoot, palette);
+    } catch(e){
+      console.error('QA builder failed for room', resolvedRoom, e);
+      box(scene, palette.wood, 0, 0.5, 0, 2, 1, 2);
+    }
+  } else {
+    box(scene, palette.wood, 0, 0.5, 0, 2, 1, 2);
+  }
+
+  staticRoot.updateMatrixWorld(true);
+  dynamicRoot.updateMatrixWorld(true);
+
+  // Render ONE frame
+  renderer.render(scene, camera);
+
+  // Capture metrics
+  const infoObj = renderer.info;
+  const meshCount = (() => {
+    let c = 0;
+    scene.traverse(o => { if(o instanceof T.Mesh) c++; });
+    return c;
+  })();
+
+  const info = {
+    room: resolvedRoom,
+    cameraPos: camObj.position,
+    drawCalls: infoObj.render.calls,
+    triangles: infoObj.render.triangles,
+    meshCount,
+  };
+
+  // Expose on window for browser QA
+  window.__qaReady = true;
+  window.__qaInfo = info;
+
+  return {ready: true, info};
+}
+
+// ── URL param parsing for browser use ──
+const params = new URLSearchParams(location.search);
+export const QA = params.get('qa') === '1';
+export const ROOM = resolveRoom(params.get('room') ?? 'street');
+export const CAM = params.get('cam') ?? 'default';
+export const FRAME = Number(params.get('frame') ?? '1');
+
+// ── Auto-run QA when ?qa=1 ──
+if(QA){
+  runQA({room: ROOM, cam: CAM, quality: params.get('quality') ?? 'lowest', frame: FRAME});
+}
