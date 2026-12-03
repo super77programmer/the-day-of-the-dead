@@ -10,6 +10,8 @@
     "check": "tsc --noEmit",
     "test": "node --max-old-space-size=4096 --test tests/*.test.mjs tests/remaster/*.test.mjs",
     "audit:remaster": "node --max-old-space-size=3000 tools/remaster-materials-audit.mjs",
+    "audit:lane13": "node --experimental-strip-types scripts/remaster/audit-lane-13.ts",
+    "test:lane13": "node --experimental-strip-types --test tests/remaster/lane-13/*.test.ts",
     "audit:world": "node tools/afterlife-world-audit.mjs && node tools/afterlife-geometry-audit.mjs",
     "perf:budget": "node tools/school-pc-budget.mjs --width=1366 --height=768",
     "audit:budget": "node tools/scene-budget-audit.mjs",

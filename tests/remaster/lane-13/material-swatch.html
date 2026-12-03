@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lane 13 material swatches</title>
+  <style>html,body{margin:0;height:100%;background:#1b1630;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head>
+<body>
+<script type="module">
+  // Browser review scene for lane 13. Serve through the Vite dev server, then capture near, medium and distant views.
+  // Visual approval is not claimed by this page.
+  import * as THREE from 'three';
+  import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+  import {buildMaterialSwatchScene} from '../../../src/remaster/assets/materials/swatch-scene.ts';
+
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = buildMaterialSwatchScene('high');
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 100);
+  camera.position.set(4.5, 4, 7);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(2.2, 0.4, -2.2);
+  controls.update();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+  renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script>
+</body>
+</html>
