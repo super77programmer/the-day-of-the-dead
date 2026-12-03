@@ -154,8 +154,41 @@ Not changed: `src/main.ts`, student names, public credits, any PDF or image.
 
 ## 7. Limits of this check
 
-- **No real browser.** Chromium and the Playwright browsers are not installed and their download hosts are not on the allow-list. Layout, focus-after-hide (M4) and the visual result of the cross-fades were **not** checked in a browser. The jsdom tests check DOM state and class/hidden transitions only.
+- **Browser pass added (section 8).** Headless Chromium now runs (via `@sparticuz/chromium` + `playwright-core`, SwiftShader WebGL). Layout was checked for the chooser, Free Roam, Academic Tour, Data / Files and the rally page at 1366×768 and 1920×1080. M4 (focus after hide) was **not** re-checked in the browser. The rally iframe was checked only as a standalone page, not as a modal from inside the world.
 - **No WebGL.** The 3D flow (Playroom, CD insert, rally from the world, World of the Dead) was not run. The no-3D fallback and the rally files were checked.
 - **External links were not fetched** (sandbox allow-list). Only their syntax was checked.
 - **Raster images were checked visually**, not with OCR.
 - **The film test** (`tests/project-requirements.test.mjs`) calls `ffprobe` when it is installed and falls back to a built-in MP4 check when it is not. This sandbox has no ffprobe, and the file passes 5/5 on the fallback. CI still installs ffmpeg, so the ffprobe path runs there.
+
+---
+
+## 8. Browser pass (error hunt, session `b16e8df`)
+
+Method: Playwright driving headless Chromium, `?` none, with a console, page-error, failed-request and HTTP ≥ 400 collector. Probes live in `.tmp/browser/` (gitignored). The `#loading` flag was read as `hidden`. Screenshots are in `.tmp/shots/`.
+
+| Flow | Viewport | Result |
+|---|---|---|
+| Chooser | 1366×768 | Renders. No console, page or network errors. |
+| Free Roam | 1366×768 | Mode `free-roam`, chapter `street`, HUD "1 of 9 · Social Studies". `#loading` cleared within 3 s. Heap 368 MB, flat over 20 s. |
+| Free Roam, resize | 1366 → 1920 → 1366 | No errors. The WebGL buffer follows the adaptive draw-budget tier (about 1066×600), not the raw viewport. Expected under SwiftShader. |
+| Academic Tour | 1366×768 and 1920×1080 | Chapter reaches `playroom`, HUD "7/24 · Playroom", `#loading` cleared, no page errors. The playroom renders correctly at 1920. |
+| Data / Files | 1366×768 | Opens with the world hidden and 0 canvases. The subject list renders. No errors. |
+| Rally page (`/maths-rally.html?tour=academic`) | 1366×768 | Title "The Night the Bridge Forgot — Maths rally". Canvas present. No errors. |
+
+### Corrections to this report
+
+- **Retracted:** an earlier note said Free Roam `#loading` stayed visible after 30 s. That was a misread of the probe flag. It clears within 3 s.
+- **Not a bug:** one Academic Tour screenshot at 1366 (30 s) showed the town with the "1/24 · Town Entrance" HUD while the chapter already read `playroom`. A re-run at 40 s shows "7/24 · Playroom", consistent. This was a transitional frame during the tour's jump, not a state mismatch. It was not reproduced.
+
+### Environment-only items (not site bugs)
+
+- The 🎮 emoji in the playroom hotspot label (`src/world/neighborhood.ts:235`, `src/main.ts:1243`) renders as a box. The sandbox has no emoji font. It needs a visual check on a real machine.
+- Page screenshots under SwiftShader can take more than 30 s. The probes use a 150 s screenshot timeout.
+- Dynamic resolution drops to about 0.55× under SwiftShader (`src/world/runtime.ts`, `budget.sample`). This is the designed adaptive tier.
+
+### Open items
+
+- **Plaza-band anchor:** still under investigation. No conclusion yet.
+- **M1 (Menu → Data / Files drops the mode)** remains as the `todo` defect in section 2. It was not re-run in the browser.
+- **Confirmed bugs this round:** none new. No code fix or failing test was added in this pass.
+- **Not checked:** rally modal from inside the world, CD insert, World of the Dead, and memory across town → rally → town loops (the rally modal needs a 3D visit with the CD route).
