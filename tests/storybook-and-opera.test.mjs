@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import ts from 'typescript';
 import * as T from 'three';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const sourceUrls=new Map();
@@ -17,12 +18,12 @@ async function loadTs(filePath){
   if(spec.startsWith('.')){
    const resolved=path.resolve(path.dirname(abs),spec);
    if(path.extname(resolved)==='.mjs')target=pathToFileURL(resolved).href;
-   else if(path.extname(resolved)==='.json'){const json=await readFile(resolved,'utf8');target=`data:text/javascript;base64,${Buffer.from(`export default ${json};`).toString('base64')}`;}
+   else if(path.extname(resolved)==='.json'){const json=await readFile(resolved,'utf8');target=scratchModuleURL(`export default ${json};`);}
    else{const tsFile=path.extname(resolved)?resolved:`${resolved}.ts`;await loadTs(tsFile);target=sourceUrls.get(tsFile);}
   }else target=import.meta.resolve(spec);
   code=code.replaceAll(`"${spec}"`,`"${target}"`).replaceAll(`'${spec}'`, `'${target}'`);
  }
- const url=`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+ const url=scratchModuleURL(code);
  sourceUrls.set(abs,url);
  return import(url);
 }

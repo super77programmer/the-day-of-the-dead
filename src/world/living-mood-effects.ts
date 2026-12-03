@@ -12,7 +12,7 @@ function texture(){
     const r=Math.hypot((x-(size-1)/2)/(size*.5),(y-(size-1)/2)/(size*.5));
     const i=(y*size+x)*4;data[i]=255;data[i+1]=224;data[i+2]=163;data[i+3]=Math.round(115*Math.max(0,1-r)**2);
   }
-  glowTexture=new T.DataTexture(data,size,size,T.RGBAFormat);glowTexture.needsUpdate=true;return glowTexture;
+  glowTexture=new T.DataTexture(data,size,size,T.RGBAFormat);glowTexture.minFilter=T.LinearMipmapLinearFilter;glowTexture.magFilter=T.LinearFilter;glowTexture.generateMipmaps=true;glowTexture.needsUpdate=true;return glowTexture;
 }
 function sprite(w:number,h:number,opacity:number){
   const material=new T.MeshBasicMaterial({map:texture(),color:'#ffe3ad',transparent:true,opacity,depthWrite:false,side:T.DoubleSide,toneMapped:false});

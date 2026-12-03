@@ -104,7 +104,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  });
  const detail=new T.Group();detail.name='Inspected learning object';detail.visible=false;scene.add(detail);
  const pageCanvas=document.createElement('canvas');pageCanvas.width=W;pageCanvas.height=H;const ctx=pageCanvas.getContext('2d')!;
- const pageTexture=new T.CanvasTexture(pageCanvas);pageTexture.colorSpace=T.SRGBColorSpace;pageTexture.generateMipmaps=false;pageTexture.minFilter=T.LinearFilter;textures.push(pageTexture);
+ const pageTexture=new T.CanvasTexture(pageCanvas);pageTexture.colorSpace=T.SRGBColorSpace;pageTexture.generateMipmaps=true;pageTexture.minFilter=T.LinearMipmapLinearFilter;textures.push(pageTexture);
  const faceMaterial=new T.MeshBasicMaterial({map:pageTexture,depthTest:false,toneMapped:false});materials.push(faceMaterial);
  const detailGeometry=new T.PlaneGeometry(2.4,3);geometries.push(detailGeometry);const face=new T.Mesh(detailGeometry,faceMaterial);face.position.set(0,2,.01);detail.add(face);
  const detailWood=new T.MeshBasicMaterial({color:'#6c4736',depthTest:false});materials.push(detailWood);

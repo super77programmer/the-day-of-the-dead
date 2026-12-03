@@ -6,6 +6,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 import * as T from 'three';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const require=createRequire(import.meta.url),root=fileURLToPath(new URL('../',import.meta.url)),moduleURLs=new Map();
 // Load the actual procedural room builder without a browser or a WebGL context.
@@ -20,7 +21,7 @@ async function sourceURL(file){
     }else target=pathToFileURL(require.resolve(specifier)).href;
     code=code.replaceAll(`'${specifier}'`,`'${target}'`).replaceAll(`"${specifier}"`,`"${target}"`);
   }
-  const result='data:text/javascript;base64,'+Buffer.from(code).toString('base64');moduleURLs.set(file,result);return result;
+  const result=scratchModuleURL(code);moduleURLs.set(file,result);return result;
 }
 const {buildLivingHomes}=await import(await sourceURL(path.join(root,'src/world/living-homes.ts')));
 const {createDomesticSurfaces}=await import(await sourceURL(path.join(root,'src/world/domestic-surfaces.ts')));

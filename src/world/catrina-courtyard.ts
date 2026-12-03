@@ -19,7 +19,7 @@ const TAU=Math.PI*2;
 
 /** A small, seamless caustic tile: moving its repeat-wrapped UV offset is the fountain's only animation. */
 function makeWaterTexture(){
- const width=96,height=96,data=new Uint8Array(width*height*4);
+ const width=128,height=128,data=new Uint8Array(width*height*4);
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const u=x/width,v=y/height;
   const bend=Math.sin(TAU*(u*2+Math.sin(TAU*v*2)*.12));

@@ -4,6 +4,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
+const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v=>({width:String(v).length*12})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
+if(!globalThis.document)globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(_v){}})};
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const moduleURL=await sourceURL(path.join(root,'src/interiors/home/index.ts'));

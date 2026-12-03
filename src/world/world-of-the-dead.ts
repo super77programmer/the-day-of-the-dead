@@ -23,6 +23,7 @@ import {createFacadeMaterial} from './architecture';
 import type {Palette} from './materials';
 import {arch,ball,batchRigid,bouquet,box,calavera,candle,cylinder,ensureIndexed,flower,mesh,sign,cloneGeometry} from './objects';
 import {createPortraitTexture} from './portraits';
+import {upgradeFlatMaterials} from './material-factory';
 import {UNDERWORLD_EYE_Y,UNDERWORLD_Y,fireworkFrame,underworldBridgePoint,underworldRecipientWalk} from './celebration-motion.mjs';
 
 /**
@@ -865,6 +866,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   const crowdLod=createCrowdLod(root);let lodDetail=1;
   let lanternGiven=false,givenEase=0;
 
+  // Procedural textures for every flat surface and large prop in the Afterlife (see material-factory).
+  upgradeFlatMaterials(root);
   return {
     root,
     terraceBounds:{x:58,z:-104,radius:9.8,floorY:UNDERWORLD_EYE_Y},

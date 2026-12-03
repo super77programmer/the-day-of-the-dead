@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type {Palette} from './materials';
+import {cropToLogical} from './texture-library';
 
 type PortraitPalette={
   bgTop:string;
@@ -35,6 +36,7 @@ function getFallbackTexture(){
   if(fallbackTex)return fallbackTex;
   const data=new Uint8Array([178,128,88,255,140,95,62,255,140,95,62,255,178,128,88,255]);
   fallbackTex=new T.DataTexture(data,2,2);
+  fallbackTex.minFilter=T.LinearMipmapLinearFilter;fallbackTex.magFilter=T.LinearFilter;fallbackTex.generateMipmaps=true;
   fallbackTex.colorSpace=T.SRGBColorSpace;
   fallbackTex.needsUpdate=true;
   return fallbackTex;
@@ -132,7 +134,7 @@ export function createPortraitTexture(variant=0):T.Texture{
     const fb=getFallbackTexture();cache.set(idx,fb);return fb;
   }
   const canvas=document.createElement('canvas');
-  canvas.width=256;canvas.height=320;
+  canvas.width=256;canvas.height=512;
   const c=canvas.getContext('2d');
   if(!c||typeof c.fillRect!=='function'||typeof c.beginPath!=='function'){
     const fb=getFallbackTexture();cache.set(idx,fb);return fb;
@@ -175,9 +177,10 @@ export function createPortraitTexture(variant=0):T.Texture{
 
   const tex=new T.CanvasTexture(canvas);
   tex.colorSpace=T.SRGBColorSpace;
-  tex.minFilter=T.LinearFilter;
+  tex.minFilter=T.LinearMipmapLinearFilter;
   tex.magFilter=T.LinearFilter;
-  tex.generateMipmaps=false;
+  tex.generateMipmaps=true;
+  cropToLogical(tex,256,320);
   cache.set(idx,tex);
   return tex;
 }

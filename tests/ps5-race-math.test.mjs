@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { graphSegments } from '../src/learning-trail.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight } from '../src/ps5-race-math.mjs';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 test('the race jump measures the actual launch, apex, and landing at the correct times', () => {
   assert.equal(raceJumpHeight(0), 0);
@@ -49,10 +50,10 @@ test('Teacher Mode measures the bridge, and the academic route requires a full D
       render(scene) { this.domElement.dataset.car = JSON.stringify(scene.children.find(obj => obj.isGroup && obj.children.length > 0)?.position.toArray()); }
       dispose() {}
      }`;
-    const stubURL = 'data:text/javascript;base64,' + Buffer.from(stub).toString('base64');
+    const stubURL = scratchModuleURL(stub);
     const url = await sourceURL(fileURLToPath(new URL('../src/ps5-racing-game.ts', import.meta.url)));
-    const source = Buffer.from(url.split(',')[1], 'base64').toString().replace(three, stubURL);
-    const { mountPs5RacingGame } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    const source = readFileSync(fileURLToPath(url), 'utf8').replace(three, stubURL);
+    const { mountPs5RacingGame } = await import(scratchModuleURL(source));
     const container = document.querySelector('main');
     const session = mountPs5RacingGame(container);
     container.querySelector('#ps5-mode-teacher').click();

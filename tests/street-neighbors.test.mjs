@@ -6,6 +6,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import * as T from 'three';
 import {groundRooms} from '../src/world/walkable-area.mjs';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const motionURL=new URL('../src/world/street-neighbor-motion.mjs',import.meta.url);
 const motion=await access(motionURL).then(()=>import(motionURL.href),()=>null);
@@ -16,7 +17,7 @@ async function sourceURL(file){
     const target=specifier.startsWith('.')?pathToFileURL(path.resolve(path.dirname(file),specifier)).href:import.meta.resolve(specifier);
     code=code.replaceAll(`'${specifier}'`,`'${target}'`).replaceAll(`"${specifier}"`,`"${target}"`);
   }
-  return 'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
+  return scratchModuleURL(code);
 }
 const builderPath=path.join(root,'src/world/street-neighbors.ts');
 const builder=await access(builderPath).then(async()=>import(await sourceURL(builderPath)),()=>null);

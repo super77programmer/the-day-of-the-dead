@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import ts from 'typescript';
 import * as THREE from 'three';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
@@ -16,7 +17,7 @@ async function sourceURL(file){
     else target=import.meta.resolve(specifier);
     code=code.replaceAll(`'${specifier}'`,`'${target}'`).replaceAll(`"${specifier}"`,`"${target}"`);
   }
-  const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');urls.set(file,url);return url;
+  const url=scratchModuleURL(code);urls.set(file,url);return url;
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:value=>({width:String(value).length*12})},{get:(object,key)=>object[key]??(()=>{}),set:(object,key,value)=>(object[key]=value,true)});
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>context}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(value){}})};

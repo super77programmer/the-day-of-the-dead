@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 import * as T from 'three';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const urls = new Map();
@@ -12,7 +13,7 @@ const urls = new Map();
 async function sourceURL(file) {
   if (urls.has(file)) return urls.get(file);
   if (path.extname(file) === '.json') {
-    const url = 'data:text/javascript;base64,' + Buffer.from('export default ' + await readFile(file, 'utf8')).toString('base64');
+    const url = scratchModuleURL('export default ' + await readFile(file, 'utf8'));
     urls.set(file, url);
     return url;
   }
@@ -29,7 +30,7 @@ async function sourceURL(file) {
       : import.meta.resolve(spec);
     code = code.replaceAll(`'${spec}'`, `'${resolved}'`).replaceAll(`"${spec}"`, `"${resolved}"`);
   }
-  const url = 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+  const url = scratchModuleURL(code);
   urls.set(file, url);
   return url;
 }

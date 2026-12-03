@@ -8,13 +8,14 @@ import * as THREE from 'three';
 
 import {stops,journeyPose} from '../src/world/journey.mjs';
 import {createRouteMeasure} from '../src/world/travel.mjs';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
 async function sourceURL(file){
   if(urls.has(file))return urls.get(file);
   if(path.extname(file)==='.json'){
     const json=await readFile(file,'utf8');
-    const url='data:text/javascript;base64,'+Buffer.from(`export default ${json};`).toString('base64');
+    const url=scratchModuleURL(`export default ${json};`);
     urls.set(file,url);return url;
   }
   let code=ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
@@ -27,7 +28,7 @@ async function sourceURL(file){
     }else target=import.meta.resolve(specifier);
     code=code.replaceAll(`'${specifier}'`,`'${target}'`).replaceAll(`"${specifier}"`,`"${target}"`);
   }
-  const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');
+  const url=scratchModuleURL(code);
   urls.set(file,url);return url;
 }
 const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:value=>({width:String(value).length*12})},{get:(object,key)=>object[key]??(()=>{}),set:(object,key,value)=>(object[key]=value,true)});

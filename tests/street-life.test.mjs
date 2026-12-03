@@ -5,6 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 import * as T from 'three';
 import ts from 'typescript';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function sourceURL(file){
@@ -13,7 +14,7 @@ async function sourceURL(file){
     const target = specifier.startsWith('.') ? pathToFileURL(path.resolve(path.dirname(file),specifier)).href : import.meta.resolve(specifier);
     code = code.replaceAll(`'${specifier}'`, `'${target}'`).replaceAll(`"${specifier}"`, `"${target}"`);
   }
-  return 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+  return scratchModuleURL(code);
 }
 
 async function loadStreetLife(){

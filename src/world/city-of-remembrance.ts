@@ -199,7 +199,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   cylinder(catrinaCourt,p.cream,0,.59,0,.98,.16);
   const waterPixels=new Uint8Array(8*8*4);
   for(let i=0;i<64;i++){const x=i%8,y=Math.floor(i/8),ripple=Math.sin((x+y)*Math.PI/2),blue=150+Math.round(ripple*22);waterPixels.set([31,blue,171,255],i*4);}
-  courtyardWaterMap=new T.DataTexture(waterPixels,8,8,T.RGBAFormat);courtyardWaterMap.wrapS=T.RepeatWrapping;courtyardWaterMap.wrapT=T.RepeatWrapping;courtyardWaterMap.repeat.set(2,2);courtyardWaterMap.needsUpdate=true;
+  courtyardWaterMap=new T.DataTexture(waterPixels,8,8,T.RGBAFormat);courtyardWaterMap.minFilter=T.LinearMipmapLinearFilter;courtyardWaterMap.magFilter=T.LinearFilter;courtyardWaterMap.generateMipmaps=true;courtyardWaterMap.wrapS=T.RepeatWrapping;courtyardWaterMap.wrapT=T.RepeatWrapping;courtyardWaterMap.repeat.set(2,2);courtyardWaterMap.needsUpdate=true;
   const waterMaterial=new T.MeshStandardMaterial({map:courtyardWaterMap,color:'#89d9e6',metalness:.2,roughness:.22,transparent:true,opacity:.86});
   cylinder(catrinaCourt,waterMaterial,0,.70,0,.79,.045);
   cylinder(catrinaCourt,p.cream,0,.81,0,.48,.12);

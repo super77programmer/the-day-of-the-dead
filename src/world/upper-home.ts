@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {logicalCanvas, cropToLogical} from './texture-library';
 import type {Palette} from './materials';
 import {ball,box,candle,cylinder,flower,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
@@ -322,10 +323,11 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   cdStand.traverse(o=>{o.userData.playroomAction='cd';});
 
   // Original stylized driving demo on the household television
-  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=216;
+  // Power-of-two canvas, cropped to the authored 384x216 screen, so mipmaps stay valid.
+  const canvas=logicalCanvas(384,216);
   const context=canvas.getContext('2d');
   const gameTexture=new T.CanvasTexture(canvas);gameTexture.colorSpace=T.SRGBColorSpace;
-  gameTexture.minFilter=T.LinearFilter;gameTexture.magFilter=T.LinearFilter;gameTexture.generateMipmaps=false;
+  gameTexture.minFilter=T.LinearMipmapLinearFilter;gameTexture.magFilter=T.LinearFilter;gameTexture.generateMipmaps=true;cropToLogical(gameTexture,384,216);
   const television=new T.Group();television.name='Original sunset driving game on TV';television.position.set(-22.65,5.04,-12.35);television.rotation.y=Math.PI/2;playroom.add(television);
   solid(box(television,p.iron,0,0,0,2.76,1.61,.13),'playroom television');
   box(television,p.dark,0,0,.074,2.65,1.5,.025);

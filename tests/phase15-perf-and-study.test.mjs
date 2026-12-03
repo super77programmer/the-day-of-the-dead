@@ -5,6 +5,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import * as T from 'three';
 import {pathToFileURL} from 'node:url';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const sourceUrls = new Map();
@@ -32,7 +33,7 @@ async function loadTs(filePath) {
     }
     code = code.replaceAll(`"${spec}"`, `"${target}"`).replaceAll(`'${spec}'`, `'${target}'`);
   }
-  const url = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+  const url = scratchModuleURL(code);
   sourceUrls.set(abs, url);
   return import(url);
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import ts from 'typescript';
 import * as T from 'three';
+import {scratchModuleURL} from './helpers/source-loader.mjs';
 
 // Loads the TypeScript sources through the transpiler. Unlike the shared helper, this one also
 // rewrites dynamic import('./x') calls, because index.ts lazy-loads each interior module.
@@ -21,7 +22,7 @@ async function sourceURL(file) {
     } else target = import.meta.resolve(specifier);
     code = code.replaceAll(`'${specifier}'`, `'${target}'`).replaceAll(`"${specifier}"`, `"${target}"`);
   }
-  const url = 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+  const url = scratchModuleURL(code);
   urls.set(file, url);
   return url;
 }
