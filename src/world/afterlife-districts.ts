@@ -636,7 +636,82 @@ export function createAfterlifeDistricts(
  }
  for(const r of residents)compactResident(r,own);
 
+// ── Lightweight customer activity: enter → approach counter → receive item → leave carrying it ──
+type CustomerState='outside'|'entering'|'at-counter'|'leaving'|'done';
+type CustomerNPC={npc:ReturnType<typeof createSpiritNeighbor>;shopId:string;state:CustomerState;phase:number;timer:number;item?:T.Mesh};
+const customerActivity:CustomerNPC[]=[];
+
+const shopItems:{id:string;color:T.Material;make:(parent:T.Group)=>void}[]=[
+ {id:'bakery',color:p.ochre,make:(parent)=>{box(parent,p.ochre,0,0,0,.18,.06,.18);ball(parent,p.gold,0,.07,0,.04);}},
+ {id:'flower-shop',color:p.pink,make:(parent)=>{bouquet(parent,p,0,0,0,.25);}},
+ {id:'alebrije-gallery',color:p.teal,make:(parent)=>{ball(parent,p.teal,0,0,0,.11,.08,.11);box(parent,p.gold,.03,.06,.01,.02,.03,.01);}},
+ {id:'cafe',color:p.rose,make:(parent)=>{cylinder(parent,p.cream,0,0,0,.07,.14);ball(parent,p.woodLight,0,.15,0,.03);}},
+ {id:'customs',color:p.purple,make:(parent)=>{box(parent,p.cream,0,0,0,.14,.09,.02);box(parent,p.gold,.02,.04,.01,.01,.02,.01);}},
+ {id:'workshop',color:p.teal,make:(parent)=>{ball(parent,p.rose,0,0,0,.08,.05,.08);box(parent,p.gold,-.02,.03,.01,.02,.02,.01);}},
+];
+
+function spawnCustomer(shopId:string,cx:number,cz:number,rotY:number){
+ const s=shops.find(x=>x.id===shopId);if(!s)return;
+ const hw=s.w/2,hd=s.d/2;
+ const [wx,wz]=toWorld(s.cx,s.cz,s.rotY,-hw-3,0);
+ const npc=createSpiritNeighbor(p,p.dark,2);
+ npc.group.position.set(wx,FLOOR_TOP,wz);
+ npc.group.rotation.y=rotY;
+ dynamicGroup.add(npc.group);
+ customerActivity.push({npc,shopId,state:'outside' as CustomerState,phase:customerActivity.length*1.3,timer:0});
+}
+
+function updateCustomers(time:number,motion:number){
+ if(!motion)return;
+ for(const c of customerActivity){
+  c.timer+=time*0.05*motion;
+  const s=shops.find(x=>x.id===c.shopId)!;
+  const hw=s.w/2,hd=s.d/2;
+  const [cw,cz]=toWorld(s.cx,s.cz,s.rotY,0,0);
+  const [entX,entZ]=toWorld(s.cx,s.cz,s.rotY,0,hd+1.2);
+  const [cntX,cntZ]=toWorld(s.cx,s.cz,s.rotY,-3.5,-1.7);
+  const [exitX,exitZ]=toWorld(s.cx,s.cz,s.rotY,0,-hd-3);
+  const {npc,state}=c;
+  const speed=1.6*motion;
+  let targetX=npc.group.position.x,targetZ=npc.group.position.z,targetYaw=npc.group.rotation.y;
+  if(state==='outside'){
+   if(c.timer>3+c.phase){c.state='entering';c.timer=0;}
+  }else if(state==='entering'){
+   const dx=entX-npc.group.position.x,dz=entZ-npc.group.position.z;
+   const d=Math.hypot(dx,dz);
+   if(d<.4){c.state='at-counter';c.timer=0;const item=shopItems.find(x=>x.id===c.shopId)!;const attach=npc.elbows[1];item.make(attach);c.item=attach.children[attach.children.length-1] as T.Mesh;}
+   else{targetX=npc.group.position.x+dx/d*speed*0.05;targetZ=npc.group.position.z+dz/d*speed*0.05;targetYaw=Math.atan2(dx,dz);}
+  }else if(state==='at-counter'){
+   const dx=cntX-npc.group.position.x,dz=cntZ-npc.group.position.z;
+   const d=Math.hypot(dx,dz);
+   if(d<.4){c.state='leaving';c.timer=0;}
+   else{targetX=npc.group.position.x+dx/d*speed*0.05;targetZ=npc.group.position.z+dz/d*speed*0.05;targetYaw=Math.atan2(dx,dz);}
+  }else if(state==='leaving'){
+   const dx=exitX-npc.group.position.x,dz=exitZ-npc.group.position.z;
+   const d=Math.hypot(dx,dz);
+   if(d<.4){c.state='done';}
+   else{targetX=npc.group.position.x+dx/d*speed*0.05;targetZ=npc.group.position.z+dz/d*speed*0.05;targetYaw=Math.atan2(dx,dz);}
+  }
+  npc.group.position.set(targetX,FLOOR_TOP,targetZ);
+  npc.group.rotation.y=targetYaw;
+  // Walking leg animation
+  const stride=Math.sin(time*3.1+c.phase)*0.28*motion;
+  npc.legs[0].rotation.x=stride;npc.legs[1].rotation.x=-stride;
+  npc.knees[0].rotation.x=Math.max(0,-stride*0.6);npc.knees[1].rotation.x=Math.max(0,stride*0.6);
+  // Remove done customers (respawn later)
+  if(c.state==='done'){npc.group.removeFromParent();c.state='outside';c.timer=-5+c.phase;npc.group.position.set(exitX,FLOOR_TOP,exitZ);dynamicGroup.add(npc.group);c.timer=0;c.state='entering';}
+ }
+}
+
+// Spawn one customer per shop
+for(const s of shops){
+ const hw=s.w/2,hd=s.d/2;
+ const [entX,entZ]=toWorld(s.cx,s.cz,s.rotY,0,hd+3);
+ spawnCustomer(s.id,entX,entZ,s.rotY);
+}
+
  function update(time:number,motion:number,cameraPos?:T.Vector3,frustum?:any){
+  updateCustomers(time,motion);
   if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
   for(const ch of fallsGroup.children){
    if(typeof ch.userData.fallIdx==='number'){

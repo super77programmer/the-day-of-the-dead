@@ -7,6 +7,26 @@ import {operaStairFlights,operaUpperBridges,operaWallSolids} from './opera-layou
 export type TheatreSolid={x0:number;x1:number;z0:number;z1:number;bottom:number;top:number;name:string};
 type Seat={x:number;y:number;z:number;yaw:number;reserved?:boolean};
 
+/** Gallery stair geometry spec (local coords relative to the theatre origin).
+ * Two flights climb from the foyer floor (y=0) to the first gallery (y=3.5) and
+ * from the first gallery to the second gallery (y=6.2), both in the west stair wing,
+ * clear of the central aisle and the procession court.
+ */
+export const GALLERY_STAIR={x0:-23.0,x1:-17.95,z0:-34.2,z1:-33.0};
+export const GALLERY_STAIR_WELL={z0:-36.5,z1:-29.5};
+export const GALLERY_STAIR_UPPER={z0:-36.5,z1:-29.5};
+export const galleryStairFootprint=[-23.0,-17.95,-34.2,-33.0];
+
+/** Static walkability solids for the afterlife realm (world coordinates).
+ * Padded wall rectangles from the opera layout, the district solids, and the
+ * gallery stair footprint, so the tour camera and Free Roam never walk through walls.
+ */
+export const AFTERLIFE_STATIC_SOLIDS:number[][]=[];
+
+export function inAfterlifeStaticSolid(x:number,z:number):boolean{
+  return AFTERLIFE_STATIC_SOLIDS.some(([x0,x1,z0,z1])=>x>x0&&x<x1&&z>z0&&z<z1);
+}
+
 /** 10x Colossal Grand Opera House (Teatro de los Recuerdos):
  * Royal Marble Entrance Foyer (24.2 m × 47.5 m × 18 m) flanked by Twin Exterior Grand Staircase Wings (z=-36..-16,
  * keeping 100% of stairs outside the auditorium bowl and clear of all seating) opening through an 18 m triumphal arch
@@ -276,7 +296,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   const seg=14.4/12,zc=-38.0-(r+.5)*seg,h=((r+.5)/12)*(26*tierStep);
   if(h>.01)box(group,carpet,0,.08+h/2,zc,2.6,h,seg+.04).name='Opera central aisle ramp';
  }
- for(let row=0;row<27;row++){
+ for(let row=0;row<21;row++){
   const rowY=.08+row*tierStep,z=-94.0+row*1.6;
   if(row>0){
    const stepH=row*tierStep;
@@ -286,8 +306,8 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
     box(group,gilding,side*1.42,.08+stepH,z,.12,.04,1.58);
    }
   }
-  for(const side of [-1,1] as const)for(let column=0;column<14;column++){
-   const x=side*(1.8+column*1.48),reserved=side===-1&&row===20&&column===0;
+  for(const side of [-1,1] as const)for(let column=0;column<18;column++){
+   const x=side*(1.8+column*1.22),reserved=side===-1&&row===20&&column===0;
    seats.push({x,y:rowY,z,yaw:0,reserved});
    if(!reserved)obstacle(`Theatre stalls chair ${side}:${row}:${column}`,x,z,.58);
   }
@@ -437,13 +457,81 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   box(skyCrown,velvet,px,crownY+.30,-36.0,2.4,.44,.82);
   box(skyCrown,gilding,px,crownY+.54,-36.0,2.48,.06,.88);
  }
- for(const tx of [-13.5,13.5]){
+for(const tx of [-13.5,13.5]){
   cylinder(skyCrown,ivory,tx,crownY+.60,-42.6,.18,1.1);
   const scope=cylinder(skyCrown,gilding,tx,crownY+1.26,-42.75,.06,.78);
   scope.rotation.x=Math.PI/2-0.18;
- }
+}
 
- // Monumental Gallery Support Columns behind the stalls & promenades
+// 5c. Exterior Gallery Stair Flights (west stair wing, clear of the aisle and court)
+// Flight A: foyer floor (y=0) -> first gallery (y=3.5), 20 treads
+// Flight B: first gallery (y=3.5) -> second gallery (y=6.2), 16 treads
+const stairMat=ivory,stairCarpet=carpet,stairRail=gilding;
+const stairTreadD=.26,stairGoing=.24;
+const stairA={name:'Opera gallery stair, floor to first gallery',treads:20,y0:0.0,y1:3.5};
+const stairB={name:'Opera gallery stair, first gallery to second gallery',treads:16,y0:3.5,y1:6.2};
+
+function galleryStairFlight(s:{name:string;treads:number;y0:number;y1:number},deckName:string){
+ const x0=GALLERY_STAIR.x0,x1=GALLERY_STAIR.x1,z0=GALLERY_STAIR.z0,z1=GALLERY_STAIR.z1;
+ const cx=(x0+x1)/2,cz=(z0+z1)/2,fw=x1-x0,dz=z1-z0;
+ const totalRise=s.y1-s.y0,treadW=fw/s.treads,stairRise=totalRise/s.treads;
+ const flight=new T.Group();flight.name=s.name;group.add(flight);
+ // Stringer runs up the high side of the flight.
+ const str=box(flight,stairMat,cx,totalRise/2,cz,.22,totalRise,dz);
+ str.name=`${s.name} stringer`;
+ const handrail=box(flight,stairRail,cx,totalRise/2+1.0,cz-.08,.14,.14,dz);
+ handrail.name=`${s.name} handrail`;
+// Newel posts at foot and head.
+ for(const [ny,nx] of [[s.y0,x0],[s.y1,x1]]){
+  const newel=box(flight,stairMat,nx,ny+.35,cz,.4,.7,.4);
+  newel.name=`${s.name} newel`;
+  const cap=box(flight,stairRail,nx,ny+.75,cz,.52,.12,.52);
+  cap.name=`${s.name} newel`;
+ }
+ // Treads: each a separate named mesh so the audit can measure rise/going/pitch.
+ // Treads march along X, rising in Y; each tread is `treadW` wide in X and `dz` deep in Z.
+ for(let i=1;i<=s.treads;i++){
+  const t=(i-.5)/s.treads;
+  const sx=x0+t*fw,sy=s.y0+(i-1)*stairRise;
+  const tread=box(flight,stairMat,sx,sy-stairTreadD/2,cz,treadW,stairTreadD,dz);
+  tread.name=`${s.name} tread ${i}`;
+  box(flight,stairCarpet,sx,sy+stairTreadD*.02,cz,treadW*.8,.015,dz*.8);
+  // Riser below each tread (except the last, which meets the deck).
+  if(i<s.treads){
+   const riser=box(flight,stairMat,sx,sy-stairTreadD-stairRise/2,cz,treadW,stairRise,dz);
+   riser.name=`${s.name} riser ${i}`;
+  }
+ }
+ // Deck at the top: level with the top tread, just past the last tread in X.
+ const deck=box(group,stairMat,x1+.4,s.y1+.15,cz,1.2,.3,dz);
+ deck.name=deckName;
+ box(group,stairCarpet,x1+.4,s.y1+.17,cz,1.15,.01,dz*.9);
+ // Stair well at the head of the flight: balustrade on south & west, open east (landing side).
+ const wellIdx=s.treads===20?1:2;
+ const balustrade=new T.Group();balustrade.name=`Opera gallery ${wellIdx} stair well balustrade`;group.add(balustrade);
+ // South fascia (z = z1 side).
+ const southFascia=box(balustrade,stairMat,cx,s.y1+.5,z1-.3,fw,.12,.6);
+ southFascia.name=`Opera gallery ${wellIdx} stair well south fascia`;
+ const southRail=box(balustrade,stairRail,cx,s.y1+.72,z1-.3,fw+.3,.18,.6);
+ southRail.name=`Opera gallery ${wellIdx} stair well south rail`;
+ // West fascia (x = x0 side).
+ const westFascia=box(balustrade,stairMat,x0-.14,s.y1+.5,cz,.14,.12,dz);
+ westFascia.name=`Opera gallery ${wellIdx} stair well west fascia`;
+ const westRail=box(balustrade,stairRail,x0-.14,s.y1+.72,cz,.14,.18,dz);
+ westRail.name=`Opera gallery ${wellIdx} stair well west rail`;
+ // East side is OPEN - the landing the flight arrives on.
+ return {deck,stringer:str,handrail};
+}
+galleryStairFlight(stairA,'Opera 1 rear gallery walkway east');
+galleryStairFlight(stairB,'Opera 2 rear gallery walkway east');
+
+// Register the gallery stair footprint (world coordinates) in the static walkability solids.
+AFTERLIFE_STATIC_SOLIDS.push([
+ GALLERY_STAIR.x0+58-.3,GALLERY_STAIR.x1+58+.3,
+ GALLERY_STAIR.z0-126-.3,GALLERY_STAIR.z1-126+.3,
+]);
+
+// Monumental Gallery Support Columns behind the stalls & promenades
  for(const [side,colX] of [[-1,-31.8],[1,31.8]] as const)for(const z of [-106,-90,-74,-58,-44]){
   cylinder(group,ivory,colX,18.9,z,.42,37.8);
   for(const gy of [7.8,15.8,23.8,31.8,37.7])box(group,gilding,colX,gy,z,1.04,.34,1.04);

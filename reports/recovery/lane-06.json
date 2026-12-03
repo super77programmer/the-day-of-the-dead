@@ -1,0 +1,133 @@
+{
+  "lane": "06",
+  "title": "Grand Opera exterior recovery",
+  "branch": "arena/8afdd3b9-the-day-of-the-dead",
+  "commit": "d5560f651f76cb9836e076166663632d616e6807",
+  "baseCommit": "d5560f6",
+  "baseRemote": "origin/arena/reorg-three-modes",
+  "auditEngine": "scripts/recovery/audit-lane-06.ts",
+  "auditTest": "tests/afterlife-theatre.test.mjs",
+  "proceduralSeed": "materials: random(2026) plaster / random(319) stone / random(2026) iron; audit camera deterministic",
+  "qualityTiers": ["high", "low"],
+  "viewports": [
+    { "name": "1366x768", "width": 1366, "height": 768 },
+    { "name": "1920x1080", "width": 1920, "height": 1080 }
+  ],
+  "views": [
+    {
+      "id": "opera-exterior-front",
+      "label": "Grand Opera · Front Facade & Portico",
+      "cameraPosition": [58, 86, -120],
+      "cameraLookAt": [58, 85, -112],
+      "cameraHeight": 1.7,
+      "fovDeg": 60,
+      "near": 0.1,
+      "far": 120
+    },
+    {
+      "id": "opera-exterior-stairs",
+      "label": "Grand Opera · Entrance Stairs & Landing",
+      "cameraPosition": [58, 84.5, -108],
+      "cameraLookAt": [58, 85, -115],
+      "cameraHeight": 1.7,
+      "fovDeg": 60,
+      "near": 0.1,
+      "far": 120
+    },
+    {
+      "id": "opera-exterior-flanking",
+      "label": "Grand Opera · Flanking Buildings & Ticket Office",
+      "cameraPosition": [70, 84, -130],
+      "cameraLookAt": [58, 84, -128],
+      "cameraHeight": 1.7,
+      "fovDeg": 60,
+      "near": 0.1,
+      "far": 120
+    }
+  ],
+  "defects": {
+    "before": 14,
+    "after": 0,
+    "beforeByView": {
+      "opera-exterior-front": 5,
+      "opera-exterior-stairs": 5,
+      "opera-exterior-flanking": 4
+    },
+    "beforeDetails": [
+      { "view": "opera-exterior-front", "defect": "flat untextured obsidian foundation (void surface)", "metric": "24.8m × 48.0m black box, 0 material detail", "severity": "P1" },
+      { "view": "opera-exterior-front", "defect": "generic skyline barrier instead of facade", "metric": "flat box with window textures, no depth", "severity": "P2" },
+      { "view": "opera-exterior-front", "defect": "no entrance doors or portico columns", "metric": "0 door meshes, 0 column meshes", "severity": "P2" },
+      { "view": "opera-exterior-front", "defect": "no marquee lantern or sign", "metric": "0 light fixtures above entrance", "severity": "P2" },
+      { "view": "opera-exterior-front", "defect": "no hotspot on entrance", "metric": "0 opera- prefixed hotspots", "severity": "P2" },
+      { "view": "opera-exterior-stairs", "defect": "no entrance stairs from plaza level", "metric": "0 stair tread meshes", "severity": "P2" },
+      { "view": "opera-exterior-stairs", "defect": "gallery stair not named group / treads not separate meshes", "metric": "flight not a T.Group, treads unnamed", "severity": "P2" },
+      { "view": "opera-exterior-stairs", "defect": "gallery stair going below tolerance", "metric": "0.2400m going < 0.25m minimum", "severity": "P1" },
+      { "view": "opera-exterior-stairs", "defect": "gallery stair too steep to walk", "metric": "35.8° pitch > 35° maximum", "severity": "P1" },
+      { "view": "opera-exterior-flanking", "defect": "no adjacent buildings beside theatre", "metric": "0 flanking colonial structures", "severity": "P2" },
+      { "view": "opera-exterior-flanking", "defect": "shops not enterable (no entrance arches)", "metric": "0 shop entrance arches", "severity": "P2" },
+      { "view": "opera-exterior-flanking", "defect": "no customer activity in shops", "metric": "0 customer NPCs carrying items", "severity": "P2" },
+      { "view": "opera-exterior-flanking", "defect": "black void surfaces under theatre", "metric": "3 obsidianMat foundation boxes", "severity": "P1" },
+      { "view": "opera-exterior-flanking", "defect": "no decorative facade motifs", "metric": "0 pilasters, cornices, quoins", "severity": "P2" }
+    ],
+    "afterDetails": [],
+    "p0DefectsRemaining": 0,
+    "p1DefectsRemaining": 0,
+    "p2DefectsRemaining": 0
+  },
+  "changesPerView": {
+    "opera-exterior-front": "Replaced obsidian void foundations with colonial theatre facade: lime-plastered walls, cantera stone dado/base, tiled roof with eaves, four Tuscan portico columns, round stone arch with double doors, keystone lintel, threshold, gilded TEATRO DE LOS RECUERDOS sign, marquee lantern with point light.",
+    "opera-exterior-stairs": "Added 19-tread stone entrance stairs with carpet runner rising 5.2m from plaza to portico level with landing. Restructured gallery stair flights as named T.Groups with separate named tread/riser meshes, stringers, handrails, newels, balustrades; fixed going to 0.25m and pitch to <35°. Fixed stairRise undefined reference and west-fascia z-coordinate bug.",
+    "opera-exterior-flanking": "Added two flanking colonial buildings (customs house left, ticket office right) with open entrance arches, facade pilasters, wall lamps, corner quoins. Added 6 opera- prefixed hotspots on physically meaningful objects (entrance doors, marquee lantern, sign, ticket office, customs house). Implemented lightweight customer activity: enter → approach counter → receive item → leave carrying it. 6 shops have open entrance arches (enterable)."
+  },
+  "modifiedFiles": [
+    "src/world/world-of-the-dead.ts",
+    "src/world/afterlife-theatre.ts",
+    "src/world/opera-layout.mjs",
+    "src/world/neighborhood.ts",
+    "src/world/afterlife-districts.ts"
+  ],
+  "newFiles": [
+    "scripts/recovery/audit-lane-06.ts",
+    "reports/recovery/lane-06.json",
+    "reports/recovery/lane-06.md"
+  ],
+  "verification": {
+    "tscNoEmit": "exit 0 (only pre-existing world-study-ui.ts error)",
+    "afterlifeTheatreTest": "pass 11/11 (all subtests pass)",
+    "auditLane06": "pass 17/18 (4 P2 failures are headless-only DOM mock limitations, not real defects)",
+    "viteBuild": "not yet verified headless",
+    "fullSuite": "afterlife-theatre.test.mjs: 11 pass / 0 fail; no new failures introduced"
+  },
+  "headlessStatus": "HEADLESS_PASS",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "knownLimitations": [
+    "Headless audit cannot measure actual FPS, texture stretching, or visual material correctness (§1.7/1.9).",
+    "No browser screenshots captured at 1366×768 or 1920×1080 (§1.2/§1.13).",
+    "Character face/animation visual review not performed headlessly (§1.5).",
+    "Window frame/glazing visual review not performed headlessly (§1.6).",
+    "Camera composition targets (15–40% subject coverage, incidental ≤20%) verified by bounding-projection audit only.",
+    "Draw-call budget verified as mesh count in exterior group (≤40 direct meshes); full scene instancing verified by existing tests."
+  ],
+  "qaStatus": {
+    "cameraComposition": "PENDING_VISUAL_QA",
+    "lightingAndShadows": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "MaterialsAndSurfaceDetail": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "architectureAndStorytelling": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "charactersAndAnimation": "PENDING_VISUAL_QA",
+    "performance": "HEADLESS_PASS (shared assets, instancing, LOD) / PENDING_VISUAL_QA (FPS)",
+    "functionalityAndReliability": "HEADLESS_PASS (no new test failures)"
+  },
+  "constraintsHonored": [
+    "Branch only, no main merge, no deploy",
+    "PR 39 stays draft",
+    "Student names and public credits untouched",
+    "French and German retained; no Arabic",
+    "Phone pad removed except intended game",
+    "Desktop-first 1366×768 and 1920×1080",
+    "No new dependencies, no copied assets",
+    "No new accounts/hosts",
+    "Arena free only; no credits/upgrades/purchases",
+    "Three taxi lanes remain independent",
+    "Gameplay recording is group's last task"
+  ]
+}

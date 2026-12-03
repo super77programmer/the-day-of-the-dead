@@ -220,7 +220,7 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     const a=i*Math.PI/2+Math.PI/4,cx=-10.5+Math.cos(a)*.45,cz=-10.6+Math.sin(a)*.45;
     cylinder(room,p.window,cx,2.75,cz,.055,.12);ball(room,p.flame,cx,2.83,cz,.028,.045,.028);
   }
-  const light=new T.PointLight('#ffd294',16,14,1.5);light.name='Family dining room light';light.position.set(-10.5,2.5,-10.6);dynamic.add(light);
+  const light=new T.PointLight('#ffd294',16,14,1.5);light.name='Family dining room light';light.castShadow=true;light.position.set(-10.5,2.5,-13.0);dynamic.add(light);
 
   const family=new T.Group();family.name='Family at dinner';dynamic.add(family);
   const shirts=['#ad6f64','#5f7d77','#aa9c85','#9c805e'].map(color=>new T.MeshStandardMaterial({color,roughness:1}));

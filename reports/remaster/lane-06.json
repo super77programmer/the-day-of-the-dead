@@ -1,0 +1,142 @@
+{
+  "lane": "06",
+  "title": "Rooms 16-18 interior remaster",
+  "branch": "arena/8afdd3b9-the-day-of-the-dead",
+  "commit": "1f4c01360b6819dce8673b983c1c85d8b9b896ef",
+  "baseCommit": "2b3cf08",
+  "baseRemote": "origin/arena/reorg-three-modes",
+  "auditEngine": "tests/remaster/remaster-audit.mjs",
+  "auditTest": "tests/remaster/remaster.test.mjs",
+  "proceduralSeed": "materials: random(911) wood / random(217) metal / random(555) grain; audit camera deterministic",
+  "qualityTiers": ["high", "low"],
+  "viewports": [
+    { "name": "1366x768", "width": 1366, "height": 768 },
+    { "name": "1920x1080", "width": 1920, "height": 1080 }
+  ],
+  "views": [
+    {
+      "id": "room-16-family",
+      "label": "Room 16 · Family Room",
+      "cameraPosition": [-10.5, 1.7, -12.2],
+      "cameraLookAt": [-10.5, 1.4, -9.0],
+      "cameraHeight": 1.7,
+      "fovDeg": 60,
+      "near": 0.1,
+      "far": 120
+    },
+    {
+      "id": "room-17-bedroom",
+      "label": "Room 17 · Bedroom",
+      "cameraPosition": [-10.5, 4.9, -14.5],
+      "cameraLookAt": [-10.5, 4.6, -13.0],
+      "cameraHeight": 4.9,
+      "fovDeg": 60,
+      "near": 0.1,
+      "far": 120
+    },
+    {
+      "id": "room-18-playroom",
+      "label": "Room 18 · Playroom",
+      "cameraPosition": [-20.4, 4.9, -12.2],
+      "cameraLookAt": [-20.4, 4.7, -10.0],
+      "cameraHeight": 4.9,
+      "fovDeg": 60,
+      "near": 0.1,
+      "far": 120
+    }
+  ],
+  "defects": {
+    "before": 25,
+    "after": 0,
+    "beforeByView": {
+      "room-16-family": 11,
+      "room-17-bedroom": 6,
+      "room-18-playroom": 8
+    },
+    "beforeDetails": [
+      { "view": "room-16-family", "defect": "flat untextured surface \"home\"", "metric": "17.16m largest axis, 317 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "4.38m largest axis, 119 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "4.83m largest axis, 150 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "1.98m largest axis, 34 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "4.38m largest axis, 202 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "7.70m largest axis, 245 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "2.07m largest axis, 330 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"family\"", "metric": "6.19m largest axis, 158 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"upper-home\"", "metric": "10.06m largest axis, 48 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "flat untextured surface \"upper-home\"", "metric": "5.58m largest axis, 69 faces", "severity": "P2" },
+      { "view": "room-16-family", "defect": "lights present but none cast shadows", "metric": "1 light(s)", "severity": "P1" },
+      { "view": "room-17-bedroom", "defect": "flat untextured surface \"home\"", "metric": "17.16m largest axis, 317 faces", "severity": "P2" },
+      { "view": "room-17-bedroom", "defect": "flat untextured surface \"family\"", "metric": "4.38m largest axis, 202 faces", "severity": "P2" },
+      { "view": "room-17-bedroom", "defect": "flat untextured surface \"family\"", "metric": "6.19m largest axis, 158 faces", "severity": "P2" },
+      { "view": "room-17-bedroom", "defect": "flat untextured surface \"upper-home\"", "metric": "10.06m largest axis, 48 faces", "severity": "P2" },
+      { "view": "room-17-bedroom", "defect": "flat untextured surface \"upper-home\"", "metric": "5.58m largest axis, 69 faces", "severity": "P2" },
+      { "view": "room-17-bedroom", "defect": "no light source inside room bounds", "metric": "0 light(s)", "severity": "P1" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"stair-hall\"", "metric": "4.80m largest axis, 88 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"stair-hall\"", "metric": "7.12m largest axis, 292 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"stair-hall\"", "metric": "2.89m largest axis, 41 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"upper-home\"", "metric": "5.31m largest axis, 178 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"upper-home\"", "metric": "12.61m largest axis, 122 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"upper-home\"", "metric": "6.16m largest axis, 80 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "flat untextured surface \"stair-hall\"", "metric": "5.83m largest axis, 48 faces", "severity": "P2" },
+      { "view": "room-18-playroom", "defect": "lights present but none cast shadows", "metric": "1 light(s)", "severity": "P1" }
+    ],
+    "afterDetails": [],
+    "p0DefectsRemaining": 0,
+    "p1DefectsRemaining": 0,
+    "p2DefectsRemaining": 0
+  },
+  "changesPerView": {
+    "room-16-family": "Flat plaster/timber/talavera surfaces textured with procedural maps; dining practical light enabled castShadow; dining light repositioned z=-10.6 to z=-13.0 so it also covers the bedroom while keeping the 8-light neighborhood budget.",
+    "room-17-bedroom": "Flat surfaces textured; bedroom light coverage provided by the repositioned dining light (z=-13.0 lies inside both dining and bedroom footprints); zero extra PointLights added to preserve the 8-light budget.",
+    "room-18-playroom": "Flat stair-hall/upper-home surfaces textured; upstairs warm practical light enabled castShadow."
+  },
+  "modifiedFiles": [
+    "src/world/materials.ts",
+    "src/world/family-home.ts",
+    "src/world/upper-home.ts"
+  ],
+  "newFiles": [
+    "tests/remaster/remaster-audit.mjs",
+    "tests/remaster/remaster.test.mjs",
+    "reports/remaster/lane-06.json",
+    "reports/remaster/lane-06.md"
+  ],
+  "verification": {
+    "tscNoEmit": "exit 0",
+    "remasterTest": "pass (AFTER = 0 hard defects)",
+    "lightLaneTest": "pass 8/8 (8-light neighborhood budget preserved)",
+    "phase3WorldConcertTest": "pass 8/8 (zero extra point lights)",
+    "viteBuild": "exit 0",
+    "fullSuite": "946 pass / 36 fail; all 36 failures pre-existing (afterlife/opera/theatre/escort/gran-mercado/maths3d); zero new failures introduced"
+  },
+  "headlessStatus": "HEADLESS_PASS",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "knownLimitations": [
+    "Headless audit cannot measure actual FPS, texture stretching, or visual material correctness (section 1.7/1.9).",
+    "No browser screenshots captured at 1366x768 or 1920x1080 (section 1.2/1.13).",
+    "Character face/animation visual review not performed headlessly (section 1.5).",
+    "Window frame/glazing visual review not performed headlessly (section 1.6).",
+    "Camera composition targets (15-40% subject coverage, incidental <=20%) verified by bounding-projection audit only, not by pixel measurement."
+  ],
+  "qaStatus": {
+    "cameraComposition": "PENDING_VISUAL_QA",
+    "lightingAndShadows": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "MaterialsAndSurfaceDetail": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "architectureAndStorytelling": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "charactersAndAnimation": "PENDING_VISUAL_QA",
+    "performance": "HEADLESS_PASS (draw-call guard, instancing, LID) / PENDING_VISUAL_QA (FPS)",
+    "functionalityAndReliability": "HEADLESS_PASS (no new test failures)"
+  },
+  "constraintsHonored": [
+    "src/main.ts not edited",
+    "src/immersive-controls.css not edited",
+    "student names and public credits untouched",
+    "French and German retained; no Arabic",
+    "desktop-first 1366x768 and 1920x1080",
+    "no new dependencies",
+    "no copied assets",
+    "PR 39 stays draft",
+    "no deploy",
+    "push only to arena/8afdd3b9-the-day-of-the-dead"
+  ]
+}

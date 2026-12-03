@@ -427,7 +427,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   mesh(lamp,new T.CylinderGeometry(.2,.38,.46,12),p.ochre,0,1.93,0);
   cylinder(lamp,p.flame,0,1.706,0,.33,.018);
   chandelier(playroom,'Playroom woven brass chandelier',-20.3,5.84,-12.35,4,.44,.32);
-  const light=new T.PointLight('#ffd6a4',18,16,1.45);light.name='Upstairs warm light';light.castShadow=false;light.position.set(-20.2,5.65,-12.35);living.add(light);
+  const light=new T.PointLight('#ffd6a4',18,16,1.45);light.name='Upstairs warm light';light.castShadow=true;light.position.set(-20.2,5.65,-12.35);living.add(light);
 
   // =========================================================================
   // 3. 100% REMADE UPSTAIRS MASTER BEDROOM (x = -13.08 .. -7.9, z = -16.55 .. -12.5)
