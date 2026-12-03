@@ -1,0 +1,1084 @@
+{
+  "status": "PENDING_VISUAL_QA",
+  "commit": "d31b1574e9dfbfadcbf643c0709715566e33ceab",
+  "proceduralSeed": "deterministic-authored-world; no runtime random seed in audited room geometry",
+  "qualityTier": "default world build (quality-specific runtime renderer tiers not independently rendered)",
+  "scene": "journey stops 19-21: avenue, cemetery, tomb",
+  "source": "tests/remaster/audit.mjs software z-buffer; bounding boxes and pixel coverage",
+  "limitations": [
+    "No browser screenshots or independent visual review in this environment.",
+    "Software raster audit estimates scene composition, not GPU performance or actual renderer draw calls.",
+    "No distinct high/low room geometry variants are declared; runtime rendering-quality controls remain shared."
+  ],
+  "bars": {
+    "nearOpaqueM": 1,
+    "flatColourShare": 0.15,
+    "texturedShare": 0.85,
+    "surfaceMapped": 0.85,
+    "charPartsMin": 18,
+    "propsPerM2": 0.55,
+    "minProps": 12,
+    "drawCalls": 420
+  },
+  "cameras": [
+    {
+      "room": 19,
+      "view": "avenue",
+      "size": "1366×768",
+      "position": [
+        37.1,
+        1.75,
+        -26.8
+      ],
+      "target": [
+        38.33783212147595,
+        1.8452178554981498,
+        -18.896917993653574
+      ],
+      "fov": 59
+    },
+    {
+      "room": 19,
+      "view": "avenue",
+      "size": "1920×1080",
+      "position": [
+        37.1,
+        1.75,
+        -26.8
+      ],
+      "target": [
+        38.33783212147595,
+        1.8452178554981498,
+        -18.896917993653574
+      ],
+      "fov": 59
+    },
+    {
+      "room": 20,
+      "view": "cemetery",
+      "size": "1366×768",
+      "position": [
+        49.5,
+        1.75,
+        -21
+      ],
+      "target": [
+        57.495211403523754,
+        2.0267573178142837,
+        -21.000000000000004
+      ],
+      "fov": 58
+    },
+    {
+      "room": 20,
+      "view": "cemetery",
+      "size": "1920×1080",
+      "position": [
+        49.5,
+        1.75,
+        -21
+      ],
+      "target": [
+        57.495211403523754,
+        2.0267573178142837,
+        -21.000000000000004
+      ],
+      "fov": 58
+    },
+    {
+      "room": 21,
+      "view": "tomb",
+      "size": "1366×768",
+      "position": [
+        65,
+        1.75,
+        -22.25
+      ],
+      "target": [
+        72.05210671404224,
+        0.8684866607447229,
+        -18.577027753103017
+      ],
+      "fov": 57
+    },
+    {
+      "room": 21,
+      "view": "tomb",
+      "size": "1920×1080",
+      "position": [
+        65,
+        1.75,
+        -22.25
+      ],
+      "target": [
+        72.05210671404224,
+        0.8684866607447229,
+        -18.577027753103017
+      ],
+      "fov": 57
+    }
+  ],
+  "measurements": [
+    {
+      "room": 19,
+      "id": "avenue",
+      "name": "The family neighborhood",
+      "size": "1366×768",
+      "pose": {
+        "position": [
+          37.1,
+          1.75,
+          -26.8
+        ],
+        "target": [
+          38.33783212147595,
+          1.8452178554981498,
+          -18.896917993653574
+        ],
+        "fov": 59
+      },
+      "ms": 3840,
+      "drawn": 0.593,
+      "nearest": 3.68,
+      "nearestName": "Neighbor preparing carry",
+      "texturedShare": 0.987,
+      "flatTop": {
+        "name": "unnamed",
+        "share": 0.003,
+        "colour": "#ffe29a"
+      },
+      "props": 2802,
+      "propsPerM2": 2.08,
+      "surfaceMapped": 0.887,
+      "surfaceCount": 654,
+      "chars": 23,
+      "charDetail": [
+        {
+          "name": "Neighbor preparing garland",
+          "meshes": 31,
+          "mapped": 24,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing carry",
+          "meshes": 52,
+          "mapped": 43,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing carry",
+          "meshes": 54,
+          "mapped": 41,
+          "faces": 1,
+          "height": 1.83
+        },
+        {
+          "name": "Neighbor preparing flowers",
+          "meshes": 51,
+          "mapped": 44,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing garland",
+          "meshes": 29,
+          "mapped": 21,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing carry",
+          "meshes": 52,
+          "mapped": 44,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Educational host: garden",
+          "meshes": 28,
+          "mapped": 19,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 25,
+          "mapped": 18,
+          "faces": 1,
+          "height": 1.21
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 24,
+          "mapped": 17,
+          "faces": 1,
+          "height": 1.15
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 24,
+          "mapped": 15,
+          "faces": 1,
+          "height": 1.21
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 24,
+          "mapped": 11,
+          "faces": 1,
+          "height": 1.15
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 24,
+          "mapped": 17,
+          "faces": 1,
+          "height": 1.36
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.36
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 24,
+          "mapped": 15,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 24,
+          "mapped": 17,
+          "faces": 1,
+          "height": 1.36
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Kneeling mourner",
+          "meshes": 23,
+          "mapped": 16,
+          "faces": 1,
+          "height": 1.37
+        },
+        {
+          "name": "Kneeling mourner",
+          "meshes": 24,
+          "mapped": 15,
+          "faces": 1,
+          "height": 1.37
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 44,
+          "mapped": 33,
+          "faces": 1,
+          "height": 1.83
+        },
+        {
+          "name": "Living memorial mourner 1",
+          "meshes": 30,
+          "mapped": 19,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Living memorial mourner 2",
+          "meshes": 31,
+          "mapped": 16,
+          "faces": 1,
+          "height": 1.83
+        },
+        {
+          "name": "Living memorial mourner 3",
+          "meshes": 31,
+          "mapped": 22,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Living memorial mourner 4",
+          "meshes": 30,
+          "mapped": 21,
+          "faces": 1,
+          "height": 1.68
+        }
+      ],
+      "biggest": 0.049,
+      "biggestName": "family-avenue:1:-1",
+      "drawCalls": 401,
+      "shadowCasters": 1252,
+      "top": [
+        {
+          "name": "city-landscape",
+          "share": 0.195260073511469,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "city-backlots:0:-1",
+          "share": 0.05746610389214251,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#693e30"
+        },
+        {
+          "name": "evening-interiors:-1:0",
+          "share": 0.05146279435090288,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#465e3c"
+        },
+        {
+          "name": "street-north:0:-1",
+          "share": 0.050008197596388484,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#af7548"
+        },
+        {
+          "name": "Detail lane instanced prop colour",
+          "share": 0.024554660810151292,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "evening-interiors:-2:0",
+          "share": 0.024543222303562713,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#a34e34"
+        }
+      ]
+    },
+    {
+      "room": 19,
+      "id": "avenue",
+      "name": "The family neighborhood",
+      "size": "1920×1080",
+      "pose": {
+        "position": [
+          37.1,
+          1.75,
+          -26.8
+        ],
+        "target": [
+          38.33783212147595,
+          1.8452178554981498,
+          -18.896917993653574
+        ],
+        "fov": 59
+      },
+      "ms": 4557,
+      "drawn": 0.593,
+      "nearest": 3.68,
+      "nearestName": "Neighbor preparing carry",
+      "texturedShare": 0.986,
+      "flatTop": {
+        "name": "unnamed",
+        "share": 0.003,
+        "colour": "#ffe29a"
+      },
+      "props": 2802,
+      "propsPerM2": 2.08,
+      "surfaceMapped": 0.887,
+      "surfaceCount": 654,
+      "chars": 23,
+      "charDetail": [
+        {
+          "name": "Neighbor preparing garland",
+          "meshes": 31,
+          "mapped": 24,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing carry",
+          "meshes": 52,
+          "mapped": 43,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing carry",
+          "meshes": 54,
+          "mapped": 41,
+          "faces": 1,
+          "height": 1.83
+        },
+        {
+          "name": "Neighbor preparing flowers",
+          "meshes": 51,
+          "mapped": 44,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing garland",
+          "meshes": 29,
+          "mapped": 21,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighbor preparing carry",
+          "meshes": 52,
+          "mapped": 44,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Educational host: garden",
+          "meshes": 28,
+          "mapped": 19,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 25,
+          "mapped": 18,
+          "faces": 1,
+          "height": 1.21
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 24,
+          "mapped": 17,
+          "faces": 1,
+          "height": 1.15
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 24,
+          "mapped": 15,
+          "faces": 1,
+          "height": 1.21
+        },
+        {
+          "name": "Neighborhood child",
+          "meshes": 24,
+          "mapped": 11,
+          "faces": 1,
+          "height": 1.15
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 24,
+          "mapped": 17,
+          "faces": 1,
+          "height": 1.36
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.36
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 24,
+          "mapped": 15,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 24,
+          "mapped": 17,
+          "faces": 1,
+          "height": 1.36
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Kneeling mourner",
+          "meshes": 23,
+          "mapped": 16,
+          "faces": 1,
+          "height": 1.37
+        },
+        {
+          "name": "Kneeling mourner",
+          "meshes": 24,
+          "mapped": 15,
+          "faces": 1,
+          "height": 1.37
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 44,
+          "mapped": 33,
+          "faces": 1,
+          "height": 1.83
+        },
+        {
+          "name": "Living memorial mourner 1",
+          "meshes": 30,
+          "mapped": 19,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Living memorial mourner 2",
+          "meshes": 31,
+          "mapped": 16,
+          "faces": 1,
+          "height": 1.83
+        },
+        {
+          "name": "Living memorial mourner 3",
+          "meshes": 31,
+          "mapped": 22,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Living memorial mourner 4",
+          "meshes": 30,
+          "mapped": 21,
+          "faces": 1,
+          "height": 1.68
+        }
+      ],
+      "biggest": 0.049,
+      "biggestName": "family-avenue:1:-1",
+      "drawCalls": 411,
+      "shadowCasters": 1252,
+      "top": [
+        {
+          "name": "city-landscape",
+          "share": 0.1950829475308642,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "city-backlots:0:-1",
+          "share": 0.05752025462962963,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#693e30"
+        },
+        {
+          "name": "evening-interiors:-1:0",
+          "share": 0.051471354166666664,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#465e3c"
+        },
+        {
+          "name": "street-north:0:-1",
+          "share": 0.05000530478395062,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#af7548"
+        },
+        {
+          "name": "Detail lane instanced prop colour",
+          "share": 0.024594425154320986,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "evening-interiors:-2:0",
+          "share": 0.024485435956790123,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#a34e34"
+        }
+      ]
+    },
+    {
+      "room": 20,
+      "id": "cemetery",
+      "name": "The cemetery of light",
+      "size": "1366×768",
+      "pose": {
+        "position": [
+          49.5,
+          1.75,
+          -21
+        ],
+        "target": [
+          57.495211403523754,
+          2.0267573178142837,
+          -21.000000000000004
+        ],
+        "fov": 58
+      },
+      "ms": 4122,
+      "drawn": 0.622,
+      "nearest": 3.19,
+      "nearestName": "Festoon picado flags #ee6647",
+      "texturedShare": 0.91,
+      "flatTop": {
+        "name": "Ofrenda plaza papel picado canopy 3",
+        "share": 0.015,
+        "colour": "#e83c78"
+      },
+      "props": 1124,
+      "propsPerM2": 1.54,
+      "surfaceMapped": 0.982,
+      "surfaceCount": 332,
+      "chars": 5,
+      "charDetail": [
+        {
+          "name": "Educational host: cemetery",
+          "meshes": 29,
+          "mapped": 22,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 25,
+          "mapped": 12,
+          "faces": 1,
+          "height": 1.5
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Living visitor resting beside the family vigil",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 0.67
+        },
+        {
+          "name": "Visiting family member",
+          "meshes": 25,
+          "mapped": 18,
+          "faces": 1,
+          "height": 0.92
+        }
+      ],
+      "biggest": 0.08,
+      "biggestName": "cemetery:1:-1",
+      "drawCalls": 199,
+      "shadowCasters": 1252,
+      "top": [
+        {
+          "name": "city-landscape",
+          "share": 0.1921020924841386,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "celebration",
+          "share": 0.09354601329917032,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#c8a87c"
+        },
+        {
+          "name": "Cempasúchil carpet bridge · marigold and cobblestone",
+          "share": 0.0735486441556857,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#fff5df"
+        },
+        {
+          "name": "evening-interiors:-1:0",
+          "share": 0.042377760492923376,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#465e3c"
+        },
+        {
+          "name": "crossing:0:-2",
+          "share": 0.02417051763055149,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#b5a58c"
+        },
+        {
+          "name": "city-far-skyline",
+          "share": 0.021482468582235237,
+          "mapped": true,
+          "background": true,
+          "flat": false,
+          "colour": "#966c62"
+        }
+      ]
+    },
+    {
+      "room": 20,
+      "id": "cemetery",
+      "name": "The cemetery of light",
+      "size": "1920×1080",
+      "pose": {
+        "position": [
+          49.5,
+          1.75,
+          -21
+        ],
+        "target": [
+          57.495211403523754,
+          2.0267573178142837,
+          -21.000000000000004
+        ],
+        "fov": 58
+      },
+      "ms": 4154,
+      "drawn": 0.621,
+      "nearest": 3.19,
+      "nearestName": "Festoon picado flags #ee6647",
+      "texturedShare": 0.91,
+      "flatTop": {
+        "name": "Ofrenda plaza papel picado canopy 3",
+        "share": 0.015,
+        "colour": "#e83c78"
+      },
+      "props": 1124,
+      "propsPerM2": 1.54,
+      "surfaceMapped": 0.982,
+      "surfaceCount": 332,
+      "chars": 5,
+      "charDetail": [
+        {
+          "name": "Educational host: cemetery",
+          "meshes": 29,
+          "mapped": 22,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Seated family member",
+          "meshes": 25,
+          "mapped": 12,
+          "faces": 1,
+          "height": 1.5
+        },
+        {
+          "name": "Neighborhood resident",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.68
+        },
+        {
+          "name": "Living visitor resting beside the family vigil",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 0.67
+        },
+        {
+          "name": "Visiting family member",
+          "meshes": 25,
+          "mapped": 18,
+          "faces": 1,
+          "height": 0.92
+        }
+      ],
+      "biggest": 0.08,
+      "biggestName": "cemetery:1:-1",
+      "drawCalls": 203,
+      "shadowCasters": 1252,
+      "top": [
+        {
+          "name": "city-landscape",
+          "share": 0.19310715663580247,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "celebration",
+          "share": 0.09367476851851853,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#c8a87c"
+        },
+        {
+          "name": "Cempasúchil carpet bridge · marigold and cobblestone",
+          "share": 0.07352382330246914,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#fff5df"
+        },
+        {
+          "name": "evening-interiors:-1:0",
+          "share": 0.04236593364197531,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#465e3c"
+        },
+        {
+          "name": "crossing:0:-2",
+          "share": 0.02282986111111111,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#b5a58c"
+        },
+        {
+          "name": "city-far-skyline",
+          "share": 0.021476176697530863,
+          "mapped": true,
+          "background": true,
+          "flat": false,
+          "colour": "#966c62"
+        }
+      ]
+    },
+    {
+      "room": 21,
+      "id": "tomb",
+      "name": "Inside the guitarist’s tomb",
+      "size": "1366×768",
+      "pose": {
+        "position": [
+          65,
+          1.75,
+          -22.25
+        ],
+        "target": [
+          72.05210671404224,
+          0.8684866607447229,
+          -18.577027753103017
+        ],
+        "fov": 57
+      },
+      "ms": 4018,
+      "drawn": 0.856,
+      "nearest": 1.75,
+      "nearestName": "cemetery:2:-1",
+      "texturedShare": 0.969,
+      "flatTop": {
+        "name": "city-ground",
+        "share": 0.009,
+        "colour": "#67695a"
+      },
+      "props": 188,
+      "propsPerM2": 5.16,
+      "surfaceMapped": 1,
+      "surfaceCount": 42,
+      "chars": 2,
+      "charDetail": [
+        {
+          "name": "Mourner keeping vigil at the guitarist tomb",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.71
+        },
+        {
+          "name": "Mariachi playing at the guitarist tomb",
+          "meshes": 43,
+          "mapped": 36,
+          "faces": 1,
+          "height": 1.68
+        }
+      ],
+      "biggest": 0.144,
+      "biggestName": "cemetery:2:-1",
+      "drawCalls": 97,
+      "shadowCasters": 1252,
+      "top": [
+        {
+          "name": "city-landscape",
+          "share": 0.18502451653245486,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "evening-interiors:-2:0",
+          "share": 0.15343231454367984,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#a34e34"
+        },
+        {
+          "name": "crossing:0:-2",
+          "share": 0.06957852916056613,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#f8e4bd"
+        },
+        {
+          "name": "crossing:0:-2",
+          "share": 0.06954612005856516,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#b5a58c"
+        },
+        {
+          "name": "city-backlots:0:-1",
+          "share": 0.06676846937530502,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#9e5339"
+        },
+        {
+          "name": "city-backlots:0:-1",
+          "share": 0.06107304630307467,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#693e30"
+        }
+      ]
+    },
+    {
+      "room": 21,
+      "id": "tomb",
+      "name": "Inside the guitarist’s tomb",
+      "size": "1920×1080",
+      "pose": {
+        "position": [
+          65,
+          1.75,
+          -22.25
+        ],
+        "target": [
+          72.05210671404224,
+          0.8684866607447229,
+          -18.577027753103017
+        ],
+        "fov": 57
+      },
+      "ms": 4804,
+      "drawn": 0.856,
+      "nearest": 1.75,
+      "nearestName": "cemetery:2:-1",
+      "texturedShare": 0.969,
+      "flatTop": {
+        "name": "city-ground",
+        "share": 0.009,
+        "colour": "#67695a"
+      },
+      "props": 188,
+      "propsPerM2": 5.16,
+      "surfaceMapped": 1,
+      "surfaceCount": 42,
+      "chars": 2,
+      "charDetail": [
+        {
+          "name": "Mourner keeping vigil at the guitarist tomb",
+          "meshes": 23,
+          "mapped": 14,
+          "faces": 1,
+          "height": 1.71
+        },
+        {
+          "name": "Mariachi playing at the guitarist tomb",
+          "meshes": 43,
+          "mapped": 36,
+          "faces": 1,
+          "height": 1.68
+        }
+      ],
+      "biggest": 0.144,
+      "biggestName": "cemetery:2:-1",
+      "drawCalls": 98,
+      "shadowCasters": 1252,
+      "top": [
+        {
+          "name": "city-landscape",
+          "share": 0.1847284915123457,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#ffffff"
+        },
+        {
+          "name": "evening-interiors:-2:0",
+          "share": 0.15307291666666667,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#a34e34"
+        },
+        {
+          "name": "crossing:0:-2",
+          "share": 0.0699291087962963,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#f8e4bd"
+        },
+        {
+          "name": "crossing:0:-2",
+          "share": 0.0695679012345679,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#b5a58c"
+        },
+        {
+          "name": "city-backlots:0:-1",
+          "share": 0.06677999614197531,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#9e5339"
+        },
+        {
+          "name": "city-backlots:0:-1",
+          "share": 0.061087480709876546,
+          "mapped": true,
+          "background": false,
+          "flat": false,
+          "colour": "#693e30"
+        }
+      ]
+    }
+  ],
+  "defects": []
+}
