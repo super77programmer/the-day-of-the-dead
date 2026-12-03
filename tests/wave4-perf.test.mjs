@@ -6,7 +6,7 @@ import * as policy from '../src/render-policy.mjs';
 import {collectSectors,createSectorCuller,bloomResolution,createTextureBudget,estimateTextureBytes} from '../src/world/sector-cull.mjs';
 import {createPixelMonitor} from '../src/pixel-monitor.mjs';
 import {createLightPool,lightBudget} from '../src/world/light-pool.mjs';
-import {bakeSectors,bakeable,sectorKeyOf} from '../src/world/sector-bake.mjs';
+import {bakeSectors,bakeable,bakeableMapped,sectorKeyOf} from '../src/world/sector-bake.mjs';
 import {createBillboardLod,billboardDistances,billboardMaterial} from '../src/world/billboard-lod.mjs';
 
 const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v=>({width:String(v).length*12})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
@@ -343,9 +343,12 @@ test('the mesh count per sector is what makes the 150 ceiling reachable',async()
   scene.traverse(o=>{
    if(!(o instanceof T.Mesh||o instanceof T.Points||o instanceof T.Line))return;
    total++;
-   if(o instanceof T.Mesh&&o.visible&&bakeable(o))bakeableCount++;
+   // The bake folds two kinds now: meshes with no map, and meshes that share one map with
+   // their sector peers (vertex colours carry each mesh's own tint, so the merged draw still
+   // samples the grain). Count both, because both are what closes the gap to 150.
+   if(o instanceof T.Mesh&&o.visible&&(bakeable(o)||bakeableMapped(o)))bakeableCount++;
   });
-  assert.ok(bakeableCount>3000,`untextured meshes are the bakeable majority (${bakeableCount} of ${total})`);
+  assert.ok(bakeableCount>3000,`foldable meshes are the bakeable majority (${bakeableCount} of ${total})`);
   assert.ok(bakeableCount/Math.min(total,100000)>0.3,'a third or more of the town is bakeable');
  }finally{world.dispose?.();}
 });
