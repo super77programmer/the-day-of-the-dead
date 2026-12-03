@@ -1,0 +1,4485 @@
+{
+  "lane": "lane-13",
+  "status": "HEADLESS_PASS",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "commit": "e08e8afca1691043fad75de8ad428de301b1393b",
+  "node": "v22.22.3",
+  "three": "180",
+  "seedNote": "Seeds are fixed per family variant (families.ts). Tier changes size only.",
+  "sets": [
+    {
+      "family": "plaster",
+      "variant": "lime",
+      "tier": "low",
+      "size": 256,
+      "seed": 87109,
+      "hash": "8610474b",
+      "bytes": 1048576,
+      "generateMs": 93,
+      "lumaStdDev": 9.761551234802358,
+      "roughnessMin": 0.8627450980392157,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "plaster",
+      "variant": "lime",
+      "tier": "high",
+      "size": 512,
+      "seed": 191838,
+      "hash": "2faff87e",
+      "bytes": 4194304,
+      "generateMs": 161,
+      "lumaStdDev": 12.28892782724855,
+      "roughnessMin": 0.8666666666666667,
+      "roughnessMax": 0.9490196078431372,
+      "emissive": false
+    },
+    {
+      "family": "plaster",
+      "variant": "ochre",
+      "tier": "low",
+      "size": 256,
+      "seed": 95028,
+      "hash": "ae2e1986",
+      "bytes": 1048576,
+      "generateMs": 34,
+      "lumaStdDev": 11.048833692987934,
+      "roughnessMin": 0.8666666666666667,
+      "roughnessMax": 0.9490196078431372,
+      "emissive": false
+    },
+    {
+      "family": "plaster",
+      "variant": "ochre",
+      "tier": "high",
+      "size": 512,
+      "seed": 199757,
+      "hash": "035fe5e9",
+      "bytes": 4194304,
+      "generateMs": 151,
+      "lumaStdDev": 10.681274812520863,
+      "roughnessMin": 0.8627450980392157,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "terracotta",
+      "variant": "fired",
+      "tier": "low",
+      "size": 256,
+      "seed": 166299,
+      "hash": "2ccb8383",
+      "bytes": 1048576,
+      "generateMs": 43,
+      "lumaStdDev": 8.935091477112607,
+      "roughnessMin": 0.807843137254902,
+      "roughnessMax": 0.8745098039215686,
+      "emissive": false
+    },
+    {
+      "family": "terracotta",
+      "variant": "fired",
+      "tier": "high",
+      "size": 256,
+      "seed": 271028,
+      "hash": "7e291511",
+      "bytes": 1048576,
+      "generateMs": 32,
+      "lumaStdDev": 8.624553106361839,
+      "roughnessMin": 0.807843137254902,
+      "roughnessMax": 0.8666666666666667,
+      "emissive": false
+    },
+    {
+      "family": "tile",
+      "variant": "glaze",
+      "tier": "low",
+      "size": 256,
+      "seed": 245489,
+      "hash": "686d9254",
+      "bytes": 1048576,
+      "generateMs": 32,
+      "lumaStdDev": 48.85111664852846,
+      "roughnessMin": 0.2235294117647059,
+      "roughnessMax": 0.25098039215686274,
+      "emissive": false
+    },
+    {
+      "family": "tile",
+      "variant": "glaze",
+      "tier": "high",
+      "size": 512,
+      "seed": 350218,
+      "hash": "814fc69f",
+      "bytes": 4194304,
+      "generateMs": 135,
+      "lumaStdDev": 49.443275957770204,
+      "roughnessMin": 0.2235294117647059,
+      "roughnessMax": 0.25098039215686274,
+      "emissive": false
+    },
+    {
+      "family": "wood-aged",
+      "variant": "oak",
+      "tier": "low",
+      "size": 256,
+      "seed": 324679,
+      "hash": "ff563eae",
+      "bytes": 1048576,
+      "generateMs": 44,
+      "lumaStdDev": 11.414794602845426,
+      "roughnessMin": 0.8117647058823529,
+      "roughnessMax": 0.8470588235294118,
+      "emissive": false
+    },
+    {
+      "family": "wood-aged",
+      "variant": "oak",
+      "tier": "high",
+      "size": 256,
+      "seed": 429408,
+      "hash": "89b684e2",
+      "bytes": 1048576,
+      "generateMs": 21,
+      "lumaStdDev": 9.753263552272118,
+      "roughnessMin": 0.8117647058823529,
+      "roughnessMax": 0.8509803921568627,
+      "emissive": false
+    },
+    {
+      "family": "wood-finished",
+      "variant": "honey",
+      "tier": "low",
+      "size": 256,
+      "seed": 403869,
+      "hash": "ab0683e7",
+      "bytes": 1048576,
+      "generateMs": 31,
+      "lumaStdDev": 12.00053155855684,
+      "roughnessMin": 0.396078431372549,
+      "roughnessMax": 0.43137254901960786,
+      "emissive": false
+    },
+    {
+      "family": "wood-finished",
+      "variant": "honey",
+      "tier": "high",
+      "size": 512,
+      "seed": 508598,
+      "hash": "d725c538",
+      "bytes": 4194304,
+      "generateMs": 100,
+      "lumaStdDev": 12.655578778721305,
+      "roughnessMin": 0.396078431372549,
+      "roughnessMax": 0.43137254901960786,
+      "emissive": false
+    },
+    {
+      "family": "fabric",
+      "variant": "indigo",
+      "tier": "low",
+      "size": 256,
+      "seed": 483059,
+      "hash": "492f44b8",
+      "bytes": 1048576,
+      "generateMs": 44,
+      "lumaStdDev": 8.066116031888907,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "fabric",
+      "variant": "indigo",
+      "tier": "high",
+      "size": 256,
+      "seed": 587788,
+      "hash": "f60bd9cd",
+      "bytes": 1048576,
+      "generateMs": 20,
+      "lumaStdDev": 8.055743653124463,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "fabric",
+      "variant": "teal",
+      "tier": "low",
+      "size": 256,
+      "seed": 490978,
+      "hash": "f0f085df",
+      "bytes": 1048576,
+      "generateMs": 24,
+      "lumaStdDev": 7.716114195641434,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "fabric",
+      "variant": "teal",
+      "tier": "high",
+      "size": 256,
+      "seed": 595707,
+      "hash": "41875172",
+      "bytes": 1048576,
+      "generateMs": 17,
+      "lumaStdDev": 7.664897956909575,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "rug",
+      "variant": "fire",
+      "tier": "low",
+      "size": 256,
+      "seed": 562249,
+      "hash": "405acfcb",
+      "bytes": 1048576,
+      "generateMs": 33,
+      "lumaStdDev": 47.92894122048366,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "rug",
+      "variant": "fire",
+      "tier": "high",
+      "size": 256,
+      "seed": 666978,
+      "hash": "667536a2",
+      "bytes": 1048576,
+      "generateMs": 21,
+      "lumaStdDev": 48.02815038379662,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": false
+    },
+    {
+      "family": "paper",
+      "variant": "sheet",
+      "tier": "low",
+      "size": 256,
+      "seed": 641439,
+      "hash": "862527fb",
+      "bytes": 1048576,
+      "generateMs": 56,
+      "lumaStdDev": 11.726632578454765,
+      "roughnessMin": 0.9686274509803922,
+      "roughnessMax": 0.9764705882352941,
+      "emissive": false
+    },
+    {
+      "family": "paper",
+      "variant": "sheet",
+      "tier": "high",
+      "size": 256,
+      "seed": 746168,
+      "hash": "90348840",
+      "bytes": 1048576,
+      "generateMs": 17,
+      "lumaStdDev": 11.698198011488257,
+      "roughnessMin": 0.9686274509803922,
+      "roughnessMax": 0.9764705882352941,
+      "emissive": false
+    },
+    {
+      "family": "wallpaper",
+      "variant": "damask",
+      "tier": "low",
+      "size": 256,
+      "seed": 720629,
+      "hash": "41b539a9",
+      "bytes": 1048576,
+      "generateMs": 34,
+      "lumaStdDev": 31.30293643794881,
+      "roughnessMin": 0.8980392156862745,
+      "roughnessMax": 0.9098039215686274,
+      "emissive": false
+    },
+    {
+      "family": "wallpaper",
+      "variant": "damask",
+      "tier": "high",
+      "size": 256,
+      "seed": 825358,
+      "hash": "36085312",
+      "bytes": 1048576,
+      "generateMs": 30,
+      "lumaStdDev": 31.235524116740827,
+      "roughnessMin": 0.8980392156862745,
+      "roughnessMax": 0.9098039215686274,
+      "emissive": false
+    },
+    {
+      "family": "metal",
+      "variant": "brass",
+      "tier": "low",
+      "size": 256,
+      "seed": 799819,
+      "hash": "d681a390",
+      "bytes": 1048576,
+      "generateMs": 27,
+      "lumaStdDev": 14.868139457832662,
+      "roughnessMin": 0.36470588235294116,
+      "roughnessMax": 0.396078431372549,
+      "emissive": false
+    },
+    {
+      "family": "metal",
+      "variant": "brass",
+      "tier": "high",
+      "size": 256,
+      "seed": 904548,
+      "hash": "87fe0574",
+      "bytes": 1048576,
+      "generateMs": 26,
+      "lumaStdDev": 14.843021012137955,
+      "roughnessMin": 0.3607843137254902,
+      "roughnessMax": 0.396078431372549,
+      "emissive": false
+    },
+    {
+      "family": "metal",
+      "variant": "iron",
+      "tier": "low",
+      "size": 256,
+      "seed": 807738,
+      "hash": "e38a8292",
+      "bytes": 1048576,
+      "generateMs": 36,
+      "lumaStdDev": 7.287544193239951,
+      "roughnessMin": 0.36470588235294116,
+      "roughnessMax": 0.4,
+      "emissive": false
+    },
+    {
+      "family": "metal",
+      "variant": "iron",
+      "tier": "high",
+      "size": 256,
+      "seed": 912467,
+      "hash": "018dffa2",
+      "bytes": 1048576,
+      "generateMs": 19,
+      "lumaStdDev": 7.349703993980231,
+      "roughnessMin": 0.3607843137254902,
+      "roughnessMax": 0.396078431372549,
+      "emissive": false
+    },
+    {
+      "family": "glass",
+      "variant": "pane",
+      "tier": "low",
+      "size": 256,
+      "seed": 879009,
+      "hash": "33054167",
+      "bytes": 1048576,
+      "generateMs": 34,
+      "lumaStdDev": 6.484986593751672,
+      "roughnessMin": 0.03137254901960784,
+      "roughnessMax": 0.03529411764705882,
+      "emissive": false
+    },
+    {
+      "family": "glass",
+      "variant": "pane",
+      "tier": "high",
+      "size": 256,
+      "seed": 983738,
+      "hash": "bccd34ae",
+      "bytes": 1048576,
+      "generateMs": 16,
+      "lumaStdDev": 5.2973339287261645,
+      "roughnessMin": 0.03137254901960784,
+      "roughnessMax": 0.03529411764705882,
+      "emissive": false
+    },
+    {
+      "family": "stone",
+      "variant": "limestone",
+      "tier": "low",
+      "size": 256,
+      "seed": 958199,
+      "hash": "ad3da79f",
+      "bytes": 1048576,
+      "generateMs": 36,
+      "lumaStdDev": 22.175615987609984,
+      "roughnessMin": 0.8509803921568627,
+      "roughnessMax": 0.8823529411764706,
+      "emissive": false
+    },
+    {
+      "family": "stone",
+      "variant": "limestone",
+      "tier": "high",
+      "size": 512,
+      "seed": 1062928,
+      "hash": "7904f6f3",
+      "bytes": 4194304,
+      "generateMs": 132,
+      "lumaStdDev": 21.234302740116057,
+      "roughnessMin": 0.8509803921568627,
+      "roughnessMax": 0.8823529411764706,
+      "emissive": false
+    },
+    {
+      "family": "skin",
+      "variant": "light",
+      "tier": "low",
+      "size": 256,
+      "seed": 1037389,
+      "hash": "363dcf82",
+      "bytes": 1048576,
+      "generateMs": 47,
+      "lumaStdDev": 6.537224808952785,
+      "roughnessMin": 0.5607843137254902,
+      "roughnessMax": 0.5725490196078431,
+      "emissive": false
+    },
+    {
+      "family": "skin",
+      "variant": "light",
+      "tier": "high",
+      "size": 512,
+      "seed": 1142118,
+      "hash": "00984d92",
+      "bytes": 4194304,
+      "generateMs": 106,
+      "lumaStdDev": 7.264320169804529,
+      "roughnessMin": 0.5607843137254902,
+      "roughnessMax": 0.5725490196078431,
+      "emissive": false
+    },
+    {
+      "family": "skin",
+      "variant": "medium",
+      "tier": "low",
+      "size": 256,
+      "seed": 1045308,
+      "hash": "d69d2227",
+      "bytes": 1048576,
+      "generateMs": 20,
+      "lumaStdDev": 6.7789410611642555,
+      "roughnessMin": 0.5607843137254902,
+      "roughnessMax": 0.5725490196078431,
+      "emissive": false
+    },
+    {
+      "family": "skin",
+      "variant": "medium",
+      "tier": "high",
+      "size": 512,
+      "seed": 1150037,
+      "hash": "62a06213",
+      "bytes": 4194304,
+      "generateMs": 108,
+      "lumaStdDev": 6.624892302759608,
+      "roughnessMin": 0.5607843137254902,
+      "roughnessMax": 0.5725490196078431,
+      "emissive": false
+    },
+    {
+      "family": "skin",
+      "variant": "deep",
+      "tier": "low",
+      "size": 256,
+      "seed": 1053227,
+      "hash": "e709d48e",
+      "bytes": 1048576,
+      "generateMs": 20,
+      "lumaStdDev": 5.5263432885302395,
+      "roughnessMin": 0.5607843137254902,
+      "roughnessMax": 0.5725490196078431,
+      "emissive": false
+    },
+    {
+      "family": "skin",
+      "variant": "deep",
+      "tier": "high",
+      "size": 512,
+      "seed": 1157956,
+      "hash": "78e1bafe",
+      "bytes": 4194304,
+      "generateMs": 124,
+      "lumaStdDev": 4.612559748618251,
+      "roughnessMin": 0.5607843137254902,
+      "roughnessMax": 0.5725490196078431,
+      "emissive": false
+    },
+    {
+      "family": "foliage",
+      "variant": "leaf",
+      "tier": "low",
+      "size": 256,
+      "seed": 1116579,
+      "hash": "90f074e8",
+      "bytes": 1048576,
+      "generateMs": 48,
+      "lumaStdDev": 17.478791235315864,
+      "roughnessMin": 0.5803921568627451,
+      "roughnessMax": 0.6,
+      "emissive": false
+    },
+    {
+      "family": "foliage",
+      "variant": "leaf",
+      "tier": "high",
+      "size": 256,
+      "seed": 1221308,
+      "hash": "7e926765",
+      "bytes": 1048576,
+      "generateMs": 24,
+      "lumaStdDev": 17.777584957203047,
+      "roughnessMin": 0.5803921568627451,
+      "roughnessMax": 0.6039215686274509,
+      "emissive": false
+    },
+    {
+      "family": "flower",
+      "variant": "marigold",
+      "tier": "low",
+      "size": 256,
+      "seed": 1195769,
+      "hash": "ddd6c423",
+      "bytes": 1048576,
+      "generateMs": 42,
+      "lumaStdDev": 34.001772539366215,
+      "roughnessMin": 0.5215686274509804,
+      "roughnessMax": 0.5372549019607843,
+      "emissive": false
+    },
+    {
+      "family": "flower",
+      "variant": "marigold",
+      "tier": "high",
+      "size": 512,
+      "seed": 1300498,
+      "hash": "92cdbde4",
+      "bytes": 4194304,
+      "generateMs": 140,
+      "lumaStdDev": 34.16456304907815,
+      "roughnessMin": 0.5215686274509804,
+      "roughnessMax": 0.5372549019607843,
+      "emissive": false
+    },
+    {
+      "family": "candle-wax",
+      "variant": "cream",
+      "tier": "low",
+      "size": 256,
+      "seed": 1274959,
+      "hash": "a60a59e5",
+      "bytes": 1048576,
+      "generateMs": 31,
+      "lumaStdDev": 5.646593036117529,
+      "roughnessMin": 0.5019607843137255,
+      "roughnessMax": 0.5254901960784314,
+      "emissive": false
+    },
+    {
+      "family": "candle-wax",
+      "variant": "cream",
+      "tier": "high",
+      "size": 256,
+      "seed": 1379688,
+      "hash": "df51e16f",
+      "bytes": 1048576,
+      "generateMs": 20,
+      "lumaStdDev": 5.67906030024007,
+      "roughnessMin": 0.4980392156862745,
+      "roughnessMax": 0.5254901960784314,
+      "emissive": false
+    },
+    {
+      "family": "lantern",
+      "variant": "paper",
+      "tier": "low",
+      "size": 256,
+      "seed": 1354149,
+      "hash": "618ce287",
+      "bytes": 1398101,
+      "generateMs": 76,
+      "lumaStdDev": 45.84728714667056,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": true
+    },
+    {
+      "family": "lantern",
+      "variant": "paper",
+      "tier": "high",
+      "size": 256,
+      "seed": 1458878,
+      "hash": "0e99e5e1",
+      "bytes": 1398101,
+      "generateMs": 28,
+      "lumaStdDev": 45.841749489101396,
+      "roughnessMin": 0.9333333333333333,
+      "roughnessMax": 0.9450980392156862,
+      "emissive": true
+    }
+  ],
+  "families": [
+    {
+      "family": "plaster",
+      "label": "Painted plaster (lime wash)",
+      "materialClass": "standard",
+      "tileMetres": 2.4,
+      "roughness": [
+        0.8,
+        0.95
+      ],
+      "metalness": 0,
+      "hero": true,
+      "variants": 2,
+      "lowBytes": 2097152,
+      "highBytes": 8388608
+    },
+    {
+      "family": "terracotta",
+      "label": "Terracotta (fired clay)",
+      "materialClass": "standard",
+      "tileMetres": 0.6,
+      "roughness": [
+        0.7,
+        0.9
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "tile",
+      "label": "Glazed ceramic tile (talavera-style)",
+      "materialClass": "standard",
+      "tileMetres": 0.4,
+      "roughness": [
+        0.2,
+        0.35
+      ],
+      "metalness": 0,
+      "hero": true,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 4194304
+    },
+    {
+      "family": "wood-aged",
+      "label": "Aged wood (weathered planks)",
+      "materialClass": "standard",
+      "tileMetres": 1.2,
+      "roughness": [
+        0.75,
+        0.85
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "wood-finished",
+      "label": "Finished wood (oiled, polished)",
+      "materialClass": "standard",
+      "tileMetres": 1.2,
+      "roughness": [
+        0.36,
+        0.5
+      ],
+      "metalness": 0,
+      "hero": true,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 4194304
+    },
+    {
+      "family": "fabric",
+      "label": "Woven fabric",
+      "materialClass": "standard",
+      "tileMetres": 0.5,
+      "roughness": [
+        0.85,
+        0.95
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 2,
+      "lowBytes": 2097152,
+      "highBytes": 2097152
+    },
+    {
+      "family": "rug",
+      "label": "Woven rug with border",
+      "materialClass": "standard",
+      "tileMetres": 1.6,
+      "roughness": [
+        0.85,
+        0.95
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "paper",
+      "label": "Handmade paper",
+      "materialClass": "standard",
+      "tileMetres": 1,
+      "roughness": [
+        0.88,
+        0.98
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "wallpaper",
+      "label": "Damask-style wallpaper",
+      "materialClass": "standard",
+      "tileMetres": 0.9,
+      "roughness": [
+        0.8,
+        0.92
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "metal",
+      "label": "Metal (brass and wrought iron)",
+      "materialClass": "metal",
+      "tileMetres": 0.6,
+      "roughness": [
+        0.3,
+        0.5
+      ],
+      "metalness": 1,
+      "hero": false,
+      "variants": 2,
+      "lowBytes": 2097152,
+      "highBytes": 2097152
+    },
+    {
+      "family": "glass",
+      "label": "Glass (window pane)",
+      "materialClass": "glass",
+      "tileMetres": 1,
+      "roughness": [
+        0.03,
+        0.08
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "stone",
+      "label": "Limestone blocks",
+      "materialClass": "standard",
+      "tileMetres": 1.6,
+      "roughness": [
+        0.72,
+        0.9
+      ],
+      "metalness": 0,
+      "hero": true,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 4194304
+    },
+    {
+      "family": "skin",
+      "label": "Skin (three tones)",
+      "materialClass": "standard",
+      "tileMetres": 0.5,
+      "roughness": [
+        0.5,
+        0.62
+      ],
+      "metalness": 0,
+      "hero": true,
+      "variants": 3,
+      "lowBytes": 3145728,
+      "highBytes": 12582912
+    },
+    {
+      "family": "foliage",
+      "label": "Foliage (leaves with veins)",
+      "materialClass": "standard",
+      "tileMetres": 0.6,
+      "roughness": [
+        0.5,
+        0.66
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "flower",
+      "label": "Marigold petals",
+      "materialClass": "standard",
+      "tileMetres": 0.4,
+      "roughness": [
+        0.45,
+        0.6
+      ],
+      "metalness": 0,
+      "hero": true,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 4194304
+    },
+    {
+      "family": "candle-wax",
+      "label": "Candle wax",
+      "materialClass": "standard",
+      "tileMetres": 0.5,
+      "roughness": [
+        0.42,
+        0.6
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1048576,
+      "highBytes": 1048576
+    },
+    {
+      "family": "lantern",
+      "label": "Emissive paper lantern",
+      "materialClass": "emissive",
+      "tileMetres": 0.5,
+      "roughness": [
+        0.85,
+        0.95
+      ],
+      "metalness": 0,
+      "hero": false,
+      "variants": 1,
+      "lowBytes": 1398101,
+      "highBytes": 1398101
+    }
+  ],
+  "materialSummary": [
+    {
+      "key": "plaster",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.8,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "terracotta",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.7,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "tile",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.2,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "wood-aged",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.75,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "wood-finished",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.36,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "fabric",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.85,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "rug",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.85,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "paper",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.88,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "wallpaper",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.8,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "metal",
+      "class": "metal",
+      "metalness": 1,
+      "roughness": 0.3,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "glass",
+      "class": "glass",
+      "metalness": 0,
+      "roughness": 0.03,
+      "transparent": true,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "stone",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.72,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "skin",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.5,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "foliage",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.5,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "flower",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.45,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "candle-wax",
+      "class": "standard",
+      "metalness": 0,
+      "roughness": 0.42,
+      "transparent": false,
+      "emissive": false,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "key": "lantern",
+      "class": "emissive",
+      "metalness": 0,
+      "roughness": 0.85,
+      "transparent": false,
+      "emissive": true,
+      "repeat": [
+        1,
+        1
+      ]
+    }
+  ],
+  "resources": {
+    "uniqueMaterials": 17,
+    "sharedMaterialsAfterDuplicateRequests": 1,
+    "cacheStatsAfterSwatch": {
+      "liveMaterials": 22,
+      "totalReferences": 22,
+      "textureSets": 22,
+      "estimatedTextureBytes": 23418197
+    },
+    "afterDisposeStats": {
+      "liveMaterials": 0,
+      "totalReferences": 0,
+      "textureSets": 0,
+      "estimatedTextureBytes": 0
+    },
+    "disposedOnRelease": 1,
+    "retainedAfterChurn": 0,
+    "swatchMeshes": 44,
+    "swatchUniqueMaterials": 22
+  },
+  "totals": {
+    "sets": 44,
+    "families": 17,
+    "estimatedTextureBytesLow": 23418197,
+    "estimatedTextureBytesHigh": 51729749,
+    "generateMsTotal": 2333
+  },
+  "checks": [
+    {
+      "id": "texture.pow2",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "luma stddev 9.76 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "roughness 0.863..0.945 within 0.8..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "plaster/lime/low",
+      "pass": true,
+      "detail": "hash 8610474b repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "luma stddev 12.29 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "roughness 0.867..0.949 within 0.8..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "plaster/lime/high",
+      "pass": true,
+      "detail": "hash 2faff87e repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "luma stddev 11.05 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "roughness 0.867..0.949 within 0.8..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "plaster/ochre/low",
+      "pass": true,
+      "detail": "hash ae2e1986 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "luma stddev 10.68 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "roughness 0.863..0.945 within 0.8..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "plaster/ochre/high",
+      "pass": true,
+      "detail": "hash 035fe5e9 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "luma stddev 8.94 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "roughness 0.808..0.875 within 0.7..0.9"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "terracotta/fired/low",
+      "pass": true,
+      "detail": "hash 2ccb8383 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "luma stddev 8.62 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "roughness 0.808..0.867 within 0.7..0.9"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "terracotta/fired/high",
+      "pass": true,
+      "detail": "hash 7e291511 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "luma stddev 48.85 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "roughness 0.224..0.251 within 0.2..0.35"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "tile/glaze/low",
+      "pass": true,
+      "detail": "hash 686d9254 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "luma stddev 49.44 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "roughness 0.224..0.251 within 0.2..0.35"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "tile/glaze/high",
+      "pass": true,
+      "detail": "hash 814fc69f repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "luma stddev 11.41 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "roughness 0.812..0.847 within 0.75..0.85"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "wood-aged/oak/low",
+      "pass": true,
+      "detail": "hash ff563eae repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "luma stddev 9.75 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "roughness 0.812..0.851 within 0.75..0.85"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "wood-aged/oak/high",
+      "pass": true,
+      "detail": "hash 89b684e2 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "luma stddev 12.00 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "roughness 0.396..0.431 within 0.36..0.5"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "wood-finished/honey/low",
+      "pass": true,
+      "detail": "hash ab0683e7 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "luma stddev 12.66 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "roughness 0.396..0.431 within 0.36..0.5"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "wood-finished/honey/high",
+      "pass": true,
+      "detail": "hash d725c538 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "luma stddev 8.07 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "fabric/indigo/low",
+      "pass": true,
+      "detail": "hash 492f44b8 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "luma stddev 8.06 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "fabric/indigo/high",
+      "pass": true,
+      "detail": "hash f60bd9cd repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "luma stddev 7.72 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "fabric/teal/low",
+      "pass": true,
+      "detail": "hash f0f085df repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "luma stddev 7.66 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "fabric/teal/high",
+      "pass": true,
+      "detail": "hash 41875172 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "luma stddev 47.93 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "rug/fire/low",
+      "pass": true,
+      "detail": "hash 405acfcb repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "luma stddev 48.03 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "rug/fire/high",
+      "pass": true,
+      "detail": "hash 667536a2 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "luma stddev 11.73 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "roughness 0.969..0.976 within 0.88..0.98"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "paper/sheet/low",
+      "pass": true,
+      "detail": "hash 862527fb repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "luma stddev 11.70 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "roughness 0.969..0.976 within 0.88..0.98"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "paper/sheet/high",
+      "pass": true,
+      "detail": "hash 90348840 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "luma stddev 31.30 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "roughness 0.898..0.910 within 0.8..0.92"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "wallpaper/damask/low",
+      "pass": true,
+      "detail": "hash 41b539a9 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "luma stddev 31.24 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "roughness 0.898..0.910 within 0.8..0.92"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "wallpaper/damask/high",
+      "pass": true,
+      "detail": "hash 36085312 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "luma stddev 14.87 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "roughness 0.365..0.396 within 0.3..0.5"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "metal/brass/low",
+      "pass": true,
+      "detail": "hash d681a390 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "luma stddev 14.84 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "roughness 0.361..0.396 within 0.3..0.5"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "metal/brass/high",
+      "pass": true,
+      "detail": "hash 87fe0574 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "luma stddev 7.29 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "roughness 0.365..0.400 within 0.3..0.5"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "metal/iron/low",
+      "pass": true,
+      "detail": "hash e38a8292 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "luma stddev 7.35 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "roughness 0.361..0.396 within 0.3..0.5"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "metal/iron/high",
+      "pass": true,
+      "detail": "hash 018dffa2 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "luma stddev 6.48 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "roughness 0.031..0.035 within 0.03..0.08"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "glass/pane/low",
+      "pass": true,
+      "detail": "hash 33054167 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "luma stddev 5.30 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "roughness 0.031..0.035 within 0.03..0.08"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "glass/pane/high",
+      "pass": true,
+      "detail": "hash bccd34ae repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "luma stddev 22.18 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "roughness 0.851..0.882 within 0.72..0.9"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "stone/limestone/low",
+      "pass": true,
+      "detail": "hash ad3da79f repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "luma stddev 21.23 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "roughness 0.851..0.882 within 0.72..0.9"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "stone/limestone/high",
+      "pass": true,
+      "detail": "hash 7904f6f3 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "luma stddev 6.54 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "roughness 0.561..0.573 within 0.5..0.62"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "skin/light/low",
+      "pass": true,
+      "detail": "hash 363dcf82 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "luma stddev 7.26 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "roughness 0.561..0.573 within 0.5..0.62"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "skin/light/high",
+      "pass": true,
+      "detail": "hash 00984d92 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "luma stddev 6.78 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "roughness 0.561..0.573 within 0.5..0.62"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "skin/medium/low",
+      "pass": true,
+      "detail": "hash d69d2227 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "luma stddev 6.62 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "roughness 0.561..0.573 within 0.5..0.62"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "skin/medium/high",
+      "pass": true,
+      "detail": "hash 62a06213 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "luma stddev 5.53 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "roughness 0.561..0.573 within 0.5..0.62"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "skin/deep/low",
+      "pass": true,
+      "detail": "hash e709d48e repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "luma stddev 4.61 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "roughness 0.561..0.573 within 0.5..0.62"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "skin/deep/high",
+      "pass": true,
+      "detail": "hash 78e1bafe repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "luma stddev 17.48 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "roughness 0.580..0.600 within 0.5..0.66"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "foliage/leaf/low",
+      "pass": true,
+      "detail": "hash 90f074e8 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "luma stddev 17.78 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "roughness 0.580..0.604 within 0.5..0.66"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "foliage/leaf/high",
+      "pass": true,
+      "detail": "hash 7e926765 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "luma stddev 34.00 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "roughness 0.522..0.537 within 0.45..0.6"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "flower/marigold/low",
+      "pass": true,
+      "detail": "hash ddd6c423 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "size 512"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "size 512 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "luma stddev 34.16 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "roughness 0.522..0.537 within 0.45..0.6"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "0 of 262144 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "flower/marigold/high",
+      "pass": true,
+      "detail": "hash 92cdbde4 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "luma stddev 5.65 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "roughness 0.502..0.525 within 0.42..0.6"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "candle-wax/cream/low",
+      "pass": true,
+      "detail": "hash a60a59e5 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "luma stddev 5.68 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "roughness 0.498..0.525 within 0.42..0.6"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "candle-wax/cream/high",
+      "pass": true,
+      "detail": "hash df51e16f repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "luma stddev 45.85 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "lantern/paper/low",
+      "pass": true,
+      "detail": "hash 618ce287 repeats"
+    },
+    {
+      "id": "texture.pow2",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "size 256"
+    },
+    {
+      "id": "texture.size-cap",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "size 256 <= 512"
+    },
+    {
+      "id": "texture.buffers",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "RGBA8 buffers sized width*height*4"
+    },
+    {
+      "id": "texture.alpha",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "alpha is opaque in every map"
+    },
+    {
+      "id": "texture.emissive-config",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "emissive map present exactly for emissive families"
+    },
+    {
+      "id": "texture.not-flat",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "luma stddev 45.84 (>= 4 levels)"
+    },
+    {
+      "id": "material.roughness-band",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "roughness 0.933..0.945 within 0.85..0.95"
+    },
+    {
+      "id": "texture.normal-unit",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "0 of 65536 normals invalid (>1% fails)"
+    },
+    {
+      "id": "texture.deterministic",
+      "subject": "lantern/paper/high",
+      "pass": true,
+      "detail": "hash 0e99e5e1 repeats"
+    },
+    {
+      "id": "golden.hashes",
+      "subject": "all sets",
+      "pass": true,
+      "detail": "44 compared, 0 mismatched"
+    },
+    {
+      "id": "texture.seeds-distinct",
+      "subject": "all variants",
+      "pass": true,
+      "detail": "22 distinct seeds for 22 variants"
+    },
+    {
+      "id": "material.lit",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "terracotta",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "tile",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "tile",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "tile",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "tile",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "tile",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "tile",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "tile",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "tile",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "tile",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "wood-aged",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "fabric",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "rug",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "rug",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "rug",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "rug",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "rug",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "rug",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "rug",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "rug",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "rug",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "paper",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "paper",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "paper",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "paper",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "paper",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "paper",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "paper",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "paper",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "paper",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "wallpaper",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "metal",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "metal",
+      "pass": true,
+      "detail": "metalness 1 (family 1)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "metal",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "metal",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "metal",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "metal",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "metal",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "metal",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "metal",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "glass",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "glass",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "glass",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "glass",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "glass",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "glass",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "glass",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.glass",
+      "subject": "glass",
+      "pass": true,
+      "detail": "glass is transparent, depth-write off"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "glass",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "stone",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "stone",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "stone",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "stone",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "stone",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "stone",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "stone",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "stone",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "stone",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "skin",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "skin",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "skin",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "skin",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "skin",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "skin",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "skin",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "skin",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "skin",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "foliage",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "flower",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "flower",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "flower",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "flower",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "flower",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "flower",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "flower",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "flower",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "flower",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "candle-wax",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "material.lit",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "type MeshStandardMaterial (lit PBR)"
+    },
+    {
+      "id": "material.metalness",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "metalness 0 (family 0)"
+    },
+    {
+      "id": "material.roughness-scalar",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "roughness comes from roughnessMap (scalar 1)"
+    },
+    {
+      "id": "material.map-srgb",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "map colorSpace srgb"
+    },
+    {
+      "id": "material.data-linear",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "normal and roughness maps are linear data"
+    },
+    {
+      "id": "material.mipmaps",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "mipmapped with trilinear filter"
+    },
+    {
+      "id": "material.wrap",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "repeat wrapping for tiled surfaces"
+    },
+    {
+      "id": "material.opaque",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "non-glass families are opaque"
+    },
+    {
+      "id": "material.emissive",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "emissive intensity 1.2"
+    },
+    {
+      "id": "material.repeat-unit",
+      "subject": "lantern",
+      "pass": true,
+      "detail": "one tile covers the family tile size at repeat 1"
+    },
+    {
+      "id": "cache.shared",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "identical request returns the same material"
+    },
+    {
+      "id": "cache.tint-variant",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "tint variant is a separate material that shares the texture source"
+    },
+    {
+      "id": "cache.refcount",
+      "subject": "plaster",
+      "pass": true,
+      "detail": "the shared plaster and its tinted variant reach zero references and are disposed (2)"
+    },
+    {
+      "id": "dispose.release",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "disposed 1, dispose events 1"
+    },
+    {
+      "id": "dispose.over-release-throws",
+      "subject": "wood-finished",
+      "pass": true,
+      "detail": "over-release is an error, not a silent leak"
+    },
+    {
+      "id": "dispose.churn",
+      "subject": "all families",
+      "pass": true,
+      "detail": "after 3 rounds: 0 materials, 0 texture sets retained"
+    },
+    {
+      "id": "swatch.coverage",
+      "subject": "swatch scene",
+      "pass": true,
+      "detail": "44 meshes, 22 unique materials for 22 swatches"
+    },
+    {
+      "id": "budget.low-set",
+      "subject": "low tier",
+      "pass": true,
+      "detail": "largest low set 1.33 MiB (<= 1.5 MiB)"
+    }
+  ],
+  "failures": [],
+  "golden": {
+    "present": true,
+    "compared": 44,
+    "mismatched": []
+  }
+}
