@@ -243,7 +243,9 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const farHalos=new T.Points(farHaloGeo,farHaloMat);farHalos.name='Light lane farolito halos';farHalos.frustumCulled=false;farHalos.renderOrder=6;group.add(farHalos);
 
   // --- Dusk light-up clock: starts on the first live frame, waves through the districts ---
-  let started=false,lastTime=0,animTime=0,lightUp=0,staticBaked=false,lastPoseTime=-1,disposed=false;
+  // Lights are ON 24/7: lightUp starts at 1 so every district is lit from the first frame,
+  // independent of motion or tour progress. Black areas are eliminated.
+  let started=false,lastTime=0,animTime=0,lightUp=1,staticBaked=false,lastPoseTime=-1,disposed=false;
   const gates=new Float32Array(DISTRICTS.length);
   const wave=(d:number)=>{const at=DISTRICTS[d]?.at??.9;return T.MathUtils.smoothstep(lightUp,at,at+.1);};
   const dummy=new T.Object3D(),m4=new T.Matrix4();
@@ -295,10 +297,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
       if(disposed)return;
       if(!started){started=true;lastTime=time;}
       const dt=Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
-      if(motion){
-        animTime+=dt;
-        if(lightUp<1)lightUp=Math.min(1,lightUp+dt/8.5);
-      }
+      if(motion){animTime+=dt;}
       // Whole layer culls with the living world; the light-up keeps it dark until the first wave.
       const citySeen=!cull||(sphere.center.distanceToSquared(camera)<(cull.far+sphere.radius)**2&&cull.frustum.intersectsSphere(sphere));
       group.visible=lightUp>0&&citySeen;
@@ -328,7 +327,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
         l.intensity=POOL[i][1]*(.94+.06*Math.sin(animTime*7.3+a.phase))*g*near*breath;
       }
       // Farolitos: sparse paper lanterns rising gently over the rooftops, forever.
-      const farGate=T.MathUtils.smoothstep(lightUp,.55,.85)*(progress>=.15?1:0)*(cull&&(cull.inRoom||camera.y>38)?0:1);
+      const farGate=T.MathUtils.smoothstep(lightUp,.55,.85)*(cull&&(cull.inRoom||camera.y>38)?0:1);
       farIM.visible=farHalos.visible=farGate>0;
       if(farGate>0){
         for(let i=0;i<FAR;i++){
