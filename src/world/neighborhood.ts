@@ -16,6 +16,7 @@ import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
 import {buildArtisanQuarter} from './artisan-quarter';
 import {buildMemorialMarket} from './memorial-market';
+import {createMarketInteriorLoader,marketInteriorAt} from '../interiors/market/index';
 import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
@@ -38,6 +39,7 @@ export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:numbe
 export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
+  const marketInteriors=createMarketInteriorLoader(dynamic,p);
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
   const streetNeighborsDyn=new T.Group(),eveningNeighborsDyn=new T.Group(),plazuelaDyn=new T.Group(),processionDyn=new T.Group();
@@ -481,7 +483,7 @@ export function createNeighborhood(scene:T.Object3D) {
   staticRoot.remove(streetGround);
   for(const parcel of groundParcels)box(staticRoot,p.stone,(parcel.minX+parcel.maxX)/2,-.13,(parcel.minZ+parcel.maxZ)/2,parcel.maxX-parcel.minX,.25,parcel.maxZ-parcel.minZ);
   staticRoot.updateMatrixWorld(true);
-  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders);
+  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders,...marketInteriors.colliders);
   const audienceSpaces=plazaAudience.map(({x,z},i)=>({
     minX:x-.32,maxX:x+.32,minZ:z-.32,maxZ:z+.32,minY:0,maxY:1.8,name:'concert spectator '+(i+1),
   }));
@@ -718,7 +720,7 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,marketInteriors,
     ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
     lightOfrenda(position:T.Vector3){return city.lightOfrenda(position);},
     setPrewarm(active:boolean){
@@ -742,6 +744,7 @@ export function createNeighborhood(scene:T.Object3D) {
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      marketInteriors.update(camera,time,motion);
       if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
       const detail=cull?.detail??1;
@@ -793,6 +796,7 @@ export function createNeighborhood(scene:T.Object3D) {
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
       const inMarket=camera.x>14&&camera.x<=44&&camera.z<-36&&camera.z>-64;
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
+      const marketShop=marketInteriorAt(camera);
       chancelLight.distance=inVilla?22:(inArtisanQuarter||inMemorialMarket?27:22);chancelLight.decay=inVilla?1.48:1.68;
       courtLight.distance=inVilla?22:(inArtisanQuarter||inMemorialMarket?27:22);courtLight.decay=inVilla?1.48:1.68;
       chancelLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffcb82':'#ffb96b');
@@ -824,6 +828,13 @@ export function createNeighborhood(scene:T.Object3D) {
         chancelLight.distance=22;courtLight.distance=24;
         chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,4.1,-28);
         chancelLight.intensity=38+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=48;
+      }else if(marketShop){
+        // Reuse the neighborhood's two practical lights in the active shop; no per-store lights.
+        const deep=marketShop.depth*.72,front=marketShop.depth*.34,yaw=marketShop.yaw;
+        chancelLight.position.set(marketShop.x-Math.sin(yaw)*deep,2.85,marketShop.z-Math.cos(yaw)*deep);
+        courtLight.position.set(marketShop.x-Math.sin(yaw)*front,2.75,marketShop.z-Math.cos(yaw)*front);
+        chancelLight.distance=13;courtLight.distance=13;chancelLight.decay=1.55;courtLight.decay=1.55;
+        chancelLight.intensity=30+interactionBoost*.32+(motion?Math.sin(time*2.4)*.8:0);courtLight.intensity=23;
       }else if(inArtisanQuarter){
         // Reuse the two lights at built pendant positions, including the upper galleries.
         const above=camera.y>4.1;

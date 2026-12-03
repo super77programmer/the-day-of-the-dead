@@ -76,10 +76,20 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const town=createTownMaterials(p),plasterCache=new Map<T.Material,T.Material>();
   const plastered=(paint:T.Material)=>{let wall=plasterCache.get(paint);if(!wall){const made=town.plaster.clone();made.color.copy((paint as T.MeshStandardMaterial).color).lerp(new T.Color('#ffffff'),.16);made.normalScale.set(.75,.75);made.roughness=.94;wall=made;plasterCache.set(paint,made);}return wall;};
   function house(x:number,z:number,w:number,h:number,d:number,paint:T.Material,rotation=0,variant=0) {
-    const color=plastered(paint);
-    const home=new T.Group();home.position.set(x,0,z);home.rotation.y=rotation;district.add(home);
-    solid(box(home,color,0,h*.5,-d*.5,w,h,d),'lantern quarter house');
-    box(home,p.terra,0,.32,.045,w,.64,.09);
+    const color=plastered(paint),marketShop=[2,3,4,7,8].includes(variant),wall=.20,doorWidth=1.72;
+    const home=new T.Group();home.name=`Lantern Quarter house · variant ${variant}`;home.userData.marketInteriorVariant=marketShop?variant:undefined;home.position.set(x,0,z);home.rotation.y=rotation;district.add(home);
+    if(marketShop){
+      // The storefronts are true rooms: retain collidable plaster on three sides and split
+      // the market-facing wall around a generous, walkable 1.72 m doorway.
+      solid(box(home,color,-w/2+wall/2,h*.5,-d*.5,wall,h,d),`market shop side wall · ${variant}`);
+      solid(box(home,color,w/2-wall/2,h*.5,-d*.5,wall,h,d),`market shop side wall · ${variant}`);
+      solid(box(home,color,0,h*.5,-d+wall/2,w,h,wall),`market shop rear wall · ${variant}`);
+      const wing=(w-doorWidth)/2;
+      for(const side of [-1,1])solid(box(home,color,side*(doorWidth/2+wing/2),h*.5,-wall/2,wing,h,wall),`market shop entrance pier · ${variant}`);
+      solid(box(home,color,0,(h+2.52)/2,-wall/2,doorWidth,h-2.52,wall),`market shop entrance lintel · ${variant}`);
+    }else solid(box(home,color,0,h*.5,-d*.5,w,h,d),'lantern quarter house');
+    if(marketShop){const wing=(w-doorWidth)/2;for(const side of [-1,1])box(home,p.terra,side*(doorWidth/2+wing/2),.32,.045,wing,.64,.09);}
+    else box(home,p.terra,0,.32,.045,w,.64,.09);
     for(const yy of [h*.47,h-.15])box(home,p.cream,0,yy,.07,w+.15,.13,.2);
     box(home,p.terra,0,h+.05,-d*.5,w+.32,.18,d+.28);
     // Low roof parapets and corner piers make distinct stepped terraces.
@@ -100,11 +110,21 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       ...shopWindows.map(xx=>({x:xx,bottom:1.125,top:2.175,width:.72,kind:'window'})),
       {x:0,bottom:0,top:2.5,width:1.13,kind:'door'},
     ]));
-    box(home,p.cream,0,1.25,.065,1.38,2.5,.16);
-    box(home,p.dark,0,1.2,.16,1.13,2.4,.045);
-    box(home,p.wood,0,1.12,.2,.94,2.24,.04);
-    for(const xx of [-.28,0,.28])box(home,p.woodLight,xx,1.12,.235,.035,2.18,.025);
-    ball(home,p.gold,.31,1.15,.29,.045);
+    if(marketShop){
+      for(const side of [-1,1])box(home,p.cream,side*(doorWidth/2-.07),1.24,.065,.14,2.48,.16);
+      box(home,p.cream,0,2.46,.065,doorWidth,.16,.16);
+      // A hinged leaf is swung out of the threshold, so the actual shop floor reads from the lane.
+      const openLeaf=new T.Group();openLeaf.position.set(-doorWidth/2+.08,1.12,.30);openLeaf.rotation.y=-Math.PI/2;home.add(openLeaf);
+      box(openLeaf,p.wood,.47,0,0,.94,2.24,.05);
+      for(const xx of [.24,.47,.70])box(openLeaf,p.woodLight,xx,0,.03,.026,2.16,.018);
+      ball(openLeaf,p.gold,.80,0,.07,.045);
+    }else{
+      box(home,p.cream,0,1.25,.065,1.38,2.5,.16);
+      box(home,p.dark,0,1.2,.16,1.13,2.4,.045);
+      box(home,p.wood,0,1.12,.2,.94,2.24,.04);
+      for(const xx of [-.28,0,.28])box(home,p.woodLight,xx,1.12,.235,.035,2.18,.025);
+      ball(home,p.gold,.31,1.15,.29,.045);
+    }
     const lintel=mesh(home,new T.TorusGeometry(.57,.085,5,16,Math.PI),p.cream,0,2.38,.13);lintel.rotation.z=0;
     if(w>4.3)for(const side of [-1,1])window(home,side*w*.34,1.65,.1,.72,1.05);
     flowerbox(home,0,h+.32,.24,Math.min(w-1,2.3));
