@@ -33,6 +33,7 @@ import {afterlifeStops,afterlifePose,afterlifeChapterAt,afterlifeSpiritStops,aft
 import {createRouteMeasure,advanceTravel,advanceManualTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
 import {checkpoints} from './world/checkpoints';
 import {hostStories} from './guide-stories';
+import {groupRoster} from './academics/data.mjs';
 import {renderReadingGuide,initializeReadingGuide} from './reading-guide';
 import {createGuideTour} from './guide-tour.mjs';
 import {createCityAudio} from './city-audio';
@@ -82,13 +83,24 @@ const icon=(name:string)=>{
   const paths:Record<string,string>={arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',back:'<path d="M19 12H5m6-6-6 6 6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',book:'<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',flower:'<path d="M12 9c-5-8-11-1-5 3-9 3-3 11 2 5 1 9 10 6 7 0 8 1 9-8 1-8 3-8-5-11-5 0Z"/><circle cx="12" cy="13" r="2"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/>'};
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]??paths.flower}</svg>`;
 };
+const escHtml=(s:string)=>s.replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]!));
 const app=document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML=`
 <a class="skip-link" href="#reading-title">Skip to the reading view</a>
 <div id="mode-chooser" class="mode-chooser" role="dialog" aria-modal="true" aria-label="Choose how to explore the project">
  <div class="chooser-card">
-  <h1>Paths of Remembrance</h1>
+  <div class="chooser-theme" aria-hidden="true">
+   <div class="papel-picado"></div>
+   <div class="marigold"></div>
+   <div class="marigold"></div>
+   <div class="candle"></div>
+  </div>
+  <h1>Path of<br>Remembrance</h1>
   <p class="chooser-lead">Class 10E Group 2 &middot; Día de Muertos integrated project</p>
+  <div class="chooser-students" aria-label="Class 10E Group 2 students">
+   <h3 class="visually-hidden">Student names</h3>
+   <ul class="student-list">${groupRoster.map(s=>`<li>${escHtml(s.name)}</li>`).join('')}</ul>
+  </div>
   <nav class="mode-list" aria-label="Choose a mode">
    <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
     <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided 3D tour with subject stops · maths rally, films and project video</p></div>
@@ -144,7 +156,7 @@ app.innerHTML=`
 </div>
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
 <div id="concert-player" class="concert-dock-player minimized" hidden role="region" aria-label="Local soundtrack player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-quick-play" type="button" aria-label="Pause soundtrack" aria-pressed="true">Pause</button><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/S2eXKEOw1BU" target="_blank" rel="noopener" aria-label="Open the artist’s original page">↗</a><button id="concert-player-toggle" type="button" aria-expanded="false" aria-label="Expand player">▴</button><button id="concert-player-close" type="button" aria-label="Stop soundtrack">×</button></div></div><div id="concert-frame"></div></div>
-<div id="loading" role="status" aria-live="polite" hidden><span></span>Opening the world…</div>
+<div id="loading" role="status" aria-live="polite" hidden><span>Preparing the town…</span><span class="loading-detail"></span></div>
 <div id="world-error" hidden role="status" aria-live="polite"><p></p><button id="error-read" type="button">Continue in the reading view</button><button id="reload" type="button">Reload 3D</button></div>
 <div id="render-error" hidden role="status" aria-live="polite"><p id="render-error-msg"></p><button id="render-error-retry" type="button">Retry 3D</button><button id="render-error-files" type="button">Open Data / Files</button><button id="render-error-read" type="button">Continue in the reading view</button></div>
 <main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML(),learningHTML:learningCollectionHTML()})}</main>
@@ -1794,10 +1806,19 @@ async function enterWorld(destination?:string){
  if(!worldFailed){button.disabled=false;button.innerHTML=returnWorldLabel;}
  if(ready&&request===worldEntryRequest&&!dialog.open){toggleRead(false);if(destination)jumpTo(destination,false,undefined,true);}
 }
+async function setLoadingStage(stage:string){startupStage=stage;const loading=$('#loading');const first=loading.querySelector('span:first-child');if(first)first.textContent=stage;else{const label=document.createElement('span');label.textContent=stage;loading.prepend(label);}}
 async function startWorld(){
  try{
-  startupStage='Loading 3D code';
-  const {createWorld}=await import('./world/runtime');startupStage='Creating renderer and town';world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);});startupStage='Applying visit settings';world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);ambient=savedVisit?ambient:!reduced.matches;startupStage='Preparing the first frame';await world.ready;startupStage='Connecting visit controls';world.onStudy(openStudy,piece=>project.piece(piece),(id,choice)=>{const t=trailTasks.find(x=>x.id===id);return t&&t.correct===choice?'correct':'wrong';});world.onActivityAnswer(choice=>project.choose(choice));project.sync();$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';experience.setAttribute('aria-busy','false');document.querySelectorAll<HTMLButtonElement>('#tour-play').forEach(b=>b.disabled=false);$('#loading').hidden=true;$('#world').classList.remove('world-cover');syncAfterlifeActivities();if(new URLSearchParams(location.search).has('qa'))(window as unknown as {__world:unknown}).__world=world;
+  await setLoadingStage('Loading 3D code');
+  const {createWorld}=await import('./world/runtime');
+  await setLoadingStage('Building the town');
+  world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);});
+  await setLoadingStage('Applying visit settings');
+  world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);ambient=savedVisit?ambient:!reduced.matches;
+  await setLoadingStage('Preparing the first frame');
+  await world.ready;
+  await setLoadingStage('Connecting visit controls');
+  world.onStudy(openStudy,piece=>project.piece(piece),(id,choice)=>{const t=trailTasks.find(x=>x.id===id);return t&&t.correct===choice?'correct':'wrong';});world.onActivityAnswer(choice=>project.choose(choice));project.sync();$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';experience.setAttribute('aria-busy','false');document.querySelectorAll<HTMLButtonElement>('#tour-play').forEach(b=>b.disabled=false);$('#loading').hidden=true;$('#world').classList.remove('world-cover');syncAfterlifeActivities();if(new URLSearchParams(location.search).has('qa'))(window as unknown as {__world:unknown}).__world=world;
   // ── R35 tour2 hook wiring (integrator) ──
   const tour2Guide=createTour2Guide(world.qa.scene,createPalette());
   tour2Director=createTour2Director({
