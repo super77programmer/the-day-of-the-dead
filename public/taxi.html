@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#120d1c">
+  <meta name="description" content="Calle Taxi — drive a marigold cab through the Día de Muertos town, take waiting passengers to their kerb stands, earn petals before the candle burns out, and cross the six-span avenue of Task Sheet 2.">
+  <title>Calle Taxi — a Día de Muertos driving shift</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="/favicon.ico">
+</head>
+<body class="ct-body">
+  <main class="ct-app" id="taxi-app">
+    <header class="ct-header">
+      <div>
+        <p class="ct-eyebrow">CALLE TAXI · NOCHE DE MUERTOS</p>
+        <h1>The cab that knows every corner of the town</h1>
+        <p class="ct-deck">Eleven kerb stands, one burning candle, one meter that pays in marigold petals.</p>
+      </div>
+      <div class="ct-actions">
+        <a class="ct-back" href="/">&larr; Día de Muertos</a>
+        <button id="ct-pause" class="ct-icon" type="button" aria-label="Pause the shift">&#8556;</button>
+        <button id="ct-mute" class="ct-icon" type="button" aria-label="Mute engine and fare bells" aria-pressed="false">&#9835;</button>
+        <button id="ct-restart" class="ct-icon" type="button" aria-label="Start a new shift">&#8635;</button>
+      </div>
+    </header>
+
+    <section class="ct-layout" aria-label="Calle Taxi driving game">
+      <div class="ct-world">
+        <div id="ct-scene" class="ct-scene" aria-label="Three dimensional town at dusk, seen from behind the taxi"></div>
+
+        <div class="ct-hud" aria-hidden="false">
+          <div class="ct-hud-top">
+            <span class="ct-pill" id="ct-stand">SHIFT 1 · PLAZA</span>
+            <div class="ct-metrics">
+              <span class="ct-clock"><b id="ct-shift">01:02.0</b><small>CANDLE</small></span>
+              <span class="ct-clock"><b id="ct-petals">0</b><small>PETALS</small></span>
+              <span class="ct-speed"><b id="ct-speed">0</b><small>km/h</small></span>
+            </div>
+          </div>
+          <div class="ct-objective" data-deck="0">
+            <span class="ct-kicker">NEXT OBJECTIVE</span>
+            <strong id="ct-objective">Start the shift</strong>
+            <small id="ct-distance">W / &uarr; gas · S / &darr; brake · A D / &larr; &rarr; steer</small>
+          </div>
+          <div class="ct-candle" aria-hidden="true">
+            <span class="ct-candle-track"><span class="ct-candle-fill" id="ct-candle-fill"></span></span>
+            <span>THE CANDLE IS THE CLOCK</span>
+          </div>
+        </div>
+
+        <div class="ct-aim" aria-hidden="true">
+          <div class="ct-aim-arrow" id="ct-arrow" data-carrying="pickup">&#10148;</div>
+          <small>TOWARD THE STAND</small>
+        </div>
+
+        <p class="ct-toast" id="ct-toast" hidden></p>
+        <div class="ct-controls" aria-label="Driving controls">
+          <button type="button" data-control="left" aria-label="Steer left">&#8592;</button>
+          <button type="button" data-control="brake" aria-label="Brake or reverse">&#9660;</button>
+          <button type="button" data-control="gas" aria-label="Accelerate">&#9650;</button>
+          <button type="button" data-control="right" aria-label="Steer right">&#8594;</button>
+          <button type="button" data-control="handbrake" aria-label="Handbrake for a tight corner">&#10006; HAND</button>
+        </div>
+
+        <div id="ct-overlay" class="ct-overlay" role="dialog" aria-modal="true" aria-labelledby="ct-overlay-title" hidden></div>
+      </div>
+
+      <aside class="ct-side">
+        <section class="ct-card" aria-labelledby="ct-meter-title">
+          <div class="ct-card-head">
+            <div><p class="ct-kicker">THE METER</p><h2 id="ct-meter-title">Fares earned</h2></div>
+            <span class="ct-lantern" aria-hidden="true">&#10022;</span>
+          </div>
+          <p class="ct-total"><b id="ct-petals-total">0</b><small>MARIGOLD PETALS</small></p>
+          <ol id="ct-ledger" class="ct-ledger">
+            <li class="ct-empty">No fares yet. Drive into a gold ring at a kerb stand and stop.</li>
+          </ol>
+        </section>
+
+        <section class="ct-card ct-map-card" aria-labelledby="ct-map-title">
+          <div class="ct-card-head">
+            <div><p class="ct-kicker">THE TOWN</p><h2 id="ct-map-title">Kerb stands</h2></div>
+          </div>
+          <canvas id="ct-map-canvas" class="ct-map-canvas" width="520" height="230" role="img"
+            aria-label="Plan of the town: streets, the six-span avenue, the stands and the cab"></canvas>
+          <ul id="ct-map" class="ct-map"></ul>
+        </section>
+
+        <section class="ct-tip">
+          <b>How a shift runs</b>
+          <span>Roll into the gold ring beside a waiting passenger and stop under 1.5 m/s. The meter pays 6 petals, plus 2 for every block, plus 4 if you cross the six-span avenue, plus as much as 6 for speed.</span>
+          <span>Every fare gives the candle back 15 seconds. A bump into town traffic costs 1.5 seconds.</span>
+          <span>Town cars keep to the right and stop at their own lights; the avenue over the bridge has no traffic at all.</span>
+          <a href="/maths-rally.html">The avenue is the maths rally&rsquo;s six spans &rarr;</a>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="ct-footer">
+      An original driving mode for Class 10E Group 2 · built from the town&rsquo;s own places and Task Sheet 2 ·
+      <a href="/documents.html">Project documents</a> · <a href="/game.html">Game and project hub</a>
+    </footer>
+
+    <p class="ct-sr" id="ct-live" role="status" aria-live="polite"></p>
+  </main>
+  <noscript>
+    <p class="ct-sr">Calle Taxi needs JavaScript and WebGL. The printable task sheets still work in the documents.</p>
+  </noscript>
+  <script type="module" src="/src/taxi/main.ts"></script>
+</body>
+</html>

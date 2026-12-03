@@ -1,6 +1,7 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {copyFileSync,existsSync,rmSync} from 'node:fs';
 let buildId='unavailable';try{buildId=execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{}
 
 // Exclude GIMP .ora source files from the dist build (not used at runtime, ~13.8 MB combined).
@@ -19,6 +20,24 @@ const excludeOra = {
   },
 };
 
+// Calle Taxi authors its page at `public/taxi.html`, which is also a build entry. Vite
+// writes the processed copy under `dist/public/` and the verbatim public copy at
+// `dist/taxi.html`, so this promotes the processed one: hashed module and stylesheet
+// in production, and the plain `/src/taxi/main.ts` request while `npm run dev` runs.
+const promotePublicEntryPages = (pages: string[]) => ({
+  name: 'promote-public-entry-pages',
+  apply: 'build',
+  closeBundle() {
+    const outDir = resolve(__dirname, 'dist');
+    for (const page of pages) {
+      const processed = resolve(outDir, 'public', page);
+      if (existsSync(processed)) copyFileSync(processed, resolve(outDir, page));
+    }
+    const stray = resolve(outDir, 'public');
+    if (existsSync(stray)) rmSync(stray, {recursive: true, force: true});
+  },
+});
+
 export default defineConfig({
   define:{__APP_BUILD__:JSON.stringify(buildId)},
   server:{
@@ -29,6 +48,7 @@ export default defineConfig({
     host:true,
     allowedHosts:true,
   },
+  plugins: [promotePublicEntryPages(['taxi.html'])],
   build:{
     rollupOptions:{
       input:{
@@ -40,7 +60,8 @@ export default defineConfig({
         cinematic:resolve(__dirname,'cinematic.html'),
         mathsrally:resolve(__dirname,'maths-rally.html'),
         maths3d:resolve(__dirname,'maths-3d.html'),
-        pad:resolve(__dirname,'pad.html'),
+        taxi:resolve(__dirname,'taxi.html'),
+        taxi-pad:resolve(__dirname,'taxi-pad.html'),
         tour2:resolve(__dirname,'tour2.html'),
         ui2:resolve(__dirname,'ui2-preview.html'),
       },
