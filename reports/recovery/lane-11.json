@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "lane": "11",
+  "baseCommit": "46c7c55d30918596b0b9a8556c813b116408aa2d",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "realMouseTestingRequired": true,
+  "method": "Headless policy simulation plus static source checks. No browser, no real pointer; window.__qaInfo was not read.",
+  "holdMs": 1000,
+  "scenarios": [
+    {
+      "name": "hover: 100 mouseenter/mouseleave pairs (Continue button ↔ world)",
+      "baseline": {
+        "transitions": 1,
+        "holdFrames": 300,
+        "endsHeld": true
+      },
+      "corrected": {
+        "transitions": 0,
+        "holdFrames": 0,
+        "endsHeld": false
+      },
+      "events": 300
+    },
+    {
+      "name": "stationary tour: pointer drifts for 4 s with no button",
+      "baseline": {
+        "transitions": 1,
+        "holdFrames": 40,
+        "endsHeld": true
+      },
+      "corrected": {
+        "transitions": 0,
+        "holdFrames": 0,
+        "endsHeld": false
+      },
+      "events": 40
+    },
+    {
+      "name": "transitioning tour: pointer drifts through a camera move",
+      "baseline": {
+        "transitions": 1,
+        "holdFrames": 40,
+        "endsHeld": true
+      },
+      "corrected": {
+        "transitions": 0,
+        "holdFrames": 0,
+        "endsHeld": false
+      },
+      "events": 40
+    },
+    {
+      "name": "intentional pause/resume: 50 press-release cycles",
+      "baseline": {
+        "transitions": 1,
+        "holdFrames": 150,
+        "endsHeld": true
+      },
+      "corrected": {
+        "transitions": 100,
+        "holdFrames": 100,
+        "endsHeld": false
+      },
+      "events": 150
+    },
+    {
+      "name": "press released outside the window",
+      "baseline": {
+        "transitions": 1,
+        "holdFrames": 3,
+        "endsHeld": true
+      },
+      "corrected": {
+        "transitions": 2,
+        "holdFrames": 2,
+        "endsHeld": false
+      },
+      "events": 3
+    }
+  ],
+  "frameRegression": {
+    "reloadSequence": [
+      "state 1 @ 120s",
+      "state 3 @ 0s",
+      "state 3 @ 0s",
+      "state 1 @ 121s"
+    ],
+    "baselineFrameTimes": [
+      120,
+      0,
+      0,
+      121
+    ],
+    "correctedFrameTimes": [
+      120,
+      120,
+      120,
+      121
+    ],
+    "baselineOpeningFrames": 2,
+    "correctedOpeningFrames": 0,
+    "correctedFrameCount": 4
+  },
+  "wiring": {
+    "baselineHoverExtendsHold": true,
+    "correctedHoverExtendsHold": false,
+    "baselineUngatedSceneTime": true,
+    "correctedUsesPolicy": true,
+    "baselineHasMouseoutRelease": false,
+    "correctedHasMouseoutRelease": true
+  },
+  "defects": [
+    {
+      "id": "L11-01",
+      "bug": "Moving the cursor away from Continue tour stops the tour",
+      "root": "main.ts pointermove (window) sets cursorHoldUntil on any movement ≥1.5 px while touring; advanceMusicTour then pauses the concert clock",
+      "fixed": true
+    },
+    {
+      "id": "L11-02",
+      "bug": "Resume/scene jumps to the opening world image",
+      "root": "advanceMusicTour calls world.setScoreTime(playbackTime(clock)) before the state gate; a reloading clock reports time 0 (state 3)",
+      "fixed": true
+    },
+    {
+      "id": "L11-03",
+      "bug": "Tour held indefinitely after a press released outside the window",
+      "root": "pointerIsDown only clears on pointerup/pointercancel/blur; no window-leave release",
+      "fixed": true
+    }
+  ],
+  "notDone": [
+    "Guitarist, singer and altar figure clicks: no fix made. The world click path (#world click → pickPlayroomAction) only handles the playroom CD and PS5 targets; hotspot buttons come from world.hotspots. Not reproduced without a browser.",
+    "Play DDE6 coordination with Lane 12: not implemented. The launch path is openPs5Game / classroom \"Open DDE 6\".",
+    "Single authoritative camera controller (task 4): not done. Camera is still written from runtime.ts, upper-home and world-3d.ts.",
+    "Explicit pause/resume state separation (task 5): only the hold inputs are factored into the policy."
+  ]
+}

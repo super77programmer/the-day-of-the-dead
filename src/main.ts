@@ -41,6 +41,7 @@ import {nightPlaces} from './world/night-locations.mjs';
 import {createHostStoryUI} from './host-story-ui';
 import {documentedEventsHTML} from './documented-events';
 import {createTourPlayback} from './tour-playback.mjs';
+import {pointerMoveHoldsTour,scoreTimeFromClock,mouseOutLeavesWindow} from './tour/cursor-policy.mjs';
 import {touchMotion} from './explore-input.mjs';
 import {createVisitControls} from './visit-controls';
 import {exhibitById} from './world-learning-data.mjs';
@@ -326,6 +327,7 @@ const typedSpiritStops=afterlifeSpiritStops as AfterlifeStopItem[];
 const afterlifeAutoPlayback=createTourPlayback(typedSpiritStops.map(s=>({distance:afterlifeSpiritRoute.distanceAt(s.progress),dwellMs:s.dwellMs??1600})));
 let afterlifeTravel={distance:0,velocity:0},afterlifeDesiredDistance=0;
 let cursorHoldUntil=0,pointerIsDown=false,lastPointerX=-1,lastPointerY=-1,cursorPausedTour=false,userPausedTour=false;
+let lastGoodScoreTime:number|null=null;
 let afterlifeAutoTour=false,afterlifeAutoPaused=false,afterlifeAutoProgress=0,afterlifePausedCam:[number,number,number]|null=null;
 function nearestAfterlifeSpiritProgress(){
  if(!world)return afterlifeAutoProgress;
@@ -985,7 +987,7 @@ function nearestTourProgress(){
 function detachMusicTour(){pendingResumeDistance=null;cursorPausedTour=false;userPausedTour=false;bridgeCaption.hidden=true;if(scorePhase==='crossing')$('#skip-finale').hidden=true;scoreTourEnabled=false;$('#tour-speed').parentElement!.hidden=false;scorePhase='';tourPlaying=false;world?.releaseScore(concertIndex!==null);autoTour.pause();experience.dataset.touring='false';$('#tour-play').textContent='Tour';}
 function advanceMusicTour(now:number){
  if(!world)return;const clock=concertPlayer.clock;
- if(concertIndex!==null&&clock.duration>0)world.setScoreTime(playbackTime(clock,now));
+ if(concertIndex!==null){const scoreTime=scoreTimeFromClock(clock,now,lastGoodScoreTime);if(scoreTime!==null){lastGoodScoreTime=scoreTime;world.setScoreTime(scoreTime);}}
  if(world.studying||!scoreTourEnabled||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||readingMode||document.hidden){if(typeof lastCursorHold!=='undefined'&&lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
  if(![0,1,2].includes(clock.state)||clock.duration<=0)return;
  const cursorActive=typeof pointerIsDown!=='undefined'&&(pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen);
@@ -1711,7 +1713,7 @@ document.addEventListener('keyup',e=>{if(heldTravel.delete(e.key)){e.preventDefa
 window.addEventListener('pointermove',e=>{
  if(!tourPlaying&&!cursorPausedTour)return;
  if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
- if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;cursorHoldUntil=performance.now()+1000;}
+ if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;if(pointerMoveHoldsTour({buttons:e.buttons,overTourControl:false}))cursorHoldUntil=performance.now()+1000;}
 },{passive:true});
 let playroomDownX=0,playroomDownY=0;
 window.addEventListener('pointerdown',e=>{
@@ -1738,6 +1740,7 @@ const clearPointerHold=()=>{pointerIsDown=false;};
 window.addEventListener('pointerup',clearPointerHold,{passive:true});
 window.addEventListener('pointercancel',clearPointerHold,{passive:true});
 window.addEventListener('blur',()=>{clearPointerHold();pauseTour();heldTravel.clear();manualUntil=0;stopTravel();});
+window.addEventListener('mouseout',e=>{if(mouseOutLeavesWindow(e))clearPointerHold();},{passive:true});
 const narrative={distance:0};let timeline:gsap.core.Timeline|undefined;
 async function readyForVisit(){
  if(threeDisabled||worldFailed)return false;

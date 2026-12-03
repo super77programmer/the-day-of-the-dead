@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {JSDOM} from 'jsdom';
 import {saveMemory} from '../src/memories.mjs';
+import {scoreTimeFromClock} from '../src/tour/cursor-policy.mjs';
 
 const source=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
 function declaration(name){
@@ -50,7 +51,7 @@ test('music tour seeks to its retained distance before applying a frame',()=>{
   concertPlayer:{clock:{duration:120,state:2,index:0,time:0},seek:t=>seeks.push(t)},
   concertIndex:0,scoreTourEnabled:true,dialog:{open:false},checkpoint:{open:false},cdModal:{open:false},ps5Modal:{open:false},readingMode:false,
   document:{hidden:false},pendingResumeDistance:75,musicTour:{timeAtDistance:(d,duration)=>d/duration,frame:()=>{sampled++;return{phase:'crossing'};}},
-  playbackTime:()=>0,scoreAppliedKey:'',finishGuidedLivingTour:()=>departures++});
+  playbackTime:()=>0,scoreTimeFromClock,lastGoodScoreTime:null,scoreAppliedKey:'',finishGuidedLivingTour:()=>departures++});
  vm.runInContext(javascript(declaration('advanceMusicTour')),context);
  vm.runInContext('advanceMusicTour(0)',context);
  assert.deepEqual(seeks,[75/120]);assert.equal(sampled,0);assert.equal(applied,0);
