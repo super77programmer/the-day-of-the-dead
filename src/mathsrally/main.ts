@@ -19,6 +19,7 @@ if (isTourMode) document.body.classList.add('mr-tour');
 
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const host=$<HTMLElement>('#mr-scene'),overlay=$<HTMLElement>('#mr-overlay'),state=createRallyState(),controller=createRallyController(state);
+export {state,controller};
 const progressBar=$<HTMLElement>('#mr-progress-fill'),objective=$<HTMLElement>('#mr-objective'),distanceEl=$<HTMLElement>('#mr-distance');
 const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-section'),speedEl=$<HTMLElement>('#mr-speed');
 const pieceList=$<HTMLElement>('#mr-piece-list'),rallyTime=$<HTMLElement>('#mr-rally-time'),sectorTime=$<HTMLElement>('#mr-sector-time'),sectorPar=$<HTMLElement>('#mr-sector-par');
@@ -33,6 +34,39 @@ let visible=true,contextLost=false,autoPaused=false,detachRecovery:()=>void=()=>
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
 let lastGateX=0,brakingCue=false,showStopZone=false;
 const heldInputs=createHeldInputs();
+// ── Persist rally progress across Return to town / re-entry within the session ──
+const RALLY_STORAGE_KEY='rally-session-state';
+export function saveRallyState(){
+  try{
+    const payload={
+      piece:state.piece,phase:state.phase,
+      completedPieces:[...state.completedPieces],
+      answers:[...state.answers],wrong:state.wrong,won:state.won,
+      crosscheckStart:state.crosscheckStart,practiceIndex:state.practiceIndex,
+      progress,velocity,rallySeconds,sectorSeconds,rallyPenalty,sectorPenalty,lastGateX
+    };
+    sessionStorage.setItem(RALLY_STORAGE_KEY,JSON.stringify(payload));
+  }catch{}
+}
+export function loadRallyState():boolean{
+  try{
+    const raw=sessionStorage.getItem(RALLY_STORAGE_KEY);
+    if(!raw)return false;
+    const p=JSON.parse(raw);
+    state.piece=p.piece??0;state.phase=p.phase??'start-gate';
+    state.completedPieces.length=0;state.completedPieces.push(...(p.completedPieces??[]));
+    state.answers.length=0;state.answers.push(...(p.answers??[]));
+    state.wrong=p.wrong??0;state.won=p.won??false;
+    state.crosscheckStart=p.crosscheckStart??null;state.practiceIndex=p.practiceIndex??0;
+    progress=p.progress??0;velocity=p.velocity??0;
+    rallySeconds=p.rallySeconds??0;sectorSeconds=p.sectorSeconds??0;
+    rallyPenalty=p.rallyPenalty??0;sectorPenalty=p.sectorPenalty??0;
+    lastGateX=p.lastGateX??0;
+    return true;
+  }catch{return false;}
+}
+// Restore on re-entry: keep gate record, objective and timer across Return to town.
+loadRallyState();
 let rallySeconds=0,sectorSeconds=0,rallyPenalty=0,sectorPenalty=0;
 const spanSplits:number[]=[],SPAN_PAR_SECONDS=10,CROSSCHECK_PAR_SECONDS=18;
 const obstacleHits=new Set<number>();
@@ -191,7 +225,7 @@ function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.
   overlay.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(button=>button.addEventListener('click',()=>{
     const result=controller.answer(button.dataset.answer||'') as {correct:boolean;hint?:string;dialog?:string|null};const feedback=$<HTMLElement>('#mr-feedback');
     if(!result.correct){feedback.textContent=`Not quite. ${result.hint} Try again.`;return;}
-    recordAnswer(q.type,q.prompt,button.textContent||'');if(q.type==='domain')recordSplit(state.piece);refreshNotebook();hideOverlay();
+    recordAnswer(q.type,q.prompt,button.textContent||'');if(q.type==='domain')recordSplit(state.piece);refreshNotebook();saveRallyState();hideOverlay();
     presentDialog(result.dialog);
     updateHud();
   }));
@@ -199,8 +233,8 @@ function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.
 function escapeHtml(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));}
 function escapeAttr(s:string){return escapeHtml(s);}
 function showStory(index:number){const finale=index===5;const onward=finale?'Compare three deliberately shifted practice spans, then cross-check the complete road.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Start the practice checks':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showQuestion();else started=true;});}
-function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
-function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
+function showFinalLapIntro(){saveRallyState();progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
+function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{saveRallyState();location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
 function showVictory(){started=false;const stars=spanSplits.filter(time=>Number.isFinite(time)&&time<=SPAN_PAR_SECONDS).length;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six spans, their domains and values, all five joins, and the three shifted-join practice checks are recorded. The real road is one continuous path; the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins · <b>${stars}/6 sector stars</b>.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);if(isTourMode&&window.parent!==window)window.parent.postMessage({type:'math-bridge-complete'},location.origin);}
 function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li'),x=prompt.match(/x = ([\d]+)/)?.[1]??'';if(type==='value')li.textContent=`${prompt} → ${value}`;else if(type==='domain')li.textContent=`Domain recorded: ${value}`;else if(type==='practice'){const shift=prompt.match(/shifted (upward|downward) by (\d+)/);li.textContent=`Practice x = ${x} · right span shifted ${shift?.[1]??''} ${shift?.[2]??''}: ${value}`;}else li.textContent=`Join solved at x = ${x}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function recordGate(x:number){const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
@@ -239,7 +273,7 @@ function onKeyDown(e:KeyboardEvent){if(shouldPreventGameKey(e.key,e.target,{dial
  const control=controlForKey(e.key);if(control)setControl('key:'+e.key.toLowerCase(),control,true);
 }
 function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left','left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right','right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas','gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake','brake',false);}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function restart(){sessionStorage.removeItem('rally-session-state');state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  syncControls();
@@ -255,9 +289,9 @@ function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestA
    });
    const event=controller.handleDrive({x:progress,speed:velocity});
    if(event.triggered){
-     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);lastGateX=event.task.x;if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);gateBanners?.pass(GATE_POSITIONS.indexOf(event.task.x));cheerCrowd?.waveAt(event.task.x,now/1000,1.2);}
-     if(event.event==='parked'){emitBurst();beep(650);}
-     if(event.event==='finish'){emitBurst();beep(880);cheerCrowd?.waveAt(24,now/1000,1.35);}
+     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);lastGateX=event.task.x;if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);gateBanners?.pass(GATE_POSITIONS.indexOf(event.task.x));cheerCrowd?.waveAt(event.task.x,now/1000,1.2);saveRallyState();}
+     if(event.event==='parked'){emitBurst();beep(650);saveRallyState();}
+     if(event.event==='finish'){emitBurst();beep(880);cheerCrowd?.waveAt(24,now/1000,1.35);saveRallyState();}
      presentDialog(event.dialog);
      updateHud();
    }
