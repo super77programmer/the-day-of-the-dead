@@ -75,3 +75,73 @@ The game copy is US-English (`color`, `favorite`, `neighborhood`, `honor`); thes
 9. **`night-locations.mjs` title casing** — sentence case (`The room of memories`) beside title case (`Cathedral of the Lanterns`); both readable, no change.
 10. **`public/project/french-interview.pdf` not regenerated** — it renders from `language-interviews.json` via `documents.html?doc=french`, but regeneration needs a dev server + Chromium (`tools/build-deliverables.mjs`), unavailable in this sandbox. The PDF may still show `honour/favourite` until someone re-runs that tool. `german-interview.pdf` is not in the rebuild map at all (hand-made asset) and was not affected (its content comes from `germanComic`, not the interview JSON).
 11. **Test-suite heap** — default `npm test` still OOMs (SIGABRT) in `tests/plaza-band.test.mjs`; environmental, pre-existing. Full suite is green with `node --max-old-space-size=3200 --test tests/*.test.mjs` (581/581).
+
+---
+
+## Wave 7 — trilingual proofread (menus, HUD, drawers) after the reorg merge
+
+Merged `origin/arena/reorg-three-modes` twice (first `6b6a0c0`, then the advanced head `80d397f`
+via merge `71a5b5d`), then proofread every visible string on menu, HUD, drawer and help surfaces in
+English, French and German. Student names, credits, interview `turn.text` (VTT-locked), the
+`maths rally` product name and `src/main.ts` (integrator-only) were not touched.
+
+### Copy edits (all US spelling / typography, menus only)
+
+| File | Fixes |
+| --- | --- |
+| `src/project-requirements.mjs` | `colour-wheel`→`color-wheel`, `labelled`→`labeled`, `authorised`→`authorized`, `personalise`→`personalize`, `organisation’s`→`organization’s` |
+| `src/project-requirements-ui.ts` | `Practise the interview`→`Practice the interview`, `authorised sponsors`→`authorized sponsors` |
+| `src/adventure/ui.ts` | `16 Labelled Skeletal Parts`→`16 Labeled…`, toast `courteous "vous"`→curly quotes |
+| `src/world-study-ui.ts` | `Sixteen labelled…`→`labeled`, `personalise`→`personalize`, aria `labelled bone`→`labeled`, `personalisation`→`personalization` |
+| `src/academics/documents.ts` | `The labelled skeleton`→`The labeled skeleton` |
+| `src/academics/subject-pages.ts` | `18 labelled`→`labeled`, `centre hole`→`center hole`, section `Colours`→`Colors`, `colour wheel`/`complementary colours`/`colour model`→`color…` (identifier `cdSpec.colours` kept) |
+| `public/troubleshooting.html` | `maximised`→`maximized` ×2, `behaviour`→`behavior` |
+
+FR/DE surfaces (interview drawer, language tabs, adventure exchange modal, comic block) were
+re-verified clean after both merges; menus are term-consistent (`Día de Muertos` form throughout).
+
+### New test
+
+`tests/trilingual-copy.test.mjs` — every key exists in all three languages: interview `fr`/`de`
+blocks are key-identical (block/turn/question/voice keys), every turn carries native text **and**
+an English translation, and every `ACADEMIC_LAB_DATA.languages` line carries its native language
+plus `en`. Both tests pass.
+
+### Test-infra repairs (test files only; product untouched)
+
+Drift introduced by the reorg merge, each backed by in-repo evidence:
+1. `afterlife-occupancy.mjs` + `afterlife-building-culling.test.mjs` — pass the new third
+   `own(x)=>x` argument to `createAfterlifeDistricts` (pattern already used by
+   `afterlife-walkable.mjs`; app call passes `own` from `world-of-the-dead.ts:41`).
+2. `light-lane.test.mjs` — expected substring now `setQuality(profile.detail,preset)`
+   (`runtime.ts:95`, signature `light-lane.ts:274`).
+3. `street-crowd-ambience.test.mjs` — glints `64`→`40`, the intentional
+   `glowCount=40 … // school-PC particle cap` in `world-of-the-dead.ts:827`.
+4. `storybook-and-opera.test.mjs` — the two `minimal-visit.css` media-query regexes now allow the
+   rules that precede `entry-soundcheck`/`#field-question` inside the block (rule order changed;
+   both rules still present).
+
+### Inherited from the reorg base (NOT fixed here — outside the text-only wave)
+
+Verified by detached worktree A/B at `origin/arena/reorg-three-modes` head `80d397f`:
+- Base suite: **758 tests / 30 fail**; this branch: **760 tests / 27 fail** (the 3 repairs above
+  fixed, `tests/trilingual-copy.test.mjs` passes, **zero regressions** — fail lists compared).
+  Remaining 27 are the base's own red: afterlife landmarks/procession/wayfinding/seed-occupied,
+  escort-clock, gran-mercado, maths3d, opera-curtain/stage/dancers, theatre-performance,
+  wave-three, rally lifecycle, perf guards, etc.
+- `npm run audit:world` fails identically on base and here: `1 destination failures`
+  (a tour destination is not walkable/reachable) — world-geometry debt of the reorg, needs a
+  non-text fix.
+- Base commits claim "fix tsc/build gates" — tsc and build are indeed green here; tests/audit
+  were not part of that fix.
+
+### Flags carried forward (unchanged)
+
+- UK spellings left in non-menu content: `classroom.lessons.ts` (honour/practise/stabilise),
+  `guide-data.mjs` (`centre` in a presenter script); `pad.ts` `centre` ×4 are code comments only.
+- `Mokhles` (adventure cast) vs `Kareem Mokhless` (student author) — names untouched.
+- FR/DE quiz Q1 English choices remain a deliberate FR/DE→EN translation exercise.
+- `maths rally` naming, main.ts UNESCO slugs, stale `french-interview.pdf`, naming drift
+  (`Mercado de Faroles`/`Recuerdos`, `Marigold Bridge`/`Sky-Bridge`) — see Wave-6 flags.
+- Test heap note (flag 11 above) superseded: `npm test` now ships `--max-old-space-size=4096`
+  in the script; the suite runs to completion (size now 760).

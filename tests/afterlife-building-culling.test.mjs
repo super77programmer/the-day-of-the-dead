@@ -12,7 +12,7 @@ test('Afterlife shop culling bounds contain their complete built geometry',async
  T.TextureLoader.prototype.load=()=>new T.Texture();
  const {createPalette}=await import(await sourceURL(new URL('../src/world/materials.ts',import.meta.url).pathname));
  const {createAfterlifeDistricts}=await import(await sourceURL(new URL('../src/world/afterlife-districts.ts',import.meta.url).pathname));
- const root=new T.Group(),world=createAfterlifeDistricts(root,createPalette()),spheres=[];
+ const root=new T.Group(),world=createAfterlifeDistricts(root,createPalette(),x=>x),spheres=[];
  root.updateMatrixWorld(true);
  world.update(0,false,new T.Vector3(86,84,-125),{intersectsSphere:s=>{spheres.push(s.clone());return true;}});
  for(const d of afterlifeDistricts){
