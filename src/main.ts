@@ -642,12 +642,13 @@ function finishAcademicStation(id:string){
  if(!academicActive||!academicProgress.finish(id))return;
  beginAcademicStation();
 }
-function showAcademicStation(station:ClassroomStation, gameClosed=false){
+async function showAcademicStation(station:ClassroomStation, gameClosed=false){
+ if(!classroomLessons){try{await loadClassroom();}catch{announce('The exhibit could not load. Try opening it again.');return;}}
  if(station.id==='math'&&!gameClosed){void launchAcademicGame();return;}
  const physicalBook=station.id==='story'&&worldAvailable&&!readingMode&&world?.openStudy('story',1);
  if(physicalBook)experience.dataset.study='story';
  else world?.setPaused(true);
- classroomLessons?.show(station,{
+ classroomLessons!.show(station,{
   guided:{number:academicProgress.completed+1,total:classroomRoute.length},
   physicalBook:physicalBook?{turn:delta=>world?.studyPage(delta)}:undefined,
   done:()=>finishAcademicStation(station.id),
