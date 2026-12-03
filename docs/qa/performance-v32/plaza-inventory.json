@@ -1,0 +1,338 @@
+[
+  {
+    "name": "Afterlife plaza papel picado",
+    "draw": 40,
+    "tri": 80,
+    "child": 44
+  },
+  {
+    "name": "Afterlife parade marcher",
+    "draw": 38,
+    "tri": 8080,
+    "child": 5
+  },
+  {
+    "name": "Afterlife parade marcher",
+    "draw": 38,
+    "tri": 8080,
+    "child": 5
+  },
+  {
+    "name": "Afterlife plaza dancer",
+    "draw": 36,
+    "tri": 7984,
+    "child": 5
+  },
+  {
+    "name": "Afterlife plaza dancer",
+    "draw": 36,
+    "tri": 7984,
+    "child": 5
+  },
+  {
+    "name": "Afterlife parade marcher",
+    "draw": 25,
+    "tri": 8084,
+    "child": 5
+  },
+  {
+    "name": "Afterlife parade marcher",
+    "draw": 25,
+    "tri": 8084,
+    "child": 5
+  },
+  {
+    "name": "Afterlife plaza dancer",
+    "draw": 22,
+    "tri": 7772,
+    "child": 5
+  },
+  {
+    "name": "Afterlife plaza dancer",
+    "draw": 22,
+    "tri": 7772,
+    "child": 5
+  },
+  {
+    "name": "Afterlife marigold parade float",
+    "draw": 13,
+    "tri": 13304,
+    "child": 8
+  },
+  {
+    "name": "Afterlife mojiganga Catrina",
+    "draw": 13,
+    "tri": 10164,
+    "child": 7
+  },
+  {
+    "name": "Afterlife mojiganga Catrín",
+    "draw": 13,
+    "tri": 10164,
+    "child": 7
+  },
+  {
+    "name": "Afterlife plaza singer",
+    "draw": 2,
+    "tri": 5696,
+    "child": 5
+  },
+  {
+    "name": "Afterlife lead guitarist",
+    "draw": 2,
+    "tri": 5964,
+    "child": 5
+  },
+  {
+    "name": "Afterlife mariachi musician",
+    "draw": 2,
+    "tri": 5952,
+    "child": 5
+  },
+  {
+    "name": "Afterlife mariachi musician",
+    "draw": 2,
+    "tri": 5748,
+    "child": 5
+  },
+  {
+    "name": "Afterlife mariachi musician",
+    "draw": 2,
+    "tri": 5952,
+    "child": 5
+  },
+  {
+    "name": "Afterlife mariachi musician",
+    "draw": 2,
+    "tri": 5712,
+    "child": 5
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 12,
+    "child": 0
+  },
+  {
+    "name": "Marigold petal carpet",
+    "draw": 1,
+    "tri": 16000,
+    "child": 0
+  },
+  {
+    "name": "Marigold petal carpet",
+    "draw": 1,
+    "tri": 5600,
+    "child": 0
+  },
+  {
+    "name": "Marigold petal carpet",
+    "draw": 1,
+    "tri": 8800,
+    "child": 0
+  },
+  {
+    "name": "Cempasúchil blooms",
+    "draw": 1,
+    "tri": 3840,
+    "child": 0
+  },
+  {
+    "name": "Cempasúchil blooms",
+    "draw": 1,
+    "tri": 3840,
+    "child": 0
+  },
+  {
+    "name": "Cempasúchil blooms",
+    "draw": 1,
+    "tri": 3840,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 36,
+    "child": 0
+  },
+  {
+    "name": "Afterlife plaza petals",
+    "draw": 1,
+    "tri": 32,
+    "child": 0
+  },
+  {
+    "name": "Group",
+    "draw": 1,
+    "tri": 12,
+    "child": 1
+  },
+  {
+    "name": "Afterlife stage spotlight beam",
+    "draw": 1,
+    "tri": 24,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 72,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 1932,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 960,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 912,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 2500,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 3840,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 2176,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 1,
+    "tri": 7040,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Mesh",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  },
+  {
+    "name": "Group",
+    "draw": 0,
+    "tri": 0,
+    "child": 0
+  }
+]

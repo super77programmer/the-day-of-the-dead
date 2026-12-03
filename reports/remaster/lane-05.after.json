@@ -1,0 +1,433 @@
+{
+  "mode": "AFTER",
+  "defects": 0,
+  "rooms": [
+    {
+      "room": "13 Family Room (high)",
+      "tier": "high",
+      "meshes": 294,
+      "objects": 35,
+      "props": 23,
+      "propsPerM2": 0.72,
+      "characters": 3,
+      "windows": 1,
+      "texturedArch": 21,
+      "untexturedArch": 0,
+      "untexturedProps": 36,
+      "shadowLights": 1,
+      "pointLights": 3,
+      "contact": "13/13",
+      "defects": 0,
+      "views": [
+        {
+          "view": "family-room-default",
+          "camera": {
+            "id": "family-room-default",
+            "room": "Family Room",
+            "position": [
+              -2.1,
+              1.6,
+              1.2
+            ],
+            "target": [
+              0.6,
+              0.95,
+              -0.6
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1366x768",
+          "flatCoverage": 2.2,
+          "maxCoverage": 6.5,
+          "maxCoverageObject": "sideboard",
+          "nearestMetres": 1.03,
+          "nearestObject": "west wall",
+          "visibleObjects": 26
+        },
+        {
+          "view": "family-room-default",
+          "camera": {
+            "id": "family-room-default",
+            "room": "Family Room",
+            "position": [
+              -2.1,
+              1.6,
+              1.2
+            ],
+            "target": [
+              0.6,
+              0.95,
+              -0.6
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1920x1080",
+          "flatCoverage": 2.2,
+          "maxCoverage": 6.5,
+          "maxCoverageObject": "sideboard",
+          "nearestMetres": 1.03,
+          "nearestObject": "west wall",
+          "visibleObjects": 26
+        }
+      ]
+    },
+    {
+      "room": "13 Family Room (low)",
+      "tier": "low",
+      "meshes": 193,
+      "objects": 35,
+      "props": 23,
+      "propsPerM2": 0.72,
+      "characters": 3,
+      "windows": 1,
+      "texturedArch": 21,
+      "untexturedArch": 0,
+      "untexturedProps": 18,
+      "shadowLights": 0,
+      "pointLights": 1,
+      "contact": "13/13",
+      "defects": 0,
+      "views": [
+        {
+          "view": "family-room-default",
+          "camera": {
+            "id": "family-room-default",
+            "room": "Family Room",
+            "position": [
+              -2.1,
+              1.6,
+              1.2
+            ],
+            "target": [
+              0.6,
+              0.95,
+              -0.6
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1366x768",
+          "flatCoverage": 1.3,
+          "maxCoverage": 6.3,
+          "maxCoverageObject": "sideboard",
+          "nearestMetres": 1.03,
+          "nearestObject": "west wall",
+          "visibleObjects": 26
+        },
+        {
+          "view": "family-room-default",
+          "camera": {
+            "id": "family-room-default",
+            "room": "Family Room",
+            "position": [
+              -2.1,
+              1.6,
+              1.2
+            ],
+            "target": [
+              0.6,
+              0.95,
+              -0.6
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1920x1080",
+          "flatCoverage": 1.3,
+          "maxCoverage": 6.3,
+          "maxCoverageObject": "sideboard",
+          "nearestMetres": 1.03,
+          "nearestObject": "west wall",
+          "visibleObjects": 26
+        }
+      ]
+    },
+    {
+      "room": "14 Upstairs family bedroom (high)",
+      "tier": "high",
+      "meshes": 192,
+      "objects": 30,
+      "props": 19,
+      "propsPerM2": 0.76,
+      "characters": 2,
+      "windows": 1,
+      "texturedArch": 20,
+      "untexturedArch": 0,
+      "untexturedProps": 18,
+      "shadowLights": 1,
+      "pointLights": 3,
+      "contact": "11/11",
+      "defects": 0,
+      "views": [
+        {
+          "view": "bedroom-default",
+          "camera": {
+            "id": "bedroom-default",
+            "room": "Upstairs family bedroom",
+            "position": [
+              1.5,
+              1.6,
+              1.1
+            ],
+            "target": [
+              -0.6,
+              1,
+              -1.7
+            ],
+            "fov": 58,
+            "near": 0.08
+          },
+          "viewport": "1366x768",
+          "flatCoverage": 1.2,
+          "maxCoverage": 13.5,
+          "maxCoverageObject": "bed",
+          "nearestMetres": 1.09,
+          "nearestObject": "doorway south",
+          "visibleObjects": 18
+        },
+        {
+          "view": "bedroom-default",
+          "camera": {
+            "id": "bedroom-default",
+            "room": "Upstairs family bedroom",
+            "position": [
+              1.5,
+              1.6,
+              1.1
+            ],
+            "target": [
+              -0.6,
+              1,
+              -1.7
+            ],
+            "fov": 58,
+            "near": 0.08
+          },
+          "viewport": "1920x1080",
+          "flatCoverage": 1.2,
+          "maxCoverage": 13.5,
+          "maxCoverageObject": "bed",
+          "nearestMetres": 1.09,
+          "nearestObject": "doorway south",
+          "visibleObjects": 18
+        }
+      ]
+    },
+    {
+      "room": "14 Upstairs family bedroom (low)",
+      "tier": "low",
+      "meshes": 133,
+      "objects": 30,
+      "props": 19,
+      "propsPerM2": 0.76,
+      "characters": 2,
+      "windows": 1,
+      "texturedArch": 20,
+      "untexturedArch": 0,
+      "untexturedProps": 11,
+      "shadowLights": 0,
+      "pointLights": 2,
+      "contact": "11/11",
+      "defects": 0,
+      "views": [
+        {
+          "view": "bedroom-default",
+          "camera": {
+            "id": "bedroom-default",
+            "room": "Upstairs family bedroom",
+            "position": [
+              1.5,
+              1.6,
+              1.1
+            ],
+            "target": [
+              -0.6,
+              1,
+              -1.7
+            ],
+            "fov": 58,
+            "near": 0.08
+          },
+          "viewport": "1366x768",
+          "flatCoverage": 1,
+          "maxCoverage": 13.5,
+          "maxCoverageObject": "bed",
+          "nearestMetres": 1.09,
+          "nearestObject": "doorway south",
+          "visibleObjects": 18
+        },
+        {
+          "view": "bedroom-default",
+          "camera": {
+            "id": "bedroom-default",
+            "room": "Upstairs family bedroom",
+            "position": [
+              1.5,
+              1.6,
+              1.1
+            ],
+            "target": [
+              -0.6,
+              1,
+              -1.7
+            ],
+            "fov": 58,
+            "near": 0.08
+          },
+          "viewport": "1920x1080",
+          "flatCoverage": 1,
+          "maxCoverage": 13.5,
+          "maxCoverageObject": "bed",
+          "nearestMetres": 1.09,
+          "nearestObject": "doorway south",
+          "visibleObjects": 18
+        }
+      ]
+    },
+    {
+      "room": "15 Upstairs playroom (high)",
+      "tier": "high",
+      "meshes": 198,
+      "objects": 28,
+      "props": 16,
+      "propsPerM2": 0.61,
+      "characters": 3,
+      "windows": 1,
+      "texturedArch": 20,
+      "untexturedArch": 0,
+      "untexturedProps": 16,
+      "shadowLights": 1,
+      "pointLights": 1,
+      "contact": "10/10",
+      "defects": 0,
+      "views": [
+        {
+          "view": "playroom-default",
+          "camera": {
+            "id": "playroom-default",
+            "room": "Upstairs playroom",
+            "position": [
+              -1.2,
+              1.55,
+              1.1
+            ],
+            "target": [
+              1.8,
+              0.9,
+              -1.2
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1366x768",
+          "flatCoverage": 1.7,
+          "maxCoverage": 7.5,
+          "maxCoverageObject": "sofa",
+          "nearestMetres": 1.03,
+          "nearestObject": "south wall",
+          "visibleObjects": 18
+        },
+        {
+          "view": "playroom-default",
+          "camera": {
+            "id": "playroom-default",
+            "room": "Upstairs playroom",
+            "position": [
+              -1.2,
+              1.55,
+              1.1
+            ],
+            "target": [
+              1.8,
+              0.9,
+              -1.2
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1920x1080",
+          "flatCoverage": 1.7,
+          "maxCoverage": 7.5,
+          "maxCoverageObject": "sofa",
+          "nearestMetres": 1.03,
+          "nearestObject": "south wall",
+          "visibleObjects": 18
+        }
+      ]
+    },
+    {
+      "room": "15 Upstairs playroom (low)",
+      "tier": "low",
+      "meshes": 131,
+      "objects": 28,
+      "props": 16,
+      "propsPerM2": 0.61,
+      "characters": 3,
+      "windows": 1,
+      "texturedArch": 20,
+      "untexturedArch": 0,
+      "untexturedProps": 7,
+      "shadowLights": 0,
+      "pointLights": 1,
+      "contact": "10/10",
+      "defects": 0,
+      "views": [
+        {
+          "view": "playroom-default",
+          "camera": {
+            "id": "playroom-default",
+            "room": "Upstairs playroom",
+            "position": [
+              -1.2,
+              1.55,
+              1.1
+            ],
+            "target": [
+              1.8,
+              0.9,
+              -1.2
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1366x768",
+          "flatCoverage": 1,
+          "maxCoverage": 7.4,
+          "maxCoverageObject": "sofa",
+          "nearestMetres": 1.03,
+          "nearestObject": "south wall",
+          "visibleObjects": 18
+        },
+        {
+          "view": "playroom-default",
+          "camera": {
+            "id": "playroom-default",
+            "room": "Upstairs playroom",
+            "position": [
+              -1.2,
+              1.55,
+              1.1
+            ],
+            "target": [
+              1.8,
+              0.9,
+              -1.2
+            ],
+            "fov": 55,
+            "near": 0.08
+          },
+          "viewport": "1920x1080",
+          "flatCoverage": 1,
+          "maxCoverage": 7.5,
+          "maxCoverageObject": "sofa",
+          "nearestMetres": 1.03,
+          "nearestObject": "south wall",
+          "visibleObjects": 18
+        }
+      ]
+    }
+  ],
+  "defectList": []
+}

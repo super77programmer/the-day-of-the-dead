@@ -5,6 +5,10 @@ import {SCORE_SECONDS} from '../src/world/opera-score.mjs';
 import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {concertPosition} from '../src/world/afterlife-concert.mjs';
+import {PROCESSION_LENGTH} from '../src/world/afterlife-procession.mjs';
+import {theatreDancePose,phraseBlend,phrasePose,DANCE_PHRASES,beatAngle} from '../src/world/theatre-performance.mjs';
+import {BAR_SECONDS,BEAT_SECONDS,OPERA_CUES,SCORE_SECONDS,operaScoreAt} from '../src/world/opera-score.mjs';
+const operaScoreBeat=seconds=>operaScoreAt(seconds).beat;
 
 test('the lantern-following view stays behind its companion and arrives within the concert activity',()=>{
  let previous;
@@ -15,7 +19,9 @@ test('the lantern-following view stays behind its companion and arrives within t
   if(previous)assert.ok(Math.hypot(...pose.position.map((v,j)=>v-previous[j]))<.06,'follow path stays continuous');
   previous=pose.position;
  }
- assert.ok(Math.hypot(...previous.map((v,j)=>v-concertPosition[j]))<4.5,'arrival permits the concert activity without walking back');
+ assert.ok(minGap>BODY,`the follow camera clips the companion, closest approach ${minGap.toFixed(3)} m against her ${BODY} m body radius`);
+ assert.ok(peak<STEP*2,`the follow camera moves ${peak.toFixed(4)} m per step against her ${STEP.toFixed(4)} m - it is swinging, not following`);
+ assert.deepEqual(previous,concertPosition,'the walk must land exactly on the reserved-seat view so the concert activity needs no walking back');
 });
 test('dance phrases stay finite, continuous and clear of the seated galleries',()=>{
  const dancers=[[-2.2,2.6,0],[2.2,2.6,1.6],[-1.8,-.3,3.1],[1.8,-.3,4.7]];

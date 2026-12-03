@@ -5,9 +5,42 @@ import {createTownMaterials} from './town-materials';
 import {arch,ball,batchRigid,box,cylinder,line,mesh,person,sign} from './objects';
 
 import {stepLegs} from './character-motion';
+import {InstancedProps} from './prop-instancing';
+import {placeCobblePatch} from './surface-dressing';
+import type {DistrictFacade} from './facades';
+import {dressDistrict,tagFrontage} from './facades';
+import {dressLanternStalls,finishGoods} from './market-dressing';
+import {addSideStreetCarts} from './side-street-carts';
 /** An original hillside market: the bridge and the court share the street's ground plane. */
 export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='Lantern Quarter architecture';staticRoot.add(district);
+  // Detail lane: the shared prop collector is created here on the district root, so the
+  // hand-placed market stalls (siblings of the town builder's own root) place into it too.
+  const props=new InstancedProps(district);
+  // Two district characters meet here. The landings either side of the marigold bridge are
+  // the crossing: sparse, civic, cloth-strung. The court east of the canal is the market:
+  // shopfronts with signs, awnings and painted panels. Each keeps its own ornament budget,
+  // so the bridge never looks like a trading street and the stalls never look like a shrine.
+  const crossingFrontages:DistrictFacade[]=[],marketFrontages:DistrictFacade[]=[];
+  const dressMarket=()=>{
+    dressDistrict(props,'crossing',crossingFrontages,[
+      // Papel picado and cotton strung across the bridge itself, well above the handrail.
+      {x:20.6,y:4.15,z:-51.5,ry:0,width:14.4},
+      {x:20.6,y:4.05,z:-50.55,ry:0,width:14.0},
+    ]);
+    dressDistrict(props,'market',marketFrontages,[
+      // Three strands over the court's lanes, at 4.3 m over the paving.
+      {x:35.0,y:4.35,z:-47.6,ry:0,width:9.4},
+      {x:35.0,y:4.25,z:-57.4,ry:0,width:9.0},
+      {x:33.6,y:4.40,z:-52.2,ry:Math.PI/2,width:8.0},
+    ]);
+    // Worn cobble fans break up the plain court paving; the bridge keeps its smooth runner.
+    for(const [x,z,ry,sc,kind] of [[33.2,-44.6,.2,1.05,'fan'],[38.6,-46.2,-.4,1.1,'worn'],[35.4,-57.6,.7,1,'river'],[40.2,-55.0,.3,.95,'fan'],
+      [31.6,-52.4,-.6,1.05,'worn'],[43.4,-49.4,.5,1,'fan'],[36.8,-49.0,-.2,.9,'river'],[29.9,-46.0,.9,1,'worn'],
+      [41.6,-57.4,.4,.95,'border'],[16.4,-53.6,.3,.9,'fan'],[24.6,-49.4,-.5,.9,'worn'],[19.8,-57.0,.8,.85,'river']] as const)
+      placeCobblePatch(props,{x,y:z>-53.05&&z<-49.95?.118:.026,z,ry,s:sc,kind});
+    finishGoods(props);
+  };
   const living=new T.Group();living.name='Lantern Quarter residents';dynamic.add(living);
   const solid=(object:T.Object3D,name:string)=>{object.userData.solid=name;return object;};
   const lowSphere=new T.SphereGeometry(1,5,3);
@@ -66,10 +99,20 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const town=createTownMaterials(p),plasterCache=new Map<T.Material,T.Material>();
   const plastered=(paint:T.Material)=>{let wall=plasterCache.get(paint);if(!wall){const made=town.plaster.clone();made.color.copy((paint as T.MeshStandardMaterial).color).lerp(new T.Color('#ffffff'),.16);made.normalScale.set(.75,.75);made.roughness=.94;wall=made;plasterCache.set(paint,made);}return wall;};
   function house(x:number,z:number,w:number,h:number,d:number,paint:T.Material,rotation=0,variant=0) {
-    const color=plastered(paint);
-    const home=new T.Group();home.position.set(x,0,z);home.rotation.y=rotation;district.add(home);
-    solid(box(home,color,0,h*.5,-d*.5,w,h,d),'lantern quarter house');
-    box(home,p.terra,0,.32,.045,w,.64,.09);
+    const color=plastered(paint),marketShop=[2,3,4,7,8].includes(variant),wall=.20,doorWidth=1.72;
+    const home=new T.Group();home.name=`Lantern Quarter house · variant ${variant}`;home.userData.marketInteriorVariant=marketShop?variant:undefined;home.position.set(x,0,z);home.rotation.y=rotation;district.add(home);
+    if(marketShop){
+      // The storefronts are true rooms: retain collidable plaster on three sides and split
+      // the market-facing wall around a generous, walkable 1.72 m doorway.
+      solid(box(home,color,-w/2+wall/2,h*.5,-d*.5,wall,h,d),`market shop side wall · ${variant}`);
+      solid(box(home,color,w/2-wall/2,h*.5,-d*.5,wall,h,d),`market shop side wall · ${variant}`);
+      solid(box(home,color,0,h*.5,-d+wall/2,w,h,wall),`market shop rear wall · ${variant}`);
+      const wing=(w-doorWidth)/2;
+      for(const side of [-1,1])solid(box(home,color,side*(doorWidth/2+wing/2),h*.5,-wall/2,wing,h,wall),`market shop entrance pier · ${variant}`);
+      solid(box(home,color,0,(h+2.52)/2,-wall/2,doorWidth,h-2.52,wall),`market shop entrance lintel · ${variant}`);
+    }else solid(box(home,color,0,h*.5,-d*.5,w,h,d),'lantern quarter house');
+    if(marketShop){const wing=(w-doorWidth)/2;for(const side of [-1,1])box(home,p.terra,side*(doorWidth/2+wing/2),.32,.045,wing,.64,.09);}
+    else box(home,p.terra,0,.32,.045,w,.64,.09);
     for(const yy of [h*.47,h-.15])box(home,p.cream,0,yy,.07,w+.15,.13,.2);
     box(home,p.terra,0,h+.05,-d*.5,w+.32,.18,d+.28);
     // Low roof parapets and corner piers make distinct stepped terraces.
@@ -80,13 +123,32 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
       box(home,p.cream,side*(w*.5-.16),h+.73,.03,.34,.34,.34);
     }
     railing(home,0,h+.14,.02,w-.3);
-    const columns=w>4.3?[-w*.3,w*.3]:[0];
+    const columns=w>4.3?[-w*.3,w*.3]:[0],shopWindows=w>4.3?[-w*.34,w*.34]:[];
     for(const xx of columns)window(home,xx,h*.7,.1,w>4.3?.87:1.1,1.35,true);
-    box(home,p.cream,0,1.25,.065,1.38,2.5,.16);
-    box(home,p.dark,0,1.2,.16,1.13,2.4,.045);
-    box(home,p.wood,0,1.12,.2,.94,2.24,.04);
-    for(const xx of [-.28,0,.28])box(home,p.woodLight,xx,1.12,.235,.035,2.18,.025);
-    ball(home,p.gold,.31,1.15,.29,.045);
+    // Record the front elevation for the detail lane: bare plaster beside the bay windows
+    // and above the doors takes banners and notices, the ground windows take a small altar.
+    const front=new T.Group();front.position.set(0,0,.001);home.add(front);
+    // West of the canal is the bridge landing (the crossing); east of it is the market court.
+    (x<30?crossingFrontages:marketFrontages).push(tagFrontage(front,w,[
+      ...columns.map(xx=>({x:xx,bottom:h*.7-.675,top:h*.7+.675,width:w>4.3?.87:1.1,kind:'window',balcony:true})),
+      ...shopWindows.map(xx=>({x:xx,bottom:1.125,top:2.175,width:.72,kind:'window'})),
+      {x:0,bottom:0,top:2.5,width:1.13,kind:'door'},
+    ]));
+    if(marketShop){
+      for(const side of [-1,1])box(home,p.cream,side*(doorWidth/2-.07),1.24,.065,.14,2.48,.16);
+      box(home,p.cream,0,2.46,.065,doorWidth,.16,.16);
+      // A hinged leaf is swung out of the threshold, so the actual shop floor reads from the lane.
+      const openLeaf=new T.Group();openLeaf.position.set(-doorWidth/2+.08,1.12,.30);openLeaf.rotation.y=-Math.PI/2;home.add(openLeaf);
+      box(openLeaf,p.wood,.47,0,0,.94,2.24,.05);
+      for(const xx of [.24,.47,.70])box(openLeaf,p.woodLight,xx,0,.03,.026,2.16,.018);
+      ball(openLeaf,p.gold,.80,0,.07,.045);
+    }else{
+      box(home,p.cream,0,1.25,.065,1.38,2.5,.16);
+      box(home,p.dark,0,1.2,.16,1.13,2.4,.045);
+      box(home,p.wood,0,1.12,.2,.94,2.24,.04);
+      for(const xx of [-.28,0,.28])box(home,p.woodLight,xx,1.12,.235,.035,2.18,.025);
+      ball(home,p.gold,.31,1.15,.29,.045);
+    }
     const lintel=mesh(home,new T.TorusGeometry(.57,.085,5,16,Math.PI),p.cream,0,2.38,.13);lintel.rotation.z=0;
     if(w>4.3)for(const side of [-1,1])window(home,side*w*.34,1.65,.1,.72,1.05);
     flowerbox(home,0,h+.32,.24,Math.min(w-1,2.3));
@@ -193,9 +255,13 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     box(g,p.woodLight,0,.26,.49,w-.15,.09,.13);
     return g;
   }
-  stall(40.7,-56.6,3.25,p.purple,'pots',-Math.PI/2);
-  stall(41.0,-49.5,2.8,p.terra,'bread',-Math.PI/2);
-  stall(30.1,-58.1,2.3,p.teal,'flowers',Math.PI/2);
+  const stalls=[stall(40.7,-56.6,3.25,p.purple,'pots',-Math.PI/2),
+    stall(41.0,-49.5,2.8,p.terra,'bread',-Math.PI/2),
+    stall(30.1,-58.1,2.3,p.teal,'flowers',Math.PI/2)];
+  // Detail lane: fruit pyramids, bread trays, candle boards, clay jars and hanging price
+  // placards across all three stalls, on the free counter ends and the ground behind them.
+  dressLanternStalls(props,stalls);
+  addSideStreetCarts(props);
   for(const [xx,zz] of [[29.55,-55.2],[28.7,-44.2],[40.55,-53.3],[40.6,-43.5],[31.2,-39.1],[37.8,-59.8]]){
     pot(district,xx,.025,zz,.35,p.terra,true);
     pot(district,xx+.46,.025,zz+.14,.21,p.teal);
@@ -352,6 +418,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     actor.group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     return {actor,data};
   });
+  dressMarket();
   const center=new T.Vector3(35,1.6,-49);
   const canalView=new T.Vector3(24,1,-50);
   return {update(time:number,motion:boolean,camera:T.Vector3) {

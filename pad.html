@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#130e1c">
+  <meta name="description" content="Phone pad remote for The Day of the Dead. Scan the QR on the PC to steer, throttle, look and press buttons from your phone.">
+  <title>Phone Pad — The Day of the Dead</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" href="/favicon.ico">
+</head>
+<body>
+  <div id="pad-root"><p>Loading phone pad...</p></div>
+  <noscript><p>Phone pad needs JavaScript. Open this page on a phone with JavaScript enabled.</p></noscript>
+  <script type="module">
+    import { autoInitPad } from '/src/pad.ts';
+    const root = document.getElementById('pad-root');
+    if (root) root.replaceChildren();
+    autoInitPad();
+  </script>
+</body>
+</html>

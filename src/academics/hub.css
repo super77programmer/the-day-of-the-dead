@@ -252,3 +252,128 @@ body.hub-open .guide-hud,body.reading-mode .guide-hud{display:none}
 .doc-lang-tag.is-german{background:#e7f6ea;border:1px solid #96cfa2;color:#1f6632}
 .doc-lang-tag.is-french{background:#eeecfc;border:1px solid #b5acef;color:#41359c}
 @media print{body.hub-open>*:not(.hub-panel){display:none!important}.hub-panel{position:static;overflow:visible;background:#fff;color:#111;font-size:12pt}.hp-bar,.tg-side,.tg-card,.rd-rail{display:none!important}.tg-layout{display:block}.tg-print{display:block}.tg-print section{break-inside:avoid;margin-bottom:14pt}.tg-print h2{font:600 15pt Georgia,serif;color:#111}.tg-print-meta{font-size:10pt;color:#555;margin:2pt 0 6pt}.tg-print p{margin:0 0 6pt}.rd-layout{display:block}.rd-story{box-shadow:none}}.rd-optional-badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;background:#f3e7d4;border:1px solid #e8b95c;color:#7a4a0a;margin-left:8px}.requirement-step.is-optional{opacity:.92}.requirement-step.is-optional .requirement-number{color:var(--hub-muted)}.sm-optional{font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;background:#f3e7d4;border:1px solid #e8b95c;color:#7a4a0a}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Round 25 · UI lane — site menu, options screens and hub panels.
+   Same grammar as the world HUD: hover lifts 2px, press dips 1px, focus wears a
+   halo, and everything eases on one curve. Transform/opacity/box-shadow only —
+   no new backdrop-filter and no geometry changes, so the measured desktop
+   bounding boxes at 1366x768 and 1920x1080 are untouched.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@keyframes ui-hub-fade{from{opacity:0}}
+@keyframes ui-hub-rise{from{opacity:0;transform:translateY(9px)}}
+@keyframes ui-hub-sheen{from{background-position:-60% 0}to{background-position:165% 0}}
+
+/* ── The floating menu trigger: soft glow, a press dip, and a haloed focus ring ── */
+.site-menu-floating{transition:background .2s,border-color .2s,color .2s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),box-shadow .24s ease}
+.site-menu-button{transition:background .18s,border-color .2s,color .18s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),box-shadow .24s ease}
+@media(hover:hover){
+ .site-menu-floating:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,0,0,.38),0 0 0 3px rgba(244,179,83,.14)}
+ body.reading-mode .site-menu-floating:hover:not(:disabled),body.hub-open .site-menu-floating:hover:not(:disabled),body.site-menu-open .site-menu-floating:hover:not(:disabled){box-shadow:0 10px 24px rgba(15,12,10,.14),0 0 0 3px rgba(232,111,21,.14)}
+ .site-menu-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.26)}
+}
+.site-menu-button:active,.site-menu-floating:active{transform:translateY(1px) scale(.97);transition-duration:70ms}
+.site-menu-button:focus-visible,.site-menu-floating:focus-visible{box-shadow:0 0 0 5px rgba(255,213,126,.2)}
+
+/* ── The drawer: groups arrive in a short cascade, then hold still ── */
+.site-menu{box-shadow:-18px 0 50px rgba(24,18,12,.14),-1px 0 0 rgba(244,179,83,.10)}
+.site-menu-scrim{animation:ui-hub-fade .18s ease-out}
+.site-menu.is-open .sm-scroll h2,.site-menu.is-open .sm-exps,.site-menu.is-open .sm-subjects,.site-menu.is-open .sm-list{animation:ui-hub-rise .3s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) backwards}
+.site-menu.is-open .sm-exps{animation-delay:.03s}
+.site-menu.is-open .sm-subjects{animation-delay:.09s}
+.site-menu.is-open .sm-list{animation-delay:.15s}
+.sm-head{transition:border-color .2s ease}
+.sm-close{transition:background .16s,border-color .2s,color .16s,transform .2s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.sm-close:hover{transform:rotate(90deg)}
+.sm-close:active{transform:rotate(90deg) scale(.92);transition-duration:70ms}
+
+/* ── Experience cards: lift + warm edge, current row grows its accent bar ── */
+.sm-exp{position:relative;isolation:isolate;transition:background .2s,border-color .2s,box-shadow .24s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),color .2s}
+.sm-exp:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 999px 999px 0;background:var(--hub-gold);transform:scaleY(0);transform-origin:50% 50%;transition:transform .26s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){
+ .sm-exp:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(201,115,22,.5);box-shadow:0 10px 24px rgba(30,25,21,.09)}
+ .sm-exp:hover:not(:disabled):before{transform:scaleY(.55)}
+}
+.sm-exp:active{transform:translateY(0) scale(.994);transition-duration:70ms}
+.sm-exp.is-current:before{transform:scaleY(1)}
+.sm-exp b{transition:color .18s ease}
+.sm-subjects li>button,.sm-list button{transition:background .18s,color .18s,box-shadow .22s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.sm-glyph{transition:transform .22s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),background .2s ease,border-color .2s ease,box-shadow .24s ease}
+@media(hover:hover){
+ .sm-subjects li>button:hover:not(:disabled),.sm-list button:hover:not(:disabled){background:#fffaf3;box-shadow:0 3px 12px rgba(30,25,21,.06)}
+ .sm-subjects li>button:hover:not(:disabled) .sm-glyph{transform:translateY(-1px) rotate(-4deg);background:color-mix(in srgb,var(--s) 20%,#ffffff);border-color:color-mix(in srgb,var(--s) 52%,transparent);box-shadow:0 4px 12px color-mix(in srgb,var(--s) 22%,transparent)}
+ .sm-read:hover:not(:disabled){transform:translateY(-1px)}
+}
+.sm-subjects li>button:active,.sm-list button:active,.sm-read:active{transform:translateY(1px) scale(.99);transition-duration:70ms}
+.sm-read{transition:background .16s,color .16s,border-color .2s,transform .16s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.sm-optional{transition:background .2s ease,color .2s ease}
+
+/* ── Buttons: one press feel everywhere in the light hub ── */
+.hub-btn{transition:background .2s,border-color .2s,color .2s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),box-shadow .22s ease}
+@media(hover:hover){.hub-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(30,25,21,.1)}}
+.hub-btn:active:not(:disabled){transform:translateY(1px) scale(.99);transition-duration:70ms;box-shadow:0 1px 4px rgba(30,25,21,.08)}
+.hub-btn.is-primary{transition:background .2s,border-color .2s,color .2s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),box-shadow .24s ease}
+@media(hover:hover){.hub-btn.is-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px rgba(166,77,9,.32)}}
+.hub-btn:focus-visible{box-shadow:0 0 0 5px rgba(232,111,21,.16)}
+.hub-panel :focus-visible{transition:box-shadow .2s ease,outline-offset .18s ease}
+
+/* ── Options screens: Read rail, language tabs, document and study cards ── */
+.rd-tab{transition:background .18s,color .18s,box-shadow .22s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){.rd-tab:hover:not(:disabled){transform:translateX(2px);box-shadow:0 3px 12px rgba(30,25,21,.06)}}
+.rd-tab:active{transform:translateX(2px) scale(.99);transition-duration:70ms}
+.rd-search input{transition:border-color .2s ease,box-shadow .22s ease,background .2s ease}
+.rd-search input:focus{box-shadow:0 0 0 4px rgba(232,111,21,.14),0 2px 8px rgba(30,25,21,.04)}
+.fl-tab{transition:background .16s ease,color .16s ease,box-shadow .22s ease,transform .16s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){.fl-tab:hover:not([aria-selected=true]){background:#ffe9d3;transform:translateY(-1px)}}
+.fl-tab:active{transform:translateY(1px) scale(.98);transition-duration:70ms}
+.fl-tabs{box-shadow:0 3px 14px rgba(232,111,21,.08)}
+.rd-card{transition:transform .22s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),border-color .22s,box-shadow .26s ease}
+@media(hover:hover){.rd-card:hover:not(:disabled){box-shadow:0 16px 34px rgba(30,25,21,.13),0 0 0 3px rgba(232,111,21,.07)}}
+.rd-card:active{transform:translateY(-1px) scale(.995);transition-duration:80ms}
+.rd-card-go{transition:color .18s ease,letter-spacing .2s ease}
+@media(hover:hover){.rd-card:hover:not(:disabled) .rd-card-go{letter-spacing:.02em}}
+.doc-card{transition:transform .22s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),box-shadow .26s ease,border-color .22s ease}
+@media(hover:hover){.doc-card:hover{transform:translateY(-3px);box-shadow:0 18px 38px rgba(30,25,21,.12)}}
+.doc-card:active{transform:translateY(-1px) scale(.996);transition-duration:80ms}
+.doc-todo{transition:border-color .24s ease,box-shadow .24s ease}
+.rd-downloads a{transition:background .18s,border-color .2s,box-shadow .22s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){.rd-downloads a:hover{transform:translateX(3px);box-shadow:0 6px 16px rgba(30,25,21,.07)}}
+.rd-downloads a:active{transform:translateX(3px) scale(.995);transition-duration:70ms}
+.rd-toc a{transition:background .16s,border-color .2s,color .16s,transform .16s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){.rd-toc a:hover{transform:translateY(-1px)}}
+.rd-toc a:active{transform:translateY(0) scale(.97);transition-duration:70ms}
+.rd-more summary{transition:color .16s ease,background .2s ease}
+@media(hover:hover){.rd-more summary:hover{color:var(--hub-gold)}}
+.rd-results button,.rd-defs>div,.rd-quad-card,.rd-pamphlet-card,.rd-story-card{transition:background .18s,border-color .2s,box-shadow .24s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){.rd-results button:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(30,25,21,.09)}}
+.rd-results button:active{transform:translateY(0) scale(.995);transition-duration:70ms}
+.rd-section{transition:background .6s,box-shadow .4s ease}
+
+/* ── Team Guide + presenter HUD: numerals that hold their width while the timer runs ── */
+.tg-steps button{transition:background .16s,color .16s,transform .18s var(--ui-lift,cubic-bezier(.22,.85,.24,1)),box-shadow .2s ease}
+@media(hover:hover){.tg-steps button:hover:not(:disabled){transform:translateX(2px);box-shadow:inset 3px 0 0 rgba(232,111,21,.5)}}
+.tg-steps button:active{transform:translateX(2px) scale(.995);transition-duration:70ms}
+.tg-clock,.gh-time,.tg-dur,.tg-used{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tg-clock{transition:color .3s ease}
+.tg-timer,.tg-card,.rd-meta>div,.doc-roster,.rd-quad-card,.rd-pamphlet-card,.ex-intro,.ex-play{transition:box-shadow .26s ease,border-color .22s ease,transform .2s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.guide-hud{transition:box-shadow .26s ease,opacity .22s ease}
+.gh-row button{transition:background .16s,border-color .2s,color .16s,transform .16s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+.gh-row button:active{transform:translateY(1px) scale(.98);transition-duration:70ms}
+.guide-hud [data-gh]{text-wrap:pretty}
+.hub-panel select,.hub-panel input[type=text],.tg-names input{transition:border-color .2s ease,box-shadow .22s ease,background .2s ease}
+.hub-panel select:focus,.hub-panel input[type=text]:focus,.tg-names input:focus{border-color:rgba(232,111,21,.6);box-shadow:0 0 0 4px rgba(232,111,21,.14)}
+
+/* ── A real wait: the Team Guide chunk loads after the panel is shown, so the empty
+   full-screen panel gets one quiet marigold shimmer instead of a blank white sheet. ── */
+.hub-panel:empty{background:#fffdf9}
+.hub-panel:empty:before,.hub-panel:empty:after{content:"";position:absolute;left:50%;top:clamp(30px,14vh,140px);transform:translateX(-50%);width:min(560px,88vw);height:152px;border-radius:20px}
+.hub-panel:empty:before{display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;background:linear-gradient(#f9f3ea,#f2ebdf);border:1px solid var(--hub-line);color:var(--hub-muted);font:600 12px var(--hub-sans);letter-spacing:.14em;text-transform:uppercase}
+.hub-panel:empty:before{content:"Loading…"}
+.hub-panel:empty:after{pointer-events:none;overflow:hidden;background:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.78) 50%,rgba(255,255,255,0) 70%);background-size:185% 100%;background-repeat:no-repeat;background-position:-60% 0;box-shadow:inset 0 0 0 1px rgba(232,111,21,.12);animation:ui-hub-sheen 1.4s ease-in-out infinite}
+
+@media(prefers-reduced-motion:reduce){
+ .site-menu-button,.site-menu-floating,.sm-close,.sm-exp,.sm-exp:before,.sm-subjects li>button,.sm-list button,.sm-glyph,.sm-read,.hub-btn,.rd-tab,.rd-search input,.fl-tab,.rd-card,.doc-card,.rd-downloads a,.rd-toc a,.rd-more summary,.rd-results button,.tg-steps button,.tg-clock,.gh-row button,.hub-panel select,.hub-panel input[type=text],.tg-names input,.guide-hud,.site-menu{transition:none!important}
+ .site-menu.is-open .sm-scroll h2,.site-menu.is-open .sm-exps,.site-menu.is-open .sm-subjects,.site-menu.is-open .sm-list,.site-menu-scrim,.hub-panel:empty:before,.hub-panel:empty:after{animation:none!important}
+ .site-menu-button:active,.site-menu-floating:active,.sm-close:hover,.sm-close:active,.sm-exp:hover,.sm-exp:active,.sm-subjects li>button:hover,.sm-list button:hover,.sm-read:hover,.hub-btn:hover,.hub-btn:active,.rd-tab:hover,.rd-tab:active,.fl-tab:hover,.fl-tab:active,.rd-card:hover,.rd-card:active,.doc-card:hover,.doc-card:active,.rd-downloads a:hover,.rd-toc a:hover,.rd-toc a:active,.tg-steps button:hover,.tg-steps button:active,.gh-row button:active,.rd-results button:hover,.rd-results button:active,.sm-subjects li>button:hover .sm-glyph{transform:none!important}
+ .hub-panel:empty:after{animation:none!important;background-image:none}
+}

@@ -11,7 +11,7 @@ of any real phone or laptop.
 
 | Guided stop | Draw calls before | Draw calls after |
 | --- | --- | --- |
-| Calle de las flores | 1,956 | 970 |
+| Calle de las Flores | 1,956 | 970 |
 | An open home | 1,542 | 994 |
 | At the family table | 543 | 495 |
 | Celebration courtyard | 1,331 | 800 |
@@ -61,9 +61,11 @@ instantly, Shift hurries (1.8×), and diagonal movement is no faster than straig
 Long steps are resolved in 10 cm pieces so hurrying at a low frame rate cannot
 pass through a thin wall.
 
-**Live readout.** Add `?stats` to the address to see frame rate, draw calls,
-triangles, quality, adaptive tier and detail factor. Frame statistics now count
-the whole frame including bloom passes.
+**Live readout.** Add `?perf=1` (or `?stats`) to the address to see frame rate,
+frame time with a rolling graph, draw calls, triangles, resource counts, quality,
+adaptive tier, preset and detail factor. Frame statistics count the whole frame
+including bloom passes. The later [frame budget and quality presets](performance/frame-budget-and-quality-presets.md)
+pass adds the draw-count guard and the local `?quality=high` preset.
 
 ## Not changed, and why
 
@@ -90,7 +92,7 @@ environment, so only draw calls and triangles are listed. Budget: 1,200 draws in
 
 | View | Draws | Triangles |
 | --- | --- | --- |
-| Calle de las flores | 1,074 | 1.91M (before the petal mesh was cut from 20 to 8 triangles) |
+| Calle de las Flores | 1,074 | 1.91M (before the petal mesh was cut from 20 to 8 triangles) |
 | Procession plaza | 891 | 0.92M |
 | Marigold crossing | 950 | 1.32M |
 | Lantern market | 938 | 1.76M |

@@ -7,6 +7,11 @@ import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPaintedPortrait} from './portraits';
 import {buildHomeRoof} from './entrance-home';
+import {InstancedProps} from './prop-instancing';
+import {dressShopCounter,dressArtisanStalls,finishGoods} from './market-dressing';
+import {dressDistrict,tagFrontage} from './facades';
+import {placeCobblePatch} from './surface-dressing';
+import type {DistrictFacade} from './facades';
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
 
@@ -31,12 +36,36 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const paperMats=[p.pink,p.paperTeal,p.orange,p.purple].map(src=>new T.MeshStandardMaterial({color:src.color,map:paperAlpha,alphaTest:.45,side:T.DoubleSide,roughness:.9}));
   const paperGeo=new T.PlaneGeometry(.48,.60);
   const superH=7.2;
+  // Detail lane: every good and every ornament is an instance, flushed at the end.
+  const props=new InstancedProps(district);
+  const frontages:DistrictFacade[]=[];
+  /**
+   * Every frontage goes through here. `ornament` names the elevations that face open
+   * courtyard, street or market lane: party walls shared with a neighbouring
+   * superstore, and walls that face the outer skyline, take none.
+   */
+  type Ornament='full'|'east'|'west'|'none';
+  const facade=(parent:T.Group,x:number,z:number,width:number,height:number,angle:number,
+    openings:{x:number;bottom:number;top:number;width:number;kind:'window'|'door'|'open';balcony?:boolean}[],
+    name:string,decorate=true,ornament:Ornament='none')=>{
+    const faced=frontage(parent,x,z,width,height,angle,openings,name,decorate);
+    if(ornament==='none')return faced;
+    const tagged=tagFrontage(faced,width,openings);
+    frontages.push({group:faced,openings:tagged.openings,faceZ:.13,...(ornament==='full'?{}:{side:ornament as 'east'|'west'})});
+    return faced;
+  };
 
   // Flush courtyard cobblestone slab (top at y = +0.02, seamlessly matching Lantern Market)
   box(district,p.floor,58.6,-.12,-50.75,21.2,.28,26.5);
   // Decorative terracotta & cream walkway runners in the courtyard
   box(district,p.terra,51.2,.028,-39.7,7.4,.016,3.4);
   box(district,p.cream,55.5,.030,-48.2,2.2,.016,14.2);
+  // Worn cobble fans laid over the plain slab: the setts are one merged template, so
+  // eight patches of variation across the courtyard cost a single instanced draw.
+  for(const [x,z,ry,s,kind] of [[52.4,-45.2,.2,1.05,'fan'],[58.6,-55.6,-.4,1.15,'worn'],[62.2,-46.4,.9,1,'river'],[56.2,-59.4,.3,.95,'fan'],
+    [50.4,-51.8,-.7,1.1,'worn'],[64.4,-52.2,.5,1.05,'fan'],[58.0,-42.0,-.2,.95,'river'],[61.4,-59.2,.8,1,'worn'],
+    [53.0,-58.6,.35,1,'border'],[63.2,-48.6,-.25,1,'border']] as const)
+    placeCobblePatch(props,{x,y:.026,z,ry,s,kind});
 
   // Welcoming stone entrance archway at x=49.5, z=-39.7 opening from Lantern Market
   arch(district,p,49.5,0,-39.7,3.8,3.6,Math.PI/2);
@@ -249,7 +278,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
   const pFloor=box(potteryHome,domestic.terracotta,60.8,-.045,-40.7,16.0,.15,7.4);pFloor.userData.floorHeight=0;
-  frontage(potteryHome,60.8,-44.4,16.0,superH,Math.PI,[
+  facade(potteryHome,60.8,-44.4,16.0,superH,Math.PI,[
     {x:.4,bottom:0,top:2.85,width:2.4,kind:'open'},
     {x:5.6,bottom:1.05,top:2.45,width:1.25,kind:'window'},
     {x:3.2,bottom:1.05,top:2.45,width:1.10,kind:'window'},
@@ -260,8 +289,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:-.2,bottom:4.45,top:6.05,width:1.35,kind:'window'},
     {x:-3.0,bottom:4.45,top:6.05,width:1.35,kind:'window'},
     {x:-5.8,bottom:4.45,top:6.05,width:1.35,kind:'window'},
-  ],'pottery studio north facade');
-  frontage(potteryHome,60.8,-37.0,16.0,superH,0,[
+  ],'pottery studio north facade',true,'east');
+  facade(potteryHome,60.8,-37.0,16.0,superH,0,[
     {x:-5.6,bottom:1.1,top:2.45,width:1.2,kind:'window'},
     {x:-2.2,bottom:1.1,top:2.45,width:1.2,kind:'window'},
     {x:1.8,bottom:1.1,top:2.45,width:1.2,kind:'window'},
@@ -270,19 +299,19 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:-1.8,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:2.0,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:5.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
-  ],'pottery studio south wall');
-  frontage(potteryHome,52.8,-40.7,7.4,superH,-Math.PI/2,[
+  ],'pottery studio south wall',true,'east');
+  facade(potteryHome,52.8,-40.7,7.4,superH,-Math.PI/2,[
     {x:-1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
-  ],'pottery studio west wall');
-  frontage(potteryHome,68.8,-40.7,7.4,superH,Math.PI/2,[
+  ],'pottery studio west wall',true,'full');
+  facade(potteryHome,68.8,-40.7,7.4,superH,Math.PI/2,[
     {x:-1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
-  ],'pottery studio east wall');
+  ],'pottery studio east wall',true,'east');
   // Upper ceiling at y=7.2 m + beams + grand pitched roof & skylight cupola
   solid(box(potteryHome,domestic.plaster,60.8,superH,-40.7,16.0,.14,7.4),'pottery studio ceiling');
   for(let vx=53.4;vx<=68.2;vx+=1.15)box(potteryHome,m.wood,vx,7.00,-40.7,.12,.18,7.0);
@@ -462,42 +491,44 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const aFloorHall=box(alebrijeHome,domestic.terracotta,67.4,-.045,-71.2,9.6,.15,26.0);aFloorHall.userData.floorHeight=0;
 
   // Courtyard Entry Pavilion walls (z=-58.2..-46.8, x=62.6..68.8) — opens north cleanly into Main Hall!
-  frontage(alebrijeHome,62.6,-52.5,11.4,aHallH,-Math.PI/2,[
+  facade(alebrijeHome,62.6,-52.5,11.4,aHallH,-Math.PI/2,[
     {x:1.4,bottom:0,top:2.95,width:3.0,kind:'open'},
     {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:4.1,bottom:1.05,top:2.45,width:1.1,kind:'window'},
     {x:-3.2,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:1.4,bottom:4.45,top:6.05,width:1.4,kind:'window'},
     {x:4.1,bottom:4.45,top:6.05,width:1.2,kind:'window'},
-  ],'alebrije home west entry facade');
-  frontage(alebrijeHome,68.8,-52.5,11.4,aHallH,Math.PI/2,[
+  ],'alebrije home west entry facade',true,'east');
+  facade(alebrijeHome,68.8,-52.5,11.4,aHallH,Math.PI/2,[
     {x:-2.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:2.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-2.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:2.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
   ],'alebrije home east entry wall');
-  frontage(alebrijeHome,65.7,-46.8,6.2,aHallH,0,[
+  facade(alebrijeHome,65.7,-46.8,6.2,aHallH,0,[
     {x:0,bottom:1.05,top:2.45,width:1.3,kind:'window'},
     {x:0,bottom:4.45,top:6.05,width:1.4,kind:'window'},
-  ],'alebrije home south wall');
+  ],'alebrije home south wall',true,'full');
   // Main Superstore Hall walls (z=-84.2..-58.2, x=62.6..72.2)
-  frontage(alebrijeHome,62.6,-71.2,26.0,aHallH,-Math.PI/2,[
+  facade(alebrijeHome,62.6,-71.2,26.0,aHallH,-Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
-  ],'alebrije superstore west wall');
-  frontage(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
+  ],'alebrije superstore west wall',true,'east');
+  // The public side arch opens the superstore onto Patio de la Catrina, joining its
+  // walkable hall to the courtyard without sending visitors through a solid facade.
+  facade(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
-    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:10.2,bottom:0,top:3.0,width:2.4,kind:'open'},
     {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
   ],'alebrije superstore east wall');
-  frontage(alebrijeHome,67.4,-84.2,9.6,aHallH,Math.PI,[
+  facade(alebrijeHome,67.4,-84.2,9.6,aHallH,Math.PI,[
     {x:-2.4,bottom:1.1,top:2.5,width:1.3,kind:'window'},
     {x:2.4,bottom:1.1,top:2.5,width:1.3,kind:'window'},
     {x:-2.4,bottom:4.5,top:6.1,width:1.4,kind:'window'},
@@ -506,7 +537,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // East step-out wall at z=-58.2 (x=68.8..72.2) joining entry pavilion & main hall
   solid(box(alebrijeHome,m.plaster,70.5,aHallH/2,-58.2,3.4,aHallH,.24),'alebrije step-out wall');
   // Grand arch dividing entry pavilion from the main superstore hall at z=-58.2 (5.2 m wide clear opening!)
-  frontage(alebrijeHome,65.7,-58.2,6.2,aHallH,0,[{x:0,bottom:0,top:3.5,width:5.2,kind:'open'}],'alebrije hall arch divider');
+  facade(alebrijeHome,65.7,-58.2,6.2,aHallH,0,[{x:0,bottom:0,top:3.5,width:5.2,kind:'open'}],'alebrije hall arch divider');
 
   // Ceilings, beams, roofs & central skylight cupola
   solid(box(alebrijeHome,domestic.plaster,65.7,aHallH,-52.5,6.2,.14,11.4),'alebrije entry ceiling');
@@ -515,7 +546,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const bw=vz>-58.2?5.8:9.2,bx=vz>-58.2?65.7:67.4;
     box(alebrijeHome,m.wood,bx,aHallH-.20,vz,bw,.18,.12);
   }
-  box(alebrijeHome,domestic.talavera,72.04,.95,-71.2,.02,.20,25.2);
+  // Leave the low talavera band open beneath the new east-side courtyard arch.
+  box(alebrijeHome,domestic.talavera,72.04,.95,-83.2,.02,.20,1.2);
+  box(alebrijeHome,domestic.talavera,72.04,.95,-69.4,.02,.20,21.6);
   buildHomeRoof(alebrijeHome,p,65.7,-52.5,6.6,11.8,aHallH+.13,.82,'artisan-quarter');
   buildHomeRoof(alebrijeHome,p,67.4,-71.2,10.0,26.4,aHallH+.13,.85,'artisan-quarter');
   buildCupola(alebrijeHome,67.4,-69.0,aHallH+.98,'Alebrije superstore');
@@ -652,15 +685,15 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // =========================================================================
   const luthierHome=new T.Group();luthierHome.name='Casa del Laudero y Música';district.add(luthierHome);
   const lFloor=box(luthierHome,domestic.terracotta,53.5,-.045,-70.2,16.6,.15,26.0);lFloor.userData.floorHeight=0;
-  frontage(luthierHome,53.5,-57.2,16.6,superH,0,[
+  facade(luthierHome,53.5,-57.2,16.6,superH,0,[
     {x:1.6,bottom:0,top:2.95,width:3.2,kind:'open'},
     {x:-4.4,bottom:1.05,top:2.45,width:1.4,kind:'window'},
     {x:5.6,bottom:1.05,top:2.45,width:1.4,kind:'window'},
     {x:-4.4,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:1.6,bottom:4.45,top:6.05,width:1.6,kind:'window'},
     {x:5.6,bottom:4.45,top:6.05,width:1.5,kind:'window'},
-  ],'luthier superstore south facade');
-  frontage(luthierHome,53.5,-83.2,16.6,superH,Math.PI,[
+  ],'luthier superstore south facade',true,'full');
+  facade(luthierHome,53.5,-83.2,16.6,superH,Math.PI,[
     {x:-4.2,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:4.2,bottom:1.1,top:2.5,width:1.4,kind:'window'},
@@ -668,22 +701,22 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:4.2,bottom:4.45,top:6.05,width:1.5,kind:'window'},
   ],'luthier superstore north wall');
-  frontage(luthierHome,45.2,-70.2,26.0,superH,-Math.PI/2,[
+  facade(luthierHome,45.2,-70.2,26.0,superH,-Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:-8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
-  ],'luthier superstore west wall');
-  frontage(luthierHome,61.8,-70.2,26.0,superH,Math.PI/2,[
+  ],'luthier superstore west wall',true,'full');
+  facade(luthierHome,61.8,-70.2,26.0,superH,Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:-8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
-  ],'luthier superstore east wall');
+  ],'luthier superstore east wall',true,'east');
   solid(box(luthierHome,domestic.plaster,53.5,superH,-70.2,16.6,.14,26.0),'luthier superstore ceiling');
   for(let vz=-82.0;vz<=-58.0;vz+=1.5)box(luthierHome,m.wood,53.5,7.00,vz,16.0,.18,.14);
   box(luthierHome,domestic.talavera,53.5,.95,-83.04,16.0,.20,.02);
@@ -853,6 +886,16 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   for(const [px,mat] of [[-.7,p.terra],[0,p.paperTeal],[.7,p.ochre]] as const){ball(potteryStall,mat,px,1.895,-.65,.12,.17,.12);cylinder(potteryStall,mat,px,2.08,-.65,.05,.12);}
   box(potteryStall,domestic.talavera,0,.74,.70,2.2,.34,.012);
+  // Detail lane: the courtyard stalls are dressed as a real market. Fruit pyramids,
+  // pan de muerto trays, candle boards, a plate stack, clay jars on the ground and
+  // hanging paper price labels - all instanced, all static.
+  dressArtisanStalls(props,{bread:breadStall,skull:skullStall,pottery:potteryStall});
+  // The three in-shop checkout counters carry the same goods, so the superstores
+  // trade as well as display.
+  dressShopCounter(props,counter,1.10,2.60,'pottery');
+  dressShopCounter(props,alebrijeCounter,1.10,1.10,'alebrije');
+  dressShopCounter(props,luthierCaja,1.10,3.60,'luthier');
+  // Nothing may stand in a shopper's way: the tills keep their local goods only.
   // Marigold swags along the three shop awnings, and a petal path from the arch to the fountain.
   const swagSpots:[number,number,number,number][]=[];
   for(const {group,width} of portals){
@@ -1034,8 +1077,19 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(58.8,-50.2,Math.PI*.75,p.cream,65,'visitor');
   addArtisan(60.2,-46.8,Math.PI*.15,p.paperTeal,66,'visitor');
 
+  // Per-district facade ornament: courtyard-facing balconies with real railings and
+  // garlands, hanging merchant banners, window altars with tiny ofrendas, painted
+  // wall notices and civic plaques. Only the open-air walls are dressed, so no
+  // ornament can intrude on a sales floor or a queue.
+  dressDistrict(props,'artisan',frontages,[
+    // Two paper-and-cotton strands over the courtyard's open lanes, both above head height.
+    {x:55.6,y:5.05,z:-49.25,ry:0,width:11.0},
+    {x:57.0,y:5.25,z:-43.4,ry:0,width:9.0},
+  ]);
   // Fold the builder's per-flower meshes into instanced blooms, leaves and stems.
   slimFlowers(district,p,[m.leaf,p.leaf],[m.leaf,m.wood]);
+  // Flush once, last: one InstancedMesh per prop template for the whole district.
+  finishGoods(props);
 
   const center=v(58,1.5,-60.0);
   return {
