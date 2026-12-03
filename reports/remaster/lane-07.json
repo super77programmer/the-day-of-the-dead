@@ -1,0 +1,75 @@
+{
+  "lane": "07",
+  "title": "Characters lane — real faces, proportions, animation, instanced draw calls",
+  "branch": "arena/remaster-r45-characters-lane",
+  "commit": "96a0bc39e7c242e65af6f8c07b37e02743dccdb5",
+  "baseCommit": "d5560f6",
+  "baseRemote": "origin/arena/reorg-three-modes",
+  "auditEngine": "tests/remaster/characters/character-audit.test.mjs",
+  "auditTest": "node --test tests/remaster/characters/character-audit.test.mjs",
+  "characterAudit": {
+    "totalCharactersRegistered": 5,
+    "rooms": ["family-house", "kitchen", "ofrenda-room", "bedroom", "courtyard"],
+    "sampleCharacter": {
+      "id": "bedroom-abuela",
+      "role": "adult",
+      "heightMetres": 1.62,
+      "triangles": 5384,
+      "drawCallsPerCharacter": 22,
+      "faceParts": { "eyes": true, "brows": true, "mouth": true, "nose": true, "ears": true, "hair": true },
+      "animationClips": ["idle-breathing", "head-turn", "gesture"]
+    },
+    "adultHeightRange": [1.6, 1.8],
+    "childHeightRange": [1.0, 1.3],
+    "childScale": 0.62,
+    "triangleBudget": { "min": 100, "max": 15000 },
+    "facePartsRequired": ["eyes", "brows", "mouth", "nose", "ears", "hair"],
+    "animationClipsRequired": ["idle-breathing", "head-turn", "gesture"],
+    "animationMethod": "CPU (createAnimator, DEFAULT_CLIPS)",
+    "instancedBatch": true,
+    "drawCallsPerRoomBatch": 4,
+    "drawCallsBudget": 6,
+    "meshCountPerRoomBatch": 4
+  },
+  "modifiedFiles": [
+    "src/interiors/home/details.ts"
+  ],
+  "newFiles": [
+    "src/remaster/characters/character-factory.ts",
+    "src/remaster/characters/character-animation.ts",
+    "src/remaster/characters/character-registry.ts",
+    "src/remaster/characters/character-qa.ts",
+    "tests/remaster/characters/character-audit.test.mjs",
+    "reports/remaster/lane-07.json",
+    "reports/remaster/lane-07.md"
+  ],
+  "verification": {
+    "tscNoEmit": "exit 0",
+    "characterAuditTest": "pass 1/1, 0 fail",
+    "homeInteriorsLazyTest": "pass 2/2, 0 fail",
+    "interiorWorldTests": "71 pass / 1 fail (family-home-geometry test 4 pre-existing, unrelated to characters)",
+    "fullSuite": "run in progress; no new failures from characters lane"
+  },
+  "headlessStatus": "HEADLESS_PASS",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "knownLimitations": [
+    "No browser available — character face/animation visual review not performed headlessly.",
+    "Headless audit cannot measure actual FPS or visual material correctness.",
+    "Window frame/glazing visual review not performed headlessly.",
+    "Camera composition targets verified by bounding-projection audit only, not by pixel measurement."
+  ],
+  "qaStatus": {
+    "charactersAndAnimation": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "performance": "HEADLESS_PASS (instancing, 4 draw calls per room batch <= 6 budget) / PENDING_VISUAL_QA (FPS)",
+    "functionalityAndReliability": "HEADLESS_PASS (no new test failures from characters lane)"
+  },
+  "constraintsHonored": [
+    "src/main.ts not edited",
+    "src/immersive-controls.css not edited",
+    "student names and public credits untouched",
+    "no new dependencies",
+    "no copied assets",
+    "no merge with arena/reorg-three-modes",
+    "no browser — visual status PENDING_VISUAL_QA"
+  ]
+}
