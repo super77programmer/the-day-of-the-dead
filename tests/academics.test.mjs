@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,access} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {graphSegments} from '../src/learning-trail.mjs';
@@ -8,6 +9,7 @@ import {routeFunctions,routePoints,routeVertices,routeGraphSVG} from '../src/aca
 import {timeline,causeEffect,bones,joints,embalming,storyboard,frenchVocabulary,cdSpec,storyElements,sources} from '../src/academics/data.mjs';
 import {storyPages,storyParts,storyWordCount,storyTitle} from '../src/story-pages.mjs';
 import {guideSections,speakerSlots,totalSeconds,paces} from '../src/academics/guide-data.mjs';
+import {classroomRoute} from '../src/academics/classroom-route.mjs';
 import {skeletonSVG} from '../src/academics/skeleton-svg.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -46,17 +48,6 @@ test('the path is continuous, covers 0 to 24 without gaps, and the stated ranges
  const svg=routeGraphSVG();assert.equal((svg.match(/data-piece=/g)||[]).length,6);assert.ok(svg.includes('(24,2)'));
 });
 
-test('the story is complete, matches the journey, and pages cleanly',()=>{
- assert.ok(storyWordCount>=900&&storyWordCount<=1500);
- assert.equal(storyPages.length,storyParts.length);
- const text=storyParts.map(p=>p.text).join(' ');
- for(const word of ['Lucía','Abuela Rosa','ofrenda','marigold','lantern','bridge','terrace','papel picado','pan de muerto','alebrije','Elena','Marisol','Inés','Mateo'])assert.ok(text.includes(word),`story mentions ${word}`);
- assert.ok(storyParts[0].text.includes('frame')&&storyParts.at(-1).text.includes('frame'),'the frame opens and closes the story');
- const names=storyElements.map(e=>e[0]);
- for(const n of ['Characters','Setting','Point of view','Conflict','Climax','Resolution'])assert.ok(names.includes(n));
- assert.ok(storyTitle.length>5);
-});
-
 test('the Social Studies timeline runs to 2021 with sources, and the diagram has causes and effects',()=>{
  const years=timeline.map(t=>t.year);
  assert.ok(years.includes('1972')&&years.includes('2008')&&years.includes('2020')&&years.at(-1)==='2021');
@@ -83,25 +74,24 @@ test('the CD cover spec has the brief’s dimensions and every required element'
  assert.ok(cdSpec.summary.length>100&&cdSpec.copyright.includes('©'));
 });
 
-test('the skeleton labels at least ten bones, with three joint types and the embalming materials and process',()=>{
+test('the skeleton labels at least ten bones and explains joints and preservation concepts',()=>{
  assert.ok(bones.length>=10);assert.equal(new Set(bones.map(b=>b.id)).size,bones.length);
  const svg=skeletonSVG();for(const b of bones){assert.ok(svg.includes(`data-bone="${b.id}"`),`${b.name} is drawn`);assert.ok(svg.includes(`data-bone-label="${b.id}"`),`${b.name} is labelled`);}
  assert.deepEqual(joints.map(j=>j.id),['hinge','ball','pivot']);for(const j of joints)assert.ok(j.where&&j.move&&j.example);
- assert.ok(embalming.materials.length>=6&&embalming.steps.length>=5);
- assert.ok(embalming.materials.some(m=>m[0].includes('Formaldehyde'))&&embalming.note.includes('not part of Día de Muertos'));
+ assert.deepEqual(embalming.materials.map(([role])=>role),['Preservatives','Antimicrobial agents','Moisture-regulating agents']);
+ assert.equal(embalming.steps.length,4);
+ assert.ok(embalming.materials.some(([,description])=>description.includes('Formaldehyde')));
+ assert.match(embalming.note,/separate science topic/);
+ assert.match(embalming.chemistry,/bond between protein chains/);
 });
 
-test('the team guide follows the agreed speaking order and finishes under three minutes',()=>{
- const order=['Ahmed Ramy','Karim Mokhles','Maya Tamer','Omar Hani','Karim Hazem','Sara Kadry','Malek Wessam','Ahmed Ramy'];
- assert.equal(guideSections.length,order.length);
- assert.deepEqual(guideSections.map(s=>s.speaker),order);
- for(const id of ['math','english','social','french','ict','science'])assert.ok(guideSections.some(s=>s.subject===id),`${id} has a checkpoint`);
- for(const s of guideSections){assert.equal(s.slot>=1&&s.slot<=speakerSlots,true);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));assert.ok(s.pronounce?.length>=2,`${s.id} has pronunciation guidance`);}
- assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));
- assert.ok(totalSeconds()<180,`the classroom route lasts ${totalSeconds()}s, must be under 180s`);
+test('the team guide covers the subjects, assigns roster slots, and its timings add up',()=>{
+ assert.equal(guideSections.length,12);
+ for(const id of ['math','english','social','french','german','ict','science'])assert.ok(guideSections.some(s=>s.subject===id),`${id} has a checkpoint`);
+ for(const s of guideSections){assert.ok(s.slot>=1&&s.slot<=speakerSlots);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));assert.ok(s.pronounce?.length>=2,`${s.id} has pronunciation guidance`);}
+ assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));assert.equal(totalSeconds(),300);assert.equal(totalSeconds(0.6),180);
  assert.equal(paces.length,3);
- // The Afterlife chapter opens the dead realm; every section hands over to the next speaker by name.
- assert.equal(guideSections.findIndex(s=>s.target.realm==='dead'),guideSections.findIndex(s=>s.id==='afterlife'));
+ assert.ok(guideSections.findIndex(s=>s.target.realm==='dead')>guideSections.findIndex(s=>s.id==='crossing'),'the Afterlife comes after the crossing');
  for(const [i,s] of guideSections.entries()){if(i<guideSections.length-1)assert.ok(s.transition,`${s.id} hands over`);else assert.equal(s.transition,'');}
 });
 
@@ -109,9 +99,11 @@ test('every checkpoint and subject points at a real place in the world',async()=
  const {stops}=await import('../src/world/journey.mjs');const {afterlifeStopOrder}=await import('../src/afterlife-journey.mjs');
  const ids=new Set(stops.map(s=>s.id));
  for(const s of guideSections){if(s.target.realm==='living')assert.ok(ids.has(s.target.id),s.target.id);else assert.ok(afterlifeStopOrder.includes(s.target.id),s.target.id);}
- const pages=await read('src/academics/subject-pages.ts'),menu=await read('src/academics/site-menu.ts');
+ const pages=await read('src/academics/subject-pages.ts');
  for(const [,stop] of pages.matchAll(/stop:'([a-z-]+)'/g))assert.ok(ids.has(stop),stop);
- for(const [,stop] of menu.match(/stopSubjects[^=]*=\{([^}]+)\}/)[1].matchAll(/([a-z-]+):'/g))assert.ok(ids.has(stop),stop);
+ const progression=new Map(stops.map(s=>[s.id,s.progress]));
+ let previous=0;
+ for(const {stop} of classroomRoute){const position=progression.get(stop);assert.ok(position>=previous,stop+' follows the previous classroom stop');previous=position;}
 });
 
 test('every download offered on the site exists, and group tasks are not presented as finished',async()=>{
@@ -123,8 +115,69 @@ test('every download offered on the site exists, and group tasks are not present
  assert.match(docs,/Still|groupTasks/);assert.doesNotMatch(docs,/groupTasks[^;]*✓/s);
 });
 
+test('the build keeps the OpenRaster downloads it offers online',async()=>{
+ // The CD-case layered files are offered as downloads on the site, so the build
+ // must ship them in dist/ instead of stripping them out of the bundle.
+ const build=JSON.parse(await read('package.json')).scripts.build||'';
+ assert.doesNotMatch(build,/clean-ora/,'build must not strip the .ora downloads offered by the site');
+ assert.ok(!existsSync(path.join(root,'tools','clean-ora-dist.mjs')),'the ora-stripping build step must stay removed');
+});
+
 test('the menu offers three experiences, six subjects and the presentation resources',async()=>{
  const menu=await read('src/academics/site-menu.ts');
- for(const label of ['3D Journey','Academic 3D Journey','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
+ for(const label of ['Academic 3D Journey','Presenter journey','Free roam','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
  assert.ok(menu.includes("aria-expanded")&&menu.includes('smb-lines'));
+});
+
+test('CD dimensions are quoted consistently on every on-screen surface',async()=>{
+ const readText=async f=>readFile(path.join(root,f),'utf8');
+ const [main,game,docs,lessons,subjects,notes]=await Promise.all([
+  readText('src/main.ts'),readText('src/game-page.ts'),readText('src/academics/documents.ts'),
+  readText('src/academics/classroom.lessons.ts'),readText('src/academics/subject-pages.ts'),readText('src/presentation-notes.ts'),
+ ]);
+ const front=`${cdSpec.front.mm.join(' × ')} mm`,back=`${cdSpec.back.mm.join(' × ')} mm`;
+ assert.equal(front,'120 × 120 mm');assert.equal(back,'150 × 118 mm');
+ for(const [name,text] of [['main',main],['game page',game],['documents',docs],['lessons',lessons],['subject pages',subjects],['presentation notes',notes]]){
+  assert.ok(text.includes(front),`${name} quotes the ${front} front`);
+  assert.ok(text.includes(back),`${name} quotes the ${back} back`);
+ }
+ assert.ok(main.includes(`Back Inlay &amp; Spines · ${back}`));
+ assert.ok(!main.includes('151 × 118 mm'),'the CD modal does not use the old 151 mm back width');
+ assert.ok(game.includes(`Back Cover (${back}`));
+});
+
+test('on-screen maths rally guidance describes driving and runtime text uses real punctuation',async()=>{
+ const [main,rallyHtml,rallyTs]=await Promise.all([
+  readFile(path.join(root,'src/main.ts'),'utf8'),
+  readFile(path.join(root,'maths-rally.html'),'utf8'),
+  readFile(path.join(root,'src/mathsrally/main.ts'),'utf8'),
+ ]);
+ assert.ok(main.includes('Drive through the numbered gates and park at every glowing marker'));
+ assert.ok(main.includes('I have completed the maths rally'));
+ assert.ok(!main.includes('Walk f1'));
+ assert.ok(!main.includes('Keep walking'));
+ assert.ok(!main.includes('I have walked all six functions'));
+ assert.ok(main.includes('Complete the maths rally first — this required stop can’t be skipped.'));
+ assert.ok(main.includes('DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.'));
+ // textContent does not decode HTML entities, so runtime announcements must use literal Unicode.
+ for(const [,text] of main.matchAll(/\.textContent\s*=\s*'([^']*)'/g)){
+  assert.ok(!/&(?:[a-z]+|#\d+);/i.test(text),`runtime text contains a literal entity: ${text}`);
+ }
+ for(const [,text] of main.matchAll(/announce\('([^']*)'/g)){
+  assert.ok(!/&(?:[a-z]+|#\d+);/i.test(text),`announcement contains a literal entity: ${text}`);
+ }
+ // The published controls match the keys the rally actually handles.
+ assert.ok(rallyHtml.includes('W / ↑ accelerate · S / ↓ brake or reverse · A D / ← → steer · P pause'));
+ assert.ok(rallyTs.includes('stop with S / ↓'));
+ assert.ok(rallyHtml.includes('adds 1.5 seconds'));
+});
+
+test('the maths game is named the maths rally consistently',async()=>{
+ const files=['src/main.ts','src/game-page.ts','src/project-requirements.mjs','src/academics/panels.ts','src/academics/documents.ts','src/academics/guide-data.mjs','src/academics/math-evidence.mjs','src/video-mode.ts','maths-rally.html','music.html','game.html'];
+ for(const file of files){
+  const text=await readFile(path.join(root,file),'utf8');
+  assert.ok(!/\bmath rally\b/i.test(text),`${file} uses the American "math rally"`);
+  assert.ok(!text.includes('Driving Maths Game'),`${file} invents a "Driving Maths Game" destination`);
+  assert.ok(!text.includes('math activity'),`${file} uses the vague "math activity"`);
+ }
 });

@@ -1,12 +1,16 @@
 import * as T from 'three';
 import {stepLegs} from './character-motion';
 import type {Palette} from './materials';
-import {arch,ball,box,cylinder,line,mesh,sign} from './objects';
+import {arch,ball,box,butterflies,candle,cylinder,line,marigolds,mesh,panDeMuertoBatch,pinataBatch,pigeons,risingSteam,sign,slimFlowers,sugarSkulls} from './objects';
+import {petalCarpet} from './flora';
 import {createEverydayResident,type EverydayResident} from './everyday-resident';
+import {buildPaintedPortrait} from './portraits';
 import {buildCourtyardHouse,buildStreetHouse,createTownBuilder} from './town-houses';
+import {collectFrontages,dressDistrict} from './facades';
+import {placeCobblePatch} from './surface-dressing';
 
 type TorsoCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
-type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'shoemaker'|'shoe-customer'|'violinist'|'guitarist'|'singer'|'dancer'|'spectator'|'shopper';
+type Role='baker'|'customer'|'florist'|'grandparent'|'child'|'garland'|'helper'|'carrier'|'gardener'|'arranger'|'ribbon'|'delivery'|'shoemaker'|'shoe-customer'|'violinist'|'guitarist'|'singer'|'dancer'|'spectator'|'shopper'|'pinatero';
 type Neighbor={rig:EverydayResident;role:Role;phase:number;originY:number;prop?:T.Group;bow?:T.Group;collider:TorsoCollider;errand?:{x:number;z:number;reach:number;period:number;axis?:'x'|'z'}};
 const crownGeometry=new T.IcosahedronGeometry(1,1),ringGeometry=new T.TorusGeometry(1,.075,4,18);
 const treeLeafGeometry=new T.SphereGeometry(1,4,2);
@@ -22,8 +26,51 @@ const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const root=new T.Group();root.name='Plazuela de las Flores community quarter';staticRoot.add(root);
   const actors=new T.Group();actors.name='Community quarter neighbors';dynamic.add(actors);
-  const t=createTownBuilder(root,p),{m,solid,wall,frontage,tiledRoof,arcadeBay,bloom,pot,flowerBox,lantern,vine}=t;
+  const t=createTownBuilder(root,p),{m,solid,wall,frontage,tiledRoof,arcadeBay,bloom,pot,flowerBox,lantern,vine,props}=t;
+  // The shared roof lays every clay tile as its own 32-triangle mesh. A corrugated sheet with
+  // the same half-round profile reads the same from the square for a few hundred triangles per
+  // slope, so this quarter's roofs stop dominating every frame that can see them.
+  function lightTiledRoof(parent:T.Object3D,x:number,z:number,width:number,depth:number,eave:number,rise=.65,angle=0){
+    const roof=tiledRoof(parent,x,z,width,depth,eave,rise,angle);
+    const isTile=(c:T.Object3D):c is T.Mesh=>c instanceof T.Mesh&&c.geometry.type==='CylinderGeometry';
+    const tiles=roof.children.filter(isTile).filter(c=>Math.abs(c.position.z)>1e-4),caps=roof.children.filter(isTile).filter(c=>Math.abs(c.position.z)<=1e-4);
+    if(tiles.length<8||!caps.length)return roof;
+    const half=depth/2,pitch=Math.atan2(rise,half),slope=Math.hypot(half,rise),sin=Math.sin(pitch),cos=Math.cos(pitch),u0=-.0225/slope,u1=1+.0225/slope;
+    const material=tiles[0].material as T.Material;
+    for(const side of [-1,1]){
+      const mine=tiles.filter(tile=>Math.sign(tile.position.z)===side);
+      const columns=new Set(mine.map(tile=>tile.position.x.toFixed(3))).size,spacing=width/columns,points:number[]=[],index:number[]=[];
+      // Across the width: a valley, three points on the half-round tile, then the next valley.
+      const profile=(px:number,ph:number)=>{for(const u of [u0,u1])points.push(px,eave+rise*(1-u)+.066+ph*cos,side*(u*half+ph*sin));};
+      for(let c=0;c<columns;c++){
+        const cx=-width/2+(c+.5)*spacing;
+        profile(cx-spacing/2,0);profile(cx-.0714,.0714);profile(cx,.101);profile(cx+.0714,.0714);
+      }
+      profile(width/2,0);
+      const quads=columns*4;
+      for(let q=0;q<quads;q++){const a=q*2,b=a+2;index.push(a,a+1,b,b,a+1,b+1);}
+      // The sheet carries the same attributes as the builder's boxes so the neighborhood's
+      // per-material merge accepts it alongside the roof decks and rafters.
+      const sheet=new T.BufferGeometry();sheet.setAttribute('position',new T.Float32BufferAttribute(points,3));
+      sheet.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2));sheet.setIndex(index);sheet.computeVertexNormals();
+      // The roof material is single sided: wind every triangle so its normal points off the deck.
+      // Every quad of a slope shares one orientation, so the whole sheet is flipped together.
+      const n=sheet.attributes.normal as T.BufferAttribute;
+      let facing=0;for(let q=0;q<quads;q++)facing+=n.getY(q*2);
+      if(facing<0){
+        for(let q=0;q<quads;q++)for(let t=0;t<2;t++){const i=q*6+t*3+1,j=i+1,tmp=index[i];index[i]=index[j];index[j]=tmp;}
+        sheet.setIndex(index);sheet.computeVertexNormals();
+      }
+      const tileSheet=new T.Mesh(sheet,material);tileSheet.name='Clay tile roof sheet';roof.add(tileSheet);
+    }
+    const ridge=new T.Mesh(new T.CylinderGeometry(.13,.13,width+.035,8,1),material);
+    ridge.name='Clay tile roof ridge';ridge.position.set(0,eave+rise+.09,0);ridge.rotation.z=Math.PI/2;roof.add(ridge);
+    for(const tile of [...tiles,...caps])tile.parent?.remove(tile);
+    return roof;
+  }
+  const town={...t,tiledRoof:lightTiledRoof};
   const colliders:TorsoCollider[]=[],people:Neighbor[]=[];
+  const center=v(-37.3,1.5,-31.5);
   let paperMaterials=paperCache.get(p);if(!paperMaterials){paperMaterials=[p.pink,p.paperTeal,p.orange,p.purple].map(source=>{const material=source.clone();material.side=T.DoubleSide;return material;});paperCache.set(p,paperMaterials);}
 
   // One real ground parcel under every street and plot; the tour is level through every connection.
@@ -32,7 +79,48 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   for(const x of [-45.15,-33.0])box(root,m.limestone,x,.031,-41.15,.12,.012,3.7);
   // Curbs stop with the frontage; there is no step across either tour connector at x=-30.5 or -23.2.
   solid(box(root,m.limestone,-39.05,.105,-43.16,12.35,.17,.22),'everyday street frontage curb');
-  solid(box(root,m.limestone,-37.125,.105,-49.0,20.95,.17,.20),'everyday street southern curb');
+  for(const [left,right] of [[-47.6,-38],[-34,-26.65]]){
+    solid(box(root,m.limestone,(left+right)/2,.105,-49,right-left,.17,.20),'everyday street southern curb');
+  }
+  const foodCourt=new T.Group();foodCourt.name='Pan y Atole · Neighborhood supper court';root.add(foodCourt);
+  box(foodCourt,m.paving,-37.5,-.092,-53.3,20,.23,6.8).userData.floorHeight=0;
+  for(const [x,z] of [[-43.4,-54.6],[-31.4,-54.6]]){
+    for(const corner of [-1,1]){
+      solid(box(foodCourt,m.wood,x+corner*1.57,1.35,z-1.0,.13,2.7,.13),'supper stall timber post');
+      solid(box(foodCourt,m.wood,x+corner*1.57,1.32,z+1.0,.13,2.64,.13),'supper stall timber post');
+    }
+    box(foodCourt,m.wood,x,2.61,z-1.0,3.35,.13,.16);
+    box(foodCourt,m.wood,x,2.58,z+1.0,3.35,.13,.16);
+    for(let slat=0;slat<9;slat++)box(foodCourt,m.wood,x+(slat-4)*.40,2.61,z,.10,.12,2.15);
+    const roof=box(foodCourt,x<-38?p.rose:p.paperTeal,x,2.71,z,3.53,.09,2.28);roof.rotation.x=.025;
+    solid(box(foodCourt,m.wood,x,.52,z+.70,2.95,1.04,.46),'supper stall serving counter');
+    box(foodCourt,m.limestone,x,1.06,z+.7,3.01,.10,.55);
+    box(foodCourt,m.iron,x,2.43,z+1,.028,.28,.028);
+    box(foodCourt,m.window,x,2.23,z+1,.17,.26,.17);
+    box(foodCourt,m.iron,x,2.07,z+1,.23,.05,.23);
+    sign(foodCourt,x<-38?'PAN DULCE':'ATOLE CALIENTE',x,2.31,z+1.17,2.18,.36);
+  }
+  for(let i=0;i<5;i++){
+    ball(foodCourt,p.bread,-44.40+i*.45,1.20,-53.91,.16,.11,.13);
+    cylinder(foodCourt,p.bread,-32.36+i*.44,1.23,-53.91,.10,.23);
+  }
+  cylinder(foodCourt,p.iron,-30.23,1.34,-53.98,.27,.47);
+  ball(foodCourt,p.gold,-30.23,1.59,-53.98,.1,.05,.1);
+  for(const [x,z] of [[-46.15,-51.4],[-29.05,-51.4],[-46.15,-55.75],[-28.65,-55.75]]){
+    solid(box(foodCourt,m.limestone,x,.23,z,1.28,.46,.82),'supper court planters');
+    for(let i=0;i<3;i++)bloom(foodCourt,x+(i-1)*.36,.49,z,.18,p.orange);
+  }
+  for(const x of [-40.55,-34.65]){
+    solid(box(foodCourt,m.wood,x,.28,-55.25,1.45,.55,.54),'supper court bench');
+    box(foodCourt,m.wood,x,.57,-55.25,1.52,.08,.58);
+  }
+  sign(foodCourt,'PATIO DEL PAN Y ATOLE',-36,2.76,-49.0,3.34,.47);
+  for(const x of [-38,-34])solid(box(foodCourt,m.wood,x,1.46,-49,.16,2.92,.18),'supper court entry post');
+  box(foodCourt,m.wood,-36,2.84,-49,4.16,.16,.20);
+  // The entry beam carries a marigold swag and a short papel picado string over the doorway.
+  marigolds(foodCourt,[p.orange,p.yellow],Array.from({length:11},(_,i)=>[-37.8+i*.36,2.86+Math.sin(i/10*Math.PI)*.05,-48.86,.12] as [number,number,number,number]),'Supper court entry marigold swag',19,root);
+  for(let i=0;i<7;i++)mesh(foodCourt,paperGeometry,paperMaterials![i%4],-37.5+i*.5,2.74,-48.88);
+  const atoleSteam=risingSteam(actors,'Atole stall steam',-30.23,1.64,-53.98,12,'#ffe2b0',1.25,.13);
   for(const [x,z] of [[-44.6,-43.45],[-35.1,-43.45],[-26.4,-48.55]]){
     box(root,m.iron,x,.029,z,.68,.012,.25);for(let i=0;i<7;i++)box(root,m.limestone,x-.28+i*.09,.039,z,.025,.006,.21);
   }
@@ -60,7 +148,7 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   solid(box(root,m.wood,-48.85,3.47,shopCenter,4.75,.16,shopNorth-shopSouth),'supported arcade upper floor');
   box(root,m.wood,-46.55,3.43,shopCenter,.18,.20,shopNorth-shopSouth);
   for(let i=0;i<30;i++)box(root,m.wood,-47.65,3.35,shopSouth+.27+i*.63,2.23,.14,.08);
-  tiledRoof(root,-48.85,shopCenter,shopNorth-shopSouth+.42,5.10,6.10,.82,Math.PI/2);
+  lightTiledRoof(root,-48.85,shopCenter,shopNorth-shopSouth+.42,5.10,6.10,.82,Math.PI/2);
   for(const z of [bayCenters[0],bayCenters[2],bayCenters[4]]){
     const g=new T.Group();g.position.set(-46.40,0,z+1.05);g.rotation.y=Math.PI/2;root.add(g);lantern(g,0,2.57,0);
   }
@@ -72,13 +160,13 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   for(const z of [shopSouth+.8,shopNorth-.8]){pot(root,-46.05,.02,z,.28);vine(root,-46.35,z,Math.PI/2,4.9,true);}
 
   // Family plots line the north side of the square. Their centers remain visibly open to the sky.
-  for(const [i,x] of [-41.5,-34.6,-27.7].entries())buildCourtyardHouse(t,x,-22.35,6.2,5.08,i);
+  for(const [i,x] of [-41.5,-34.6,-27.7].entries())buildCourtyardHouse(town,x,-22.35,6.2,5.08,i);
   // The low red-base foreground houses reproduce the continuous everyday-street edge in the board.
-  buildStreetHouse(t,-42.05,-43.0,6.0,3.60,0);buildStreetHouse(t,-35.98,-43.0,6.0,3.60,1);
+  buildStreetHouse(town,-42.05,-43.0,6.0,3.60,0);buildStreetHouse(town,-35.98,-43.0,6.0,3.60,1);
   // A small eastern end house frames the turn without closing the x=-23.2 return lane.
-  buildStreetHouse(t,-27.25,-40.85,3.10,3.25,2);
+  buildStreetHouse(town,-27.25,-40.85,3.10,3.25,2);
   // Complete houses at the two far street ends leave the two central parked-car volumes open.
-  buildStreetHouse(t,-50.50,-47.10,5.50,2.60,3,0);buildStreetHouse(t,-24.10,-47.0,4.80,2.75,4,0);
+  buildStreetHouse(town,-50.50,-47.10,5.50,2.60,3,0);buildStreetHouse(town,-24.10,-47.0,4.80,2.75,4,0);
 
   function counter(x:number,z:number,name:string){
     const g=new T.Group();g.position.set(x,0,z);root.add(g);solid(g,name);
@@ -134,6 +222,14 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   for(const x of [-.18,.18])for(const z of [-.18,.18])box(stool,m.wood,x,.23,z,.055,.46,.055);
   sign(root,'ZAPATERÍA FAMILIAR\nReparación y cuidado',-48.69,2.96,shoeZ,2.05,.48,Math.PI/2);
   const shoeLamp=new T.Group();shoeLamp.position.set(-48.55,0,shoeZ-.94);shoeLamp.rotation.y=Math.PI/2;root.add(shoeLamp);lantern(shoeLamp,0,2.45,0);
+  // Each arcade bay names its trade above the shop door, so the row reads as six different shops.
+  ([['FRUTAS Y VERDURAS',0],['ALFARERÍA',1],['TEJIDOS',2],['PANADERÍA',3],['FLORERÍA',4]] as [string,number][]).forEach(([text,bay])=>{
+    sign(root,text,-48.69,2.96,bayCenters[bay],2.05,.48,Math.PI/2,{width:512,height:128,size:40});
+  });
+  // Pan de muerto joins the bakery's shelves and counter.
+  const bakeryPan:{x:number;y:number;z:number;s:number;ry:number}[]=[{x:-49.71,y:.94,z:bakeryZ+.98,s:.12,ry:.3},{x:-49.45,y:.94,z:bakeryZ+.98,s:.12,ry:1.1}];
+  for(let i=0;i<5;i++)bakeryPan.push({x:-50.98,y:1.79,z:bakeryZ-.78+i*.38,s:.115,ry:i*.9});
+  panDeMuertoBatch(root,bakeryPan,'Bakery pan de muerto',root);
 
   // Neighbors use the street frontage as a practical shared work area. The
   // full-width walking lane remains south of the table, beside the parked cars.
@@ -244,6 +340,56 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const rungY=1.34,rungZ=-(rungY-.05)/3*.90;
   solid(box(ladder,m.wood,0,rungY,rungZ,.56,.045,.15),'garland ladder standing step');
 
+  // The neighbors' ofrenda in the south-west corner: three dressed tiers, a family portrait,
+  // candles, sugar skulls, pan de muerto and a marigold arch with papel picado. It faces east,
+  // toward the fountain, so the stage lights and the square both look onto it.
+  const ofrenda=new T.Group();ofrenda.name='Plazuela neighbors ofrenda';ofrenda.position.set(-42.4,0,-36.6);ofrenda.rotation.y=Math.PI/2;root.add(ofrenda);
+  solid(box(ofrenda,m.wood,0,.26,0,2.9,.52,1.3),'neighbors ofrenda first tier');
+  solid(box(ofrenda,m.wood,0,.75,-.2,2.3,.46,.9),'neighbors ofrenda second tier');
+  solid(box(ofrenda,m.wood,0,1.20,-.38,1.5,.44,.56),'neighbors ofrenda third tier');
+  box(ofrenda,p.purple,0,.535,0,2.96,.03,1.36);box(ofrenda,p.rose,0,.995,-.2,2.36,.03,.96);box(ofrenda,p.orange,0,1.435,-.38,1.56,.03,.62);
+  box(ofrenda,p.purple,0,.30,.66,2.9,.44,.02);box(ofrenda,p.rose,0,.78,.26,2.3,.36,.02);
+  buildPaintedPortrait(ofrenda,p,0,1.80,-.56,4,.50,.64,0);
+  for(const x of [-1.25,-.9,.9,1.25])candle(ofrenda,p,x,.55,.46,.30);
+  for(const x of [-.95,-.6,.6,.95])candle(ofrenda,p,x,.98,.12,.26);
+  for(const x of [-.62,.62])candle(ofrenda,p,x,1.42,-.22,.22);
+  sugarSkulls(ofrenda,[{x:-.28,y:.98,z:.06,s:.17,ry:.25},{x:0,y:.98,z:.10,s:.19,ry:0},{x:.28,y:.98,z:.06,s:.17,ry:-.25},{x:-.62,y:.55,z:.40,s:.21,ry:.4},{x:.62,y:.55,z:.40,s:.21,ry:-.4}],0,'Ofrenda sugar skulls',root);
+  panDeMuertoBatch(ofrenda,[{x:-.2,y:.55,z:.44,s:.13,ry:.2},{x:.06,y:.55,z:.48,s:.12,ry:1.2},{x:.3,y:.55,z:.42,s:.13,ry:2.1}],'Ofrenda pan de muerto',root);
+  pot(ofrenda,-.95,.55,.30,.10,false);
+  // Copalero on the top tier, with smoke that rises from it.
+  cylinder(ofrenda,p.terra,0,1.47,-.16,.09,.08);cylinder(ofrenda,p.dark,0,1.515,-.16,.07,.012);ball(ofrenda,p.flame,0,1.53,-.16,.026,.02,.026);
+  const ofrendaSmoke=risingSteam(actors,'Ofrenda copal smoke',-42.56,1.55,-36.6,10,'#e5ddff',1.25,.12);
+  for(const x of [-1.6,1.6])solid(box(ofrenda,m.wood,x,1.25,-.62,.09,2.5,.09),'ofrenda arch post');
+  line(ofrenda,m.iron,[v(-1.6,2.08,-.62),v(1.6,2.08,-.62)],.008);
+  for(let i=0;i<5;i++)mesh(ofrenda,paperGeometry,paperMaterials![i%4],-1.0+i*.5,2.06,-.62);
+  marigolds(ofrenda,[p.orange,p.yellow],Array.from({length:15},(_,i)=>{const a=i/14*Math.PI;return [Math.cos(a)*1.6,2.25+Math.sin(a)*.66,-.62,.13] as [number,number,number,number];}),'Ofrenda marigold arch',43,root);
+  // A dense path of loose petals from the ofrenda toward the fountain: thick along the
+  // centre line, thinning toward the edges.
+  petalCarpet(root,p.orange,560,(rng)=>{const t=rng(),w=(rng()+rng()-1)*.46;return [-41.3+t*1.4+w*.95,.036,-36.6+t*4.2-w*.32];},53);
+
+  // A piñata workshop on the south-east side: a timber frame with finished piñatas turning
+  // on their strings, a bench with one half-covered, and the maker at work. Its open front
+  // faces the square, five metres south of the guided route's turning point.
+  const pinataStand=new T.Group();pinataStand.name='Piñata workshop stand';pinataStand.position.set(-28.6,0,-35.6);root.add(pinataStand);
+  for(const x of [-1.6,1.6])for(const z of [-1.0,1.0])solid(box(pinataStand,m.wood,x,1.4,z,.10,2.8,.10),'piñata stand post');
+  for(const z of [-1.0,1.0])box(pinataStand,m.wood,0,2.8,z,3.4,.10,.10);
+  for(const x of [-1.6,1.6])box(pinataStand,m.wood,x,2.8,0,.10,.10,2.1);
+  box(pinataStand,m.wood,0,2.78,0,3.3,.08,.08);
+  solid(box(pinataStand,m.wood,-.35,.43,-.35,1.7,.86,.62),'piñata workbench');
+  box(pinataStand,p.woodLight,-.35,.885,-.35,1.78,.05,.70);
+  // A half-covered piñata, a pot of paste, sheets of colored paper and a brush on the bench.
+  ball(pinataStand,p.cream,-.75,1.10,-.35,.22,.22,.22);
+  for(const [dx,dy,dz,mat] of [[.24,0,0,p.pink],[-.24,0,0,p.paperTeal],[0,.24,0,p.orange]] as const)cylinder(pinataStand,mat,-.75+dx,1.10+dy,-.35+dz,.09,.30).rotation.set(dz*4.1,0,-dx*4.1);
+  cylinder(pinataStand,p.terra,.25,.96,-.5,.09,.12);
+  for(let i=0;i<4;i++)box(pinataStand,[p.pink,p.paperTeal,p.orange,p.purple][i],-.05+i*.16,.915,-.22,.14,.012,.40);
+  const pinataHangs=[-1.2,-.6,0,.6,1.2].map((x,i)=>({x:-28.6+x,y:2.74,z:-35.6,drop:.42+(i%2)*.14,s:.27+(i%3)*.03,phase:i*1.9}));
+  const pinatas=pinataBatch(actors,'Piñata workshop hanging piñatas',pinataHangs);
+  for(const h of pinataHangs){const length=h.drop-h.s*1.22;if(length>0)box(root,m.iron,h.x,h.y-length/2,h.z,.012,length,.012);}
+
+  // Pigeons own the paving east of the fountain and scatter as the visitor walks up to them.
+  const squarePigeons=pigeons(actors,'Plazuela pigeons',[{x:-34.6,z:-31.6,r:.7},{x:-33.4,z:-32.7,r:.5},{x:-35.6,z:-33.0,r:.6},{x:-34.9,z:-32.2,r:.4},{x:-33.8,z:-31.5,r:.45},{x:-35.2,z:-31.4,r:.5},{x:-34.2,z:-33.3,r:.4},{x:-33.2,z:-32.0,r:.35},{x:-35.9,z:-32.3,r:.4}]);
+  const fountainButterflies=butterflies(actors,'Plazuela monarch butterflies',8,[{x:-38,y:.95,z:-28,r:2.25,h:.35}],.09);
+
   function neighbor(x:number,z:number,angle:number,color:T.Material,variant:number,role:Role,y=-.015){
     const rig=createEverydayResident(p,color,variant);rig.group.name='Community '+role;rig.group.position.set(x,y,z);rig.group.rotation.y=angle;actors.add(rig.group);
     let height=1.81,half=.25;
@@ -251,6 +397,17 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     if(role==='child'){rig.group.scale.setScalar(.68);rig.group.position.y=-.0038;height=1.22;half=.19;}
     const collider={minX:x-half,maxX:x+half,minZ:z-half,maxZ:z+half,minY:Math.max(.02,y),maxY:(role==='grandparent'?0:y)+height,name:'community '+role};colliders.push(collider);
     const person:Neighbor={rig,role,phase:variant*1.7,originY:rig.group.position.y,collider};people.push(person);return person;
+  }
+  for(const [x,z,yaw,color,variant,role] of [
+    [-43.35,-54.52,0,p.cream,141,'baker'],[-31.42,-54.46,0,p.ochre,142,'baker'],
+    [-42.72,-52.83,Math.PI,p.purple,143,'customer'],[-32.01,-52.80,Math.PI,p.teal,144,'customer'],
+  ] as const){
+    const server=neighbor(x,z,yaw,color,variant,role,.022);
+    const tray=new T.Group();
+    box(tray,m.wood,0,0,0,.35,.032,.26);
+    if(x<-38)bread(tray,0,.015,0,.10);
+    else cylinder(tray,p.terra,0,.071,0,.066,.115);
+    server.rig.group.add(tray);server.prop=tray;
   }
   const baker=neighbor(-50.25,bakeryZ,Math.PI/2,p.cream,61,'baker');
   const customer=neighbor(-48.85,bakeryZ,-Math.PI/2,p.rose,62,'customer');
@@ -273,6 +430,8 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const delivery=neighbor(-47.65,-33.75,0,p.blue,72,'delivery');delivery.errand={x:-47.65,z:-33.75,reach:2.55,period:30};
   const breadTray=new T.Group();delivery.rig.torso.add(breadTray);box(breadTray,m.wood,0,0,0,.44,.045,.31);for(const x of [-.12,.10])bread(breadTray,x,.03,0,.09);delivery.prop=breadTray;
   const streetCarrier=neighbor(-44.0,-44.0,Math.PI/2,p.rose,75,'carrier');streetCarrier.errand={x:-44,z:-44,reach:1.4,period:24,axis:'x'};
+  const pinatero=neighbor(-28.95,-36.6,0,p.purple,88,'pinatero');
+  const pasteBrush=new T.Group();pinatero.rig.torso.add(pasteBrush);box(pasteBrush,p.woodLight,0,0,0,.03,.03,.26);box(pasteBrush,p.cream,0,0,.15,.07,.03,.05);pasteBrush.position.set(.14,1.02,.44);pinatero.prop=pasteBrush;
   // Concert #3: Plazuela Candlelight Serenata Stage beside the shaded arcade benches.
   const serenataStage=new T.Group();serenataStage.name='Plazuela Serenata Stage';serenataStage.position.set(-44.45,0,-29.25);serenataStage.rotation.y=Math.PI/2;root.add(serenataStage);
   arch(serenataStage,p,0,.02,-.42,3.4,3.1);
@@ -327,7 +486,8 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const plazuelaPetalCount=18,plazuelaPetals=new T.InstancedMesh(new T.PlaneGeometry(.09,.06),p.orange,plazuelaPetalCount);
   plazuelaPetals.name='Plazuela drifting marigold petals';plazuelaPetals.frustumCulled=false;actors.add(plazuelaPetals);
   const fxDummy=new T.Object3D();
-  const posePlazuelaFx=(time:number)=>{
+  const posePlazuelaFx=(time:number,camera:T.Vector3)=>{
+    pinatas.pose(time);squarePigeons.pose(time,camera);fountainButterflies.pose(time);
     for(let i=0;i<2;i++){
       const s=.72+((time*.48+i*.5)%1)*.85;
       fxDummy.position.set(-38,.642,-28);fxDummy.rotation.set(0,0,0);fxDummy.scale.set(s,1,s);fxDummy.updateMatrix();
@@ -358,8 +518,8 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     pole.set(index===0?-.8:.8,-.15,.5);bend.copy(pole).addScaledVector(direction,-pole.dot(direction)).normalize();elbowPoint.copy(direction).multiplyScalar(along).addScaledVector(bend,height);
     arm.quaternion.setFromUnitVectors(down,upper.copy(elbowPoint).normalize());distal.set(x,y,z).sub(arm.position).sub(elbowPoint).applyQuaternion(inverse.copy(arm.quaternion).invert()).normalize();elbow.quaternion.setFromUnitVectors(down,distal);
   }
-  function pose(time:number){
-    posePlazuelaFx(time);
+  function pose(time:number,camera:T.Vector3){
+    posePlazuelaFx(time,camera);
     for(const person of people){
       const {rig,role,phase,prop}=person,q=Math.sin(time*.60+phase);rig.head.rotation.y=q*.10;
       if(person.errand){
@@ -383,6 +543,10 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
         reach(rig,0,-.16,1.10,.43);reach(rig,1,.16,1.12+q*.035,.43);prop!.position.set(.16,1.12+q*.035,.43);rig.head.rotation.x=.12;
       }else if(role==='carrier'||role==='delivery'){
         reach(rig,0,-.18,.96,.33);reach(rig,1,.18,.96,.33);prop!.position.set(0,.94,.33);
+      }else if(role==='pinatero'){
+        // The piñata maker brushes paste onto the paper shell on the bench.
+        reach(rig,0,-.16,1.02,.44);reach(rig,1,.14,1.04+q*.05,.44);rig.head.rotation.x=.17+q*.04;rig.torso.rotation.z=q*.03;
+        prop!.position.set(.14,1.04+q*.05,.44);prop!.rotation.x=-.5+q*.2;
       }else if(role==='arranger'||role==='ribbon'){
         reach(rig,0,-.15,1.01,.44);reach(rig,1,.14,1.02+q*.055,.44);rig.head.rotation.x=.17+q*.04;rig.torso.rotation.z=q*.03;
         if(prop)prop.position.set(.14,1.02+q*.055,.44);
@@ -425,14 +589,32 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
       }
     }
   }
-  pose(0);
+  // The first pose is taken from far away so the pigeons start on the paving, not in the air.
+  pose(0,v(0,1.75,0));
+  atoleSteam.pose(0);ofrendaSmoke.pose(0);
+  // Fold the builder's per-flower meshes into instanced blooms, leaves and stems. The shrubs
+  // round the tree pits are bigger than a leaf and stay as they are.
+  slimFlowers(root,p,[m.leaf,p.leaf],[m.leaf,m.wood],.16);
+  // Detail lane: the arcade elevation and the timber storefronts get this community
+  // quarter's own ornament - balconies above the piers, banners in the bays and a
+  // plaque on the pier base - then the shared prop collector flushes once.
+  dressDistrict(props,'plazuela',collectFrontages(root,/white rooms above the stone arcade|covered shops timber storefronts|street house facade|family courtyard street wall/),[
+    // Papel picado over the supper court, well clear of the stall beams at 2.61 m.
+    {x:-37.5,y:3.75,z:-52.0,ry:0,width:8.4},
+    {x:-44.6,y:3.60,z:-46.2,ry:Math.PI/2,width:7.0},
+  ]);
+  // Worn setts across the paved square, in all four variations.
+  for(const [x,z,ry,s,kind] of [[-37.2,-37.4,.2,1.15,'fan'],[-31.0,-33.6,-.5,1.05,'worn'],[-43.8,-33.0,.7,1.1,'river'],
+    [-37.6,-30.2,.3,1,'fan'],[-44.6,-38.8,-.3,1.05,'worn'],[-30.4,-38.9,.6,.95,'river'],
+    [-41.2,-44.6,.15,1,'border'],[-33.4,-45.4,-.2,1,'border'],[-35.0,-27.6,.4,1.05,'fan'],[-40.4,-27.0,-.6,.95,'worn']] as const)
+    placeCobblePatch(props,{x,y:.032,z,ry,s,kind});
+  props.flush();
   root.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='plazuela';});
   actors.traverse(object=>{if(object instanceof T.Mesh)object.castShadow=false;});
-  const center=v(-37.3,1.5,-31.5);
   let elapsed=0,lastTime=0;
   return {colliders,update(time:number,motion:boolean,camera:T.Vector3){
     actors.visible=true;
     const delta=Number.isFinite(time)?Math.max(0,time-lastTime):0;if(Number.isFinite(time))lastTime=time;
-    if(!motion)return;elapsed+=delta;if(camera.distanceToSquared(center)<6400)pose(elapsed);
+    if(!motion)return;elapsed+=delta;if(camera.distanceToSquared(center)<6400)pose(elapsed,camera);
   }};
 }

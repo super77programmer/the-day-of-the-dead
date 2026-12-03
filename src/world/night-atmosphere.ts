@@ -5,7 +5,7 @@ export function createNightAtmosphere(parent:T.Group){
  const root=new T.Group();root.name='Fictional evening mist and candle motes';parent.add(root);
  const centers=[[-46,12],[-46,26],[20.5,-51.5],[54,-32.5],[64.5,-21],[60,-18],[-57,11],[-35,11],[-37.3,-31.5],[55.0,-50.5],[85.2,-42.0]];
  function particles(mist:boolean){
-  const count=mist?24:84,positions=new Float32Array(count*3),seeds=new Float32Array(count);
+  const count=mist?16:56,positions=new Float32Array(count*3),seeds=new Float32Array(count);
   for(let i=0;i<count;i++){const [x,z]=centers[i%centers.length],a=i*2.399,r=(.25+(i*17%31)/31)*(mist?3.5:4);positions.set([x+Math.cos(a)*r,mist?.12+(i%3)*.10:.45+(i%11)*.24,z+Math.sin(a)*r],i*3);seeds[i]=i*.731;}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('seed',new T.BufferAttribute(seeds,1));
   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},mist:{value:mist?1:0}},

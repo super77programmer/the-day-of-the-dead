@@ -1,2 +1,12 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';import {sourceURL} from './helpers/source-loader.mjs';import {readFile} from 'node:fs/promises';
-test('math victory is hidden on entry/reset and appears only at each real endpoint, with honest demo controls',async()=>{const dom=new JSDOM('<div id="game-app"></div>',{url:'https://example.test/game.html',pretendToBeVisual:true});globalThis.document=dom.window.document;globalThis.window=dom.window;globalThis.HTMLElement=dom.window.HTMLElement;let frame;globalThis.requestAnimationFrame=fn=>{frame=fn;return 1;};dom.window.HTMLCanvasElement.prototype.getContext=()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:()=>({width:12})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});await import(await sourceURL(new URL('../src/game-page.ts',import.meta.url).pathname));const win=document.querySelector('#math-win'),demo=document.querySelector('#m-demo');assert.ok(win.hidden);let time=0;const advance=n=>{for(let i=0;i<n;i++){time+=50;frame(time);}};demo.click();assert.equal(demo.getAttribute('aria-pressed'),'true');advance(40);assert.equal(demo.textContent,'Pause demo');demo.click();advance(1);assert.equal(demo.textContent,'Resume demo');assert.ok(win.hidden);demo.click();advance(220);assert.equal(win.hidden,false);assert.match(document.querySelector('#m-pos').textContent,/24/);document.querySelector('#m-reset').click();assert.ok(win.hidden);assert.equal(demo.getAttribute('aria-pressed'),'false');document.querySelector('#m-cubic').click();demo.click();advance(260);assert.equal(win.hidden,false);assert.match(document.querySelector('#m-pos').textContent,/28/);assert.match(document.querySelector('#math-win-score').textContent,/14\s*\/\s*14/);document.querySelector('#m-reset').click();assert.ok(win.hidden);assert.match(await readFile(new URL('../src/game-page.css',import.meta.url),'utf8'),/\.math-win\[hidden\]\{display:none!important\}/);dom.window.close();});
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+
+test('the direct project game route opens DDE 6 Mathematics without a town visit', async () => {
+  const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
+  const game=await readFile(new URL('../src/game-page.ts',import.meta.url),'utf8');
+  assert.match(game,/href="\.\/\?dde=math">Open the DDE 6 bridge/);
+  assert.match(game,/project\/car-road-math\.pdf/);
+  assert.match(main,/entryParams\.get\('dde'\)==='math'[^\n]*openPs5Game\([^\n]*,true\)/);
+  assert.doesNotMatch(game,/id="math-canvas"|Add Bonus Cubic Bridge/);
+});

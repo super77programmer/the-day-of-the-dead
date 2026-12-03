@@ -1,3 +1,6 @@
+import {mathEvidenceHTML} from './math-evidence.mjs';
+import {preservationDiagram} from './science-illustrations.mjs';
+import './science-illustrations.css';
 import {graphSegments} from '../learning-trail.mjs';
 import {storyParts,storyTitle,storyWordCount} from '../story-pages.mjs';
 import interviews from '../language-interviews.json';
@@ -6,16 +9,16 @@ import {skeletonSVG} from './skeleton-svg.mjs';
 import {sources,timeline,causeEffect,traditions,brochurePanels,storyElements,literaryDevices,frenchVocabulary,frenchGrammar,germanVocabulary,germanGrammar,germanComic,frenchTask1,frenchIndividualPrompts,groupRoster,mathEverydayQuadratics,englishPersuasion,socialTask1States,ictTask1,scienceTask1Extras,storyboard,cdSpec,bones,skeletonFunctions,movement,joints,boneChemistry,embalming} from './data.mjs';
 
 export type SubjectId='math'|'english'|'social'|'languages'|'french'|'german'|'ict'|'science';
-export type Subject={id:SubjectId;name:string;short:string;color:string;glyph:string;stop:string;study:string;place:string;placeNote:string;summary:string;downloads:[label:string,file:string,kind:string][];facts:string[]};
+export type Subject={id:SubjectId;name:string;short:string;color:string;glyph:string;stop:string;study:string;place:string;placeNote:string;summary:string;downloads:[label:string,file:string,kind:string][];facts:string[];optional?:boolean};
 
 /** Where each subject lives in the Academic 3D Journey, and what can be downloaded for it. */
 export const subjects:Subject[]=[
  {id:'math',name:'Mathematics',short:'Maths',color:'#e86f15',glyph:'ƒ',stop:'playroom',study:'math',place:'The upstairs playroom (PS5)',placeNote:'Playroom PS5 Sunset Drive & quadratic bridge functions.',summary:'Quadratic functions and straight lines drive the Playroom PS5 game and bridge jump mechanics.',
   downloads:[['Task Sheet 2: calculations and graph','math.pdf','PDF'],['Graph of the six functions','route-graph.pdf','PDF'],['Car and road measurements','car-road-math.pdf','PDF']],
   facts:['Three lines and three parabolas, joined end to end','Overall domain 0 ≤ x ≤ 24, range 0 ≤ y ≤ 4','Playable inside the Playroom PS5 console in Play & Teacher modes']},
- {id:'english',name:'English Language Arts',short:'English',color:'#b82d5e',glyph:'❡',stop:'home',study:'story',place:'The open home (Book pedestal)',placeNote:'The illuminated story book rests on its carved pedestal beside the family ofrenda.',summary:`“${storyTitle}”, the ${storyWordCount}-word short story behind the game, with its story elements explained.`,
+ {id:'english',name:'English Language Arts',short:'English',color:'#b82d5e',glyph:'❡',stop:'home',study:'story',place:'The open home (Book pedestal)',placeNote:'The illuminated story book rests on its carved pedestal beside the family ofrenda. Optional archive: the group video and 8-speaker presentation now carry the English requirement.',summary:`“${storyTitle}”, the ${storyWordCount}-word short story behind the game, with its story elements explained.`,
   downloads:[['Short story (Word)','story.docx','DOCX'],['Short story (PDF)','story.pdf','PDF']],
-  facts:['Third-person limited: we stay inside Lucía’s thoughts','Internal conflict: fear of remembering the wrong person','Climax: the story of the bent bicycle in the café']},
+  facts:['Third-person limited: we stay inside Lucía’s thoughts','Internal conflict: fear of remembering the wrong person','Climax: the story of the bent bicycle in the café'],optional:true},
  {id:'social',name:'Social Studies',short:'Social Studies',color:'#1f7a72',glyph:'✦',stop:'threshold',study:'culture',place:'When entering the world',placeNote:'Invitation guide & brochure welcoming visitors at the world entrance.',summary:'What happens across both worlds, how Día de Muertos is celebrated, its US timeline to 2021, and our printable brochure.',
   downloads:[['Invitation-ticket brochure','brochure.pdf','PDF']],
   facts:['Early public arts events: Los Angeles and San Francisco, 1972','UNESCO recognition: 2008','First US Day of the Dead stamps: 30 September 2021']},
@@ -27,7 +30,7 @@ export const subjects:Subject[]=[
   facts:['Front 120 × 120 mm; back 150 × 118 mm; 300 ppi','Interactive 3D CD in the Playroom beside the PS5','Title, logo, summary, sponsors, barcode, copyright']},
  {id:'science',name:'Biology & Chemistry',short:'Bio & Chem',color:'#8b5e2b',glyph:'☠',stop:'graves',study:'anatomy',place:'Among the memories',placeNote:'The movement pavilion stands beside the calavera display.',summary:'The human skeleton, how it moves, three kinds of joint, and the chemistry of embalming.',
   downloads:[['Science poster (A3)','science-poster.pdf','PDF']],
-  facts:['206 bones in an adult; 18 labelled on our skeleton','Hinge, ball-and-socket and pivot joints','Formaldehyde preserves by cross-linking proteins']},
+  facts:['206 bones in an adult; 18 labeled on our skeleton','Hinge, ball-and-socket and pivot joints','Formaldehyde preserves by cross-linking proteins']},
 ];
 const hiddenLanguageTracks:Record<'french'|'german',Subject>={
  french:{id:'french',name:'Foreign Language · French',short:'French',color:'#5648b8',glyph:'«»',stop:'celebration',study:'production',place:'The celebration courtyard',placeNote:'A journalist is interviewing a visitor beside the stage.',summary:'Group 2 French track (Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer, Sara Kadry): interview script, Task Sheet 1, vocabulary and storyboard.',downloads:[['Interview script, translation and storyboard','french-interview.pdf','PDF']],facts:['Group 2 French members: Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer, Sara Kadry','Eight turns, two roles: la journaliste and le touriste','Polite register: vous, je voudrais · Key advice: demander la permission']},
@@ -53,7 +56,7 @@ function mathHTML(){return [
  section('math-work','How each equation was found','<p><b>Lines.</b> Find the slope from two points, <span class="mth">m = (y₂ − y₁) ÷ (x₂ − x₁)</span>, then substitute one point into <span class="mth">y = mx + b</span> to find <span class="mth">b</span>.</p><p><b>Parabolas.</b> Start from vertex form, <span class="mth">y = a(x − h)² + k</span>, where <span class="mth">(h, k)</span> is the highest point. Substitute one end point to find <span class="mth">a</span>. A negative <span class="mth">a</span> makes the arch open downwards.</p>'+derivationsHTML()),
  section('math-joins','Why the path has no gaps','<p>A piecewise path is <b>continuous</b> when each piece ends exactly where the next begins. At every join, both formulas must give the same height.</p>'+continuityHTML()+more('Is the path smooth as well as continuous?','<p>No. The slope changes suddenly at each join. For example, f<sub>1</sub> climbs with slope 0.5, while f<sub>2</sub> starts with slope <span class="mth">−(4 − 6) = 2</span>. The path has corners, which is fine for a bridge the character walks along.</p>')),
  section('math-real','Three everyday quadratic functions (Task Sheet 1)',`<p>Task Sheet 1 asks for <b>three everyday situations</b> modelled by quadratic functions, each with an equation, visual, and explanation.</p><div class="rd-quads">${mathEverydayQuadratics.map((q:{title:string;situation:string;equation:string;domain:string;explanation:string;svg:string})=>`<article class="rd-quad-card"><h4>${q.title}</h4><div class="rd-quad-vis">${q.svg}</div><p class="mth"><b>${q.equation}</b> · <small>${q.domain}</small></p><p>${q.situation}</p><p>${q.explanation}</p></article>`).join('')}</div>`),
- section('math-game','Play the path on the Playroom PS5','<p>Head upstairs to the Playroom to sit on the couch, inspect &amp; insert the 3D Game CD, and drive <b>DDE 6 · Sunset Drive &amp; Quadratic Bridge</b> on the PS5 — with both <b>Play Mode</b> for the timed jump and <b>Teacher Mode</b> to drive the measured practice road, compare heights, and derive the equations.</p><p class="rd-actions"><button class="hub-btn is-primary" data-visit-subject="math">Go to Playroom PS5 in 3D</button><a class="hub-btn" href="/game.html" target="_blank" rel="noreferrer">Open 2D Math Bridge game ↗</a></p>'),
+ section('math-game','Play the path on the Playroom PS5','<p>Head upstairs to the Playroom to sit on the couch, inspect the game artwork, and drive <b>DDE 6 · Sunset Drive &amp; Quadratic Bridge</b> on the PS5 — with both <b>Play Mode</b> for the timed jump and <b>Teacher Mode</b> to drive the measured practice road, compare heights, and derive the equations.</p><p class="rd-actions"><button class="hub-btn is-primary" data-visit-subject="math">Go to Playroom PS5 in 3D</button><a class="hub-btn" href="/?dde=math" target="_blank" rel="noopener">Open DDE 6 bridge</a></p>'+mathEvidenceHTML()),
 ].join('');}
 
 /* ── English ── */
@@ -82,7 +85,7 @@ export function storyHTML(){
  }).join('')}</article>`;
 }
 function englishHTML(){return [
- section('english-about','About the story',`<p>“${storyTitle}” is our group’s original short story (${storyWordCount} words). It is the story the 3D game tells: every place Lucía visits is a place you can walk through — and inside the Academic 3D Journey you can open it as a carved ancient book resting on a pedestal beside the family ofrenda.</p><p class="rd-actions"><button class="hub-btn is-primary" data-visit-subject="english">Open the 3D book on the pedestal ↗</button></p><div class="rd-story-gallery" aria-label="Story illustrations">${storyGallery.map(g=>`<figure class="rd-story-card"><img src="${g.src}" alt="${g.title}" loading="lazy"><figcaption><b>${g.title}</b><span>${g.text}</span></figcaption></figure>`).join('')}</div>`),
+ section('english-about','About the story',`<p>“${storyTitle}” is our group’s original short story (${storyWordCount} words). It is the story the 3D game tells: every place Lucía visits is a place you can walk through — and inside the Academic 3D Journey you can open it as a carved ancient book resting on a pedestal beside the family ofrenda.</p><p class="rd-actions"><a class="hub-btn is-primary" href="/project/story.docx" download>Download the story in Word</a><button class="hub-btn" data-visit-subject="english">Open the 3D book on the pedestal</button></p><div class="rd-story-gallery" aria-label="Story illustrations">${storyGallery.map(g=>`<figure class="rd-story-card"><img src="${g.src}" alt="${g.title}" loading="lazy"><figcaption><b>${g.title}</b><span>${g.text}</span></figcaption></figure>`).join('')}</div>`),
  section('english-story','The complete story',storyHTML()),
  section('english-elements','Story elements',defs(storyElements)),
  section('english-plot','Plot diagram','<ol class="rd-plot"><li><b>Exposition</b><span>The ofrenda is ready, but the frame is empty.</span></li><li><b>Rising action</b><span>The town, the lantern, the bridge, Abuela, the acts of remembrance.</span></li><li class="is-peak"><b>Climax</b><span>The story of the bent bicycle.</span></li><li><b>Falling action</b><span>The promise; the walk home.</span></li><li><b>Resolution</b><span>The frame is filled and the story is retold.</span></li></ol>'),
@@ -118,15 +121,15 @@ export const frenchTurns=fr.turns;
 export function dialogueHTML(showEnglish=true){return `<div class="rd-dialogue${showEnglish?'':' is-fr-only'}">${fr.turns.map((t,i)=>`<div class="rd-turn is-${t.role}"><span class="rd-role">${t.role==='reporter'?'La journaliste':'Le touriste'}</span><p lang="fr">${t.text}</p><p class="rd-en">${t.translation}</p><span class="rd-n">${i+1}</span></div>`).join('')}</div>`;}
 export function storyboardHTML(){return `<ol class="rd-storyboard">${storyboard.map((s:{image:string;shot:string;turns:number[];action:string;sound:string},i:number)=>`<li><figure><img src="/academics/${s.image}" alt="Storyboard frame ${i+1}: ${s.action}" loading="lazy"><span class="rd-frame">${i+1}</span></figure><div><p class="rd-shot">${s.shot}</p><p>${s.action}</p><p class="rd-line" lang="fr">${s.turns.map(n=>`« ${fr.turns[n].text} »`).join(' ')}</p><p class="rd-sound">Sound: ${s.sound}</p></div></li>`).join('')}</ol>`;}
 function frenchHTML(){return [
+ section('french-video','The group’s video','<div class="rd-media-slot" data-french-video><video controls preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" src="/project/interviews/fr.vtt" srclang="fr" label="Français" default></video><p>Captioned journalist–tourist animation (French captions provided). Student voice recording is a separate group activity (Steps 8–9) and is not part of this film.</p></div><p class="rd-actions"><button class="hub-btn" data-visit-subject="french">Watch it in the celebration courtyard</button></p>'),
  section('french-about','The interview · Group 2 French Track',`<p><b>Group 2 French members:</b> ${groupRoster.filter((m:{language:string})=>m.language==='French').map((m:{name:string})=>m.name).join(', ')} (while Malek Wessam &amp; Kareem Mokhless are in German).</p><p>A French television journalist meets a tourist who has come to Mexico for <i lang="fr">le Jour des morts</i>. In eight short turns, the tourist explains what he hopes to learn, what he sees on the ofrendas, what the celebration means to him, and what advice he would give other visitors.</p><p><b>Roles:</b> <i lang="fr">la journaliste</i> asks four questions; <i lang="fr">le touriste</i> gives four answers.</p>`),
  section('french-task1','Task Sheet 1 · Questions &amp; answers in French',`<div class="rd-dialogue">${frenchTask1.map(([q,a,en]:string[],i:number)=>`<div class="rd-turn is-${i%2?'tourist':'reporter'}"><span class="rd-role">Question ${i+1}</span><p lang="fr"><b>${q}</b></p><p lang="fr">${a}</p><p class="rd-en">${en}</p></div>`).join('')}</div>`),
  section('french-script','Script in French with English translation',`<p class="rd-actions"><button class="hub-btn" data-toggle-en aria-pressed="true">Hide English</button></p>${dialogueHTML()}`),
  section('french-vocab','Vocabulary',`<div class="rd-vocab">${frenchVocabulary.map(([a,b]:string[])=>`<div><span lang="fr">${a}</span><span>${b}</span></div>`).join('')}</div>`),
  section('french-grammar','Language points',defs(frenchGrammar)),
- section('french-traditions','The traditions mentioned',defs([['Les offrandes','Home altars with portraits, candles, marigolds and the favourite dishes of the dead.'],['Les coutumes varient','The tourist says customs differ between families, which avoids a stereotype.'],['Le respect','He asks permission before taking photographs and does not confuse the celebration with Halloween.']])),
+ section('french-traditions','The traditions mentioned',defs([['Les offrandes','Home altars with portraits, candles, marigolds and the favorite dishes of the dead.'],['Les coutumes varient','The tourist says customs differ between families, which avoids a stereotype.'],['Le respect','He asks permission before taking photographs and does not confuse the celebration with Halloween.']])),
  section('french-storyboard','Animation storyboard','<p>Six frames plan the animated video: the shot, the action, the lines spoken and the sound.</p>'+storyboardHTML()),
  section('french-individual','Step 9 · Individual French speaking script',`<div class="rd-dialogue">${frenchIndividualPrompts.map((p:{members:string;script:string;translation:string})=>`<div class="rd-turn is-tourist"><span class="rd-role">${p.members}</span><p lang="fr">${p.script}</p><p class="rd-en">${p.translation}</p></div>`).join('')}</div>`),
- section('french-video','The group’s video','<div class="rd-media-slot" data-french-video><video controls preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="subtitles" src="/project/interviews/fr.vtt" srclang="fr" label="Français"></video><p>This screen currently plays a practice read-through of the script. It is the place for the group’s final AI-generated animation: replace <code>public/project/interviews/fr.mp4</code> with the finished video and it will appear here and on the courtyard screen.</p></div><p class="rd-actions"><button class="hub-btn" data-visit-subject="french">Watch it in the celebration courtyard</button></p>'),
 ].join('');}
 
 export function germanComicDialogueHTML(showEnglish=true){
@@ -138,14 +141,14 @@ export function germanComicDialogueHTML(showEnglish=true){
  }).join('')}</div>`;
 }
 function germanHTML(){return [
+ section('german-video','Captioned German interview','<div class="rd-media-slot" data-german-video><video controls preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" src="/project/interviews/de.vtt" srclang="de" label="Deutsch" default></video><p class="source-note">Captioned German interview animation (German captions provided). Student voice recording is a separate group activity (Steps 8–9) and is not part of this film.</p></div>'),
  section('german-about','Comic book &amp; interview · Group 2 German Track',`<p><b>Group 2 German members:</b> <b>Malek Wessam</b> (Journalist) and <b>Kareem Mokhless</b> (Tourist). The other five members of Group 2 (Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer, and Sara Kadry) are on the French track.</p><p>In our 8-panel German comic book <b>„${germanComic.title}“</b>, Malek interviews Karim at the festival in Mexico. Karim explains why he brought a lemon for his friend Diego’s grandmother’s altar—she drank tea with lemon every evening and sang loudly while cooking—and shares <i>Pan de Muerto</i> with Malek in exchange for a quick song.</p>`),
- section('german-comic','Comic book: „Eine Zitrone für Oma“',`<figure class="rd-figure rd-comic"><img src="${germanComic.image}" alt="8-panel German comic book Eine Zitrone für Oma featuring Malek and Karim at a Día de los Muertos celebration" loading="lazy"><figcaption><b>${germanComic.title}</b> · ${germanComic.authors}. Meets Step 5 (Task Sheet 3) dialogue requirements: journalist &amp; tourist roles, Mexican cultural traditions, and 8 illustrated panels.</figcaption></figure>`),
+ section('german-comic','Comic book: „Eine Zitrone für Oma“',`<figure class="rd-figure rd-comic"><img src="${germanComic.image}" alt="8-panel German comic book Eine Zitrone für Oma featuring Malek and Karim at a Día de los Muertos celebration" loading="lazy"><figcaption><b>${germanComic.title}</b> · ${germanComic.authors}. Companion to the Step 5 animated German interview dialogue requirements: journalist &amp; tourist roles, Mexican cultural traditions, and 8 illustrated panels.</figcaption></figure>`),
  section('german-script','Full comic script with English translation',`<p class="rd-actions"><button class="hub-btn" data-toggle-en aria-pressed="true">Hide English</button></p>${germanComicDialogueHTML()}`),
  section('german-task1','Task Sheet 1 · Questions &amp; answers in German',`<div class="rd-dialogue">${germanComic.taskSheet1.map(([q,a,en]:string[],i:number)=>`<div class="rd-turn is-${i%2?'tourist':'reporter'}"><span class="rd-role">Frage ${i+1}</span><p lang="de"><b>${q}</b></p><p lang="de">${a}</p><p class="rd-en">${en}</p></div>`).join('')}</div>`),
  section('german-vocab','Vocabulary from the comic &amp; festival',`<div class="rd-vocab">${germanVocabulary.map((v:string[])=>`<div><span lang="de">${v[0]}</span><span>${v[1]}</span></div>`).join('')}</div>`),
  section('german-grammar','Language points',defs(germanGrammar)),
  section('german-individual','Step 9 · Individual German speaking scripts',`<div class="rd-dialogue">${germanComic.individualPrompts.map((p:{student:string;role:string;de:string;en:string},i:number)=>`<div class="rd-turn is-${i===0?'reporter':'tourist'}"><span class="rd-role">${p.student} · ${p.role}</span><p lang="de">${p.de}</p><p class="rd-en">${p.en}</p></div>`).join('')}</div>`),
- section('german-video','Practice animation slot','<div class="rd-media-slot" data-german-video><video controls preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="subtitles" src="/project/interviews/de.vtt" srclang="de" label="Deutsch"></video><p class="source-note">Use this silent captioned animation slot or record Malek &amp; Karim reading „Eine Zitrone für Oma“ aloud with your own voices.</p></div>'),
 ].join('');}
 
 /* ── ICT ── */
@@ -153,11 +156,11 @@ export function cdViewerHTML(){return `<div class="rd-cd" data-cd><div class="rd
 function ictHTML(){const c=cdSpec;return [
  section('ict-brief','The brief','<p>Design the front and back cover of a CD case for the group’s game using <b>GIMP</b>. The cover must use the correct dimensions, combine more than one image, and include a title, a logo, a summary, sponsors, a barcode and a copyright notice.</p>'),
  section('ict-task1','Task Sheet 1 · Image editing &amp; GIMP concepts',defs(ictTask1)),
- section('ict-cover','The finished cover',cdViewerHTML()+`<figure class="rd-figure" style="margin-top:18px"><img src="/project/ps5-cover.png" alt="THE DAY OF THE DEAD PS5 game box cover splitting the marigold living town and blue afterlife" loading="lazy"><figcaption><b>Alternate PS5 Game Box Edition · „THE DAY OF THE DEAD“</b> — split-world box artwork displayed in 3D inside the upstairs playroom beside the console.</figcaption></figure>`),
+ section('ict-cover','The finished cover',cdViewerHTML()+`<figure class="rd-figure"><img src="/project/game-disc.png" alt="Finished circular game disc with center hole and a white band" loading="lazy"><figcaption><b>Finished game disc</b> · Separate printed surface for the disc.</figcaption></figure><figure class="rd-figure" style="margin-top:18px"><img src="/project/ps5-cover.png" alt="THE DAY OF THE DEAD PS5 game box cover splitting the marigold living town and blue afterlife" loading="lazy"><figcaption><b>Alternate PS5 Game Box Edition · „THE DAY OF THE DEAD“</b> — split-world box artwork displayed in 3D inside the upstairs playroom beside the console.</figcaption></figure>`),
  section('ict-size','Dimensions and resolution',`<div class="rd-table-wrap"><table class="rd-table"><thead><tr><th>Panel</th><th>Print size</th><th>Pixels at ${c.ppi} ppi</th></tr></thead><tbody><tr><th scope="row">Front insert</th><td>${c.front.mm.join(' × ')} mm</td><td>${c.front.px.join(' × ')} px</td></tr><tr><th scope="row">Back inlay (with two 6.5 mm spines)</th><td>${c.back.mm.join(' × ')} mm</td><td>${c.back.px.join(' × ')} px</td></tr></tbody></table></div><p>Pixels are found from <span class="mth">pixels = millimetres ÷ 25.4 × ppi</span>. For the front: <span class="mth">120 ÷ 25.4 × 300 ≈ 1417</span>.</p>`+more('Why 300 ppi?','<p>Printers place very small dots of ink. At about 300 pixels for every inch of paper, the eye can no longer see single pixels at reading distance. A 72 ppi screen image printed at the same size would look blurred. Changing the ppi number alone does not add detail; the picture must really contain that many pixels.</p>')),
  section('ict-elements','The required elements',defs(c.elements)),
  section('ict-techniques','Editing techniques used',defs(c.techniques)),
- section('ict-colour','Colours',`<div class="rd-swatches">${c.colours.map(([hex,name,use]:string[])=>`<div><span style="background:${hex}"></span><b>${name}</b><code>${hex}</code><small>${use}</small></div>`).join('')}</div><p>Marigold orange and midnight blue sit opposite each other on the colour wheel. Such <b>complementary colours</b> make each other look brighter, so the title stands out. The cover is designed in <b>RGB</b>, the colour model of screens. A print shop converts it to <b>CMYK</b> inks, which is why very bright oranges can print slightly duller.</p>`),
+ section('ict-colour','Colors',`<div class="rd-swatches">${c.colours.map(([hex,name,use]:string[])=>`<div><span style="background:${hex}"></span><b>${name}</b><code>${hex}</code><small>${use}</small></div>`).join('')}</div><p>Marigold orange and midnight blue sit opposite each other on the color wheel. Such <b>complementary colors</b> make each other look brighter, so the title stands out. The cover is designed in <b>RGB</b>, the color model of screens. A print shop converts it to <b>CMYK</b> inks, which is why very bright oranges can print slightly duller.</p>`),
  section('ict-formats','File formats',defs([['XCF','GIMP’s own format. It keeps every layer, mask and text layer editable.'],['ORA (OpenRaster)','An open layered format that GIMP opens directly. Our downloadable artwork uses it so every layer can be inspected.'],['PNG','Lossless: no detail is thrown away and text stays sharp. Used for the print copy.'],['JPEG','Much smaller, but it discards detail and blurs sharp edges. Good for photographs on a web page, poor for covers with text.']])+'<p class="rd-actions"><button class="hub-btn is-primary" data-visit-subject="ict">See the 3D CD &amp; PS5 in the Playroom</button></p>'),
 ].join('');}
 
@@ -178,18 +181,18 @@ function scienceHTML(){const e=embalming;return [
  section('science-bone','What bone is made of',defs(boneChemistry)),
  section('science-marigold-incense','Marigold pest chemistry &amp; incense combustion (Task Sheet 1)',defs([['Marigold pest-control chemistry',scienceTask1Extras.marigoldChemistry],['Incense burning reaction',scienceTask1Extras.incenseReaction]])),
  section('science-embalming','Embalming: the materials',`<p class="rd-note">${e.note}</p><p>${e.why}</p>`+defs(e.materials)),
- section('science-process','Embalming: the process',`<ol class="rd-steps">${e.steps.map(([a,b]:string[])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol><p><b>The chemistry.</b> ${e.chemistry}</p><div class="rd-reaction" aria-label="Formaldehyde links two protein chains with a methylene bridge"><span>protein–NH₂</span><span>+ HCHO +</span><span>H₂N–protein</span><span class="rd-arrow">→</span><span class="is-product">protein–NH–CH₂–NH–protein</span><span>+ H₂O</span></div><p><b>Safety.</b> ${e.safety}</p>`+more('How did the ancient Egyptians do it?',`<p>${e.ancient}</p>`)),
+ section('science-process','How professional preservation works',`<figure class="rd-figure">${preservationDiagram()}<figcaption>${e.chemistry}</figcaption></figure><ol class="rd-steps">${e.steps.map(([a,b]:string[])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol><p>${e.safety}</p>`),
  section('science-link','Why skeletons belong in this project','<p>Calaveras and calacas, the smiling skulls and skeletons of Día de Muertos, show death as a familiar part of life. Knowing what a skeleton really is, and why it lasts when everything else is gone, explains why it became the symbol.</p><p class="rd-actions"><button class="hub-btn" data-visit-subject="science">Visit the movement pavilion</button></p>'),
 ].join('');}
 
 function languagesHTML(){
  return `<div class="fl-wrap" data-fl-tabs>
   <div class="fl-tabs" role="tablist" aria-label="Foreign language tracks">
-   <button type="button" class="fl-tab" role="tab" data-fl="french" aria-selected="true">French Track (5 members)</button>
-   <button type="button" class="fl-tab" role="tab" data-fl="german" aria-selected="false">German Track (2 members · Comic &amp; Script)</button>
+   <button type="button" class="fl-tab" id="fl-tab-french" role="tab" data-fl="french" aria-selected="true" aria-controls="fl-pane-french" tabindex="0">French Track (5 members)</button>
+   <button type="button" class="fl-tab" id="fl-tab-german" role="tab" data-fl="german" aria-selected="false" aria-controls="fl-pane-german" tabindex="-1">German Track (2 members · Comic &amp; Script)</button>
   </div>
-  <div class="fl-pane" data-fl-pane="french">${frenchHTML()}</div>
-  <div class="fl-pane" data-fl-pane="german" hidden>${germanHTML()}</div>
+  <div class="fl-pane" id="fl-pane-french" role="tabpanel" aria-labelledby="fl-tab-french" data-fl-pane="french">${frenchHTML()}</div>
+  <div class="fl-pane" id="fl-pane-german" role="tabpanel" aria-labelledby="fl-tab-german" data-fl-pane="german" hidden>${germanHTML()}</div>
  </div>`;
 }
 
@@ -203,10 +206,20 @@ export function bindSubjectInteractions(root:HTMLElement){
  root.querySelectorAll<HTMLElement>('[data-fl-tabs]').forEach(wrap=>{
   const tabs=[...wrap.querySelectorAll<HTMLButtonElement>('[data-fl]')];
   const panes=[...wrap.querySelectorAll<HTMLElement>('[data-fl-pane]')];
-  tabs.forEach(t=>t.onclick=()=>{
+  const activate=(t:HTMLButtonElement,moveFocus=false)=>{
    const target=t.dataset.fl!;
-   tabs.forEach(b=>b.setAttribute('aria-selected',String(b===t)));
+   tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
    panes.forEach(p=>{p.hidden=p.dataset.flPane!==target;});
+   if(moveFocus)t.focus({preventScroll:true});
+  };
+  tabs.forEach((t,i)=>{
+   t.onclick=()=>activate(t);
+   t.onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();activate(tabs[(i+1)%tabs.length],true);}
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();activate(tabs[(i-1+tabs.length)%tabs.length],true);}
+    else if(e.key==='Home'){e.preventDefault();activate(tabs[0],true);}
+    else if(e.key==='End'){e.preventDefault();activate(tabs[tabs.length-1],true);}
+   };
   });
  });
  root.querySelectorAll<HTMLElement>('[data-booklet]').forEach(book=>{let page=0;const pages=[...book.querySelectorAll<HTMLElement>('.bk-page')],count=book.querySelector<HTMLElement>('[data-bk-count]')!,[prev,next]=[...book.querySelectorAll<HTMLButtonElement>('[data-bk]')];const names=['Ticket','Celebration','Timeline','Blending'];

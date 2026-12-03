@@ -714,7 +714,7 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
           '« Que voyez-vous sur',
           'les offrandes ? »',
           'Polite « vous » & respect',
-          'Des soucis · Bougies',
+          'Des roses d’Inde · Bougies',
           '+ German Oma Showcase',
         ],
       });
@@ -1066,6 +1066,68 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     stageEnsembleGroup.add(ring);
     return ring;
   });
+
+  // MV Hyde Park Overhead Festoon String Lights (1-draw-call InstancedMesh, 0 PointLights, y > 3.6m)
+  const FESTOON_COUNT = 28;
+  const festoonBulbs = new T.InstancedMesh(
+    new T.SphereGeometry(0.055, 8, 8),
+    new T.MeshBasicMaterial({ color: '#fde68a' }),
+    FESTOON_COUNT
+  );
+  festoonBulbs.frustumCulled = false;
+  {
+    const dummy = new T.Object3D();
+    for (let s = 0; s < 4; s++) {
+      const zSpan = -9.5 - s * 7.2;
+      for (let b = 0; b < 7; b++) {
+        const u = b / 6;
+        const x = T.MathUtils.lerp(-4.8, 4.8, u);
+        const sag = 4 * u * (1 - u) * 0.42;
+        dummy.position.set(x, 4.18 - sag, zSpan + (u - 0.5) * 1.4);
+        dummy.updateMatrix();
+        festoonBulbs.setMatrixAt(s * 7 + b, dummy.matrix);
+      }
+    }
+    festoonBulbs.instanceMatrix.needsUpdate = true;
+  }
+  livingLayer.add(festoonBulbs);
+
+  // 1-Draw-Call Marigold Petal Celebration Burst (fountains on station/offering completion)
+  const BURST_PETAL_COUNT = 36;
+  const burstMesh = new T.InstancedMesh(
+    new T.PlaneGeometry(0.11, 0.075),
+    new T.MeshBasicMaterial({ color: '#ffffff', side: T.DoubleSide }),
+    BURST_PETAL_COUNT
+  );
+  burstMesh.visible = false;
+  burstMesh.frustumCulled = false;
+  const burstColors = [new T.Color('#f59e0b'), new T.Color('#fbbf24'), new T.Color('#fb7185'), new T.Color('#f97316')];
+  const burstSeeds = Array.from({ length: BURST_PETAL_COUNT }, (_, i) => {
+    burstMesh.setColorAt(i, burstColors[i % burstColors.length]);
+    const angle = (i / BURST_PETAL_COUNT) * Math.PI * 2 + (i % 3) * 0.21;
+    const speed = 1.15 + (i % 5) * 0.34;
+    return {
+      vx: Math.cos(angle) * speed,
+      vy: 2.35 + (i % 4) * 0.48,
+      vz: Math.sin(angle) * speed,
+      spin: 2.4 + (i % 6) * 0.7,
+    };
+  });
+  if (burstMesh.instanceColor) burstMesh.instanceColor.needsUpdate = true;
+  livingLayer.add(burstMesh);
+  let burstTimer = 0;
+  const burstOrigin = new T.Vector3(0, 1, -18);
+  const burstDummy = new T.Object3D();
+
+  function triggerCelebrationBurst(pos?: [number, number, number]) {
+    const target = pos ?? [playerPos.x, playerPos.y + 0.9, playerPos.z];
+    burstOrigin.set(target[0], target[1], target[2]);
+    burstTimer = 1.85;
+    if (burstMesh.parent !== (currentRealm === 'afterlife' ? afterlifeLayer : livingLayer)) {
+      (currentRealm === 'afterlife' ? afterlifeLayer : livingLayer).add(burstMesh);
+    }
+    burstMesh.visible = true;
+  }
 
   // ---- 6b. Stylized MV Hyde Park Architecture & Hero Bridge Car ---------------------------
   const mvHydeParkGroup = new T.Group();
@@ -1494,17 +1556,25 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       armR_X = -0.48 + Math.sin(time * rate) * 0.24;
       elbR_X = -0.85;
     } else {
-      // Idle / talk
+      // Idle / talk — natural breathing sway & relaxed hand rhythm
       rig.legs[0].rotation.x = T.MathUtils.lerp(rig.legs[0].rotation.x, 0, blend);
       rig.legs[1].rotation.x = T.MathUtils.lerp(rig.legs[1].rotation.x, 0, blend);
       rig.knees[0].rotation.x = T.MathUtils.lerp(rig.knees[0].rotation.x, 0.04, blend);
       rig.knees[1].rotation.x = T.MathUtils.lerp(rig.knees[1].rotation.x, 0.04, blend);
-      targetTorsoX = Math.sin(time * 1.7) * 0.018;
+      targetTorsoX = Math.sin(time * 1.7) * 0.022;
+      targetTorsoY = Math.sin(time * 0.85) * 0.055;
       if (stateKind === 'talk') {
-        armL_X = -0.32 + Math.sin(time * 3.8) * 0.12;
-        armR_X = -0.36 + Math.cos(time * 3.4) * 0.12;
-        elbL_X = -0.55;
-        elbR_X = -0.55;
+        armL_X = -0.32 + Math.sin(time * 3.8) * 0.14;
+        armR_X = -0.38 + Math.cos(time * 3.4) * 0.14;
+        armL_Z = -0.09;
+        armR_Z = 0.09;
+        elbL_X = -0.58;
+        elbR_X = -0.58;
+      } else {
+        armL_X = Math.sin(time * 1.35) * 0.035;
+        armR_X = -Math.sin(time * 1.35) * 0.035;
+        armL_Z = -0.06 - Math.sin(time * 1.8) * 0.02;
+        armR_Z = 0.06 + Math.sin(time * 1.8) * 0.02;
       }
     }
 
@@ -1516,21 +1586,23 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
 
     rig.torso.rotation.x = T.MathUtils.lerp(rig.torso.rotation.x, targetTorsoX, blend);
     rig.torso.rotation.y = T.MathUtils.lerp(rig.torso.rotation.y, targetTorsoY, blend);
-    // Expressive head nod & gaze warmth for dialogue, music, and celebration
+    // Expressive head nod & gaze warmth for dialogue, music, idle curiosity, and celebration
     const headPitch =
       stateKind === 'talk'
-        ? Math.sin(time * 4.2) * 0.065
+        ? Math.sin(time * 4.2) * 0.068
         : stateKind === 'play-guitar'
           ? 0.08 + Math.sin(time * 4.0) * 0.05
           : stateKind === 'dance' || stateKind === 'celebrating'
             ? Math.sin(time * 4.8) * 0.06
-            : Math.sin(time * 1.4) * 0.015;
+            : Math.sin(time * 1.4) * 0.02;
     const headYaw =
       stateKind === 'talk'
-        ? Math.cos(time * 2.7) * 0.09
+        ? Math.cos(time * 2.7) * 0.095
         : stateKind === 'dance'
           ? Math.sin(time * 2.2) * 0.14
-          : 0;
+          : stateKind === 'idle'
+            ? Math.sin(time * 0.92) * 0.09
+            : 0;
     rig.head.rotation.x = T.MathUtils.lerp(rig.head.rotation.x, headPitch, blend);
     rig.head.rotation.y = T.MathUtils.lerp(rig.head.rotation.y, headYaw, blend);
     rig.arms[0].rotation.x = T.MathUtils.lerp(rig.arms[0].rotation.x, armL_X, blend);
@@ -1812,9 +1884,14 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     playerRig.group.rotation.y = playerYaw;
     animateArticulatedRig(playerRig, animState, elapsed, horizSpeed / maxSpeed, dt);
 
-    // ---- Camera Placement + Wall Collision Avoidance -------------------------------------
+    // ---- Camera Placement + Portrait Framing + Wall Collision Avoidance ------------------
     const thirdPerson = activeStateRef?.settings?.thirdPerson !== false;
-    const pivot = new T.Vector3(playerPos.x, playerPos.y + (thirdPerson ? 1.44 : 1.66), playerPos.z);
+    const portraitFactor = camera.aspect < 1 ? T.MathUtils.clamp((1 - camera.aspect) / 0.55, 0, 1) : 0;
+    const pivot = new T.Vector3(
+      playerPos.x,
+      playerPos.y + (thirdPerson ? T.MathUtils.lerp(1.44, 1.56, portraitFactor) : 1.66),
+      playerPos.z
+    );
 
     if (!thirdPerson) {
       playerRig.group.visible = false;
@@ -1823,7 +1900,7 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       return;
     }
 
-    const desiredDist = 3.05;
+    const desiredDist = T.MathUtils.lerp(3.05, 3.68, portraitFactor);
     const offsetDir = new T.Vector3(
       Math.sin(camYaw) * Math.cos(camPitch),
       -Math.sin(camPitch),
@@ -2059,7 +2136,28 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       miniBridgeCar.rotation.z = Math.atan2((hNext - height) * 0.085, (0.25 / 24) * 1.36);
     }
 
-    // Animate 13 Named NPCs
+    // Animate Celebration Marigold Petal Burst (if active)
+    if (burstTimer > 0) {
+      burstTimer = Math.max(0, burstTimer - dt);
+      const t = 1.85 - burstTimer;
+      const fadeScale = burstTimer < 0.45 ? burstTimer / 0.45 : 1;
+      for (let i = 0; i < BURST_PETAL_COUNT; i++) {
+        const s = burstSeeds[i];
+        burstDummy.position.set(
+          burstOrigin.x + s.vx * t * 0.72,
+          burstOrigin.y + s.vy * t - 2.6 * t * t,
+          burstOrigin.z + s.vz * t * 0.72
+        );
+        burstDummy.rotation.set(t * s.spin, t * s.spin * 0.8, i * 0.5);
+        burstDummy.scale.setScalar(fadeScale);
+        burstDummy.updateMatrix();
+        burstMesh.setMatrixAt(i, burstDummy.matrix);
+      }
+      burstMesh.instanceMatrix.needsUpdate = true;
+      if (burstTimer <= 0) burstMesh.visible = false;
+    }
+
+    // Animate 19 Named NPCs
     const readiness100 = (activeStateRef?.festivalReadiness ?? 0) >= 100 || forceCelebrate;
     for (const [, entry] of npcEntries) {
       if (entry.def.world !== currentRealm) continue;
@@ -2084,11 +2182,11 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
         npcMode = 'dance';
       } else if (readiness100 && entry.def.world === 'living') {
         npcMode = 'dance';
-      } else if (!studioState.active && !activeCutscene && dist < 3.8) {
+      } else if (!studioState.active && !activeCutscene && dist < 4.2) {
         const faceYaw = Math.atan2(dx, dz);
         entry.currentYaw += shortestAngleDelta(entry.currentYaw, faceYaw) * Math.min(1, dt * 6.0);
         entry.rig.group.rotation.y = entry.currentYaw;
-        npcMode = dist < 2.4 ? 'talk' : 'wave';
+        npcMode = dist < 2.5 ? 'talk' : 'wave';
       } else {
         entry.currentYaw += shortestAngleDelta(entry.currentYaw, entry.baseYaw) * Math.min(1, dt * 3.0);
         entry.rig.group.rotation.y = entry.currentYaw;
@@ -2572,9 +2670,10 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       return true;
     }
 
-    // 3) Mode C: Playable 3rd-Person Adventure Controller
-    if (camera.fov !== 58) {
-      camera.fov = 58;
+    // 3) Mode C: Playable 3rd-Person Adventure Controller (portrait-aware vertical FOV)
+    const portraitFov = camera.aspect < 1 ? T.MathUtils.lerp(58, 68, T.MathUtils.clamp((1 - camera.aspect) / 0.55, 0, 1)) : 58;
+    if (Math.abs(camera.fov - portraitFov) > 0.05) {
+      camera.fov = portraitFov;
       camera.updateProjectionMatrix();
     }
     stepPlayerController(dt, elapsed, camera, callbacks.onPortalReached, callbacks.onFallRespawn);
@@ -2637,6 +2736,7 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
       actionAnimKind = kind;
       actionAnimTimer = duration;
     },
+    triggerCelebrationBurst,
     setForceCelebrate(enabled: boolean) {
       forceCelebrate = enabled;
     },
@@ -2742,7 +2842,9 @@ export function createAdventureWorld3D(ctx: AdventureWorldContext) {
     getPlayerPose: () => ({
       world: currentRealm,
       position: [playerPos.x, playerPos.y, playerPos.z] as [number, number, number],
-      yaw: playerYaw,
+      // `yaw` is the camera yaw, matching what teleportPlayer() expects (yaw = 0 looks North).
+      // player rig faces cameraYaw + Math.PI; keep camYaw exposed separately for the studio restore.
+      yaw: camYaw,
       camYaw,
     }),
   };

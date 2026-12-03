@@ -540,13 +540,80 @@ test('3D Adventure World & Mode C / Mode F UI integrate cleanly without leaking 
   }
 });
 
+test('getPlayerPose yaw is camera yaw so teleport resume does not flip 180 degrees', () => {
+  const dom = new JSDOM('<!doctype html><html><body><canvas id=\"c\" width=\"1280\" height=\"720\"></canvas></body></html>', {
+    url: 'https://example.org/?qa=1',
+    pretendToBeVisual: true,
+  });
+  stubCanvas2D(dom.window);
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevLocalStorage = globalThis.localStorage;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.localStorage = dom.window.localStorage;
+
+  try {
+    THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
+    const scene = new THREE.Scene();
+    const livingRoot = new THREE.Group();
+    scene.add(livingRoot);
+    const afterlifeScene = new THREE.Group();
+    const neighborhood = createNeighborhood(livingRoot);
+    const palette = neighborhood.p;
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.25, 250);
+
+    const worldContext = {
+      scene,
+      livingRoot,
+      afterlifeScene,
+      palette,
+      walkingColliders: neighborhood.colliders,
+      setRealmState() {},
+      prepareOtherWorld() {},
+    };
+
+    const canvas = dom.window.document.getElementById('c');
+    const app = createNightOfMemoriesApp({
+      worldContext,
+      canvas,
+      setCustomCameraDriver() {},
+      onExitAdventure() {},
+    });
+    app.enterAdventureMode();
+
+    try {
+      // Teleport to a known camera yaw; getPlayerPose().yaw must equal that camera yaw
+      // (the value teleportPlayer expects), not player rig yaw (camera yaw + Math.PI).
+      const camYaw = 0.7;
+      app.world3d.teleportPlayer('living', [0, 0, 0], camYaw);
+      const pose = app.world3d.getPlayerPose();
+      assert.equal(pose.yaw, camYaw, 'getPlayerPose().yaw must be camera yaw, not player rig yaw');
+      assert.ok(pose.camYaw !== undefined, 'camYaw exposed separately for studio restore');
+
+      // Round-trip: teleporting back with getPlayerPose().yaw must not introduce a 180 flip.
+      app.world3d.teleportPlayer('living', pose.position, pose.yaw);
+      const pose2 = app.world3d.getPlayerPose();
+      assert.equal(pose2.yaw, camYaw, 're-teleport with pose.yaw must preserve camera yaw (no 180 flip)');
+      assert.notEqual(pose2.yaw, camYaw + Math.PI, 'resume yaw must not be camera yaw + pi');
+    } finally {
+      app.exitToWebsite();
+      app.dispose();
+    }
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+    globalThis.localStorage = prevLocalStorage;
+  }
+});
+
 test('Unified Cinematic & Video Studio integrates Guided World Director, 16:9 letterbox, V/H clean feed, layered Escape, and approved filming script', async () => {
   const { filmingScriptShots, guideSections } = await import('../src/academics/guide-data.mjs');
-  assert.equal(filmingScriptShots.length, 8);
+  assert.equal(filmingScriptShots.length, 12);
   assert.deepEqual(
     filmingScriptShots.map(s => s.sectionId),
     guideSections.map(s => s.id),
-    'Filming script beats align 1-to-1 with the 8 classroom presentation checkpoints'
+    'Filming script beats align 1-to-1 with the 12 classroom presentation checkpoints'
   );
 
   const dom = new JSDOM('<!doctype html><html><body><canvas id="c" width="1280" height="720"></canvas></body></html>', {
@@ -752,6 +819,23 @@ test('4:49 Film-to-Game Continuity: Six-Function Bridge math, Class 10E stations
       customDriver(0.5, 2.0, camera);
     }
 
+    // Verify CapCut Shot & 7-Speaker Production Guide renders inside Studio Bar
+    const capcutGuide = dom.window.document.querySelector('.nom-capcut-guide');
+    assert.ok(capcutGuide, 'Studio Bar must render the CapCut Shot & 7-Speaker Production Guide');
+    assert.match(capcutGuide.textContent || '', /01 Ahmad Rami/);
+    assert.match(capcutGuide.textContent || '', /group-recording-pack\.pdf/);
+
+    // Verify portrait mobile camera widens vertical FOV cleanly when aspect < 1
+    app.enterAdventureMode();
+    app.world3d.skipCutscene();
+    const portraitCam = new THREE.PerspectiveCamera(58, 390 / 844, 0.1, 950);
+    customDriver(0.016, 3.0, portraitCam);
+    assert.ok(portraitCam.fov > 64, `Portrait camera FOV (${portraitCam.fov}) should widen above 64° on 390x844`);
+
+    // Verify celebration burst runs without adding PointLights or throwing
+    app.world3d.triggerCelebrationBurst([0, 1, -18]);
+    customDriver(0.1, 3.1, portraitCam);
+
     app.dispose();
     app = null;
   } finally {
@@ -762,3 +846,31 @@ test('4:49 Film-to-Game Continuity: Six-Function Bridge math, Class 10E stations
   }
 });
 
+test('Phase 3 Exhibition Readiness: persistent menu, voiced interview paths, math evidence & Listening Room parity', async () => {
+  const fs = await import('node:fs');
+  const uiSrc = fs.readFileSync(new URL('../src/adventure/ui.ts', import.meta.url), 'utf8');
+  const musicHtml = fs.readFileSync(new URL('../music.html', import.meta.url), 'utf8');
+  const musicTs = fs.readFileSync(new URL('../src/music-check.ts', import.meta.url), 'utf8');
+  const siteMenuTs = fs.readFileSync(new URL('../src/academics/site-menu.ts', import.meta.url), 'utf8');
+
+  // 1. Voiced French & German interview paths + lexical parity in Adventure modal
+  assert.match(uiSrc, /project\/interviews\/\$\{langTrack\}\.mp4/);
+  assert.match(uiSrc, /project\/interviews\/\$\{langTrack\}\.vtt/);
+  assert.doesNotMatch(uiSrc, /academics\/media\/\$\{langTrack\}/);
+  assert.match(uiSrc, /Studentenblumen/);
+  assert.match(uiSrc, /mathEvidenceHTML\(\)/);
+
+  // 2. Persistent top-right #site-menu-floating + mobile .sm-close button
+  assert.match(siteMenuTs, /site-menu-floating/);
+  assert.match(siteMenuTs, /class="sm-close"/);
+
+  // 3. Listening Room & Soundcheck preserves Concert Player DOM hooks + exposes procedural suites
+  assert.match(musicHtml, /data-track="0"/);
+  assert.match(musicHtml, /data-track="1"/);
+  assert.match(musicHtml, /id="player"/);
+  assert.match(musicHtml, /id="status"/);
+  assert.match(musicHtml, /href="\/"/);
+  assert.match(musicTs, /createConcertPlayer/);
+  assert.match(musicTs, /createCityAudio/);
+  assert.match(musicTs, /musicTracks/);
+});

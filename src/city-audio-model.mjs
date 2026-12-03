@@ -11,6 +11,35 @@ export function createSoundSession({load,start,onState=(_state)=>{}}){
  }
  return {enable,setEnabled(value){if(value)return enable();off();return Promise.resolve(false);},update(value){state={...state,...value};engine?.mix(state);},dispose(){if(disposed)return;off();disposed=true;}};
 }
+export const AMBIENT_ZONES=[
+ {id:'market',x:35,z:-55.8,range:24},
+ {id:'plaza',x:0,z:-46.8,range:24},
+ {id:'church',x:-46,z:15.5,range:22},
+ {id:'canal',x:21,z:-51.5,range:22},
+ {id:'cemetery',x:54,z:-31.8,range:24},
+];
+
+/** Smooth, bounded spatial ambience weights; the nearest landmark leads without hard zone edges. */
+export function ambientZoneMix(position=[0,0,0]){
+ const weights=AMBIENT_ZONES.map(zone=>{
+  const distance=Math.hypot((Number(position[0])||0)-zone.x,(Number(position[2])||0)-zone.z);
+  const t=Math.max(0,Math.min(1,1-distance/zone.range));
+  return {id:zone.id,distance,weight:t*t*(3-2*t)};
+ });
+ const total=weights.reduce((sum,zone)=>sum+zone.weight,0);
+ if(total>0)for(const zone of weights)zone.weight/=total;
+ return weights;
+}
+
+/** Band gets the foreground locally; fade the score smoothly only while its voice is active. */
+export function plazaBandDuck(position=[0,0,0],playing=false,enabled=true){
+ if(!playing||!enabled)return 1;
+ const distance=Math.hypot((Number(position[0])||0),((Number(position[2])||0)+46.8));
+ const proximity=Math.max(0,Math.min(1,1-distance/32));
+ const t=proximity*proximity*(3-2*proximity);
+ return 1-.42*t;
+}
+
 export const MUSIC_STAGES=[
  {id:'courtyard',x:-19.5,z:-31.2,range:23,inner:3},
  {id:'plaza',x:0,z:-46.8,range:21,inner:3},

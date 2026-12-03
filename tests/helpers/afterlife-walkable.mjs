@@ -10,6 +10,7 @@ if(!globalThis.document){
 const {createPalette}=await import(await sourceURL(new URL('../../src/world/materials.ts',import.meta.url).pathname));
 const {createAfterlifeDistricts}=await import(await sourceURL(new URL('../../src/world/afterlife-districts.ts',import.meta.url).pathname));
 const _tmpGroup=new T.Group(),_palette=createPalette(),_districts=createAfterlifeDistricts(_tmpGroup,_palette,x=>x);
+export const DISTRICT_DISTRICTS=_districts;
 export const DISTRICT_FLOORS=_districts.floorRects;
 export const DISTRICT_SOLIDS=_districts.solids.map(s=>[s.x0,s.x1,s.z0,s.z1]);
 
@@ -44,6 +45,7 @@ export function afterlifeRegion(x,z){
  if(operaCourtWorld[0]<=x&&x<=operaCourtWorld[1]&&operaCourtWorld[2]<=z&&z<=operaCourtWorld[3])return 'outdoor procession court';
  if(x>=34&&x<=49.1&&z>=-108&&z<=-93)return 'El Mirador';
  if(x>=19&&x<=34&&z>=-152&&z<=-134)return 'Mirador de las Cascadas';
+ if(x>=106.5&&x<=121.0&&z>=-134.5&&z<=-110.5)return 'Patio de los Faroles';
  if(x>=68.0&&x<=107.0&&z>=-164.0&&z<=-96.0)return 'Calle de los Espíritus & shops';
  if(x>=18.0&&x<=98.0&&z>=-162.5&&z<=-141.5)return 'Opera staircase wing';
  if(Math.abs(x-58)<=3.2&&z<=-110&&z>=-117.5)return 'promenade';

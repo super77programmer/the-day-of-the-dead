@@ -464,8 +464,22 @@ test('nothing drawn crosses the store entrance', () => {
   assert.ok(hi - lo > 2.0, `the clear opening is only ${(hi - lo).toFixed(2)} m; nothing to test`);
 
   const boxes = [];
+  const instanceMatrix = new T.Matrix4();
   staticRoot.traverse(object => {
     if (!(object instanceof T.Mesh)) return;
+    if (object instanceof T.InstancedMesh) {
+      // An instanced batch (slimmed blooms, sugar skulls, a petal carpet) covers every instance
+      // at once, so its union box would report the whole store as crossing the doorway. Each
+      // instance is measured where it is actually drawn instead.
+      object.updateWorldMatrix(true, false);
+      const base = new T.Box3().setFromBufferAttribute(object.geometry.attributes.position);
+      for (let i = 0; i < object.count; i++) {
+        object.getMatrixAt(i, instanceMatrix);
+        const bounds = base.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(object.matrixWorld, instanceMatrix));
+        if (!bounds.isEmpty()) boxes.push({object, bounds});
+      }
+      return;
+    }
     const bounds = new T.Box3().setFromObject(object);
     if (bounds.isEmpty()) return;
     boxes.push({object, bounds});
@@ -591,7 +605,9 @@ test('photo wires and the printing lamp reach real ceiling supports', () => {
 
 test('market work lights reuse the two existing slots and the walker clears the main aisles', () => {
   const print=new T.PointLight(),prep=new T.PointLight();
-  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(48,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),true,'the lamps are on before passing the doorway');
+  assert.ok(print.distance>20&&prep.distance>20,'both fixtures reach across the hall');
   assert.equal(fittings.placePracticalLights(new T.Vector3(80,1.75,-50),print,prep),true);
   assert.deepEqual(print.position.toArray(),[75.6,2.04,-54.4]);
   assert.deepEqual(prep.position.toArray(),[86.9,2.43,-44.2]);
@@ -602,4 +618,71 @@ test('market work lights reuse the two existing slots and the walker clears the 
     for(let x=73;x<87.5;x+=.25)assert.equal(blockedAt(x,-49,all),false,'west entry aisle');
     for(let z=-49;z>-58.6;z-=.25)assert.equal(blockedAt(80.5,z,all),false,'north-south aisle');
   }
+});
+
+test("the store's festival displays are stocked, instanced and stand on real furniture", () => {
+  const collect = name => {
+    const list = [];
+    for (const root of [staticRoot, dynamic]) root.traverse(o => {if (o.name === name) list.push(o);});
+    return list;
+  };
+  const pieces = name => collect(name).reduce((sum, o) => sum + (o instanceof T.InstancedMesh ? o.count : 0), 0);
+  // Every display is one instanced batch per material, so a table of sugar skulls costs a draw, not a mesh per skull.
+  for (const [name, count] of [
+    ['Sugar skull display', 12],
+    ['Sugar skull table marigold swag', 11],
+    ['Altar pan de muerto', 4],
+    ['Offerings island pan de muerto', 3],
+    ['Marigold petal carpet', 340],
+  ]) {
+    const list = collect(name);
+    assert.ok(list.length > 0, `the store has no "${name}"`);
+    assert.ok(list.every(o => o instanceof T.InstancedMesh), `"${name}" should be an instanced batch`);
+    assert.equal(pieces(name), count, `"${name}" holds ${pieces(name)} pieces`);
+    for (const o of list) {
+      assert.equal(o.castShadow, false, `"${name}" should not cast shadows`);
+      const b = new T.Box3().setFromObject(o);
+      assert.ok(b.min.x >= 73.4 && b.max.x <= 88.6 && b.min.z >= -70.6 && b.max.z <= -40.4,
+        `"${name}" leaves the store: x ${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)}, z ${b.min.z.toFixed(2)}..${b.max.z.toFixed(2)}`);
+      assert.ok(b.min.y > 0 && b.max.y < 4.58, `"${name}" is not between the floor and the ceiling (y ${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)})`);
+    }
+  }
+  // The skulls stand on the stepped table, and the table, the rack and the shelf are furniture a walker cannot pass through.
+  const table = colliders.find(c => c.name === 'market sugar skull table');
+  assert.ok(table, 'the sugar skull table has no collider');
+  const skulls = new T.Box3().setFromObject(collect('Sugar skull display')[0]);
+  assert.ok(skulls.min.x > table.minX && skulls.max.x < table.maxX && skulls.min.z > table.minZ && skulls.max.z < table.maxZ,
+    'the sugar skulls are not on their table');
+  assert.ok(skulls.min.y > table.maxY, 'the sugar skulls sink into their table');
+  for (const [group, solid] of [
+    ['Papel picado display rack', 'market papel picado rack plinth'],
+    ['Barro pottery shelf', 'market barro pottery shelf board'],
+  ]) {
+    const node = market.getObjectByName(group);
+    assert.ok(node, `the store has no "${group}"`);
+    const box = new T.Box3().setFromObject(node);
+    assert.ok(box.min.y < 0.05, `"${group}" does not stand on the floor (min y ${box.min.y.toFixed(3)})`);
+    assert.ok(box.max.x <= 88.6 && box.min.z >= -70.6, `"${group}" leaves the store: x ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}, z ${box.min.z.toFixed(2)}..${box.max.z.toFixed(2)}`);
+    assert.ok(colliders.some(c => c.name.startsWith(solid)), `"${group}" has no collider`);
+    // A sign names the display, so a visitor can tell what is for sale.
+    let signed = false;
+    node.traverse(o => {if (o instanceof T.Mesh && o.material.map) signed = true;});
+    assert.ok(signed, `"${group}" is not labelled`);
+  }
+});
+
+test('copal smoke and monarchs move while the camera is in the store and rest when it is away', () => {
+  const smoke = dynamic.getObjectByName('Altar copal incense smoke');
+  const monarchs = dynamic.getObjectByName('Memorial market monarch butterflies');
+  assert.ok(smoke instanceof T.Points, 'the altar copalero gives off no smoke');
+  assert.ok(monarchs instanceof T.InstancedMesh, 'no monarchs visit the altar');
+  const read = () => [Array.from(smoke.geometry.attributes.position.array), Array.from(monarchs.instanceMatrix.array)];
+  const near = new T.Vector3(80.5, EYE, -45), away = new T.Vector3(0, EYE, 0);
+  fittings.update(1, true, near); const a = read();
+  fittings.update(2, true, near); const b = read();
+  assert.ok(a[0].some((v, i) => Math.abs(v - b[0][i]) > 1e-4), 'the copal smoke does not rise');
+  assert.ok(a[1].some((v, i) => Math.abs(v - b[1][i]) > 1e-4), 'the monarchs do not fly');
+  fittings.update(3, true, away); const c = read();
+  fittings.update(4, true, away); const d = read();
+  assert.deepEqual(c, d, 'the store animates for a camera that is nowhere near it');
 });

@@ -4,7 +4,7 @@ import {HOME_LAYOUT} from './home-layout.mjs';
 const quarterProgress=p=>p<=.9?p:.9+(p-.9)*(.025/.072);
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
-  {id:'street',name:'Calle de las flores',progress:.27,start:.215},
+  {id:'street',name:'Calle de las Flores',progress:.27,start:.215},
   {id:'home',name:'An open home',progress:.42,start:.34},
   {id:'music-salon',name:'Villa music salon',progress:.442,start:.428},
   {id:'hearth-parlor',name:'West hearth parlor',progress:.474,start:.462},
@@ -222,21 +222,31 @@ function monotoneCubic(p0,p1,p2,p3,u){
 }
 export function journeyPose(progress) {
   const p=clamp(Number.isFinite(progress)?progress:0,0,1);
+  // Tour continuity: robust frame lookup even when progress lands exactly on a boundary
+  // or when floating rounding pushes p just beyond the last frame.
   let i=frames.findIndex((f,j)=>j<frames.length-1 && p>=f[0] && p<=frames[j+1][0]);
   if(i<0)i=frames.length-2;
-  const a=frames[i],b=frames[i+1],u=(p-a[0])/(b[0]-a[0]);
+  const a=frames[i],b=frames[i+1];
+  const span=Math.max(1e-8,b[0]-a[0]),u=clamp((p-a[0])/span,0,1);
   const interpolate=(field)=>a[field].map((_,axis)=>{
     const p0=frames[Math.max(0,i-1)][field][axis],p1=a[field][axis],p2=b[field][axis],p3=frames[Math.min(frames.length-1,i+2)][field][axis];
+    // Scene readiness: guard against non-finite frame data from uninitialized world state.
+    if(![p0,p1,p2,p3].every(Number.isFinite)) return p1;
     return monotoneCubic(p0,p1,p2,p3,u);
   });
   const position=interpolate(1);
   if((p>=.575&&p<=.61)||(p>=.699&&p<=.729))position[1]=1.75+clamp((position[2]+14.2)/5.4,0,1)*3.3;
   const [yaw,pitch]=[0,1].map(axis=>{
     const p0=angles[Math.max(0,i-1)][axis],p1=angles[i][axis],p2=angles[i+1][axis],p3=angles[Math.min(angles.length-1,i+2)][axis];
-    return monotoneCubic(p0,p1,p2,p3,u);
+    if(![p0,p1,p2,p3].every(Number.isFinite)) return p1;
+    const raw=monotoneCubic(p0,p1,p2,p3,u);
+    // Camera yaw/pitch: keep pitch within safe bounds to avoid vertical spin / gimbal flip.
+    return axis===1 ? clamp(raw,-Math.PI/2+0.05,Math.PI/2-0.05) : raw;
   });
   const target=[position[0]+Math.sin(yaw)*Math.cos(pitch)*8,position[1]+Math.sin(pitch)*8,position[2]-Math.cos(yaw)*Math.cos(pitch)*8];
-  return {position,target,fov:a[3]+(b[3]-a[3])*(u*u*(3-2*u))};
+  // Desktop-first fov: smoothstep keeps 1366x768 and 1920x1080 framing stable; fallback keeps fov finite.
+  const fovBase=Number.isFinite(a[3])&&Number.isFinite(b[3]) ? a[3]+(b[3]-a[3])*(u*u*(3-2*u)) : 58;
+  return {position,target,fov:fovBase};
 }
 export function chapterAt(progress) {
   if(progress>=.686&&progress<.751)return stops.find(s=>s.id==='family')??stops[0];
@@ -248,7 +258,7 @@ export function chapterAt(progress) {
 export function adjacentStop(progress,direction=1){
   return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
 }
-const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
+const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1],[-20.4,-15.2,-12.225,-3.375]];
 const workshopStairs=[
   [53.3,55.2,-43.0,-38.2],
   [45.9,47.7,-82.0,-77.2],
@@ -263,13 +273,16 @@ const workshopUpperRooms=[
   [62.9,71.9,-83.9,-82.8],[69.1,71.9,-82.9,-58.2],[65.0,69.2,-82.9,-72.5],[62.9,65.7,-78.0,-58.2],[65.6,69.2,-65.5,-58.2],
 ];
 export function walkingEyeHeight(x,z,previousEye=1.75){
-  if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;
-  for(const ws of workshopStairs){
-    if(x>=ws[0]&&x<=ws[1]&&z>=ws[2]&&z<=ws[3])return 1.75+clamp((ws[3]-z)/(ws[3]-ws[2]),0,1)*3.6;
-  }
+  // When already upstairs, upper-floor rooms take priority over stairs so the
+  // camera stays at the correct floor height even in stair-overlap areas
+  // (e.g. Playroom upper floor must not drop to street level).
   if(previousEye>4.7){
     if(upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
     if(workshopUpperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.35;
+  }
+  if(x>=stairs[0]&&x<=stairs[1]&&z>=stairs[2]&&z<=stairs[3])return 1.75+clamp((z+14.2)/5.4,0,1)*3.3;
+  for(const ws of workshopStairs){
+    if(x>=ws[0]&&x<=ws[1]&&z>=ws[2]&&z<=ws[3])return 1.75+clamp((ws[3]-z)/(ws[3]-ws[2]),0,1)*3.6;
   }
   return 1.75;
 }

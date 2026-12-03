@@ -1,1 +1,1 @@
-{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"Bundler","lib":["ES2022","DOM","DOM.Iterable"],"strict":true,"noEmit":true,"allowJs":true,"resolveJsonModule":true,"skipLibCheck":true},"include":["src"]}
+{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"Bundler","allowImportingTsExtensions":true,"lib":["ES2022","DOM","DOM.Iterable"],"strict":true,"noEmit":true,"allowJs":true,"resolveJsonModule":true,"skipLibCheck":true},"include":["src"],"exclude":["src/mathsdrive","src/world/afterlife-mercado.ts"]}

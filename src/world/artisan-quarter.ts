@@ -1,11 +1,17 @@
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
-import {arch,ball,box,candle,cylinder,line,mesh,sign} from './objects';
+import {arch,bakeColored,ball,box,butterflies,candle,cylinder,line,marigolds,marketStall,mesh,panDeMuertoBatch,risingSteam,sign,slimFlowers,sugarSkulls} from './objects';
+import {petalCarpet} from './flora';
 import {createTownBuilder} from './town-houses';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPaintedPortrait} from './portraits';
 import {buildHomeRoof} from './entrance-home';
+import {InstancedProps} from './prop-instancing';
+import {dressShopCounter,dressArtisanStalls,finishGoods} from './market-dressing';
+import {dressDistrict,tagFrontage} from './facades';
+import {placeCobblePatch} from './surface-dressing';
+import type {DistrictFacade} from './facades';
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
 
@@ -30,16 +36,40 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const paperMats=[p.pink,p.paperTeal,p.orange,p.purple].map(src=>new T.MeshStandardMaterial({color:src.color,map:paperAlpha,alphaTest:.45,side:T.DoubleSide,roughness:.9}));
   const paperGeo=new T.PlaneGeometry(.48,.60);
   const superH=7.2;
+  // Detail lane: every good and every ornament is an instance, flushed at the end.
+  const props=new InstancedProps(district);
+  const frontages:DistrictFacade[]=[];
+  /**
+   * Every frontage goes through here. `ornament` names the elevations that face open
+   * courtyard, street or market lane: party walls shared with a neighbouring
+   * superstore, and walls that face the outer skyline, take none.
+   */
+  type Ornament='full'|'east'|'west'|'none';
+  const facade=(parent:T.Group,x:number,z:number,width:number,height:number,angle:number,
+    openings:{x:number;bottom:number;top:number;width:number;kind:'window'|'door'|'open';balcony?:boolean}[],
+    name:string,decorate=true,ornament:Ornament='none')=>{
+    const faced=frontage(parent,x,z,width,height,angle,openings,name,decorate);
+    if(ornament==='none')return faced;
+    const tagged=tagFrontage(faced,width,openings);
+    frontages.push({group:faced,openings:tagged.openings,faceZ:.13,...(ornament==='full'?{}:{side:ornament as 'east'|'west'})});
+    return faced;
+  };
 
   // Flush courtyard cobblestone slab (top at y = +0.02, seamlessly matching Lantern Market)
   box(district,p.floor,58.6,-.12,-50.75,21.2,.28,26.5);
   // Decorative terracotta & cream walkway runners in the courtyard
   box(district,p.terra,51.2,.028,-39.7,7.4,.016,3.4);
   box(district,p.cream,55.5,.030,-48.2,2.2,.016,14.2);
+  // Worn cobble fans laid over the plain slab: the setts are one merged template, so
+  // eight patches of variation across the courtyard cost a single instanced draw.
+  for(const [x,z,ry,s,kind] of [[52.4,-45.2,.2,1.05,'fan'],[58.6,-55.6,-.4,1.15,'worn'],[62.2,-46.4,.9,1,'river'],[56.2,-59.4,.3,.95,'fan'],
+    [50.4,-51.8,-.7,1.1,'worn'],[64.4,-52.2,.5,1.05,'fan'],[58.0,-42.0,-.2,.95,'river'],[61.4,-59.2,.8,1,'worn'],
+    [53.0,-58.6,.35,1,'border'],[63.2,-48.6,-.25,1,'border']] as const)
+    placeCobblePatch(props,{x,y:.026,z,ry,s,kind});
 
   // Welcoming stone entrance archway at x=49.5, z=-39.7 opening from Lantern Market
   arch(district,p,49.5,0,-39.7,3.8,3.6,Math.PI/2);
-  for(let i=0;i<=12;i++){const a=i/12*Math.PI;bloom(district,49.5,2.75+Math.sin(a)*.85,-39.7+Math.cos(a)*1.9,.11,i%2?p.orange:p.pink);}
+  marigolds(district,[p.orange,p.pink],Array.from({length:13},(_,i)=>{const a=i/12*Math.PI;return [49.5,2.75+Math.sin(a)*.85,-39.7+Math.cos(a)*1.9,.13] as [number,number,number,number];}),'Entrance arch marigold garland',17,district);
   sign(district,'BARRIO DE LOS ARTESANOS\nGrandes Talleres y Tiendas',49.65,3.55,-39.7,2.6,.44,-Math.PI/2);
 
   // Central Courtyard Talavera Fountain at (55.5, 0, -50.6)
@@ -68,7 +98,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   solid(box(plazaBench,m.wood,0,.84,-.20,1.9,.52,.07),'artisan plaza bench back');
 
   // Overhead Courtyard Papel Picado & Hanging Lanterns
-  const bannerFlags:{mesh:T.Mesh;baseRotZ:number;phase:number}[]=[];
+  const bannerFlags:{at:T.Vector3;yaw:number;phase:number;slot:number}[]=[];
   for(const [row,x1,z1,x2,z2,h] of [[0,50.5,-44.2,61.8,-53.5,5.1],[1,50.5,-55.5,61.8,-45.2,5.3]] as const){
     const dx=x2-x1,dz=z2-z1;
     const pt=(t:number)=>v(x1+dx*t,h-Math.sin(t*Math.PI)*.65,z1+dz*t);
@@ -76,19 +106,39 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     for(let i=0;i<11;i++){
       const t=(i+.5)/11,q=pt(t);
       if(i%3===1)lantern(district,q.x,q.y-.24,q.z);
-      else{
-        const f=mesh(living,paperGeo,paperMats[(i+row)%4],q.x,q.y-.32,q.z);
-        f.rotation.y=-Math.atan2(dz,dx);bannerFlags.push({mesh:f,baseRotZ:0,phase:i*.7+row});
-      }
+      else bannerFlags.push({at:v(q.x,q.y-.32,q.z),yaw:-Math.atan2(dz,dx),phase:i*.7+row,slot:(i+row)%4});
     }
   }
+  // One instanced batch per colour instead of a mesh per flag: four draws for the whole courtyard.
+  const bannerBatches=paperMats.map((material,slot)=>{
+    const mine=bannerFlags.filter(f=>f.slot===slot),batch=new T.InstancedMesh(paperGeo,material,Math.max(1,mine.length));
+    batch.name='Artisan courtyard papel picado';batch.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.castShadow=false;batch.count=mine.length;living.add(batch);
+    return {batch,mine};
+  });
+  const bannerPose=new T.Object3D();bannerPose.rotation.order='YXZ';
+  const swayBanners=(time:number)=>{
+    for(const {batch,mine} of bannerBatches){
+      mine.forEach((f,i)=>{bannerPose.position.copy(f.at);bannerPose.rotation.set(0,f.yaw,Math.sin(time*1.4+f.phase)*.10);bannerPose.updateMatrix();batch.setMatrixAt(i,bannerPose.matrix);});
+      batch.instanceMatrix.needsUpdate=true;
+    }
+  };
+  swayBanners(0);
+  for(const {batch} of bannerBatches){batch.computeBoundingSphere();if(batch.boundingSphere)batch.boundingSphere.radius+=.15;}
 
   // =========================================================================
   // Shared Superstore Helpers: Portals, Staircases, Mezzanine Balustrades,
+  function suspendShopLantern(parent:T.Group,x:number,y:number,z:number,underside:number){
+    lantern(parent,x,y,z);
+    const bracket=y+.27;
+    const hanger=box(parent,m.iron,x,(underside+bracket)/2,z-.05,.027,underside-bracket,.027);
+    hanger.name='Shop pendant ceiling support';
+    box(parent,m.iron,x,underside-.024,z-.05,.14,.048,.14);
+  }
   // Skylight Cupolas, Checkout Counters, Sconces, and Guitar Instruments.
   // =========================================================================
+  const portals:{group:T.Group;width:number}[]=[];
   function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
-    const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);
+    const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);portals.push({group:portal,width:openWidth});
     const threshold=box(portal,m.limestone,0,.014,0,openWidth+.48,.030,.64);threshold.userData.floorHeight=0;
     for(const side of [-1,1]){
       const doorX=side*(openWidth/2+.02);
@@ -183,13 +233,40 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     }
   }
 
+  const guitarOutline=new T.Shape();
+  guitarOutline.moveTo(0,-.27);
+  guitarOutline.bezierCurveTo(.26,-.28,.29,-.09,.18,.04);
+  guitarOutline.bezierCurveTo(.095,.11,.205,.155,.154,.235);
+  guitarOutline.bezierCurveTo(.113,.315,-.113,.315,-.154,.235);
+  guitarOutline.bezierCurveTo(-.205,.155,-.095,.11,-.18,.04);
+  guitarOutline.bezierCurveTo(-.29,-.09,-.26,-.28,0,-.27);
+  const guitarBody=new T.ExtrudeGeometry(guitarOutline,{depth:.07,curveSegments:5,bevelThickness:.01,bevelSize:.01,bevelSegments:1});
+  const guitarRosette=new T.RingGeometry(.043,.065,18);guitarRosette.translate(0,0,.083);
   function buildGuitar(parent:T.Group,col:T.Material,x:number,y:number,z:number,scale=1.0,ry=0){
-    const inst=new T.Group();inst.position.set(x,y,z);inst.rotation.y=ry;parent.add(inst);
-    ball(inst,col,0,-.06,0,.18*scale,.22*scale,.06*scale);
-    ball(inst,col,0,.18*scale,0,.13*scale,.16*scale,.055*scale);
-    box(inst,m.wood,0,.50*scale,0,.05*scale,.48*scale,.04);
-    cylinder(inst,p.dark,0,.04*scale,.055*scale,.05*scale,.01).rotation.x=Math.PI/2;
-    for(const sx of [-.015,0,.015])box(inst,p.gold,sx,.26*scale,.06*scale,.004,.64*scale,.004);
+    const instrument=new T.Group();instrument.position.set(x,y,z);instrument.rotation.y=ry;
+    instrument.scale.setScalar(scale);parent.add(instrument);
+    mesh(instrument,guitarBody,col,0,0,0);
+    mesh(instrument,guitarRosette,p.gold,0,.091,0);
+    cylinder(instrument,p.dark,0,.091,.084,.044,.008).rotation.x=Math.PI/2;
+    box(instrument,m.wood,0,.419,.025,.063,.45,.061);
+    box(instrument,p.dark,0,.345,.066,.051,.30,.012);
+    box(instrument,m.wood,0,.652,.025,.095,.145,.056);
+    box(instrument,p.dark,0,-.121,.084,.16,.028,.019);
+    for(const sx of [-.015,0,.015])box(instrument,p.gold,sx,.25,.081,.002,.748,.002);
+    return instrument;
+  }
+  function mountInstrument(parent:T.Group,col:T.Material,x:number,z:number,scale:number,rotation:number){
+    const tabletop=.95;
+    box(parent,m.iron,x,tabletop+.025,z,.30,.05,.22);
+    const inst=buildGuitar(parent,col,x,tabletop+.061+scale*.28,z,scale,rotation);
+    box(inst,m.iron,0,-.245,-.032,.034,.60,.032);
+  }
+  function departmentSign(parent:T.Group,title:string,x:number,z:number,width:number,rotation:number){
+    // The nameplate and its frame are fixed to the display counter.
+    const frame=new T.Group();frame.position.set(x,0,z);frame.rotation.y=rotation;parent.add(frame);
+    for(const side of [-1,1])box(frame,m.iron,side*(width/2-.16),1.77,0,.04,1.65,.04);
+    box(frame,m.wood,0,2.56,0,width+.14,.14,.12);
+    sign(frame,title,0,2.65,.045,width,.38);
   }
 
   // =========================================================================
@@ -201,7 +278,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // =========================================================================
   const potteryHome=new T.Group();potteryHome.name='Taller de Alfarería y Velas';district.add(potteryHome);
   const pFloor=box(potteryHome,domestic.terracotta,60.8,-.045,-40.7,16.0,.15,7.4);pFloor.userData.floorHeight=0;
-  frontage(potteryHome,60.8,-44.4,16.0,superH,Math.PI,[
+  facade(potteryHome,60.8,-44.4,16.0,superH,Math.PI,[
     {x:.4,bottom:0,top:2.85,width:2.4,kind:'open'},
     {x:5.6,bottom:1.05,top:2.45,width:1.25,kind:'window'},
     {x:3.2,bottom:1.05,top:2.45,width:1.10,kind:'window'},
@@ -212,8 +289,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:-.2,bottom:4.45,top:6.05,width:1.35,kind:'window'},
     {x:-3.0,bottom:4.45,top:6.05,width:1.35,kind:'window'},
     {x:-5.8,bottom:4.45,top:6.05,width:1.35,kind:'window'},
-  ],'pottery studio north facade');
-  frontage(potteryHome,60.8,-37.0,16.0,superH,0,[
+  ],'pottery studio north facade',true,'east');
+  facade(potteryHome,60.8,-37.0,16.0,superH,0,[
     {x:-5.6,bottom:1.1,top:2.45,width:1.2,kind:'window'},
     {x:-2.2,bottom:1.1,top:2.45,width:1.2,kind:'window'},
     {x:1.8,bottom:1.1,top:2.45,width:1.2,kind:'window'},
@@ -222,19 +299,19 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:-1.8,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:2.0,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:5.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
-  ],'pottery studio south wall');
-  frontage(potteryHome,52.8,-40.7,7.4,superH,-Math.PI/2,[
+  ],'pottery studio south wall',true,'east');
+  facade(potteryHome,52.8,-40.7,7.4,superH,-Math.PI/2,[
     {x:-1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
-  ],'pottery studio west wall');
-  frontage(potteryHome,68.8,-40.7,7.4,superH,Math.PI/2,[
+  ],'pottery studio west wall',true,'full');
+  facade(potteryHome,68.8,-40.7,7.4,superH,Math.PI/2,[
     {x:-1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:1.7,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:1.7,bottom:4.45,top:6.05,width:1.3,kind:'window'},
-  ],'pottery studio east wall');
+  ],'pottery studio east wall',true,'east');
   // Upper ceiling at y=7.2 m + beams + grand pitched roof & skylight cupola
   solid(box(potteryHome,domestic.plaster,60.8,superH,-40.7,16.0,.14,7.4),'pottery studio ceiling');
   for(let vx=53.4;vx<=68.2;vx+=1.15)box(potteryHome,m.wood,vx,7.00,-40.7,.12,.18,7.0);
@@ -291,7 +368,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   cylinder(wheelHead,p.stone,0,0,0,.24,.05);
   cylinder(wheelHead,p.terra,0,.14,0,.11,.23);
   cylinder(wheelHead,p.terra,0,.26,0,.08,.04);
-  wheelHead.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+  bakeColored(wheelHead);
   solid(cylinder(potteryHome,m.wood,58.4,.26,-41.55,.22,.50),'pottery stool');
 
   // Decorative painted ceramic gallery plates & portraits along the south wall
@@ -367,11 +444,14 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     candle(p2Group,p,66.65,sy,-42.2+k*.60,.22);
   }
   // North Gallery Ceramic & Sugar Skull Pedestals flush along north wall (z=-43.8, x=57..67)
+  const pedestalSkulls:{x:number;y:number;z:number;s:number}[]=[];
   for(let k=0;k<5;k++){
     const px=57.2+k*2.3;
     solid(box(p2Group,m.limestone,px,.48,-43.8,.58,.96,.46),'floor2 pottery pedestal');
-    pot(p2Group,px,.98,-43.8,.15,false);
+    if(k%2)pedestalSkulls.push({x:px,y:.96,z:-43.8,s:.24});
+    else pot(p2Group,px,.98,-43.8,.15,false);
   }
+  sugarSkulls(p2Group,pedestalSkulls,0,'Pottery gallery sugar skulls',district);
   // South Talavera & Candle Gift-Wrapping Counter (CAJA PISO 2, x=60.5, z=-37.9)
   solid(box(p2Group,m.wood,60.5,.50,-37.9,3.0,1.00,.72),'floor2 wrapping counter');
   box(p2Group,domestic.talavera,60.5,1.02,-37.9,3.1,.06,.78);
@@ -386,7 +466,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,ly,lz] of [
     [60.4,2.82,-41.3],[56.2,2.82,-40.8],[63.5,2.82,-40.2],[66.4,2.82,-43.2],[68.0,2.72,-40.7],
     [57.5,6.40,-43.0],[61.8,6.40,-40.7],[66.4,6.40,-40.7],[60.5,6.40,-38.2],
-  ] as const)lantern(potteryHome,lx,ly,lz);
+  ] as const){
+    const atrium=lx>59.6&&lx<64&&lz>-41.9&&lz<-39.5;
+    suspendShopLantern(potteryHome,lx,ly,lz,ly>4||atrium?superH-.07:3.46);
+  }
   for(const [sx,sz] of [[52.96,-42.4],[52.96,-39.0],[68.64,-42.4],[68.64,-39.0]] as [number,number][]){
     buildSconce(potteryHome,sx,2.06,sz);
     buildSconce(potteryHome,sx,5.50,sz);
@@ -408,42 +491,44 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const aFloorHall=box(alebrijeHome,domestic.terracotta,67.4,-.045,-71.2,9.6,.15,26.0);aFloorHall.userData.floorHeight=0;
 
   // Courtyard Entry Pavilion walls (z=-58.2..-46.8, x=62.6..68.8) — opens north cleanly into Main Hall!
-  frontage(alebrijeHome,62.6,-52.5,11.4,aHallH,-Math.PI/2,[
+  facade(alebrijeHome,62.6,-52.5,11.4,aHallH,-Math.PI/2,[
     {x:1.4,bottom:0,top:2.95,width:3.0,kind:'open'},
     {x:-3.2,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:4.1,bottom:1.05,top:2.45,width:1.1,kind:'window'},
     {x:-3.2,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:1.4,bottom:4.45,top:6.05,width:1.4,kind:'window'},
     {x:4.1,bottom:4.45,top:6.05,width:1.2,kind:'window'},
-  ],'alebrije home west entry facade');
-  frontage(alebrijeHome,68.8,-52.5,11.4,aHallH,Math.PI/2,[
+  ],'alebrije home west entry facade',true,'east');
+  facade(alebrijeHome,68.8,-52.5,11.4,aHallH,Math.PI/2,[
     {x:-2.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:2.6,bottom:1.05,top:2.45,width:1.2,kind:'window'},
     {x:-2.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
     {x:2.6,bottom:4.45,top:6.05,width:1.3,kind:'window'},
   ],'alebrije home east entry wall');
-  frontage(alebrijeHome,65.7,-46.8,6.2,aHallH,0,[
+  facade(alebrijeHome,65.7,-46.8,6.2,aHallH,0,[
     {x:0,bottom:1.05,top:2.45,width:1.3,kind:'window'},
     {x:0,bottom:4.45,top:6.05,width:1.4,kind:'window'},
-  ],'alebrije home south wall');
+  ],'alebrije home south wall',true,'full');
   // Main Superstore Hall walls (z=-84.2..-58.2, x=62.6..72.2)
-  frontage(alebrijeHome,62.6,-71.2,26.0,aHallH,-Math.PI/2,[
+  facade(alebrijeHome,62.6,-71.2,26.0,aHallH,-Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
-  ],'alebrije superstore west wall');
-  frontage(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
+  ],'alebrije superstore west wall',true,'east');
+  // The public side arch opens the superstore onto Patio de la Catrina, joining its
+  // walkable hall to the courtyard without sending visitors through a solid facade.
+  facade(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
-    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:10.2,bottom:0,top:3.0,width:2.4,kind:'open'},
     {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
   ],'alebrije superstore east wall');
-  frontage(alebrijeHome,67.4,-84.2,9.6,aHallH,Math.PI,[
+  facade(alebrijeHome,67.4,-84.2,9.6,aHallH,Math.PI,[
     {x:-2.4,bottom:1.1,top:2.5,width:1.3,kind:'window'},
     {x:2.4,bottom:1.1,top:2.5,width:1.3,kind:'window'},
     {x:-2.4,bottom:4.5,top:6.1,width:1.4,kind:'window'},
@@ -452,7 +537,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // East step-out wall at z=-58.2 (x=68.8..72.2) joining entry pavilion & main hall
   solid(box(alebrijeHome,m.plaster,70.5,aHallH/2,-58.2,3.4,aHallH,.24),'alebrije step-out wall');
   // Grand arch dividing entry pavilion from the main superstore hall at z=-58.2 (5.2 m wide clear opening!)
-  frontage(alebrijeHome,65.7,-58.2,6.2,aHallH,0,[{x:0,bottom:0,top:3.5,width:5.2,kind:'open'}],'alebrije hall arch divider');
+  facade(alebrijeHome,65.7,-58.2,6.2,aHallH,0,[{x:0,bottom:0,top:3.5,width:5.2,kind:'open'}],'alebrije hall arch divider');
 
   // Ceilings, beams, roofs & central skylight cupola
   solid(box(alebrijeHome,domestic.plaster,65.7,aHallH,-52.5,6.2,.14,11.4),'alebrije entry ceiling');
@@ -461,7 +546,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const bw=vz>-58.2?5.8:9.2,bx=vz>-58.2?65.7:67.4;
     box(alebrijeHome,m.wood,bx,aHallH-.20,vz,bw,.18,.12);
   }
-  box(alebrijeHome,domestic.talavera,72.04,.95,-71.2,.02,.20,25.2);
+  // Leave the low talavera band open beneath the new east-side courtyard arch.
+  box(alebrijeHome,domestic.talavera,72.04,.95,-83.2,.02,.20,1.2);
+  box(alebrijeHome,domestic.talavera,72.04,.95,-69.4,.02,.20,21.6);
   buildHomeRoof(alebrijeHome,p,65.7,-52.5,6.6,11.8,aHallH+.13,.82,'artisan-quarter');
   buildHomeRoof(alebrijeHome,p,67.4,-71.2,10.0,26.4,aHallH+.13,.85,'artisan-quarter');
   buildCupola(alebrijeHome,67.4,-69.0,aHallH+.98,'Alebrije superstore');
@@ -547,7 +634,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(papelBench,m.iron,.12,1.06,2.1,.38,.24,.32);cylinder(papelBench,m.iron,.12,1.24,2.1,.04,.20);
 
   // Colossal 3.2 m Flying Dragon-Owl Alebrije suspended in the double-height central atrium!
-  const skyAlebrije=new T.Group();skyAlebrije.name='Atrium giant suspended alebrije';skyAlebrije.position.set(67.4,4.85,-69.0);alebrijeHome.add(skyAlebrije);
+  const skyAlebrije=new T.Group();skyAlebrije.name='Atrium giant suspended alebrije';skyAlebrije.position.set(67.4,4.85,-69.0);living.add(skyAlebrije);
   cylinder(skyAlebrije,p.gold,0,1.25,0,.025,2.50);
   mesh(skyAlebrije,sphereGeo,p.paperTeal,0,0,0,.48,.38,.88);
   mesh(skyAlebrije,sphereGeo,p.pink,0,.38,.74,.32,.32,.36);
@@ -555,6 +642,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const w1=box(skyAlebrije,p.orange,side*1.05,.18,0,1.45,.07,.78);w1.rotation.z=side*.24;
     const horn=cylinder(skyAlebrije,p.gold,side*.18,.68,.68,.045,.42);horn.rotation.z=-side*.35;
   }
+  bakeColored(skyAlebrije);
 
   // Floor 2 Furnishings (y=3.60 m): Upper Sculpture Pedestals & Papel Picado Loft
   const a2Group=new T.Group();a2Group.name='Alebrije superstore upper gallery';a2Group.position.y=aFloor2Y;alebrijeHome.add(a2Group);
@@ -585,7 +673,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
   for(const [lx,ly,lz] of [
     [65.5,2.82,-51.1],[67.4,2.82,-61.0],[67.4,2.82,-76.0],[67.4,6.45,-69.0],[67.4,6.45,-79.0],[64.0,6.45,-66.0],[70.6,6.45,-66.0],
-  ] as const)lantern(alebrijeHome,lx,ly,lz);
+  ] as const)suspendShopLantern(alebrijeHome,lx,ly,lz,ly>4||lz>-58.2?aHallH-.07:3.46);
   alebrijeHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
@@ -597,15 +685,15 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // =========================================================================
   const luthierHome=new T.Group();luthierHome.name='Casa del Laudero y Música';district.add(luthierHome);
   const lFloor=box(luthierHome,domestic.terracotta,53.5,-.045,-70.2,16.6,.15,26.0);lFloor.userData.floorHeight=0;
-  frontage(luthierHome,53.5,-57.2,16.6,superH,0,[
+  facade(luthierHome,53.5,-57.2,16.6,superH,0,[
     {x:1.6,bottom:0,top:2.95,width:3.2,kind:'open'},
     {x:-4.4,bottom:1.05,top:2.45,width:1.4,kind:'window'},
     {x:5.6,bottom:1.05,top:2.45,width:1.4,kind:'window'},
     {x:-4.4,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:1.6,bottom:4.45,top:6.05,width:1.6,kind:'window'},
     {x:5.6,bottom:4.45,top:6.05,width:1.5,kind:'window'},
-  ],'luthier superstore south facade');
-  frontage(luthierHome,53.5,-83.2,16.6,superH,Math.PI,[
+  ],'luthier superstore south facade',true,'full');
+  facade(luthierHome,53.5,-83.2,16.6,superH,Math.PI,[
     {x:-4.2,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:4.2,bottom:1.1,top:2.5,width:1.4,kind:'window'},
@@ -613,25 +701,33 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:4.2,bottom:4.45,top:6.05,width:1.5,kind:'window'},
   ],'luthier superstore north wall');
-  frontage(luthierHome,45.2,-70.2,26.0,superH,-Math.PI/2,[
+  facade(luthierHome,45.2,-70.2,26.0,superH,-Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:-8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
-  ],'luthier superstore west wall');
-  frontage(luthierHome,61.8,-70.2,26.0,superH,Math.PI/2,[
+  ],'luthier superstore west wall',true,'full');
+  facade(luthierHome,61.8,-70.2,26.0,superH,Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:-8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
     {x:8.0,bottom:4.45,top:6.05,width:1.5,kind:'window'},
-  ],'luthier superstore east wall');
+  ],'luthier superstore east wall',true,'east');
   solid(box(luthierHome,domestic.plaster,53.5,superH,-70.2,16.6,.14,26.0),'luthier superstore ceiling');
   for(let vz=-82.0;vz<=-58.0;vz+=1.5)box(luthierHome,m.wood,53.5,7.00,vz,16.0,.18,.14);
   box(luthierHome,domestic.talavera,53.5,.95,-83.04,16.0,.20,.02);
+  for(const x of [45.38,61.62]){
+    box(luthierHome,domestic.talavera,x,.88,-70.2,.018,.31,25.55);
+    box(luthierHome,m.wood,x,1.06,-70.2,.038,.06,25.55);
+    for(const z of [-78.2,-70.2,-62.2]){
+      box(luthierHome,domestic.timber,x,1.31,z,.16,.12,1.50);
+      for(const edge of [-.62,.62])box(luthierHome,m.wood,x,1.98,z+edge,.055,1.22,.065);
+    }
+  }
   buildHomeRoof(luthierHome,p,53.5,-70.2,17.0,26.4,superH+.13,.88,'artisan-quarter');
   buildCupola(luthierHome,53.5,-70.0,superH+1.00,'Luthier superstore');
   dressStudioPortal(luthierHome,55.1,-57.2,0,3.2);
@@ -671,10 +767,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(guitarIsland,domestic.timber,0,.92,0,2.3,.06,6.3);
   for(let g=0;g<6;g++){
     const gz=-2.5+g*1.0;
-    buildGuitar(guitarIsland,p.bread,-.55,1.22,gz,1.05,-Math.PI/2);
-    buildGuitar(guitarIsland,g%2?p.ochre:p.terra,.55,1.22,gz,.92,Math.PI/2);
+    mountInstrument(guitarIsland,p.bread,-.55,gz,1.05,-Math.PI/2);
+    mountInstrument(guitarIsland,g%2?p.ochre:p.terra,.55,gz,.92,Math.PI/2);
   }
-  sign(luthierHome,'GUITARRAS Y VIHUELAS',49.5,2.65,-69.5,3.4,.38,-Math.PI/2);
+  departmentSign(guitarIsland,'GUITARRAS Y VIHUELAS',0,0,3.6,-Math.PI/2);
 
   // Department 3: East Showroom Island — MARIACHI Y CUERDAS (x=57.8, z=-69.5)
   const mariachiIsland=new T.Group();mariachiIsland.name='Mariachi and strings showroom island';mariachiIsland.position.set(57.8,0,-69.5);luthierHome.add(mariachiIsland);
@@ -682,11 +778,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(mariachiIsland,domestic.timber,0,.92,0,2.3,.06,6.3);
   for(let g=0;g<5;g++){
     const gz=-2.2+g*1.1;
-    buildGuitar(mariachiIsland,p.terra,-.55,1.28,gz,1.28,-Math.PI/2); // Guitarrones
+    mountInstrument(mariachiIsland,g%2?p.terra:p.woodLight,-.55,gz,1.28,-Math.PI/2); // Guitarrones
     cylinder(mariachiIsland,p.gold,.55,1.18,gz,.035,.52); // Brass trumpets
     cylinder(mariachiIsland,p.gold,.55,1.42,gz,.11,.10);
   }
-  sign(luthierHome,'MARIACHI, ARPAS Y CUERDAS',57.8,2.65,-69.5,3.6,.38,Math.PI/2);
+  departmentSign(mariachiIsland,'MARIACHI Y CUERDAS',0,0,3.6,Math.PI/2);
 
   // Station 1: Master Luthier Workbench & Tonewood Mill (x=46.5, z=-73.8)
   const luthierBench=new T.Group();luthierBench.name='Luthier workbench and molds';luthierBench.position.set(46.5,0,-73.8);luthierHome.add(luthierBench);
@@ -712,7 +808,22 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [gx,col,scale] of [[49.5,p.bread,1.0],[51.5,p.terra,1.3],[53.5,p.ochre,.95],[55.5,p.woodLight,1.1],[57.5,p.bread,1.05]] as const){
     buildGuitar(luthierHome,col,gx,1.42,-82.96,scale,0);
   }
+  // A grounded recital platform uses the rear wall as its stage backdrop.
+  const recitalDeck=solid(box(luthierHome,domestic.timber,55.4,.16,-80.35,4.9,.32,2.1),'luthier recital platform');
+  recitalDeck.name='Laudero listening-stage platform';
+  box(luthierHome,p.gold,55.4,.17,-79.28,4.86,.055,.03);
+  for(const x of [53.1,57.7]){
+    box(luthierHome,m.wood,x,1.94,-81.41,.14,3.30,.14);
+    buildSconce(luthierHome,x,2.66,-81.23);
+  }
+  box(luthierHome,m.wood,55.4,3.58,-81.41,4.65,.18,.17);
+  box(luthierHome,p.cloth,55.4,1.98,-81.52,4.38,3.28,.06);
   solid(cylinder(luthierHome,m.wood,54.8,.25,-77.5,.22,.50),'luthier acoustic stool');
+  // A finished guitar turns slowly on a display turntable at the west end of the recital platform.
+  const turntable=new T.Group();turntable.name='Luthier display turntable';turntable.position.set(53.75,.32,-80.2);living.add(turntable);
+  cylinder(turntable,m.wood,0,.06,0,.34,.12);
+  box(turntable,m.iron,0,.235,-.02,.04,.23,.04);
+  bakeColored(buildGuitar(turntable,p.bread,0,.62,0,1.0,0));
   // Floor 2 Mezzanine Gallery (y=3.60 m): Listening Lounge Benches & Sheet Music Cabinets
   const l2Group=new T.Group();l2Group.name='Luthier superstore upper mezzanine';l2Group.position.y=lFloor2Y;luthierHome.add(l2Group);
   for(const lx of [50.5,56.5]){
@@ -725,7 +836,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
 
   // Grand central avenue carpet & portraits
   box(luthierHome,p.rose,53.5,.037,-69.8,3.2,.014,21.0);
-  box(luthierHome,p.gold,53.5,.040,-69.8,3.0,.008,20.8);
+  for(const x of [51.98,55.02])box(luthierHome,p.gold,x,.047,-69.8,.048,.007,20.8);
   buildPaintedPortrait(luthierHome,p,61.62,1.92,-64.5,6,.64,.82,-Math.PI/2);
   buildPaintedPortrait(luthierHome,p,45.36,1.92,-63.0,7,.64,.82,Math.PI/2);
   for(const [sx,sz] of [[45.38,-60.0],[45.38,-69.5],[45.38,-79.0],[61.62,-60.0],[61.62,-69.5],[61.62,-79.0]] as [number,number][]){
@@ -735,17 +846,98 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(const [lx,ly,lz] of [
     [53.5,2.92,-60.5],[53.5,2.92,-69.5],[53.5,2.92,-76.5],[48.2,2.82,-61.0],[59.8,2.72,-79.6],
     [53.5,6.45,-63.0],[53.5,6.45,-70.0],[53.5,6.45,-79.5],[49.5,6.45,-79.5],[57.5,6.45,-79.5],
-  ] as const)lantern(luthierHome,lx,ly,lz);
+  ] as const)suspendShopLantern(luthierHome,lx,ly,lz,ly>4||lz>-75.2?superH-.07:3.46);
   luthierHome.traverse(node=>{
     if(node instanceof T.Mesh&&node.geometry.type!=='TubeGeometry'&&!node.userData.cityZone)node.userData.cityZone='artisan-quarter';
   });
 
   // =========================================================================
+  // COURTYARD MARKET: three open-air stalls, each with its own goods, awning
+  // and keeper. They line the west edge and the south side of the fountain
+  // plaza, clear of the guided route, the serenata trio and every shop doorway.
+  // =========================================================================
+  const breadStall=marketStall(district,{name:'Pan de muerto y chocolate stall',title:'PAN DE MUERTO · CHOCOLATE',x:48.9,z:-50.0,angle:Math.PI/2,awning:[p.rose,p.cream],wood:m.wood,woodLight:p.woodLight,cloth:p.cloth});
+  const skullStall=marketStall(district,{name:'Calaveras de azúcar stall',title:'CALAVERAS DE AZÚCAR',x:48.9,z:-54.7,angle:Math.PI/2,awning:[p.purple,p.pink],wood:m.wood,woodLight:p.woodLight,cloth:p.cloth});
+  const potteryStall=marketStall(district,{name:'Barro y talavera stall',title:'BARRO Y TALAVERA',x:59.6,z:-55.6,angle:0,awning:[p.teal,p.ochre],wood:m.wood,woodLight:p.woodLight,cloth:p.cloth});
+  // Pan de muerto: a basket on the counter, loaves on both shelves, and a clay pot of chocolate.
+  cylinder(breadStall,p.woodLight,-.72,1.085,.42,.27,.12);
+  cylinder(breadStall,p.cloth,-.72,1.15,.42,.24,.012);
+  const breadSpots:{x:number;y:number;z:number;s:number;ry:number}[]=[{x:-.05,y:1.025,z:.46,s:.13,ry:.4},{x:.32,y:1.025,z:.36,s:.12,ry:1.3}];
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;breadSpots.push({x:-.72+Math.cos(a)*.12,y:1.155,z:.42+Math.sin(a)*.12,s:.10,ry:a});}
+  for(const sx of [-.9,-.3,.3,.9])breadSpots.push({x:sx,y:1.275,z:-.65,s:.13,ry:sx});
+  for(const sx of [-.6,0,.6])breadSpots.push({x:sx,y:1.725,z:-.65,s:.12,ry:sx*2});
+  panDeMuertoBatch(breadStall,breadSpots,'Pan de muerto stall loaves',district);
+  cylinder(breadStall,p.terra,.86,1.135,.42,.13,.22);
+  cylinder(breadStall,p.gold,.86,1.26,.42,.11,.03);
+  cylinder(breadStall,p.paperTeal,.55,1.085,.55,.05,.12);
+  // Sugar skulls on three stepped tiers, with a large one on the top shelf.
+  const stallSkullsA:{x:number;y:number;z:number;s:number;ry:number}[]=[{x:0,y:1.725,z:-.65,s:.30,ry:0}],stallSkullsB:{x:number;y:number;z:number;s:number;ry:number}[]=[];
+  ([[.59,.13],[.42,.26],[.25,.39]] as const).forEach(([z,h],tier)=>{
+    box(skullStall,p.woodLight,0,1.025+h/2,z,2.3,h,.15);
+    for(let i=0;i<4;i++)(tier===1?stallSkullsB:stallSkullsA).push({x:-.9+i*.6,y:1.025+h,z,s:.15,ry:i%2?-.3:.3});
+  });
+  sugarSkulls(skullStall,stallSkullsA,0,'Calaveras stall sugar skulls',district);sugarSkulls(skullStall,stallSkullsB,1,'Calaveras stall sugar skulls',district);
+  // Barro y talavera: painted vessels on the counter, plates and vases on the shelves.
+  for(const [px,pr] of [[-.95,.13],[-.5,.10],[0,.15],[.52,.11],[.98,.13]] as const)pot(potteryStall,px,1.025,.42,pr,false);
+  for(let i=0;i<5;i++){
+    const px=-.9+i*.45;
+    cylinder(potteryStall,[p.paperTeal,p.ochre,p.terra,p.gold,p.pink][i],px,1.515,-.70,.22,.03).rotation.x=Math.PI/2;
+    cylinder(potteryStall,p.cream,px,1.515,-.68,.14,.032).rotation.x=Math.PI/2;
+  }
+  for(const [px,mat] of [[-.7,p.terra],[0,p.paperTeal],[.7,p.ochre]] as const){ball(potteryStall,mat,px,1.895,-.65,.12,.17,.12);cylinder(potteryStall,mat,px,2.08,-.65,.05,.12);}
+  box(potteryStall,domestic.talavera,0,.74,.70,2.2,.34,.012);
+  // Detail lane: the courtyard stalls are dressed as a real market. Fruit pyramids,
+  // pan de muerto trays, candle boards, a plate stack, clay jars on the ground and
+  // hanging paper price labels - all instanced, all static.
+  dressArtisanStalls(props,{bread:breadStall,skull:skullStall,pottery:potteryStall});
+  // The three in-shop checkout counters carry the same goods, so the superstores
+  // trade as well as display.
+  dressShopCounter(props,counter,1.10,2.60,'pottery');
+  dressShopCounter(props,alebrijeCounter,1.10,1.10,'alebrije');
+  dressShopCounter(props,luthierCaja,1.10,3.60,'luthier');
+  // Nothing may stand in a shopper's way: the tills keep their local goods only.
+  // Marigold swags along the three shop awnings, and a petal path from the arch to the fountain.
+  const swagSpots:[number,number,number,number][]=[];
+  for(const {group,width} of portals){
+    group.updateWorldMatrix(true,false);
+    for(let i=0;i<9;i++){const t=i/8,at=group.localToWorld(v(-(width/2+.5)+t*(width+1),3.21-Math.sin(t*Math.PI)*.15,1.14));swagSpots.push([at.x,at.y,at.z,.12]);}
+  }
+  marigolds(district,[p.orange],swagSpots,'Shop awning marigold swags',29,district);
+  petalCarpet(district,p.orange,420,(rng)=>{const t=rng(),w=(rng()+rng()-1)*.5;return [50.2+t*3.8+w*.9,.034,-41.5-t*6.3+w*.3];},41);
+  // Small moving details: chocolate steam, monarchs over the fountain marigolds, water in the fountain.
+  breadStall.updateWorldMatrix(true,false);
+  const steamAt=breadStall.localToWorld(v(.86,1.30,.42));
+  const chocolateSteam=risingSteam(living,'Chocolate stall steam',steamAt.x,steamAt.y,steamAt.z,12,'#ffe2b0',1.1,.12);
+  const courtyardButterflies=butterflies(living,'Artisan courtyard monarch butterflies',10,[{x:55.5,y:1.15,z:-50.6,r:2.1,h:.45},{x:49.7,y:1.5,z:-50.2,r:.7,h:.3},{x:49.7,y:1.6,z:-54.6,r:.7,h:.3}],.095);
+  const rippleGeo=new T.RingGeometry(.30,.36,20);rippleGeo.rotateX(-Math.PI/2);
+  const fountainRipples=new T.InstancedMesh(rippleGeo,new T.MeshBasicMaterial({color:'#bdeeff',transparent:true,opacity:.45,depthWrite:false}),2);
+  fountainRipples.name='Artisan fountain water ripples';fountainRipples.frustumCulled=false;living.add(fountainRipples);
+  const dropCount=20,dropPos=new Float32Array(dropCount*3),dropGeo=new T.BufferGeometry();
+  dropGeo.setAttribute('position',new T.BufferAttribute(dropPos,3).setUsage(T.DynamicDrawUsage));
+  const fountainSplash=new T.Points(dropGeo,new T.PointsMaterial({color:'#d8f6ff',size:.07,transparent:true,opacity:.78,depthWrite:false}));
+  fountainSplash.name='Artisan fountain droplets';fountainSplash.frustumCulled=false;living.add(fountainSplash);
+  const fxDummy=new T.Object3D();
+  const poseFountain=(time:number)=>{
+    for(let i=0;i<2;i++){
+      const s=1+((time*.48+i*.5)%1)*1.5;
+      fxDummy.position.set(55.5,.462,-50.6);fxDummy.rotation.set(0,0,0);fxDummy.scale.set(s,1,s);fxDummy.updateMatrix();
+      fountainRipples.setMatrixAt(i,fxDummy.matrix);
+    }
+    fountainRipples.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<dropCount;i++){
+      const ph=((i/dropCount)+time*1.15)%1,a=(i%8)*Math.PI/4+Math.sin(i*1.9)*.18,rad=.46+ph*.16;
+      dropPos[i*3]=55.5+Math.cos(a)*rad;dropPos[i*3+1]=1.25-ph*ph*.78;dropPos[i*3+2]=-50.6+Math.sin(a)*rad;
+    }
+    dropGeo.attributes.position.needsUpdate=true;
+  };
+  poseFountain(0);
+
+  // =========================================================================
   // ARTISANS, CASHIERS, MUSICIANS & SUPERSTORE SHOPPERS (Ground + Floor 2!)
   // =========================================================================
-  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued';phase:number;baseY:number;baseRot:number;queueFront?:boolean}[]=[];
+  const actors:{rig:ReturnType<ResidentFactory>;role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued'|'vendor';phase:number;baseY:number;baseRot:number;queueFront?:boolean}[]=[];
   const personalSpaces:{minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string}[]=[];
-  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued',y=.02,seated=false,queueFront=false){
+  function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued'|'vendor',y=.02,seated=false,queueFront=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
@@ -829,7 +1021,7 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Casa del Laudero y Música (Ground + Floor 2 Mezzanine)
   addArtisan(47.4,-73.8,-Math.PI/2,p.teal,55,'luthier');
   addArtisan(47.0,-65.5,-Math.PI/2,p.ochre,81,'luthier');
-  const homeMusician=addArtisan(56.6,-79.6,-Math.PI*.35,p.rose,56,'musician');
+  const homeMusician=addArtisan(56.6,-79.91,-Math.PI*.15,p.rose,56,'musician',.32);
   addArtisan(48.0,-62.2,0,p.purple,82,'visitor'); // Checkout cashier 1
   addArtisan(49.5,-62.2,0,p.teal,116,'visitor'); // Checkout cashier 2
   // Luthier Superstore Checkout Line (7 music buyers queued with guitars & sheet music!)
@@ -872,6 +1064,10 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const plazaSinger=addArtisan(51.4,-49.15,Math.PI*.5,p.rose,59,'musician');
   box(plazaSinger.torso,p.gold,0,1.02,0,.34,.06,.22);
 
+  // The three stall keepers stand behind their counters, facing the plaza.
+  addArtisan(48.78,-50.0,Math.PI/2,p.cream,130,'vendor');
+  addArtisan(48.78,-54.7,Math.PI/2,p.purple,131,'vendor');
+  addArtisan(59.6,-55.72,0,p.teal,132,'vendor');
   // Courtyard children & plaza shoppers
   addArtisan(53.2,-49.8,.8,p.pink,60,'child');
   addArtisan(53.9,-52.2,-1.1,p.paperTeal,61,'child');
@@ -881,13 +1077,29 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   addArtisan(58.8,-50.2,Math.PI*.75,p.cream,65,'visitor');
   addArtisan(60.2,-46.8,Math.PI*.15,p.paperTeal,66,'visitor');
 
+  // Per-district facade ornament: courtyard-facing balconies with real railings and
+  // garlands, hanging merchant banners, window altars with tiny ofrendas, painted
+  // wall notices and civic plaques. Only the open-air walls are dressed, so no
+  // ornament can intrude on a sales floor or a queue.
+  dressDistrict(props,'artisan',frontages,[
+    // Two paper-and-cotton strands over the courtyard's open lanes, both above head height.
+    {x:55.6,y:5.05,z:-49.25,ry:0,width:11.0},
+    {x:57.0,y:5.25,z:-43.4,ry:0,width:9.0},
+  ]);
+  // Fold the builder's per-flower meshes into instanced blooms, leaves and stems.
+  slimFlowers(district,p,[m.leaf,p.leaf],[m.leaf,m.wood]);
+  // Flush once, last: one InstancedMesh per prop template for the whole district.
+  finishGoods(props);
+
   const center=v(58,1.5,-60.0);
   return {
     personalSpaces,
     update(time:number,motion:boolean,camera:T.Vector3){
       if(!motion||camera.distanceToSquared(center)>95*95)return;
       wheelHead.rotation.y=time*2.8;
-      bannerFlags.forEach(f=>{f.mesh.rotation.z=f.baseRotZ+Math.sin(time*1.4+f.phase)*.10;});
+      swayBanners(time);poseFountain(time);chocolateSteam.pose(time);courtyardButterflies.pose(time);
+      skyAlebrije.rotation.y=Math.sin(time*.22)*.30;
+      turntable.rotation.y=time*.5;
       for(const a of actors){
         const t=time*2.2+a.phase;
         if(a.role==='child'){
@@ -925,6 +1137,13 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
           a.rig.arms[0].rotation.x=-.94;a.rig.arms[0].rotation.z=0;a.rig.elbows[0].rotation.x=-.63;
           a.rig.arms[1].rotation.x=-.95-reach*.35;a.rig.arms[1].rotation.z=0;
           a.rig.elbows[1].rotation.x=-.61-reach*.94;
+        }else if(a.role==='vendor'){
+          // Stall keepers: one hand on the counter, the other offering goods across it.
+          const offer=Math.max(0,Math.sin(t*.5));
+          a.rig.torso.rotation.x=.10+offer*.05;
+          a.rig.head.rotation.y=Math.sin(t*.4)*.22;
+          a.rig.arms[0].rotation.x=-.70-offer*.30;a.rig.elbows[0].rotation.x=-.75;
+          a.rig.arms[1].rotation.x=-.62+Math.sin(t*.8)*.10;a.rig.elbows[1].rotation.x=-.80;
         }else if(a.role==='queued'){
           const shift=Math.sin(t*.48),glance=Math.sin(t*.36+.8);
           a.rig.group.rotation.y=a.baseRot+shift*.06;

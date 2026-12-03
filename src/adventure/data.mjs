@@ -1511,7 +1511,7 @@ export const ACADEMIC_LAB_DATA = {
   languages: {
     title: 'French & German Cultural Exchange',
     french: {
-      heading: 'Entretien Culturel en Français (Polite "vous" Register)',
+      heading: 'Entretien Culturel en Français (Polite « vous » Register)',
       lines: [
         {
           speaker: 'Luc (Journaliste)',
@@ -1520,8 +1520,8 @@ export const ACADEMIC_LAB_DATA = {
         },
         {
           speaker: 'Vous (Réponse polie)',
-          fr: 'Avec plaisir ! Nous honorons nos grands-parents avec des soucis orange, du pan de muerto et leurs chansons préférées.',
-          en: 'With pleasure! We honor our grandparents with orange marigolds, pan de muerto, and their favorite songs.',
+          fr: 'Avec plaisir ! Nous honorons nos grands-parents avec des roses d’Inde orange, du pan de muerto et leurs chansons préférées.',
+          en: 'With pleasure! We honor our grandparents with orange Mexican marigolds, pan de muerto, and their favorite songs.',
         },
         {
           speaker: 'Luc (Journaliste)',
@@ -1536,12 +1536,12 @@ export const ACADEMIC_LAB_DATA = {
       ],
     },
     german: {
-      heading: 'Deutsche Erinnerung · "Eine Zitrone für Oma"',
+      heading: 'Deutsche Erinnerung · „Eine Zitrone für Oma“',
       lines: [
         {
           speaker: 'Clara (Korrespondentin)',
-          de: 'Auf unserem Familientisch liegt eine frische Zitrone aus Omas Garten neben Kerzen und Ringelblumen.',
-          en: 'On our family table rests a fresh lemon from Grandma’s garden beside candles and marigolds.',
+          de: 'Auf unserem Familientisch liegt eine frische Zitrone aus Omas Garten neben Kerzen und orangefarbenen Studentenblumen.',
+          en: 'On our family table rests a fresh lemon from Grandma’s garden beside candles and orange Mexican marigolds.',
         },
         {
           speaker: 'Erinnerung',
@@ -1553,7 +1553,7 @@ export const ACADEMIC_LAB_DATA = {
     checkQuestion: {
       prompt: 'Which French pronoun and tone belong in a respectful cultural interview with an elder or visiting journalist?',
       options: [
-        { id: 'vous_poli', correct: true, label: 'Polite "vous" forms ("Pourriez-vous...", "Nous honorons...") showing courtesy and respect.' },
+        { id: 'vous_poli', correct: true, label: 'Polite “vous” forms (“Pourriez-vous…”, “Nous honorons…”) showing courtesy and respect.' },
         { id: 'slang_rude', correct: false, label: 'Dismissive slang imperatives without greetings.' },
       ],
     },

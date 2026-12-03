@@ -166,21 +166,21 @@ export const scienceTask1Extras={
 /* ───────── French & German ───────── */
 export const frenchVocabulary=[
  ['le Jour des morts','the Day of the Dead'],['une offrande','an offering / ofrenda'],['un autel','an altar'],['une bougie','a candle'],
- ['un souci','a marigold (also: a worry)'],['un défunt / une défunte','a person who has died'],['un proche','a loved one, a relative'],['honorer','to honour'],
+ ['un souci','a marigold (also: a worry)'],['un défunt / une défunte','a person who has died'],['un proche','a loved one, a relative'],['honorer','to honor'],
  ['la mémoire','memory'],['le partage','sharing'],['une tombe','a grave'],['un cimetière','a cemetery'],
- ['une coutume','a custom'],['un plat préféré','a favourite dish'],['demander la permission','to ask permission'],['le pain des morts','pan de muerto'],
+ ['une coutume','a custom'],['un plat préféré','a favorite dish'],['demander la permission','to ask permission'],['le pain des morts','pan de muerto'],
  ['un crâne en sucre','a sugar skull'],['un habitant','a local resident'],['un journaliste / une journaliste','a journalist'],['un touriste / une touriste','a tourist'],
 ];
 export const frenchGrammar=[
  ['Vous venez… / Je voudrais…','The journalist uses the polite <i>vous</i>. The tourist answers with the conditional <i>je voudrais</i> (“I would like”), which is more polite than <i>je veux</i>.'],
  ['Qu’espérez-vous découvrir ?','A formal question made by inversion: verb, hyphen, subject.'],
  ['Écoutez, respectez, ne confondez pas','The imperative with <i>vous</i> gives advice. The negative wraps the verb: <i>ne … pas</i>.'],
- ['des soucis, des bougies, des portraits','<i>des</i> is the plural indefinite article (“some”).'],
+ ['des portraits, des bougies, des roses d’Inde','<i>des</i> is the plural indefinite article (“some”).'],
 ];
 export const frenchTask1=[
- ['Qu’est-ce que ça veut dire « Día de los Muertos » ?','Cela veut dire « le Jour des morts ». C’est une fête mexicaine joyeuse pour honorer les proches décédés.','It means “Day of the Dead”. It is a joyful Mexican celebration to honour loved ones who have died.'],
+ ['Qu’est-ce que ça veut dire « Día de los Muertos » ?','Cela veut dire « le Jour des morts ». C’est une fête mexicaine joyeuse pour honorer les proches décédés.','It means “Day of the Dead”. It is a joyful Mexican celebration to honor loved ones who have died.'],
  ['En quel jour cette fête est-elle célébrée ?','Elle est célébrée principalement les 1er et 2 novembre, en famille à la maison et au cimetière.','It is celebrated mainly on 1 and 2 November, with family at home and in the cemetery.'],
- ['Quelles sont les traditions de ce jour ?','Les familles préparent une offrande avec des photos, des bougies, des soucis (cempasúchil), du pan de muerto et les plats préférés des défunts.','Families prepare an ofrenda with photos, candles, marigolds, pan de muerto, and favourite dishes of those who have died.'],
+ ['Quelles sont les traditions de ce jour ?','Les familles préparent une offrande avec des photos, des bougies, des soucis (cempasúchil), du pan de muerto et les plats préférés des défunts.','Families prepare an ofrenda with photos, candles, marigolds, pan de muerto, and favorite dishes of those who have died.'],
  ['Que penses-tu de cette fête ?','Je trouve cette fête très touchante et respectueuse, parce qu’elle garde la mémoire des grands-parents vivante à travers les histoires et la musique.','I find this celebration deeply moving and respectful because it keeps grandparents’ memories alive through stories and music.'],
 ];
 export const frenchIndividualPrompts=[
@@ -201,12 +201,12 @@ export const germanVocabulary=[
  ['Tee mit Zitrone','tea with lemon'],
  ['das Pan de Muerto','sweet Day of the Dead bread'],
  ['das Mikrofon','the microphone'],
- ['der Nachbar','the neighbour'],
+ ['der Nachbar','the neighbor'],
  ['kochen / singen / lachen','to cook / to sing / to laugh'],
  ['mitsingen','to sing along'],
  ['ausschalten / ausmachen','to switch off'],
  ['die Erinnerung','memory / remembrance'],
- ['ehren / erinnern an','to honour / to remember'],
+ ['ehren / erinnern an','to honor / to remember'],
  ['um Erlaubnis fragen','to ask permission'],
  ['der Journalist / die Journalistin','the journalist'],
  ['der Tourist / die Touristin','the tourist'],
@@ -242,7 +242,7 @@ export const germanComic={
    {role:'reporter',speaker:'Malek',de:'Meine Oma singt auch beim Kochen. Manchmal singe ich mit!',en:'My grandmother sings while cooking too. Sometimes I sing along!'},
   ]},
   {panel:5,stage:'Beide lachen. Karim gibt Malek ein Stück Brot.',stageEn:'Both laugh. Karim gives Malek a piece of bread.',lines:[
-   {role:'tourist',speaker:'Karim',de:'Echt? Bei Diegos Oma hat sogar der Nachbar mitgesungen!',en:'Really? At Diego’s grandmother’s house even the neighbour used to sing along!'},
+   {role:'tourist',speaker:'Karim',de:'Echt? Bei Diegos Oma hat sogar der Nachbar mitgesungen!',en:'Really? At Diego’s grandmother’s house even the neighbor used to sing along!'},
    {role:'tourist',speaker:'Karim',de:'Hier, probier mal. Das ist Pan de Muerto, ein süßes Brot.',en:'Here, try some. This is Pan de Muerto, a sweet bread.'},
   ]},
   {panel:6,lines:[
@@ -262,22 +262,22 @@ export const germanComic={
  taskSheet1:[
   ['Was bedeutet „Día de los Muertos“?','Es bedeutet „Tag der Toten“ – ein traditionelles mexikanisches Fest der Erinnerung an verstorbene Familienmitglieder und Freunde.','It means “Day of the Dead” — a traditional Mexican celebration remembering loved ones and friends who have passed away.'],
   ['An welchem Tag wird dieses Fest gefeiert?','Das Fest wird hauptsächlich am 1. und 2. November gefeiert (am 1. November für Kinder, am 2. November für Erwachsene).','It is celebrated mainly on 1 and 2 November (1 November for children, 2 November for adults).'],
-  ['Was sind die Traditionen dieses Tages? Was geschieht an diesem Tag?','Familien schmücken Altäre (Ofrendas) mit Fotos, Kerzen, orangefarbenen Ringelblumen (Cempasúchil), Zuckerschädeln, Pan de Muerto und Lieblingsspeisen wie Tee mit Zitrone. Man singt, erzählt Geschichten und besucht geschmückte Gräber.','Families decorate altars (ofrendas) with photos, candles, orange marigolds, sugar skulls, pan de muerto, and favourite foods such as tea with lemon. People sing, share stories, and visit candlelit graves.'],
+  ['Was sind die Traditionen dieses Tages? Was geschieht an diesem Tag?','Familien schmücken Altäre (Ofrendas) mit Fotos, Kerzen, orangefarbenen Ringelblumen (Cempasúchil), Zuckerschädeln, Pan de Muerto und Lieblingsspeisen wie Tee mit Zitrone. Man singt, erzählt Geschichten und besucht geschmückte Gräber.','Families decorate altars (ofrendas) with photos, candles, orange marigolds, sugar skulls, pan de muerto, and favorite foods such as tea with lemon. People sing, share stories, and visit candlelit graves.'],
   ['Wie findest du diesen Feiertag? Beschreibe deine Meinung!','Ich finde den Tag der Toten wunderschön, weil er nicht traurig oder gruselig wie Halloween ist, sondern das Leben, die Musik und die Liebe zur Familie feiert.','I find the Day of the Dead wonderful because it is not sad or scary like Halloween; instead it celebrates life, music, and family love.'],
  ],
  individualPrompts:[
   {student:'Malek Wessam',role:'Journalist · Step 9 Individual German Video',
    de:'Hallo, ich bin Malek Wessam. Der Tag der Toten – Día de los Muertos – ist ein fröhliches mexikanisches Fest am ersten und zweiten November. Familien bauen bunte Altäre mit Fotos, Kerzen, Ringelblumen, Pan de Muerto und Zuckerschädeln, um an geliebte Menschen zu erinnern. Mir gefällt besonders, dass man mit Liedern, Essen und schönen Geschichten gemeinsam feiert.',
-   en:'Hello, I am Malek Wessam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colourful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
+   en:'Hello, I am Malek Wessam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colorful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
   {student:'Kareem Mokhless',role:'Tourist · Step 9 Individual German Video',
    de:'Hallo, ich bin Kareem Mokhless. Am Tag der Toten erinnern mexikanische Familien liebevoll an verstorbene Angehörige. Wichtige Traditionen sind die geschmückten Ofrendas, orangefarbene Ringelblumen, Kerzen und bunte Zuckerschädel sowie Lieblingsspeisen wie Tee mit Zitrone oder Pan de Muerto. Am besten gefällt mir, wie das Fest Erinnerung, Respekt und Lebensfreude verbindet.',
-   en:'Hello, I am Kareem Mokhless. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colourful sugar skulls, and favourite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
+   en:'Hello, I am Kareem Mokhless. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colorful sugar skulls, and favorite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
  ],
 };
 export const storyboard=[
  {image:'storyboard-1.jpg',shot:'Wide shot, slow push in',turns:[0],action:'The plaza at dusk. The journalist faces the camera, then turns towards the tourist. Title card: « Reportage : le Jour des morts ».',sound:'Plaza guitar, quiet crowd.'},
  {image:'storyboard-2.jpg',shot:'Medium two-shot',turns:[1],action:'The tourist answers warmly with open hands. Papel picado moves overhead.',sound:'Music dips under the voices.'},
- {image:'storyboard-3.jpg',shot:'Close-up cutaway',turns:[2,3],action:'The camera moves across an ofrenda as the tourist names what he sees: portraits, candles, marigolds, favourite dishes. He points but does not touch.',sound:'Candle crackle, soft guitar.'},
+ {image:'storyboard-3.jpg',shot:'Close-up cutaway',turns:[2,3],action:'The camera moves across an ofrenda as the tourist names what he sees: portraits, candles, marigolds, favorite dishes. He points but does not touch.',sound:'Candle crackle, soft guitar.'},
  {image:'storyboard-4.jpg',shot:'Over the shoulder',turns:[4,5],action:'The journalist asks what the moment means. The tourist puts a hand on his chest: memory and sharing.',sound:'Music swells slightly.'},
  {image:'storyboard-5.jpg',shot:'Medium shot, cutaway',turns:[5],action:'Illustration of his answer: he lowers the camera and asks a woman beside a grave for permission. She nods.',sound:'Night ambience, distant singing.'},
  {image:'street.jpg',shot:'Wide shot, pull back',turns:[6,7],action:'Final advice to visitors. Both wave; the camera rises over the plaza and the band. End card with the group’s names.',sound:'Band plays out, fade.'},
@@ -359,28 +359,19 @@ export const boneChemistry=[
  ['Why skeletons last','Soft tissue decays quickly, but the mineral in bone breaks down very slowly. That is why the skeleton became the lasting image of a person, and why calaveras are the symbol of the celebration.'],
 ];
 export const embalming={
- note:'Embalming is not part of Día de Muertos. Families remember the dead with offerings; they do not preserve bodies. We study it because our science brief asks how chemistry slows decay.',
- why:'After death, cells stop receiving oxygen. Enzymes inside the cells and bacteria from the gut begin to break proteins down. Embalming slows this by killing the bacteria and by changing the proteins so they can no longer be digested.',
+ note:'Professional preservation is a separate science topic. Día de Muertos centres on remembering loved ones through family and community traditions.',
+ why:'Enzymes and microorganisms contribute to decomposition. Some professional treatments slow those changes temporarily.',
  materials:[
-  ['Formaldehyde (methanal, HCHO)','The main preservative, used as formalin (about 37% in water). It joins neighbouring protein molecules together and hardens tissue.'],
-  ['Glutaraldehyde','A second preservative that also links proteins and disinfects.'],
-  ['Methanol','Keeps the formaldehyde from clumping together (polymerising) in the bottle.'],
-  ['Phenol','A strong disinfectant used in fluid for the body cavities.'],
-  ['Glycerol and sorbitol (humectants)','Hold water in the tissue so the skin does not dry out and wrinkle.'],
-  ['Sodium borate (borax) buffer','Keeps the pH slightly alkaline so the formaldehyde works evenly.'],
-  ['Surfactants','Detergent-like chemicals that help the fluid spread through small blood vessels.'],
-  ['Dyes such as eosin','Give the skin a natural pink colour.'],
-  ['Water','The solvent that carries everything else.'],
+  ['Preservatives','Formaldehyde is a hazardous example. Some preservatives form bonds between proteins, changing tissue structure.'],
+  ['Antimicrobial agents','Limit microbial growth. Different formulations serve different purposes.'],
+  ['Moisture-regulating agents','Help control changes in tissue moisture.'],
  ],
  steps:[
-  ['Wash and disinfect','The body is washed with a germ-killing soap and the limbs are gently massaged to relax stiff muscles.'],
-  ['Set the features','The eyes and mouth are closed and the body is placed in a natural position.'],
-  ['Arterial embalming','Fluid is pumped into a large artery, usually the carotid in the neck. It travels through the blood vessels while blood drains out through a nearby vein.'],
-  ['Cavity treatment','A hollow needle called a trocar removes fluids and gases from the chest and abdomen, and stronger cavity fluid is added.'],
-  ['Surface treatment','Any area the fluid did not reach is treated with gel or a small injection.'],
-  ['Close and prepare','The openings are closed, the body is washed again, dressed, and cosmetics are applied.'],
+  ['Assessment and planning','Trained professionals assess what care is appropriate.'],
+  ['Preparation','Professionals prepare the space and plan how to protect people from hazards.'],
+  ['Specialist preservation','A regulated professional treatment may temporarily slow decomposition.'],
+  ['Final care and review','Professionals check the result and arrange respectful care.'],
  ],
- chemistry:'Formaldehyde reacts with the amino groups (–NH₂) on proteins and builds short –CH₂– bridges between them. This cross-linking locks the proteins into a firm network. Bacterial enzymes cannot fit onto the changed proteins, so decay slows down.',
- safety:'Formaldehyde is toxic and can cause cancer. Embalmers wear gloves, masks and gowns and work with strong ventilation. Nothing in our project uses real chemicals.',
- ancient:'Ancient Egyptian embalmers used a different idea: they removed the organs and packed the body in natron, a natural salt of sodium carbonate and sodium bicarbonate, for about 40 days. Natron pulls water out of the tissue, and bacteria cannot grow without water.',
+ chemistry:'A cross-link is a bond between protein chains. The resulting network is less flexible and can resist breakdown for a time.',
+ safety:'This classroom model uses drawings only. Formaldehyde exposure is hazardous. Professional work is governed by safety standards.',
 };

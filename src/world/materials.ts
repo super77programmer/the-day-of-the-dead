@@ -23,19 +23,19 @@ export function createPalette() {
   const plaster=surface('plaster'),stone=surface('stone'),cloth=surface('cloth');
   const standard=(color:T.ColorRepresentation,roughness=.85,map?:T.Texture)=>new T.MeshStandardMaterial({color,roughness,...(map?{map}:{})});
   return {
-    cream:standard('#f8e4bd',.65,plaster),ochre:standard('#d18a41',.95,plaster),rose:standard('#bf4f68',.95,plaster),teal:standard('#268e91',.95,plaster),blue:standard('#485b91',.95,plaster),terra:standard('#a34e34',.95,plaster),
-    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:new T.MeshStandardMaterial({color:'#e8b658',roughness:.28,metalness:.72}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.55,metalness:.35}),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30}),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
+    cream:standard('#f8e4bd',.72,plaster),ochre:standard('#d18a41',.95,plaster),rose:standard('#bf4f68',.95,plaster),teal:standard('#268e91',.95,plaster),blue:standard('#485b91',.95,plaster),terra:standard('#a34e34',.95,plaster),
+    wall:standard('#c8a87c',.95,plaster),stone:standard('#9e9086',.92,stone),floor:standard('#c1886d',.92,stone),dark:standard('#291d29'),wood:standard('#693e30'),woodLight:standard('#af7548'),gold:new T.MeshStandardMaterial({color:'#f0bd63',roughness:.34,metalness:.5}),iron:new T.MeshStandardMaterial({color:'#292d36',roughness:.62,metalness:.18}),green:standard('#465e3c'),leaf:standard('#6a8249'),orange:new T.MeshStandardMaterial({color:'#f29821',roughness:.76,emissive:'#ff6a08',emissiveIntensity:.42}),yellow:new T.MeshStandardMaterial({color:'#ffc852',roughness:.74,emissive:'#ffae22',emissiveIntensity:.30}),pink:standard('#e83c78'),purple:standard('#813f8b'),paperTeal:standard('#46b5a4'),white:standard('#fff0cc',.6),bread:standard('#b66c31'),icing:standard('#fae7c3'),
     cloth:new T.MeshStandardMaterial({color:'#a92a60',roughness:1,map:cloth,side:T.DoubleSide}),
-    wax:standard('#ead09a',.48),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#f3be72',emissive:'#ff9a2e',emissiveIntensity:1.05,roughness:.65}),
-    water:new T.MeshStandardMaterial({color:'#4296a4',emissive:'#0c2a35',emissiveIntensity:.45,metalness:.38,roughness:.08,transparent:true,opacity:.74}),
+    wax:standard('#f2d89a',.55),flame:new T.MeshBasicMaterial({color:'#ffe29a',toneMapped:false}),window:new T.MeshStandardMaterial({color:'#ffc876',emissive:'#ff9a2e',emissiveIntensity:.85,roughness:.62}),
+    water:new T.MeshStandardMaterial({color:'#4a9aa8',emissive:'#0c2a35',emissiveIntensity:.28,metalness:.12,roughness:.18,transparent:true,opacity:.74}),
   };
 }
 export type Palette=ReturnType<typeof createPalette>;
 export function labelTexture(text:string,options:{background?:string;color?:string;width?:number;height?:number;size?:number}={}) {
   const canvas=document.createElement('canvas');canvas.width=options.width??1024;canvas.height=options.height??340;
-  const c=canvas.getContext('2d')!;c.fillStyle=options.background??'#244844';c.fillRect(0,0,canvas.width,canvas.height);
-  c.strokeStyle=options.color??'#f7dbad';c.lineWidth=4;c.strokeRect(18,18,canvas.width-36,canvas.height-36);
-  c.fillStyle=options.color??'#f7dbad';c.textAlign='center';c.textBaseline='middle';const px=Math.round((options.size??52)*(canvas.width/768));c.font=`500 ${px}px Fraunces, Georgia`;
+  const c=canvas.getContext('2d')!;c.fillStyle=options.background??'#2a2029';c.fillRect(0,0,canvas.width,canvas.height);
+  c.strokeStyle=options.color??'#ffe3ae';c.lineWidth=4;c.strokeRect(18,18,canvas.width-36,canvas.height-36);
+  c.fillStyle=options.color??'#ffe3ae';c.textAlign='center';c.textBaseline='middle';const px=Math.round((options.size??52)*(canvas.width/768));c.font=`500 ${px}px Fraunces, Georgia`;
   text.split('\n').forEach((line,i,lines)=>c.fillText(line,canvas.width/2,canvas.height/2+(i-(lines.length-1)/2)*(px+Math.round(18*(canvas.width/768))),canvas.width-90));
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;return tex;
 }

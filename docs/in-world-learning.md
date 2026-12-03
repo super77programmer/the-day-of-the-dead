@@ -4,7 +4,7 @@ The primary learning experience now uses physical objects at nine distinct stati
 
 | Object | Town station | Learning content |
 | --- | --- | --- |
-| Story room | Open home | Complete original fictional short story; characters, setting, viewpoint, conflict, climax, resolution and offering context |
+| Story room | Open home | Optional archive: the original fictional short story, with characters, setting, viewpoint, conflict, climax, resolution and offering context. The required English deliverable is the Step 8 group video and presentation. |
 | Six-function crossing | Procession | Playable courier course; three lines, three parabolas, equations, domains, continuity and everyday quadratic models |
 | History market | Lantern market | Cultural context, US communities, selected public-history milestones through 2021 and a cause → practice → effect model |
 | Flower & chemistry workshop | Paper-flower home | Marigold chemistry, bone composition, conceptual professional preservation and incense combustion |

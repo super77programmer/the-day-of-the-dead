@@ -31,6 +31,14 @@
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   },
+  "lantern-court": {
+    "title": "A table by the lights",
+    "spanishTitle": "Una mesa junto a los faroles",
+    "en": "Follow the alley from Spirit Street into a courtyard where bakers serve pan de muerto and hot chocolate. In our imagined city this is a place to stop and share a story. In living communities, families prepare different foods for their ofrendas.",
+    "es": "Sigue el callejón hasta un patio donde sirven pan de muerto y chocolate caliente. En nuestra ciudad imaginaria, este es un lugar para compartir historias. En las comunidades de los vivos, cada familia elige qué alimentos poner en la ofrenda.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
   "spirit-street": {
     "title": "A neighborhood of remembered lives",
     "spanishTitle": "Un barrio de vidas recordadas",
@@ -90,7 +98,7 @@
   "court": {
     "title": "Procession Court & Parade",
     "spanishTitle": "Patio de la Procesión",
-    "en": "Just outside the opera's western arch, towering Catrina and Catrín mojigangas dance beside a marigold float while musicians march beneath the glowing skyline.",
+    "en": "Just outside the opera’s western arch, towering Catrina and Catrín mojigangas dance beside a marigold float while musicians march beneath the glowing skyline.",
     "es": "Junto al arco occidental del teatro, las mojigangas de la Catrina y el Catrín bailan junto al carro de cempasúchil bajo el cielo encendido de la ciudad.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true

@@ -25,7 +25,10 @@ import { createAdventureStore, evaluateBridgeMechanism } from './state.mjs';
 import { createFestivalStageSynth, createRhythmSession } from './rhythm-engine.mjs';
 import { buildPapelPicadoTexture, createAdventureWorld3D, type AdventureWorldContext, type NearbyPromptTarget } from './world-3d';
 import { saveRecording } from '../project-recording';
+import { createRecordingCanvas } from './recording-canvas.mjs';
 import { routeFunctions, routeGraphSVG } from '../academics/route-graph.mjs';
+import { mathEvidenceHTML } from '../academics/math-evidence.mjs';
+import { filmingScriptShots, promoVideoSlots } from '../academics/guide-data.mjs';
 import { measureBridge, raceJump, raceJumpHeight } from '../ps5-race-math.mjs';
 import { boneFacts } from '../world-learning-data.mjs';
 import languageInterviews from '../language-interviews.json';
@@ -101,6 +104,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   let rhythmSession: ReturnType<typeof createRhythmSession> | null = null;
   let rhythmRaf = 0;
   let studioRecording: { stop: () => void; readonly active: boolean; readonly mimeType: string; readonly hasAudio: boolean } | null = null;
+  let recordingSurface: ReturnType<typeof createRecordingCanvas> | null = null;
   let detachPointer: (() => void) | null = null;
 
   // Root DOM mount
@@ -782,9 +786,18 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     world3d.setRhythmStageEnergy(0);
   }
 
+  let lastModalTrigger: HTMLElement | null = null;
+
   function closeModal() {
     stopRhythmLoop();
     stopBridgeCarLoop();
+    modalBackdropEl.querySelectorAll<HTMLMediaElement>('video, audio').forEach(m => {
+      try {
+        m.pause();
+        m.removeAttribute('src');
+        m.load();
+      } catch {}
+    });
     activeModal = null;
     modalBackdropEl.hidden = true;
     modalBackdropEl.classList.remove('nom-concert-stage-mode', 'nom-math-live-mode');
@@ -793,9 +806,16 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     nearestTarget = world3d.findNearestTarget();
     renderHudAndTutorial();
     updateTouchLayerVisibility();
+    if (lastModalTrigger && document.contains(lastModalTrigger)) {
+      lastModalTrigger.focus({ preventScroll: true });
+    } else {
+      hooks.canvas?.focus?.({ preventScroll: true });
+    }
+    lastModalTrigger = null;
   }
 
   function openModal(id: string) {
+    lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     world3d.clearInput();
     closeDialogue();
     stopRhythmLoop();
@@ -807,6 +827,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     if (id === 'journal') markTutorial('openedJournal');
     renderActiveModal();
     updateTouchLayerVisibility();
+    modalBackdropEl.querySelector<HTMLElement>('[data-close-modal], button, [href]')?.focus({ preventScroll: true });
   }
 
   function renderActiveModal() {
@@ -995,6 +1016,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
             s.filmContinuity.learnedTimeline = true;
           });
           synth.playGuitarPluck(523.25, store.getState().settings.sfxVolume * 0.75, 0.45);
+          world3d.triggerCelebrationBurst([3.4, 0.9, -15.4]);
           world3d.syncFromState(store.getState());
           closeModal();
           showToast('Brochure & Historical Timeline Complete! Next stop: Maya at the Courtyard Ofrenda (01:23).');
@@ -1097,7 +1119,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
               <div class="nom-grid-2" style="margin-bottom:10px">
                 <div class="nom-card">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-                    <strong style="color:#fde047">16 Labelled Skeletal Parts (${boneIdx + 1}/16)</strong>
+                    <strong style="color:#fde047">16 Labeled Skeletal Parts (${boneIdx + 1}/16)</strong>
                     <div style="display:flex;gap:4px">
                       <button type="button" class="nom-chip-btn" id="sci-bone-prev">◀ Prev</button>
                       <button type="button" class="nom-chip-btn" id="sci-bone-next">Next ▶</button>
@@ -1215,6 +1237,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
             s.academicCompleted.science = true;
           });
           synth.playGuitarPluck(659.25, store.getState().settings.sfxVolume * 0.8, 0.5);
+          world3d.triggerCelebrationBurst([16.2, 0.9, -27.4]);
           world3d.syncFromState(store.getState());
           closeModal();
           showToast('Omar’s Biology & Chemistry Station Complete! Next stop: Hazem at the Bridge of Destiny.');
@@ -1310,6 +1333,21 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
               </div>
             </div>
           </div>
+
+          <details class="nom-math-evidence-drawer" style="margin-top:10px;border:1px solid rgba(251,191,36,0.32);border-radius:10px;padding:8px 12px;background:rgba(15,23,42,0.72)">
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#fde68a">
+              📐 Show Complete Task Sheet 2 Measured Scale Table, Continuity Proof &amp; Printable Files (s = 0.08)
+            </summary>
+            <div style="margin-top:8px;max-height:220px;overflow:auto;font-size:12px;color:#e2e8f0">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+                <a class="nom-chip-btn" href="${base}project/car-road-math.pdf" target="_blank" rel="noopener" style="text-decoration:none">📄 car-road-math.pdf ↗</a>
+                <a class="nom-chip-btn" href="${base}project/car-road-measurements.csv" download style="text-decoration:none">⬇ car-road-measurements.csv</a>
+                <a class="nom-chip-btn" href="${base}project/route-graph.pdf" target="_blank" rel="noopener" style="text-decoration:none">📈 route-graph.pdf ↗</a>
+                <a class="nom-chip-btn" href="${base}project/math.pdf" target="_blank" rel="noopener" style="text-decoration:none">📘 math.pdf ↗</a>
+              </div>
+              ${mathEvidenceHTML()}
+            </div>
+          </details>
 
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
             <span id="cb-unlock-banner" style="font-size:12.5px;font-weight:700;color:${state.filmContinuity.completedBridgeCar ? '#4ade80' : '#fcd34d'}">
@@ -1445,6 +1483,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
           autoDrive = false;
           store.completeBridgeCarDrive();
           synth.playSuccessArpeggio(store.getState().settings.sfxVolume * 0.85);
+          world3d.triggerCelebrationBurst([18.4, 1.1, -32.2]);
           world3d.syncFromState(store.getState());
           statusEl.textContent = '✦ Goal (24, 2) Reached! All 6 Functions Verified & Bridge Unlocked!';
           statusEl.style.color = '#4ade80';
@@ -1565,7 +1604,9 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                 <button type="button" class="nom-chip-btn" data-sara-tab="fr" style="${langTrack === 'fr' ? 'border-color:#fbbf24;color:#fef08a' : ''}">FR · French Cultural Conversation (04:34)</button>
                 <button type="button" class="nom-chip-btn" data-sara-tab="de" style="${langTrack === 'de' ? 'border-color:#38bdf8;color:#bae6fd' : ''}">DE · Separate German Track &amp; Comic</button>
               </div>
-              <div style="display:flex;gap:6px">
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <a class="nom-chip-btn" href="${base}project/interviews/${langTrack}.mp4" download style="text-decoration:none">⬇ Download ${langTrack.toUpperCase()} Video (.mp4)</a>
+                <a class="nom-chip-btn" href="${base}project/interviews/${langTrack}.vtt" download style="text-decoration:none">⬇ Captions (.vtt)</a>
                 <a class="nom-chip-btn" href="${base}project/${langTrack === 'fr' ? 'french-interview.pdf' : 'german-interview.pdf'}" target="_blank" rel="noopener" style="text-decoration:none">§ Open ${langTrack === 'fr' ? 'french-interview.pdf' : 'german-interview.pdf'} ↗</a>
               </div>
             </div>
@@ -1573,9 +1614,9 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
             <div class="nom-grid-2" style="margin-bottom:10px">
               <div class="nom-card">
                 <strong style="color:#fde047">${escapeHtml(activePack.title)} (${escapeHtml(activePack.language)})</strong>
-                <video controls preload="metadata" style="width:100%;border-radius:8px;margin-top:6px;background:#09101d;max-height:190px">
-                  <source src="${base}academics/media/${langTrack}.mp4" type="video/mp4" />
-                  <track kind="captions" src="${base}academics/media/${langTrack}.vtt" srclang="${langTrack}" default />
+                <video controls preload="metadata" poster="${base}project/interviews/${langTrack}.jpg" style="width:100%;border-radius:8px;margin-top:6px;background:#09101d;max-height:210px">
+                  <source src="${base}project/interviews/${langTrack}.mp4" type="video/mp4" />
+                  <track kind="captions" src="${base}project/interviews/${langTrack}.vtt" srclang="${langTrack}" label="${escapeHtml(activePack.language)} captions" default />
                 </video>
                 ${
                   langTrack === 'de'
@@ -1583,7 +1624,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                         <strong style="font-size:12px;color:#7dd3fc">8-Panel Comic · “Eine Zitrone für Oma” (Malek &amp; Mokhles)</strong>
                         <img src="${base}academics/german-comic.jpg" alt="Eine Zitrone für Oma German comic" style="width:100%;max-height:150px;object-fit:contain;border-radius:8px;margin-top:4px;border:1px solid rgba(56,189,248,0.3)" />
                       </div>`
-                    : `<p style="font-size:12px;color:#cbd5e1;margin:8px 0 0">Hosted by Sara Kadry with our French track presenters (Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer &amp; Sara Kadry).</p>`
+                    : `<p style="font-size:12px;color:#cbd5e1;margin:8px 0 0">Voiced French festival reportage hosted at Sara’s pavilion with synchronized French captions (<code>fr.vtt</code>) and Class 10E Group 2 presenters.</p>`
                 }
               </div>
               <div class="nom-card" style="max-height:310px;overflow:auto">
@@ -1615,7 +1656,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                   <button type="button" class="nom-btn secondary" data-sara-ans="fr-correct" style="text-align:left">« Bonsoir ! Bienvenue — c’est une fête de mémoire qui célèbre la vie de nos proches avec respect. » (Courteous « vous »)</button>
                   <button type="button" class="nom-btn secondary" data-sara-ans="fr-wrong" style="text-align:left">« Salut, c’est seulement une fête d’horreur sans histoire familiale. »</button>`
                     : `
-                  <button type="button" class="nom-btn secondary" data-sara-ans="de-correct" style="text-align:left">„Es ist kein trauriges Fest, sondern Erinnerung mit Kerzen, Ringelblumen und Lieblingsessen.“</button>
+                  <button type="button" class="nom-btn secondary" data-sara-ans="de-correct" style="text-align:left">„Es ist kein trauriges Fest, sondern Erinnerung mit Kerzen, Studentenblumen und Lieblingsessen.“</button>
                   <button type="button" class="nom-btn secondary" data-sara-ans="de-wrong" style="text-align:left">„Es hat nichts mit Familie oder Erinnerung zu tun.“</button>`
                 }
               </div>
@@ -1650,6 +1691,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                 s.academicCompleted.languages = true;
               });
               synth.playGuitarPluck(587.33, store.getState().settings.sfxVolume * 0.8, 0.5);
+              world3d.triggerCelebrationBurst([-18.8, 1.0, -29.8]);
               world3d.syncFromState(store.getState());
               showToast('Sara’s French Cultural Encounter Complete! Speak with Guardian Malek at the Portal!');
               drawSaraModal();
@@ -1658,6 +1700,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                 s.filmContinuity.reviewedGermanContent = true;
               });
               synth.playGuitarPluck(659.25, store.getState().settings.sfxVolume * 0.8, 0.45);
+              world3d.triggerCelebrationBurst([-18.8, 1.0, -29.8]);
               showToast('German Cultural Showcase & Comic Verified!');
               drawSaraModal();
             } else {
@@ -1717,6 +1760,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       modalBackdropEl.querySelector('#nom-place-ofrenda-btn')?.addEventListener('click', () => {
         const res = store.placeAvailableOfrendaItems();
         synth.playGuitarPluck(587.33, state.settings.sfxVolume * 0.85, 0.6);
+        world3d.triggerCelebrationBurst([-13.5, 1.2, -27.5]);
         world3d.syncFromState(store.getState());
         if (res.totalPlaced >= 6) {
           closeModal();
@@ -2691,7 +2735,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
               closeModal();
               showToast('French & German Cultural Exchange Completed!');
             } else {
-              showToast('Choose the courteous "vous" register!');
+              showToast('Choose the courteous “vous” register!');
             }
           });
         });
@@ -3063,8 +3107,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,opus', 'video/mp4;codecs=avc1,mp4a.40.2']
       : ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1'];
     const webmCandidates = hasAudio
-      ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-      : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      ? ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']
+      : ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
     const list =
       pref === 'mp4'
         ? [...mp4AvcCandidates, 'video/mp4', ...webmCandidates]
@@ -3073,16 +3117,30 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
   }
 
   function startStudioAVRecording(nameBase: string) {
-    const captureCanvas = hooks.canvas as HTMLCanvasElement & { captureStream?: (fps?: number) => MediaStream };
-    if (!captureCanvas.captureStream || typeof MediaRecorder === 'undefined') {
-      showToast('MediaRecorder captureStream is unavailable in this browser.');
+    if (typeof MediaRecorder === 'undefined') {
+      showToast('Recording is unavailable in this browser. Use your device screen recorder.');
       return null;
     }
+    let captureError = false;
+    const surface = createRecordingCanvas(hooks.canvas, {
+      onError: () => {
+        captureError = true;
+        if (recorder?.state === 'recording') recorder.stop();
+      },
+    });
+    const captureCanvas = surface.canvas;
     // Ensure procedural festival score is warm if Studio Score is enabled so audio track carries live game music!
     if (studioAmbientAudio) {
       synth.setAmbientScore(true, Math.max(0.45, store.getState().settings.musicVolume));
     }
-    const videoStream = captureCanvas.captureStream(30);
+    let videoStream: MediaStream;
+    try {
+      videoStream = captureCanvas.captureStream(30);
+      if (!videoStream.getVideoTracks().length) throw new Error('No video track available.');
+    } catch (error) {
+      surface.dispose();
+      throw error;
+    }
     const rawAudioStream = synth.getAudioStream();
     const clonedAudioTracks = (rawAudioStream?.getAudioTracks?.() ?? []).map((t: MediaStreamTrack) =>
       typeof t.clone === 'function' ? t.clone() : t
@@ -3103,13 +3161,22 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       try {
         recorder = new MediaRecorder(combinedStream, mime ? { mimeType: mime } : undefined);
       } catch (err) {
+        surface.dispose();
         combinedTracks.forEach(t => t.stop());
         throw err;
       }
     }
 
     const chunks: BlobPart[] = [];
-    let failed = false;
+    const startedAt = performance.now();
+    let failed = false, hiddenStopped = false;
+    const stopWhenHidden = () => {
+      if (document.hidden && recorder.state === 'recording') {
+        hiddenStopped = true;
+        recorder.stop();
+      }
+    };
+    document.addEventListener('visibilitychange', stopWhenHidden);
     recorder.ondataavailable = ev => {
       if (ev.data && ev.data.size > 0) chunks.push(ev.data);
     };
@@ -3119,7 +3186,10 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     recorder.onstop = () => {
       const actualType = recorder.mimeType || mime || 'video/webm';
       const ext = actualType.includes('mp4') ? '.mp4' : '.webm';
-      const saved = !failed && chunks.length > 0;
+      const capturedFrames = surface.frames;
+      const elapsed = (performance.now() - startedAt) / 1000;
+      let saved = !failed && !captureError && capturedFrames > 0 && chunks.length > 0;
+      const slowCapture = elapsed >= 3 && capturedFrames / elapsed < 5;
       try {
         if (saved) {
           const blob = new Blob(chunks, { type: actualType });
@@ -3134,22 +3204,34 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
           };
           saveRecording(blob, fileName);
         }
+      } catch {
+        saved = false;
       } finally {
+        document.removeEventListener('visibilitychange', stopWhenHidden);
+        surface.dispose();
+        if (recordingSurface === surface) recordingSurface = null;
         combinedTracks.forEach(t => t.stop());
         studioRecording = null;
         if (mode === 'adventure') {
           synth.setAmbientScore(false);
         }
-        showToast(
-          saved
-            ? `Saved ${ext.toUpperCase()} (${hasAudio ? 'Video + Game Audio' : 'Video'}) for CapCut!`
-            : 'No usable video frames were captured.'
-        );
+        showToast(saved
+          ? `Downloaded ${ext.toUpperCase()}${hasAudio ? ' with an audio track' : ' (video only)'}. ${hiddenStopped ? 'Recording stopped when the tab was hidden. ' : ''}${slowCapture ? 'Low frame rate: lower quality and review the clip.' : 'Review the clip before sharing.'}`
+          : 'Recording failed or contained no video frames. Keep this tab visible and try your device screen recorder.');
         renderStudioBar();
         renderHudAndTutorial();
       }
     };
-    recorder.start(250);
+    try {
+      recorder.start(250);
+    } catch (error) {
+      document.removeEventListener('visibilitychange', stopWhenHidden);
+      surface.dispose();
+      combinedTracks.forEach(t => t.stop());
+      throw error;
+    }
+    recordingSurface = surface;
+    surface.startHeartbeat();
     return {
       stop() {
         if (recorder.state !== 'inactive') recorder.stop();
@@ -3166,12 +3248,22 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     };
   }
 
-  function toggleAVRecording(contextTag?: string) {
-    if (studioRecording?.active) {
-      studioRecording.stop();
-      return;
+  let avStarting = false;
+  async function toggleAVRecording(contextTag?: string) {
+    if (avStarting) return;
+    if (studioRecording) {
+      if (studioRecording.active) studioRecording.stop();
+      return; // Wait for the previous recorder's asynchronous stop/cleanup.
     }
+    if (mode === 'inactive') return;
+    const startingMode = mode;
+    avStarting = true;
     try {
+      await (synth as any).resumeContext?.();
+      if (mode !== startingMode || document.hidden) {
+        if (document.hidden && mode === startingMode) showToast('Keep this tab visible while recording.');
+        return;
+      }
       if (studioAmbientAudio) {
         synth.setAmbientScore(true, Math.max(0.45, store.getState().settings.musicVolume));
       }
@@ -3185,9 +3277,9 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       studioRecording = startStudioAVRecording(`night-of-memories-${tag}-${Date.now()}`);
       if (studioRecording) {
         showToast(
-          `Recording 30 FPS ${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'} ${
-            studioRecording.hasAudio ? '+ Live Game Audio' : '(Video)'
-          } — press [F8] to save`
+          `Recording ${studioRecording.mimeType.includes('mp4') ? 'MP4' : 'WebM'} ${
+            studioRecording.hasAudio ? 'with game audio' : '(video only: game audio unavailable)'
+          }. Keep this tab visible; press [F8] to save.`
         );
         renderStudioBar();
         renderHudAndTutorial();
@@ -3195,6 +3287,8 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     } catch {
       studioRecording = null;
       showToast('This browser could not start MediaRecorder. Use your device screen recorder instead.');
+    } finally {
+      avStarting = false;
     }
   }
 
@@ -3230,7 +3324,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
       { title: 'Town Threshold', holdMs: 4500, go: () => hooks.worldDirector!.visitStop('threshold', false) },
       { title: 'Street of Candles', holdMs: 5500, go: () => hooks.worldDirector!.visitStop('street', true) },
       { title: 'Family Home Ofrenda', holdMs: 6500, go: () => hooks.worldDirector!.visitStop('home', true) },
-      { title: 'Plaza & Math Bridge', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('plaza', true) },
+      { title: 'Plaza & maths rally', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('plaza', true) },
       { title: 'Memorial Garden & Portal', holdMs: 6000, go: () => hooks.worldDirector!.visitStop('garden', true) },
       { title: 'Arrival Terrace · World of the Dead', holdMs: 7000, go: () => hooks.worldDirector!.visitAfterlife('terrace') },
       { title: 'Gran Teatro de los Recuerdos', holdMs: 7000, go: () => hooks.worldDirector!.visitAfterlife('concert') },
@@ -3425,6 +3519,35 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
         </div>
       </div>`;
 
+    const shotNum = Math.max(1, CINEMATIC_SHOTS.findIndex(s => s.id === selectedStudioShotId) + 1);
+    const scriptCue = filmingScriptShots[shotNum - 1] ?? filmingScriptShots[0];
+    const base = (import.meta as any).env?.BASE_URL || '/';
+    const capcutGuideHtml = `
+      <details class="nom-capcut-guide">
+        <summary>🎬 CapCut Shot &amp; 7-Speaker Production Guide · Active: <strong>${escapeHtml(curShot?.code ?? 'Shot 01')} (${escapeHtml(scriptCue?.window ?? '0:00–0:20')} · ${escapeHtml(scriptCue?.speaker ?? '')})</strong></summary>
+        <div class="nom-capcut-body">
+          <div class="nom-capcut-active">
+            <div><strong>Studio Capture:</strong> ${escapeHtml(curShot?.code ?? '')} · ${escapeHtml(curShot?.title ?? '')} — <em>${escapeHtml(scriptCue?.studioCapture ?? '')}</em></div>
+            <div style="color:#fde68a;margin-top:2px"><strong>Live-Action Match (${escapeHtml(scriptCue?.speaker ?? '')}):</strong> ${escapeHtml(scriptCue?.liveAction ?? '')}</div>
+            <div style="color:#94a3b8;margin-top:2px"><strong>3-Step Export:</strong> 1) Choose Frame (16:9 / 9:16) &amp; Shot → 2) Click <strong>● Record Video + Audio</strong> (or press <strong>[F8]</strong>) → 3) Drop saved <code>.webm</code>/<code>.mp4</code> straight into CapCut alongside your phone clips!</div>
+          </div>
+          <div class="nom-capcut-slots">
+            ${promoVideoSlots
+              .map(
+                (sl: any) =>
+                  `<button type="button" class="nom-capcut-slot" data-jump-preset="${escapeHtml(sl.studioPreset)}" title="${escapeHtml(sl.topic)}"><strong>0${escapeHtml(String(sl.slot))} ${escapeHtml(sl.speaker)}</strong> (${escapeHtml(sl.window)}) · <code>${escapeHtml(sl.studioPreset)}</code></button>`
+              )
+              .join('')}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <a class="nom-chip-btn" href="${base}documents.html#group-pack" target="_blank" rel="noopener" style="text-decoration:none">📋 Full 7-Speaker Recording Pack ↗</a>
+            <a class="nom-chip-btn" href="${base}project/group-recording-pack.pdf" target="_blank" rel="noopener" style="text-decoration:none">📄 group-recording-pack.pdf ↗</a>
+            <a class="nom-chip-btn" href="${base}project/video-script.pdf" target="_blank" rel="noopener" style="text-decoration:none">🎬 video-script.pdf ↗</a>
+          </div>
+        </div>
+      </details>
+    `;
+
     studioBarEl.innerHTML = `
       <div class="nom-studio-row" style="justify-content:space-between">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -3461,7 +3584,20 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
         </div>
       </div>
       ${deckBodyHtml}
+      ${capcutGuideHtml}
     `;
+
+    studioBarEl.querySelectorAll<HTMLButtonElement>('[data-jump-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const preset = btn.dataset.jumpPreset;
+        if (preset) {
+          selectedStudioShotId = preset;
+          if (studioDeck !== 'shots') applyStudioDeck('shots', false);
+          world3d.playPresetShot(preset, world3d.studioState.speed);
+          renderStudioBar();
+        }
+      });
+    });
 
     studioBarEl.querySelectorAll<HTMLButtonElement>('[data-stu-deck]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3975,6 +4111,10 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
     enterAdventureMode,
     enterStudioMode,
     toggleAVRecording,
+    // Called synchronously after the host renders, before WebGL discards its buffer.
+    captureRenderedFrame() {
+      recordingSurface?.captureFrame();
+    },
     exitToWebsite,
     dispose() {
       exitToWebsite();

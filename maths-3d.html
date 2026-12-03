@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The Night the Bridge Forgot — Task Sheet 2 in 3D</title>
+  <meta name="description" content="Build the six-span marigold bridge from Task Sheet 2: three straight spans and three hanging arches, then walk the procession from (0, 0) to (24, 2).">
+  <meta name="theme-color" content="#150f1f">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body class="mg-body">
+  <a class="mg-skip" href="#mg-workbench">Skip to the span controls</a>
+
+  <div class="mg" id="maths-app">
+    <header class="mg-head">
+      <div class="mg-head__titles">
+        <a class="mg-back" href="/">&larr; Día de Muertos</a>
+        <h1 class="mg-title">The Night the Bridge Forgot</h1>
+        <p class="mg-subtitle">
+          Task Sheet 2, built stone by stone: six spans, three straight and three arched,
+          from <b class="mg-mono">(0,&nbsp;0)</b> to <b class="mg-mono">(24,&nbsp;2)</b>.
+        </p>
+      </div>
+      <div class="mg-toolbar" role="toolbar" aria-label="Bridge tools">
+        <button type="button" class="mg-btn" id="mg-story">Story</button>
+        <button type="button" class="mg-btn mg-btn--primary" id="mg-cross">Test the crossing</button>
+        <button type="button" class="mg-btn" id="mg-plan" aria-pressed="true">Plan line</button>
+        <button type="button" class="mg-btn" id="mg-motion" aria-pressed="false">Full motion</button>
+        <button type="button" class="mg-btn" id="mg-sound" aria-pressed="true">Sound</button>
+        <button type="button" class="mg-btn" id="mg-replay">Start over</button>
+      </div>
+    </header>
+
+    <main class="mg-main">
+      <section class="mg-stage" aria-labelledby="mg-stage-title">
+        <h2 id="mg-stage-title" class="mg-sr">The bridge over the barranca</h2>
+        <canvas id="mg-canvas" class="mg-canvas" role="img"
+          aria-label="A night valley crossed by six piers. Spans you have not sealed appear as slack rope."></canvas>
+        <div class="mg-fallback-host" id="mg-fallback-host" hidden></div>
+
+        <div class="mg-hud" id="mg-hud"></div>
+
+        <div class="mg-intro" id="mg-intro" role="region" aria-labelledby="mg-intro-title">
+          <p class="mg-eyebrow">Día de Muertos · Task Sheet 2</p>
+          <h2 id="mg-intro-title">The last candle is lit. Six spans are missing.</h2>
+          <p>
+            Barranca de los Faroles, the last night of October. The old marigold viaduct is the only way the
+            procession can reach the cemetery on the far ridge, and its six spans are gone. The piers are still
+            standing, each with a surveyor's height cut into the stone — and in your pocket there is one folded
+            sheet: <b>Task Sheet 2</b>.
+          </p>
+          <p>Tonight you are the bridge-keeper. Build what the sheet describes, and the procession will follow your deck.</p>
+          <ol class="mg-objectives">
+            <li><b>Read the marks.</b> The plan gives the height at every pier, and the apex of every arch.</li>
+            <li><b>Choose and seal each span.</b> Straight line or hanging arch, how far it reaches, and its numbers.
+              A span can only be sealed when the plan's marks are met.</li>
+            <li><b>Leave no step.</b> Neighbouring spans must meet at the same height on a shared pier.</li>
+            <li><b>Walk the procession</b> from (0,&nbsp;0) to the far pier at (24,&nbsp;2).</li>
+          </ol>
+          <div class="mg-intro__actions">
+            <button type="button" class="mg-btn mg-btn--primary" id="mg-begin">Begin building</button>
+            <a class="mg-btn mg-btn--ghost" href="/documents.html">Read Task Sheet 2</a>
+            <span class="mg-hint">Keyboard: Tab to the controls, arrow keys to change a value.</span>
+          </div>
+        </div>
+
+        <div class="mg-crossing" id="mg-crossing" hidden>
+          <p class="mg-crossing__status" id="mg-crossing-status">The procession is crossing&hellip;</p>
+          <p class="mg-crossing__detail" id="mg-crossing-detail"></p>
+          <div class="mg-crossing__actions">
+            <button type="button" class="mg-btn" id="mg-crossing-stop">Stop</button>
+            <button type="button" class="mg-btn mg-btn--primary" id="mg-crossing-again" hidden>Try again</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="mg-panel" aria-labelledby="mg-workbench">
+        <h2 id="mg-workbench" class="mg-panel__title" tabindex="-1">Span workbench</h2>
+        <div id="mg-panel-body" class="mg-panel__body"></div>
+        <p class="mg-sr" id="mg-live" role="status" aria-live="polite"></p>
+      </aside>
+    </main>
+
+    <footer class="mg-foot">
+      <p>
+        The six functions, their domains and the graph all come from the same data as Task Sheet 2 and the
+        academic route, so the game cannot drift from the sheet.
+        <a href="/documents.html">Task Sheet 2</a> ·
+        <a href="/math-bridge.html">2D bridge (fallback view)</a> ·
+        <a href="/">Back to the house</a>
+      </p>
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="mg-noscript">
+      This bridge is built with JavaScript and WebGL. The printable Task Sheet 2 still works:
+      <a href="/documents.html">open the documents</a>.
+    </p>
+  </noscript>
+
+  <script type="module" src="/src/maths3d/main.ts"></script>
+</body>
+</html>

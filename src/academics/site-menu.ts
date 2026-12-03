@@ -1,4 +1,6 @@
 import './hub.css';
+import {createLatestRequest} from './latest-request.mjs';
+import {playUiClick} from '../audio-cues.ts';
 /**
  * The site-wide menu: one hamburger in the upper-right corner that reaches the three
  * experiences, the six subjects and the presentation resources. It is small and loads
@@ -6,14 +8,19 @@ import './hub.css';
  */
 export type SiteMode='journey'|'academic';
 export type Place={realm:'living'|'dead';id:string;name:string};
+/** An optional sound control shown in a Sound section of the menu (e.g. the Plaza band's volume and mute). */
+export type SoundMix={music:number;effects:number;ambience:number;muted:boolean};
+export type SoundControl={label:string;get:()=>{volume:number;muted:boolean};set:(patch:{volume?:number;muted?:boolean})=>void;mix?:{get:()=>SoundMix;set:(patch:Partial<SoundMix>)=>void}};
 export type Host={
  mode:()=>SiteMode;
- setMode:(mode:SiteMode)=>void;
+ sound?:SoundControl;
+ startAcademic:()=>Promise<void>;
+ startFree:()=>Promise<void>;
  /** Leave any reading view and show the 3D world in its current place. */
  showWorld:()=>Promise<boolean>;
  visitStop:(stop:string)=>Promise<boolean>;
  visitAfterlife:(place:string)=>Promise<boolean>;
- inspect:(study:string)=>void;
+ inspect:(study:string)=>Promise<void>;
  openPlaces:()=>void;
  openCultureGuide:()=>void;
  startAdventure?:()=>void;
@@ -31,106 +38,131 @@ export function saveMode(storage:Storage|null,mode:SiteMode){try{storage?.setIte
 
 const subjectLinks:[id:string,name:string,place:string,glyph:string,study:string][]=[
  ['math','Mathematics','Playroom PS5 · Sunset Drive','ƒ','math'],
- ['english','English Language Arts','The open home · Ancient Story Book','❡','story'],
- ['social','Social Studies','When entering the world · Brochure','✦','culture'],
+ ['english','English Language Arts','The open home · Ancient Story Book','E','story'],
+ ['social','Social Studies','When entering the world · Brochure','S','culture'],
  ['languages','Foreign Language','French & German · Courtyard','«»','production'],
- ['ict','ICT','The Playroom · 3D CD & Box','◧','design'],
- ['science','Biology & Chemistry','The movement pavilion','☠','anatomy'],
+ ['ict','ICT','The Playroom · 3D CD & Box','I','design'],
+ ['science','Biology & Chemistry','The movement pavilion','B','anatomy'],
 ];
 
+function soundSection(control:SoundControl){
+  const {volume,muted}=control.get(),pct=Math.round(volume*100),name=control.label.toLowerCase(),mix=control.mix?.get();
+  const channel=(id:'music'|'effects'|'ambience',label:string)=>{const value=Math.round((mix?.[id]??0)*100);return `<label class="sm-sound-volume"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${value}" data-audio-channel="${id}" aria-label="${label} volume" aria-valuetext="${value}%"><output data-audio-out="${id}">${value}%</output></label>`;};
+  const mixer=mix?`<div class="sm-sound-row sm-audio-mixer">${channel('music','Music')}${channel('effects','Effects')}${channel('ambience','Ambience')}<label class="sm-sound-mute"><input type="checkbox" data-audio-muted${mix.muted?' checked':''}> Mute all generated sound</label></div>`:'';
+  return `<section class="sm-sound" aria-label="Sound"><h2>Sound · ${control.label}</h2><div class="sm-sound-row"><label class="sm-sound-mute"><input type="checkbox" data-sound-mute${muted?' checked':''}> Mute ${name}</label><label class="sm-sound-volume"><span>Volume</span><input type="range" min="0" max="100" step="5" value="${pct}" data-sound-volume aria-valuetext="${pct}%"><output data-sound-out>${pct}%</output></label></div>${mixer}</section>`;
+}
 export function createSiteMenu(host:Host){
- const button=document.createElement('button');
- button.id='site-menu-button';button.type='button';button.className='site-menu-button';
- button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','site-menu');
- button.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
+ const menuButton=document.createElement('button');
+ menuButton.id='site-menu-button';menuButton.type='button';menuButton.className='site-menu-button site-menu-floating';
+ menuButton.setAttribute('aria-haspopup','dialog');menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','site-menu');
+ menuButton.innerHTML='<span class="smb-lines" aria-hidden="true"><i></i><i></i><i></i></span><span class="smb-label">Menu</span>';
  const menu=document.createElement('div');
  menu.id='site-menu';menu.className='site-menu';menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-modal','true');menu.setAttribute('aria-label','Site menu');
  const scrim=document.createElement('div');scrim.className='site-menu-scrim';scrim.hidden=true;
  const panelHost=document.createElement('div');panelHost.id='hub-panel';panelHost.className='hub-panel';panelHost.hidden=true;
- const card=document.createElement('aside');card.id='subject-card';card.className='subject-card';card.hidden=true;card.setAttribute('aria-live','polite');
- document.body.append(scrim,menu,panelHost,card,button);
+ document.body.append(scrim,menu,panelHost,menuButton);
 
- let returnPlace:Place|null=null,dismissedStop='',panels:typeof import('./panels')|null=null,pausedByHub=false;
+ let returnPlace:Place|null=null,panels:typeof import('./panels')|null=null,pausedByHub=false;
  const loadPanels=async()=>panels??=await import('./panels');
+ // Only the newest open may paint; closing the panel cancels a slow chunk that is still loading.
+ const panelRequests=createLatestRequest();
 
  function render(){
-  const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read',adv=!!host.isAdventureActive?.();
+  const mode=host.mode(),reading=!panelHost.hidden&&panelHost.dataset.view==='read',guiding=!panelHost.hidden&&panelHost.dataset.view==='guide',adv=!!host.isAdventureActive?.();
   const exp=(id:string,title:string,note:string,on:boolean)=>`<button class="sm-exp${on?' is-current':''}" data-exp="${id}"${on?' aria-current="page"':''}><b>${title}</b><span>${note}</span></button>`;
-  menu.innerHTML=`<div class="sm-head"><p class="sm-brand">Día de Muertos<span>Paths of Remembrance</span></p></div>
+  menu.innerHTML=`<div class="sm-head"><p class="sm-brand">Día de Muertos<span>Paths of Remembrance</span></p><button type="button" class="sm-close" data-close aria-label="Close menu">×</button></div>
   <nav class="sm-scroll" aria-label="Site">
    <h2>Experiences</h2>
-   <div class="sm-exps">${exp('journey','3D Journey','The cinematic walk through both worlds',mode==='journey'&&!reading&&!adv)}${exp('academic','Academic 3D Journey','The same world with six subject exhibits',mode==='academic'&&!reading&&!adv)}${exp('adventure','Night of Memories (3D Adventure)','10-chapter story game: Ofrenda, Bridge of Destiny & Rhythm',adv)}${exp('read','Read','Every subject explained, with search',reading)}</div>
+   <div class="sm-exps">${exp('academic','Academic 3D Journey','A required school tour through the project',mode==='academic'&&!reading&&!guiding&&!adv)}${exp('present','Presenter journey','A named running order, notes and timer',guiding)}${exp('adventure','Night of Memories (3D Adventure)','10-chapter story game: Ofrenda, Bridge of Destiny & Rhythm',adv)}${exp('journey','Free roam','Walk both worlds and open any exhibit you like',mode==='journey'&&!reading&&!guiding&&!adv)}${exp('read','Read','Every subject explained, with search',reading)}</div>
+   ${host.sound?soundSection(host.sound):''}
    <h2>Subjects</h2>
-   <ul class="sm-subjects">${subjectLinks.map(([id,name,place,glyph])=>`<li><button data-subject="${id}"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span><span><b>${name}</b><small>${place}</small></span></button><button class="sm-read" data-read="${id}" aria-label="Read ${name}">Read</button></li>`).join('')}</ul>
+   <ul class="sm-subjects">${subjectLinks.map(([id,name,place,glyph])=>`<li><button data-subject="${id}"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span><span><b>${name}</b>${id==='english'?' <span class="sm-optional" aria-label="Optional archive">Optional · archive</span>':''}<small>${place}</small></span></button><button class="sm-read" data-read="${id}" aria-label="Read ${name}">Read</button></li>`).join('')}</ul>
    <h2>Presentation Resources</h2>
-   <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="walkthrough"><b>Group Task Sheet</b><small>Eight steps, checks and honest status</small></button></li><li><button data-open="studio" data-video><b>Cinematic &amp; Video Studio</b><small>Guided 7-shot tour, Shots 01–12 &amp; 16:9 audio recording</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads, filming script and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
+   <ul class="sm-list"><li><button data-open="guide"><b>Presentation Mode</b><small>Team guide, script, timer and questions</small></button></li><li><button data-open="walkthrough"><b>Group Task Sheet</b><small>Ten steps, checks and honest status</small></button></li><li><button data-open="studio" data-video><b>Cinematic &amp; Video Studio</b><small>Guided 7-shot tour, Shots 01–12 &amp; 16:9 audio recording</small></button></li><li><button data-open="documents"><b>Project Documents</b><small>Downloads, filming script and printable copies</small></button></li><li><button data-open="places"><b>Places &amp; Settings</b><small>Checkpoints, sound, quality, motion</small></button></li></ul>
   </nav>`;
  }
- function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;button.setAttribute('aria-expanded','true');document.body.classList.add('site-menu-open');requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
- let lastFocused:HTMLElement|null=null;
- /** Keep keyboard focus inside the menu while it is open, and restore it on close. */
- const trap=(ev:KeyboardEvent)=>{if(ev.key!=='Tab'||menu.hidden)return;const items=Array.from(menu.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(el=>!el.hasAttribute('disabled')&&el.offsetParent!==null);if(!items.length)return;const first=items[0],last=items[items.length-1];if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}};
+ function syncAriaExpanded(open:boolean){menuButton.setAttribute('aria-expanded',String(open));}
+ // Single visible menu trigger; focus returns here when a menu or hub panel closes.
+ function visibleMenuTrigger(){return menuButton;}
+ /** Keep background #app inert & hidden from assistive tech while either modal overlay is open. */
+ function syncBackgroundInert(){
+  const modalOpen=!menu.hidden||!panelHost.hidden;
+  const appRoot=document.getElementById('app');
+  if(!appRoot)return;
+  appRoot.toggleAttribute('inert',modalOpen);
+  if(modalOpen)appRoot.setAttribute('aria-hidden','true');
+  else appRoot.removeAttribute('aria-hidden');
+ }
+ function openMenu(){render();lastFocused=document.activeElement instanceof HTMLElement?document.activeElement:null;menu.hidden=false;scrim.hidden=false;syncAriaExpanded(true);document.body.classList.add('site-menu-open');syncBackgroundInert();requestAnimationFrame(()=>menu.classList.add('is-open'));menu.querySelector<HTMLElement>('.sm-exp')?.focus({preventScroll:true});}
+ let lastFocused:HTMLElement|null=null,panelReturnFocus:HTMLElement|null=null;
+ /** Keep keyboard focus inside the menu or full-screen hub panel while open, support arrow-key menu navigation, and restore focus on close. */
+ const trap=(ev:KeyboardEvent)=>{
+  const activeRoot=!menu.hidden?menu:!panelHost.hidden?panelHost:null;
+  if(!activeRoot)return;
+  if(ev.key==='Tab'){
+   const items=Array.from(activeRoot.querySelectorAll<HTMLElement>('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')).filter(el=>!el.hasAttribute('disabled')&&!el.closest('[hidden],[inert]')&&el.getClientRects().length>0);
+   if(!items.length)return;
+   const first=items[0],last=items[items.length-1];
+   if(ev.shiftKey&&(document.activeElement===first||!activeRoot.contains(document.activeElement))){ev.preventDefault();last.focus();}
+   else if(!ev.shiftKey&&(document.activeElement===last||!activeRoot.contains(document.activeElement))){ev.preventDefault();first.focus();}
+   return;
+  }
+  if(!menu.hidden&&(ev.key==='ArrowDown'||ev.key==='ArrowUp'||ev.key==='Home'||ev.key==='End')){
+   const items=Array.from(menu.querySelectorAll<HTMLElement>('button')).filter(el=>!el.hasAttribute('disabled')&&!el.closest('[hidden]')&&el.getClientRects().length>0);
+   if(!items.length)return;
+   const idx=items.indexOf(document.activeElement as HTMLElement);
+   if(ev.key==='Home'){ev.preventDefault();items[0].focus({preventScroll:true});}
+   else if(ev.key==='End'){ev.preventDefault();items[items.length-1].focus({preventScroll:true});}
+   else if(ev.key==='ArrowDown'){ev.preventDefault();items[(idx+1+items.length)%items.length].focus({preventScroll:true});}
+   else if(ev.key==='ArrowUp'){ev.preventDefault();items[(idx-1+items.length)%items.length].focus({preventScroll:true});}
+  }
+ };
  document.addEventListener('keydown',trap,true);
- function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;button.setAttribute('aria-expanded','false');document.body.classList.remove('site-menu-open');if(lastFocused&&!lastFocused.isConnected)lastFocused=null;if(focus)lastFocused?.focus({preventScroll:true})??button.focus({preventScroll:true});}
- button.onclick=()=>menu.hidden?openMenu():closeMenu();scrim.onclick=()=>closeMenu();
+ function closeMenu(focus=true){if(menu.hidden)return;menu.classList.remove('is-open');menu.hidden=true;scrim.hidden=true;syncAriaExpanded(false);document.body.classList.remove('site-menu-open');syncBackgroundInert();if(lastFocused&&(!lastFocused.isConnected||!!lastFocused.closest('[hidden],[inert]')||lastFocused.getClientRects().length===0))lastFocused=null;if(focus)(lastFocused??visibleMenuTrigger()).focus({preventScroll:true});}
+ menuButton.onclick=()=>menu.hidden?openMenu():closeMenu();
+ scrim.onclick=()=>closeMenu();
 
  function setPaused(value:boolean){if(value===pausedByHub)return;pausedByHub=value;host.pause(value);}
- async function openPanel(view:PanelView){closeMenu(false);hideCard();const m=await loadPanels();panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');setPaused(true);m.renderPanel(panelHost,view,api);}
- function closePanel(){if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');setPaused(false);button.focus({preventScroll:true});}
+ async function openPanel(view:PanelView){if(panelHost.hidden){const prev=!menu.hidden?lastFocused:(document.activeElement instanceof HTMLElement?document.activeElement:null);panelReturnFocus=prev&&prev.isConnected&&!prev.closest('[hidden],[inert]')&&prev.getClientRects().length>0?prev:visibleMenuTrigger();}closeMenu(false);const ticket=panelRequests.begin();let m:typeof import('./panels');try{m=await loadPanels();}catch{if(panelRequests.isCurrent(ticket))host.announce('This panel could not load. Try opening it again.');return;}if(!panelRequests.isCurrent(ticket))return;panelHost.hidden=false;panelHost.dataset.view=view.view;document.body.classList.add('hub-open');syncBackgroundInert();setPaused(true);m.renderPanel(panelHost,view,api);}
+ function closePanel(){panelRequests.cancel();if(panelHost.hidden)return;panels?.disposePanel(panelHost);panelHost.hidden=true;panelHost.replaceChildren();delete panelHost.dataset.view;document.body.classList.remove('hub-open');syncBackgroundInert();setPaused(false);const target=panelReturnFocus&&panelReturnFocus.isConnected&&!panelReturnFocus.closest('[hidden],[inert]')&&panelReturnFocus.getClientRects().length>0?panelReturnFocus:visibleMenuTrigger();panelReturnFocus=null;target.focus({preventScroll:true});}
 
- function hideCard(){card.hidden=true;document.body.classList.remove('subject-card-open');}
- function showCard(id:string,arrived:boolean){
-  const [,name,place,glyph]=subjectLinks.find(s=>s[0]===id)!;
-  card.dataset.subject=id;
-  card.innerHTML=`<button class="sc-close" data-card-close aria-label="Dismiss">×</button><p class="sc-kicker"><span class="sm-glyph s-${id}" aria-hidden="true">${glyph}</span>${arrived?'At exhibit':'Exhibit nearby'} · ${place}</p><h2>${name}</h2><div class="sc-actions"><button class="hub-btn is-primary" data-card="inspect3d">Open in 3D</button><button class="hub-btn" data-card="read">Read &amp; PDFs</button>${returnPlace&&arrived?`<button class="hub-btn is-quiet" data-card="return">← Back to ${returnPlace.name}</button>`:''}</div>`;
-  card.hidden=false;document.body.classList.add('subject-card-open');
- }
  async function goToPlace(place:Place){return place.realm==='dead'?host.visitAfterlife(place.id):host.visitStop(place.id);}
  async function visitSubject(id:string){
   const m=await loadPanels(),subject=m.subjectById(id);if(!subject)return;
-  const from=host.place();closeMenu(false);closePanel();
-  if(host.mode()!=='academic')host.setMode('academic');
-  const ok=await host.visitStop(subject.stop);
-  if(!ok){void openPanel({view:'exhibit',subject:id});host.announce(`3D is not available here, so the ${subject.name} exhibit is shown as a page.`);return;}
+  const from=host.place(),entry=subjectLinks.find(item=>item[0]===id||(['french','german'].includes(id)&&item[0]==='languages'));
+  closeMenu(false);closePanel();
   if(from.id!==subject.stop||from.realm==='dead')returnPlace=from;
-  dismissedStop='';showCard(id,true);host.announce(`${subject.name} exhibit: ${subject.place}.`);
+  if(entry){await host.inspect(entry[4]);return;}
+  void openPanel({view:'exhibit',subject:id});
+
  }
- card.addEventListener('click',ev=>{const t=ev.target instanceof Element?ev.target.closest<HTMLElement>('button'):null;if(!t)return;const id=card.dataset.subject!;
-  if(t.dataset.cardClose!==undefined){dismissedStop=host.place().id;hideCard();}
-  else if(t.dataset.card==='inspect3d'){const entry=subjectLinks.find(s=>s[0]===id);hideCard();if(entry)void host.showWorld().then(ok=>{if(ok)host.inspect(entry[4]);});}
-  else if(t.dataset.card==='exhibit')void openPanel({view:'exhibit',subject:id});
-  else if(t.dataset.card==='read')void openPanel({view:'read',subject:id});
-  else if(t.dataset.card==='return'&&returnPlace){const back=returnPlace;returnPlace=null;hideCard();void goToPlace(back);}});
 
  const api={close:closePanel,open:openPanel,visitSubject,host,goToPlace,returnPlace:()=>returnPlace,
-  backToWorld:async()=>{const id=panelHost.dataset.subject;closePanel();await host.showWorld();if(id&&host.mode()==='academic')showCard(id,true);}};
+  backToWorld:async()=>{closePanel();await host.showWorld();}};
  export_api=api;
 
  menu.addEventListener('click',ev=>{const t=ev.target instanceof Element?ev.target.closest<HTMLElement>('button'):null;if(!t)return;
   if(t.dataset.close!==undefined)closeMenu();
   else if(t.dataset.exp==='read')void openPanel({view:'read'});
-  else if(t.dataset.exp==='adventure'){closeMenu(false);closePanel();hideCard();host.startAdventure?.();}
-  else if(t.dataset.exp){const mode=t.dataset.exp as SiteMode;closeMenu(false);closePanel();hideCard();host.setMode(mode);void host.showWorld().then(()=>{host.announce(mode==='academic'?'Academic 3D Journey. Subject exhibits are open along the route.':'3D Journey. Exhibits are put away.');if(mode==='academic')atStop(host.place().id,true);});}
+  else if(t.dataset.exp==='present')void openPanel({view:'guide'});
+  else if(t.dataset.exp==='adventure'){closeMenu(false);closePanel();host.startAdventure?.();}
+  else if(t.dataset.exp){closeMenu(false);closePanel();if(t.dataset.exp==='academic')void host.startAcademic();else void host.startFree();}
   else if(t.dataset.subject)void visitSubject(t.dataset.subject);
   else if(t.dataset.read)void openPanel({view:'read',subject:t.dataset.read});
   else if(t.dataset.open==='places'){closeMenu(false);closePanel();host.openPlaces();}
-  else if(t.dataset.open==='studio'||t.dataset.video!==undefined){closeMenu(false);closePanel();hideCard();if(host.startCinematicStudio)host.startCinematicStudio();else host.videoMode?.();}
+  else if(t.dataset.open==='studio'||t.dataset.video!==undefined){closeMenu(false);closePanel();if(host.startCinematicStudio)host.startCinematicStudio();else host.videoMode?.();}
   else if(t.dataset.open)void openPanel({view:t.dataset.open as 'guide'|'documents'|'walkthrough'});});
+ // Sound controls: category volumes follow their sliders live; mute applies on change.
+ menu.addEventListener('input',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound)return;if(t.dataset.soundVolume!==undefined){host.sound.set({volume:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector('[data-sound-out]');if(out)out.textContent=`${t.value}%`;return;}const channel=t.dataset.audioChannel as 'music'|'effects'|'ambience'|undefined;if(channel&&host.sound.mix){host.sound.mix.set({[channel]:Number(t.value)/100});t.setAttribute('aria-valuetext',`${t.value}%`);const out=t.parentElement?.querySelector(`[data-audio-out="${channel}"]`);if(out)out.textContent=`${t.value}%`;}});
+ menu.addEventListener('change',ev=>{const t=ev.target;if(!(t instanceof HTMLInputElement)||!host.sound)return;if(t.dataset.soundMute!==undefined){host.sound.set({muted:t.checked});return;}if(t.dataset.audioMuted!==undefined)host.sound.mix?.set({muted:t.checked});});
+ const soundClick=(ev:MouseEvent)=>{const target=ev.target instanceof Element?ev.target.closest('button,a,[role="button"],input[type="checkbox"],input[type="range"],select'):null;if(target)playUiClick();};
+ document.addEventListener('click',soundClick,true);
  document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!menu.hidden){ev.stopPropagation();closeMenu();}else if(!panelHost.hidden&&!document.querySelector('dialog[open]')){ev.stopPropagation();closePanel();}},true);
 
- /** Called by the journey whenever the visitor reaches a stop. Only the Academic journey shows exhibits. */
- function atStop(stop:string,force=false){
-  if(host.mode()!=='academic'||!panelHost.hidden){if(host.mode()!=='academic')hideCard();return;}
-  const here=stopSubjects[stop];
-  if(!here){if(!card.hidden&&card.dataset.subject&&stopSubjects[stop]!==card.dataset.subject)hideCard();return;}
-  if(!force&&(dismissedStop===stop||(!card.hidden&&card.dataset.subject===here)))return;
-  showCard(here,false);
- }
- function syncMode(){document.body.dataset.siteMode=host.mode();if(host.mode()!=='academic')hideCard();if(!menu.hidden)render();}
+ function syncMode(){document.body.dataset.siteMode=host.mode();if(!menu.hidden)render();}
  syncMode();
- return {atStop,syncMode,openPanel,closePanel,closeMenu:()=>closeMenu(false),visitSubject,hideCard,get panelOpen(){return !panelHost.hidden;}};
+ return {syncMode,openPanel,closePanel,closeMenu:()=>closeMenu(false),visitSubject,get panelOpen(){return !panelHost.hidden;}};
 }
-const stopSubjects:Record<string,string>={playroom:'math',home:'english',threshold:'social',celebration:'languages',graves:'science'};
 export type HubApi={close:()=>void;open:(view:PanelView)=>Promise<void>;visitSubject:(id:string)=>Promise<void>;host:Host;goToPlace:(p:Place)=>Promise<boolean>;returnPlace:()=>Place|null;backToWorld:()=>Promise<void>};
 let export_api:HubApi|undefined;
 export const hubApi=()=>export_api;

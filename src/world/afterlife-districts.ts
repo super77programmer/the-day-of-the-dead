@@ -636,7 +636,7 @@ export function createAfterlifeDistricts(
  }
  for(const r of residents)compactResident(r,own);
 
- function update(time:number,motion:number,cameraPos?:T.Vector3){
+ function update(time:number,motion:number,cameraPos?:T.Vector3,frustum?:any){
   if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
   for(const ch of fallsGroup.children){
    if(typeof ch.userData.fallIdx==='number'){

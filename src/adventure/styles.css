@@ -603,12 +603,81 @@
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
 }
 
+.nom-btn:focus-visible,
+.nom-chip-btn:focus-visible,
+.nom-deck-tab:focus-visible,
+.nom-studio-select:focus-visible,
+.nom-input:focus-visible,
+.nom-capcut-guide summary:focus-visible,
+.nom-math-evidence-drawer summary:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+
+.nom-capcut-guide {
+  margin-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  padding-top: 6px;
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+.nom-capcut-guide summary {
+  cursor: pointer;
+  color: #7dd3fc;
+  user-select: none;
+}
+.nom-capcut-body {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(9, 13, 24, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.nom-capcut-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.nom-capcut-slot {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  color: #f8fafc;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.nom-capcut-slot:hover {
+  border-color: #fbbf24;
+  color: #fef08a;
+}
+
+.nom-math-evidence-drawer table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-size: 11.5px;
+}
+.nom-math-evidence-drawer th,
+.nom-math-evidence-drawer td {
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  text-align: left;
+}
+
 @media (max-width: 820px) {
   .nom-hud {
-    top: 56px;
-    left: 10px;
-    width: calc(100vw - 20px);
-    padding: 9px 11px;
+    top: 52px;
+    left: 8px;
+    width: calc(100vw - 16px);
+    padding: 8px 10px;
+  }
+  .nom-topbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
   }
   .nom-tutorial {
     top: auto;
@@ -616,5 +685,10 @@
     right: 10px;
     max-width: none;
     bottom: 155px;
+  }
+  .nom-modal {
+    width: calc(100vw - 16px);
+    max-height: 88vh;
+    padding: 14px;
   }
 }

@@ -116,7 +116,7 @@ export const presentationTopics:PresentationStop[]=[
     leadQuestion:'How do digital pixel specs, complementary colors, and cultural history unite in our media?',
     spokenScript:'“In ICT and Social Studies, we authored print-ready GIMP cover drafts at 300 ppi—1417 × 1417 pixels (120 × 120 mm) front and 1772 × 1394 pixels (150 × 118 mm) back—combining marigold orange and deep midnight blue as complementary contrast with pink accents. Our two-sided brochure traces how cross-border ties grew early US public traditions like Self Help Graphics (1972), Hollywood Forever (about 2000), UNESCO recognition (2008), and blended 2021 festivals.”',
     talkingPoints:[
-      'GIMP Print Math: 120 mm / 25.4 * 300 ppi ≈ 1417 px square front cover; 24-bit RGB holds 8 bits per channel (~16.7 million screen colors); print presses convert to CMYK.',
+      'GIMP print maths: 120 mm / 25.4 * 300 ppi ≈ 1417 px square front cover; 24-bit RGB holds 8 bits per channel (~16.7 million screen colors); print presses convert to CMYK.',
       'US Community Demographics: California and Texas lead in absolute Mexican-origin population, followed by sizable communities across Arizona, Illinois, and Colorado.',
       'Brochure Milestones: 1972 Self Help Graphics (East LA) and Galería de la Raza, about 2000 Hollywood Forever festival, 2008 UNESCO Intangible Cultural Heritage inscription, through 2021 community celebrations.',
     ],
@@ -136,11 +136,11 @@ export const presentationTopics:PresentationStop[]=[
     topic:'6 · Presenter 6',
     heading:'Regional Traditions, Cemeteries & Multilingual Reach',
     leadQuestion:'Why do regional Mexican celebrations vary—and how do we practice respectful engagement?',
-    spokenScript:'“Across Mexico, traditions differ richly—from midnight boat-candle vigils on Janitzio Island in Lake Pátzcuaro, Michoacán, to monumental marigold arches in Oaxaca and quiet neighborhood cemetery vigils in Mixquic. Our project pairs English, Spanish, and multilingual French, German, and Arabic speaking prompts so teammates introduce our story respectfully while reminding guests that real family altars and graves require permission.”',
+    spokenScript:'“Across Mexico, traditions differ richly—from midnight boat-candle vigils on Janitzio Island in Lake Pátzcuaro, Michoacán, to monumental marigold arches in Oaxaca and quiet neighborhood cemetery vigils in Mixquic. Our project pairs English, Spanish, and multilingual French and German speaking prompts so teammates introduce our story respectfully while reminding guests that real family altars and graves require permission.”',
     talkingPoints:[
       'Regional Diversity: Pátzcuaro (candlelit lake & wooden frames), Oaxaca (sand tapetes & carved radishes/alebrijes), Mexico City / Mixquic (alleyway vigils & modern parades).',
       'Cemetery Architecture: Panteón del Cantor honors musical memory with ivory guitar inlays and tiers, beside graveside earthen vigil mats (petates) and Tomb 4 altars.',
-      'Multilingual Inclusion: Teammates prepare short English, Arabic, French, and German introductions connecting global visitors respectfully with Mexican heritage.',
+      'Multilingual Inclusion: Teammates prepare short English, French, and German introductions connecting global visitors respectfully with Mexican heritage.',
     ],
     qaPrompt:[
       {
@@ -153,12 +153,12 @@ export const presentationTopics:PresentationStop[]=[
     id:'member-7-science-afterlife',
     stopIds:['graves','workshop','garden','underworld','terrace','overlook','concert','waterfalls'],
     speaker:'Presenter 7 · Resource Monitor',
-    role:'16-Bone Anatomy, Marigold/Incense Chemistry & Afterlife Finale',
+    role:'16-Region Anatomy, Marigold/Incense Chemistry & Afterlife Finale',
     timing:'2:00–2:20',
     topic:'7 · Presenter 7',
-    heading:'16-Bone Anatomy, Marigold/Incense Chemistry & World of the Dead',
+    heading:'16-Region Anatomy, Marigold/Incense Chemistry & World of the Dead',
     leadQuestion:'What science lies beneath the calaveras, marigolds, incense—and what happens across the Sky-Bridge?',
-    spokenScript:'“In our Biology and Chemistry exhibits, visitors inspect 16 labelled human bones—understanding how 206 adult bones fuse from roughly 270 newborn elements—alongside hinge, ball-and-socket, and pivot joints. Bone hydroxyapatite Ca₁₀(PO₄)₆(OH)₂ pairs with Type I collagen, while Tagetes marigolds carry alpha-terthienyl. Finally, your named lantern floats high above the cemetery into the Calavera Sky Portal and crosses the Marigold Bridge to Arrival Terrace and the Grand Concert!”',
+    spokenScript:'“In our Biology and Chemistry exhibits, visitors inspect 16 labelled skeletal regions—understanding how 206 adult bones fuse from roughly 270 newborn elements—alongside hinge, ball-and-socket, and pivot joints. Bone hydroxyapatite Ca₁₀(PO₄)₆(OH)₂ pairs with Type I collagen, while Tagetes marigolds carry alpha-terthienyl. Finally, your named lantern floats high above the cemetery into the Calavera Sky Portal and crosses the Marigold Bridge to Arrival Terrace and the Grand Concert!”',
     talkingPoints:[
       'Anatomy & Joints Data: 206 adult bones (~270 newborn), 22 skull bones (excl. ossicles/hyoid), 27 hand / 26 foot bones; teeth are enamel/dentin, NOT bone!',
       'Chemistry Models: Hydroxyapatite Ca10(PO4)6(OH)2 + collagen; Formaldehyde CH2O (conceptual preservation model only); Copal/cellulose combustion yields CO2 + H2O + smoke.',
