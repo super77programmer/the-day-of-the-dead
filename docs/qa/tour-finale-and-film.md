@@ -25,8 +25,12 @@ Panels moved from the top corners (under the site header) to 92 px from the top.
   film skip, `main.ts` wiring guards.
 - Existing `tests/tour2-*.test.mjs` and `tests/cinematic-*.test.mjs`: 55/55 pass.
 - `npx tsc --noEmit`: clean.
-- `npm test` on this branch: 19 test files fail. The same 19 files (and the same test names) fail on base
-  `d367319`, so none are caused by this branch. Their names are listed in the handoff note.
+- `npm test` (full glob `tests/*.test.mjs`):
+  - base `d367319`: 987 tests, 944 pass, 39 fail.
+  - this branch: 1006 tests, 963 pass, 39 fail.
+  - The failing test names are identical in both runs. They are pre-existing: afterlife geometry and
+    stairs, opera stage and curtain, mathsdrive and maths3d, Data / Files mode, light-lane, living-town budgets,
+    theatre performance, and others. They are not in the tour, film, or finale code.
 - `npm run build`: passes.
 
 Pre-existing, unchanged by this branch (identical on base `d367319`):
