@@ -75,8 +75,15 @@ world.onFrame(camera=>{
 ## H4 · Start / skip the arrival per mode
 
 - `startAcademicTour()` / `beginAcademicTour()` (mode `academic-tour`): after the world is ready call
-  `tour2Director.start()` — the film plays once, then the tour stops take over at stop 1.
-- `startFreeRoam()`: call `tour2Director.skip()` — no film; the objective HUD still guides.
+  `tour2Director.start({afterFilm:'hold'})` — the film plays alone, then the host takes the camera (the app
+  cuts to the playroom). Use plain `start()` only when the twelve-stop tour should follow the film.
+- `startFreeRoam()`: call `tour2Director.dismiss()` — the director stops driving the camera and hides
+  every overlay (it does not enter the stop tour, which would fight free walking). Free roam shows no film.
+- Film budget: `createShadowPacer(renderer)` (`src/tour2/film-budget.mjs`) refreshes the sun shadow on one
+  frame in four during the arrival only; call `tick()` each frame and the pacer ends with the film.
+- Thank-you card (end of the tour): **Keep exploring** dismisses to free roam (`tour-dismiss`), **Walk it
+  again** replays the film (`tour-replay`), **Exit the tour** calls the host `onExit` (`tour-exit`).
+  The film has a **Skip the film** control that jumps to stop 1 (no HUD-only skip is needed on reduced motion).
 - Session persistence: `if(sessionStorage.getItem('tour2-arrival-seen'))tour2Director.skip();` and set
   the flag in the `arrival-end` event handler.
 
