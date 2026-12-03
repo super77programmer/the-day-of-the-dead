@@ -13,12 +13,17 @@ import {createSkidMarks} from '../world/skid-marks';
 import {createGateBanners} from '../world/gate-banners';
 import {createCheerCrowd} from '../world/cheer-wave';
 import './style.css';
+import {mountHelpOverlay} from '../controls/help-overlay.ts';
+import {mountVisitSettings} from '../controls/settings.ts';
+import {mountGamepadBridge} from '../controls/gamepad-bridge.mjs';
+import {RALLY_KEY_GROUPS} from '../controls/key-map.mjs';
 
 const isTourMode = location.search.includes('tour=academic');
 if (isTourMode) document.body.classList.add('mr-tour');
 
 const $=<T extends HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const host=$<HTMLElement>('#mr-scene'),overlay=$<HTMLElement>('#mr-overlay'),state=createRallyState(),controller=createRallyController(state);
+export {state,controller};
 const progressBar=$<HTMLElement>('#mr-progress-fill'),objective=$<HTMLElement>('#mr-objective'),distanceEl=$<HTMLElement>('#mr-distance');
 const notes=$<HTMLOListElement>('#mr-notes'),sectionEl=$<HTMLElement>('#mr-section'),speedEl=$<HTMLElement>('#mr-speed');
 const pieceList=$<HTMLElement>('#mr-piece-list'),rallyTime=$<HTMLElement>('#mr-rally-time'),sectorTime=$<HTMLElement>('#mr-sector-time'),sectorPar=$<HTMLElement>('#mr-sector-par');
@@ -32,8 +37,47 @@ let hasWebGL=false;
 let visible=true,contextLost=false,autoPaused=false,detachRecovery:()=>void=()=>{};
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
 let lastGateX=0,brakingCue=false,showStopZone=false;
+const gateRecords:number[]=[];
 const heldInputs=createHeldInputs();
+// ── Persist rally progress across Return to town / re-entry within the session ──
+const RALLY_STORAGE_KEY='rally-session-state';
+export function saveRallyState(){
+  try{
+    const payload={
+      piece:state.piece,phase:state.phase,
+      completedPieces:[...state.completedPieces],
+      answers:[...state.answers],wrong:state.wrong,won:state.won,
+      crosscheckStart:state.crosscheckStart,practiceIndex:state.practiceIndex,
+      gateRecords:[...gateRecords],
+      progress,velocity,rallySeconds,sectorSeconds,rallyPenalty,sectorPenalty,lastGateX
+    };
+    sessionStorage.setItem(RALLY_STORAGE_KEY,JSON.stringify(payload));
+  }catch{}
+}
+export function loadRallyState():boolean{
+  try{
+    const raw=sessionStorage.getItem(RALLY_STORAGE_KEY);
+    if(!raw)return false;
+    const p=JSON.parse(raw);
+    state.piece=p.piece??0;state.phase=p.phase??'start-gate';
+    state.completedPieces.length=0;state.completedPieces.push(...(p.completedPieces??[]));
+    state.answers.length=0;state.answers.push(...(p.answers??[]));
+    state.wrong=p.wrong??0;state.won=p.won??false;
+    state.crosscheckStart=p.crosscheckStart??null;state.practiceIndex=p.practiceIndex??0;
+    gateRecords.length=0;gateRecords.push(...(p.gateRecords??[]));
+    progress=p.progress??0;velocity=p.velocity??0;
+    rallySeconds=p.rallySeconds??0;sectorSeconds=p.sectorSeconds??0;
+    rallyPenalty=p.rallyPenalty??0;sectorPenalty=p.sectorPenalty??0;
+    lastGateX=p.lastGateX??0;
+    // Re-render gate records into the restored notebook so the player sees
+    // what was collected before Return to town.
+    gateRecords.forEach(x=>{const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);});
+    return true;
+  }catch{return false;}
+}
+// Restore on re-entry: keep gate record, objective and timer across Return to town.
 let rallySeconds=0,sectorSeconds=0,rallyPenalty=0,sectorPenalty=0;
+loadRallyState();
 const spanSplits:number[]=[],SPAN_PAR_SECONDS=10,CROSSCHECK_PAR_SECONDS=18;
 const obstacleHits=new Set<number>();
 const obstacleSpecs=ROAD_HAZARDS;
@@ -159,7 +203,7 @@ function addScenery(){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:'#ffc26b',size:.16,transparent:true,opacity:.8,depthWrite:false})));
 }
 function emitBurst(){
- if(!burstGeometry)return;const attribute=burstGeometry.getAttribute('position') as THREE.BufferAttribute;const origin=new THREE.Vector3(lateral,graphY(progress)+1.6,worldZ(progress));let alive=0;
+ if(document.documentElement.dataset.reducedMotion==='true'||!burstGeometry)return;const attribute=burstGeometry.getAttribute('position') as THREE.BufferAttribute;const origin=new THREE.Vector3(lateral,graphY(progress)+1.6,worldZ(progress));let alive=0;
  for(let i=0;i<burstLife.length;i++){burstLife[i]=.55+Math.random()*.7;const j=i*3;attribute.setXYZ(i,origin.x,origin.y,origin.z);burstVelocity[j]=(Math.random()-.5)*5;burstVelocity[j+1]=2+Math.random()*5;burstVelocity[j+2]=(Math.random()-.5)*4;alive++;}attribute.needsUpdate=true;if(burstMaterial)burstMaterial.opacity=alive? .95:0;
 }
 function buildCar(){
@@ -183,7 +227,7 @@ const storyBeats=[
   'The final arch carries the lantern to the far pier. One last cross-check lap will show whether the whole road holds together.'
 ];
 const equations=['y = 0.5x','y = −0.5(x − 6)² + 4','y = −0.25x + 4','y = −0.5(x − 14)² + 3','y = 0.25x − 3','y = −0.5(x − 22)² + 4'];
-function showOverlay(html:string){dialogOpen=true;overlay.innerHTML=html;overlay.hidden=false;velocity=0;throttle=0;braking=false;steer=0;overlay.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});}
+function showOverlay(html:string){dialogOpen=true;overlay.innerHTML=html;overlay.hidden=false;velocity=0;throttle=0;braking=false;steer=0;}
 function hideOverlay(){dialogOpen=false;overlay.hidden=true;overlay.innerHTML='';lastTime=performance.now();}
 function presentDialog(dialog:string|null|undefined){return presentRallyDialog(dialog,{state,question:showQuestion,story:showStory,finalLap:showFinalLapIntro,victory:showVictory});}
 function intro(){showOverlay(`<article class="mr-dialog"><p class="mr-kicker">DÍA DE MUERTOS · TASK SHEET 2</p><h2 id="mr-overlay-title">The Night the Bridge Forgot</h2><p class="mr-story">The marigold bridge has forgotten its measurements. Carry its lantern to the cemetery before the procession arrives.</p><p>Drive through numbered gates. Park at each gold marker to evaluate f(x), then compare formulas at the joins. Wrong answers give a hint and another try. Finish with a full cross-check lap.</p><p><b>W / ↑</b> gas · <b>S / ↓</b> brake / reverse · <b>A / D or arrows</b> steer · <b>P</b> pause</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-start">Start the rally</button><a class="mr-secondary" href="/documents.html">Task Sheet 2</a></div></article>`);$('#mr-start').addEventListener('click',()=>{hideOverlay();started=true;});}
@@ -191,7 +235,7 @@ function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.
   overlay.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(button=>button.addEventListener('click',()=>{
     const result=controller.answer(button.dataset.answer||'') as {correct:boolean;hint?:string;dialog?:string|null};const feedback=$<HTMLElement>('#mr-feedback');
     if(!result.correct){feedback.textContent=`Not quite. ${result.hint} Try again.`;return;}
-    recordAnswer(q.type,q.prompt,button.textContent||'');if(q.type==='domain')recordSplit(state.piece);refreshNotebook();hideOverlay();
+    recordAnswer(q.type,q.prompt,button.textContent||'');if(q.type==='domain')recordSplit(state.piece);refreshNotebook();saveRallyState();hideOverlay();
     presentDialog(result.dialog);
     updateHud();
   }));
@@ -199,11 +243,11 @@ function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.
 function escapeHtml(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));}
 function escapeAttr(s:string){return escapeHtml(s);}
 function showStory(index:number){const finale=index===5;const onward=finale?'Compare three deliberately shifted practice spans, then cross-check the complete road.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Start the practice checks':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showQuestion();else started=true;});}
-function showFinalLapIntro(){progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
-function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
+function showFinalLapIntro(){saveRallyState();progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
+function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{saveRallyState();if(window.parent!==window)window.parent.location.href='/';else location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
 function showVictory(){started=false;const stars=spanSplits.filter(time=>Number.isFinite(time)&&time<=SPAN_PAR_SECONDS).length;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six spans, their domains and values, all five joins, and the three shifted-join practice checks are recorded. The real road is one continuous path; the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins · <b>${stars}/6 sector stars</b>.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);if(isTourMode&&window.parent!==window)window.parent.postMessage({type:'math-bridge-complete'},location.origin);}
 function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li'),x=prompt.match(/x = ([\d]+)/)?.[1]??'';if(type==='value')li.textContent=`${prompt} → ${value}`;else if(type==='domain')li.textContent=`Domain recorded: ${value}`;else if(type==='practice'){const shift=prompt.match(/shifted (upward|downward) by (\d+)/);li.textContent=`Practice x = ${x} · right span shifted ${shift?.[1]??''} ${shift?.[2]??''}: ${value}`;}else li.textContent=`Join solved at x = ${x}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
-function recordGate(x:number){const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
+function recordGate(x:number){gateRecords.push(x);const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function formatClock(seconds:number){const whole=Math.max(0,seconds);return `${String(Math.floor(whole/60)).padStart(2,'0')}:${(whole%60).toFixed(1).padStart(4,'0')}`;}
 function recordSplit(pieceIndex:number){const time=sectorSeconds+sectorPenalty;spanSplits[pieceIndex]=time;const li=document.createElement('li');li.textContent=`Span ${pieceIndex+1}: ${time.toFixed(1)}s / ${SPAN_PAR_SECONDS}s par · ${time<=SPAN_PAR_SECONDS?'★':'—'}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function miniGraph(piece:typeof RALLY_PIECES[number]){const values=Array.from({length:13},(_,i)=>piece.at(piece.lo+(piece.hi-piece.lo)*i/12));const low=Math.min(...values),high=Math.max(...values),span=Math.max(.01,high-low);const points=values.map((y,i)=>`${(i/12*42+1).toFixed(1)},${(21-(y-low)/span*16).toFixed(1)}`).join(' ');return `<svg class="mr-spark" viewBox="0 0 44 24" aria-hidden="true"><polyline points="${points}" fill="none" stroke="${piece.kind==='line'?'#e9b45f':'#ef8c88'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
@@ -239,7 +283,7 @@ function onKeyDown(e:KeyboardEvent){if(shouldPreventGameKey(e.key,e.target,{dial
  const control=controlForKey(e.key);if(control)setControl('key:'+e.key.toLowerCase(),control,true);
 }
 function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left','left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right','right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas','gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake','brake',false);}
-function restart(){state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+function restart(){sessionStorage.removeItem('rally-session-state');state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
  syncControls();
@@ -255,9 +299,9 @@ function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestA
    });
    const event=controller.handleDrive({x:progress,speed:velocity});
    if(event.triggered){
-     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);lastGateX=event.task.x;if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);gateBanners?.pass(GATE_POSITIONS.indexOf(event.task.x));cheerCrowd?.waveAt(event.task.x,now/1000,1.2);}
-     if(event.event==='parked'){emitBurst();beep(650);}
-     if(event.event==='finish'){emitBurst();beep(880);cheerCrowd?.waveAt(24,now/1000,1.35);}
+     if(event.event==='gate'&&event.task?.type==='gate'){recordGate(event.task.x);lastGateX=event.task.x;if(taskFor(state).type==='station'){sectorSeconds=0;sectorPenalty=0;}emitBurst();beep(790);gateBanners?.pass(GATE_POSITIONS.indexOf(event.task.x));cheerCrowd?.waveAt(event.task.x,now/1000,1.2);saveRallyState();}
+     if(event.event==='parked'){emitBurst();beep(650);saveRallyState();}
+     if(event.event==='finish'){emitBurst();beep(880);cheerCrowd?.waveAt(24,now/1000,1.35);saveRallyState();}
      presentDialog(event.dialog);
      updateHud();
    }
@@ -299,6 +343,9 @@ function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestA
 
 try{buildScene();}catch{ /* A clear 2D fallback link is shown by buildScene when WebGL cannot initialize. */}
 const onResize=()=>{if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto',preset});renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+const rallyHelp=mountHelpOverlay(document.querySelector<HTMLElement>('#rally-app')!,'rally');document.querySelector('.mr-actions')?.append(rallyHelp.button);
+const rallySettings=mountVisitSettings(document.querySelector<HTMLElement>('#rally-app')!,{deferUntilReady:false});document.querySelector('#help-overlay .controls-help-card')?.append(rallySettings.element);
+const gamepadBridge=mountGamepadBridge({profile:'rally'});
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('resize',onResize);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,key,true);});button.addEventListener('pointerup',()=>setControl(key,key,false));button.addEventListener('pointercancel',()=>setControl(key,key,false));button.addEventListener('lostpointercapture',()=>setControl(key,key,false));});
@@ -310,7 +357,7 @@ window.addEventListener('pointerdown',unlockAudio,{passive:true});
 window.addEventListener('keydown',unlockAudio);
 
 function releaseRallyGpu(){if(!renderer)return;try{renderer.dispose();renderer.renderLists?.dispose();renderer.forceContextLoss?.();}catch{}const materials=new Set<THREE.Material>();const geometries=new Set<THREE.BufferGeometry>();scene?.traverse(object=>{if(!(object instanceof THREE.Mesh||object instanceof THREE.Points))return;geometries.add(object.geometry);for(const entry of Array.isArray(object.material)?object.material:[object.material])materials.add(entry);});geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>{for(const value of Object.values(material))if(value instanceof THREE.Texture)value.dispose();material.dispose();});}
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});dust?.dispose();skids?.dispose();gateBanners?.dispose();cheerCrowd?.dispose();releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);rallyHelp.dispose();rallySettings.dispose();gamepadBridge.dispose();window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});dust?.dispose();skids?.dispose();gateBanners?.dispose();cheerCrowd?.dispose();releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
 if(hasWebGL)detachRecovery=attachContextRecovery(renderer!.domElement,{

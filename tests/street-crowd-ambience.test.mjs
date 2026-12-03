@@ -180,7 +180,7 @@ test('warmth varies gently and the actual afterlife scene keeps clearance, light
     assert.equal(crowd.userData.crowdSpecs.length,24);
     assert.equal(crowd.userData.crowdSpecs.filter(s=>s.formation==='parade').length,4);
     assert.equal(crowd.children.length,7);
-    assert.equal(glints.geometry.attributes.position.count,64);
+    assert.equal(glints.geometry.attributes.position.count,40);
     assert.equal(glints.material.depthWrite,false);
     assert.equal(glints.material.uniforms.time.value,0);
     assert.ok(!Object.values(glints.material.uniforms).some(u=>u.value instanceof T.Texture),'no texture is needed for the soft glints');

@@ -116,3 +116,226 @@ body.cinematic-mode .world canvas {
     max-width: 88vw;
   }
 }
+
+/*
+ * Hidden camera-path editor (`?cinematic=editor`, or `E` while filming).
+ *
+ * A tooling panel, never part of a shot: it only exists while `body.cinematic-editor-open` is set,
+ * it is disabled for pointer events on the shot area behind it, and it carries no blur, no filter
+ * and no shadow stack, so opening it cannot change the frame budget of what is behind it.
+ */
+.cinematic-editor {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 344px;
+  max-height: calc(100vh - 32px);
+  padding: 14px 14px 12px;
+  overflow: auto;
+  border: 1px solid rgba(255, 226, 170, 0.22);
+  border-radius: 14px;
+  background: rgba(12, 10, 20, 0.9);
+  color: #f6ecdc;
+  font: 400 12.5px/1.4 "Source Sans 3", system-ui, sans-serif;
+  pointer-events: auto;
+}
+
+.cinematic-editor[hidden] {
+  display: none;
+}
+
+.cinematic-editor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cinematic-editor-head h2 {
+  margin: 0;
+  font: 600 15px/1.2 "Fraunces", Georgia, serif;
+  letter-spacing: 0.01em;
+  color: #ffe2a6;
+}
+
+.cinematic-editor-hint {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(246, 236, 220, 0.55);
+}
+
+.cinematic-editor-info {
+  color: rgba(246, 236, 220, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+.cinematic-editor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  max-height: 190px;
+  overflow: auto;
+  list-style: none;
+}
+
+.cinematic-editor-row {
+  margin: 0;
+}
+
+.cinematic-editor-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cinematic-editor-pick:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.cinematic-editor-row.is-selected .cinematic-editor-pick,
+.cinematic-editor-pick[aria-pressed="true"] {
+  border-color: rgba(255, 226, 170, 0.55);
+  background: rgba(255, 226, 170, 0.12);
+}
+
+.cinematic-editor-name {
+  font-weight: 600;
+}
+
+.cinematic-editor-meta {
+  font-size: 11px;
+  color: rgba(246, 236, 220, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.cinematic-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cinematic-editor-actions.is-tight button {
+  flex: 1 1 auto;
+  font-size: 11.5px;
+  padding: 5px 8px;
+}
+
+.cinematic-editor button {
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 226, 170, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cinematic-editor button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cinematic-editor button.is-primary {
+  border-color: rgba(255, 226, 170, 0.7);
+  background: rgba(255, 226, 170, 0.18);
+  color: #fff4dc;
+}
+
+.cinematic-editor-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(246, 236, 220, 0.75);
+}
+
+.cinematic-editor-field input[type="range"] {
+  flex: 1 1 auto;
+  accent-color: #ffcf7a;
+}
+
+.cinematic-editor-json {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cinematic-editor-json label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: rgba(246, 236, 220, 0.75);
+}
+
+.cinematic-editor textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid rgba(255, 226, 170, 0.22);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #e9e2d4;
+  font: 400 11px/1.45 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  resize: vertical;
+}
+
+.cinematic-editor textarea:focus-visible,
+.cinematic-editor button:focus-visible,
+.cinematic-editor input:focus-visible {
+  outline: 2px solid #ffcf7a;
+  outline-offset: 1px;
+}
+
+.cinematic-editor-status {
+  margin: 0;
+  min-height: 1.5em;
+  color: rgba(246, 236, 220, 0.8);
+}
+
+.cinematic-editor-status[data-state="good"] {
+  color: #b7e6b3;
+}
+
+.cinematic-editor-status[data-state="bad"] {
+  color: #ffb0a3;
+}
+
+.cinematic-editor-note {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: rgba(246, 236, 220, 0.45);
+}
+
+/* While the preview is running the panel steps out of the way of the frame, but stays usable. */
+body.cinematic-editor-open .cinematic-editor-status[data-previewing="true"] {
+  color: #ffe2a6;
+}
+
+/* Reduced motion: no decorative transitions remain; the panel has none to begin with. */
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-editor {
+    scroll-behavior: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .cinematic-editor {
+    width: min(92vw, 344px);
+  }
+}

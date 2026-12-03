@@ -117,7 +117,7 @@ test('the runtime routes the preset through the renderer, the crowd scale and th
  const runtime=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
  assert.match(runtime,/resolvePreset\(\{search:location\.search/,'the preset is resolved from the URL');
  assert.match(runtime,/preset\}/, 'renderProfile receives the preset');
- assert.match(runtime,/createDrawGuard\(\{limit:preset==='high'\?1600:1400\}\)/);
+ assert.match(runtime,/createDrawGuard\(\{limit:preset==='high'\?1600:1400,ceiling:drawCeiling\(preset\)\}\)/,'round-20 limits kept; a preset may add a hard ceiling on top');
  assert.match(runtime,/crowd:profile\.density\.crowd/,'crowd density follows the preset');
  assert.match(runtime,/profile\.density\.crowd\*drawGuard\.scale/,'the draw guard only scales crowd distance');
  assert.match(runtime,/createFlameHalos\(livingRoot,world\.p\.flame,\{max:Math\.round\(2600\*profile\.density\.effects\)\}\)/,'emissive halo budget follows the preset');
@@ -148,7 +148,9 @@ test('the local run scripts expose the flag and the README documents it, in both
   assert.match(bat,/powershell -NoProfile -ExecutionPolicy Bypass -File/,'the batch delegates to the PowerShell server');
   assert.match(bat,/%FLAGS%/,'the batch forwards flags to PowerShell');
   assert.match(bat,/perf=1/);
-  assert.ok(ps1.includes("'^(high|adaptive|auto|detect|gpu|low)$'"),'the PowerShell script accepts the same flags');
+  assert.ok(ps1.includes("'^(high|adaptive|auto|detect|gpu|school|laptop)$'"),'the PowerShell script accepts the same flags, plus the wave-4 presets');
+  assert.ok(bat.includes('=="school"'),'the batch script accepts ?quality=school');
+  assert.ok(ps1.includes('school'),'and so does PowerShell');
   assert.ok(ps1.includes("$query += 'perf=1'"));
   assert.match(readme,/run-local\.bat high/);
   assert.match(readme,/\?quality=high/);

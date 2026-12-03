@@ -82,12 +82,28 @@ Supported flags:
 
 | Flag | Effect |
 | --- | --- |
-| `high` | Local high-quality preset |
+| `high` | Local high-quality preset (RTX 5050 class: shadows, bloom, full detail) |
+| `laptop` | Middle rung: half-resolution bloom, 260-draw ceiling, 1024 shadows |
+| `school` | Classroom PC: **150-draw ceiling**, no shadows, no bloom, fog at 52 m |
 | `adaptive` (or `auto`) | The cloud default, forced explicitly |
 | `detect` (or `gpu`) | High only if a discrete GPU is detected, else adaptive |
 | `perf` | Adds `?perf=1`: an on-screen frame-rate / draw-call overlay |
 | `town` | Opens `index.html` (the 3D town) instead of the rally |
 | `none` | Starts the server but does not open a browser |
+
+### Choosing a preset
+
+- **`high`** on this laptop (RTX 5050, `.un-local.ps1 high`) - the intended local experience.
+- **`school`** on a classroom or staffroom PC with integrated graphics. It is the
+  only preset that promises a draw-call ceiling, because a school machine is bound
+  by submissions rather than pixels. It turns off shadows and bloom, fades the fog
+  in at 52 m so distant districts are never submitted, merges the town's untextured
+  geometry per sector into vertex-coloured batched draws, and keeps at most four
+  real point lights (everything else glows through emissive materials).
+- **`laptop`** for a recent integrated-GPU laptop at 1080p: keeps the glow but
+  renders bloom at half resolution and holds a 260-draw ceiling.
+
+All three can be combined with `perf` to see the counters live.
 
 **Option 2 - the URL parameter.** Add `?quality=high` to any page:
 

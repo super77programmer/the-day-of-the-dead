@@ -3,6 +3,14 @@ export function interiorViewDistance(position,direction,aspect,fov){
  const [x,y,z]=position;if(y<.9||y>6.2)return 950;
  const margin=Math.sin(Math.atan(Math.tan(fov*Math.PI/360)*aspect)+.12);
  if(y<=2.6){
+  // Lantern Market's three west-facing shops look out toward -X; the fonda and flower
+  // rooms open to +Z. Keep the entire lane when facing an open storefront.
+  const westFacingShop=x>42.0&&x<47.8&&(
+   z>-60.1&&z<-54.5||z>-53.8&&z<-48.0||z>-47.2&&z<-41.4
+  );
+  if(westFacingShop&&direction[0]>margin)return 22;
+  const southFacingShop=(x>30.9&&x<37.1||x>37.1&&x<43.1)&&z>-64.0&&z<-60.4;
+  if(southFacingShop&&direction[2]<-margin)return 22;
   if(z>7.3&&z<14.7){
    if(x>-60.7&&x<-53.3&&direction[0]<-margin)return 22;
    if(x>-38.7&&x<-31.3&&direction[0]>margin)return 22;

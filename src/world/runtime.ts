@@ -42,21 +42,28 @@ import {createTownMaterials,waitForTownTextures} from './town-materials';
 import {createTourGuide} from './tour-guide';
 import {walkingKey} from '../explore-input.mjs';
 import {createGait,easeWalk,walkSubsteps} from './walk-motion.mjs';
-import {renderProfile,createFrameBudget,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {createDrawGuard} from '../draw-budget.mjs';
+import {createShaderWarmup,warmInBackground} from './shader-warmup.mjs';
+import {bakeSectors} from './sector-bake.mjs';
+import {collectSectors,createSectorCuller,bloomResolution,createTextureBudget} from './sector-cull.mjs';
+import {createPixelMonitor} from '../pixel-monitor.mjs';
+import {createLightPool,lightBudget} from './light-pool.mjs';
+import {renderProfile,createFrameBudget,resolvePreset,drawCeiling} from '../render-policy.mjs';
 import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
 import {publishWorldNightMix} from './audio-cycle.mjs';
 import {setLivingMoodEffects} from './living-mood-effects';
+import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 
 export type World=ReturnType<typeof createWorld>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
 const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
 export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void) {
   const buildStarted=performance.now();
+  const footsteps=createFootstepAudio(),footstepFrameStart=new T.Vector3();
   const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
   let spiritBank=0;
   const scene=new T.Scene();scene.background=new T.Color('#0a0e30');scene.fog=new T.FogExp2('#1c1b4a',.0038);
@@ -75,7 +82,13 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // Submission cost is not covered by the pixel or frame budget: the high preset
   // raises the crowd LOD distance, which can triple draw calls at busy stops.
   // This guard trades only that distance back, never the pixel ratio or shadows.
-  const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400});
+  // The school and laptop presets carry a hard submission ceiling (the adviser
+  // checklist's 150 for a classroom PC); adaptive and high keep the round-20
+  // limits and adapt instead.
+  const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400,ceiling:drawCeiling(preset)});
+  // A frame-time monitor under the tier system: it nudges the pixel ratio by a few
+  // percent instead of stepping a whole quality tier.
+  const pixelMonitor=createPixelMonitor({targetFps:profile.fps,min:.5,max:Math.max(.5,Math.min(1.5,profile.ratio))});
   host.dataset.qualityPreset=preset;
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
 const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBackend);
@@ -90,9 +103,27 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
   const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
+  // scene fog makes everything past `far` fade out, so the sector culler can stop
+  // submitting it without anything popping.
+  scene.fog=new T.Fog(0x1a1526,profile.fog.near,profile.fog.far);
+  // WAVE 4 — merge every untextured mesh in a sector into one vertex-coloured draw.
+  // This is the school preset's main win: the static town goes from ~1 000 draws to
+  // ~250 before any culling. Left out on the high preset, where draw count is free.
+  const bakeReport=preset==='school'||preset==='laptop'?bakeSectors(livingRoot,{minSectorSize:2}):undefined;
   // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
   // fades with it, and its size follows the adaptive-DPR profile from render-policy.
-  world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  // The Light lane's own practicals are only used on presets without the pool
+  // ceiling; with the pool active they would be 4 extra per-fragment lights.
+  if(!(preset==='school'||preset==='laptop'))world.lightLane.lights.forEach(l=>livingRoot.add(l));
+  // WAVE 4 — at most four real point lights, all of them near the camera. Everything
+  // else glows via emissive materials and additive sprites. The pool is created once:
+  // adding or removing lights at runtime recompiles every affected shader.
+  const anchorPoints=world.lightLane.reflectAnchors.map((a:any)=>({position:new T.Vector3(a.x,a.y,a.z),intensity:12,distance:14,decay:2}));
+  const lightPool=createLightPool({size:lightBudget(preset),anchors:anchorPoints,range:22});
+  lightPool.lights.forEach(light=>livingRoot.add(light));
+  // WAVE 4 — sector culling with the preset's fog distance and draw ceiling.
+  const sectorCuller=createSectorCuller(collectSectors(livingRoot),{despawn:profile.fog.far,ceiling:profile.maxDraws});
   world.lightLane.setQuality(profile.detail,preset);
   const rallyFireworks=createRallyFireworks(scene);
   // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
@@ -125,6 +156,11 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   let onStudyRequest:((id:string)=>void)|undefined,onStudyPiece:((piece:number)=>void)|undefined,onStudyAnswer:((id:string,choice:number)=>string)|undefined;
   const studies=createLearningObjects(scene,host,renderer.domElement,{activityAnswer:choice=>onActivityAnswer?.(choice),request:id=>onStudyRequest?.(id),change:()=>{dirty=true;},piece:n=>onStudyPiece?.(n),answer:(id,choice)=>onStudyAnswer?.(id,choice)??'inactive'},createTownMaterials(world.p).limestone);
   host.dataset.geometryMs=(performance.now()-buildStarted).toFixed(0);
+  // WAVE 4 — what the sector bake actually removed, and the ceilings in force.
+  if(bakeReport)host.dataset.sectorBake=JSON.stringify({sectors:bakeReport.applied.length,saved:bakeReport.saved,draws:bakeReport.drawsAfter});
+  host.dataset.drawCeiling=String(profile.maxDraws??'none');
+  host.dataset.fogDespawn=String(profile.fog.far);
+  host.dataset.pooledLightCap=String(lightBudget(preset));
   sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
   const lettering=createLettering(scene);
   // The exhaustive geometry audit is a developer check, not startup work for every visitor.
@@ -148,7 +184,12 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       composer=new EffectComposer(renderer,target);
       const pass=new RenderPass(scene,camera);scenePass=pass;composer.addPass(pass);
       // Threshold just under white: flames, halos, lit windows and fireworks bloom; plaster, roofs and faces stay crisp.
-      composer.addPass(new UnrealBloomPass(new T.Vector2(host.clientWidth,host.clientHeight),profile.bloomStrength,.62,.96));
+      // WAVE 4 — half-resolution bloom where the preset asks for it. Bloom is a blur,
+      // so quartering its pixels is invisible in motion and is the single cheapest
+      // full-screen saving on an integrated GPU.
+      const bloomSize=bloomResolution(host.clientWidth,host.clientHeight,profile.halfResBloom===true);
+      composer.addPass(new UnrealBloomPass(new T.Vector2(bloomSize.width,bloomSize.height),profile.bloomStrength,.62,.96));
+      host.dataset.bloomResolution=`${bloomSize.width}x${bloomSize.height}`;
       composer.addPass(new OutputPass());
       composer.setPixelRatio(profile.ratio);
       composer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight));
@@ -160,6 +201,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   }
   let progress=0,mode:'guided'|'explore'='guided',motion=true,paused=false,memory=false,disposed=false,visible=!document.hidden,quality='auto';
   let padHostDispose:(()=>void)|null=null,padHostLoading=false;
+  let padHostSetPaused:((value:boolean)=>void)|null=null,padHostSetMode:((mode:'walk'|'rally')=>void)|null=null;
   let remembranceProgress=0;
   let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
@@ -286,6 +328,20 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     dirty=true;scheduleTick();
     return true;
   };
+
+  /** Move the camera out of a walking collider to the nearest free spot on the same floor. */
+  function recoverFromWall(x:number,z:number,eye:number,colliders:typeof walkingColliders):[number,number,number]|null{
+    const step=.5,maxR=8;
+    for(let r=step;r<=maxR;r+=step){
+      const steps=Math.max(8,Math.ceil(r*6));
+      for(let s=0;s<steps;s++){
+        const a=(s/steps)*Math.PI*2;
+        const cx=x+Math.cos(a)*r,cz=z+Math.sin(a)*r;
+        if(!blockedAt(cx,cz,colliders,.24,eye))return [cx,eye,cz];
+      }
+    }
+    return null;
+  }
 
   // Marigold veil: one instanced draw that lives in whichever realm is showing.
   // It is built once and reused, so a crossing never allocates or hitches.
@@ -429,7 +485,26 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
-  },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();}});
+  },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
+  // First-use hitches: three.js compiles a material the first time it is drawn, so the
+  // cemetery's variants, the Afterlife realm, bloom and the wave-1 lanes would each hitch
+  // on first visit. Queue every distinct variant after the entry view is up and warm it in
+  // idle slices; three.js' program cache makes anything the entry view already built free.
+  // Fire-and-forget by design: it never blocks input, touring, or the first painted frame.
+  const shaderWarmup=createShaderWarmup({slice:8,onDone:summary=>{host.dataset.shaderWarm='ready';host.dataset.shaderWarmCount=String(summary.compiled);}});
+  let cancelWarmup:(()=>void)|undefined;
+  async function warmFirstUseShaders(){
+   if(disposed)return;
+   try{
+    shaderWarmup.add(scene);shaderWarmup.add(afterlifeScene);
+    host.dataset.shaderWarmQueue=String(shaderWarmup.total);
+    host.dataset.shaderWarm='warming';
+    // If the idle budget runs out before the queue empties, say so rather than
+    // leaving the host stuck on "warming": the variants are still compiled on
+    // first use, exactly as before this round.
+    cancelWarmup=warmInBackground(shaderWarmup,renderer,camera,{doc:document,slices:64,onExhausted:()=>{host.dataset.shaderWarm='deferred';}});
+   }catch{host.dataset.shaderWarm='unavailable';}
+  }
   const isTyping=()=>{const el=document.activeElement;return el instanceof HTMLElement && !!el.closest('input,textarea,select,dialog,#visit-tools,[contenteditable]');};
   let onExploreInput:(()=>void)|undefined;
   let escortFollowing=false;
@@ -476,12 +551,13 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     if(vistaFlight!==null&&!isTyping()&&flightKeyCancels(e.key)){e.preventDefault();landVistaFlyOver();return;}
     if(interactionBlocked||studies.active||(mode!=='explore'&&!underworldExplore)||paused||isTyping()||e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key.toLowerCase()==='e'){if(!e.repeat&&lightNearbyOfrenda())e.preventDefault();return;}
-    if(e.key==='Shift')running=true;
+    if(e.key==='Shift')keyboardRunning=true;
     const key=walkingKey(e.key);if(key){escortFollowing=false;onExploreInput?.();e.preventDefault();keys.add(key);}
   };
-  const keyup=(e:KeyboardEvent)=>{if(e.key==='Shift')running=false;const key=walkingKey(e.key);if(key)keys.delete(key);};
-  const gait=createGait();let running=false;
-  const releaseControls=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;running=false;gait.forward=gait.strafe=0;};
+  const keyup=(e:KeyboardEvent)=>{if(e.key==='Shift')keyboardRunning=false;const key=walkingKey(e.key);if(key)keys.delete(key);};
+  const gait=createGait();let keyboardRunning=false,padRunning=false;
+  const isRunning=()=>keyboardRunning||padRunning;
+  const releaseControls=()=>{keys.clear();touch.forward=touch.turn=0;drag=null;keyboardRunning=false;padRunning=false;gait.forward=gait.strafe=0;};
   const clearInput=()=>{escortFollowing=false;releaseControls();};
   const pointerdown=(e:PointerEvent)=>{if(vistaFlight!==null){e.preventDefault();landVistaFlyOver();return;}if(interactionBlocked||studies.active||paused||(mode!=='explore'&&!underworldExplore)||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch{}};
   const pointermove=(e:PointerEvent)=>{if(!drag||drag.id!==e.pointerId||paused)return;if(e.clientX!==drag.x||e.clientY!==drag.y){escortFollowing=false;cinematic.interrupt();modeGlide.interrupt();stopVistaOrbit();onExploreInput?.();}yaw-=(e.clientX-drag.x)*.0044;pitch=T.MathUtils.clamp(pitch-(e.clientY-drag.y)*.0034,-.78,.72);drag.x=e.clientX;drag.y=e.clientY;};
@@ -506,6 +582,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const theatreBounds=createTheatreViewBounds();
   const finaleOrigin=new T.Vector3(),finaleLook=new T.Vector3(),followPosition=new T.Vector3();
   let statsTime=0,statsFrames=0;
+  // Camera-wall recovery: if the camera ends up inside a walking collider (e.g. pushed
+  // into a wall on Lantern Street), track consecutive stuck frames and recover by moving
+  // to the nearest free spot on the same floor.
+  let wallStuckFrames=0;
   // `?perf=1` (and the older `?stats`) show a live readout for checking real devices:
   // frame rate with a frame-time graph, draw calls, triangles and the active quality.
   const overlay=perfRequested(location.search)||new URLSearchParams(location.search).has('stats')?createPerfOverlay():undefined;
@@ -519,6 +599,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     request=0;if(disposed||paused||!visible)return;scheduleTick();
     if(!frameGate.due(now,profile.fps))return;
     const rawDt=last?(now-last)/1000:0,dt=Math.min(rawDt,.05);last=now;if(!warmed)return;
+    const footstepIntent=mode==='explore'&&!paused&&!studies.active&&!customCameraDriver&&!scoreControlled&&(keys.has('w')||keys.has('s')||keys.has('ArrowUp')||keys.has('ArrowDown')||keys.has('a')||keys.has('d')||touch.forward!==0);
+    footstepFrameStart.copy(camera.position);
 
     if(motion)elapsed+=dt;
     rallyFireworks.update(elapsed,motion&&!paused&&!studies.active);
@@ -566,7 +648,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
         else {yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.4;pitch=T.MathUtils.clamp(pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt,-.78,.72);camera.rotation.set(pitch,yaw,0,'YXZ');}
         if(skyFlight){flightGuide.scale.setScalar(.7*Math.min(1,camera.aspect/.75));flightGuide.position.set(0,-1.0,-3.6).applyQuaternion(camera.quaternion).add(camera.position);flightGuide.quaternion.copy(camera.quaternion);flightWings.forEach((wing,i)=>{wing.rotation.z=(i?1:-1)*(skyFlight!.paused?0:Math.sin(seconds*5)*.35);});}
       }else{
-      const stride=easeWalk(gait,Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))+touch.forward,Number(keys.has('d'))-Number(keys.has('a')),dt,running),walk=stride.forward,strafe=stride.strafe;
+      const stride=easeWalk(gait,Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))+touch.forward,Number(keys.has('d'))-Number(keys.has('a')),dt,isRunning()),walk=stride.forward,strafe=stride.strafe;
       const turning=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))+touch.turn);
       if(walk||strafe||turning){cinematic.interrupt();modeGlide.interrupt();stopVistaOrbit();}
       yaw+=turning*dt*1.85;
@@ -650,12 +732,13 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     }
     else if(mode==='guided')applyPose();
     else {
-      const stride=easeWalk(gait,Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))+touch.forward,Number(keys.has('d'))-Number(keys.has('a')),dt,running),walk=stride.forward,strafe=stride.strafe;
+      const stride=easeWalk(gait,Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))+touch.forward,Number(keys.has('d'))-Number(keys.has('a')),dt,isRunning()),walk=stride.forward,strafe=stride.strafe;
       const turning=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))+touch.turn);
       if(walk||strafe||turning){cinematic.interrupt();modeGlide.interrupt();stopVistaOrbit();}
       yaw+=turning*dt*1.85;
       forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
       direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);
+      const preWalkEye=camera.position.y;
       if(direction.lengthSq()>0){
         direction.multiplyScalar(dt*2.35);
         // Hurried or low-frame-rate steps are resolved in short pieces so they cannot skip past a thin wall.
@@ -665,8 +748,24 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
           const bounded=resolveWalk(proposed,camera.position.toArray(),walkingColliders);camera.position.fromArray(bounded);
         }
       }
+      // Camera-wall recovery: if stuck inside a collider for several frames, move to
+      // the nearest free spot on the same floor (e.g. Lantern Street wall probe).
+      // Use preWalkEye so recovery keeps the current floor even if resolveWalk
+      // snapped eye height down (e.g. Playroom upper floor -> street level).
+      if(blockedAt(camera.position.x,camera.position.z,walkingColliders,.24,preWalkEye)){
+        wallStuckFrames++;
+        if(wallStuckFrames>=5){
+          const recovered=recoverFromWall(camera.position.x,camera.position.z,preWalkEye,walkingColliders);
+          if(recovered)camera.position.set(recovered[0],preWalkEye,recovered[2]);
+          wallStuckFrames=0;
+        }
+      }else wallStuckFrames=0;
       camera.rotation.set(pitch,yaw,0,'YXZ');
     }
+    if(footstepIntent){
+      const distance=Math.hypot(camera.position.x-footstepFrameStart.x,camera.position.z-footstepFrameStart.z);
+      if(distance>.001)footsteps.step(distance,footstepSurfaceAt(camera.position,!!worldCull.inRoom));
+    }else footsteps.reset();
     if(lantern&&!underworldExplore){
       if(Math.abs(progress-lanternProgress)>.015&&!lanternFinale){lantern.dispose();lantern=undefined;}
       else if(lanternFinale){
@@ -800,9 +899,26 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     } else if(cinematicWeight>0)clearCinematic();
     if(!dirty&&(!motion||studies.active)&&!changed){if(cinematicApplied)clearCinematic();drawGuard.sample(renderDt,0);return;}
     if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
+    // WAVE 4 — the fine control under the tier system: nudge the pixel ratio a few
+    // percent from a median frame time. Never on an explicit quality, and never while
+    // the visitor is reading the studies panel (that is not a representative load).
+    if(quality==='auto'&&!studies.active&&!cinematicWeight){
+      const pixel=pixelMonitor.sample(renderDt,{active:motion,fps:profile.fps});
+      if(pixel.changed){
+        profile.ratio=pixel.ratio;renderer.setPixelRatio(profile.ratio);
+        composer?.setPixelRatio(profile.ratio);
+        applySurfaceResize(surfaceState,{width:host.clientWidth,height:host.clientHeight,ratio:profile.ratio},{renderer,composer});
+        host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.pixelMonitor=String(Math.round(pixel.ratio*1000)/1000);
+      }
+    }
+    // WAVE 4 — despawn past the fog and hold the preset's draw ceiling. Runs before the
+    // render so the counters the overlay reads are the ones actually submitted.
+    if(livingRoot.visible)sectorCuller.apply(camera);
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
     updateHalos(elapsed,motion&&!paused);
+    // WAVE 4 — the four pooled practicals follow the camera and obey the fog despawn.
+    if(livingRoot.visible){lightPool.update(camera.position,{despawn:profile.fog.far});host.dataset.pooledLights=String(lightPool.active);}
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     if(livingRoot.visible){skyline.setFreeRoam(mode==='explore');skyline.update(elapsed);}
@@ -836,7 +952,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     dirty=false;lastRendered=now;renderFrames++;renderedPosition.copy(camera.position);renderedRotation.copy(camera.quaternion);lastFov=camera.fov;lastAspect=camera.aspect;
     if(cinematicApplied)clearCinematic();
     statsTime+=renderDt;statsFrames++;
-    overlay?.frame(renderDt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality,tier:budget.tier,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:livingRoot.visible?'living':'afterlife',fpsLimit:profile.fps,note:profile.shadows?'shadows':''});
+    overlay?.frame(renderDt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality,tier:budget.tier,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:livingRoot.visible?'living':'afterlife',fpsLimit:profile.fps,shaders:shaderWarmup.done?undefined:`${shaderWarmup.pending}/${shaderWarmup.total}`,note:profile.shadows?'shadows':''});
     if(!motion||statsTime>(statsPanel?.5:2)){const fps=Math.round(statsFrames/(statsTime||1));host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(fps);host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);if(statsPanel)statsPanel.textContent=`${fps} fps (limit ${profile.fps}) · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles/1000).toFixed(0)}k triangles\n${preset} preset · ${quality} quality · tier ${budget.tier} · ×${profile.ratio.toFixed(2)} pixels · detail ${profile.detail.toFixed(2)}${profile.shadows?' · shadows':''}${profile.bloom&&composer?' · glow':''}`;statsTime=statsFrames=0;}
     onFrame?.(camera);
   }
@@ -844,6 +960,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     ready,
     get skyFlightActive(){return !!skyFlight;},
     get skyFlightPaused(){return !!skyFlight?.paused;},
+    isPaused(){return paused;},
     startSkyFlight(){if(!underworldExplore||!motion||skyFlight||paused||studies.active)return false;if(cinematicWeight>0)clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();clearInput();skyFlight={clock:createCrossingClock(afterlifeFlightDuration,performance.now(),true),paused:false,position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};stopEscortWalk();flightGuide.visible=true;host.dataset.skyFlight='playing';dirty=true;scheduleTick();return true;},
     pauseSkyFlight(value:boolean){if(!skyFlight)return;skyFlight.paused=value;skyFlight.clock.setRunning(flightRunning(),performance.now());host.dataset.skyFlight=value?'paused':'playing';clearInput();dirty=true;scheduleTick();},
     stopSkyFlight(){stopSkyFlight();},
@@ -885,7 +1002,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       const glideStart=currentPose(),previousMode=mode;
       clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopVistaFlyOver();stopVistaOrbit();
       stopSkyFlight(false);stopEscortWalk();if(value==='explore'&&mode==='guided'&&!underworldExplore&&!lanternFinale)applyPose();
-      dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
+      dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;padHostSetMode?.('walk');
       if(value==='explore'){camera.fov=60;camera.updateProjectionMatrix();camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}
       else{lookOffset.x=lookOffset.y=0;applyPose();}
       // Tour <-> free roam are the two mode changes worth a camera move: the camera
@@ -896,6 +1013,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     },
     setPaused(value:boolean){
       host.dataset.paused=String(value);
+      padHostSetPaused?.(value);
       if(value===paused&&(!value||!freeze.hidden))return;
       paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
       if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();}renderFrame();
@@ -1114,7 +1232,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     cancelFinale(){clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);stopEscortWalk();crossingClock=undefined;dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
     setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();drawGuard.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
     setTouch(forward:number,turn:number){if(forward||turn){escortFollowing=false;onExploreInput?.();}touch.forward=forward;touch.turn=turn;},
-    onExploreInput(this:{setTouch(forward:number,turn:number):void;look(x:number,y:number):void},callback:()=>void){
+    setRunning(value:boolean){const wasRunning=padRunning;padRunning=Boolean(value);if(value&&!wasRunning){escortFollowing=false;onExploreInput?.();}},
+    onExploreInput(this:{setTouch(forward:number,turn:number):void;setRunning(value:boolean):void;setPaused(value:boolean):void;isPaused():boolean;look(x:number,y:number):void},callback:()=>void){
       onExploreInput=callback;
       const forcePad=new URLSearchParams(location.search).has('padhost');
       if(padHostDispose||padHostLoading||(!forcePad&&matchMedia('(pointer: coarse)').matches))return;
@@ -1122,7 +1241,18 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       void import('../pad').then(({attachPadHost})=>{
         padHostLoading=false;
         if(disposed)return;
-        padHostDispose=attachPadHost(this).dispose;
+        const pad=attachPadHost(this,{
+          getPaused:()=>this.isPaused(),
+          onPause:(value)=>this.setPaused(value),
+          onButton:(id,pressed)=>{
+            if(!pressed)return;
+            if(id==='interact')document.querySelector<HTMLButtonElement>('#interact-chip:not([hidden])')?.click();
+            else if(id==='journal')document.querySelector<HTMLButtonElement>('#discoveries-button')?.click();
+          },
+        });
+        padHostDispose=pad.dispose;
+        padHostSetPaused=pad.setPaused;
+        padHostSetMode=pad.setMode;
       }).catch(()=>{padHostLoading=false;});
     },
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
@@ -1157,9 +1287,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     recoverRender(){recoverRender();},
     get renderFailed(){return renderFailed;},
     dispose(){
-      disposed=true;padHostDispose?.();padHostDispose=null;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;footsteps.dispose();padHostDispose?.();padHostDispose=null;padHostSetPaused=null;padHostSetMode=null;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
-      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();
+      const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();cancelWarmup?.();shaderWarmup.reset();lightPool.dispose();
     },
   };
 }

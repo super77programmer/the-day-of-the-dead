@@ -20,7 +20,19 @@
  */
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
-export function createDrawGuard({limit=1400,floor=.6,warmup=6,sustain=2,recover=12,cooldown=6}={}){
+/**
+ * @param {object} [options]
+ * @param {number} [options.limit] the draw count the guard starts trimming at
+ * @param {number} [options.floor] lowest crowd scale it will settle on
+ * @param {number} [options.warmup] seconds before it starts measuring
+ * @param {number} [options.sustain] seconds of hot frames before it trims
+ * @param {number} [options.recover] healthy seconds before it gives a step back
+ * @param {number} [options.cooldown] seconds between changes
+ * @param {number} [options.ceiling] hard submission ceiling for the preset (school/laptop).
+ *   Unlike `limit`, exceeding it trims immediately rather than after `sustain`: a hard
+ *   ceiling is a contract, not an average.
+ */
+export function createDrawGuard({limit=1400,floor=.6,warmup=6,sustain=2,recover=12,cooldown=6,ceiling}={}){
  let scale=1,elapsed=0,sum=0,hot=0,cool=0,wait=warmup;
  const settle=()=>{elapsed=0;sum=0;};
  return {
@@ -42,6 +54,11 @@ export function createDrawGuard({limit=1400,floor=.6,warmup=6,sustain=2,recover=
     hot=Math.max(0,hot-step);cool=Math.max(0,cool-step);settle();return false;
    }
    elapsed+=step;sum+=drawCalls*step;
+   // A hard ceiling is enforced on the frame itself, not on a one-second mean: the
+   // school preset promises 150 submissions, so a frame over it trims at once.
+   if(Number.isFinite(ceiling)&&drawCalls>ceiling&&scale>floor){
+    scale=clamp(scale*.88,floor,1);hot=0;cool=cooldown;settle();return true;
+   }
    if(elapsed<1)return false;
    const window=elapsed,mean=sum/window;
    settle();

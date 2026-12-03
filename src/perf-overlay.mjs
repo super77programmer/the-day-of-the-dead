@@ -42,7 +42,7 @@ export function createPerfOverlay(doc=typeof document==='undefined'?undefined:do
     `${info.calls??0} draws · ${((info.triangles??0)/1000).toFixed(0)}k tris`,
     `${info.geometries??0} geo · ${info.textures??0} tex · ${info.programs??0} prog`,
     `${info.preset??'adaptive'} preset · ${info.quality??'auto'} · tier ${info.tier??0} · ×${Number(info.ratio??1).toFixed(2)}`,
-    `${info.width??0}×${info.height??0} · ${info.realm??'living'}${info.note?' · '+info.note:''}`,
+    `${info.width??0}×${info.height??0} · ${info.realm??'living'}${info.shaders?' · shaders '+info.shaders:''}${info.note?' · '+info.note:''}`,
    ].join('\n');
    elapsed=frames=0;worst=0;
    lastPaints++;

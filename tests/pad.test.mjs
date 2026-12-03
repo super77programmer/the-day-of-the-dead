@@ -13,6 +13,7 @@ const padHtml = await readFile(path.join(root, 'pad.html'), 'utf8');
 const viteTs = await readFile(path.join(root, 'vite.config.ts'), 'utf8');
 const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
 const runtimeTs = await readFile(path.join(root, 'src/world/runtime.ts'), 'utf8');
+const racingTs = await readFile(path.join(root, 'src/ps5-racing-game.ts'), 'utf8');
 
 test('room codes are 6 unambiguous characters and validate strictly', () => {
   for (let i = 0; i < 20; i++) {
@@ -59,13 +60,20 @@ test('WebRTC uses free STUN only, no TURN and no paid service', () => {
 });
 
 test('pad messages encode and decode with clamping and validation', () => {
-  const input = { steer: 0.5, throttle: -0.25, lookX: 1, lookY: -1, buttons: { interact: true, jump: false }, seq: 7, t: 1234 };
-  const decoded = pad.decodePadMessage(pad.encodePadMessage(input));
+  const input = { steer: 0.5, throttle: -0.25, lookX: 1, lookY: -1, buttons: { interact: true, journal: true, sprint: true, gas: true, brake: false, handbrake: false, pause: true, jump: false }, seq: 7, t: 1234 };
+  const encoded = pad.encodePadMessage(input);
+  assert.equal(JSON.parse(encoded).kind, 'input');
+  const decoded = pad.decodePadMessage(encoded);
   assert.equal(decoded.steer, 0.5);
   assert.equal(decoded.throttle, -0.25);
   assert.equal(decoded.lookX, 1);
   assert.equal(decoded.lookY, -1);
   assert.equal(decoded.buttons.interact, true);
+  assert.equal(decoded.buttons.journal, true);
+  assert.equal(decoded.buttons.sprint, true);
+  assert.equal(decoded.buttons.gas, true);
+  assert.equal(decoded.buttons.pause, true);
+  assert.equal(decoded.buttons.brake, undefined);
   assert.equal(decoded.buttons.jump, undefined);
   assert.equal(decoded.seq, 7);
   assert.equal(decoded.t, 1234);
@@ -114,6 +122,10 @@ test('stick, wheel and tilt math map to steer and throttle', () => {
   assert.equal(pad.tiltToSteer(4), 0, 'deadzone holds zero');
   assert.equal(pad.tiltToSteer(30), 1);
   assert.equal(pad.tiltToSteer(-30), -1);
+  assert.equal(pad.rallyWheelToSteer(0), 0);
+  assert.equal(pad.rallyWheelToSteer(Math.PI / 3), 1);
+  assert.equal(pad.rallyWheelToSteer(-Math.PI / 3), -1);
+  assert.equal(pad.rallyWheelToSteer(Math.PI), 1, 'steering clamps to the wheel travel');
   assert.equal(pad.tiltToThrottle(null), 0);
   assert.equal(pad.tiltToThrottle(30), 1);
   assert.equal(pad.tiltToThrottle(-30), -1);
@@ -192,10 +204,27 @@ test('pad module is standalone, English only, and leaves the entry flow intact',
   assert.ok(viteTs.includes('pad.html'), 'vite bundles pad.html');
   assert.ok(padCss.includes('.pad-host'), 'host panel styles exist');
   assert.ok(padCss.includes('.pad-phone'), 'phone remote styles exist');
+  assert.ok(padCss.includes('@media(orientation:landscape)'), 'phone controls are designed for landscape');
+  assert.ok(padCss.includes('.pad-rally-wheel-face') && padCss.includes('.pad-rally-angle-value'), 'Rally wheel and proportional gold arc are styled');
+  assert.ok(padCss.includes('.pad-host[data-state="connected"] .pad-host-dot'), 'connection dot turns green when connected');
+  assert.ok(padCss.includes('.pad-phone-ping') && padCss.includes('.pad-host-ping'), 'phone and host show ping');
   assert.ok(padCss.includes('touch-action:none'), 'touch controls block scrolling');
+  assert.ok(padTs.includes('Turn your phone sideways'), 'portrait screens prompt landscape play');
+  assert.ok(padTs.includes('data-button="journal"') && padTs.includes('data-button="sprint"'), 'walk layout exposes Journal and Sprint');
+  assert.ok(padTs.includes('data-button="brake"') && padTs.includes('data-button="gas"') && padTs.includes('data-button="handbrake"'), 'Rally layout exposes its pedals');
+  assert.ok(padTs.includes('requestPermission?'), 'tilt permission is requested from its tap handler');
+  assert.ok(padTs.includes('scheduleReconnect'), 'host retries a broken phone connection');
   assert.ok(mainTs.includes('id="mode-chooser"'), 'entry-flow mode chooser is intact');
   assert.ok(mainTs.includes('Three-mode controller'), 'entry-flow controller is intact');
   assert.ok(runtimeTs.includes("void import('../pad')"), 'world runtime lazily loads the PC pad on desktop');
-  assert.ok(runtimeTs.includes('attachPadHost(this)'), 'runtime uses the single world input hook');
+  assert.ok(runtimeTs.includes('attachPadHost(this,'), 'runtime uses the single world input hook with runtime callbacks');
   assert.ok(runtimeTs.includes('padHostDispose?.()'), 'world disposal releases the pad hook');
+  assert.ok(runtimeTs.includes("padHostSetMode?.('walk')"), 'world mode changes reset the phone layout');
+  assert.ok(runtimeTs.includes("id==='journal'"), 'Journal button opens the desktop discoveries panel');
+  assert.ok(racingTs.includes("new BroadcastChannel('dotd-pad-runtime')"), 'Rally listens to the runtime input bus');
+  assert.ok(racingTs.includes("data.kind !== 'input' || data.mode !== 'rally'"), 'Rally accepts only Rally pad input');
+  assert.ok(racingTs.includes('padGas = held.gas === true'), 'Gas is wired into Rally');
+  assert.ok(racingTs.includes('padHandbrake = held.handbrake === true'), 'Handbrake is wired into Rally');
+  assert.ok(racingTs.includes('playerX + padSteer * dt * 6'), 'Rally steering responds proportionally to the phone wheel');
+  assert.ok(racingTs.includes('isHandbraking ? -20'), 'Handbrake affects Rally speed');
 });
