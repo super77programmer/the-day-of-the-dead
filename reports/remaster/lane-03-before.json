@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "phase": "BEFORE",
+  "sourceCommit": "e476a37833da4e9cc7e1307d13a1f77fabd6a69f",
+  "seed": "upper-home-fixed-geometry",
+  "qualityTiers": {
+    "high": {
+      "maxDrawCalls": 220,
+      "maxTriangles": 250000
+    },
+    "low": {
+      "maxDrawCalls": 75,
+      "maxTriangles": 60000
+    }
+  },
+  "visualStatus": "PENDING_VISUAL_QA",
+  "defectCount": 10,
+  "measurementNotes": [
+    "Headless Three.js module-data audit; no WebGL or screenshots, so renderer.info and window.__qaInfo were NOT read.",
+    "estimatedDrawCalls counts opaque material batches plus transparent meshes; this is a conservative static estimate, not renderer.info.",
+    "Coverage is a projected bounding-box approximation, clipped to the viewport; overlapping projected boxes are unioned on a 96x96 grid.",
+    "Focal visibility is a 9x9 camera-ray sample against the built room scene.",
+    "Low tier is evaluated on the same scene (no tier-specific geometry exists yet).",
+    "sourceCommit is the base commit measured (origin/arena/8ae21e69-the-day-of-the-dead e476a37). AFTER is measured on base plus the Lane 03 commit; the Lane 03 commit hash is reported separately, to avoid a self-referential report.",
+    "window.__qaInfo was NOT available: src/main.ts is integrator-owned and was not edited. drawCalls/triangles/meshCount here are static estimates, not renderer.info. Visual status PENDING_VISUAL_QA."
+  ],
+  "views": [
+    {
+      "roomId": "07",
+      "viewId": "playroom",
+      "viewName": "Upstairs, together",
+      "camera": {
+        "position": [
+          -18.25,
+          5.05,
+          -9.65
+        ],
+        "target": [
+          -24.1535617692206,
+          3.6950841841133037,
+          -14.876103861277253
+        ],
+        "heightAboveFloor": 1.75,
+        "fov": 55,
+        "near": 0.05,
+        "rollDegrees": 0
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "estimatedDrawCalls": {
+        "high": 45,
+        "low": 45
+      },
+      "triangles": {
+        "high": 41162,
+        "low": 41162
+      },
+      "meshCount": 1044,
+      "uniqueMaterialBatches": 45,
+      "closestFurnitureMetres": 1.292,
+      "closestFurniture": "Everyday playroom sofa",
+      "nearOpaqueMeshCount": 0,
+      "nearCoverage": 0,
+      "foregroundCoverage": 0.2454,
+      "focalTarget": "Seated child 1 with controller",
+      "focalVisibility": 0.9291,
+      "majorItems": [
+        {
+          "name": "Everyday playroom sofa",
+          "clearance": 1.292,
+          "coverage": 0.2974
+        },
+        {
+          "name": "Children shared playroom footrest",
+          "clearance": 2.57,
+          "coverage": 0.0985
+        },
+        {
+          "name": "Home game console and television",
+          "clearance": 3.908,
+          "coverage": 0.1401
+        }
+      ],
+      "walkwayMetres": 0.9,
+      "texturedMaterials": 20,
+      "untexturedMaterials": 25,
+      "windowCount": 14,
+      "defects": [
+        "combined foreground coverage exceeds 15%"
+      ]
+    },
+    {
+      "roomId": "07",
+      "viewId": "playroom",
+      "viewName": "Upstairs, together",
+      "camera": {
+        "position": [
+          -18.25,
+          5.05,
+          -9.65
+        ],
+        "target": [
+          -24.1535617692206,
+          3.6950841841133037,
+          -14.876103861277253
+        ],
+        "heightAboveFloor": 1.75,
+        "fov": 55,
+        "near": 0.05,
+        "rollDegrees": 0
+      },
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "estimatedDrawCalls": {
+        "high": 45,
+        "low": 45
+      },
+      "triangles": {
+        "high": 41162,
+        "low": 41162
+      },
+      "meshCount": 1044,
+      "uniqueMaterialBatches": 45,
+      "closestFurnitureMetres": 1.292,
+      "closestFurniture": "Everyday playroom sofa",
+      "nearOpaqueMeshCount": 0,
+      "nearCoverage": 0,
+      "foregroundCoverage": 0.2454,
+      "focalTarget": "Seated child 1 with controller",
+      "focalVisibility": 0.9291,
+      "majorItems": [
+        {
+          "name": "Everyday playroom sofa",
+          "clearance": 1.292,
+          "coverage": 0.2975
+        },
+        {
+          "name": "Children shared playroom footrest",
+          "clearance": 2.57,
+          "coverage": 0.0986
+        },
+        {
+          "name": "Home game console and television",
+          "clearance": 3.908,
+          "coverage": 0.1402
+        }
+      ],
+      "walkwayMetres": 0.9,
+      "texturedMaterials": 20,
+      "untexturedMaterials": 25,
+      "windowCount": 14,
+      "defects": [
+        "combined foreground coverage exceeds 15%"
+      ]
+    },
+    {
+      "roomId": "08",
+      "viewId": "west-study",
+      "viewName": "West Study & Craft Wing",
+      "camera": {
+        "position": [
+          -24.6,
+          5.05,
+          -12.2
+        ],
+        "target": [
+          -30.328544296020723,
+          2.390318719704665,
+          -7.28981917483938
+        ],
+        "heightAboveFloor": 1.75,
+        "fov": 56,
+        "near": 0.05,
+        "rollDegrees": 0
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "estimatedDrawCalls": {
+        "high": 28,
+        "low": 28
+      },
+      "triangles": {
+        "high": 23544,
+        "low": 23544
+      },
+      "meshCount": 450,
+      "uniqueMaterialBatches": 28,
+      "closestFurnitureMetres": 1.283,
+      "closestFurniture": "west study craft table",
+      "nearOpaqueMeshCount": 10,
+      "nearCoverage": 0.3215,
+      "foregroundCoverage": 0.484,
+      "focalTarget": "Room 08 carved embroidery hoop",
+      "focalVisibility": 0,
+      "majorItems": [
+        {
+          "name": "west study craft table",
+          "clearance": 1.283,
+          "coverage": 0.2033
+        },
+        {
+          "name": "west study reading loveseat",
+          "clearance": 2.339,
+          "coverage": 0.0715
+        },
+        {
+          "name": "west study tall bookcase",
+          "clearance": 3.181,
+          "coverage": 0
+        }
+      ],
+      "walkwayMetres": 0.9,
+      "texturedMaterials": 12,
+      "untexturedMaterials": 16,
+      "windowCount": 8,
+      "defects": [
+        "incidental near-camera coverage exceeds 8%",
+        "combined foreground coverage exceeds 15%",
+        "focal target visibility is below 90%"
+      ]
+    },
+    {
+      "roomId": "08",
+      "viewId": "west-study",
+      "viewName": "West Study & Craft Wing",
+      "camera": {
+        "position": [
+          -24.6,
+          5.05,
+          -12.2
+        ],
+        "target": [
+          -30.328544296020723,
+          2.390318719704665,
+          -7.28981917483938
+        ],
+        "heightAboveFloor": 1.75,
+        "fov": 56,
+        "near": 0.05,
+        "rollDegrees": 0
+      },
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "estimatedDrawCalls": {
+        "high": 28,
+        "low": 28
+      },
+      "triangles": {
+        "high": 23544,
+        "low": 23544
+      },
+      "meshCount": 450,
+      "uniqueMaterialBatches": 28,
+      "closestFurnitureMetres": 1.283,
+      "closestFurniture": "west study craft table",
+      "nearOpaqueMeshCount": 10,
+      "nearCoverage": 0.3215,
+      "foregroundCoverage": 0.484,
+      "focalTarget": "Room 08 carved embroidery hoop",
+      "focalVisibility": 0,
+      "majorItems": [
+        {
+          "name": "west study craft table",
+          "clearance": 1.283,
+          "coverage": 0.2033
+        },
+        {
+          "name": "west study reading loveseat",
+          "clearance": 2.339,
+          "coverage": 0.0714
+        },
+        {
+          "name": "west study tall bookcase",
+          "clearance": 3.181,
+          "coverage": 0
+        }
+      ],
+      "walkwayMetres": 0.9,
+      "texturedMaterials": 12,
+      "untexturedMaterials": 16,
+      "windowCount": 8,
+      "defects": [
+        "incidental near-camera coverage exceeds 8%",
+        "combined foreground coverage exceeds 15%",
+        "focal target visibility is below 90%"
+      ]
+    },
+    {
+      "roomId": "09",
+      "viewId": "overlook",
+      "viewName": "Bedroom & shared lounge",
+      "camera": {
+        "position": [
+          -13.65,
+          5.05,
+          -14.7
+        ],
+        "target": [
+          -5.934620758780692,
+          2.9544648974466083,
+          -14.985754786711825
+        ],
+        "heightAboveFloor": 1.75,
+        "fov": 58,
+        "near": 0.05,
+        "rollDegrees": 0
+      },
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "estimatedDrawCalls": {
+        "high": 37,
+        "low": 37
+      },
+      "triangles": {
+        "high": 28136,
+        "low": 28136
+      },
+      "meshCount": 595,
+      "uniqueMaterialBatches": 36,
+      "closestFurnitureMetres": 1.286,
+      "closestFurniture": "Bedroom wardrobe",
+      "nearOpaqueMeshCount": 0,
+      "nearCoverage": 0,
+      "foregroundCoverage": 0.4416,
+      "focalTarget": "Family bedroom bed",
+      "focalVisibility": 0.9706,
+      "majorItems": [
+        {
+          "name": "Bedroom wardrobe",
+          "clearance": 1.286,
+          "coverage": 0.3578
+        },
+        {
+          "name": "Family bedroom bed",
+          "clearance": 3.19,
+          "coverage": 0.2012
+        },
+        {
+          "name": "Bedroom mother portrait altar",
+          "clearance": 2.512,
+          "coverage": 0.1465
+        },
+        {
+          "name": "Upstairs lounge sofa",
+          "clearance": 6.083,
+          "coverage": 0
+        }
+      ],
+      "walkwayMetres": 0.85,
+      "texturedMaterials": 17,
+      "untexturedMaterials": 19,
+      "windowCount": 0,
+      "defects": [
+        "combined foreground coverage exceeds 15%"
+      ]
+    },
+    {
+      "roomId": "09",
+      "viewId": "overlook",
+      "viewName": "Bedroom & shared lounge",
+      "camera": {
+        "position": [
+          -13.65,
+          5.05,
+          -14.7
+        ],
+        "target": [
+          -5.934620758780692,
+          2.9544648974466083,
+          -14.985754786711825
+        ],
+        "heightAboveFloor": 1.75,
+        "fov": 58,
+        "near": 0.05,
+        "rollDegrees": 0
+      },
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "estimatedDrawCalls": {
+        "high": 37,
+        "low": 37
+      },
+      "triangles": {
+        "high": 28136,
+        "low": 28136
+      },
+      "meshCount": 595,
+      "uniqueMaterialBatches": 36,
+      "closestFurnitureMetres": 1.286,
+      "closestFurniture": "Bedroom wardrobe",
+      "nearOpaqueMeshCount": 0,
+      "nearCoverage": 0,
+      "foregroundCoverage": 0.4416,
+      "focalTarget": "Family bedroom bed",
+      "focalVisibility": 0.9706,
+      "majorItems": [
+        {
+          "name": "Bedroom wardrobe",
+          "clearance": 1.286,
+          "coverage": 0.3578
+        },
+        {
+          "name": "Family bedroom bed",
+          "clearance": 3.19,
+          "coverage": 0.2013
+        },
+        {
+          "name": "Bedroom mother portrait altar",
+          "clearance": 2.512,
+          "coverage": 0.1464
+        },
+        {
+          "name": "Upstairs lounge sofa",
+          "clearance": 6.083,
+          "coverage": 0
+        }
+      ],
+      "walkwayMetres": 0.85,
+      "texturedMaterials": 17,
+      "untexturedMaterials": 19,
+      "windowCount": 0,
+      "defects": [
+        "combined foreground coverage exceeds 15%"
+      ]
+    }
+  ]
+}

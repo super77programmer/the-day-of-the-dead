@@ -8,6 +8,7 @@ import {createEverydayResident} from './everyday-resident';
 import {createHouseholdLife} from './household-life';
 import {labelHouseholdContacts,reachHouseholdHand} from './family-home';
 import {buildPaintedPortrait} from './portraits';
+import {applyRooms0709Remaster} from '../remaster/rooms/07-09/index';
 
 /** A completely remade upper storey: gallery stair hall, plush media playroom (DDE 6), carved colonial bedroom, and shared study lounge. */
 export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -738,6 +739,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   solid(box(playroom,m.wood,-25.85,upper+.44,-10,.44,.06,.44),'west-wing vanity stool');
   for(const xx of [-26.02,-25.68])for(const zz of [-10.17,-9.83])box(playroom,m.wood,xx,upper+.21,zz,.045,.42,.045);
   for(const [x,z] of [[-10.8,-10.14],[-10.4,-10.25],[-10.1,-10.0]]){box(lounge,p.cream,x,upper+.42,z,.11,.008,.16);box(lounge,p.rose,x,upper+.426,z,.025,.004,.035);}
+  // Lane 03 decorates the live room groups after the household story objects exist.
+  applyRooms0709Remaster({playroom,westStudy:westWing,bedroom,lounge,living},p);
   hall.updateMatrixWorld(true);
   const batchPosition=new T.Vector3();
   hall.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=object.getWorldPosition(batchPosition).y>3.12?'upper-home':'stair-hall';});
