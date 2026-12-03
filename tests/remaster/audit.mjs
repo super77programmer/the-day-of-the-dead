@@ -68,20 +68,32 @@ export function faceCount(geo) {
   return pos ? pos.count / 3 : 0;
 }
 
-/** Is a mesh a wall/floor/ceiling slab (thin in one axis, large in the other two)? */
+/** Is a mesh a wall/floor/ceiling slab or a long thin architectural element
+ *  (joist, beam, pier, lintel)? Thin in at least one axis, long in another. */
 export function isSlab(mesh) {
   const box = new T.Box3().setFromObject(mesh);
   if (box.isEmpty()) return false;
   const size = new T.Vector3();
   box.getSize(size);
   const s = [size.x, size.y, size.z].sort((a, b) => a - b);
-  return s[2] > 1.5 && s[1] > 1.5 && s[0] < 0.45;
+  return s[0] < 0.45 && s[2] > 1.0;
 }
 
-/** Is a mesh a plain unmodelled box used as a prop (BoxGeometry prop)? */
+/** Is a mesh a plain unmodelled box used as a prop (BoxGeometry prop)?
+ *
+ * Only furniture/decor scale boxes count: tiny trim (candle wicks, frame
+ * moulding, plate rims, candle flames) is decorative detail, not a modelled
+ * prop. Walls/floors/ceilings are slabs and are checked separately. */
 export function isPlainBoxProp(mesh) {
-  if (isSlab(mesh)) return false; // walls/floors aren't props
-  return mesh.geometry.type === 'BoxGeometry';
+  if (isSlab(mesh)) return false;
+  if (mesh.geometry.type !== 'BoxGeometry') return false;
+  const box = new T.Box3().setFromObject(mesh);
+  if (box.isEmpty()) return false;
+  const size = new T.Vector3();
+  box.getSize(size);
+  const volume = size.x * size.y * size.z;
+  const maxDim = Math.max(size.x, size.y, size.z);
+  return volume > 0.001 || maxDim > 0.3;
 }
 
 /** Audit one built scene at one aspect. Returns stats + defects. */
