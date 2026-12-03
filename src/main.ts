@@ -128,7 +128,7 @@ app.innerHTML=`
 <div id="experience" data-chapter="threshold" aria-busy="false">
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="guide-button" class="quiet-button" aria-label="Toggle the arrival guide" aria-pressed="false">${icon('compass')}<span>Guide</span></button><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Worlds</span></button></nav></header>
  <section class="entry-welcome" aria-label="Class 10E project">
-  <p>Class 10E integrated project</p><h1>Paths of<br>Remembrance</h1>
+  <p class="entry-kicker">Class 10E · Group 2 · Integrated project</p><h1>Paths of<br>Remembrance</h1>
   <p>A town built around one story. Choose how to walk through it.</p>
  </section>
  <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
@@ -1990,7 +1990,7 @@ document.addEventListener('keydown',e=>{
 if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();void startFreeRoam();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
 
 /* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
-type DFile={label:string;href:string;type:'pdf'|'video'|'image'};
+type DFile={label:string;href?:string;type:'pdf'|'video'|'image';missing?:boolean;pending?:string};
 const dfSubjects:{id:string;name:string;color:string}[]=[
  {id:'math',name:'Mathematics',color:'#e86f15'},
  {id:'english',name:'English Language Arts',color:'#8a4fff'},
@@ -2004,8 +2004,8 @@ const dfAssets:DFile[]=[
  {label:'Maths rally calculations PDF',href:'/project/math.pdf',type:'pdf'},
  {label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
  {label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
- {label:'English class video',href:'/project/class-video.mp4',type:'video'},
- {label:'English chapter index',href:'/project/english-chapters.pdf',type:'pdf'},
+ {label:'English class video',pending:'class-video.mp4',type:'video',missing:true},
+ {label:'English chapter index',pending:'english-chapters.pdf',type:'pdf',missing:true},
  {label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},
  {label:'Group 2 invitation pamphlet',href:'/project/brochure.pdf',type:'pdf'},
  {label:'Science poster',href:'/project/science-poster.pdf',type:'pdf'},
@@ -2026,8 +2026,8 @@ function renderDataFiles(){
  shell.innerHTML='';
  let html='';
  for(const subj of dfSubjects){
-  const match=dfAssets.filter(a=>{const l=a.label.toLowerCase();return subj.id==='math'&&/math|bridge|graph|car|road/.test(l)||subj.id==='english'&&/story|pamphlet|script|guide|class video|chapter index/.test(l)||subj.id==='social'&&/source|research|teacher/.test(l)||subj.id==='french'&&/french/.test(l)||subj.id==='german'&&/german/.test(l)||subj.id==='ict'&&/cd/.test(l)||subj.id==='biology-chemistry'&&/science/.test(l);});
-  const anchor=`df-${subj.id==='biology-chemistry'?'bio-chem':subj.id}`;const optional=subj.id==='english'?' <span class="dfiles-optional">(optional background)</span>':'';let items=match;if(subj.id==='english'){items=[...match].sort((a,b)=>{const pa=a.label==='English class video'||a.label==='English chapter index'?0:1;const pb=b.label==='English class video'||b.label==='English chapter index'?0:1;return pa-pb||a.label.localeCompare(b.label);});}html+=`<section class="dfiles-subject" id="${anchor}"><h3>${subj.name}${optional}</h3><div class="dfiles-list">${items.length?items.map(a=>`<article class="dfiles-item"><span>${a.label}${subj.id==='english'&&a.label==='Short story: The Lantern on the Marigold Bridge'?' <span class="dfiles-optional">· optional background</span>':''}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span><a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a></article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
+  const match=dfAssets.filter(a=>{const l=a.label.toLowerCase();return subj.id==='math'&&/math|bridge|graph|car|road/.test(l)&&!/story/.test(l)||subj.id==='english'&&/story|pamphlet|script|class video|chapter index/.test(l)||subj.id==='social'&&/source|research|teacher/.test(l)||subj.id==='french'&&/french/.test(l)||subj.id==='german'&&/german/.test(l)||subj.id==='ict'&&/cd|presentation/.test(l)||subj.id==='biology-chemistry'&&/science/.test(l);});
+  const anchor=`df-${subj.id==='biology-chemistry'?'bio-chem':subj.id}`;const optional=subj.id==='english'?' <span class="dfiles-optional">(optional background)</span>':'';let items=match;if(subj.id==='english'){items=[...match].sort((a,b)=>{const pa=a.label==='English class video'||a.label==='English chapter index'?0:1;const pb=b.label==='English class video'||b.label==='English chapter index'?0:1;return pa-pb||a.label.localeCompare(b.label);});}html+=`<section class="dfiles-subject" id="${anchor}"><h3>${subj.name}${optional}</h3><div class="dfiles-list">${items.length?items.map(a=>`<article class="dfiles-item"><span>${a.label}${subj.id==='english'&&a.label==='Short story: The Lantern on the Marigold Bridge'?' <span class="dfiles-optional">· optional background</span>':''}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span>${a.missing?'<span class="dfiles-empty">Not yet supplied</span>':`<a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a>`}</article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
  }
  shell.innerHTML=html;
 }

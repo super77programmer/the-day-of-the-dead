@@ -200,8 +200,6 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     }finally{loadingComposer=false;}
   }
   let progress=0,mode:'guided'|'explore'='guided',motion=true,paused=false,memory=false,disposed=false,visible=!document.hidden,quality='auto';
-  let padHostDispose:(()=>void)|null=null,padHostLoading=false;
-  let padHostSetPaused:((value:boolean)=>void)|null=null,padHostSetMode:((mode:'walk'|'rally')=>void)|null=null;
   let remembranceProgress=0;
   let yaw=0,pitch=0,last=0,elapsed=0,drag:{id:number;x:number;y:number}|null=null;
   const keys=new Set<string>(),touch={forward:0,turn:0},lookOffset={x:0,y:0};
@@ -1002,7 +1000,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       const glideStart=currentPose(),previousMode=mode;
       clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopVistaFlyOver();stopVistaOrbit();
       stopSkyFlight(false);stopEscortWalk();if(value==='explore'&&mode==='guided'&&!underworldExplore&&!lanternFinale)applyPose();
-      dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;padHostSetMode?.('walk');
+      dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
       if(value==='explore'){camera.fov=60;camera.updateProjectionMatrix();camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);}
       else{lookOffset.x=lookOffset.y=0;applyPose();}
       // Tour <-> free roam are the two mode changes worth a camera move: the camera
@@ -1013,7 +1011,6 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     },
     setPaused(value:boolean){
       host.dataset.paused=String(value);
-      padHostSetPaused?.(value);
       if(value===paused&&(!value||!freeze.hidden))return;
       paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
       if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();}renderFrame();
@@ -1235,25 +1232,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     setRunning(value:boolean){const wasRunning=padRunning;padRunning=Boolean(value);if(value&&!wasRunning){escortFollowing=false;onExploreInput?.();}},
     onExploreInput(this:{setTouch(forward:number,turn:number):void;setRunning(value:boolean):void;setPaused(value:boolean):void;isPaused():boolean;look(x:number,y:number):void},callback:()=>void){
       onExploreInput=callback;
-      const forcePad=new URLSearchParams(location.search).has('padhost');
-      if(padHostDispose||padHostLoading||(!forcePad&&matchMedia('(pointer: coarse)').matches))return;
-      padHostLoading=true;
-      void import('../pad').then(({attachPadHost})=>{
-        padHostLoading=false;
-        if(disposed)return;
-        const pad=attachPadHost(this,{
-          getPaused:()=>this.isPaused(),
-          onPause:(value)=>this.setPaused(value),
-          onButton:(id,pressed)=>{
-            if(!pressed)return;
-            if(id==='interact')document.querySelector<HTMLButtonElement>('#interact-chip:not([hidden])')?.click();
-            else if(id==='journal')document.querySelector<HTMLButtonElement>('#discoveries-button')?.click();
-          },
-        });
-        padHostDispose=pad.dispose;
-        padHostSetPaused=pad.setPaused;
-        padHostSetMode=pad.setMode;
-      }).catch(()=>{padHostLoading=false;});
+      // The Phone pad is a game controller (pad.html, maths rally). It is not mounted in the non-game 3D presentation.
     },
     look(x:number,y:number){lookOffset.x=x;lookOffset.y=y;},
     onFrame(callback:(camera:T.PerspectiveCamera)=>void){onFrame=callback;},
@@ -1287,7 +1266,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     recoverRender(){recoverRender();},
     get renderFailed(){return renderFailed;},
     dispose(){
-      disposed=true;footsteps.dispose();padHostDispose?.();padHostDispose=null;padHostSetPaused=null;padHostSetMode=null;releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;footsteps.dispose();releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();cancelWarmup?.();shaderWarmup.reset();lightPool.dispose();
     },

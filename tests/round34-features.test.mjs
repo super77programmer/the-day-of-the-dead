@@ -136,8 +136,8 @@ test('subject jump list present in Data/Files', () => {
 test('English card: class video and chapter index first, Lantern story optional background', () => {
   assert.ok(mainTs.includes('English class video'), 'English class video asset listed');
   assert.ok(mainTs.includes('English chapter index'), 'English chapter index asset listed');
-  assert.ok(mainTs.includes('/project/class-video.mp4'), 'class video href present');
-  assert.ok(mainTs.includes('/project/english-chapters.pdf'), 'chapter index href present');
+  assert.ok(mainTs.includes("pending:'class-video.mp4',type:'video',missing:true"), 'class video is shown as not yet supplied (no dead href)');
+  assert.ok(mainTs.includes("pending:'english-chapters.pdf',type:'pdf',missing:true"), 'chapter index is shown as not yet supplied (no dead href)');
   assert.ok(mainTs.includes('class video|chapter index'), 'English filter matches class video and chapter index');
   assert.ok(mainTs.includes('Short story: The Lantern on the Marigold Bridge'), 'Lantern story still listed');
   assert.ok(mainTs.includes('· optional background'), 'Lantern story labeled optional background');

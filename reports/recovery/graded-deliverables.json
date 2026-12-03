@@ -1,0 +1,1166 @@
+{
+  "lane": "Lane 19",
+  "generatedAt": "2026-12-03",
+  "headCommit": "9592c95349c77c0d6a33d9b8c6ffb46668ebc2cb",
+  "buildId": "9592c95349c7",
+  "deadline": "Sunday 2026-12-06",
+  "sources": [
+    "src/project-requirements.mjs",
+    "SUBMISSION-CHECKLIST.md",
+    "RUBRIC-COVERAGE.md",
+    "tools/audit-public-documents.py"
+  ],
+  "limitation": "The official Classroom rubric and task sheets are not in this repository. Grading relevance is taken only from the repo's own requirement data; no mark weights are asserted.",
+  "summary": {
+    "pass": 13,
+    "fail": 0,
+    "flagged": 3,
+    "manual": 3,
+    "automatedChecks": 13
+  },
+  "checks": [
+    {
+      "id": "build-id-display",
+      "area": "Build ID",
+      "status": "pass",
+      "evidence": "#build-id renders \"Build ${__APP_BUILD__}\" (src/main.ts); vite.config.ts defines it from git HEAD. Current HEAD short id: 9592c95349c7. Value is the integrator's; this lane does not generate it.",
+      "owner": "Integrator (build metadata)"
+    },
+    {
+      "id": "entrance-class-group",
+      "area": "Entrance",
+      "status": "pass",
+      "evidence": "entry-welcome kicker names \"Class 10E\" and \"Group 2\" (src/main.ts). Heading reads \"Paths of Remembrance\" (repo title; the brief says \"Path of Remembrance\" — spelling to be confirmed by the teacher).",
+      "owner": "Lane 19"
+    },
+    {
+      "id": "entrance-artwork",
+      "area": "Entrance",
+      "status": "pass",
+      "evidence": "Full-bleed entrance background uses public/academics/key-art.jpg (src/academics/classroom.css). Provenance of key-art.jpg is NOT recorded in docs/assets.md, so it is not described as original or licensed here.",
+      "owner": "Lane 12 (asset provenance record)"
+    },
+    {
+      "id": "phone-pad-not-in-world",
+      "area": "Phone pad",
+      "status": "pass",
+      "evidence": "src/world/runtime.ts no longer lazily mounts the PC pad host on desktop (was: onExploreInput → import(\"../pad\") → attachPadHost). Module src/pad.ts and pad.html stay for the phone game controller.",
+      "owner": "Lane 19"
+    },
+    {
+      "id": "phone-pad-game-page-kept",
+      "area": "Phone pad",
+      "status": "pass",
+      "evidence": "pad.html remains a built entry (vite.config.ts) for the phone game controller; not linked from the entrance.",
+      "owner": "Lane 12 (game controls)"
+    },
+    {
+      "id": "arabic-sources",
+      "area": "Arabic removal",
+      "status": "pass",
+      "evidence": "730 text files scanned (src, public, docs, tools, scripts, tests, root HTML/MD); Arabic-script hits: 0.",
+      "owner": "Lane 19"
+    },
+    {
+      "id": "arabic-documents",
+      "area": "Arabic removal",
+      "status": "pass",
+      "evidence": "tools/audit-public-documents.py: 18 PDFs (55 pages), 2 OOXML files — Arabic pages 0, Arabic OOXML parts 0.",
+      "owner": "Lane 19"
+    },
+    {
+      "id": "french-german-retained",
+      "area": "Languages",
+      "status": "pass",
+      "evidence": "French and German deliverables present: 7/7. Required: French film, German comic. Optional: German film (bonus).",
+      "owner": "Lane 12 (academic content)"
+    },
+    {
+      "id": "french-german-data",
+      "area": "Languages",
+      "status": "pass",
+      "evidence": "Group roster and German/French tracks are present in src/academics/data.mjs and panels.ts (Lane 12 text left untouched).",
+      "owner": "Lane 12"
+    },
+    {
+      "id": "roster-names-in-source",
+      "area": "Names & credits",
+      "status": "pass",
+      "evidence": "Exact roster names found in source/public HTML: Malek Wessam (30); Kareem Mokhless (30); Ahmad Rami (20); Kareem Hazem (15); Omar Hani (14); Maya Tamer (16); Sara Kadry (15).",
+      "owner": "Lane 12 (academic content)"
+    },
+    {
+      "id": "name-variants-pdf",
+      "area": "Names & credits",
+      "status": "flagged",
+      "evidence": "Spellings differing from the roster (left unchanged, per \"preserve exact names\"): \"Ahmed Ramy\" in presentation.pdf ≈ \"Ahmad Rami\"; \"Ahmed Ramy\" in reflection.pdf ≈ \"Ahmad Rami\"; \"Kareem Mokhles\" in reflection.pdf ≈ \"Kareem Mokhless\"; \"Malek Wissam\" in reflection.pdf ≈ \"Malek Wessam\"; \"Sara Qadri\" in reflection.pdf ≈ \"Sara Kadry\"; \"Omar Hany\" in reflection.pdf ≈ \"Omar Hani\"; \"Ahmed Ramy\" in research.pdf ≈ \"Ahmad Rami\"; \"Kareem Mokhles\" in research.pdf ≈ \"Kareem Mokhless\"; \"Malek Wissam\" in research.pdf ≈ \"Malek Wessam\"; \"Sara Qadri\" in research.pdf ≈ \"Sara Kadry\"; \"Omar Hany\" in research.pdf ≈ \"Omar Hani\"; \"Ahmed Ramy\" in sources.pdf ≈ \"Ahmad Rami\"; \"Kareem Mokhles\" in sources.pdf ≈ \"Kareem Mokhless\"; \"Malek Wissam\" in sources.pdf ≈ \"Malek Wessam\"; \"Sara Qadri\" in sources.pdf ≈ \"Sara Kadry\"; \"Omar Hany\" in sources.pdf ≈ \"Omar Hani\".",
+      "owner": "Lane 12 (PDF rebuild) and the group to confirm official spelling"
+    },
+    {
+      "id": "inventory-files-present",
+      "area": "Inventory",
+      "status": "pass",
+      "evidence": "30 inventory rows (10 requirement steps, 20 hand-in table items). Files claimed present but absent: 0.",
+      "owner": "Lane 12 (academic content)"
+    },
+    {
+      "id": "inventory-missing-items",
+      "area": "Inventory",
+      "status": "flagged",
+      "evidence": "Explicitly listed as missing or student-owned (not concealed): Film the group game promo — Whole Group 2 (seven students on camera); Complete the individual science reflection — Each student; Science reflection prompts — Each student.",
+      "owner": "Group 2 (students)"
+    },
+    {
+      "id": "local-links",
+      "area": "Links",
+      "status": "flagged",
+      "evidence": "Local /project, /academics, /assets, /media and page links checked: 116 unique, 26 template links (resolved by data rows in inventory). Unresolved: 2 — pending: class-video.mp4 (English class video) (flagged-not-supplied, src/main.ts); pending: english-chapters.pdf (English chapter index) (flagged-not-supplied, src/main.ts).",
+      "owner": "Lane 19 (Data/Files UI) ; Lane 12 (missing files)"
+    },
+    {
+      "id": "external-links",
+      "area": "Links",
+      "status": "manual",
+      "evidence": "External source links (history timeline, UNESCO, INAH, YouTube) were not fetched: outbound access is limited to GitHub and package registries in this sandbox. Verify before submission.",
+      "owner": "Group 2 (verify sources)"
+    },
+    {
+      "id": "debug-text",
+      "area": "Visible text",
+      "status": "pass",
+      "evidence": "Placeholder/debug tokens in non-comment source lines: 0.",
+      "owner": "Lane 19 (HUD) ; Lane 12 (content)"
+    },
+    {
+      "id": "raw-localization-keys",
+      "area": "Visible text",
+      "status": "pass",
+      "evidence": "The app has no i18n key system (no t('…') lookups or locale files). Dotted key-like strings outside storage keys (*.vN), hostnames and code property paths: 0.",
+      "owner": "Lane 19"
+    },
+    {
+      "id": "layout-1366x768",
+      "area": "Layout",
+      "status": "manual",
+      "evidence": "Readable entrance, Data/Files and no overlaps at 1366×768 require a real browser. Chromium could not be downloaded in this sandbox (CDN not in the allowed hosts). Not claimed as verified.",
+      "owner": "Lane 19 (browser pass before Sunday 6 Dec)"
+    },
+    {
+      "id": "layout-1920x1080",
+      "area": "Layout",
+      "status": "manual",
+      "evidence": "As above for 1920×1080. The #build-id label is fixed bottom-right with pointer-events:none and aria-hidden; overlap with bottom dock must be checked visually.",
+      "owner": "Lane 19 (browser pass before Sunday 6 Dec)"
+    }
+  ],
+  "inventory": [
+    {
+      "id": "step-1-story",
+      "step": "1",
+      "subject": "English (archived)",
+      "requirement": "Write the game story (archived · optional)",
+      "grading_relevance": [
+        "An original short story about the game",
+        "Characters, setting, point of view, conflict, climax and resolution",
+        "Cultural research woven into the story",
+        "Editable Word document and PDF"
+      ],
+      "existing_implementation": "In-world station \"story\" (Find this in the town) — 12 source files reference it; prepared files: Editable Word story; Read the story.",
+      "station": "story",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/documents.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/main.ts",
+        "src/mathsrally/flow.mjs",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world/learning-objects.ts",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/story.docx",
+          "present": true,
+          "bytes": 40900
+        },
+        {
+          "path": "public/project/story.pdf",
+          "present": true,
+          "bytes": 59163
+        }
+      ],
+      "missing_evidence": "None (optional archive).",
+      "responsible_owner": "—",
+      "status": "archive-optional"
+    },
+    {
+      "id": "step-2-brochure",
+      "step": "2",
+      "subject": "Social Studies / History",
+      "requirement": "Create the travel brochure",
+      "grading_relevance": [
+        "An illustrated cover showing things visitors may see",
+        "A sourced US public-celebration timeline from 1972 through 2021",
+        "Milestones showing growing community participation",
+        "A cause-and-effect diagram of cultural blending"
+      ],
+      "existing_implementation": "In-world station \"culture\" (Find this in the town) — 8 source files reference it; prepared files: Illustrated two-sided brochure.",
+      "station": "culture",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/brochure.pdf",
+          "present": true,
+          "bytes": 5833302
+        }
+      ],
+      "missing_evidence": "Printed hard copy and source check of the 1972 entries (per requirements text).",
+      "responsible_owner": "Group 2 (print + submit); Lane 12 (verify timeline sources)",
+      "status": "implemented-print-check"
+    },
+    {
+      "id": "step-3-math-draft",
+      "step": "3",
+      "subject": "Mathematics",
+      "requirement": "Design and calculate the path",
+      "grading_relevance": [
+        "Three straight lines and three parabolas",
+        "Every equation has its domain",
+        "Derivations and matching endpoint heights",
+        "A graph made from the same six functions",
+        "The teacher approves the plotted path before any recording"
+      ],
+      "existing_implementation": "In-world station \"math\" (Find this in the town) — 17 source files reference it; prepared files: Calculations and domains; Printable route graph; Car and road measurements.",
+      "station": "math",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/documents.ts",
+        "src/academics/guide-data.mjs",
+        "src/academics/panels.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/adventure/ui.ts",
+        "src/main.ts",
+        "src/project-games.mjs",
+        "src/project-recording.ts",
+        "src/project-requirements.mjs",
+        "src/video-mode.ts",
+        "src/world/exhibit-model.mjs",
+        "src/world/learning-objects.ts",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/math.pdf",
+          "present": true,
+          "bytes": 61129
+        },
+        {
+          "path": "public/project/route-graph.pdf",
+          "present": true,
+          "bytes": 19875
+        },
+        {
+          "path": "public/project/car-road-math.pdf",
+          "present": true,
+          "bytes": 197749
+        }
+      ],
+      "missing_evidence": "Teacher-supplied Task Sheet 2 and teacher approval of the path. Not in repo.",
+      "responsible_owner": "Group 2 + teacher (Task Sheet 2 transfer and approval)",
+      "status": "implemented-teacher-approval-pending"
+    },
+    {
+      "id": "step-4-math-play",
+      "step": "4",
+      "subject": "Mathematics",
+      "requirement": "Drive and record the maths rally",
+      "grading_relevance": [
+        "Drive the maths rally through the six numbered domain gates",
+        "Park at each marked point so the game asks for the function value",
+        "Confirm the five joins: (4, 2), (8, 2), (12, 1), (16, 1), (20, 2)",
+        "Finish the cross-check lap from (0, 0) to (24, 2)",
+        "Record the rally last, in one uncut take"
+      ],
+      "existing_implementation": "In-world station \"math\" (Find this in the town) — 17 source files reference it; prepared files: Printable route graph; Archived course demonstration (old bridge game).",
+      "station": "math",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/documents.ts",
+        "src/academics/guide-data.mjs",
+        "src/academics/panels.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/adventure/ui.ts",
+        "src/main.ts",
+        "src/project-games.mjs",
+        "src/project-recording.ts",
+        "src/project-requirements.mjs",
+        "src/video-mode.ts",
+        "src/world/exhibit-model.mjs",
+        "src/world/learning-objects.ts",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/route-graph.pdf",
+          "present": true,
+          "bytes": 19875
+        },
+        {
+          "path": "public/project/current-3d-course.mp4",
+          "present": true,
+          "bytes": 276887
+        }
+      ],
+      "missing_evidence": "Student recording of the maths rally. Not present; the archived bridge video is not evidence.",
+      "responsible_owner": "Group 2 (uncut recording, record last)",
+      "status": "implemented-student-recording-missing"
+    },
+    {
+      "id": "step-5-languages",
+      "step": "5",
+      "subject": "French & German",
+      "requirement": "Report from Mexico in French and German",
+      "grading_relevance": [
+        "Journalist and tourist roles in both languages",
+        "A fictional visit to Mexico for Día de Muertos",
+        "Complete French and German scripts with translations",
+        "French captioned film (required)",
+        "German 8-panel comic book (required)",
+        "German captioned film (optional bonus)",
+        "Record your own dialogue over the script or the film"
+      ],
+      "existing_implementation": "In-world station \"production\" (Find this in the town) — 8 source files reference it; prepared files: French interview script; German comic and script; French captioned film; Bonus German captioned film (optional).",
+      "station": "production",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/french-interview.pdf",
+          "present": true,
+          "bytes": 1262746
+        },
+        {
+          "path": "public/project/german-interview.pdf",
+          "present": true,
+          "bytes": 748063
+        },
+        {
+          "path": "public/project/interviews/fr.mp4",
+          "present": true,
+          "bytes": 1389783
+        },
+        {
+          "path": "public/project/interviews/de.mp4",
+          "present": true,
+          "bytes": 1493087
+        }
+      ],
+      "missing_evidence": "Students recording their own dialogue. Films are captioned reference animations.",
+      "responsible_owner": "Lane 12 (films/comic) ; Group 2 (own dialogue recording)",
+      "status": "implemented-student-recording-missing"
+    },
+    {
+      "id": "step-6-design",
+      "step": "6",
+      "subject": "Design / ICT (CD)",
+      "requirement": "Prepare both GIMP CD covers",
+      "grading_relevance": [
+        "Front 120 × 120 mm; back 150 × 118 mm at 300 ppi",
+        "A complementary color-wheel palette",
+        "At least three source pictures across the case artwork: bridge scene, calavera emblem and ofrenda",
+        "Game title, main character and theme",
+        "Back-cover story summary",
+        "Sponsor field, barcode, game logo and copyright"
+      ],
+      "existing_implementation": "In-world station \"design\" (Find this in the town) — 9 source files reference it; prepared files: Editable front GIMP file; Editable back GIMP file; Front/back print proof; Finished disc PNG.",
+      "station": "design",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world/exhibit-model.mjs",
+        "src/world/learning-objects.ts",
+        "src/world-learning-data.mjs"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/cd-front.ora",
+          "present": true,
+          "bytes": 8055142
+        },
+        {
+          "path": "public/project/cd-back.ora",
+          "present": true,
+          "bytes": 6411207
+        },
+        {
+          "path": "public/project/cd-proof.pdf",
+          "present": true,
+          "bytes": 845891
+        },
+        {
+          "path": "public/project/game-disc.png",
+          "present": true,
+          "bytes": 2533553
+        }
+      ],
+      "missing_evidence": "Authorised sponsor name or a statement of no sponsors; printer template check.",
+      "responsible_owner": "Group 2 (personalise GIMP files, authorised sponsor line) ; Lane 12 (CD content — not modified here)",
+      "status": "implemented-student-input-needed"
+    },
+    {
+      "id": "step-7-science",
+      "step": "7",
+      "subject": "Biology & Chemistry",
+      "requirement": "Explain the avatar’s science",
+      "grading_relevance": [
+        "An anatomical diagram of the avatar with 18 labeled skeletal parts",
+        "Hinge, ball-and-socket and pivot examples",
+        "Joint movement and antagonistic muscle action",
+        "Illustrated professional preservation stages",
+        "Materials and their conceptual roles"
+      ],
+      "existing_implementation": "In-world station \"anatomy\" (Find this in the town) — 9 source files reference it; prepared files: Illustrated biology and chemistry poster; Supporting research.",
+      "station": "anatomy",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/adventure/ui.ts",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/science-poster.pdf",
+          "present": true,
+          "bytes": 468822
+        },
+        {
+          "path": "public/project/research.pdf",
+          "present": true,
+          "bytes": 144340
+        }
+      ],
+      "missing_evidence": "None automated; labelled-part count is a visual check.",
+      "responsible_owner": "Group 2 (print or digital choice)",
+      "status": "implemented"
+    },
+    {
+      "id": "step-8-group-video",
+      "step": "8",
+      "subject": "English / Presentation",
+      "requirement": "Film the group game promo",
+      "grading_relevance": [
+        "Make a 3–5 minute promo with all seven students on camera",
+        "Include English and at least three French or German sentences per student",
+        "Use a rhetorical question, emotive language, evidence and inclusive repetition",
+        "Give a counterclaim and a reasoned refutation, with actual DDE 6 footage"
+      ],
+      "existing_implementation": "In-world station \"rhetoric\" (Find this in the town) — 5 source files reference it; prepared files: Seven-speaker script and shot list; Editable presentation.",
+      "station": "rhetoric",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/guide-data.mjs",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world-learning-data.mjs"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/video-script.pdf",
+          "present": true,
+          "bytes": 8041
+        },
+        {
+          "path": "public/project/presentation.pptx",
+          "present": true,
+          "bytes": 765431
+        }
+      ],
+      "missing_evidence": "Final group video (3–5 min). Not in repo; nothing in the site claims it exists.",
+      "responsible_owner": "Whole Group 2 (seven students on camera)",
+      "status": "missing"
+    },
+    {
+      "id": "step-9-individual-language",
+      "step": "9",
+      "subject": "French & German",
+      "requirement": "Submit your individual language video",
+      "grading_relevance": [
+        "Speak on camera in your assigned French or German",
+        "Explain how families celebrate Día de Muertos in Mexico",
+        "Mention offerings, marigolds and decorated skulls",
+        "Give your opinion and explain what you like most"
+      ],
+      "existing_implementation": "In-world station \"production\" (Find this in the town) — 8 source files reference it; prepared files: French speaking prompts; German speaking prompts.",
+      "station": "production",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/site-menu.ts",
+        "src/academics/subject-pages.ts",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world-learning-data.mjs",
+        "src/world-study-ui.ts"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/french-interview.pdf",
+          "present": true,
+          "bytes": 1262746
+        },
+        {
+          "path": "public/project/german-interview.pdf",
+          "present": true,
+          "bytes": 748063
+        }
+      ],
+      "missing_evidence": "Individual language videos.",
+      "responsible_owner": "Each student (own video, Google Classroom)",
+      "status": "implemented-student-recording-missing"
+    },
+    {
+      "id": "step-10-science-reflection",
+      "step": "10",
+      "subject": "Science reflection",
+      "requirement": "Complete the individual science reflection",
+      "grading_relevance": [
+        "Read the assigned science questions in Google Classroom",
+        "Explain your own learning about the avatar’s movements and preservation",
+        "Point to an example or change from the project",
+        "Submit the reflection in the correct individual assignment"
+      ],
+      "existing_implementation": "In-world station \"reflection\" (Find this in the town) — 6 source files reference it; prepared files: Reflection prompts.",
+      "station": "reflection",
+      "implementation_files": [
+        "src/academics/classroom-route.mjs",
+        "src/academics/classroom.lessons.ts",
+        "src/academics/documents.ts",
+        "src/project-games.mjs",
+        "src/project-requirements.mjs",
+        "src/world-learning-data.mjs"
+      ],
+      "evidence_files": [
+        {
+          "path": "public/project/reflection.pdf",
+          "present": true,
+          "bytes": 46504
+        }
+      ],
+      "missing_evidence": "Individual reflection answers (prompts only in repo).",
+      "responsible_owner": "Each student",
+      "status": "pending-student-input"
+    },
+    {
+      "id": "hand-in-travel-brochure-two-sided",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Travel brochure (two-sided)",
+      "grading_relevance": [
+        "2 pages, A4 landscape, US timeline 1972–2021 + cause-and-effect diagram."
+      ],
+      "existing_implementation": "public/project/brochure.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/brochure.pdf",
+          "present": true,
+          "bytes": 5833302
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-task-sheet-2-calculations",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Task Sheet 2 calculations",
+      "grading_relevance": [
+        "Six equations with domains, working, joins. Transfer to the teacher's official Task Sheet 2 if one is supplied."
+      ],
+      "existing_implementation": "public/project/math.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/math.pdf",
+          "present": true,
+          "bytes": 61129
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-task-sheet-2-graph",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Task Sheet 2 graph",
+      "grading_relevance": [
+        "Same six functions as the rally and the calculations."
+      ],
+      "existing_implementation": "public/project/route-graph.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/route-graph.pdf",
+          "present": true,
+          "bytes": 19875
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-car-and-road-measurements-supporting",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Car and road measurements (supporting)",
+      "grading_relevance": [
+        "Working draft; the playroom demo it describes is a separate activity from the rally."
+      ],
+      "existing_implementation": "public/project/car-road-math.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/car-road-math.pdf",
+          "present": true,
+          "bytes": 197749
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-science-poster-a3",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Science poster (A3)",
+      "grading_relevance": [
+        "1 page A3, 18 labelled parts, 3 joints, 3 material roles, 4 stages."
+      ],
+      "existing_implementation": "public/project/science-poster.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/science-poster.pdf",
+          "present": true,
+          "bytes": 468822
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-french-interview-script-storyboard",
+      "step": "—",
+      "subject": "—",
+      "requirement": "French interview script + storyboard",
+      "grading_relevance": [
+        "**Required.**"
+      ],
+      "existing_implementation": "public/project/french-interview.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/french-interview.pdf",
+          "present": true,
+          "bytes": 1262746
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-german-comic-script-task-sheet-1",
+      "step": "—",
+      "subject": "—",
+      "requirement": "German comic + script + Task Sheet 1",
+      "grading_relevance": [
+        "**Required German deliverable.**"
+      ],
+      "existing_implementation": "public/project/german-interview.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/german-interview.pdf",
+          "present": true,
+          "bytes": 748063
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-french-captioned-film",
+      "step": "—",
+      "subject": "—",
+      "requirement": "French captioned film",
+      "grading_relevance": [
+        "Captioned reference animation, not a student recording."
+      ],
+      "existing_implementation": "public/project/interviews/fr.mp4, public/project/interviews/fr.vtt",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/interviews/fr.mp4",
+          "present": true,
+          "bytes": 1389783
+        },
+        {
+          "path": "public/project/interviews/fr.vtt",
+          "present": true,
+          "bytes": 954
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-german-captioned-film",
+      "step": "—",
+      "subject": "—",
+      "requirement": "German captioned film",
+      "grading_relevance": [
+        "**Optional bonus**, not required."
+      ],
+      "existing_implementation": "public/project/interviews/de.mp4, public/project/interviews/de.vtt",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/interviews/de.mp4",
+          "present": true,
+          "bytes": 1493087
+        },
+        {
+          "path": "public/project/interviews/de.vtt",
+          "present": true,
+          "bytes": 1028
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-cd-cover-front-back",
+      "step": "—",
+      "subject": "—",
+      "requirement": "CD cover front/back",
+      "grading_relevance": [
+        "1417×1417 and 1772×1394 px."
+      ],
+      "existing_implementation": "public/project/cd-front.png, public/project/cd-back.png",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/cd-front.png",
+          "present": true,
+          "bytes": 2345923
+        },
+        {
+          "path": "public/project/cd-back.png",
+          "present": true,
+          "bytes": 1575117
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-gimp-layered-files",
+      "step": "—",
+      "subject": "—",
+      "requirement": "GIMP layered files",
+      "grading_relevance": [
+        "Open in GIMP; save your own XCF copy to show your layers."
+      ],
+      "existing_implementation": "public/project/cd-front.ora, public/project/cd-back.ora",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/cd-front.ora",
+          "present": true,
+          "bytes": 8055142
+        },
+        {
+          "path": "public/project/cd-back.ora",
+          "present": true,
+          "bytes": 6411207
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-cd-print-proof",
+      "step": "—",
+      "subject": "—",
+      "requirement": "CD print proof",
+      "grading_relevance": [
+        "2 pages with trim sizes."
+      ],
+      "existing_implementation": "public/project/cd-proof.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/cd-proof.pdf",
+          "present": true,
+          "bytes": 845891
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-game-disc-artwork",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Game disc artwork",
+      "grading_relevance": [
+        "1417×1417 px."
+      ],
+      "existing_implementation": "public/project/game-disc.png",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/game-disc.png",
+          "present": true,
+          "bytes": 2533553
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-editable-presentation",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Editable presentation",
+      "grading_relevance": [
+        "Fill in your own names and clips."
+      ],
+      "existing_implementation": "public/project/presentation.pptx",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/presentation.pptx",
+          "present": true,
+          "bytes": 765431
+        }
+      ],
+      "missing_evidence": "",
+      "responsible_owner": "—",
+      "status": "implemented"
+    },
+    {
+      "id": "hand-in-group-promo-script",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Group promo script",
+      "grading_relevance": [
+        "Still contains the pre-change \"assemble the English Word story\" line. The source `docs/group-recording.md` is already corrected."
+      ],
+      "existing_implementation": "public/project/video-script.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/video-script.pdf",
+          "present": true,
+          "bytes": 8041
+        }
+      ],
+      "missing_evidence": "Rebuilt PDF with corrected text (stale footer, checkpoint count).",
+      "responsible_owner": "Lane 12 (print-page.ts / guide-data.mjs rebuild)",
+      "status": "stale-rebuild"
+    },
+    {
+      "id": "hand-in-recording-pack",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Recording pack",
+      "grading_relevance": [
+        "Same stale Word-story footer."
+      ],
+      "existing_implementation": "public/project/group-recording-pack.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/group-recording-pack.pdf",
+          "present": true,
+          "bytes": 9343
+        }
+      ],
+      "missing_evidence": "Rebuilt PDF with corrected text (stale footer, checkpoint count).",
+      "responsible_owner": "Lane 12 (print-page.ts / guide-data.mjs rebuild)",
+      "status": "stale-rebuild"
+    },
+    {
+      "id": "hand-in-hand-in-checklist-pdf",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Hand-in checklist PDF",
+      "grading_relevance": [
+        "Step 1 is still presented as a submission instead of an optional archive."
+      ],
+      "existing_implementation": "public/project/requirements.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/requirements.pdf",
+          "present": true,
+          "bytes": 6554
+        }
+      ],
+      "missing_evidence": "Rebuilt PDF with corrected text (stale footer, checkpoint count).",
+      "responsible_owner": "Lane 12 (print-page.ts / guide-data.mjs rebuild)",
+      "status": "stale-rebuild"
+    },
+    {
+      "id": "hand-in-team-guide",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Team guide",
+      "grading_relevance": [
+        "Prints 8 checkpoints / 2:54; the app now has 12 checkpoints / 5:00."
+      ],
+      "existing_implementation": "public/project/team-guide.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/team-guide.pdf",
+          "present": true,
+          "bytes": 11030
+        }
+      ],
+      "missing_evidence": "Rebuilt PDF with corrected text (stale footer, checkpoint count).",
+      "responsible_owner": "Lane 12 (print-page.ts / guide-data.mjs rebuild)",
+      "status": "stale-rebuild"
+    },
+    {
+      "id": "hand-in-science-reflection-prompts",
+      "step": "—",
+      "subject": "—",
+      "requirement": "Science reflection prompts",
+      "grading_relevance": [
+        "Prompts only; write your own answers."
+      ],
+      "existing_implementation": "public/project/reflection.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/reflection.pdf",
+          "present": true,
+          "bytes": 46504
+        }
+      ],
+      "missing_evidence": "Prompts only; write your own answers.",
+      "responsible_owner": "Each student",
+      "status": "pending-student-input"
+    },
+    {
+      "id": "hand-in-english-short-story",
+      "step": "—",
+      "subject": "—",
+      "requirement": "English short story",
+      "grading_relevance": [
+        "Not required. Kept for reference."
+      ],
+      "existing_implementation": "public/project/story.docx, public/project/story.pdf",
+      "station": "",
+      "implementation_files": [],
+      "evidence_files": [
+        {
+          "path": "public/project/story.docx",
+          "present": true,
+          "bytes": 40900
+        },
+        {
+          "path": "public/project/story.pdf",
+          "present": true,
+          "bytes": 59163
+        }
+      ],
+      "missing_evidence": "None (optional archive).",
+      "responsible_owner": "—",
+      "status": "archive-optional"
+    }
+  ],
+  "nameVariants": [
+    {
+      "file": "public/project/presentation.pdf",
+      "seen": "Ahmed Ramy",
+      "closest": "Ahmad Rami",
+      "distance": 2
+    },
+    {
+      "file": "public/project/reflection.pdf",
+      "seen": "Ahmed Ramy",
+      "closest": "Ahmad Rami",
+      "distance": 2
+    },
+    {
+      "file": "public/project/reflection.pdf",
+      "seen": "Kareem Mokhles",
+      "closest": "Kareem Mokhless",
+      "distance": 1
+    },
+    {
+      "file": "public/project/reflection.pdf",
+      "seen": "Malek Wissam",
+      "closest": "Malek Wessam",
+      "distance": 1
+    },
+    {
+      "file": "public/project/reflection.pdf",
+      "seen": "Sara Qadri",
+      "closest": "Sara Kadry",
+      "distance": 2
+    },
+    {
+      "file": "public/project/reflection.pdf",
+      "seen": "Omar Hany",
+      "closest": "Omar Hani",
+      "distance": 1
+    },
+    {
+      "file": "public/project/research.pdf",
+      "seen": "Ahmed Ramy",
+      "closest": "Ahmad Rami",
+      "distance": 2
+    },
+    {
+      "file": "public/project/research.pdf",
+      "seen": "Kareem Mokhles",
+      "closest": "Kareem Mokhless",
+      "distance": 1
+    },
+    {
+      "file": "public/project/research.pdf",
+      "seen": "Malek Wissam",
+      "closest": "Malek Wessam",
+      "distance": 1
+    },
+    {
+      "file": "public/project/research.pdf",
+      "seen": "Sara Qadri",
+      "closest": "Sara Kadry",
+      "distance": 2
+    },
+    {
+      "file": "public/project/research.pdf",
+      "seen": "Omar Hany",
+      "closest": "Omar Hani",
+      "distance": 1
+    },
+    {
+      "file": "public/project/sources.pdf",
+      "seen": "Ahmed Ramy",
+      "closest": "Ahmad Rami",
+      "distance": 2
+    },
+    {
+      "file": "public/project/sources.pdf",
+      "seen": "Kareem Mokhles",
+      "closest": "Kareem Mokhless",
+      "distance": 1
+    },
+    {
+      "file": "public/project/sources.pdf",
+      "seen": "Malek Wissam",
+      "closest": "Malek Wessam",
+      "distance": 1
+    },
+    {
+      "file": "public/project/sources.pdf",
+      "seen": "Sara Qadri",
+      "closest": "Sara Kadry",
+      "distance": 2
+    },
+    {
+      "file": "public/project/sources.pdf",
+      "seen": "Omar Hany",
+      "closest": "Omar Hani",
+      "distance": 1
+    }
+  ],
+  "brokenLinks": [
+    {
+      "file": "src/main.ts",
+      "href": "pending: class-video.mp4 (English class video)",
+      "state": "flagged-not-supplied"
+    },
+    {
+      "file": "src/main.ts",
+      "href": "pending: english-chapters.pdf (English chapter index)",
+      "state": "flagged-not-supplied"
+    }
+  ],
+  "debugHits": []
+}

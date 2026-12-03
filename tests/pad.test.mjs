@@ -216,11 +216,11 @@ test('pad module is standalone, English only, and leaves the entry flow intact',
   assert.ok(padTs.includes('scheduleReconnect'), 'host retries a broken phone connection');
   assert.ok(mainTs.includes('id="mode-chooser"'), 'entry-flow mode chooser is intact');
   assert.ok(mainTs.includes('Three-mode controller'), 'entry-flow controller is intact');
-  assert.ok(runtimeTs.includes("void import('../pad')"), 'world runtime lazily loads the PC pad on desktop');
-  assert.ok(runtimeTs.includes('attachPadHost(this,'), 'runtime uses the single world input hook with runtime callbacks');
-  assert.ok(runtimeTs.includes('padHostDispose?.()'), 'world disposal releases the pad hook');
-  assert.ok(runtimeTs.includes("padHostSetMode?.('walk')"), 'world mode changes reset the phone layout');
-  assert.ok(runtimeTs.includes("id==='journal'"), 'Journal button opens the desktop discoveries panel');
+  assert.ok(!runtimeTs.includes("import('../pad')"), 'world runtime no longer loads the Phone pad host (non-game presentation)');
+  assert.ok(!runtimeTs.includes('attachPadHost('), 'world runtime does not mount the Phone pad host');
+  assert.ok(!runtimeTs.includes('padHostDispose'), 'world has no Phone pad host state to release');
+  assert.ok(!runtimeTs.includes('padHostSetMode'), 'world mode changes do not drive a Phone pad layout');
+  assert.ok(!runtimeTs.includes("id==='journal'"), 'the Phone pad Journal mapping is not in the non-game world runtime');
   assert.ok(racingTs.includes("new BroadcastChannel('dotd-pad-runtime')"), 'Rally listens to the runtime input bus');
   assert.ok(racingTs.includes("data.kind !== 'input' || data.mode !== 'rally'"), 'Rally accepts only Rally pad input');
   assert.ok(racingTs.includes('padGas = held.gas === true'), 'Gas is wired into Rally');
