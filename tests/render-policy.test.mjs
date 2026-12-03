@@ -36,7 +36,10 @@ test('the adaptive default is untouched by the preset system',()=>{
   assert.equal(plain.msaa,2);
   assert.equal(plain.bloomStrength,.28);
  }
- assert.deepEqual(QUALITY_PRESETS,['adaptive','high','low']);
+// Wave 4 added school/laptop presets; low remains for backward compatibility.
+// Neither school nor laptop is reachable without ?quality=, and the default
+// profile above is identical.
+ assert.deepEqual(QUALITY_PRESETS,['adaptive','high','low','school','laptop']);
 });
 
 test('the high preset raises the DPR cap, shadows, detail and density at both desktop sizes',()=>{

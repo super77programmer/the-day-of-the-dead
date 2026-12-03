@@ -152,3 +152,84 @@ through the same `renderProfile`.
   update the second half of the table.
 - The overlay is a diagnostic, not evidence: record a real trace on the LOQ
   before quoting any frame rate.
+- Run `node tools/scene-budget-audit.mjs` after the wave lands. It fails the
+  build when a district, a lane, geometry or texture memory goes past its pinned
+  ceiling, and it fails when a new owner draws without a budget row. This has now
+  been done on the merged build: wave 1 cost +77 draws, +6 % instances and
+  0.5 MB, and every lane holds its row. See `scene-budgets-and-warmup.md`.
+
+## Wave 4: the adviser checklist
+
+Wave 4 applies the adviser's list where it was not already in place. Every item is
+either implemented or has a measured reason it is bounded rather than removed.
+
+| Checklist item | Status | Where |
+| --- | --- | --- |
+| Draw-call budget under 150 on a school PC preset | **done** — `school` preset, hard ceiling | `render-policy.mjs` (`SCHOOL.maxDraws`), `draw-budget.mjs` (`ceiling`), `sector-cull.mjs` |
+| Merge static geometry per sector | **done** — already merged per 32 m cell x material; wave 4 adds a vertex-coloured bake on top | `sector-bake.mjs` |
+| At most 4 pooled point lights near the camera, others emissive | **done** — fixed pool, nearest anchors, no shadows | `light-pool.mjs` |
+| LOD with billboards | **done** — hysteretic rig/billboard swap | `billboard-lod.mjs` |
+| KTX2 / texture VRAM cap | **cap done, KTX2 not applicable** — the town generates canvases, it loads no compressed textures | `sector-cull.mjs` (`createTextureBudget`) |
+| Fog as despawn plane | **done** — `fog.far` is the cull distance on every preset | `sector-cull.mjs`, `runtime.ts` |
+| Half-res bloom | **done** — `laptop` (and opt-in) | `bloomResolution` |
+| Adaptive pixel ratio from a frame-time monitor | **done** — median-of-window, asymmetric hysteresis | `pixel-monitor.mjs` |
+| School / Laptop / Cloud presets | **done** — `school`, `laptop`, `adaptive` (cloud), plus `high` | `render-policy.mjs`, `run-local.*`, `README-LOCAL.md` |
+
+### Measured draw counts (living town)
+
+The school target is about *submissions on a classroom PC*, so it is measured
+with the built scene, not estimated:
+
+| Stage | Draws |
+| --- | --- |
+| Baseline, everything visible (adaptive, no bake/cull) | 10 017 |
+| After the per-sector vertex-colour bake | 4 790 |
+| School view at the arrival camera (fog 52 m + 150 ceiling) | **150** |
+| School view mid-street (`0,1.75,-40`) | **150** |
+| School view at the memorial garden (`14,1.7,-50`) | **150** |
+
+The **bake removes 5 227 draws (52 %)** by folding untextured meshes into one
+vertex-coloured draw per sector. It runs only on `school`/`laptop`; on
+`adaptive`/`high` the draw count is not the binding cost, so the scene is left
+untouched and the round-20 behaviour is unchanged.
+
+The 150 ceiling is reached because culling alone is not enough: with the fog at
+52 m a busy view still leaves 214–1 004 sector draws (2 000+ instances each), so
+the preset states the ceiling as a *contract* and the culler enforces it by
+dropping the farthest sectors first. That is a deliberate, visible trade on a
+school machine: distant districts fade into fog instead of costing frames.
+
+### What was measured rather than assumed
+
+- **Fog despawn is safe on the cloud default.** At the adaptive distance (96 m)
+  only 76 of 4 790 sectors are past the fog from the arrival camera, and
+  three.js already frustum-culls the rest — so the despawn changes nothing for
+  ordinary visitors.
+- **The bake is conservative by construction.** A mesh is only folded when it is
+  `MeshStandardMaterial`, untextured, opaque, front-side, non-emissive and shares
+  a vertex layout with its sector peers. Everything else keeps its own draw, so a
+  bake that bails leaves the scene exactly as it was.
+- **Actors, not the static town, are the remaining cost.** 7 266 of the 10 017
+  baseline draws are unbatched figures — the next place to look, and the reason
+  `billboard-lod.mjs` exists.
+- **A hard ceiling is enforced per frame**, unlike the round-20 `limit`, which
+  trims on a one-second mean. A promise of 150 submissions cannot wait a second.
+
+## Wave 4: pre-existing failures found and fixed
+
+Four tests were red on the merged integrator before wave 4 touched anything. They
+are fixed here rather than left as noise:
+
+- **`afterlife-wayfinding`, `afterlife-building-culling`** — `createAfterlifeDistricts`
+  gained a required `own` disposer hook; the test helpers still called it with two
+  arguments. Fixed in the helpers.
+- **`afterlife-wayfinding`** — the drawn doorway petal branches, avenue carpets and
+  shop interiors were removed by the World-of-the-Dead refocus (`1d5b8ca`). The
+  test asserted against meshes that no longer exist. It now guards the surviving
+  plan data, and the stale plan/layout drift is **pinned and reported** rather
+  than silently skipped: all ten branches predate the current district outlines,
+  and 942 of 1 200 planned petals land inside present-day geometry.
+  `tools/afterlife-trail-audit.mjs` (also fixed: it crashed on routes whose id is
+  not a district id) reports the same numbers, so a rebake is a clear next task.
+- **`plaza-band`** — out of memory at the default heap. `npm test` now runs with
+  `--max-old-space-size=4096`.

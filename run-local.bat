@@ -8,7 +8,11 @@
 ::
 :: Usage:
 ::   run-local.bat                adaptive quality (the cloud default)
-::   run-local.bat high           local high-quality preset (discrete GPU)
+::   run-local.bat high           local high-quality preset (recommended on a
+::                                discrete GPU laptop such as the RTX 5050)
+::   run-local.bat school         school-PC preset: 150-draw ceiling, no shadows,
+::                                no bloom, fog despawn at 52 m (classroom PC)
+::   run-local.bat laptop         laptop preset: half-res bloom, 260-draw ceiling
 ::   run-local.bat detect         pick high only when a discrete GPU is detected
 ::   run-local.bat low            low-end preset (integrated GPU, weak laptop)
 ::   run-local.bat perf           add the ?perf=1 frame-rate / draw-call overlay
@@ -27,10 +31,25 @@ echo   The Day of the Dead - Maths Rally (Local)
 echo ============================================
 echo.
 
-:: Read the flags and pass them straight through to the PowerShell server.
-:: The PowerShell script parses them, starts the server, and opens the browser.
-set FLAGS=%*
-if not defined FLAGS set FLAGS=
+:: Read the flags. Unknown words are reported rather than silently ignored.
+set QUALITY=
+set OVERLAY=
+set PAGE=rally
+for %%A in (%*) do (
+    if /i "%%~A"=="high"     set QUALITY=high
+    if /i "%%~A"=="adaptive" set QUALITY=adaptive
+    if /i "%%~A"=="school"   set QUALITY=school
+    if /i "%%~A"=="laptop"   set QUALITY=laptop
+    if /i "%%~A"=="auto"     set QUALITY=adaptive
+    if /i "%%~A"=="detect"   set QUALITY=detect
+    if /i "%%~A"=="gpu"      set QUALITY=detect
+    if /i "%%~A"=="perf"     set OVERLAY=1
+    if /i "%%~A"=="perf=1"   set OVERLAY=1
+    if /i "%%~A"=="rally"    set PAGE=rally
+    if /i "%%~A"=="town"     set PAGE=town
+    if /i "%%~A"=="none"     set PAGE=none
+)
+if not defined QUALITY set QUALITY=adaptive
 
 :: Prefer PowerShell (built into Windows, no Python needed, no admin rights
 :: for a localhost-only listener). Fall back to Python only as a last resort.

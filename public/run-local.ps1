@@ -4,6 +4,8 @@
 # Usage:
 #   .\run-local.ps1                 adaptive quality (the cloud default)
 #   .\run-local.ps1 high            local high-quality preset (discrete GPU)
+#   .\run-local.ps1 school          school-PC preset: 150-draw ceiling, no shadows, no bloom
+#   .\run-local.ps1 laptop          laptop preset: half-res bloom, 260-draw ceiling
 #   .\run-local.ps1 detect          pick high only when a discrete GPU is detected
 #   .\run-local.ps1 high perf       add the ?perf=1 frame-rate overlay
 #   .\run-local.ps1 high town       open the 3D town instead of the rally
@@ -29,8 +31,11 @@ $overlay = $false
 $page = 'rally'
 foreach ($flag in $Flags) {
     switch -Regex ($flag.ToLowerInvariant()) {
-        '^(high|adaptive|auto|detect|gpu|low)$' {
-            $quality = if ($flag -in @('auto', 'adaptive')) { 'adaptive' } elseif ($flag -in @('gpu', 'detect')) { 'detect' } elseif ($flag -eq 'low') { 'low' } else { 'high' }
+        '^(high|adaptive|auto|detect|gpu|school|laptop)$' {
+            $quality = if ($flag -in @('auto', 'adaptive')) { 'adaptive' }
+                elseif ($flag -in @('gpu', 'detect')) { 'detect' }
+                elseif ($flag -in @('school', 'laptop')) { $flag.ToLowerInvariant() }
+                else { 'high' }
         }
         '^perf(=1)?$' { $overlay = $true }
         '^(rally|town|none)$' { $page = $flag.ToLowerInvariant() }

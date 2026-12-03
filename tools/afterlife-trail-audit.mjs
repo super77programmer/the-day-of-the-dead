@@ -36,7 +36,12 @@ if(EXTRA)console.log(`extra clearance beyond the 0.28 m visitor margin: ${EXTRA}
 
 const rows=[];let blockedPetals=0,drawnPetalHits=0,worstOverall=Infinity;
 for(const route of doorTrailRoutes){
+ // Routes are keyed by *door*, not by district: several districts have more than
+ // one opening and the ids do not always match. Fall back to the route's own
+ // endpoint so the audit reports every branch instead of crashing on the first
+ // one whose id is not also a district id.
  const district=afterlifeDistricts.find(d=>d.id===route.id);
+ const door=[district?district.x:route.path[0][0],district?round(district.z+4.35):route.path[0][1]];
  const hits=route.petals.filter(([x,z])=>blocked(x,z));
  const drawn=route.petals.filter(([x,z])=>field.isOccupied(x,z));
  blockedPetals+=hits.length;drawnPetalHits+=drawn.length;
@@ -52,7 +57,7 @@ for(const route of doorTrailRoutes){
  worstOverall=Math.min(worstOverall,worst);
  const petalClearance=Math.min(...route.petals.map(([x,z])=>clearance(x,z)));
  rows.push({id:route.id,legs:route.path.length-1,
-  door:`${district.x},${round(district.z+4.35)}`,joins:`${route.path.at(-1)[0]},${route.path.at(-1)[1]}`,
+  door:`${round(door[0])},${round(door[1])}`,joins:`${route.path.at(-1)[0]},${route.path.at(-1)[1]}`,
   samples,centreClr:round(worst,3),tightestAt:worstAt.join(','),petalClr:round(petalClearance,3),
   blocked:hits.length,drawn:drawn.length});
  if(hits.length)console.error(`${route.id}: blocked petals ${hits.slice(0,6).map(p=>`(${p.join(',')})`).join(' ')}${hits.length>6?` +${hits.length-6} more`:''}`);
