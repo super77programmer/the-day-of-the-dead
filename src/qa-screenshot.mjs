@@ -148,7 +148,8 @@ register('graves', (staticRoot, dynamicRoot, p) => {
   }
 });
 
-// Garden / threshold: street scene
+// Street / garden / threshold / crossing: street scene
+register('street', streetBuilder);
 register('garden', streetBuilder);
 register('threshold', streetBuilder);
 register('crossing', streetBuilder);
@@ -212,9 +213,19 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
   const canvas = document.createElement('canvas');
   canvas.width = 640;
   canvas.height = 360;
+  canvas.style.position = 'fixed';
+  canvas.style.top = '0';
+  canvas.style.left = '0';
+  canvas.style.width = '100vw';
+  canvas.style.height = '100vh';
+  canvas.style.zIndex = '2147483647';
+  canvas.id = 'qa-screenshot-canvas';
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.appendChild(canvas);
+  }
 
   // Create Three.js renderer
-  const renderer = new rendererCtor({canvas, antialias: false, powerPreference: 'high-performance'});
+  const renderer = new rendererCtor({canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true});
   renderer.setSize(640, 360);
   renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = false;
@@ -264,6 +275,9 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
   // Render ONE frame
   renderer.render(scene, camera);
 
+  // Capture frame as data URL (preserveDrawingBuffer must be true above)
+  const dataUrl = canvas.toDataURL ? canvas.toDataURL() : '';
+
   // Capture metrics
   const infoObj = renderer.info;
   const meshCount = (() => {
@@ -272,12 +286,29 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
     return c;
   })();
 
+  // Per-room mesh breakdown by material/name for budget diagnostics.
+  // Counts meshes (not instanced instances) grouped by material uuid + name.
+  const meshBreakdown = {};
+  scene.traverse(o => {
+    if (!(o instanceof T.Mesh)) return;
+    const key = (o.material && o.material.uuid ? o.material.uuid : 'nomat') + '|' + (o.name || 'unnamed');
+    if (!meshBreakdown[key]) meshBreakdown[key] = { name: o.name || 'unnamed', count: 0, instances: 0, triangles: 0 };
+    meshBreakdown[key].count += 1;
+    if (o instanceof T.InstancedMesh) { meshBreakdown[key].instances = o.count; }
+    if (o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+      meshBreakdown[key].triangles += (o.geometry.attributes.position.count / 3) || 0;
+    }
+  });
+  const breakdownSorted = Object.values(meshBreakdown).sort((a, b) => b.count - a.count);
+
   const info = {
     room: resolvedRoom,
     cameraPos: camObj.position,
     drawCalls: infoObj.render.calls,
     triangles: infoObj.render.triangles,
     meshCount,
+    dataUrl,
+    meshBreakdown: breakdownSorted,
   };
 
   // Expose on window for browser QA
