@@ -738,6 +738,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       yaw+=turning*dt*1.85;
       forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
       direction.copy(forward).multiplyScalar(walk).addScaledVector(right,strafe);
+      const preWalkEye=camera.position.y;
       if(direction.lengthSq()>0){
         direction.multiplyScalar(dt*2.35);
         // Hurried or low-frame-rate steps are resolved in short pieces so they cannot skip past a thin wall.
@@ -749,11 +750,13 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       }
       // Camera-wall recovery: if stuck inside a collider for several frames, move to
       // the nearest free spot on the same floor (e.g. Lantern Street wall probe).
-      if(blockedAt(camera.position.x,camera.position.z,walkingColliders,.24,camera.position.y)){
+      // Use preWalkEye so recovery keeps the current floor even if resolveWalk
+      // snapped eye height down (e.g. Playroom upper floor -> street level).
+      if(blockedAt(camera.position.x,camera.position.z,walkingColliders,.24,preWalkEye)){
         wallStuckFrames++;
         if(wallStuckFrames>=5){
-          const recovered=recoverFromWall(camera.position.x,camera.position.z,camera.position.y,walkingColliders);
-          if(recovered)camera.position.set(recovered[0],recovered[1],recovered[2]);
+          const recovered=recoverFromWall(camera.position.x,camera.position.z,preWalkEye,walkingColliders);
+          if(recovered)camera.position.set(recovered[0],preWalkEye,recovered[2]);
           wallStuckFrames=0;
         }
       }else wallStuckFrames=0;

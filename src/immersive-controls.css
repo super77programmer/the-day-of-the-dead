@@ -254,7 +254,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #dock-expand-toggle:hover{color:#ffd27e}
 #dock-expand-toggle .dock-chevron{font-size:11px;opacity:.85;transition:transform .22s ease}
 
-#dock-expand-tray{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;max-height:360px;opacity:1;overflow:visible;pointer-events:auto;padding:8px 10px;border-radius:20px;border:1px solid rgba(244,179,83,.32);background:rgba(18,13,26,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 34px rgba(0,0,0,.52);transform:translateY(0);transition:max-height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .22s ease,transform .22s ease,border-color .22s ease}
+#dock-expand-tray{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;max-height:360px;opacity:1;overflow:hidden;pointer-events:auto;padding:8px 10px;border-radius:20px;border:1px solid rgba(244,179,83,.32);background:rgba(18,13,26,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 34px rgba(0,0,0,.52);transform:translateY(0);transition:max-height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .22s ease,transform .22s ease,border-color .22s ease}
 #dock-expand-tray::before{content:"";position:absolute;top:-1px;left:18px;height:2px;width:calc((100% - 36px) * var(--dock-progress, 0) / 100);max-width:calc(100% - 36px);border-radius:999px;background:linear-gradient(90deg,#e86f15,#ffd57e);box-shadow:0 0 8px rgba(244,179,83,.55);pointer-events:none;transition:width .35s cubic-bezier(.22,1,.36,1)}
 #bottom-dock-shell.is-collapsed #dock-expand-tray{max-height:0;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;padding:0 10px;border-color:transparent;transform:translateY(8px)}
 #bottom-dock-shell.is-collapsed #dock-expand-toggle .dock-chevron{transform:rotate(180deg)}
@@ -306,7 +306,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #bottom-dock-shell #exit-underworld,#bottom-dock-shell #finish-journey{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;min-height:32px;padding:4px 12px;font-size:12.5px;border-radius:999px;box-shadow:none}
 #bottom-dock-shell #concert-player.concert-dock-player{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;width:auto;min-width:170px;max-width:260px;box-shadow:none;border-radius:999px}
 #bottom-dock-shell #concert-player:not(.minimized){border-radius:14px;width:250px}
-#bottom-dock-shell #interact-chip,#bottom-dock-shell #altar-objects,#bottom-dock-shell #playroom-cd-chip{position:static!important;left:auto!important;bottom:auto!important;min-height:30px;padding:3px 11px;font-size:12px;border-radius:999px;box-shadow:none}
+#bottom-dock-shell #interact-chip,#bottom-dock-shell #altar-objects,#bottom-dock-shell #playroom-cd-chip{position:static!important;left:auto!important;bottom:auto!important;min-height:30px;padding:3px 11px;font-size:12px;border-radius:999px;box-shadow:none;pointer-events:auto;z-index:1}
 #bottom-dock-shell #visit-tools{position:static;right:auto;bottom:auto;width:min(420px,calc(100vw - 32px));max-height:min(54dvh,420px);margin-bottom:2px}
 #experience.ending #bottom-dock-shell{display:none}
 @media(max-width:700px){
