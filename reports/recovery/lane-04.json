@@ -1,0 +1,49 @@
+{
+  "lane": "04",
+  "pass": true,
+  "beforeDefectCount": 0,
+  "afterDefectCount": 0,
+  "viewports": [
+    "headless"
+  ],
+  "thresholds": {
+    "playerRadius": 0.3,
+    "doorClearanceMin": 0.8,
+    "exteriorPathwayMin": 1.5,
+    "groundEyeHeight": 1.75,
+    "spawnSafeMargin": 0.5
+  },
+  "before": [
+    {
+      "room": "lane-04-world",
+      "viewport": "headless",
+      "variant": "before",
+      "groundRects": 52,
+      "groundAreaM2": 6591.370000000027,
+      "routePositions": 141,
+      "reachablePositions": 140,
+      "blockedPositions": 0,
+      "doorClearances": 2,
+      "failedDoorClearances": 0,
+      "spawnSafe": true,
+      "colliders": 0
+    }
+  ],
+  "after": [
+    {
+      "room": "lane-04-world",
+      "viewport": "headless",
+      "variant": "after",
+      "groundRects": 52,
+      "groundAreaM2": 6591.370000000027,
+      "routePositions": 141,
+      "reachablePositions": 141,
+      "blockedPositions": 0,
+      "doorClearances": 2,
+      "failedDoorClearances": 0,
+      "spawnSafe": true,
+      "colliders": 0
+    }
+  ],
+  "defects": []
+}

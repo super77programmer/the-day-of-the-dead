@@ -42,6 +42,13 @@ export const groundRooms=[
   // z -36.5 is blocked by the pottery workshop's south wall piers and window sills, and
   // z -35.0 is blocked west of x=66.
   [64.0,71.0,-36.45,-35.45],
+  // Entrance court: covers the route from the threshold into the home (positive z).
+  // The original ground parcels ended at z=-2, leaving the entry approach uncovered.
+  [-3.5,3.5,-2,10],
+  // Stair and upper-floor landing: covers the route from Calle de las Flores up to
+  // the Playroom/West Study. The stairs rectangle alone is too narrow for the
+  // transition frames where eye height is still interpolating.
+  [-27,-12,-18,-7],
   ...HOME_LAYOUT.centers.map(z=>[HOME_LAYOUT.innerWest,HOME_LAYOUT.innerEast,z-HOME_LAYOUT.innerHalfDepth,z+HOME_LAYOUT.innerHalfDepth]),
 ];
 /** Exact rectangle union area, counting overlapping doorways only once. */
