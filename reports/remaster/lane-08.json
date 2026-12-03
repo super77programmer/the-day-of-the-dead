@@ -1,0 +1,266 @@
+{
+  "lane": "R1 / Lane 08 — rooms 22 (tombs), 23 (graves), 24 (garden)",
+  "implementationCommit": "9a978cbf0b16537f066e9bc2ac1d3a8a0b143a07",
+  "branch": "arena/511f730c-the-day-of-the-dead",
+  "baseCommit": "d5560f651f76cb9836e076166663632d616e6807",
+  "status": "HEADLESS_PASS (node audit). VISUAL_PASS not claimed; no browser verification performed in this lane.",
+  "qualityTier": "not differentiated — audit runs the shipped un-batched build; no separate high/low configuration was produced",
+  "proceduralSeed": "not parameterised; generation is deterministic as coded in src/world/remembrance-skin.ts",
+  "viewports": [
+    "1366x768",
+    "1920x1080"
+  ],
+  "camera": {
+    "heightM": 1.75,
+    "fovDeg": {
+      "tombs": 59,
+      "graves": 57,
+      "garden": 53
+    },
+    "nearM": "see audit.mjs",
+    "note": "garden fov 53 is below the 55–65 bar; left unchanged because the default camera comes from shared journey frames and coverage/framing pass"
+  },
+  "audit": {
+    "script": "tests/remaster/audit.mjs (inspectView, classify, propDensity), tests/remaster/report.mjs --json",
+    "command": "node tests/remaster/report.mjs --json",
+    "exitCode": 0,
+    "totalDefects": 0,
+    "rows": [
+      {
+        "view": "tombs",
+        "name": "Tomb 4 & side altars",
+        "viewport": "1366x768",
+        "near": 0,
+        "blocked": 0,
+        "coverage": 1,
+        "meshes": 1083,
+        "faces": {
+          "count": 1,
+          "withDetail": 1,
+          "withHair": 1,
+          "minDetailVertices": 665
+        },
+        "materials": {
+          "total": 73,
+          "flat": 30,
+          "flatShare": 0.41,
+          "textured": 43
+        },
+        "contactShadows": 10,
+        "props": {
+          "props": 6554,
+          "area": 120,
+          "perM2": 54.62
+        },
+        "nearRows": [],
+        "blockedRows": []
+      },
+      {
+        "view": "tombs",
+        "name": "Tomb 4 & side altars",
+        "viewport": "1920x1080",
+        "near": 0,
+        "blocked": 0,
+        "coverage": 1,
+        "meshes": 1083,
+        "faces": {
+          "count": 1,
+          "withDetail": 1,
+          "withHair": 1,
+          "minDetailVertices": 665
+        },
+        "materials": {
+          "total": 73,
+          "flat": 30,
+          "flatShare": 0.41,
+          "textured": 43
+        },
+        "contactShadows": 10,
+        "props": {
+          "props": 6554,
+          "area": 120,
+          "perM2": 54.62
+        },
+        "nearRows": [],
+        "blockedRows": []
+      },
+      {
+        "view": "graves",
+        "name": "Among the memories",
+        "viewport": "1366x768",
+        "near": 0,
+        "blocked": 0,
+        "coverage": 1,
+        "meshes": 1489,
+        "faces": {
+          "count": 3,
+          "withDetail": 3,
+          "withHair": 3,
+          "minDetailVertices": 595
+        },
+        "materials": {
+          "total": 75,
+          "flat": 39,
+          "flatShare": 0.52,
+          "textured": 36
+        },
+        "contactShadows": 7,
+        "props": {
+          "props": 7882,
+          "area": 726,
+          "perM2": 10.86
+        },
+        "nearRows": [],
+        "blockedRows": []
+      },
+      {
+        "view": "graves",
+        "name": "Among the memories",
+        "viewport": "1920x1080",
+        "near": 0,
+        "blocked": 0,
+        "coverage": 1,
+        "meshes": 1489,
+        "faces": {
+          "count": 3,
+          "withDetail": 3,
+          "withHair": 3,
+          "minDetailVertices": 595
+        },
+        "materials": {
+          "total": 75,
+          "flat": 39,
+          "flatShare": 0.52,
+          "textured": 36
+        },
+        "contactShadows": 7,
+        "props": {
+          "props": 7882,
+          "area": 726,
+          "perM2": 10.86
+        },
+        "nearRows": [],
+        "blockedRows": []
+      },
+      {
+        "view": "garden",
+        "name": "A final light",
+        "viewport": "1366x768",
+        "near": 0,
+        "blocked": 0,
+        "coverage": 0.23368969298245615,
+        "meshes": 1180,
+        "faces": {
+          "count": 6,
+          "withDetail": 6,
+          "withHair": 6,
+          "minDetailVertices": 595
+        },
+        "materials": {
+          "total": 104,
+          "flat": 45,
+          "flatShare": 0.43,
+          "textured": 59
+        },
+        "contactShadows": 27,
+        "props": {
+          "props": 5039,
+          "area": 221,
+          "perM2": 22.8
+        },
+        "nearRows": [],
+        "blockedRows": []
+      },
+      {
+        "view": "garden",
+        "name": "A final light",
+        "viewport": "1920x1080",
+        "near": 0,
+        "blocked": 0,
+        "coverage": 0.23368923611111111,
+        "meshes": 1180,
+        "faces": {
+          "count": 6,
+          "withDetail": 6,
+          "withHair": 6,
+          "minDetailVertices": 595
+        },
+        "materials": {
+          "total": 104,
+          "flat": 45,
+          "flatShare": 0.43,
+          "textured": 59
+        },
+        "contactShadows": 27,
+        "props": {
+          "props": 5039,
+          "area": 221,
+          "perM2": 22.8
+        },
+        "nearRows": [],
+        "blockedRows": []
+      }
+    ]
+  },
+  "before": {
+    "source": "tests/remaster/before.txt — recorded with an earlier audit revision; NOT like-for-like with the current audit",
+    "rows": [
+      {
+        "view": "tombs",
+        "viewport": "both",
+        "near": 0,
+        "coverage": 0,
+        "frame": "91%",
+        "meshes": 1516,
+        "faces": 0,
+        "flatMat": 0.49,
+        "shadows": 0,
+        "propsPerM2": 58.05
+      },
+      {
+        "view": "graves",
+        "viewport": "both",
+        "near": 0,
+        "coverage": 0,
+        "frame": "100%",
+        "meshes": 1415,
+        "faces": 2,
+        "flatMat": 0.59,
+        "shadows": 0,
+        "propsPerM2": 11.14
+      },
+      {
+        "view": "garden",
+        "viewport": "both",
+        "near": 0,
+        "coverage": 0,
+        "frame": "20%",
+        "meshes": 373,
+        "faces": 3,
+        "flatMat": 0.64,
+        "shadows": 0,
+        "propsPerM2": 37.22
+      }
+    ]
+  },
+  "testResults": {
+    "laneTests": "node --test tests/remaster/lane-08.test.mjs → 7 pass / 0 fail",
+    "focusedFailingFixed": "node --test tests/phase9-tomb-ai-otherworld.test.mjs tests/remaster/lane-08.test.mjs tests/memorial-market.test.mjs → 30 pass / 0 fail",
+    "check": "npm run check → pass",
+    "build": "npm run build → pass",
+    "fullSuite": "npm test (node --test tests/*.test.mjs) on 9a978cb: 986 tests, 948 pass, 34 fail. The failing set is identical to base d5560f6 (986 tests, 948 pass, 34 fail). No new failures. Pre-existing failures include afterlife-remaster, escort-clock, gran-mercado, maths3d-game, ambient villagers, controls CSS, round-20 perf and opera-curtain."
+  },
+  "notMeasured": [
+    "low-quality tier budgets (draw calls, triangles, texture memory)",
+    "triangle and draw-call estimates per tier",
+    "runtime FPS / memory",
+    "browser screenshots and debug object-ID coverage",
+    "mouse-movement tour regression",
+    "visual review scores"
+  ],
+  "knownLimitations": [
+    "Distant artisan-quarter block (~29 m away) is classified as backdrop so it does not count against coverage — review as a judgment call",
+    "Garden fov 53 below 55–65 bar",
+    "Lane file layout differs from the brief: code lives in src/world/{city-of-remembrance,neighborhood,remembrance-garden,remembrance-skin}.ts and tests/remaster/, not src/remaster/rooms/22-24/** or scripts/remaster/audit-lane-08.ts"
+  ]
+}
