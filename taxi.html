@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17212a">
+  <meta name="description" content="Drive a marigold-yellow Mexico City cab through a Day of the Dead arcade shift. Pick up passengers, solve taxi maths, and earn the fare.">
+  <title>Marigold Meter — Taxi Night Shift</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body class="taxi-shell">
+  <main id="taxi-game" class="taxi-game" aria-label="Marigold Meter taxi game">
+    <canvas id="taxi-world" aria-label="Top-down taxi district. Drive with WASD or arrow keys. Press E to interact, Space for handbrake, and H to sound the horn."></canvas>
+    <header class="taxi-hud" aria-label="Shift information">
+      <div class="brand-lockup"><span class="brand-flower" aria-hidden="true">✿</span><div><p class="eyebrow">DÍA DE MUERTOS · TAXI NIGHT SHIFT</p><h1>Marigold <span>Meter</span></h1></div></div>
+      <div class="meter-panel"><span class="meter-label">FARE METER</span><strong id="taxi-meter">MXN 0.00</strong><span id="taxi-trip-distance" class="meter-caption">READY AT THE CURB</span></div>
+      <div class="shift-stats"><div><span>SHIFT</span><strong id="taxi-shift">0 / 3</strong></div><div><span>EARNED</span><strong id="taxi-earned">MXN 0</strong></div><button id="taxi-radio" class="radio-toggle" type="button" aria-pressed="false" title="Toggle the original Ofrenda Radio tone">♫ <span>Ofrenda Radio</span><small>OFF</small></button></div>
+    </header>
+    <div class="route-pill" id="taxi-location" aria-live="polite">PLAZA DEL NARANJO</div>
+    <div class="speedometer" aria-label="Driving speed"><strong id="taxi-speed">0</strong><span>km/h</span><i id="taxi-speed-needle"></i></div>
+    <div class="interaction-prompt" id="taxi-prompt" aria-live="polite">Follow the marigold marker to your first passenger.</div>
+    <aside class="control-guide" aria-label="Controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span><span><kbd>SPACE</kbd> drift</span><span><kbd>E</kbd> interact</span><span><kbd>H</kbd> horn</span></aside>
+    <div class="taxi-modal" id="taxi-modal" hidden>
+      <section class="math-card" role="dialog" aria-modal="true" aria-labelledby="math-title" aria-describedby="math-prompt">
+        <div class="math-card-top"><span class="math-kicker" id="math-phase">PICKUP MATH</span><span class="level-chip" id="math-level">LEVEL 1</span></div>
+        <h2 id="math-title">Passenger pickup</h2>
+        <p id="math-prompt" class="math-prompt"></p>
+        <form id="math-form" autocomplete="off">
+          <label class="answer-label" for="math-answer">Your answer <span id="math-unit"></span></label>
+          <div class="answer-row"><input id="math-answer" name="answer" inputmode="decimal" aria-describedby="math-feedback" required><button class="submit-answer" type="submit">Check answer</button></div>
+        </form>
+        <div class="hint-row"><button id="math-hint" type="button">Show a hint</button><span id="hint-count">0 hints used</span></div>
+        <p id="math-feedback" class="math-feedback" aria-live="polite"></p>
+        <button id="math-continue" class="submit-answer continue-answer" type="button" hidden>Continue shift</button>
+      </section>
+    </div>
+    <div class="shift-overlay" id="taxi-start">
+      <section class="welcome-card">
+        <div class="paper-banner" aria-hidden="true"><span>✿</span><span>✦</span><span>✿</span><span>✦</span><span>✿</span><span>✦</span><span>✿</span></div>
+        <p class="eyebrow">MEXICO · NIGHT OF REMEMBRANCE</p>
+        <h2>One more ride<br><em>before sunrise.</em></h2>
+        <p class="welcome-copy">Take the marigold cab across town. Find three passengers, keep the meter running, and use a little maths to get every rider home.</p>
+        <div class="welcome-details"><span>3 fares to complete</span><span>WASD / arrows to drive</span><span>MXN · kilometres · original radio tones</span></div>
+        <label class="difficulty-picker" for="taxi-level">Math challenge level <select id="taxi-level" name="level"><option value="1">1 · Warm-up</option><option value="2">2 · Steady</option><option value="3" selected>3 · Grade 10</option><option value="4">4 · Stretch</option><option value="5">5 · Night shift pro</option></select></label>
+        <button id="taxi-start-button" class="start-button" type="button">Start the night shift <span aria-hidden="true">→</span></button>
+        <p class="welcome-note">A quiet, original soundscape is available from Ofrenda Radio. Audio starts only after you choose it.</p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/src/taxi/main.ts"></script>
+</body>
+</html>

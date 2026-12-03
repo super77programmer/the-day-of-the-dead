@@ -62,6 +62,7 @@ export default defineConfig({
         maths3d:resolve(__dirname,'maths-3d.html'),
         taxi:resolve(__dirname,'taxi.html'),
         taxi-pad:resolve(__dirname,'taxi-pad.html'),
+        pad:resolve(__dirname,'pad.html'),
         tour2:resolve(__dirname,'tour2.html'),
         ui2:resolve(__dirname,'ui2-preview.html'),
       },

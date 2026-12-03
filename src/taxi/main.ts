@@ -1,672 +1,622 @@
-/**
- * Calle Taxi · the page
- * =====================
- *
- * The presentation shell for the taxi mode: renderer, chase camera, HUD, dialogs,
- * shared audio and the town's own polish lanes (dust, skid ribbons, spinning papel
- * picado and a crowd that cheers as the cab goes by). All of the rules live in
- * `model.mjs`, so this file only ever reads state and writes pixels.
- *
- * Quality follows the project's one switch: `renderProfile` plus the `?quality=`
- * preset, and a `createFrameBudget` that quietly lowers the pixel ratio if a school
- * PC cannot hold the frame rate. Nothing here allocates per frame.
- */
-import * as THREE from 'three';
-import {CITY_EXTENT, createTaxiCity, deckInfoAt} from './city';
-import {createTaxiActors, type ActorStand} from './actors';
-import {
-  CANDLE_MAX, PARK_SPEED, advanceTaxi, bearingToStand, createTaxiState,
-  resetTaxiState, shiftSummary,
-} from './model.mjs';
-import {AVENUES_X, STREETS_Z, TAXI_STOPS, TOWN_BOUNDS, VIADUCT_Z, groundHeightAt} from './town-data.mjs';
-import {createFrameBudget, renderProfile, resolvePreset} from '../render-policy.mjs';
-import {createPerfOverlay, perfRequested} from '../perf-overlay.mjs';
-import {probeGraphicsInfo} from '../world/graphics-capability.mjs';
-import {driveFeel} from '../world/cinematic-camera.mjs';
-import {createDustPlumes} from '../world/dust-plumes';
-import {createSkidMarks} from '../world/skid-marks';
-import {createGateBanners} from '../world/gate-banners';
-import {createCheerCrowd} from '../world/cheer-wave';
-import {controlForKey, createHeldInputs, shouldAutoPauseOnHide, shouldPreventGameKey, steerFromHeld} from '../input-lifecycle.mjs';
-import {attachContextRecovery} from '../webgl-recovery.mjs';
-// The town's own typefaces, exactly as the hub loads them: Fraunces for the titles,
-// Source Sans 3 for everything the hands and eyes work with.
-import '@fontsource/fraunces/latin-500.css';
-import '@fontsource/fraunces/latin-600-italic.css';
-import '@fontsource/source-sans-3/latin-400.css';
-import '@fontsource/source-sans-3/latin-600.css';
-import {closeSharedAudio, getSharedAudioContext, getSharedMasterDestination, resumeSharedAudio, sharedBeep} from '../audio-manager';
-import './style.css';
+import './taxi.css';
+import { calculateFare, createDropOffChallenge, createMidRideChallenge, createPickupChallenge, scoreAnswer, type TaxiChallenge } from './math/engine.mjs';
+import { createTaxiCar, stepTaxiCar } from './drive.mjs';
+import { CITY_SIZE, isOnTaxiRoad, roadDistance, STREET_CENTERS, TAXI_PALETTE, TAXI_STOPS } from './district.mjs';
 
-type TaxiEvent = {type: string} & Record<string, unknown>;
+type Phase = 'pickup' | 'midRide' | 'dropOff';
+type Ride = { startDistance: number; routeDistance: number; destination: { name: string; x: number; y: number }; midRideAsked: boolean };
+type Mark = { x: number; y: number; age: number };
 
-const embed = /[?&]embed=1/.test(location.search);
-if (embed) document.body.classList.add('ct-embed');
-const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-document.body.classList.add(reducedMotion ? 'ct-still' : 'ct-motion');
-
-const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector);
-const host = $<HTMLDivElement>('#ct-scene')!;
-const overlay = $<HTMLElement>('#ct-overlay')!;
-const objective = $<HTMLElement>('#ct-objective')!;
-const distanceEl = $<HTMLElement>('#ct-distance')!;
-const petalsEl = $<HTMLElement>('#ct-petals')!;
-const petalsTotalEl = $<HTMLElement>('#ct-petals-total');
-const standPill = $<HTMLElement>('#ct-stand');
-const clockEl = $<HTMLElement>('#ct-shift')!;
-const candleEl = $<HTMLElement>('#ct-candle-fill')!;
-const speedEl = $<HTMLElement>('#ct-speed')!;
-const arrowEl = $<HTMLElement>('#ct-arrow')!;
-const ledger = $<HTMLOListElement>('#ct-ledger')!;
-const mapList = $<HTMLElement>('#ct-map')!;
-const toast = $<HTMLElement>('#ct-toast')!;
-const minimap = document.querySelector<HTMLCanvasElement>('#ct-map-canvas');
-
-let renderer: THREE.WebGLRenderer | null = null;
-let scene: THREE.Scene | null = null;
-let camera: THREE.PerspectiveCamera | null = null;
-let city: ReturnType<typeof createTaxiCity> | null = null;
-let actors: ReturnType<typeof createTaxiActors> | null = null;
-let dust: ReturnType<typeof createDustPlumes> | null = null;
-let skids: ReturnType<typeof createSkidMarks> | null = null;
-let banners: ReturnType<typeof createGateBanners> | null = null;
-let crowd: ReturnType<typeof createCheerCrowd> | null = null;
-
-const preset = resolvePreset({search: location.search, gpu: () => probeGraphicsInfo().name});
-// A shift is seeded, not random: `?seed=` makes a run reproducible for a demo or a test.
-const seedParam = Number(new URLSearchParams(location.search).get('seed'));
-const shiftSeed = Number.isFinite(seedParam) && seedParam > 0 ? Math.floor(seedParam) : 20261102;
-const perfOverlay = perfRequested(location.search) ? createPerfOverlay() : undefined;
-const budget = createFrameBudget();
-let profile = renderProfile({width: 1, height: 1, dpr: 1, preset});
-
-const state = createTaxiState({seed: shiftSeed});
-let frameCount = 0;
-let autoPausedByHide = false;
-let detachRecovery: (() => void) | undefined;
-const heldInputs = createHeldInputs();
-let throttle = 0, brake = false, steer = 0, handbrake = false;
-let started = false, paused = false, muted = false, dialogOpen = false;
-let visible = true, contextLost = false, disposed = false, hasWebGL = false;
-let raf = 0, lastTime = performance.now(), toastTimer = 0, hudCache = '';
-let engineOsc: OscillatorNode | null = null, engineGain: GainNode | null = null;
-let audio: AudioContext | null = null;
-let minimapBase: HTMLCanvasElement | null = null;
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const standHeight = (index: number): ActorStand & {y: number} => {
-  const stand = state.stops[index] ?? TAXI_STOPS[index];
-  return {...stand, y: groundHeightAt(stand.x, stand.z)};
+const element = <T extends HTMLElement>(selector: string) => {
+  const found = document.querySelector<T>(selector);
+  if (!found) throw new Error(`Taxi game element missing: ${selector}`);
+  return found;
 };
+const canvas = element<HTMLCanvasElement>('#taxi-world');
+const context = canvas.getContext('2d', { alpha: false });
+const root = element<HTMLElement>('#taxi-game');
+const startOverlay = element<HTMLElement>('#taxi-start');
+const modal = element<HTMLElement>('#taxi-modal');
+const mathForm = element<HTMLFormElement>('#math-form');
+const answerInput = element<HTMLInputElement>('#math-answer');
+const hintButton = element<HTMLButtonElement>('#math-hint');
+const continueButton = element<HTMLButtonElement>('#math-continue');
+const radioButton = element<HTMLButtonElement>('#taxi-radio');
+const levelSelect = element<HTMLSelectElement>('#taxi-level');
+const overlayMarkup = startOverlay.innerHTML;
+const numberFormat = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 });
 
-// ── the scene ─────────────────────────────────────────────────────────────────
+let car = createTaxiCar();
+let cameraX = car.x;
+let cameraY = car.y;
+let viewWidth = window.innerWidth;
+let viewHeight = window.innerHeight;
+let pixelRatio = 1;
+let started = false;
+let finished = false;
+let animationFrame = 0;
+let lastFrame = 0;
+let delivered = 0;
+let earned = 0;
+let learningScore = 0;
+let currentChallenge: TaxiChallenge | null = null;
+let challengePhase: Phase | null = null;
+let challengeAttempts = 0;
+let hintsUsed = 0;
+let challengeSolved = false;
+let ride: Ride | null = null;
+const pressed = new Set<string>();
+const skidMarks: Mark[] = [];
+let skidSample = 0;
+let radioOscillators: OscillatorNode[] = [];
+let radioGain: GainNode | null = null;
+let audio: AudioContext | null = null;
 
-function buildScene() {
-  const width = Math.max(320, host.clientWidth), height = Math.max(240, host.clientHeight);
-  try {
-    renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
-  } catch {
-    host.innerHTML = '<div class="ct-fallback"><h2>WebGL is unavailable here</h2><p>Calle Taxi needs WebGL to build the town. The maths rally has a 2D fallback you can use instead.</p><a href="/math-bridge.html">Open the 2D bridge</a></div>';
-    return false;
+function formatMoney(value: number) {
+  return `MXN ${numberFormat.format(value)}`;
+}
+
+function resize() {
+  viewWidth = Math.max(1, window.innerWidth);
+  viewHeight = Math.max(1, window.innerHeight);
+  pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(viewWidth * pixelRatio);
+  canvas.height = Math.round(viewHeight * pixelRatio);
+  if (!started) drawWorld();
+}
+
+function getAudio() {
+  if (!audio) {
+    const Ctor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (Ctor) audio = new Ctor();
   }
-  profile = renderProfile({width, height, dpr: devicePixelRatio || 1, quality: 'auto', preset});
-  renderer.setPixelRatio(profile.ratio);
-  renderer.setSize(width, height);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = false; // the taxi town is lit, not shadow-mapped
-  host.dataset.qualityPreset = preset;
-  host.dataset.pixelRatio = profile.ratio.toFixed(3);
-  host.append(renderer.domElement);
+  if (audio?.state === 'suspended') void audio.resume();
+  return audio;
+}
 
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color('#1a1226');
-  scene.fog = new THREE.FogExp2('#2a1b2e', 0.0032);
-  camera = new THREE.PerspectiveCamera(58, width / height, 0.2, 620);
-  camera.position.set(0, 10, 26);
+function playHorn() {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const start = ctx.currentTime;
+  for (const [frequency, offset] of [[392, 0], [493.88, 0.045]] as const) {
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = 'square';
+    oscillator.frequency.setValueAtTime(frequency, start + offset);
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(0.055, start + offset + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.2);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(start + offset);
+    oscillator.stop(start + offset + 0.21);
+  }
+}
 
-  city = createTaxiCity({density: profile.density.crowd});
-  scene.add(city.root);
-  actors = createTaxiActors({traffic: state.traffic.length, stands: state.stops.length, riders: 16});
-  scene.add(actors.root);
+function setRadio(isOn: boolean) {
+  const ctx = getAudio();
+  if (isOn && ctx && radioOscillators.length === 0) {
+    radioGain = ctx.createGain();
+    radioGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    radioGain.gain.linearRampToValueAtTime(0.014, ctx.currentTime + 0.8);
+    radioGain.connect(ctx.destination);
+    // A gentle, synthesized original three-tone radio bed; no sampled or external music.
+    for (const [frequency, detune] of [[146.83, -4], [196, 3], [246.94, 0]] as const) {
+      const oscillator = ctx.createOscillator();
+      oscillator.type = 'triangle';
+      oscillator.frequency.value = frequency;
+      oscillator.detune.value = detune;
+      oscillator.connect(radioGain);
+      oscillator.start();
+      radioOscillators.push(oscillator);
+    }
+  } else if (!isOn && ctx && radioGain) {
+    const gain = radioGain;
+    gain.gain.cancelScheduledValues(ctx.currentTime);
+    gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+    const old = radioOscillators;
+    window.setTimeout(() => {
+      old.forEach((oscillator) => { try { oscillator.stop(); } catch { /* already stopped */ } });
+      gain.disconnect();
+    }, 600);
+    radioOscillators = [];
+    radioGain = null;
+  }
+  radioButton.setAttribute('aria-pressed', String(isOn));
+  radioButton.querySelector('small')!.textContent = isOn ? 'LIVE' : 'OFF';
+}
 
-  // Four bounded pools, exactly as the rally polishes its course.
-  dust = createDustPlumes(scene, {capacity: 90, color: '#c9a079'});
-  skids = createSkidMarks(scene, {capacity: 160, color: '#120d15'});
-  banners = createGateBanners(scene, {capacity: state.stops.length * 2});
-  const palette = ['#e8734a', '#f0a83c', '#d94f70', '#59b7a8'];
-  state.stops.forEach((stand, index) => {
-    const y = groundHeightAt(stand.x, stand.z);
-    for (const side of [-1, 1]) banners!.add({x: stand.x + side * 3.1, y: y + 4.15, z: stand.z + 1.9, color: palette[(index + (side > 0 ? 1 : 0)) % palette.length], scale: 1.05});
-  });
-  crowd = createCheerCrowd(scene, {capacity: 54});
-  const shirts = ['#c8543c', '#e0a13c', '#7a4b8f', '#3f7d78', '#b8476f', '#d97b45'];
-  let seat = 0;
-  for (const stand of state.stops) {
-    const y = groundHeightAt(stand.x, stand.z);
-    for (let i = 0; i < 4; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      crowd.add({
-        x: stand.x + 3.6 * side, y, z: stand.z - 3.2 + (i >> 1) * 1.6,
-        courseX: stand.x, facing: side > 0 ? -Math.PI / 2 : Math.PI / 2,
-        shirt: shirts[(seat + i) % shirts.length], scale: 0.92 + ((seat * 7) % 5) * 0.04,
-      });
-      seat++;
+function drawBlock(x: number, y: number, width: number, height: number, index: number) {
+  if (!context) return;
+  const ctx = context;
+  const color = TAXI_PALETTE.plaster[index % TAXI_PALETTE.plaster.length];
+  ctx.fillStyle = '#b7a184';
+  ctx.fillRect(x, y, width, height);
+  ctx.fillStyle = index % 3 === 0 ? '#c9b594' : '#c0ad8a';
+  ctx.fillRect(x + 8, y + 8, width - 16, height - 16);
+  const inset = Math.max(20, Math.min(width, height) * 0.12);
+  const roofWidth = width - inset * 2;
+  const roofHeight = height - inset * 2;
+  ctx.fillStyle = '#282d2d';
+  ctx.fillRect(x + inset - 4, y + inset - 4, roofWidth + 8, roofHeight + 8);
+  ctx.fillStyle = color;
+  ctx.fillRect(x + inset, y + inset, roofWidth, roofHeight);
+  ctx.fillStyle = '#d8bd85';
+  ctx.fillRect(x + inset + 8, y + inset + 8, Math.max(8, roofWidth - 16), Math.max(8, roofHeight - 16));
+  ctx.fillStyle = '#6e7f67';
+  ctx.fillRect(x + inset + 17, y + inset + 17, Math.max(12, roofWidth - 34), Math.max(12, roofHeight - 34));
+  ctx.fillStyle = '#d6c294';
+  const courtyardX = x + inset + roofWidth * 0.53;
+  const courtyardY = y + inset + roofHeight * 0.48;
+  ctx.fillRect(courtyardX - 10, courtyardY - 9, 20, 18);
+  for (let flower = 0; flower < 4; flower += 1) {
+    const fx = x + inset + 12 + flower * 8;
+    const fy = y + height - 18;
+    ctx.fillStyle = flower % 2 ? '#f4ac37' : '#e86b49';
+    ctx.beginPath(); ctx.arc(fx, fy, 3.1, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawPapelPicado(x: number, y: number, rotation = 0) {
+  if (!context) return;
+  const ctx = context;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rotation);
+  ctx.strokeStyle = '#f6cf7c'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-66, -8); ctx.quadraticCurveTo(0, 8, 66, -8); ctx.stroke();
+  const colors = TAXI_PALETTE.paper;
+  for (let index = 0; index < 7; index += 1) {
+    const px = -54 + index * 18;
+    const py = -4 + Math.sin(index / 6 * Math.PI) * 5;
+    ctx.fillStyle = colors[index % colors.length];
+    ctx.beginPath(); ctx.moveTo(px - 7, py); ctx.lineTo(px + 7, py + 2); ctx.lineTo(px + 6, py + 18); ctx.lineTo(px, py + 14); ctx.lineTo(px - 6, py + 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#263437';
+    ctx.beginPath(); ctx.arc(px, py + 7, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawRoads() {
+  if (!context) return;
+  const ctx = context;
+  const xBlocks = [[0, 255], [465, 945], [1155, 1635], [1845, 2325], [2535, 2800]];
+  const yBlocks = [[0, 195], [405, 795], [1005, 1395], [1605, 1800]];
+  ctx.fillStyle = TAXI_PALETTE.night;
+  ctx.fillRect(0, 0, CITY_SIZE.width, CITY_SIZE.height);
+  let blockIndex = 0;
+  for (const [x1, x2] of xBlocks) for (const [y1, y2] of yBlocks) drawBlock(x1, y1, x2 - x1, y2 - y1, blockIndex++);
+
+  ctx.fillStyle = TAXI_PALETTE.asphalt;
+  for (const y of STREET_CENTERS.horizontal) ctx.fillRect(0, y - STREET_CENTERS.width / 2, CITY_SIZE.width, STREET_CENTERS.width);
+  for (const x of STREET_CENTERS.vertical) ctx.fillRect(x - STREET_CENTERS.width / 2, 0, STREET_CENTERS.width, CITY_SIZE.height);
+
+  ctx.strokeStyle = '#e8d29a'; ctx.lineWidth = 3; ctx.setLineDash([]);
+  for (const y of STREET_CENTERS.horizontal) {
+    ctx.beginPath(); ctx.moveTo(0, y - STREET_CENTERS.width / 2); ctx.lineTo(CITY_SIZE.width, y - STREET_CENTERS.width / 2); ctx.moveTo(0, y + STREET_CENTERS.width / 2); ctx.lineTo(CITY_SIZE.width, y + STREET_CENTERS.width / 2); ctx.stroke();
+    ctx.strokeStyle = TAXI_PALETTE.lane; ctx.lineWidth = 3; ctx.setLineDash([22, 23]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CITY_SIZE.width, y); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle = '#e8d29a'; ctx.lineWidth = 3;
+  }
+  for (const x of STREET_CENTERS.vertical) {
+    ctx.beginPath(); ctx.moveTo(x - STREET_CENTERS.width / 2, 0); ctx.lineTo(x - STREET_CENTERS.width / 2, CITY_SIZE.height); ctx.moveTo(x + STREET_CENTERS.width / 2, 0); ctx.lineTo(x + STREET_CENTERS.width / 2, CITY_SIZE.height); ctx.stroke();
+    ctx.strokeStyle = TAXI_PALETTE.lane; ctx.setLineDash([22, 23]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CITY_SIZE.height); ctx.stroke();
+    ctx.setLineDash([]); ctx.strokeStyle = '#e8d29a';
+  }
+  // Crosswalks: each is a compact repeated stripe pattern rather than separate scene meshes.
+  ctx.fillStyle = '#e7ddc4a8';
+  for (const x of STREET_CENTERS.vertical) for (const y of STREET_CENTERS.horizontal) {
+    for (let stripe = -3; stripe <= 3; stripe += 1) {
+      ctx.fillRect(x - 82 + stripe * 23, y - 101, 12, 30);
+      ctx.fillRect(x - 82 + stripe * 23, y + 71, 12, 30);
+      ctx.fillRect(x - 101, y - 82 + stripe * 23, 30, 12);
+      ctx.fillRect(x + 71, y - 82 + stripe * 23, 30, 12);
     }
   }
-  placeCamera(0);
-  return true;
+  for (const [x, y, rotation] of [[700, 900, 0], [1380, 900, 0], [2070, 900, 0], [1050, 560, Math.PI / 2], [1740, 1200, Math.PI / 2], [2430, 600, Math.PI / 2]] as const) drawPapelPicado(x, y, rotation);
+  drawOfrenda(725, 620);
+  drawShopSign(1240, 1160, 'MERCADO');
+  drawShopSign(2050, 500, 'RECUERDOS');
 }
 
-// ── camera ────────────────────────────────────────────────────────────────────
-
-const cameraTrail = new THREE.Vector3();
-const cameraLook = new THREE.Vector3();
-
-function placeCamera(dt: number) {
-  if (!camera) return;
-  const car = state.car;
-  const speedRatio = clamp(Math.abs(car.speed) / 8.4, 0, 1);
-  // The cab's nose is its own -z, so "behind it" is (+sin yaw, +cos yaw).
-  const trail = 11.5 + speedRatio * 3.5;
-  cameraTrail.set(car.x + Math.sin(car.yaw) * trail, car.y + 5.6 + speedRatio * 1.1, car.z + Math.cos(car.yaw) * trail);
-  camera.position.lerp(cameraTrail, 1 - Math.exp(-dt * (3.6 + speedRatio * 1.6)));
-  cameraLook.set(car.x - Math.sin(car.yaw) * 6, car.y + 1.6, car.z - Math.cos(car.yaw) * 6);
-  if (!reducedMotion) {
-    const feel = driveFeel({speed: speedRatio, steer, time: performance.now() / 1000});
-    camera.position.x += feel.x; camera.position.y += feel.y;
-    cameraLook.x += feel.x * 0.6;
-    camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, -steer * 0.03 + feel.roll, 3.4, dt);
-    camera.fov = THREE.MathUtils.damp(camera.fov, 58 + speedRatio * 11 + feel.fov, 3.2, dt);
-    camera.updateProjectionMatrix();
+function drawOfrenda(x: number, y: number) {
+  if (!context) return;
+  const ctx = context;
+  ctx.fillStyle = '#34242b'; ctx.fillRect(x - 56, y - 38, 112, 76);
+  ctx.fillStyle = '#ec8b4a'; ctx.fillRect(x - 49, y - 32, 98, 64);
+  ctx.fillStyle = '#f5db9a'; ctx.fillRect(x - 42, y - 25, 84, 50);
+  ctx.fillStyle = '#b65f57'; ctx.fillRect(x - 37, y - 19, 74, 8);
+  ctx.fillStyle = '#f0a533';
+  for (let i = 0; i < 5; i += 1) {
+    ctx.beginPath(); ctx.arc(x - 27 + i * 14, y + 9, 5, 0, Math.PI * 2); ctx.fill();
   }
-  camera.lookAt(cameraLook);
+  ctx.fillStyle = '#2d3d38'; ctx.fillRect(x - 15, y - 5, 30, 27);
+  ctx.fillStyle = '#f6d99b'; ctx.font = '700 9px Source Sans 3, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OFRENDA RADIO', x, y + 53);
 }
 
-// ── HUD ───────────────────────────────────────────────────────────────────────
-
-function formatClock(seconds: number) {
-  const whole = Math.max(0, seconds);
-  return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${(whole % 60).toFixed(1).padStart(4, '0')}`;
+function drawShopSign(x: number, y: number, text: string) {
+  if (!context) return;
+  const ctx = context;
+  ctx.fillStyle = '#28332f'; ctx.fillRect(x - 43, y - 11, 86, 22);
+  ctx.strokeStyle = '#efb44c'; ctx.strokeRect(x - 43, y - 11, 86, 22);
+  ctx.fillStyle = '#f7e6c3'; ctx.font = '700 9px Source Sans 3, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 1);
 }
 
-function showHint(text: string, ms = 2600) {
-  toast.textContent = text;
-  toast.hidden = false;
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => { toast.hidden = true; }, ms);
+function drawFlower(x: number, y: number, size: number, alpha = 1) {
+  if (!context) return;
+  const ctx = context;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = TAXI_PALETTE.marigold;
+  for (let i = 0; i < 6; i += 1) {
+    const angle = (i / 6) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(x + Math.cos(angle) * size * 0.48, y + Math.sin(angle) * size * 0.48, size * 0.33, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#ffdf85'; ctx.beginPath(); ctx.arc(x, y, size * 0.25, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+
+function drawMarker(x: number, y: number, label: string, color: string, time: number, flower = false) {
+  if (!context) return;
+  const ctx = context;
+  const pulse = 1 + Math.sin(time * 0.004) * 0.12;
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = `${color}bb`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 26 * pulse, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = `${color}2a`; ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill();
+  if (flower) drawFlower(0, -3, 14, 1);
+  else { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#162020'; ctx.fillRect(-Math.max(37, label.length * 3.3), 31, Math.max(74, label.length * 6.6), 18);
+  ctx.strokeStyle = `${color}88`; ctx.lineWidth = 1; ctx.strokeRect(-Math.max(37, label.length * 3.3), 31, Math.max(74, label.length * 6.6), 18);
+  ctx.fillStyle = '#fff0cc'; ctx.font = '700 9px Source Sans 3, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label.toUpperCase(), 0, 40);
+  ctx.restore();
+}
+
+function drawPassenger(x: number, y: number, time: number) {
+  if (!context) return;
+  const ctx = context;
+  ctx.save(); ctx.translate(x, y + Math.sin(time * 0.004) * 2);
+  ctx.fillStyle = '#10161655'; ctx.beginPath(); ctx.ellipse(0, 13, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffe0a2'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#d97453'; ctx.beginPath(); ctx.ellipse(0, 5, 9, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#efd7ad'; ctx.beginPath(); ctx.arc(0, -7, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#27453f'; ctx.beginPath(); ctx.arc(0, -9, 7, Math.PI, Math.PI * 2); ctx.fill();
+  drawFlower(-13, -15, 8, 1);
+  ctx.restore();
+}
+
+function drawTaxi() {
+  if (!context) return;
+  const ctx = context;
+  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.angle);
+  ctx.fillStyle = '#12191a55'; ctx.beginPath(); ctx.ellipse(0, 3, 32, 21, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#172020';
+  ctx.fillRect(-20, -17, 11, 5); ctx.fillRect(12, -17, 11, 5); ctx.fillRect(-20, 12, 11, 5); ctx.fillRect(12, 12, 11, 5);
+  ctx.fillStyle = '#eea92e'; ctx.beginPath(); ctx.roundRect(-27, -14, 55, 28, 7); ctx.fill();
+  ctx.strokeStyle = '#ffe090'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#2d4a4e'; ctx.beginPath(); ctx.roundRect(-6, -10, 19, 20, 4); ctx.fill();
+  ctx.fillStyle = '#b9ddd1'; ctx.fillRect(13, -9, 8, 18);
+  ctx.fillStyle = '#fff1c9'; ctx.fillRect(23, -9, 4, 5); ctx.fillRect(23, 4, 4, 5);
+  ctx.fillStyle = '#c8593f'; ctx.fillRect(-24, -10, 4, 5); ctx.fillRect(-24, 5, 4, 5);
+  ctx.fillStyle = '#f7d26e'; ctx.fillRect(-2, -12, 15, 24);
+  ctx.fillStyle = '#263234'; ctx.beginPath(); ctx.roundRect(-2, -5, 15, 10, 3); ctx.fill();
+  ctx.fillStyle = '#f7d26e'; ctx.font = '700 6px Source Sans 3, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TAXI', 5.5, 0);
+  drawFlower(19, 0, 5, 1); drawFlower(-16, 0, 5, 1);
+  ctx.restore();
+}
+
+function drawWorld(time = 0) {
+  if (!context || !canvas.width || !canvas.height) return;
+  const ctx = context;
+  const zoom = Math.max(0.76, Math.min(1.15, Math.min(viewWidth / 1500, viewHeight / 900)));
+  const visibleWidth = viewWidth / zoom;
+  const visibleHeight = viewHeight / zoom;
+  const targetX = Math.max(visibleWidth / 2, Math.min(CITY_SIZE.width - visibleWidth / 2, car.x));
+  const targetY = Math.max(visibleHeight / 2, Math.min(CITY_SIZE.height - visibleHeight / 2, car.y));
+  cameraX += (targetX - cameraX) * 0.08;
+  cameraY += (targetY - cameraY) * 0.08;
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect(0, 0, viewWidth, viewHeight);
+  ctx.save();
+  ctx.translate(viewWidth / 2, viewHeight / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-cameraX, -cameraY);
+  drawRoads();
+
+  for (let index = 0; index < skidMarks.length; index += 1) {
+    const mark = skidMarks[index];
+    ctx.globalAlpha = Math.max(0, 0.3 * (1 - mark.age / 5));
+    ctx.fillStyle = '#272324'; ctx.beginPath(); ctx.arc(mark.x, mark.y, 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const stop = TAXI_STOPS[delivered];
+  if (ride) {
+    drawMarker(ride.destination.x, ride.destination.y, 'DROP OFF', TAXI_PALETTE.jade, time, false);
+    const next = TAXI_STOPS[delivered + 1];
+    if (next) drawMarker(next.x, next.y, 'NEXT PICKUP', '#e6c877', time, true);
+  } else if (stop) {
+    drawMarker(stop.x, stop.y, 'PICKUP', TAXI_PALETTE.marigold, time, true);
+    drawPassenger(stop.x, stop.y, time);
+  }
+  drawTaxi();
+  ctx.restore();
 }
 
 function updateHud() {
-  const car = state.car;
-  const bearing = bearingToStand(state);
-  const deck = deckInfoAt(car.x, car.z);
-  const riding = state.riding;
-  const stand = state.hail >= 0 ? state.stops[state.hail] : null;
-  const distance = bearing ? bearing.distance : 0;
-  const key = `${Math.round(state.petals)}|${Math.round(state.candle * 10)}|${state.hail}|${riding?.name ?? ''}|${Math.round(distance)}|${deck.span}|${state.fares.length}`;
-  if (key !== hudCache) {
-    hudCache = key;
-    petalsEl.textContent = String(state.petals);
-    if (petalsTotalEl) petalsTotalEl.textContent = String(state.petals);
-    if (standPill) standPill.textContent = deck.onDeck
-      ? `AVENIDA DEL PUENTE · SPAN ${deck.span} / 6`
-      : `SHIFT · ${stand ? stand.short.toUpperCase() : 'CRUISING'}`;
-    clockEl.textContent = formatClock(state.candle);
-    candleEl.style.width = `${clamp((state.candle / CANDLE_MAX) * 100, 0, 100).toFixed(1)}%`;
-    speedEl.textContent = String(Math.round(Math.abs(car.speed) * 3.6));
-    objective.textContent = riding
-      ? `Take ${riding.name} to ${stand ? stand.short : 'the next corner'}`
-      : stand
-        ? `Pick up a passenger at ${stand.short}`
-        : 'Cruise the plaza — a hail will come';
-    distanceEl.textContent = stand
-      ? `${distance.toFixed(0)} m away · pull up beside the ring and stop under ${PARK_SPEED.toFixed(1)} m/s`
-      : 'Space handbrake · P pause';
-    // The glyph points right at 0°, so a stand dead ahead is -90° and one to the
-    // cab's right is 0° — measured from the car's own forward axis.
-    arrowEl.style.transform = bearing ? `rotate(${(Math.atan2(bearing.side, bearing.ahead) * 180) / Math.PI - 90}deg)` : 'none';
-    arrowEl.dataset.carrying = riding ? 'dropoff' : 'pickup';
-    objective.dataset.deck = deck.onDeck ? String(deck.span) : '0';
-    renderLedger();
-    renderMap();
+  const speedKmh = Math.round(car.speed * 0.33);
+  element<HTMLElement>('#taxi-speed').textContent = String(speedKmh);
+  element<HTMLElement>('#taxi-speed-needle').style.transform = `rotate(${-130 + Math.min(260, speedKmh / 0.95)}deg)`;
+  element<HTMLElement>('#taxi-shift').textContent = `${delivered} / ${TAXI_STOPS.length}`;
+  element<HTMLElement>('#taxi-earned').textContent = formatMoney(earned);
+  const meter = ride ? currentFare() : 0;
+  element<HTMLElement>('#taxi-meter').textContent = formatMoney(meter);
+  element<HTMLElement>('#taxi-trip-distance').textContent = ride ? `${((car.distance - ride.startDistance) / 100).toFixed(1)} KM · MXN 13 / KM` : 'READY AT THE CURB';
+  let location = 'PLAZA DEL NARANJO';
+  if (ride) location = ride.destination.name.toUpperCase();
+  else if (TAXI_STOPS[delivered]) location = TAXI_STOPS[delivered].name.toUpperCase();
+  element<HTMLElement>('#taxi-location').textContent = location;
+}
+
+function currentFare() {
+  if (!ride) return 0;
+  const kilometres = (car.distance - ride.startDistance) / 100;
+  return calculateFare(kilometres, 13, 38);
+}
+
+function distanceTo(point: { x: number; y: number }) {
+  return Math.hypot(car.x - point.x, car.y - point.y);
+}
+
+function setPrompt(text: string) {
+  element<HTMLElement>('#taxi-prompt').textContent = text;
+}
+
+function updatePrompt() {
+  const stop = TAXI_STOPS[delivered];
+  if (ride && distanceTo(ride.destination) < 100) {
+    setPrompt(`E  ·  Drop off your passenger at ${ride.destination.name}`);
+  } else if (!ride && stop && distanceTo(stop) < 105) {
+    setPrompt(`E  ·  Pick up your passenger at ${stop.name}`);
+  } else if (ride) {
+    setPrompt(ride.midRideAsked ? `Passenger aboard · follow the teal marker to ${ride.destination.name}` : 'Passenger aboard · keep the meter running');
+  } else if (stop) {
+    setPrompt(`Follow the marigold flower · passenger waiting at ${stop.name}`);
+  } else {
+    setPrompt('Shift complete · take one last loop through the district.');
   }
-  const deckLine = deck.onDeck
-    ? `Avenida del Puente · span ${deck.span} of 6 · ${deck.equation} · ${deck.rise.toFixed(2)} m of lift`
-    : `${state.stops.filter(entry => entry.rider).length} passengers waiting · ${state.traffic.length} town cars out`;
-  distanceEl.title = deckLine;
 }
 
-function renderLedger() {
-  const rows = state.fares.slice(-6).reverse();
-  ledger.innerHTML = rows.length
-    ? rows.map(fare => `<li><b>${fare.total} pétalos</b><span>${fare.fromName} → ${fare.toName}</span><code>${fare.statement}</code><small>${fare.seconds.toFixed(1)} s${fare.bridge ? ' · puente' : ''}</small></li>`).join('')
-    : '<li class="ct-empty">No fares yet. Drive into a gold ring at a kerb stand and stop.</li>';
+function renderChallenge(phase: Phase, challenge: TaxiChallenge) {
+  currentChallenge = challenge;
+  challengePhase = phase;
+  challengeAttempts = 0;
+  hintsUsed = 0;
+  challengeSolved = false;
+  const question = challenge.question;
+  element<HTMLElement>('#math-phase').textContent = `${phase === 'midRide' ? 'MID-RIDE' : phase.toUpperCase()} MATH`;
+  element<HTMLElement>('#math-level').textContent = `LEVEL ${question.level}`;
+  element<HTMLElement>('#math-title').textContent = phase === 'pickup' ? 'A passenger is ready' : phase === 'midRide' ? 'On the way' : 'Settle the fare';
+  element<HTMLElement>('#math-prompt').textContent = question.prompt;
+  element<HTMLElement>('#math-unit').textContent = question.unit === 'x' ? '' : question.unit;
+  element<HTMLElement>('#math-feedback').textContent = '';
+  element<HTMLElement>('#math-feedback').classList.remove('is-correct');
+  element<HTMLElement>('#hint-count').textContent = '0 hints used';
+  element<HTMLElement>('#math-hint').textContent = 'Show a hint';
+  answerInput.value = '';
+  answerInput.disabled = false;
+  mathForm.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = false;
+  continueButton.hidden = true;
+  modal.hidden = false;
+  window.setTimeout(() => answerInput.focus(), 0);
 }
 
-function renderMap() {
-  const rows = state.stops.map((stand, index) => {
-    const active = index === state.hail;
-    const ridingTo = state.riding?.to === index;
-    return `<li class="${active ? 'is-active' : ''} ${ridingTo ? 'is-drop' : ''}"><i>${index + 1}</i><span>${stand.short}</span>${stand.rider ? `<em>${(stand.rider as {name?: string}).name ?? 'waiting'}</em>` : '<em class="ct-free">free kerb</em>'}</li>`;
-  });
-  mapList.innerHTML = rows.join('');
+function submitMathAnswer(event: SubmitEvent) {
+  event.preventDefault();
+  if (!currentChallenge || challengeSolved) return;
+  challengeAttempts += 1;
+  const result = scoreAnswer(currentChallenge.question, answerInput.value, { attempts: challengeAttempts, hintsUsed });
+  const feedback = element<HTMLElement>('#math-feedback');
+  if (!result.correct) {
+    feedback.textContent = 'Not quite. Check the units or use a hint, then try again.';
+    feedback.classList.remove('is-correct');
+    answerInput.select();
+    return;
+  }
+  challengeSolved = true;
+  learningScore += result.score;
+  feedback.textContent = `${result.feedback} ${currentChallenge.question.explanation}  +${result.score} points`;
+  feedback.classList.add('is-correct');
+  answerInput.disabled = true;
+  mathForm.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = true;
+  continueButton.hidden = false;
+  continueButton.focus();
 }
 
-// ── minimap: one cached street plate, three dots per frame ────────────────────
-
-function buildMinimapBase() {
-  const source = minimap;
-  if (!source || !source.width) return;
-  const base = document.createElement('canvas');
-  base.width = source.width; base.height = source.height;
-  const ctx = base.getContext('2d');
-  if (!ctx) return;
-  const ctx2 = minimapProjection(base.width, base.height);
-  ctx.fillStyle = '#150f1e';
-  ctx.fillRect(0, 0, base.width, base.height);
-  ctx.strokeStyle = '#4a3a52';
-  ctx.lineWidth = 3;
-  for (const avenue of AVENUES_X as number[]) { const px = ctx2.sx(avenue); ctx.beginPath(); ctx.moveTo(px, ctx2.sz(TOWN_BOUNDS.z0)); ctx.lineTo(px, ctx2.sz(TOWN_BOUNDS.z1)); ctx.stroke(); }
-  for (const street of STREETS_Z as number[]) { const pz = ctx2.sz(street); ctx.beginPath(); ctx.moveTo(ctx2.sx(TOWN_BOUNDS.x0), pz); ctx.lineTo(ctx2.sx(TOWN_BOUNDS.x1), pz); ctx.stroke(); }
-  // The six-span avenue, drawn once and always the same colour as the deck in town.
-  ctx.strokeStyle = '#f0a83c';
-  ctx.lineWidth = 2;
-  const deck = ctx2.sz(VIADUCT_Z as number);
-  ctx.beginPath(); ctx.moveTo(ctx2.sx(CITY_EXTENT.x0 - 6), deck); ctx.lineTo(ctx2.sx(CITY_EXTENT.x1 + 6), deck); ctx.stroke();
-  for (const stand of TAXI_STOPS) { ctx.fillStyle = '#6a5870'; ctx.beginPath(); ctx.arc(ctx2.sx(stand.x), ctx2.sz(stand.z), 1.8, 0, Math.PI * 2); ctx.fill(); }
-  minimapBase = base;
+function showHint() {
+  if (!currentChallenge || challengeSolved) return;
+  const question = currentChallenge.question;
+  const feedback = element<HTMLElement>('#math-feedback');
+  if (hintsUsed < question.hints.length) {
+    feedback.textContent = question.hints[hintsUsed];
+    hintsUsed += 1;
+  } else {
+    feedback.textContent = 'That was the last hint. Use the steps above and give it another try.';
+  }
+  element<HTMLElement>('#hint-count').textContent = `${hintsUsed} hint${hintsUsed === 1 ? '' : 's'} used`;
+  if (feedback.classList.contains('is-correct')) feedback.classList.remove('is-correct');
 }
 
-function minimapProjection(width: number, height: number) {
-  const pad = 6;
-  const x0 = TOWN_BOUNDS.x0 - pad, x1 = TOWN_BOUNDS.x1 + pad, z0 = TOWN_BOUNDS.z0 - pad, z1 = TOWN_BOUNDS.z1 + pad;
+function continueChallenge() {
+  if (!challengeSolved || !challengePhase) return;
+  const phase = challengePhase;
+  modal.hidden = true;
+  currentChallenge = null;
+  challengePhase = null;
+  if (phase === 'pickup') {
+    const stop = TAXI_STOPS[delivered];
+    if (!stop) return;
+    ride = {
+      startDistance: car.distance,
+      routeDistance: Math.max(1, roadDistance(stop, stop.destination)),
+      destination: stop.destination,
+      midRideAsked: false,
+    };
+    setPrompt(`Passenger aboard · destination ${ride.destination.name}`);
+  } else if (phase === 'midRide' && ride) {
+    ride.midRideAsked = true;
+    setPrompt(`Nice work · passenger is headed to ${ride.destination.name}`);
+  } else if (phase === 'dropOff' && ride) {
+    const fare = currentFare();
+    earned += fare;
+    delivered += 1;
+    ride = null;
+    updateHud();
+    if (delivered >= TAXI_STOPS.length) finishShift();
+    else setPrompt(`Fare paid · ${formatMoney(fare)} earned. Follow the next marigold marker.`);
+  }
+}
+
+function askChallenge(phase: Phase) {
+  const level = Number(levelSelect.value) as 1 | 2 | 3 | 4 | 5;
+  const seed = `night-${level}-ride-${delivered}-${Math.round(car.distance)}`;
+  const challenge = phase === 'pickup'
+    ? createPickupChallenge({ level, seed })
+    : phase === 'midRide'
+      ? createMidRideChallenge({ level, seed })
+      : createDropOffChallenge({ level, seed });
+  renderChallenge(phase, challenge);
+}
+
+function interact() {
+  if (!started || modal.hidden === false) return;
+  const stop = TAXI_STOPS[delivered];
+  if (ride && distanceTo(ride.destination) < 100) {
+    askChallenge('dropOff');
+  } else if (!ride && stop && distanceTo(stop) < 105) {
+    askChallenge('pickup');
+  }
+}
+
+function finishShift() {
+  finished = true;
+  started = false;
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  setRadio(false);
+  startOverlay.innerHTML = `
+    <section class="welcome-card shift-finished-card">
+      <div class="paper-banner" aria-hidden="true"><span>✿</span><span>✦</span><span>✿</span><span>✦</span><span>✿</span><span>✦</span><span>✿</span></div>
+      <p class="eyebrow">FIRST LIGHT · SHIFT COMPLETE</p>
+      <h2>Three fares,<br><em>all the way home.</em></h2>
+      <p class="welcome-copy">You delivered every passenger before sunrise and brought in <strong>${formatMoney(earned)}</strong>. Maths points earned: <strong>${learningScore}</strong>.</p>
+      <div class="welcome-details"><span>${delivered} passengers delivered</span><span>Meter total ${formatMoney(earned)}</span><span>Marigold routes remembered</span></div>
+      <button id="taxi-start-button" class="start-button" type="button">Drive another shift <span aria-hidden="true">↻</span></button>
+      <p class="welcome-note">The streets stay open. Your original Ofrenda Radio tones are available again on the next run.</p>
+    </section>`;
+  startOverlay.style.display = 'grid';
+  drawWorld();
+}
+
+function resetShift() {
+  car = createTaxiCar(); cameraX = car.x; cameraY = car.y;
+  delivered = 0; earned = 0; learningScore = 0; ride = null; finished = false;
+  skidMarks.length = 0; pressed.clear(); updateHud(); updatePrompt();
+  startOverlay.innerHTML = overlayMarkup;
+  startOverlay.style.display = 'none';
+  started = true; lastFrame = performance.now();
+  animationFrame = requestAnimationFrame(frame);
+}
+
+function handleStartClick(event: MouseEvent) {
+  const button = (event.target as HTMLElement).closest('#taxi-start-button');
+  if (!button) return;
+  if (finished) resetShift();
+  else {
+    startOverlay.style.display = 'none';
+    started = true;
+    updateHud(); updatePrompt();
+    lastFrame = performance.now();
+    animationFrame = requestAnimationFrame(frame);
+  }
+}
+
+function getControls() {
+  const up = pressed.has('w') || pressed.has('arrowup');
+  const down = pressed.has('s') || pressed.has('arrowdown');
+  const left = pressed.has('a') || pressed.has('arrowleft');
+  const right = pressed.has('d') || pressed.has('arrowright');
+  const forward = Math.cos(car.angle) * car.vx + Math.sin(car.angle) * car.vy;
+  const reversing = down && forward < 22;
   return {
-    sx: (x: number) => ((x - x0) / (x1 - x0)) * width,
-    sz: (z: number) => ((z - z0) / (z1 - z0)) * height,
+    throttle: up ? 1 : reversing ? -0.68 : 0,
+    brake: down && !reversing,
+    steering: (right ? 1 : 0) - (left ? 1 : 0),
+    handbrake: pressed.has(' ') || pressed.has('space'),
   };
 }
 
-function drawMinimap() {
-  const source = minimap;
-  const ctx = source?.getContext('2d');
-  if (!ctx || !source || !minimapBase) return;
-  const {sx, sz} = minimapProjection(source.width, source.height);
-  ctx.drawImage(minimapBase, 0, 0);
-  ctx.fillStyle = '#8f7f95';
-  for (const car of state.traffic) ctx.fillRect(sx(car.x) - 1.5, sz(car.z) - 1.5, 3, 3);
-  ctx.fillStyle = '#ffd98a';
-  state.stops.forEach((stand, index) => {
-    if (!stand.rider && index !== state.hail) return;
-    ctx.beginPath(); ctx.arc(sx(stand.x), sz(stand.z), index === state.hail ? 3.6 : 2.4, 0, Math.PI * 2); ctx.fill();
-  });
-  const target = state.hail >= 0 ? state.stops[state.hail] : null;
-  if (target) {
-    ctx.strokeStyle = state.riding ? '#7ce0c0' : '#ffc65d';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(sx(target.x), sz(target.z), 6.5, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.fillStyle = '#fff3d2';
-  ctx.beginPath(); ctx.arc(sx(state.car.x), sz(state.car.z), 2.8, 0, Math.PI * 2); ctx.fill();
-}
-
-// ── dialogs ───────────────────────────────────────────────────────────────────
-
-function showOverlay(html: string) {
-  dialogOpen = true;
-  overlay.innerHTML = html;
-  overlay.hidden = false;
-  releaseControls();
-  $<HTMLElement>('#ct-overlay button')?.focus({preventScroll: true});
-}
-
-function hideOverlay() {
-  dialogOpen = false;
-  overlay.hidden = true;
-  overlay.innerHTML = '';
-  lastTime = performance.now();
-}
-
-function intro() {
-  showOverlay(`<article class="ct-dialog"><p class="ct-kicker">DÍA DE MUERTOS · CALLE TAXI</p><h2 id="ct-overlay-title">The cab is waiting at the plaza</h2>
-  <p class="ct-story">Eleven kerb stands, one burning candle and a town that only moves tonight. Pick up whoever is waiting, take them where they asked to go, and the meter pays in marigold petals.</p>
-  <p><b>W / ↑</b> gas · <b>S / ↓</b> brake and reverse · <b>A D / ← →</b> steer · <b>Space</b> handbrake · <b>P</b> pause</p>
-  <ul class="ct-rules"><li>Roll into a gold ring and stop, and the passenger gets in.</li><li>Deliver before the candle burns out: every fare gives it back some time.</li><li>The avenue over the six-span bridge is a shortcut that pays a bridge bonus.</li><li>Town traffic keeps its side of the road. A bump costs ${1.5} seconds.</li></ul>
-  <div class="ct-dialog-actions"><button class="ct-primary" id="ct-begin" type="button">Start the shift</button><a class="ct-secondary" href="/maths-rally.html">Drive the maths rally</a></div></article>`);
-  $<HTMLButtonElement>('#ct-begin')?.addEventListener('click', () => { hideOverlay(); started = true; });
-}
-
-function showPause() {
-  paused = true;
-  const summary = shiftSummary(state);
-  showOverlay(`<article class="ct-dialog"><p class="ct-kicker">SHIFT PAUSED</p><h2 id="ct-overlay-title">The meter is still running down, but nothing is moving.</h2>
-  <p class="ct-story">${summary.fares} fare${summary.fares === 1 ? '' : 's'} earned · ${summary.petals} petals · candle at ${formatClock(state.candle)}.</p>
-  <div class="ct-dialog-actions"><button class="ct-primary" id="ct-resume" type="button">Resume shift</button><button class="ct-secondary" id="ct-restart-pause" type="button">Start a new shift</button></div></article>`);
-  $<HTMLButtonElement>('#ct-resume')?.addEventListener('click', () => { paused = false; hideOverlay(); });
-  $<HTMLButtonElement>('#ct-restart-pause')?.addEventListener('click', restart);
-}
-
-function showResults() {
-  const summary = shiftSummary(state);
-  const stars = '★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars);
-  showOverlay(`<article class="ct-dialog"><p class="ct-kicker">SHIFT OVER · THE CANDLE IS OUT</p><h2 id="ct-overlay-title">${summary.fares ? 'The town got where it was going.' : 'The candle burned out before the first fare.'}</h2>
-  <p class="ct-story">${summary.fares} fares · ${summary.petals} marigold petals · ${summary.viaduct} across the bridge · ${summary.hits} bump${summary.hits === 1 ? '' : 's'} · ${summary.lost} passenger${summary.lost === 1 ? '' : 's'} left waiting.</p>
-  <p class="ct-stars">${stars} <small>three stars from six fares</small></p>
-  <div class="ct-dialog-actions"><button class="ct-primary" id="ct-again" type="button">Drive another shift</button><a class="ct-secondary" href="/game.html">Back to the project hub</a></div></article>`);
-  $<HTMLButtonElement>('#ct-again')?.addEventListener('click', restart);
-  announce(`Shift over. ${summary.fares} fares for ${summary.petals} petals.`);
-  if (embed && window.parent !== window) {
-    try { window.parent.postMessage({type: 'calle-taxi-shift', ...summary}, location.origin); } catch { /* a foreign host gets nothing */ }
+function updateSkids(dt: number, controls: ReturnType<typeof getControls>) {
+  for (const mark of skidMarks) mark.age += dt;
+  while (skidMarks.length && skidMarks[0].age > 5) skidMarks.shift();
+  skidSample += dt;
+  if (controls.handbrake && car.speed > 85 && Math.abs(car.slip) > 0.025 && skidSample > 0.075) {
+    const rearX = car.x - Math.cos(car.angle) * 23;
+    const rearY = car.y - Math.sin(car.angle) * 23;
+    const sideX = -Math.sin(car.angle) * 10;
+    const sideY = Math.cos(car.angle) * 10;
+    skidMarks.push({ x: rearX + sideX, y: rearY + sideY, age: 0 }, { x: rearX - sideX, y: rearY - sideY, age: 0 });
+    skidSample = 0;
   }
 }
 
-function announce(text: string) {
-  const live = $<HTMLElement>('#ct-live');
-  if (live) live.textContent = text;
-}
-
-function handleEvents(events: TaxiEvent[], now: number) {
-  for (const event of events) {
-    if (event.type === 'pickup') {
-      beep(680, 0.16, 'triangle', 0.05);
-      actors?.pulse(0.7);
-      showHint(`${String(event.name)} gets in — ${String(event.to)}`);
-      announce(`Picked up ${String(event.name)}.`);
-      crowd?.waveAt(state.car.x, now / 1000, 1.1);
-    } else if (event.type === 'fare') {
-      const total = Number(event.total ?? 0);
-      beep(880, 0.2, 'sine', 0.06);
-      window.setTimeout(() => beep(1180, 0.16, 'sine', 0.045), 110);
-      actors?.pulse(1.3);
-      if (banners) banners.pass((Number(event.stand ?? 0) + state.stops.length) % Math.max(1, state.stops.length) * 2, 1.2);
-      showHint(`${String(event.statement ?? `${total} pétalos`)}`, 3200);
-      announce(`Fare complete. ${total} petals.`);
-      crowd?.waveAt(state.car.x, now / 1000, 1.35);
-      for (const side of [-1, 1]) dust?.emit({x: state.car.x + side, y: state.car.y + 0.2, z: state.car.z + side}, {vy: 1.6, vz: -0.4, size: 0.7, life: 1.1, strength: 0.9});
-    } else if (event.type === 'bump') {
-      beep(180, 0.22, 'sawtooth', 0.07);
-      flashImpact();
-      showHint(`Bumped a town car — ${Number(event.penalty ?? 0).toFixed(1)} s off the candle`);
-      announce('You bumped into traffic.');
-    } else if (event.type === 'lost') {
-      showHint(`${String(event.name)} gave up waiting at ${String(event.stand)}`, 3000);
-      announce('A passenger gave up waiting.');
-    } else if (event.type === 'over') {
-      started = false;
-      showResults();
+function frame(now: number) {
+  if (!started) return;
+  const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+  lastFrame = now;
+  if (modal.hidden) {
+    const controls = getControls();
+    const grip = isOnTaxiRoad(car.x, car.y) ? 1 : 0.22;
+    car = stepTaxiCar(car, controls, dt, grip);
+    car = Object.freeze({ ...car, x: Math.max(20, Math.min(CITY_SIZE.width - 20, car.x)), y: Math.max(20, Math.min(CITY_SIZE.height - 20, car.y)) });
+    updateSkids(dt, controls);
+    const speedKmh = car.speed * 0.33;
+    if (ride && !ride.midRideAsked && car.distance - ride.startDistance >= Math.max(120, ride.routeDistance * 0.36)) {
+      ride.midRideAsked = false;
+      askChallenge('midRide');
+    }
+    updatePrompt();
+    updateHud();
+    if (speedKmh > 3) {
+      const streets = ['Calle del Naranjo', 'Avenida de las Flores', 'Calle del Papel Picado', 'Paseo de la Memoria'];
+      element<HTMLElement>('#taxi-location').textContent = streets[Math.floor((car.x + car.y * 0.37) / 620) % streets.length].toUpperCase();
     }
   }
-}
-
-function flashImpact() {
-  const world = $<HTMLElement>('.ct-world');
-  if (!world) return;
-  world.classList.remove('is-hit');
-  void world.offsetWidth;
-  world.classList.add('is-hit');
-  window.setTimeout(() => world.classList.remove('is-hit'), 380);
-}
-
-// ── sound: the shared context, one engine voice ───────────────────────────────
-
-function startAudio() {
-  if (muted) return;
-  try {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
-    if (!audio) {
-      audio = ctx;
-      const destination = getSharedMasterDestination() ?? ctx.destination;
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.type = 'sawtooth';
-      oscillator.frequency.value = 42;
-      gain.gain.value = 0;
-      oscillator.connect(gain); gain.connect(destination);
-      oscillator.start();
-      engineOsc = oscillator; engineGain = gain;
-    }
-    if (audio.state === 'suspended') void audio.resume().catch(() => {});
-  } catch { /* audio is a garnish */ }
-}
-
-function unlockAudio() {
-  if (disposed || muted) return;
-  startAudio();
-  resumeSharedAudio();
-}
-
-function updateAudio() {
-  if (!audio || !engineOsc || !engineGain) return;
-  const speed = Math.abs(state.car.speed);
-  engineOsc.frequency.setTargetAtTime(38 + speed * 9, audio.currentTime, 0.09);
-  engineGain.gain.setTargetAtTime(muted ? 0 : 0.006 + speed * 0.0022 + (state.car.offRoad ? 0.006 : 0), audio.currentTime, 0.14);
-}
-
-function beep(freq: number, dur: number, type: OscillatorType, vol: number) {
-  if (muted) return;
-  startAudio();
-  sharedBeep(freq, dur, type, vol);
-}
-
-// ── input ─────────────────────────────────────────────────────────────────────
-
-function syncControls() {
-  steer = steerFromHeld(heldInputs);
-  throttle = heldInputs.active('gas') ? 1 : 0;
-  brake = heldInputs.active('brake');
-  handbrake = heldInputs.active('handbrake');
-}
-
-function setControl(id: string, control: string, on: boolean) {
-  heldInputs.set(id, control, on);
-  syncControls();
-}
-
-function releaseControls() {
-  heldInputs.releaseAll();
-  syncControls();
+  drawWorld(now);
+  animationFrame = requestAnimationFrame(frame);
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  if (shouldPreventGameKey(event.key, event.target, {dialogOpen})) event.preventDefault();
-  if (event.repeat) return;
-  if (dialogOpen) {
-    if (paused && (event.key === 'Escape' || event.key === 'p' || event.key === 'P')) { paused = false; hideOverlay(); }
+  const key = event.key.toLowerCase();
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
+    if (key === 'escape' && !modal.hidden) { modal.hidden = true; currentChallenge = null; challengePhase = null; }
     return;
   }
-  if (event.key === 'p' || event.key === 'P' || event.key === 'Escape') { showPause(); return; }
-  if (event.key === ' ') { setControl('key:space', 'handbrake', true); return; }
-  const control = controlForKey(event.key);
-  if (control) setControl(`key:${event.key.toLowerCase()}`, control, true);
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+  if (key === 'e' && !event.repeat) { interact(); return; }
+  if (key === 'h' && !event.repeat) { playHorn(); return; }
+  if (key === 'r' && !event.repeat) { setRadio(radioButton.getAttribute('aria-pressed') !== 'true'); return; }
+  if (key === 'escape' && !modal.hidden) { modal.hidden = true; currentChallenge = null; challengePhase = null; return; }
+  pressed.add(key);
 }
 
 function onKeyUp(event: KeyboardEvent) {
-  const key = event.key.toLowerCase();
-  if (key === ' ') setControl('key:space', 'handbrake', false);
-  const control = controlForKey(event.key);
-  if (control) setControl(`key:${key}`, control, false);
+  pressed.delete(event.key.toLowerCase());
 }
 
-function restart() {
-  resetTaxiState(state);
-  started = false;
-  paused = false;
-  hudCache = '';
-  dust?.reset(); skids?.reset(); banners?.reset(); crowd?.reset();
-  releaseControls();
-  hideOverlay();
-  intro();
-  updateHud();
-}
-
-// ── the loop ──────────────────────────────────────────────────────────────────
-
-let dustClock = 0;
-
-function tick(now: number) {
-  if (disposed || !visible || contextLost) return;
-  raf = requestAnimationFrame(tick);
-  const dt = Math.min(0.04, Math.max(0.001, (now - lastTime) / 1000));
-  frameCount++;
-  lastTime = now;
-  if (!renderer || !scene || !camera) return;
-  syncControls();
-  if (started && !paused && !dialogOpen) {
-    const events = advanceTaxi(state, {throttle, brake, steer, handbrake}, dt) as TaxiEvent[];
-    handleEvents(events, now);
-    const car = state.car;
-    const speed = Math.abs(car.speed);
-    const slipping = Math.abs(car.lateralSpeed) > 1.1;
-    dustClock += dt;
-    if (dustClock > 0.06 && (speed > 0.7 || car.offRoad)) {
-      dustClock = 0;
-      const strength = Math.min(1, speed / 8) * (car.offRoad ? 1 : 0.5) + (brake ? 0.3 : 0);
-      for (const side of [-1, 1]) dust?.emit({x: car.x + side * 0.9, y: car.y + 0.2, z: car.z + side * 0.4}, {vy: 0.9, size: 0.45 + strength * 0.4, life: 0.9 + strength * 0.4, strength});
-    }
-    if ((brake && speed > 2.2) || slipping) for (const side of [-1, 1]) skids?.mark(side < 0 ? 0 : 1, {x: car.x + side * 0.95, y: car.y + 0.02, z: car.z + side * 0.4});
-    crowd?.observeCar(car.x, now / 1000);
-  }
-  if (state.over && started) started = false;
-  const target = state.hail >= 0 ? standHeight(state.hail) : null;
-  actors?.setTaxi(state.car, dt);
-  actors?.setTraffic(state.traffic);
-  actors?.setStands(state.stops.map((_stand, index) => standHeight(index)) as ActorStand[], state.hail, now / 1000);
-  actors?.setBeacon(target, state.riding ? 'dropoff' : 'pickup', now / 1000);
-  actors?.tick(dt);
-  placeCamera(dt);
-  if (!reducedMotion) $<HTMLElement>('.ct-world')?.classList.toggle('is-fast', Math.abs(state.car.speed) > 5);
-  dust?.update(dt, camera);
-  skids?.update(dt);
-  banners?.update(dt, !reducedMotion);
-  crowd?.update(now / 1000);
-  city?.update(now / 1000, !reducedMotion);
-  updateHud();
-  updateAudio();
-  if (frameCount % 6 === 0) drawMinimap();
-  renderer.render(scene, camera);
-  const downshift = budget.sample(dt, {quality: profile.preset === 'adaptive' ? 'auto' : profile.preset, active: started && !paused, fps: profile.fps});
-  if (downshift && renderer) {
-    profile = renderProfile({width: host.clientWidth, height: host.clientHeight, dpr: devicePixelRatio || 1, quality: 'auto', preset, tier: budget.tier});
-    renderer.setPixelRatio(profile.ratio);
-  }
-  perfOverlay?.frame(dt, {
-    calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
-    geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
-    programs: renderer.info.programs?.length ?? 0, preset, quality: 'auto', tier: budget.tier,
-    ratio: profile.ratio, width: renderer.domElement.width, height: renderer.domElement.height,
-    realm: 'taxi', fpsLimit: profile.fps,
-  });
-}
-
-// ── lifecycle ─────────────────────────────────────────────────────────────────
-
-function onResize() {
-  if (!renderer || !camera) return;
-  const width = host.clientWidth, height = host.clientHeight;
-  profile = renderProfile({width, height, dpr: devicePixelRatio || 1, quality: 'auto', preset, tier: budget.tier});
-  renderer.setPixelRatio(profile.ratio);
-  renderer.setSize(width, height);
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-}
-
-function onVisibilityChange() {
-  const autoPause = shouldAutoPauseOnHide({started, paused, dialogOpen});
-  visible = !document.hidden;
-  if (!visible) {
-    if (autoPause) { paused = true; autoPausedByHide = true; }
-    cancelAnimationFrame(raf);
-    releaseControls();
-  } else if (hasWebGL && !disposed) {
-    if (autoPausedByHide) { paused = false; autoPausedByHide = false; }
-    lastTime = performance.now();
-    raf = requestAnimationFrame(tick);
-  }
-}
-
-function releaseGpu() {
-  if (!renderer) return;
-  try { renderer.dispose(); renderer.renderLists?.dispose(); renderer.forceContextLoss?.(); } catch { /* already gone */ }
-}
-
-function disposeTaxi() {
-  disposed = true;
-  cancelAnimationFrame(raf);
-  window.removeEventListener('keydown', onKeyDown);
-  window.removeEventListener('keyup', onKeyUp);
-  window.removeEventListener('resize', onResize);
-  window.removeEventListener('blur', releaseControls);
-  document.removeEventListener('visibilitychange', onVisibilityChange);
-  detachRecovery?.();
-  try {
-    engineOsc?.stop();
-    city?.dispose();
-    actors?.dispose();
-    dust?.dispose(); skids?.dispose(); banners?.dispose(); crowd?.dispose();
-    releaseGpu();
-  } catch { /* teardown is best effort */ }
-  perfOverlay?.dispose();
-  closeSharedAudio();
-}
-
-// ── wire up ───────────────────────────────────────────────────────────────────
-
-hasWebGL = buildScene();
+startOverlay.addEventListener('click', handleStartClick);
+mathForm.addEventListener('submit', submitMathAnswer);
+hintButton.addEventListener('click', showHint);
+continueButton.addEventListener('click', continueChallenge);
+radioButton.addEventListener('click', () => setRadio(radioButton.getAttribute('aria-pressed') !== 'true'));
 window.addEventListener('keydown', onKeyDown);
 window.addEventListener('keyup', onKeyUp);
-window.addEventListener('resize', onResize);
-window.addEventListener('blur', releaseControls);
-document.addEventListener('visibilitychange', onVisibilityChange);
-window.addEventListener('pointerdown', unlockAudio);
-window.addEventListener('keydown', unlockAudio);
-window.addEventListener('beforeunload', disposeTaxi);
-window.addEventListener('pagehide', disposeTaxi);
-
-$<HTMLButtonElement>('#ct-pause')?.addEventListener('click', () => { if (!dialogOpen) showPause(); });
-$<HTMLButtonElement>('#ct-mute')?.addEventListener('click', event => {
-  muted = !muted;
-  const button = event.currentTarget as HTMLButtonElement;
-  button.setAttribute('aria-pressed', String(muted));
-  button.textContent = muted ? '♪̸' : '♫';
-  if (!muted) startAudio();
-  updateAudio();
+window.addEventListener('blur', () => pressed.clear());
+window.addEventListener('resize', resize);
+window.addEventListener('beforeunload', () => {
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  radioOscillators.forEach((oscillator) => { try { oscillator.stop(); } catch { /* already stopped */ } });
+  if (audio && audio.state !== 'closed') void audio.close();
 });
-$<HTMLButtonElement>('#ct-restart')?.addEventListener('click', restart);
-document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button => {
-  const control = button.dataset.control!;
-  button.addEventListener('pointerdown', event => { event.preventDefault(); button.setPointerCapture(event.pointerId); setControl(`pad:${control}`, control, true); });
-  const off = () => setControl(`pad:${control}`, control, false);
-  button.addEventListener('pointerup', off);
-  button.addEventListener('pointercancel', off);
-  button.addEventListener('lostpointercapture', off);
-});
-
-renderLedger();
-renderMap();
-buildMinimapBase();
-if (hasWebGL) {
-  intro();
-  updateHud();
-  drawMinimap();
-  raf = requestAnimationFrame(tick);
-  detachRecovery = attachContextRecovery(renderer!.domElement, {
-    onLost() {
-      contextLost = true;
-      cancelAnimationFrame(raf);
-      releaseControls();
-      objective.textContent = 'Graphics reset · the cab waits for the view to come back.';
-    },
-    onRestored() {
-      if (disposed) return;
-      contextLost = false;
-      if (visible) { lastTime = performance.now(); raf = requestAnimationFrame(tick); }
-      hudCache = '';
-      updateHud();
-    },
-  });
-} else {
-  overlay.hidden = true;
-  showHint('WebGL is unavailable, so the town cannot be built here.');
-}
-
-// The page owns the whole experience: no exports, nothing for another entry to pull in.
+resize(); updateHud(); updatePrompt();
