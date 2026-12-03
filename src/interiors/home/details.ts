@@ -8,7 +8,7 @@ const sites:Record<HomeInteriorKey,[number,number,number]>={
   'family-house':[-10.5,0,-12.2],kitchen:[-20.4,0,-12.2],'ofrenda-room':[24.65,0,-13.9],bedroom:[-10.5,3.3,-14.5],courtyard:[-10.5,0,-6.36],
 };
 const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,10,8),candleGeo=new T.CylinderGeometry(.045,.06,.32,6),dishGeo=new T.CylinderGeometry(.16,.17,.035,12);
-const white=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83}),candleMat=new T.MeshStandardMaterial({color:palette.cream,roughness:.8}),dishMat=new T.MeshStandardMaterial({color:palette.terracotta,roughness:.78});
+const white=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83,vertexColors:true}),candleMat=new T.MeshStandardMaterial({color:palette.cream,roughness:.8}),dishMat=new T.MeshStandardMaterial({color:palette.terracotta,roughness:.78}),shadowMat=new T.MeshStandardMaterial({color:'#000000',transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false});
 const dummy=new T.Object3D();
 function instances(parent:T.Object3D,name:string,geometry:T.BufferGeometry,material:T.Material,items:Array<{p:[number,number,number];s:[number,number,number];c:string}>){
   const batch=new T.InstancedMesh(geometry,material,items.length);batch.name=name;
@@ -36,14 +36,28 @@ export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):H
     furniture.push({p:[0,.42,-.58],s:[1.8,.84,.68],c:palette.wood},{p:[-.1,.95,-.58],s:[1.92,.12,.76],c:palette.cream},{p:[-.62,.82,-.56],s:[.34,.2,.34],c:palette.dark});
   }else if(key==='courtyard'){
     furniture.push({p:[-.9,.35,.35],s:[1.6,.1,.42],c:palette.wood},{p:[-1.45,.22,.35],s:[.08,.42,.08],c:palette.woodLight},{p:[-.35,.22,.35],s:[.08,.42,.08],c:palette.woodLight});
-  }else{
+  }else if(key==='ofrenda-room'){
+    // ofrenda-room is built by its own interior builder; this branch keeps its
+    // general furniture (table, hutch, chair) distinct from family-house which
+    // is fully authored by buildFamilyHome and must not get duplicate camera-blocking
+    // furniture at eye level.
     furniture.push({p:[0,.42,0],s:[1.7,.12,.86],c:palette.wood},{p:[0,.85,-.6],s:[1.1,.82,.12],c:palette.woodLight},{p:[1.08,.58,-.45],s:[.48,1.14,.45],c:palette.wood});
   }
+  // family-house: no furniture here — buildFamilyHome already authors the complete
+  // dining room (table, sideboard, chairs, diners). Adding duplicate furniture at
+  // camera-blocking eye level caused the huge yellow/tan rectangles reported in Bug 1.
   instances(group,'Home furniture merged instance batch',boxGeo,white,furniture);
+  // Soft contact shadows under each furniture piece — grounds objects visually,
+  // one instanced draw call shared across all rooms.
+  const shadowItems:Array<{p:[number,number,number];s:[number,number,number];c:string}>=[];
+  for(const f of furniture)shadowItems.push({p:[f.p[0],f.p[1]-.006,f.p[2]],s:[f.s[0],.004,f.s[2]],c:'#000000'});
+  instances(group,'Home furniture contact shadows',boxGeo,shadowMat,shadowItems);
   // Generic painted silhouettes in wooden frames—no personal names or real portraits.
+  // Placed on the far wall (positive z) so they never block the journey camera
+  // approaching from behind the room at z=-13.8 looking toward z=-10.5.
   const photoItems=[] as Array<{p:[number,number,number];s:[number,number,number];c:string}>;
   for(let i=0;i<3;i++){
-    const x=-.72+i*.72,z=-.715;
+    const x=-.72+i*.72,z=2.0;
     photoItems.push({p:[x,1.75,z],s:[.42,.55,.045],c:palette.gold},{p:[x,1.75,z+.03],s:[.32,.44,.035],c:palette.cream},{p:[x,1.76,z+.055],s:[.16,.22,.02],c:palette.teal},{p:[x,1.79,z+.073],s:[.085,.095,.018],c:palette.dark});
   }
   instances(group,'Generic framed family silhouette batch',boxGeo,white,photoItems);
@@ -53,6 +67,8 @@ export function buildHomeInteriorDetail(key:HomeInteriorKey,parent:T.Object3D):H
   instances(group,key==='kitchen'?'Pan dulce and cooking dishes':'Family food offering instance batch',dishGeo,dishMat,food);
   // A single warm window light per room; keep point-light count modest.
   const windowLight=new T.PointLight('#ffd49a',key==='bedroom'?5:7,5,2);windowLight.name=`Window light · ${key}`;windowLight.position.set(0,2.15,-1.8);group.add(windowLight);
+  // Warm glow quad on the window — makes the light source visible from outside.
+  const windowGlow=new T.Mesh(new T.PlaneGeometry(.75,.75),new T.MeshBasicMaterial({color:'#ffd49a',transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false,toneMapped:false}));windowGlow.name=`Window glow · ${key}`;windowGlow.position.set(0,2.15,-1.79);windowGlow.rotation.y=Math.PI;group.add(windowGlow);
   const actor=familyFigure(group,key);
   // A flat pan/steam marker is fixed scenery, never a particle emitter.
   if(key==='kitchen'){
