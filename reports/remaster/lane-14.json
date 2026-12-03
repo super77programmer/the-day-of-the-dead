@@ -1,0 +1,665 @@
+{
+  "lane": "14",
+  "title": "Furniture and props library audit",
+  "commit": "bd44c85",
+  "seed": 7283,
+  "tier": "high",
+  "generatedAt": "2026-12-03T10:10:14.372Z",
+  "library": "src/world/props.ts",
+  "catalogueItems": 15,
+  "summary": {
+    "total": 15,
+    "pass": 15,
+    "warn": 0,
+    "fail": 0
+  },
+  "items": [
+    {
+      "id": "props.chair",
+      "name": "chair",
+      "groupName": "modelled chair",
+      "semantic": "seat",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.5,
+        "h": 0.9,
+        "d": 0.772
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.25,
+          "y": 0,
+          "z": -0.242
+        },
+        "max": {
+          "x": 0.25,
+          "y": 0.9,
+          "z": 0.53
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 360,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.table",
+      "name": "table",
+      "groupName": "modelled table",
+      "semantic": "surface",
+      "tier": "high",
+      "dimensions": {
+        "w": 1.6,
+        "h": 0.818,
+        "d": 1.373
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.8,
+          "y": 0,
+          "z": -0.442
+        },
+        "max": {
+          "x": 0.8,
+          "y": 0.817,
+          "z": 0.93
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 360,
+      "triBudget": 4000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.wardrobe",
+      "name": "wardrobe",
+      "groupName": "modelled wardrobe",
+      "semantic": "storage",
+      "tier": "high",
+      "dimensions": {
+        "w": 1.24,
+        "h": 2.05,
+        "d": 0.948
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.62,
+          "y": 0,
+          "z": -0.03
+        },
+        "max": {
+          "x": 0.62,
+          "y": 2.05,
+          "z": 0.918
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 460,
+      "triBudget": 4000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.bed",
+      "name": "bed",
+      "groupName": "modelled bed",
+      "semantic": "surface",
+      "tier": "high",
+      "dimensions": {
+        "w": 2.2,
+        "h": 1.55,
+        "d": 3.37
+      },
+      "localBounds": {
+        "min": {
+          "x": -1.1,
+          "y": 0,
+          "z": -1.34
+        },
+        "max": {
+          "x": 1.1,
+          "y": 1.55,
+          "z": 2.03
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 5,
+      "triangleCount": 992,
+      "triBudget": 4000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": [
+        "double bed (w=1.5m) by design; exceeds single-bed width range"
+      ]
+    },
+    {
+      "id": "props.floorLamp",
+      "name": "floorLamp",
+      "groupName": "modelled floor lamp",
+      "semantic": "lighting",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.44,
+        "h": 1.98,
+        "d": 0.44
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.22,
+          "y": 0,
+          "z": -0.22
+        },
+        "max": {
+          "x": 0.22,
+          "y": 1.98,
+          "z": 0.22
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 3,
+      "triangleCount": 252,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": false,
+          "color": "292d36"
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": true,
+          "hasVertexColors": false,
+          "color": "d18a41"
+        },
+        {
+          "type": "MeshBasicMaterial",
+          "hasMap": false,
+          "hasVertexColors": false,
+          "color": "ffe29a"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.tableLamp",
+      "name": "tableLamp",
+      "groupName": "modelled table lamp",
+      "semantic": "lighting",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.28,
+        "h": 0.67,
+        "d": 0.28
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.14,
+          "y": 0,
+          "z": -0.14
+        },
+        "max": {
+          "x": 0.14,
+          "y": 0.67,
+          "z": 0.14
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 4,
+      "triangleCount": 300,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": true,
+          "hasVertexColors": false,
+          "color": "a34e34"
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": false,
+          "color": "f0bd63"
+        },
+        {
+          "type": "MeshBasicMaterial",
+          "hasMap": false,
+          "hasVertexColors": false,
+          "color": "ffe29a"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.plant",
+      "name": "plant",
+      "groupName": "modelled potted plant",
+      "semantic": "decor",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.48,
+        "h": 0.9,
+        "d": 0.457
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.24,
+          "y": 0,
+          "z": -0.228
+        },
+        "max": {
+          "x": 0.24,
+          "y": 0.9,
+          "z": 0.228
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 424,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.bookcase",
+      "name": "bookcase",
+      "groupName": "modelled bookcase",
+      "semantic": "storage",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.95,
+        "h": 1.75,
+        "d": 0.295
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.475,
+          "y": -0.05,
+          "z": 0.1
+        },
+        "max": {
+          "x": 0.475,
+          "y": 1.7,
+          "z": 0.395
+        }
+      },
+      "grounded": true,
+      "minY": -0.05,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 3720,
+      "triBudget": 4000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.rug",
+      "name": "rug",
+      "groupName": "modelled rug",
+      "semantic": "textile",
+      "tier": "high",
+      "dimensions": {
+        "w": 2.204,
+        "h": 0.001,
+        "d": 2.32
+      },
+      "localBounds": {
+        "min": {
+          "x": -1.102,
+          "y": 0.005,
+          "z": -0.715
+        },
+        "max": {
+          "x": 1.102,
+          "y": 0.006,
+          "z": 1.605
+        }
+      },
+      "grounded": true,
+      "minY": 0.005,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 140,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.frame",
+      "name": "frame",
+      "groupName": "modelled frame",
+      "semantic": "decor",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.8,
+        "h": 1,
+        "d": 0.09
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.4,
+          "y": -0.5,
+          "z": -0.014
+        },
+        "max": {
+          "x": 0.4,
+          "y": 0.5,
+          "z": 0.076
+        }
+      },
+      "grounded": true,
+      "minY": -0.5,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 180,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.curtains",
+      "name": "curtains",
+      "groupName": "modelled curtains",
+      "semantic": "textile",
+      "tier": "high",
+      "dimensions": {
+        "w": 2.88,
+        "h": 0.989,
+        "d": 0.08
+      },
+      "localBounds": {
+        "min": {
+          "x": -1.44,
+          "y": 1.64,
+          "z": 0.67
+        },
+        "max": {
+          "x": 1.44,
+          "y": 2.629,
+          "z": 0.75
+        }
+      },
+      "grounded": false,
+      "minY": 1.64,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 160,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.panDeMuerto",
+      "name": "panDeMuerto",
+      "groupName": "modelled pan de muerto",
+      "semantic": "food",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.554,
+        "h": 0.4,
+        "d": 0.775
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.279,
+          "y": 0.34,
+          "z": -0.21
+        },
+        "max": {
+          "x": 0.275,
+          "y": 0.74,
+          "z": 0.565
+        }
+      },
+      "grounded": false,
+      "minY": 0.34,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 135,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.ofrenda",
+      "name": "ofrenda",
+      "groupName": "modelled ofrenda",
+      "semantic": "ceremonial",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.9,
+        "h": 1.04,
+        "d": 0.815
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.45,
+          "y": 0,
+          "z": -0.235
+        },
+        "max": {
+          "x": 0.45,
+          "y": 1.04,
+          "z": 0.58
+        }
+      },
+      "grounded": true,
+      "minY": 0,
+      "finite": true,
+      "meshCount": 4,
+      "triangleCount": 1120,
+      "triBudget": 2000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.papelPicado",
+      "name": "papelPicado",
+      "groupName": "modelled papel picado",
+      "semantic": "decor",
+      "tier": "high",
+      "dimensions": {
+        "w": 2.549,
+        "h": 0.422,
+        "d": 0.012
+      },
+      "localBounds": {
+        "min": {
+          "x": -1.05,
+          "y": 2.578,
+          "z": -0.006
+        },
+        "max": {
+          "x": 1.499,
+          "y": 2.999,
+          "z": 0.006
+        }
+      },
+      "grounded": false,
+      "minY": 2.578,
+      "finite": true,
+      "meshCount": 7,
+      "triangleCount": 38,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": false,
+          "color": "e83c78"
+        },
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": true,
+          "hasVertexColors": false,
+          "color": "d18a41"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    },
+    {
+      "id": "props.books",
+      "name": "books",
+      "groupName": "modelled books",
+      "semantic": "decor",
+      "tier": "high",
+      "dimensions": {
+        "w": 0.662,
+        "h": 0.348,
+        "d": 0.19
+      },
+      "localBounds": {
+        "min": {
+          "x": -0.345,
+          "y": 0.02,
+          "z": 0.005
+        },
+        "max": {
+          "x": 0.317,
+          "y": 0.368,
+          "z": 0.195
+        }
+      },
+      "grounded": true,
+      "minY": 0.02,
+      "finite": true,
+      "meshCount": 1,
+      "triangleCount": 480,
+      "triBudget": 1000,
+      "materials": [
+        {
+          "type": "MeshStandardMaterial",
+          "hasMap": false,
+          "hasVertexColors": true,
+          "color": "ffffff"
+        }
+      ],
+      "deterministic": true,
+      "withinSpec": true,
+      "notes": []
+    }
+  ]
+}

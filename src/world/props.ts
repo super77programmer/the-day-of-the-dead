@@ -107,9 +107,10 @@ export function createTable(p:Palette,o:TableOpts={}):T.Group{
   const w=o.w?? 1.6,h=o.h?? .78,d=o.d?? .9,topT=o.topT?? .045,legW=o.legW?? .055;
   const color=o.color?? p.wood;
   addMesh(g,bevelBox(w,topT,d,.03),color.clone(),0,h,0);
+  const legH=h-topT;
   addMesh(g,bevelBox(w-.12,.07,d-.12,.03),color.clone(),0,h-topT-.035,0);
   for(const sx of [-1,1])for(const sz of [-1,1]){
-    addMesh(g,bevelBox(legW,h-topT-.14,legW,.02),color.clone(),sx*(w/2-legW/2),h-topT/2-.07,sz*(d/2-legW/2));
+    addMesh(g,bevelBox(legW,legH,legW,.02),color.clone(),sx*(w/2-legW/2),legH/2,sz*(d/2-legW/2));
   }
   batchRigid(g);
   return g;
@@ -143,7 +144,7 @@ export function createBed(p:Palette,o:BedOpts={}):T.Group{
     const post=new T.Group();
     post.add(new T.Mesh(new T.CylinderGeometry(postR,postR,postH,12),color.clone()));
     post.add(new T.Mesh(new T.SphereGeometry(postR*1.5,10,8),p.gold));
-    post.position.set(sx*(w/2+postR),mattressH+postH/2,sz*(d/2+postR));
+    post.position.set(sx*(w/2+postR),postH/2,sz*(d/2+postR));
     g.add(post);
   }
   addMesh(g,bevelBox(w,.10,d,.03),color.clone(),0,mattressH/2,0);
@@ -334,7 +335,7 @@ export function createBooks(p:Palette,o:BooksOpts={}):T.Group{
   const w=o.w?? .7,d=o.d?? .22,count=o.count?? 8;
   const colors=[p.terra.color,p.teal.color,p.rose.color,p.ochre.color,p.cream.color,p.blue.color,p.pink.color,p.purple.color];
   for(let i=0;i<count;i++){
-    const hh=.16+Math.random()*.22;
+    const hh=.16+((((i*2654435761)|0)>>>0)/4294967296)*.22;
     const spine=bevelBox(.05,hh,.16,.015);tint(spine,colors[i%colors.length]);
     const x=-w/2+.03+i*(w/count);
     addMesh(g,spine,p.wood.clone(),x,hh/2+.02,d/2-.09);
