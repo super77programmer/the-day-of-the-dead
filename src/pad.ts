@@ -8,12 +8,10 @@
  * for networks where automatic signaling is unavailable. Same-device tabs
  * also connect automatically through BroadcastChannel.
  *
- * Controls on the phone:
- * - Touch stick (left): steer (left/right) plus throttle (up/down).
- * - Touch wheel (right): fine throttle slider, stays where it is left.
- * - Look area (top): drag to look around.
- * - Buttons: Interact, Jump, Boost, Pause (hold to press).
- * - Optional tilt via DeviceOrientation (toggle, then Calibrate).
+ * Controls on the phone (landscape):
+ * - Walk: multitouch movement stick, swipe-to-look area, Interact, Journal, Sprint.
+ * - Rally: proportional three-spoke steering wheel, Brake, Gas, Handbrake.
+ * - Optional DeviceOrientation steering, Calibrate, vibration, and synced Pause.
  *
  * Keyboard stays default. This module never adds or removes keyboard
  * listeners and never touches the entry flow in main.ts. The pad merges
@@ -136,14 +134,19 @@ export const PAD_ICE_SERVERS: RTCIceServer[] = [{ urls: [...PAD_STUN_SERVERS] }]
 /* Pad input messages                                                  */
 /* ------------------------------------------------------------------ */
 
-export type PadButtonId = 'interact' | 'jump' | 'boost' | 'pause';
+export type PadMode = 'walk' | 'rally';
 
-export const PAD_BUTTONS: readonly PadButtonId[] = ['interact', 'jump', 'boost', 'pause'];
+export type PadButtonId = 'interact' | 'journal' | 'sprint' | 'brake' | 'gas' | 'handbrake' | 'pause';
+
+export const PAD_BUTTONS: readonly PadButtonId[] = ['interact', 'journal', 'sprint', 'brake', 'gas', 'handbrake', 'pause'];
 
 export const PAD_BUTTON_LABELS: Record<PadButtonId, string> = {
   interact: 'Interact',
-  jump: 'Jump',
-  boost: 'Boost',
+  journal: 'Journal',
+  sprint: 'Sprint',
+  brake: 'Brake',
+  gas: 'Gas',
+  handbrake: 'Handbrake',
   pause: 'Pause',
 };
 
@@ -188,6 +191,7 @@ export function encodePadMessage(input: PadInput): string {
     if (input.buttons[id]) buttons[id] = true;
   }
   return JSON.stringify({
+    kind: 'input',
     v: 1,
     steer: round(input.steer),
     throttle: round(input.throttle),
@@ -314,6 +318,12 @@ export function tiltToThrottle(beta: number | null, baseline = 0, deadzone = 8, 
   if (Math.abs(d) <= deadzone) return 0;
   const span = Math.max(1, range - deadzone);
   return clampPad((d - Math.sign(d) * deadzone) / span);
+}
+
+/** Convert a rally wheel's relative angle to proportional steer. */
+export function rallyWheelToSteer(angleRadians: number, maxRadians = Math.PI / 3): number {
+  if (!Number.isFinite(angleRadians) || !Number.isFinite(maxRadians) || maxRadians <= 0) return 0;
+  return clampPad(angleRadians / maxRadians);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1070,6 +1080,9 @@ function createSignalQrScanner(
 /** Minimal world surface the pad needs. The real World object satisfies this. */
 export interface PadWorld {
   setTouch(forward: number, turn: number): void;
+  setRunning?(value: boolean): void;
+  setPaused?(value: boolean): void;
+  isPaused?(): boolean;
   look?(x: number, y: number): void;
   clearInput?(): void;
 }
@@ -1078,8 +1091,11 @@ export interface PadHostOptions {
   mount?: HTMLElement;
   world?: PadWorld | null;
   code?: string;
+  mode?: PadMode;
   onInput?: (input: PadInput) => void;
   onButton?: (id: PadButtonId, pressed: boolean) => void;
+  onPause?: (paused: boolean) => void;
+  getPaused?: () => boolean;
 }
 
 export interface PadHost {
@@ -1088,6 +1104,8 @@ export interface PadHost {
   element: HTMLElement;
   getInput(): PadInput;
   isConnected(): boolean;
+  setMode(mode: PadMode): void;
+  setPaused(paused: boolean): void;
   dispose(): void;
 }
 
@@ -1115,14 +1133,17 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   root.dataset.collapsed = 'true';
   root.innerHTML =
     '<div class="pad-host-head"><h2>Phone pad</h2>' +
+    '<div class="pad-host-badges"><span class="pad-host-status"><span class="pad-host-dot" aria-hidden="true"></span><span class="pad-host-status-text">Waiting</span></span>' +
+    '<span class="pad-host-ping" aria-label="Round trip latency">— ms</span></div>' +
     '<button type="button" class="pad-host-toggle" aria-expanded="false" aria-label="Expand phone pad panel">+</button>' +
     '<button type="button" class="pad-host-use" aria-label="Use phone as controller">Use phone as controller</button></div>' +
     '<div class="pad-host-body">' +
     '<div class="pad-host-qr"><div class="pad-host-qr-slot"></div><div class="pad-host-code"></div><div class="pad-host-url"></div></div>' +
-    '<p class="pad-host-status"><span class="pad-host-dot" aria-hidden="true"></span><span class="pad-host-status-text">Waiting for phone</span></p>' +
-    '<div class="pad-host-row"><button type="button" class="pad-host-copy-url">Copy link</button>' +
+    '<div class="pad-host-row pad-host-actions"><button type="button" class="pad-host-copy-url">Copy link</button>' +
     '<button type="button" class="pad-host-disconnect">Disconnect</button></div>' +
-    '<label>Offer (copy or scan to phone)<textarea class="pad-host-offer" readonly rows="3" aria-label="Offer to send to phone"></textarea></label>' +
+    '<details class="pad-host-manual"><summary>Manual WebRTC pairing</summary><div class="pad-host-manual-body">' +
+    '<p class="pad-host-hint">After scanning the room link, exchange these QR sequences. Copy/paste is available if camera scanning is unsupported.</p>' +
+    '<label>Offer to send to phone<textarea class="pad-host-offer" readonly rows="2" aria-label="Offer to send to phone"></textarea></label>' +
     '<div class="pad-host-row"><button type="button" class="pad-host-create-offer">Create offer</button>' +
     '<button type="button" class="pad-host-copy-offer">Copy offer</button>' +
     '<button type="button" class="pad-host-show-offer-qr">Show offer QR</button></div>' +
@@ -1130,19 +1151,19 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     '<p class="pad-signal-qr-progress" aria-live="polite"></p><div class="pad-host-row">' +
     '<button type="button" class="pad-signal-qr-prev">Previous</button><button type="button" class="pad-signal-qr-play" aria-pressed="false">Play</button>' +
     '<button type="button" class="pad-signal-qr-next">Next</button></div></div>' +
-    '<label>Answer (paste or scan from phone)<textarea class="pad-host-answer" rows="3" aria-label="Answer from phone"></textarea></label>' +
+    '<label>Answer from phone<textarea class="pad-host-answer" rows="2" aria-label="Answer from phone"></textarea></label>' +
     '<div class="pad-host-row"><button type="button" class="pad-host-use-answer">Use answer</button>' +
     '<button type="button" class="pad-host-scan-answer">Scan answer QR</button></div>' +
     '<div class="pad-signal-scanner" hidden><video playsinline muted aria-label="Camera scanning QR frames"></video>' +
     '<p class="pad-signal-scan-status" aria-live="polite"></p><button type="button" class="pad-signal-scan-stop">Stop scanning</button></div>' +
-    '<p class="pad-host-hint">Scan the link QR on your phone. Then exchange the offer and answer QR sequences (or use copy and paste). Keyboard stays default; the pad only adds input.</p>' +
-    '<p class="pad-host-error" role="alert"></p>' +
+    '<p class="pad-host-error" role="alert"></p></div></details>' +
     '</div>';
 
   const qrSlot = root.querySelector<HTMLElement>('.pad-host-qr-slot')!;
   const codeEl = root.querySelector<HTMLElement>('.pad-host-code')!;
   const urlEl = root.querySelector<HTMLElement>('.pad-host-url')!;
   const statusText = root.querySelector<HTMLElement>('.pad-host-status-text')!;
+  const pingEl = root.querySelector<HTMLElement>('.pad-host-ping')!;
   const errorEl = root.querySelector<HTMLElement>('.pad-host-error')!;
   const offerBox = root.querySelector<HTMLTextAreaElement>('.pad-host-offer')!;
   const answerBox = root.querySelector<HTMLTextAreaElement>('.pad-host-answer')!;
@@ -1165,11 +1186,47 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   let lookAccX = 0;
   let lookAccY = 0;
   let bus: BroadcastChannel | null = null;
+  let runtimeBus: BroadcastChannel | null = null;
+  let padMode: PadMode = options.mode ?? 'walk';
+  let hostPaused = options.getPaused?.() ?? options.world?.isPaused?.() ?? false;
+  let latestPing = -1;
+  let pingTimer = 0;
+  let reconnectTimer = 0;
+  let pingSequence = 0;
+  let pendingPing: { id: number; sentAt: number } | null = null;
 
-  const setStatus = (state: 'waiting' | 'connected' | 'disconnected', text: string): void => {
+  function worldPaused(): boolean | undefined {
+    return options.getPaused?.() ?? options.world?.isPaused?.();
+  }
+
+  const setStatus = (state: 'waiting' | 'connected' | 'reconnecting' | 'disconnected', text: string): void => {
     root.dataset.state = state;
     statusText.textContent = text;
   };
+  const paintPing = (): void => {
+    pingEl.textContent = latestPing >= 0 ? `${latestPing} ms` : '— ms';
+    pingEl.setAttribute('aria-label', latestPing >= 0 ? `Round trip latency ${latestPing} milliseconds` : 'Round trip latency unavailable');
+  };
+  const sendPeerMessage = (message: Record<string, unknown>): void => {
+    if (!channel || channel.readyState !== 'open') return;
+    try { channel.send(JSON.stringify(message)); } catch { /* channel may close between checks */ }
+  };
+  const sendState = (): void => sendPeerMessage({ kind: 'state', mode: padMode, paused: hostPaused, ping: latestPing });
+  const updateMode = (mode: PadMode): void => {
+    if (mode !== 'walk' && mode !== 'rally') return;
+    if (padMode === mode) return;
+    padMode = mode;
+    root.dataset.mode = mode;
+    if (mode === 'walk') hostPaused = worldPaused() ?? false;
+    sendState();
+    runtimeBus?.postMessage({ kind: 'mode', mode });
+  };
+  const updatePaused = (paused: boolean): void => {
+    hostPaused = Boolean(paused);
+    sendState();
+  };
+  root.dataset.mode = padMode;
+  paintPing();
   const setError = (text: string): void => {
     errorEl.textContent = text;
   };
@@ -1203,28 +1260,41 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     for (const id of PAD_BUTTONS) {
       const was = prevButtons[id] === true;
       const now = input.buttons[id] === true;
-      if (was !== now && options.onButton) options.onButton(id, now);
+      if (was === now) continue;
+      if (options.onButton) options.onButton(id, now);
+      if (id === 'pause' && now && padMode === 'walk') {
+        const nextPaused = !worldPaused();
+        if (options.onPause) options.onPause(nextPaused);
+        else world?.setPaused?.(nextPaused);
+        hostPaused = worldPaused() ?? nextPaused;
+        sendState();
+      }
     }
     prevButtons = { ...input.buttons };
+    world?.setRunning?.(input.buttons.sprint === true);
     if (world && typeof world.look === 'function') {
       lookAccX = clampPad(lookAccX + input.lookX * 0.15);
       lookAccY = clampPad(lookAccY + input.lookY * 0.15);
       world.look(lookAccX, lookAccY);
     }
+    runtimeBus?.postMessage({ kind: 'input', code, mode: padMode, input });
     applyPad();
     if (options.onInput) options.onInput(input);
   };
 
   const neutralizeInput = (): void => {
     for (const id of PAD_BUTTONS) {
-      if (prevButtons[id] === true && options.onButton) options.onButton(id, false);
+      if (prevButtons[id] !== true) continue;
+      if (options.onButton) options.onButton(id, false);
     }
+    world?.setRunning?.(false);
     latest = emptyPadInput();
     lastSeq = -1;
     prevButtons = {};
     lookAccX = 0;
     lookAccY = 0;
     if (world && typeof world.look === 'function') world.look(0, 0);
+    runtimeBus?.postMessage({ kind: 'input', code, mode: padMode, input: latest });
     applyPad();
     if (options.onInput) options.onInput(latest);
   };
@@ -1232,6 +1302,10 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
   const closeConnection = (): void => {
     stopScan?.();
     stopScan = null;
+    if (pingTimer) window.clearInterval(pingTimer);
+    if (reconnectTimer) window.clearTimeout(reconnectTimer);
+    pingTimer = reconnectTimer = 0;
+    pendingPing = null;
     offerQr.hide();
     const closingChannel = channel;
     channel = null;
@@ -1248,6 +1322,14 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     neutralizeInput();
   };
 
+  const sendPing = (): void => {
+    if (!channel || channel.readyState !== 'open') return;
+    const id = ++pingSequence;
+    pendingPing = { id, sentAt: performance.now() };
+    sendPeerMessage({ kind: 'ping', id });
+  };
+  let scheduleReconnect = (): void => {};
+
   const ensurePeer = (): RTCPeerConnection | null => {
     if (pc) return pc;
     if (typeof RTCPeerConnection === 'undefined') {
@@ -1259,12 +1341,23 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     const activeChannel = activePeer.createDataChannel('pad', { ordered: true });
     channel = activeChannel;
     activeChannel.onopen = (): void => {
-      setStatus('connected', 'Phone connected');
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      reconnectTimer = 0;
+      setStatus('connected', 'Connected');
       setError('');
+      latestPing = -1;
+      paintPing();
+      sendState();
+      sendPing();
+      if (pingTimer) window.clearInterval(pingTimer);
+      pingTimer = window.setInterval(sendPing, 2000);
     };
     activeChannel.onclose = (): void => {
       if (channel !== activeChannel) return;
       channel = null;
+      if (pingTimer) window.clearInterval(pingTimer);
+      pingTimer = 0;
+      pendingPing = null;
       const closingPeer = pc;
       pc = null;
       if (closingPeer) {
@@ -1272,32 +1365,52 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
         try { closingPeer.close(); } catch { /* already closed */ }
       }
       neutralizeInput();
-      if (!disposed) setStatus('disconnected', 'Phone disconnected');
+      if (!disposed) {
+        setStatus('reconnecting', 'Reconnecting…');
+        scheduleReconnect();
+      }
     };
     activeChannel.onmessage = (event: MessageEvent): void => {
+      let packet: Record<string, unknown> | null = null;
+      try {
+        const parsed: unknown = JSON.parse(String(event.data));
+        if (typeof parsed === 'object' && parsed !== null) packet = parsed as Record<string, unknown>;
+      } catch { /* invalid packets are ignored below */ }
+      if (packet?.kind === 'pong' && typeof packet.id === 'number' && pendingPing?.id === packet.id) {
+        latestPing = Math.max(0, Math.round(performance.now() - pendingPing.sentAt));
+        pendingPing = null;
+        paintPing();
+        sendState();
+        return;
+      }
       const input = decodePadMessage(String(event.data));
       if (input) handleInput(input);
     };
     activePeer.onconnectionstatechange = (): void => {
       if (pc !== activePeer) return;
-      if (activePeer.connectionState === 'failed' || activePeer.connectionState === 'disconnected') {
+      if (activePeer.connectionState === 'connected') {
+        setStatus('connected', 'Connected');
+        setError('');
+      } else if (activePeer.connectionState === 'failed' || activePeer.connectionState === 'disconnected') {
         neutralizeInput();
-        setStatus('disconnected', activePeer.connectionState === 'failed' ? 'Connection failed' : 'Connection interrupted');
-        if (activePeer.connectionState === 'failed') setError('Connection failed. Try creating a new offer.');
+        setStatus('reconnecting', 'Reconnecting…');
+        if (activePeer.connectionState === 'failed') setError('Trying to restore the phone link…');
+        scheduleReconnect();
       }
     };
     return activePeer;
   };
 
-  const createOffer = async (): Promise<void> => {
+  let createOffer = async (_iceRestart = false): Promise<void> => {};
+  createOffer = async (iceRestart = false): Promise<void> => {
     setError('');
-    if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'closed' || !channel || channel.readyState === 'closed')) {
+    if (!iceRestart && pc && (pc.connectionState === 'failed' || pc.connectionState === 'closed' || !channel || channel.readyState === 'closed')) {
       closeConnection();
     }
     const peer = ensurePeer();
     if (!peer) return;
     try {
-      const offer = await peer.createOffer();
+      const offer = await peer.createOffer(iceRestart ? { iceRestart: true } : undefined);
       await peer.setLocalDescription(offer);
       await waitForIce(peer);
       const local = peer.localDescription;
@@ -1308,13 +1421,21 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
       const encoded = encodeSignal({ type: 'offer', sdp: local.sdp, code });
       offerBox.value = encoded;
       offerQr.show(encoded);
-      setStatus('waiting', 'Offer ready — scan its QR sequence or copy it to the phone');
+      setStatus(iceRestart ? 'reconnecting' : 'waiting', iceRestart ? 'Offer refreshed — scan to reconnect' : 'Offer ready — scan its QR sequence or copy it to the phone');
       if (bus) {
         try { bus.postMessage({ kind: 'offer', signal: encoded }); } catch { /* no-op */ }
       }
     } catch {
-      setError('Could not create an offer. Try again.');
+      setError(iceRestart ? 'Reconnect attempt failed. Create a new offer to try again.' : 'Could not create an offer. Try again.');
     }
+  };
+  scheduleReconnect = (): void => {
+    if (disposed || reconnectTimer) return;
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = 0;
+      if (disposed || (channel?.readyState === 'open' && pc?.connectionState === 'connected')) return;
+      void createOffer(true);
+    }, 1800);
   };
 
   const useAnswer = async (): Promise<void> => {
@@ -1349,8 +1470,16 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
           void useAnswer();
         }
       };
+      runtimeBus = new BroadcastChannel('dotd-pad-runtime');
+      runtimeBus.onmessage = (event: MessageEvent): void => {
+        const data = event.data as { kind?: string; mode?: PadMode; paused?: boolean } | null;
+        if (!data) return;
+        if (data.kind === 'mode' && (data.mode === 'walk' || data.mode === 'rally')) updateMode(data.mode);
+        else if (data.kind === 'pause-state' && typeof data.paused === 'boolean') updatePaused(data.paused);
+      };
     } catch {
       bus = null;
+      runtimeBus = null;
     }
   }
 
@@ -1412,13 +1541,20 @@ export function createPadHost(options: PadHostOptions = {}): PadHost {
     element: root,
     getInput: (): PadInput => ({ ...latest, buttons: { ...latest.buttons } }),
     isConnected: (): boolean => channel !== null && channel.readyState === 'open',
+    setMode: updateMode,
+    setPaused: updatePaused,
     dispose: (): void => {
       if (disposed) return;
       disposed = true;
       closeConnection();
+      offerQr.dispose();
       if (bus) {
         try { bus.close(); } catch { /* already closed */ }
         bus = null;
+      }
+      if (runtimeBus) {
+        try { runtimeBus.close(); } catch { /* already closed */ }
+        runtimeBus = null;
       }
       if (world && originalSetTouch) {
         world.setTouch = originalSetTouch;
@@ -1438,7 +1574,7 @@ export function attachPadHost(world: PadWorld, options: Omit<PadHostOptions, 'wo
 }
 
 /* ------------------------------------------------------------------ */
-/* Phone remote: stick, wheel, look, buttons, optional tilt            */
+/* Phone remote: multitouch walk, Rally wheel, look, optional tilt     */
 /* ------------------------------------------------------------------ */
 
 export interface PadPhoneOptions {
@@ -1466,22 +1602,38 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
   root.setAttribute('aria-label', 'Phone pad remote');
   root.dataset.state = code ? 'waiting' : 'disconnected';
   root.innerHTML =
-    '<div class="pad-phone-top">' +
-    '<span class="pad-phone-code"></span>' +
-    '<span class="pad-phone-status"><span class="pad-host-dot" aria-hidden="true"></span><span class="pad-phone-status-text">Waiting for PC</span></span>' +
-    '<button type="button" class="pad-phone-tilt" aria-pressed="false">Tilt: Off</button>' +
+    '<header class="pad-phone-top">' +
+    '<div class="pad-phone-identity"><span class="pad-phone-code"></span>' +
+    '<span class="pad-phone-status"><span class="pad-host-dot" aria-hidden="true"></span><span class="pad-phone-status-text">Waiting for PC</span><span class="pad-phone-ping">— ms</span></span></div>' +
+    '<div class="pad-phone-tools">' +
+    '<button type="button" class="pad-phone-tilt" aria-pressed="false">Tilt off</button>' +
     '<button type="button" class="pad-phone-calibrate">Calibrate</button>' +
+    '<button type="button" class="pad-phone-vibrate" aria-pressed="false">Vibration off</button>' +
+    '<button type="button" class="pad-phone-pause" data-button="pause" aria-pressed="false" aria-label="Pause on PC">Ⅱ</button>' +
     '<button type="button" class="pad-phone-disconnect">Disconnect</button>' +
-    '</div>' +
-    '<div class="pad-phone-main">' +
-    '<div class="pad-phone-look" aria-label="Look area. Drag to look around."><span>Drag here to look around</span></div>' +
-    '<div class="pad-phone-controls">' +
-    '<div class="pad-stick" aria-label="Steering stick"><div class="pad-stick-knob"></div><span class="pad-stick-label">Steer</span></div>' +
-    '<div class="pad-phone-buttons"></div>' +
-    '<div class="pad-wheel" aria-label="Throttle wheel"><div class="pad-wheel-thumb"></div><span class="pad-wheel-label">Throttle</span></div>' +
-    '</div>' +
-    '</div>' +
-    '<div class="pad-phone-signaling">' +
+    '</div></header>' +
+    '<div class="pad-phone-orientation"><div class="pad-phone-orientation-card"><span class="pad-marigold-mark" aria-hidden="true">✿</span>' +
+    '<h1>Turn your phone sideways</h1><p>The remote is designed for landscape play.</p></div></div>' +
+    '<main class="pad-phone-main" data-mode="walk">' +
+    '<section class="pad-walk-layout" aria-label="Walking and free roam controls">' +
+    '<div class="pad-phone-look" aria-label="Swipe to look around"><span>Swipe to look</span></div>' +
+    '<div class="pad-phone-controls"><div class="pad-stick" aria-label="Walking stick. Move to walk and steer.">' +
+    '<div class="pad-stick-ring"></div><div class="pad-stick-knob"></div><span class="pad-stick-label">MOVE</span></div>' +
+    '<div class="pad-walk-buttons">' +
+    '<button type="button" class="pad-action-button" data-button="interact" aria-pressed="false">Interact</button>' +
+    '<button type="button" class="pad-action-button" data-button="journal" aria-pressed="false">Journal</button>' +
+    '<button type="button" class="pad-action-button pad-sprint-button" data-button="sprint" aria-pressed="false">Sprint</button>' +
+    '</div></div></section>' +
+    '<section class="pad-rally-layout" aria-label="Rally driving controls" hidden>' +
+    '<button type="button" class="pad-rally-pedal pad-rally-brake" data-button="brake" aria-pressed="false">Brake</button>' +
+    '<div class="pad-rally-center"><div class="pad-rally-wheel" aria-label="Steering wheel. Turn to steer.">' +
+    '<svg class="pad-rally-angle" viewBox="0 0 220 220" aria-hidden="true"><path class="pad-rally-angle-track" d="M 22 110 A 88 88 0 0 1 198 110"/><path class="pad-rally-angle-value" d="M 110 22 A 88 88 0 0 1 110 22"/></svg>' +
+    '<div class="pad-rally-wheel-face"><span class="pad-rally-spoke pad-rally-spoke-top"></span><span class="pad-rally-spoke pad-rally-spoke-left"></span><span class="pad-rally-spoke pad-rally-spoke-right"></span><span class="pad-rally-hub"><span>✿</span></span></div></div>' +
+    '<button type="button" class="pad-rally-handbrake" data-button="handbrake" aria-pressed="false">Handbrake</button></div>' +
+    '<button type="button" class="pad-rally-pedal pad-rally-gas" data-button="gas" aria-pressed="false">Gas</button>' +
+    '</section></main>' +
+    '<section class="pad-phone-signaling" aria-label="Manual connection tools">' +
+    '<details><summary>Manual WebRTC connection</summary>' +
     '<label>Offer from PC (paste or scan)<textarea class="pad-phone-offer" rows="2" aria-label="Offer from PC"></textarea></label>' +
     '<div class="pad-host-row"><button type="button" class="pad-phone-create-answer">Create answer</button>' +
     '<button type="button" class="pad-phone-scan-offer">Scan offer QR</button></div>' +
@@ -1494,49 +1646,108 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
     '<p class="pad-signal-qr-progress" aria-live="polite"></p><div class="pad-host-row">' +
     '<button type="button" class="pad-signal-qr-prev">Previous</button><button type="button" class="pad-signal-qr-play" aria-pressed="false">Play</button>' +
     '<button type="button" class="pad-signal-qr-next">Next</button></div></div>' +
-    '<p class="pad-phone-hint">Scan the room link, then scan the offer and answer QR sequences; copy and paste is also available. Stick steers, wheel sets throttle, drag the top area to look.</p>' +
-    '<p class="pad-phone-error" role="alert"></p>' +
-    '</div>';
+    '</details><p class="pad-phone-error" role="alert"></p></section>' +
+    '<div class="pad-phone-pause-screen" aria-hidden="true" hidden><div class="pad-phone-pause-card">' +
+    '<span class="pad-marigold-mark" aria-hidden="true">✿</span><p class="pad-phone-pause-kicker">PAUSED ON PC</p>' +
+    '<h2>The road can wait.</h2><p>Resume when you are ready.</p><button type="button" class="pad-phone-resume">Resume</button></div></div>';
 
   const codeEl = root.querySelector<HTMLElement>('.pad-phone-code')!;
   const statusText = root.querySelector<HTMLElement>('.pad-phone-status-text')!;
+  const pingEl = root.querySelector<HTMLElement>('.pad-phone-ping')!;
   const errorEl = root.querySelector<HTMLElement>('.pad-phone-error')!;
   const offerBox = root.querySelector<HTMLTextAreaElement>('.pad-phone-offer')!;
   const answerBox = root.querySelector<HTMLTextAreaElement>('.pad-phone-answer')!;
+  const main = root.querySelector<HTMLElement>('.pad-phone-main')!;
+  const walkLayout = root.querySelector<HTMLElement>('.pad-walk-layout')!;
+  const rallyLayout = root.querySelector<HTMLElement>('.pad-rally-layout')!;
   const stickEl = root.querySelector<HTMLElement>('.pad-stick')!;
   const knobEl = root.querySelector<HTMLElement>('.pad-stick-knob')!;
-  const wheelEl = root.querySelector<HTMLElement>('.pad-wheel')!;
-  const thumbEl = root.querySelector<HTMLElement>('.pad-wheel-thumb')!;
   const lookEl = root.querySelector<HTMLElement>('.pad-phone-look')!;
-  const buttonsEl = root.querySelector<HTMLElement>('.pad-phone-buttons')!;
+  const rallyWheel = root.querySelector<HTMLElement>('.pad-rally-wheel')!;
+  const rallyWheelFace = root.querySelector<HTMLElement>('.pad-rally-wheel-face')!;
+  const rallyAngle = root.querySelector<SVGPathElement>('.pad-rally-angle-value')!;
   const tiltBtn = root.querySelector<HTMLButtonElement>('.pad-phone-tilt')!;
   const calibrateBtn = root.querySelector<HTMLButtonElement>('.pad-phone-calibrate')!;
+  const vibrateBtn = root.querySelector<HTMLButtonElement>('.pad-phone-vibrate')!;
+  const pauseScreen = root.querySelector<HTMLElement>('.pad-phone-pause-screen')!;
+  const pauseBtn = root.querySelector<HTMLButtonElement>('.pad-phone-pause')!;
+  const resumeBtn = root.querySelector<HTMLButtonElement>('.pad-phone-resume')!;
 
   const syncCode = (): void => {
     codeEl.textContent = code ? `Room ${code}` : 'No room code';
   };
   syncCode();
 
-  const setStatus = (state: 'waiting' | 'connected' | 'disconnected', text: string): void => {
+  const setStatus = (state: 'waiting' | 'connected' | 'reconnecting' | 'disconnected', text: string): void => {
     root.dataset.state = state;
     statusText.textContent = text;
   };
   const setError = (text: string): void => {
     errorEl.textContent = text;
   };
-  const answerQr = createSignalQrCarousel(root, '.pad-phone-signal-qr', code);
+  const setMode = (nextMode: PadMode): void => {
+    if (nextMode !== 'walk' && nextMode !== 'rally') return;
+    if (mode === nextMode) return;
+    mode = nextMode;
+    root.dataset.mode = nextMode;
+    main.dataset.mode = nextMode;
+    walkLayout.hidden = nextMode !== 'walk';
+    rallyLayout.hidden = nextMode !== 'rally';
+    for (const id of PAD_BUTTONS) {
+      if (id === 'pause') continue;
+      buttons[id] = false;
+      buttonEls.get(id)?.setAttribute('aria-pressed', 'false');
+    }
+    setRallySteer(0);
+    resetStick();
+    stickPointer = null;
+    lookPointer = null;
+    look.x = look.y = 0;
+    wheelPointer = null;
+  };
+  const setPaused = (paused: boolean): void => {
+    isPaused = Boolean(paused);
+    root.dataset.paused = String(isPaused);
+    pauseBtn.setAttribute('aria-pressed', String(isPaused || buttons.pause === true));
+    pauseBtn.setAttribute('aria-label', isPaused ? 'Resume on PC' : 'Pause on PC');
+    pauseScreen.hidden = !isPaused;
+    pauseScreen.setAttribute('aria-hidden', String(!isPaused));
+  };
+  const setPing = (ping: number): void => {
+    pingEl.textContent = ping >= 0 ? `${Math.round(ping)} ms` : '— ms';
+    pingEl.setAttribute('aria-label', ping >= 0 ? `Round trip latency ${Math.round(ping)} milliseconds` : 'Round trip latency unavailable');
+  };
+  let mode: PadMode = 'walk';
+  let isPaused = false;
+  let vibrationEnabled = false;
+  let rallySteer = 0;
+  let wheelPointer: number | null = null;
+  const stick = { steer: 0, throttle: 0 };
+  const tilt = { steer: 0 };
+  const look = { x: 0, y: 0 };
+  const buttons: Partial<Record<PadButtonId, boolean>> = {};
+  let tiltEnabled = false;
+  let tiltBaseline = { beta: 0, gamma: 0 };
+  let lastTilt = { beta: null as number | null, gamma: null as number | null };
+  const setRallySteer = (value: number): void => {
+    rallySteer = clampPad(value);
+    rallyWheelFace.style.transform = `rotate(${rallySteer * 62}deg)`;
+    const delta = rallySteer * (Math.PI / 3);
+    const end = -Math.PI / 2 + delta;
+    const radius = 88;
+    const x = 110 + Math.cos(end) * radius;
+    const y = 110 + Math.sin(end) * radius;
+    rallyAngle.setAttribute('d', `M 110 22 A 88 88 0 0 ${delta >= 0 ? 1 : 0} ${x.toFixed(2)} ${y.toFixed(2)}`);
+  };
   let stopScan: (() => void) | null = null;
+  const answerQr = createSignalQrCarousel(root, '.pad-phone-signal-qr', code);
 
-  // Buttons (hold to press).
+  // Controls use pointer capture so a stick, wheel and look swipe can overlap.
   const buttonEls = new Map<PadButtonId, HTMLButtonElement>();
-  for (const id of PAD_BUTTONS) {
-    const btn = makeEl('button', '', PAD_BUTTON_LABELS[id]);
-    btn.type = 'button';
-    btn.setAttribute('aria-pressed', 'false');
-    btn.dataset.button = id;
-    buttonsEl.append(btn);
-    buttonEls.set(id, btn);
-  }
+  root.querySelectorAll<HTMLButtonElement>('button[data-button]').forEach((button) => {
+    const id = button.dataset.button as PadButtonId;
+    if (PAD_BUTTONS.includes(id)) buttonEls.set(id, button);
+  });
 
   let disposed = false;
   let pc: RTCPeerConnection | null = null;
@@ -1544,18 +1755,11 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
   let seq = 0;
   let bus: BroadcastChannel | null = null;
 
-  const stick = { steer: 0, throttle: 0 };
-  let wheelThrottle = 0;
-  const tilt = { steer: 0, throttle: 0 };
-  const look = { x: 0, y: 0 };
-  const buttons: Partial<Record<PadButtonId, boolean>> = {};
-  let tiltEnabled = false;
-  let tiltBaseline = { beta: 0, gamma: 0 };
-  let lastTilt = { beta: null as number | null, gamma: null as number | null };
-
   const currentInput = (): PadInput => ({
-    steer: clampPad(stick.steer + tilt.steer),
-    throttle: clampPad(stick.throttle + wheelThrottle + tilt.throttle),
+    steer: clampPad((mode === 'rally' ? rallySteer : stick.steer) + tilt.steer),
+    throttle: mode === 'rally'
+      ? Number(buttons.gas === true) - Number(buttons.brake === true || buttons.handbrake === true)
+      : clampPad(stick.throttle),
     lookX: clampPad(look.x),
     lookY: clampPad(look.y),
     buttons: { ...buttons },
@@ -1605,7 +1809,7 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
       const activeChannel = event.channel;
       channel = activeChannel;
       activeChannel.onopen = (): void => {
-        setStatus('connected', 'Connected to PC');
+        setStatus('connected', 'Connected');
         setError('');
         sendNow();
       };
@@ -1620,14 +1824,35 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
         }
         stopScan?.();
         stopScan = null;
-        if (!disposed) setStatus('disconnected', 'Disconnected from PC');
+        if (!disposed) {
+          setStatus('reconnecting', 'Reconnecting…');
+          setError('The PC is refreshing the link. If it does not recover, scan the latest offer QR.');
+        }
+      };
+      activeChannel.onmessage = (event: MessageEvent): void => {
+        let packet: Record<string, unknown> | null = null;
+        try {
+          const parsed: unknown = JSON.parse(String(event.data));
+          if (typeof parsed === 'object' && parsed !== null) packet = parsed as Record<string, unknown>;
+        } catch { /* ignore malformed control packets */ }
+        if (!packet) return;
+        if (packet.kind === 'state') {
+          if (packet.mode === 'walk' || packet.mode === 'rally') setMode(packet.mode);
+          if (typeof packet.paused === 'boolean') setPaused(packet.paused);
+          if (typeof packet.ping === 'number' && Number.isFinite(packet.ping)) setPing(packet.ping);
+        } else if (packet.kind === 'ping' && typeof packet.id === 'number') {
+          try { activeChannel.send(JSON.stringify({ kind: 'pong', id: packet.id })); } catch { /* channel may close */ }
+        }
       };
     };
     activePeer.onconnectionstatechange = (): void => {
       if (pc !== activePeer) return;
-      if (activePeer.connectionState === 'failed') {
-        setStatus('disconnected', 'Connection failed');
-        setError('Connection failed. Create a new answer and try again.');
+      if (activePeer.connectionState === 'connected') {
+        setStatus('connected', 'Connected');
+        setError('');
+      } else if (activePeer.connectionState === 'disconnected' || activePeer.connectionState === 'failed') {
+        setStatus('reconnecting', 'Reconnecting…');
+        if (activePeer.connectionState === 'failed') setError('Link interrupted. Scan the latest offer QR if it does not recover.');
       }
     };
     return activePeer;
@@ -1729,38 +1954,39 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
   stickEl.addEventListener('pointerup', endStick);
   stickEl.addEventListener('pointercancel', endStick);
 
-  // Wheel (persistent throttle slider with centre detent).
-  let wheelPointer: number | null = null;
-  const updateWheel = (clientY: number): void => {
-    const rect = wheelEl.getBoundingClientRect();
-    const cy = rect.top + rect.height / 2;
-    wheelThrottle = dragToThrottle(clientY - cy, rect.height);
-    const pct = 50 + wheelThrottle * -50;
-    thumbEl.style.top = `${pct}%`;
+  // Rally steering wheel; the angle arc and three spokes turn with the finger.
+  let wheelStartAngle = 0;
+  let wheelStartSteer = 0;
+  const pointerAngle = (event: PointerEvent): number => {
+    const rect = rallyWheel.getBoundingClientRect();
+    return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2));
   };
-  wheelEl.addEventListener('pointerdown', (event: PointerEvent) => {
+  const wheelMove = (event: PointerEvent): void => {
+    let delta = pointerAngle(event) - wheelStartAngle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    setRallySteer(wheelStartSteer + rallyWheelToSteer(delta));
+  };
+  rallyWheel.addEventListener('pointerdown', (event: PointerEvent) => {
     if (wheelPointer !== null) return;
     event.preventDefault();
     wheelPointer = event.pointerId;
-    try { wheelEl.setPointerCapture(event.pointerId); } catch { /* no-op */ }
-    updateWheel(event.clientY);
+    wheelStartAngle = pointerAngle(event);
+    wheelStartSteer = rallySteer;
+    try { rallyWheel.setPointerCapture(event.pointerId); } catch { /* no-op */ }
   });
-  wheelEl.addEventListener('pointermove', (event: PointerEvent) => {
+  rallyWheel.addEventListener('pointermove', (event: PointerEvent) => {
     if (event.pointerId !== wheelPointer) return;
     event.preventDefault();
-    updateWheel(event.clientY);
+    wheelMove(event);
   });
   const endWheel = (event: PointerEvent): void => {
     if (event.pointerId !== wheelPointer) return;
     wheelPointer = null;
+    setRallySteer(0);
   };
-  wheelEl.addEventListener('pointerup', endWheel);
-  wheelEl.addEventListener('pointercancel', endWheel);
-  wheelEl.addEventListener('wheel', (event: WheelEvent) => {
-    event.preventDefault();
-    wheelThrottle = clampPad(wheelThrottle + wheelToThrottle(event.deltaY));
-    thumbEl.style.top = `${50 + wheelThrottle * -50}%`;
-  }, { passive: false });
+  rallyWheel.addEventListener('pointerup', endWheel);
+  rallyWheel.addEventListener('pointercancel', endWheel);
 
   // Look area (drag velocity, springs to zero on release).
   let lookPointer: number | null = null;
@@ -1789,13 +2015,21 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
 
   // Buttons (hold to press, pointer plus keyboard).
   const setButton = (id: PadButtonId, pressed: boolean): void => {
-    buttons[id] = pressed;
+    const next = Boolean(pressed);
+    if ((buttons[id] === true) === next) return;
+    buttons[id] = next;
     const el = buttonEls.get(id);
-    if (el) el.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    if (el) el.setAttribute('aria-pressed', String(id === 'pause' ? isPaused || next : next));
+    if (next && vibrationEnabled && 'vibrate' in navigator) navigator.vibrate?.(id === 'pause' ? 18 : 12);
     sendNow();
   };
+  const pulseButton = (id: PadButtonId): void => {
+    setButton(id, true);
+    window.setTimeout(() => setButton(id, false), 120);
+  };
   for (const id of PAD_BUTTONS) {
-    const el = buttonEls.get(id)!;
+    const el = buttonEls.get(id);
+    if (!el) continue;
     el.addEventListener('pointerdown', (event: PointerEvent) => {
       event.preventDefault();
       try { el.setPointerCapture(event.pointerId); } catch { /* no-op */ }
@@ -1804,6 +2038,7 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
     const release = (): void => setButton(id, false);
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
     el.addEventListener('keydown', (event: KeyboardEvent) => {
       if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) setButton(id, true);
     });
@@ -1811,57 +2046,75 @@ export function createPadPhone(options: PadPhoneOptions = {}): PadPhone {
       if (event.key === ' ' || event.key === 'Enter') setButton(id, false);
     });
   }
+  resumeBtn.addEventListener('click', () => pulseButton('pause'));
+  vibrateBtn.addEventListener('click', () => {
+    vibrationEnabled = !vibrationEnabled;
+    vibrateBtn.setAttribute('aria-pressed', String(vibrationEnabled));
+    vibrateBtn.textContent = vibrationEnabled ? 'Vibration on' : 'Vibration off';
+    if (vibrationEnabled && 'vibrate' in navigator) navigator.vibrate?.(12);
+  });
 
-  // Optional tilt via DeviceOrientation.
+  // Tilt is proportional and steering-only. On iOS, both controls request
+  // permission directly inside the user's tap gesture.
   const onOrientation = (event: DeviceOrientationEvent): void => {
     lastTilt = { beta: event.beta, gamma: event.gamma };
-    if (!tiltEnabled) return;
-    tilt.steer = tiltToSteer(event.gamma, tiltBaseline.gamma);
-    tilt.throttle = tiltToThrottle(event.beta, tiltBaseline.beta);
+    if (tiltEnabled) tilt.steer = tiltToSteer(event.gamma, tiltBaseline.gamma);
   };
   const setTilt = (enabled: boolean): void => {
     tiltEnabled = enabled;
+    root.dataset.tilt = enabled ? 'on' : 'off';
     tiltBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    tiltBtn.textContent = enabled ? 'Tilt: On' : 'Tilt: Off';
-    if (enabled) {
-      window.addEventListener('deviceorientation', onOrientation);
-    } else {
+    tiltBtn.textContent = enabled ? 'Tilt on' : 'Tilt off';
+    if (!enabled) calibrateBtn.textContent = 'Calibrate';
+    if (enabled) window.addEventListener('deviceorientation', onOrientation);
+    else {
       window.removeEventListener('deviceorientation', onOrientation);
       tilt.steer = 0;
-      tilt.throttle = 0;
     }
   };
-  tiltBtn.addEventListener('click', () => {
-    if (tiltEnabled) {
-      setTilt(false);
-      return;
-    }
+  const enableTilt = async (): Promise<boolean> => {
     if (typeof DeviceOrientationEvent === 'undefined') {
-      setError('Tilt sensors are not available in this browser. The stick and wheel still work.');
-      return;
+      setError('Tilt sensors are not available here. The touch controls still work.');
+      return false;
     }
     const request = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
     if (typeof request === 'function') {
-      request.call(DeviceOrientationEvent).then(
-        (state: string) => {
-          if (state === 'granted') setTilt(true);
-          else setError('Tilt permission was not granted. The stick and wheel still work.');
-        },
-        () => setError('Tilt permission was not granted. The stick and wheel still work.'),
-      );
-    } else {
-      setTilt(true);
+      try {
+        const state = await request.call(DeviceOrientationEvent);
+        if (state !== 'granted') {
+          setError('Tilt permission was not granted. The touch controls still work.');
+          return false;
+        }
+      } catch {
+        setError('Tilt permission was not granted. The touch controls still work.');
+        return false;
+      }
     }
+    setTilt(true);
+    setError('');
+    return true;
+  };
+  tiltBtn.addEventListener('click', () => {
+    if (tiltEnabled) setTilt(false);
+    else void enableTilt();
   });
   calibrateBtn.addEventListener('click', () => {
-    tiltBaseline = {
-      beta: lastTilt.beta ?? 0,
-      gamma: lastTilt.gamma ?? 0,
-    };
-    tilt.steer = 0;
-    tilt.throttle = 0;
-    setError('');
-    statusText.textContent = 'Tilt calibrated';
+    void (async () => {
+      if (!tiltEnabled && !(await enableTilt())) return;
+      const deadline = performance.now() + 700;
+      while (lastTilt.gamma === null && performance.now() < deadline) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 40));
+      }
+      if (lastTilt.gamma === null) {
+        setError('Tilt sensor is not reporting yet. Hold the phone steady and tap Calibrate again.');
+        return;
+      }
+      tiltBaseline = { beta: lastTilt.beta ?? 0, gamma: lastTilt.gamma };
+      tilt.steer = 0;
+      calibrateBtn.textContent = 'Calibrated';
+      window.setTimeout(() => { if (!disposed && tiltEnabled) calibrateBtn.textContent = 'Calibrate'; }, 1400);
+      setError('');
+    })();
   });
 
   root.querySelector<HTMLButtonElement>('.pad-phone-create-answer')!.addEventListener('click', () => void createAnswer());
