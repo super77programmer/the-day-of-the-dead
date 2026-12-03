@@ -1,0 +1,540 @@
+/* tx3 lane · HUD / RADIO / MENUS — desktop-first (1366×768 and 1920×1080).
+   Night palette follows the project design tokens (night / ink / paper /
+   marigold / primary). No backdrop-filter and no per-frame animation of
+   layout properties: everything moving is a transform or an opacity, so the
+   overlay costs close to nothing next to the 3D scene. */
+
+.taxi-ui {
+  --taxi-night: #100f1b;
+  --taxi-ink: #241a25;
+  --taxi-paper: #f5e7cc;
+  --taxi-cream: #fff1d7;
+  --taxi-marigold: #ffc16e;
+  --taxi-primary: #80384f;
+  --taxi-primary-deep: #69293f;
+  --taxi-urgent: #e4572e;
+  --taxi-warn: #e8a33d;
+  --taxi-ok: #8fbf6f;
+  position: absolute;
+  inset: 0;
+  font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--taxi-cream);
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+/* The hidden attribute must win over component display rules. */
+.taxi-ui [hidden] {
+  display: none !important;
+}
+
+.taxi-ui button,
+.taxi-ui input,
+.taxi-ui a {
+  pointer-events: auto;
+}
+
+.taxi-ui h1,
+.taxi-ui h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  margin: 0;
+}
+
+.taxi-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--taxi-marigold);
+  opacity: 0.9;
+}
+
+/* ---- shared buttons ------------------------------------------------------ */
+
+.taxi-btn {
+  font: inherit;
+  font-weight: 600;
+  color: var(--taxi-cream);
+  background: rgba(245, 231, 204, 0.12);
+  border: 1px solid rgba(245, 231, 204, 0.35);
+  border-radius: 10px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.taxi-btn:hover {
+  background: rgba(245, 231, 204, 0.22);
+  transform: translateY(-1px);
+}
+
+.taxi-btn:active {
+  transform: translateY(0);
+}
+
+.taxi-btn:focus-visible {
+  outline: 2px solid var(--taxi-marigold);
+  outline-offset: 2px;
+}
+
+.taxi-btn-primary {
+  background: var(--taxi-marigold);
+  border-color: var(--taxi-marigold);
+  color: var(--taxi-ink);
+}
+
+.taxi-btn-primary:hover {
+  background: #ffd28f;
+}
+
+.taxi-btn-quiet {
+  background: transparent;
+  border-color: rgba(245, 231, 204, 0.28);
+  padding: 6px 12px;
+  font-weight: 500;
+}
+
+.taxi-lang-group {
+  display: flex;
+  gap: 8px;
+}
+
+.taxi-lang-btn[aria-pressed='true'] {
+  background: var(--taxi-primary);
+  border-color: var(--taxi-marigold);
+}
+
+/* ---- start screen -------------------------------------------------------- */
+
+.taxi-start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(1100px 520px at 50% -10%, rgba(255, 193, 110, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 85% 110%, rgba(128, 56, 79, 0.35), transparent 55%),
+    rgba(16, 15, 27, 0.82);
+  pointer-events: auto;
+}
+
+.taxi-menu-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  background: rgba(36, 26, 37, 0.94);
+  border: 1px solid rgba(255, 193, 110, 0.35);
+  border-radius: 18px;
+  padding: 32px 36px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.taxi-title {
+  font-size: 34px;
+  line-height: 1.15;
+  color: var(--taxi-marigold);
+  margin-bottom: 10px;
+}
+
+.taxi-subtitle {
+  margin: 0 0 22px;
+  color: var(--taxi-paper);
+  opacity: 0.92;
+}
+
+.taxi-menu-heading {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--taxi-marigold);
+  margin: 22px 0 10px;
+}
+
+.taxi-controls {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.taxi-controls dt.taxi-key {
+  font-family: 'Source Sans 3', monospace, sans-serif;
+  font-weight: 600;
+  color: var(--taxi-marigold);
+  white-space: nowrap;
+}
+
+.taxi-controls dd {
+  margin: 0;
+  color: var(--taxi-paper);
+}
+
+.taxi-start-card .taxi-btn-primary {
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 17px;
+}
+
+.taxi-start-card .taxi-lang-group {
+  margin-top: 4px;
+}
+
+/* ---- HUD ----------------------------------------------------------------- */
+
+.taxi-hud {
+  position: absolute;
+  inset: 0;
+}
+
+.taxi-hud-top {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.taxi-panel {
+  background: rgba(16, 15, 27, 0.78);
+  border: 1px solid rgba(255, 193, 110, 0.28);
+  border-radius: 14px;
+  padding: 10px 16px;
+}
+
+.taxi-money-panel {
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.taxi-money-value {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--taxi-cream);
+  font-variant-numeric: tabular-nums;
+}
+
+.taxi-fare-panel {
+  width: min(430px, 38vw);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.taxi-fare-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.taxi-fare-action {
+  font-weight: 700;
+  color: var(--taxi-marigold);
+  white-space: nowrap;
+}
+
+.taxi-passenger {
+  color: var(--taxi-paper);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taxi-dest-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.taxi-destination {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 19px;
+  color: var(--taxi-cream);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taxi-timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.taxi-timer-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 5px;
+  background: rgba(245, 231, 204, 0.18);
+  overflow: hidden;
+}
+
+.taxi-timer-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 5px;
+  background: var(--taxi-ok);
+  transform-origin: left center;
+}
+
+.taxi-timer[data-tier='warn'] .taxi-timer-fill {
+  background: var(--taxi-warn);
+}
+
+.taxi-timer[data-tier='urgent'] .taxi-timer-fill {
+  background: var(--taxi-urgent);
+}
+
+.taxi-timer-text {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  min-width: 42px;
+  text-align: right;
+}
+
+.taxi-speed-panel {
+  min-width: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.taxi-speed-value {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--taxi-cream);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- destination arrow --------------------------------------------------- */
+
+.taxi-compass {
+  position: absolute;
+  top: 122px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 18px 10px;
+  background: rgba(16, 15, 27, 0.72);
+  border: 1px solid rgba(255, 193, 110, 0.28);
+  border-radius: 999px;
+}
+
+.taxi-compass-arrow {
+  width: 34px;
+  height: 34px;
+  background: var(--taxi-marigold);
+  /* Arrow points up at 0deg; the game feeds heading-relative degrees. */
+  clip-path: polygon(50% 0%, 92% 78%, 50% 58%, 8% 78%);
+  will-change: transform;
+}
+
+.taxi-compass-dist {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--taxi-paper);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- radio panel --------------------------------------------------------- */
+
+.taxi-radio-panel {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: min(380px, 30vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.taxi-radio-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.taxi-radio-station {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 18px;
+  color: var(--taxi-cream);
+  white-space: nowrap;
+}
+
+.taxi-radio-genre {
+  font-size: 12px;
+  color: var(--taxi-paper);
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taxi-radio-chatter {
+  min-height: 40px;
+  font-size: 13px;
+  color: var(--taxi-paper);
+}
+
+.taxi-radio-speaker {
+  display: block;
+  font-weight: 700;
+  color: var(--taxi-marigold);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.taxi-radio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.taxi-radio-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.taxi-radio-volume {
+  flex: 1;
+  accent-color: var(--taxi-marigold);
+  pointer-events: auto;
+}
+
+/* ---- toasts -------------------------------------------------------------- */
+
+.taxi-toasts {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.taxi-toast {
+  background: rgba(36, 26, 37, 0.94);
+  border: 1px solid rgba(255, 193, 110, 0.4);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-weight: 600;
+  color: var(--taxi-cream);
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 350ms ease, transform 350ms ease;
+}
+
+.taxi-toast-tip {
+  border-color: var(--taxi-ok);
+  color: var(--taxi-ok);
+}
+
+.taxi-toast-warn {
+  border-color: var(--taxi-urgent);
+  color: var(--taxi-urgent);
+}
+
+.taxi-toast-out {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+/* ---- pause + game over overlays ------------------------------------------ */
+
+.taxi-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(16, 15, 27, 0.72);
+  pointer-events: auto;
+}
+
+.taxi-menu-title {
+  font-size: 30px;
+  color: var(--taxi-marigold);
+  margin-bottom: 18px;
+}
+
+.taxi-pause .taxi-menu-card,
+.taxi-gameover .taxi-menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(460px, 100%);
+}
+
+.taxi-pause-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.taxi-pause-row .taxi-label {
+  min-width: 70px;
+}
+
+.taxi-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 20px;
+  margin: 4px 0 10px;
+}
+
+.taxi-summary dt {
+  color: var(--taxi-paper);
+  opacity: 0.85;
+}
+
+.taxi-summary dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--taxi-cream);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Slightly larger cards at 1920×1080 without changing the layout model. */
+@media (min-width: 1700px) {
+  .taxi-ui {
+    font-size: 16px;
+  }
+
+  .taxi-title {
+    font-size: 40px;
+  }
+
+  .taxi-money-value {
+    font-size: 34px;
+  }
+
+  .taxi-speed-value {
+    font-size: 50px;
+  }
+}

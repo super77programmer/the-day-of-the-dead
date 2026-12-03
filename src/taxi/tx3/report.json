@@ -1,0 +1,47 @@
+{
+  "lane": "tx3",
+  "scope": ["HUD", "RADIO", "AUDIO", "MENUS"],
+  "game": "Marigold Lanes · Night Shift (Day of the Dead taxi game)",
+  "base": "arena/remaster-r45",
+  "laneTest": "tests/taxi-tx3.test.mjs",
+  "visualQA": "PENDING_VISUAL_QA",
+  "measured": {
+    "mount_ms_jsdom": 8.39,
+    "dom_nodes_per_ui": 102,
+    "render_avg_us_jsdom": 170.0,
+    "radio_nodes_per_2bar_loop": 54,
+    "radio_steps_per_2bar_loop": 33,
+    "radio_shared_noise_buffers": 1,
+    "engine_persistent_voices": 4,
+    "label_strings_en_fr_de": 180,
+    "arabic_codepoints": 0
+  },
+  "budgets": {
+    "mount_ms_max": 250,
+    "dom_nodes_max": 500,
+    "render_avg_us_max": 2000,
+    "radio_nodes_per_loop_max": 80,
+    "engine_persistent_voices_max": 4,
+    "radio_voice_cap": 24,
+    "frame_budget_ms_at_80fps": 12.5,
+    "ui_share_of_frame_pct": 1.4
+  },
+  "radio": {
+    "stations": [
+      { "id": "cempasuchil", "name": "Cempasúchil FM", "bpm": 104, "root_hz": 220, "loop_s": 4.615, "events_per_loop": 54 },
+      { "id": "xibalba", "name": "Xibalba Radio", "bpm": 92, "root_hz": 146.83, "loop_s": 5.217, "events_per_loop": 32 },
+      { "id": "alebrije", "name": "Alebrije Beat", "bpm": 118, "root_hz": 220, "loop_s": 4.068, "events_per_loop": 50 }
+    ],
+    "chatter_lines": 18,
+    "chatter_slot_s": 15,
+    "lookahead_s": 0.18,
+    "tick_ms": 40
+  },
+  "engine": {
+    "persistent_voices": 4,
+    "rpm_hz_range": [38, 134],
+    "horn_hz": [370, 466.16],
+    "horn_duck": 0.35
+  },
+  "reproduce": "node --test tests/taxi-tx3.test.mjs"
+}

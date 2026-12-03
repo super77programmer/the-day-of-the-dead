@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marigold Lanes · Night Shift — tx3 UI preview</title>
+    <!--
+      Dev-only preview for the tx3 lane (HUD / radio / menus / audio).
+      Not part of the site build: vite only bundles the rollup inputs listed
+      in vite.config.ts. Open through `npm run dev` → /taxi-demo.html.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #100f1b;
+        overflow: hidden;
+      }
+      #taxi-root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="taxi-root"></div>
+    <script type="module" src="/src/taxi/tx3/demo.ts"></script>
+  </body>
+</html>
