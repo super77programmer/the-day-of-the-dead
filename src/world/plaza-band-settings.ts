@@ -1,6 +1,7 @@
-// Player settings for the Procession Plaza band: a persisted volume and mute. The Menu's Sound
-// section (academics/site-menu.ts) reads and writes these through `plazaBandSound`. Site music
-// has its own volume in the listening room and is not affected.
+// Player settings for the Procession Plaza band plus the shared Sound menu mixer. The existing
+// menu host already receives `plazaBandSound`, so the audio channels can be exposed without
+// changing the entry-flow integrator.
+import {getAudioMixSettings,setAudioMixSettings} from '../audio-mix-settings.mjs';
 export type PlazaBandSettings={volume:number;muted:boolean};
 
 const KEY_VOLUME='dia-plaza-band-volume';
@@ -56,4 +57,5 @@ export const plazaBandSound={
   label:'Plaza band',
   get:getPlazaBandSettings,
   set:setPlazaBandSettings,
+  mix:{get:getAudioMixSettings,set:setAudioMixSettings},
 };

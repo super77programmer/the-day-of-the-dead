@@ -54,7 +54,7 @@ test('every facade glow fixture is instanced: four emissive batches, one sprite 
   assert.ok(counts.ofrendas>=20,`lit-ofrenda slabs on graves and altars (got ${counts.ofrendas})`);
   assert.equal(counts.farolitos,44,'sparse rising farolitos');
   const group=lane.group;
-  assert.equal(group.children.length,7,'four emissive batches + sprite cloud + farolito batch + halo points');
+  assert.equal(group.children.length,8,'four emissive batches + ofrenda clusters + sprite cloud + farolito batch + halo points');
   for(const child of group.children){
     if(child instanceof THREE.Mesh)assert.ok(child instanceof THREE.InstancedMesh,`${child.name} is an InstancedMesh`);
     else assert.ok(child instanceof THREE.Points,`${child.name} is a single Points cloud`);
@@ -155,7 +155,7 @@ test('the runtime feeds the pool and quality tier, and culls the lane with the l
   const runtimeSrc=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
   const hoodSrc=await readFile(path.join(root,'src/world/neighborhood.ts'),'utf8');
   assert.ok(runtimeSrc.includes('world.lightLane.lights.forEach(l=>livingRoot.add(l))'),'the pool rides with the living realm');
-  assert.ok(runtimeSrc.includes('world.lightLane.setQuality(profile.detail)'),'pool size follows adaptive DPR');
+  assert.ok(runtimeSrc.includes('world.lightLane.setQuality(profile.detail,preset)'),'pool size follows adaptive DPR');
   assert.ok(hoodSrc.includes('lightLane.update(time,motion,camera,cull,progress,breathValue)'),'the lane updates with the town tick');
   assert.ok(hoodSrc.includes('lightLane.group.visible=false'),'out-of-frustum frames hide the lane');
   assert.ok(hoodSrc.includes('lightLane.prewarm()'),'prewarmed screenshots see steady state');

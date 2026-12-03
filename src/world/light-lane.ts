@@ -71,12 +71,12 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const rng=(()=>{let s=20261102;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};})();
   const group=new T.Group();group.name='Light lane glow layer';group.visible=false;
   const world=new T.Vector3(),axisW=new T.Vector3(),parentPos=new T.Vector3(),paneToParent=new T.Vector3();
-  const sills:Anchor[]=[],lanterns:Anchor[]=[],votives:Anchor[]=[],ofrendas:Anchor[]=[];
+  const sills:Anchor[]=[],lanterns:Anchor[]=[],votives:Anchor[]=[],ofrendas:Anchor[]=[],clusters:Anchor[]=[];
   const perDistrict=new Map<number,{sills:number;lanterns:number}>();
   const tooClose=(x:number,y:number,z:number,r:number)=>flames.some(f=>(f.pos.x-x)**2+(f.pos.y-y)**2+(f.pos.z-z)**2<r*r);
   const cellKey=(x:number,z:number,c:number)=>`${Math.round(x/c)}:${Math.round(z/c)}`;
   const taken=new Set<string>();
-  const CAPS={sills:1100,lanterns:220,votives:190,ofrendas:26,sillPerDistrict:132,lanternPerDistrict:34};
+  const CAPS={sills:1100,lanterns:220,votives:190,ofrendas:26,clusters:30,sillPerDistrict:132,lanternPerDistrict:34};
 
   // --- 1. Windowsills: scan the freshly built (pre-batch) static town for glowing panes ---
   staticRoot.updateMatrixWorld(true);
@@ -114,8 +114,9 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     const dIdx=districtIndex(district),cell=perDistrict.get(dIdx)??{sills:0,lanterns:0};
     if(cell.sills>=CAPS.sillPerDistrict||sills.length>=CAPS.sills)return;
     cell.sills++;
-    sills.push({x:world.x,y:world.y-h*.5+.1,z:world.z,nx,nz,district:dIdx,size:T.MathUtils.clamp(.85+w*.22,.8,1.5),
-      sx:.085+rng()*.025,sy:.115+rng()*.04,sz:.085+rng()*.025,phase:rng()*6.28});
+    const sillY=world.y-h*.5+.1;
+    sills.push({x:world.x,y:sillY+.062,z:world.z,nx,nz,district:dIdx,size:T.MathUtils.clamp(.85+w*.22,.8,1.5),
+      sx:.82+rng()*.3,sy:1,sz:.82+rng()*.3,phase:rng()*6.28});
     // Doorway farolito beside ground-floor windows, clear of the lanterns that already exist.
     if(world.y>.7&&world.y<2.9&&cell.lanterns<CAPS.lanternPerDistrict&&lanterns.length<CAPS.lanterns&&!tooClose(world.x,world.y+1.05,world.z,1.7)){
       const lx=world.x+nx*.55,lz=world.z+nz*.55,lkey=cellKey(lx,lz,2.1);
@@ -126,26 +127,42 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   });
 
   // --- 2. Ground light: luminaria bags along the cemetery paths, plaza rim, canal and market lane ---
-  const bag=(x:number,z:number,district:string,y=.31)=>{if(votives.length>=CAPS.votives)return;
-    votives.push({x,y,z,nx:0,nz:0,district:districtIndex(district),size:.8,sx:.2+rng()*.045,sy:.3+rng()*.07,sz:.2+rng()*.045,phase:rng()*6.28});};
-  for(let x=44.6,i=0;x<=62;x+=1.15,i++)bag(x,i%2?-22.12:-19.9,'cemetery');
-  for(let z=-19.3,i=0;z<=-8.8;z+=1.15,i++)bag(i%2?52.9:55.1,z,'cemetery');
-  for(let x=45.9,i=0;x<=52.1;x+=1.15,i++)bag(x,i%2?-11.5:-10.3,'cemetery');
-  for(let k=0;k<5;k++)bag(55.6+k*.75,-14.8+k*.75,'cemetery');
-  for(let k=0;k<22;k++){const a=k/22*Math.PI*2,px=Math.cos(a)*9.6,pz=-41.6+Math.sin(a)*6.4;if(!(pz<-46.2&&Math.abs(px)<5.2))bag(px,pz,'plaza');}
-  for(let k=0;k<14;k++){const a=k/14*Math.PI*2,px=Math.cos(a)*7.4,pz=-41.6+Math.sin(a)*5;if(!(pz<-45.6&&Math.abs(px)<5))bag(px,pz,'plaza');}
-  for(let z=-36.2;z>=-51.4;z-=1.5){bag(15.35,z,'crossing');bag(26.15,z,'crossing');}
-  for(let z=-44.4;z>=-56.4;z-=1.3)bag(74.3,z,'artisan');
-  for(let x=74.6;x<=79;x+=1.2)bag(x,-39.6,'artisan');
-  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;bag(9+Math.cos(a)*4.5,-54+Math.sin(a)*4.5,'garden');}
+  const bag=(x:number,z:number,district:string,ground=.02)=>{if(votives.length>=CAPS.votives)return;
+    const sy=.92+rng()*.22;
+    votives.push({x,y:ground+.13*sy,z,nx:0,nz:0,district:districtIndex(district),size:.8,sx:1,sy,sz:1,phase:rng()*6.28});};
+  const CEM=.072,PLAZA=.02,LANE=.02,ARTISAN=.02,GARDEN=.02;
+  for(let x=44.6,i=0;x<=62;x+=1.15,i++)bag(x,i%2?-22.12:-19.9,'cemetery',CEM);
+  for(let z=-19.3,i=0;z<=-8.8;z+=1.15,i++)bag(i%2?52.9:55.1,z,'cemetery',CEM);
+  for(let x=45.9,i=0;x<=52.1;x+=1.15,i++)bag(x,i%2?-11.5:-10.3,'cemetery',CEM);
+  for(let k=0;k<5;k++)bag(55.6+k*.75,-14.8+k*.75,'cemetery',CEM);
+  for(let k=0;k<22;k++){const a=k/22*Math.PI*2,px=Math.cos(a)*9.6,pz=-41.6+Math.sin(a)*6.4;if(!(pz<-46.2&&Math.abs(px)<5.2))bag(px,pz,'plaza',PLAZA);}
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2,px=Math.cos(a)*7.4,pz=-41.6+Math.sin(a)*5;if(!(pz<-45.6&&Math.abs(px)<5))bag(px,pz,'plaza',PLAZA);}
+  for(let z=-36.2;z>=-51.4;z-=1.5){bag(15.35,z,'crossing',LANE);bag(26.15,z,'crossing',LANE);}
+  for(let z=-44.4;z>=-56.4;z-=1.3)bag(74.3,z,'artisan',ARTISAN);
+  for(let x=74.6;x<=79;x+=1.2)bag(x,-39.6,'artisan',ARTISAN);
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;bag(9+Math.cos(a)*4.5,-54+Math.sin(a)*4.5,'garden',GARDEN);}
 
-  // --- 3. Lit ofrendas: a glowing petal cloth over each grave bed and the family altars ---
+  // --- 3. Candle clusters at the big ofrendas: rings of veladoras on every hero altar ---
+  const cluster=(x:number,y:number,z:number,district:string)=>{if(clusters.length>=CAPS.clusters)return;
+    clusters.push({x,y:y+.062,z,nx:0,nz:0,district:districtIndex(district),size:1.1,sx:.82+rng()*.3,sy:1,sz:.82+rng()*.3,phase:rng()*6.28});};
+  // Family ofrenda front tier (top y .67), rows just behind the flower ledge.
+  for(const [cx,cz] of [[-11.35,-20.45],[-11.7,-20.5],[-12.05,-20.45],[-11.5,-21.05],[-11.9,-21.05]])cluster(cx,.67,cz,'homes');
+  // Cathedral offering table, middle tier (top y 1.53) ring around the portraits.
+  for(let k=0;k<5;k++){const a=k/5*Math.PI*2;cluster(-46+Math.cos(a)*.72,1.53,29.82+Math.sin(a)*.58,'north');}
+  // Cemetery family altar (54,-31.8) middle tier top y .84, and Tomb 4 side altars (top .86*.86).
+  for(let k=0;k<4;k++){const a=k/4*Math.PI*2;cluster(54+Math.cos(a)*.34,.84,-31.72+Math.sin(a)*.28,'cemetery');}
+  for(let k=0;k<3;k++){const a=k/3*Math.PI*2;cluster(59.35+Math.cos(a)*.3,.72,-31.36+Math.sin(a)*.24,'cemetery');}
+  for(let k=0;k<3;k++){const a=k/3*Math.PI*2;cluster(63.15+Math.cos(a)*.3,.72,-31.36+Math.sin(a)*.24,'cemetery');}
+  // Fresh burial vigil mat: a second row of veladoras beside the built candles.
+  for(const cx of [49.75,50.2,50.65])cluster(cx,.082,-11.15,'cemetery');
+
+  // --- 4. Lit ofrendas: a glowing petal cloth over each grave bed and the family altars ---
   const slab=(x:number,y:number,z:number,w:number,district:string)=>{if(ofrendas.length>=CAPS.ofrendas)return;
-    ofrendas.push({x,y,z,nx:0,nz:0,district:districtIndex(district),size:2.2,sx:w,sy:1,sz:w*.68,phase:rng()*6.28});};
+    ofrendas.push({x,y:y-.028,z,nx:0,nz:0,district:districtIndex(district),size:2.2,sx:w,sy:1,sz:w*.68,phase:rng()*6.28});};
   for(const [gx,gz] of [[47.7,-31.5],[52.05,-31.5],[56.5,-31.5],[61.25,-31.5],[47.6,-26.7],[51.9,-26.7],[56.5,-26.7],[61.3,-26.7],
-    [47.6,-16.6],[50.4,-16.6],[58.8,-16.4],[62.4,-16.6],[47.6,-7.6],[51.5,-7.6],[62.5,-11.7],[47.6,-12.1],[60.9,-9.85]])slab(gx,.345,gz,.58,'cemetery');
+    [47.6,-16.6],[50.4,-16.6],[58.8,-16.4],[62.4,-16.6],[47.6,-7.6],[51.5,-7.6],[62.5,-11.7],[47.6,-12.1],[60.9,-9.85]])slab(gx,.3,gz,.58,'cemetery');
   slab(59.35,1.02,-31.4,.85,'cemetery');slab(63.15,1.02,-31.4,.85,'cemetery');
-  slab(87.5,1.02,-41,.5,'artisan');slab(54,.95,-31.8,.6,'cemetery');slab(56,.98,-5,.5,'avenue');
+  slab(85.2,1.14,-42.2,.72,'artisan');slab(54,.86,-31.72,.6,'cemetery');slab(56,.98,-5,.5,'avenue');
 
   // --- Marigold materials: emissive but never blown out ---
   const candleMat=new T.MeshStandardMaterial({name:'Light lane veladora candle',color:'#5a2a10',emissive:'#ff9a3c',emissiveIntensity:1.5,roughness:.5});
@@ -169,9 +186,12 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const lanternIM=makeBatch(lanternGeo,lanternMat,lanterns,'Light lane doorway farolitos',.35);
   const votiveIM=makeBatch(bagGeo,votiveMat,votives,'Light lane path luminarias',.13);
   const ofrendaIM=makeBatch(slabGeo,ofrendaMat,ofrendas,'Light lane lit ofrendas',.15);
+  const clusterIM=makeBatch(candleGeo,candleMat,clusters,'Light lane ofrenda candle clusters');
 
   // --- Fake glow for every anchor: one additive sprite cloud ---
   const all=[...sills.map(a=>({a,y:.32})),...lanterns.map(a=>({a,y:.15})),...votives.map(a=>({a,y:.3})),...ofrendas.map(a=>({a,y:.45}))];
+  // School-PC particle cap: one additive draw, bounded fill on integrated GPUs.
+  if(all.length>512)all.length=512;
   const spritePos=new Float32Array(all.length*3),spriteSeed=new Float32Array(all.length),spriteSize=new Float32Array(all.length),spriteGate=new Float32Array(all.length);
   all.forEach(({a,y},i)=>{spritePos.set([a.x,a.y+y,a.z],i*3);spriteSeed[i]=a.phase;spriteSize[i]=a.size;});
   const spriteGeo=new T.BufferGeometry();
@@ -189,7 +209,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const POOL=[['#ffb054',11],['#ff9a3c',9],['#ffc876',8],['#ff8124',7]] as const;
   const lights=POOL.map(([color,intensity],i)=>{const l=new T.PointLight(color,intensity,13,2);l.name=`Light lane practical glow ${i+1}`;return l;});
   const poolGrid=new Map<string,number[]>();
-  const poolAnchors=[...sills.map(a=>({a,y:1.1})),...votives.map(a=>({a,y:.8})),...ofrendas.map(a=>({a,y:1.2}))];
+  const poolAnchors=[...sills.map(a=>({a,y:1.1})),...votives.map(a=>({a,y:.8})),...ofrendas.map(a=>({a,y:1.2})),...clusters.map(a=>({a,y:.7}))];
   const poolPos=poolAnchors.map(({a,y})=>new T.Vector3(a.x,y,a.z));
   poolAnchors.forEach((_,i)=>{const key=cellKey(poolPos[i].x,poolPos[i].z,14);const list=poolGrid.get(key)??[];list.push(i);poolGrid.set(key,list);});
   let poolSize=4,frame=0;
@@ -264,12 +284,12 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const sphere=new T.Sphere(new T.Vector3(10,6,-40),150);
   return {
     group,lights,
-    get counts(){return{sills:sills.length,lanterns:lanterns.length,votives:votives.length,ofrendas:ofrendas.length,farolitos:FAR,districts:DISTRICTS.length};},
+    get counts(){return{sills:sills.length,lanterns:lanterns.length,votives:votives.length,ofrendas:ofrendas.length,clusters:clusters.length,farolitos:FAR,districts:DISTRICTS.length};},
     get lightUp(){return lightUp;},
     /** Ground-near glow anchors for the hero layer's wet-cobble reflections and sparkles. */
-    get reflectAnchors(){return[...votives,...lanterns.filter(a=>a.y<3.4),...sills.filter(a=>a.y<3.4)].map(a=>({x:a.x,y:a.y,z:a.z,district:a.district}));},
+    get reflectAnchors(){return[...votives,...clusters,...lanterns.filter(a=>a.y<3.4),...sills.filter(a=>a.y<3.4)].map(a=>({x:a.x,y:a.y,z:a.z,district:a.district}));},
     /** Adaptive DPR hook: the pool shrinks and flicker strides ease on lower detail tiers. */
-    setQuality(detail:number){poolSize=detail>=.88?4:detail>=.72?3:2;},
+    setQuality(detail:number,preset?:string){poolSize=preset==='low'?1:detail>=.88?4:detail>=.72?3:2;},
     prewarm(){lightUp=1;applyGates();poseStatic();staticBaked=true;group.visible=true;},
     update(time:number,motion:boolean,camera:T.Vector3,cull:Cull|undefined,progress:number,breath=1){
       if(disposed)return;
@@ -288,9 +308,10 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
       if(!steady||!staticBaked){poseStatic();if(steady)staticBaked=true;}
       if(animTime!==lastPoseTime){
         lastPoseTime=animTime;
-        collapse(candleIM,sills);collapse(votiveIM,votives); // start from the hidden state each pass
+        collapse(candleIM,sills);collapse(votiveIM,votives);collapse(clusterIM,clusters); // start from the hidden state each pass
         poseFlicker(candleIM,sills,.085);
         poseFlicker(votiveIM,votives,.05);
+        poseFlicker(clusterIM,clusters,.09);
       }
       spriteMat.uniforms.time.value=animTime;
       spriteMat.uniforms.strength.value=breath;

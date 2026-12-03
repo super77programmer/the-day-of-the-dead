@@ -18,7 +18,7 @@
       {
         "role": "tourist",
         "text": "Je voudrais comprendre comment les familles honorent leurs proches et découvrir les traditions avec respect.",
-        "translation": "I would like to understand how families honour their loved ones and discover the traditions respectfully."
+        "translation": "I would like to understand how families honor their loved ones and discover the traditions respectfully."
       },
       {
         "role": "reporter",
@@ -28,7 +28,7 @@
       {
         "role": "tourist",
         "text": "Je vois des portraits, des bougies, des roses d’Inde et parfois les plats préférés des défunts. Les coutumes varient selon les familles.",
-        "translation": "I see portraits, candles, Mexican marigolds and sometimes the favourite foods of those who have died. Customs vary among families."
+        "translation": "I see portraits, candles, Mexican marigolds and sometimes the favorite foods of those who have died. Customs vary among families."
       },
       {
         "role": "reporter",
@@ -95,7 +95,7 @@
       {
         "role": "reporter",
         "text": "Sie reisen zum ersten Mal nach Mexiko, um den Tag der Toten zu erleben. Was möchten Sie entdecken?",
-        "translation": "You are travelling to Mexico for the first time to experience the Day of the Dead. What would you like to discover?"
+        "translation": "You are traveling to Mexico for the first time to experience the Day of the Dead. What would you like to discover?"
       },
       {
         "role": "tourist",
@@ -110,7 +110,7 @@
       {
         "role": "tourist",
         "text": "Ich sehe Fotos, Kerzen, orangefarbene Studentenblumen und manchmal Lieblingsspeisen der Verstorbenen. Die Bräuche unterscheiden sich je nach Familie und Region.",
-        "translation": "I see photos, candles, orange Mexican marigolds and sometimes the favourite foods of those who have died. Customs differ by family and region."
+        "translation": "I see photos, candles, orange Mexican marigolds and sometimes the favorite foods of those who have died. Customs differ by family and region."
       },
       {
         "role": "reporter",
@@ -135,7 +135,7 @@
     ],
     "questions": [
       {
-        "question": "Was bedeutet « Studentenblumen »?",
+        "question": "Was bedeutet „Studentenblumen“?",
         "choices": [
           "Marigolds (cempasúchil)",
           "Gravestones",

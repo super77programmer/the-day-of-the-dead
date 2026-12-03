@@ -10,6 +10,7 @@ import {buildHomeRoof} from './entrance-home';
 import {InstancedProps} from './prop-instancing';
 import {dressShopCounter,dressArtisanStalls,finishGoods} from './market-dressing';
 import {dressDistrict,tagFrontage} from './facades';
+import {placeCobblePatch} from './surface-dressing';
 import type {DistrictFacade} from './facades';
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
@@ -59,6 +60,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Decorative terracotta & cream walkway runners in the courtyard
   box(district,p.terra,51.2,.028,-39.7,7.4,.016,3.4);
   box(district,p.cream,55.5,.030,-48.2,2.2,.016,14.2);
+  // Worn cobble fans laid over the plain slab: the setts are one merged template, so
+  // eight patches of variation across the courtyard cost a single instanced draw.
+  for(const [x,z,ry,s,kind] of [[52.4,-45.2,.2,1.05,'fan'],[58.6,-55.6,-.4,1.15,'worn'],[62.2,-46.4,.9,1,'river'],[56.2,-59.4,.3,.95,'fan'],
+    [50.4,-51.8,-.7,1.1,'worn'],[64.4,-52.2,.5,1.05,'fan'],[58.0,-42.0,-.2,.95,'river'],[61.4,-59.2,.8,1,'worn'],
+    [53.0,-58.6,.35,1,'border'],[63.2,-48.6,-.25,1,'border']] as const)
+    placeCobblePatch(props,{x,y:.026,z,ry,s,kind});
 
   // Welcoming stone entrance archway at x=49.5, z=-39.7 opening from Lantern Market
   arch(district,p,49.5,0,-39.7,3.8,3.6,Math.PI/2);
@@ -511,10 +518,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
   ],'alebrije superstore west wall',true,'east');
+  // The public side arch opens the superstore onto Patio de la Catrina, joining its
+  // walkable hall to the courtyard without sending visitors through a solid facade.
   facade(alebrijeHome,72.2,-71.2,26.0,aHallH,Math.PI/2,[
     {x:-8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
     {x:0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
-    {x:8.0,bottom:1.1,top:2.5,width:1.4,kind:'window'},
+    {x:10.2,bottom:0,top:3.0,width:2.4,kind:'open'},
     {x:-8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
     {x:8.0,bottom:4.5,top:6.1,width:1.5,kind:'window'},
@@ -537,7 +546,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const bw=vz>-58.2?5.8:9.2,bx=vz>-58.2?65.7:67.4;
     box(alebrijeHome,m.wood,bx,aHallH-.20,vz,bw,.18,.12);
   }
-  box(alebrijeHome,domestic.talavera,72.04,.95,-71.2,.02,.20,25.2);
+  // Leave the low talavera band open beneath the new east-side courtyard arch.
+  box(alebrijeHome,domestic.talavera,72.04,.95,-83.2,.02,.20,1.2);
+  box(alebrijeHome,domestic.talavera,72.04,.95,-69.4,.02,.20,21.6);
   buildHomeRoof(alebrijeHome,p,65.7,-52.5,6.6,11.8,aHallH+.13,.82,'artisan-quarter');
   buildHomeRoof(alebrijeHome,p,67.4,-71.2,10.0,26.4,aHallH+.13,.85,'artisan-quarter');
   buildCupola(alebrijeHome,67.4,-69.0,aHallH+.98,'Alebrije superstore');
@@ -1070,7 +1081,11 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // garlands, hanging merchant banners, window altars with tiny ofrendas, painted
   // wall notices and civic plaques. Only the open-air walls are dressed, so no
   // ornament can intrude on a sales floor or a queue.
-  dressDistrict(props,'artisan',frontages);
+  dressDistrict(props,'artisan',frontages,[
+    // Two paper-and-cotton strands over the courtyard's open lanes, both above head height.
+    {x:55.6,y:5.05,z:-49.25,ry:0,width:11.0},
+    {x:57.0,y:5.25,z:-43.4,ry:0,width:9.0},
+  ]);
   // Fold the builder's per-flower meshes into instanced blooms, leaves and stems.
   slimFlowers(district,p,[m.leaf,p.leaf],[m.leaf,m.wood]);
   // Flush once, last: one InstancedMesh per prop template for the whole district.

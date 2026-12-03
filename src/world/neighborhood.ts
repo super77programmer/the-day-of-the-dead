@@ -16,20 +16,27 @@ import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembrance} from './city-of-remembrance';
 import {buildArtisanQuarter} from './artisan-quarter';
 import {buildMemorialMarket} from './memorial-market';
+import {createMarketInteriorLoader,marketInteriorAt} from '../interiors/market/index';
 import {buildCityEnvelope} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
 import {createTownMaterials} from './town-materials';
 import {buildStreetNeighbors} from './street-neighbors';
+import {buildCalaveraGate} from './calavera-gate';
 import {buildEveningResidents} from './evening-world';
 import {eveningWalkers} from './evening-walkers.mjs';
 import {createNightAtmosphere} from './night-atmosphere';
 import {createLightLane} from './light-lane';
 import {createHeroLighting} from './hero-lighting';
+import {createStreetFestoons} from './street-festoons';
+import {createStreetLife} from './street-life';
+import {createHomeInteriorLoader} from '../interiors/home/index';
 import {createCrowdLod} from './crowd-lod';
+import {createTraffic} from '../vehicles/traffic';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
+import {buildCatrinaCourtyard} from './catrina-courtyard';
 
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
@@ -40,11 +47,15 @@ export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:numbe
 export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:number;near?:number;crowd?:number;particles?:number};
 export function createNeighborhood(scene:T.Object3D) {
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
+  const homeInteriorLoader=createHomeInteriorLoader(staticRoot);
+  const marketInteriors=createMarketInteriorLoader(dynamic,p);
   const domestic=createDomesticSurfaces(p);
   const town=createTownMaterials(p);
   const streetNeighborsDyn=new T.Group(),eveningNeighborsDyn=new T.Group(),plazuelaDyn=new T.Group(),processionDyn=new T.Group();
   const quarterDyn=new T.Group(),cityDyn=new T.Group(),artisansDyn=new T.Group(),marketDyn=new T.Group(),eveningDyn=new T.Group(),entranceDyn=new T.Group(),plazaDyn=new T.Group();
-  dynamic.add(streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,marketDyn,eveningDyn,entranceDyn,plazaDyn);
+  const trafficDyn=new T.Group();
+  dynamic.add(streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,marketDyn,eveningDyn,entranceDyn,plazaDyn,trafficDyn);
+  const traffic=createTraffic(trafficDyn);
   const streetNeighbors=buildStreetNeighbors(streetNeighborsDyn,p);
   const eveningNeighbors=buildStreetNeighbors(eveningNeighborsDyn,p,eveningWalkers);
   const nightAtmosphere=createNightAtmosphere(dynamic);
@@ -119,6 +130,8 @@ export function createNeighborhood(scene:T.Object3D) {
   arch(staticRoot,p,0,0,-16.15,6.1,4.35);
   for(const x of [-3.05,3.05]){solid(box(staticRoot,p.cream,x,1.62,-16.15,.25,3.25,.3),'welcome arch');for(let y=.35;y<3.35;y+=.3)flower(staticRoot,p,x,y,-15.94,.18);}
   for(let i=0;i<25;i++){const a=i/24*Math.PI;flower(staticRoot,p,Math.cos(a)*3.05,3.3+Math.sin(a)*1.04,-15.94,.21,i%5?p.orange:p.pink);}
+  // The town gate stands on the paving seam where the approach road becomes the main street.
+  buildCalaveraGate(staticRoot,p);
   // A living street: a bakery table, chairs, planted pots, baskets and folded textiles.
   solid(box(staticRoot,p.woodLight,2.5,.8,-13,1.2,.12,2.2),'bakery table');
   for(const z of [-13.8,-12.2])for(const x of [2.1,2.9])box(staticRoot,p.wood,x,.4,z,.06,.8,.06);
@@ -435,6 +448,8 @@ export function createNeighborhood(scene:T.Object3D) {
   const city=buildCityOfRemembrance(staticRoot,cityDyn,p);
   const artisans=buildArtisanQuarter(staticRoot,artisansDyn,p,city.resident);
   const memorialMarket=buildMemorialMarket(staticRoot,marketDyn,p,city.resident);
+  const catrinaRoot=new T.Group();catrinaRoot.position.set(80.8,0,-78);staticRoot.add(catrinaRoot);
+  const catrinaCourtyard=buildCatrinaCourtyard(catrinaRoot,p,resource=>resource,{stone:town.limestone,wood:town.wood},dynamic);
   const eveningResidents=buildEveningResidents(eveningDyn,p,city.resident);
   addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
   addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
@@ -485,7 +500,7 @@ export function createNeighborhood(scene:T.Object3D) {
   staticRoot.remove(streetGround);
   for(const parcel of groundParcels)box(staticRoot,p.stone,(parcel.minX+parcel.maxX)/2,-.13,(parcel.minZ+parcel.maxZ)/2,parcel.maxX-parcel.minX,.25,parcel.maxZ-parcel.minZ);
   staticRoot.updateMatrixWorld(true);
-  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders);
+  const colliders:Collider[]=[];staticRoot.traverse(o=>{if(o.userData.solid){const b=new T.Box3().setFromObject(o);colliders.push({minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,minY:b.min.y,maxY:b.max.y,name:o.userData.solid});}});colliders.push(...doors.bounds,...city.colliders,...party.colliders,...plazuela.colliders,...marketInteriors.colliders);
   const audienceSpaces=plazaAudience.map(({x,z},i)=>({
     minX:x-.32,maxX:x+.32,minZ:z-.32,maxZ:z+.32,minY:0,maxY:1.8,name:'concert spectator '+(i+1),
   }));
@@ -566,7 +581,14 @@ export function createNeighborhood(scene:T.Object3D) {
   // on the cathedral, plaza stage and big ofrendas — no new PointLights, all instanced.
   const hero=createHeroLighting(lightLane.reflectAnchors);
   scene.add(hero.group);
+  // WAVE 3: overhead papel picado garlands on the remaining main streets + marigold petal trails.
+  const festoons=createStreetFestoons(p,paperColors);
+  scene.add(festoons.group);
   let breathValue=1;
+  // R35: district-scheduled street life — sweeping, cooking, papel picado tending,
+  // guitar, dancing, visiting pairs, baskets, children and greeters, all instanced.
+  const streetLife=createStreetLife(dynamic,p);
+  scene.add(streetLife.group);
   const poseFlames=(time:number,camera?:T.Vector3,cull?:WorldCull)=>{
     for(const {im,entries,sphere} of flameBatches){
       if(cull&&camera&&!canSee(sphere,camera,cull,82)){im.visible=false;continue;}
@@ -673,6 +695,7 @@ export function createNeighborhood(scene:T.Object3D) {
   const streetWalkSphere=streetNeighbors.sphere.clone();streetWalkSphere.radius+=2;
   const eveningWalkSphere=eveningNeighbors.sphere.clone();eveningWalkSphere.radius+=2;
   const plazuelaSphere=groupSphere(plazuelaDyn,5);
+  const trafficSphere=groupSphere(trafficDyn,6);
   const processionSphere=groupSphere(processionDyn,8);
   const quarterSphere=groupSphere(quarterDyn,5);
   const citySphere=groupSphere(cityDyn,5);
@@ -727,17 +750,21 @@ export function createNeighborhood(scene:T.Object3D) {
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
   const crowdLod=createCrowdLod(dynamic);
   let interactionBoost=0,interactionPos=new T.Vector3();
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,traffic,marketInteriors,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
+    ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
+    lightOfrenda(position:T.Vector3){return city.lightOfrenda(position);},
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
-      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
+      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,trafficDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
       lightLane.prewarm();
       hero.prewarm();
+      festoons.prewarm();
+      streetLife.prewarm();
     },
     triggerInteraction(kind:string,pos:T.Vector3){interactionBoost=kind==='hearth'?26:22;interactionPos.copy(pos);},
     update(time:number,progress:number,motion:boolean,memory:boolean,camera:T.Vector3,cull?:WorldCull,residentTime=time) {
@@ -750,10 +777,14 @@ export function createNeighborhood(scene:T.Object3D) {
         nightAtmosphere.setVisible(false);
         lightLane.group.visible=false;
         hero.group.visible=false;
+        festoons.group.visible=false;
+        streetLife.group.visible=false;
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      marketInteriors.update(camera,time,motion);
       if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
+      catrinaCourtyard.update(time,motion?1:0,camera,cull?.frustum);
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
       const detail=cull?.detail??1;
       // The high preset keeps figures articulated further out; particle work follows its own multiplier.
@@ -784,6 +815,7 @@ export function createNeighborhood(scene:T.Object3D) {
       if(cityDyn.visible=!cull||canSee(citySphere,camera,cull,52))city.update(residentTime,motion,camera,cull);
       if(eveningDyn.visible=!cull||canSee(eveningDynSphere,camera,cull,44))eveningResidents.update(residentTime,motion,camera);
       if(plazuelaDyn.visible=!cull||canSee(plazuelaSphere,camera,cull,44))plazuela.update(time,motion,camera);
+      if(trafficDyn.visible=!cull||canSee(trafficSphere,camera,cull,60))traffic.update(time,motion,camera);
       if(streetNeighborsDyn.visible=!cull||canSee(streetWalkSphere,camera,cull,72))streetNeighbors.update(residentTime,motion,camera);
       if(eveningNeighborsDyn.visible=!cull||canSee(eveningWalkSphere,camera,cull,46))eveningNeighbors.update(residentTime,motion,camera);
       updateNpcSpaces();
@@ -791,6 +823,8 @@ export function createNeighborhood(scene:T.Object3D) {
       nightAtmosphere.update(time,motion);
       lightLane.update(time,motion,camera,cull,progress,breathValue);
       hero.update(time,motion,camera,cull,lightLane.lightUp,breathValue);
+      festoons.update(time,motion,camera,cull);
+      streetLife.update(time,motion,camera,cull,progress,breathValue);
       const inHome=camera.z>6&&camera.z<16&&(camera.x<-52||camera.x>-40&&camera.x<-30);
       const inVilla=camera.x>-28&&camera.x<-3.0&&camera.z>-26.5&&camera.z<-3.0;
       const inArtisan=camera.x>46&&camera.x<68&&camera.z>-12&&camera.z<20;
@@ -805,6 +839,7 @@ export function createNeighborhood(scene:T.Object3D) {
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
       const inMarket=camera.x>14&&camera.x<=44&&camera.z<-36&&camera.z>-64;
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
+      const marketShop=marketInteriorAt(camera);
       chancelLight.distance=inVilla?22:(inArtisanQuarter||inMemorialMarket?27:22);chancelLight.decay=inVilla?1.48:1.68;
       courtLight.distance=inVilla?22:(inArtisanQuarter||inMemorialMarket?27:22);courtLight.decay=inVilla?1.48:1.68;
       chancelLight.color.set(inVilla&&camera.x<-12.8&&camera.z<-16.8&&camera.y<=3.2?'#ffcb82':'#ffb96b');
@@ -836,6 +871,13 @@ export function createNeighborhood(scene:T.Object3D) {
         chancelLight.distance=22;courtLight.distance=24;
         chancelLight.position.copy(plazuelaStagePosition);courtLight.position.set(-38,4.1,-28);
         chancelLight.intensity=38+(motion?Math.sin(time*2.2)*1.5:0);courtLight.intensity=48;
+      }else if(marketShop){
+        // Reuse the neighborhood's two practical lights in the active shop; no per-store lights.
+        const deep=marketShop.depth*.72,front=marketShop.depth*.34,yaw=marketShop.yaw;
+        chancelLight.position.set(marketShop.x-Math.sin(yaw)*deep,2.85,marketShop.z-Math.cos(yaw)*deep);
+        courtLight.position.set(marketShop.x-Math.sin(yaw)*front,2.75,marketShop.z-Math.cos(yaw)*front);
+        chancelLight.distance=13;courtLight.distance=13;chancelLight.decay=1.55;courtLight.decay=1.55;
+        chancelLight.intensity=30+interactionBoost*.32+(motion?Math.sin(time*2.4)*.8:0);courtLight.intensity=23;
       }else if(inArtisanQuarter){
         // Reuse the two lights at built pendant positions, including the upper galleries.
         const above=camera.y>4.1;
@@ -898,6 +940,7 @@ export function createNeighborhood(scene:T.Object3D) {
       if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(residentTime,motion,camera);
       if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(residentTime,motion,camera);
       if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(residentTime,motion);
+      homeInteriorLoader.update(camera,residentTime,motion);
       if(partyDynamic.visible=!cull||canSee(partySphere,camera,cull,42))party.update(time,motion,camera);
       host.group.visible=!cull||canSee(hostSphere,camera,cull,72);
       plazaDyn.visible=!cull||canSee(plazaDynSphere,camera,cull,78);

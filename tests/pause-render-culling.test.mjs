@@ -13,7 +13,7 @@ test('pausing and resuming prepares the current view before the synchronous rend
  // posing here used to bypass the distance/LOD culling used by normal frames.
  const events=[];let allocations=0;let width=0,height=0;const camera={},worldCull={frustum:{},far:30,inRoom:true,detail:1};
  const fixture={
-  host:{dataset:{}},paused:false,freeze:{hidden:true,get width(){return width;},set width(n){width=n;allocations++;},get height(){return height;},set height(n){height=n;allocations++;},getContext:()=>({drawImage(){},clearRect(){}})},
+  host:{dataset:{}},paused:false,padHostSetPaused(){},freeze:{hidden:true,get width(){return width;},set width(n){width=n;allocations++;},get height(){return height;},set height(n){height=n;allocations++;},getContext:()=>({drawImage(){},clearRect(){}})},
   skyFlight:undefined,escortClock:undefined,crossingClock:undefined,
   dirty:false,visible:true,motion:true,scoreControlled:false,lantern:undefined,
   lanternFinale:false,underworldExplore:false,mode:'guided',

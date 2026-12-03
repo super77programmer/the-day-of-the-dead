@@ -4,6 +4,7 @@ import {stops,journeyPose} from '../src/world/journey.mjs';
 import {createRouteMeasure} from '../src/world/travel.mjs';
 import {underworldBridgePoint,underworldEscortFrame,underworldFinaleFrame} from '../src/world/celebration-motion.mjs';
 import {afterlifeTourPose,escortFollowPose} from '../src/world/afterlife-layout.mjs';
+import {afterlifeWalkable,afterlifeRegion} from './helpers/afterlife-walkable.mjs';
 const route=createRouteMeasure(journeyPose),tour=createMusicTour(stops.map(s=>({id:s.id,distance:route.distanceAt(s.progress)})),route.length);
 test('rejoining the music tour restores each route position without replaying the entrance or skipping a stop dwell',()=>{
  for(const duration of [90,240,420])for(let i=0;i<=1000;i++){

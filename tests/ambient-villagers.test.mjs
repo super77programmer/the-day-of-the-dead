@@ -5,6 +5,7 @@ import {sourceURL} from './helpers/source-loader.mjs';
 import {DISTRICT_DISTRICTS} from './helpers/afterlife-walkable.mjs';
 
 const {ambientVillagerLoops,createAmbientVillagers}=await import(await sourceURL(new URL('../src/world/ambient-villagers.ts',import.meta.url).pathname));
+const {createProceduralPeopleGeometry}=await import(await sourceURL(new URL('../src/characters/procedural-people.ts',import.meta.url).pathname));
 const FLOOR=82.055;
 
 test('ambient villagers have authored sidewalk and market loops in every exterior district',()=>{
@@ -20,10 +21,22 @@ test('ambient villagers have authored sidewalk and market loops in every exterio
  }
 });
 
+test('procedural body layers have human scale and include shaped hands, headwear, apron, rebozo and instrument geometry',()=>{
+ const parts=createProceduralPeopleGeometry();
+ for(const key of ['torso','head','hands','hat','apron','rebozo','instrument','facePaint'])assert.ok(parts[key] instanceof T.BufferGeometry,`${key} geometry is authored and available`);
+ parts.torso.computeBoundingBox();
+ const size=parts.torso.boundingBox.getSize(new T.Vector3());
+ assert.ok(size.y>1&&size.y<1.3&&size.x>.5,'tapered torso has a wearable human proportion');
+ assert.ok(parts.hands.getAttribute('position').count>30,'hands include a palm and individual low-poly fingers');
+ Object.values(parts).forEach(geometry=>geometry.dispose());
+});
+
 test('ambient pedestrians are instanced, capped, animated, and freeze when motion is paused',()=>{
  const root=new T.Group(),crowd=createAmbientVillagers(root,DISTRICT_DISTRICTS.solids);
  assert.equal(crowd.count,32,'density is intentionally allocated to the larger workshop district');
- assert.equal(crowd.root.children.length,8,'near details and the far impostor each use instanced batches');
+ assert.equal(crowd.root.children.length,15,'articulated details and the far impostor use a fixed set of instanced batches');
+ assert.deepEqual(new Set(crowd.villagers.map(v=>v.role)),new Set(['child','elder','vendor','musician','neighbor']),'the procedural crowd includes children, elders, vendors, musicians and neighbors');
+ for(const name of ['Ambient villagers · shaped calavera heads','Ambient villagers · shaped hands','Ambient villagers · calavera nose and stitched smiles','Ambient villagers · vendor hats','Ambient villagers · market aprons','Ambient villagers · layered rebozos','Ambient villagers · musicians with guitars'])assert.ok(crowd.root.children.some(o=>o.name===name),`${name} is an instanced character layer`);
  const camera=new T.Vector3(81, FLOOR+1.7,-130);
  crowd.update(0,1,camera);
  assert.ok(crowd.villagers.filter(v=>v.active).length<=crowd.maxActive,'only the nearest local crowd is simulated');

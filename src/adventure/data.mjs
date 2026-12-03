@@ -1511,7 +1511,7 @@ export const ACADEMIC_LAB_DATA = {
   languages: {
     title: 'French & German Cultural Exchange',
     french: {
-      heading: 'Entretien Culturel en Français (Polite "vous" Register)',
+      heading: 'Entretien Culturel en Français (Polite « vous » Register)',
       lines: [
         {
           speaker: 'Luc (Journaliste)',
@@ -1536,7 +1536,7 @@ export const ACADEMIC_LAB_DATA = {
       ],
     },
     german: {
-      heading: 'Deutsche Erinnerung · "Eine Zitrone für Oma"',
+      heading: 'Deutsche Erinnerung · „Eine Zitrone für Oma“',
       lines: [
         {
           speaker: 'Clara (Korrespondentin)',
@@ -1553,7 +1553,7 @@ export const ACADEMIC_LAB_DATA = {
     checkQuestion: {
       prompt: 'Which French pronoun and tone belong in a respectful cultural interview with an elder or visiting journalist?',
       options: [
-        { id: 'vous_poli', correct: true, label: 'Polite "vous" forms ("Pourriez-vous...", "Nous honorons...") showing courtesy and respect.' },
+        { id: 'vous_poli', correct: true, label: 'Polite “vous” forms (“Pourriez-vous…”, “Nous honorons…”) showing courtesy and respect.' },
         { id: 'slang_rude', correct: false, label: 'Dismissive slang imperatives without greetings.' },
       ],
     },

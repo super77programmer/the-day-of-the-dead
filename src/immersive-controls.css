@@ -1,3 +1,4 @@
+@import './controls/controls.css';
 /* Slim edge-tucked UI: bottom-left tour bar, bottom-right ⋮ popover, ultra-minimal right-corner YouTube widget. */
 #experience .chapter-caption{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);border:0!important}
 #experience .journey-footer,#experience>.tour-controls,#experience .movement-tools{display:none!important}
@@ -253,7 +254,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #dock-expand-toggle:hover{color:#ffd27e}
 #dock-expand-toggle .dock-chevron{font-size:11px;opacity:.85;transition:transform .22s ease}
 
-#dock-expand-tray{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;max-height:360px;opacity:1;overflow:visible;pointer-events:auto;padding:8px 10px;border-radius:20px;border:1px solid rgba(244,179,83,.32);background:rgba(18,13,26,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 34px rgba(0,0,0,.52);transform:translateY(0);transition:max-height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .22s ease,transform .22s ease,border-color .22s ease}
+#dock-expand-tray{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;max-height:360px;opacity:1;overflow:hidden;pointer-events:auto;padding:8px 10px;border-radius:20px;border:1px solid rgba(244,179,83,.32);background:rgba(18,13,26,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 34px rgba(0,0,0,.52);transform:translateY(0);transition:max-height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .22s ease,transform .22s ease,border-color .22s ease}
 #dock-expand-tray::before{content:"";position:absolute;top:-1px;left:18px;height:2px;width:calc((100% - 36px) * var(--dock-progress, 0) / 100);max-width:calc(100% - 36px);border-radius:999px;background:linear-gradient(90deg,#e86f15,#ffd57e);box-shadow:0 0 8px rgba(244,179,83,.55);pointer-events:none;transition:width .35s cubic-bezier(.22,1,.36,1)}
 #bottom-dock-shell.is-collapsed #dock-expand-tray{max-height:0;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;padding:0 10px;border-color:transparent;transform:translateY(8px)}
 #bottom-dock-shell.is-collapsed #dock-expand-toggle .dock-chevron{transform:rotate(180deg)}
@@ -305,7 +306,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #bottom-dock-shell #exit-underworld,#bottom-dock-shell #finish-journey{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;min-height:32px;padding:4px 12px;font-size:12.5px;border-radius:999px;box-shadow:none}
 #bottom-dock-shell #concert-player.concert-dock-player{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;width:auto;min-width:170px;max-width:260px;box-shadow:none;border-radius:999px}
 #bottom-dock-shell #concert-player:not(.minimized){border-radius:14px;width:250px}
-#bottom-dock-shell #interact-chip,#bottom-dock-shell #altar-objects{position:static!important;left:auto!important;bottom:auto!important;min-height:30px;padding:3px 11px;font-size:12px;border-radius:999px;box-shadow:none}
+#bottom-dock-shell #interact-chip,#bottom-dock-shell #altar-objects,#bottom-dock-shell #playroom-cd-chip{position:static!important;left:auto!important;bottom:auto!important;min-height:30px;padding:3px 11px;font-size:12px;border-radius:999px;box-shadow:none;pointer-events:auto;z-index:1}
 #bottom-dock-shell #visit-tools{position:static;right:auto;bottom:auto;width:min(420px,calc(100vw - 32px));max-height:min(54dvh,420px);margin-bottom:2px}
 #experience.ending #bottom-dock-shell{display:none}
 @media(max-width:700px){
@@ -376,13 +377,14 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 #data-files[hidden]{display:none}
 .dfiles-shell{width:min(1200px,94vw);max-width:1200px;margin:0 auto}
 .dfiles-shell h2{font:500 26px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;color:#fff6e6}
-.dfiles-lead{color:#d6c4b0;font-size:15px;margin:0 0 20px}
-.dfiles-search{width:min(600px,92vw);min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid rgba(244,179,83,.38);background:rgba(255,255,255,.08);color:#f4e8d2;font:inherit}
-.dfiles-search:focus-visible{border-color:#f4b353;outline:3px solid #ffd98a;outline-offset:2px}
+.dfiles-lead{color:#d6c4b0;font-size:15px;margin:0 0 14px}
+.dfiles-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.dfiles-jump a{font:600 12.5px 'Source Sans 3',sans-serif;color:#bdb5ad;text-decoration:none;padding:4px 10px;border:1px solid rgba(244,179,83,.24);border-radius:999px}
+.dfiles-jump a:hover{color:#f4b353;border-color:rgba(244,179,83,.45)}
 .dfiles-subjects{display:grid;grid-template-columns:1fr;gap:16px;margin-top:18px}
 @media(min-width:1180px){.dfiles-subjects{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 .dfiles-subject{background:rgba(255,255,255,.05);border:1px solid rgba(244,179,83,.24);border-radius:14px;padding:16px 18px}
-.dfiles-subject h3{font:600 16px/1.3 'Source Sans 3',sans-serif;margin:0 0 10px;color:#ffd98a}
+.dfiles-subject h3{font:600 16px/1.3 'Source Sans 3',sans-serif;margin:0 0 10px;color:#ffd98a}.dfiles-optional{color:#9ca3af;font-size:11px;font-weight:500;margin-left:8px}
 .dfiles-list{display:flex;flex-direction:column;gap:8px}
 .dfiles-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.03)}
 .dfiles-item:hover{background:rgba(244,179,83,.08);border-color:rgba(244,179,83,.3)}
@@ -465,7 +467,6 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
  .dfiles-subject:hover{border-color:rgba(244,179,83,.42);box-shadow:0 10px 28px rgba(0,0,0,.34)}
  .dfiles-close:hover{transform:rotate(90deg)}}
 .dfiles-item a{transition:color .15s ease,border-bottom-color .15s ease}
-.dfiles-search{transition:border-color .18s ease,background .18s ease,box-shadow .22s ease}
 .dfiles-close{transition:background .16s ease,border-color .2s ease,transform .24s var(--ui-lift)}
 .dfiles-close:active{transform:rotate(90deg) scale(.94)}
 
@@ -664,5 +665,84 @@ body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experienc
 @media(prefers-reduced-motion:reduce){
  #wayfinder-peek .wf-needle,#wayfinder-peek .wf-rail,#wayfinder-peek .wf-district,.wf-road-on,.wf-move,.wf-node circle,#wayfinder-arrival{transition:none!important}
  #wayfinder-peek.is-locating .wf-rail-fill,#wayfinder-peek.is-locating .wf-needle,.wf-you.is-new .wf-you-halo{animation:none!important}
- #wayfinder-arrival.is-in{animation:none;opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,visibility 0s linear .35s}
+ #wayfinder-arrival.is-in{animation:none;opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,visibility 0s linear .35s}}
+
+/* ══════════════════════════════════════════════════════════════
+   Wave 3 · HUD polish — keyboard-shortcuts panel, first-visit hint,
+   keycaps, and one shared entrance for the world's panels
+   (src/hud-polish.ts builds the two new components; everything below
+   is presentational so no entry-flow code in src/main.ts had to move).
+   Ground rules, unchanged from round 20 and the UI-lane block:
+   · opacity / transform / box-shadow only — no new backdrop-filter, no
+     filter(), no will-change, nothing that changes measured HUD geometry;
+   · no always-on animation: every entrance is a one-shot that runs when a
+     panel is revealed, and the hint stops on its own;
+   · hover affordances sit behind @media(hover:hover);
+   · prefers-reduced-motion drops every entrance and keeps text + focus.
+   Contrast: #fff1d7 on #150e21 = 16.9:1, #c9b6a0 = 9.6:1, #f4b353 =
+   10.2:1, #a487a8 = 5.9:1 — all AA at body size.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Keycaps: the one way the HUD draws a key ── */
+.hk{display:inline-block;min-width:1.6em;padding:1px 6px;border-radius:6px;border:1px solid rgba(255,241,215,.24);border-bottom-width:2px;background:rgba(255,243,220,.08);color:#f5ead7;font:600 11.5px/1.5 'Source Sans 3',sans-serif;letter-spacing:.02em;text-align:center;white-space:nowrap}
+.hk+.hk{margin-left:4px}
+
+/* ── Keyboard shortcuts panel, dressed like the other world modals ── */
+#hud-keys-toggle{min-height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,241,215,.18);background:rgba(255,243,220,.08);color:#f9edda;font:600 12.5px 'Source Sans 3',sans-serif;text-shadow:none;white-space:nowrap;transition:background .15s ease,color .15s ease,border-color .15s ease,transform .15s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+#hud-keys-toggle[aria-expanded=true]{background:#f4b353;color:#20140a;border-color:#f4b353}
+#key-help{position:fixed;inset:0;color-scheme:dark;margin:auto;width:fit-content;max-width:min(680px,calc(100vw - 48px));height:fit-content;max-height:min(560px,calc(100dvh - 120px));overflow:auto;padding:20px 24px 18px;border:1px solid rgba(244,179,83,.34);border-radius:18px;background:#150e21;color:#fff1d7;box-shadow:0 26px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,236,196,.08);font:15px 'Source Sans 3',sans-serif}
+#key-help::backdrop{background:rgba(9,6,16,.74)}
+.hk-head{position:relative;margin:0 0 12px;padding-right:44px}
+.hk-head h2{margin:0;font:600 22px/1.15 Fraunces,serif;color:#fff1d7}
+.hk-sub{margin:4px 0 0;font-size:13.5px;color:#c9b6a0}
+.hk-close{position:absolute;top:-2px;right:0;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;background:rgba(255,241,215,.12);border:1px solid rgba(255,241,215,.24);color:#fff1d7;font-size:18px;line-height:1}
+.hk-groups{display:grid;gap:14px 26px;grid-template-columns:minmax(0,1fr)}
+.hk-group{min-width:0}
+.hk-group:first-child{grid-column:1/-1}
+.hk-group h3{margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid rgba(244,179,83,.26);font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f4b353}
+.hk-group dl{margin:0;display:grid;gap:5px}
+.hk-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:baseline}
+.hk-row dt{margin:0;text-align:right}
+.hk-row dd{margin:0;font-size:13.5px;line-height:1.4;color:#f5ead7}
+.hk-note-bullet{width:6px;height:6px;border-radius:50%;background:rgba(244,179,83,.6);align-self:center}
+.hk-foot{margin:14px 0 0;padding-top:10px;border-top:1px solid rgba(255,241,215,.12);font-size:12.5px;color:#c9b6a0}
+#key-help :focus-visible{outline:3px solid #ffe3a6;outline-offset:3px;box-shadow:var(--ui-halo,0 0 0 5px rgba(255,217,138,.16))}
+@media(min-width:1180px){.hk-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ── First-visit hint in the dock tray ── */
+#hud-hint{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;max-width:min(620px,calc(100vw - 64px));margin:0 auto;padding:7px 10px 7px 12px;border:1px solid rgba(244,179,83,.36);border-radius:14px;background:linear-gradient(180deg,rgba(58,38,66,.8),rgba(21,14,33,.86));color:#f5ead7;text-align:left;animation:hud-note-in .42s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) backwards}
+#hud-hint[hidden]{display:none}
+.hud-hint-text{margin:0;flex:1;min-width:0;font-size:13px;line-height:1.4}
+.hud-hint-text strong{font:600 13.5px Fraunces,serif;color:#ffd98a}
+.hud-hint-close{flex:none;min-height:26px;padding:0 11px;border-radius:999px;border:1px solid rgba(244,179,83,.5);background:#f4b353;color:#20140a;font:600 12px 'Source Sans 3',sans-serif;cursor:pointer;transition:background .15s ease,color .15s ease,transform .15s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+#hud-hint.is-leaving{opacity:0;transform:translateY(4px);transition:opacity .24s ease,transform .24s var(--ui-lift,cubic-bezier(.22,.85,.24,1))}
+@media(hover:hover){
+ #hud-keys-toggle:hover{background:rgba(244,179,83,.22);border-color:rgba(244,179,83,.5);color:#ffe7ba;transform:translateY(-1px)}
+ .hud-hint-close:hover{background:#ffd98a;color:#20140a;transform:translateY(-1px)}
+ #key-help .hk-close:hover{background:#f4b353;border-color:#f4b353;color:#180d00!important}
+}
+#hud-keys-toggle:active,.hud-hint-close:active,#key-help .hk-close:active{transform:translateY(1px) scale(.96);transition-duration:70ms}
+#hud-keys-toggle:focus-visible,.hud-hint-close:focus-visible{outline:3px solid #ffe3a6;outline-offset:3px;box-shadow:var(--ui-halo,0 0 0 5px rgba(255,217,138,.16))}
+
+/* ── One shared entrance so every HUD surface arrives the same way ──
+   Elements toggled with [hidden] animate on the reveal only; exits stay instant so a
+   panel is never left visible-but-dead. */
+@keyframes hud-panel-in{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes hud-fade-in{0%{opacity:0}100%{opacity:1}}
+@keyframes hud-note-in{0%{opacity:0;transform:translateY(6px) scale(.99)}100%{opacity:1;transform:none}}
+#presenter-panel:not([hidden]),#host-story:not([hidden]),#world-study:not([hidden]),#escort-tracker:not([hidden]),#night-panel:not([hidden]){animation:hud-panel-in .26s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) backwards}
+#district-jump-bar:not([hidden]){animation:hud-panel-in .2s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) backwards}
+#classroom-progress:not([hidden]){animation:hud-fade-in .24s ease backwards}
+#wayfinder-map:not([hidden]),#wayfinder-peek:not([hidden]){animation:hud-fade-in .3s ease backwards}
+#drawer[open],#checkpoint[open],#key-help[open]{animation:hud-panel-in .24s var(--ui-lift,cubic-bezier(.22,.85,.24,1)) backwards}
+#presenter-panel :focus-visible,#world-study :focus-visible,#night-panel :focus-visible,#host-story :focus-visible,#district-jump-bar button:focus-visible,#escort-tracker summary:focus-visible{outline:3px solid #ffe3a6;outline-offset:2px}
+@media(hover:hover){
+ #world-study .study-prompt:hover,#inspect-discovery:hover{border-color:rgba(244,179,83,.6);color:#ffe7ba}
+}
+
+/* ── Reduced motion: panels still open, nothing moves ── */
+@media(prefers-reduced-motion:reduce){
+ #hud-hint,#hud-hint.is-leaving,#presenter-panel:not([hidden]),#host-story:not([hidden]),#world-study:not([hidden]),#escort-tracker:not([hidden]),#night-panel:not([hidden]),#district-jump-bar:not([hidden]),#classroom-progress:not([hidden]),#wayfinder-map:not([hidden]),#wayfinder-peek:not([hidden]),#drawer[open],#checkpoint[open],#key-help[open]{animation:none!important;transition:none!important;opacity:1;transform:none}
+ #hud-keys-toggle,.hud-hint-close,.hk,.hk-close{transition:none!important}
+ #hud-keys-toggle:hover,.hud-hint-close:hover,#key-help .hk-close:hover{transform:none}
 }

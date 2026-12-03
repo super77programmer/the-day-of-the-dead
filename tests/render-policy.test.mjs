@@ -36,9 +36,10 @@ test('the adaptive default is untouched by the preset system',()=>{
   assert.equal(plain.msaa,2);
   assert.equal(plain.bloomStrength,.28);
  }
- // Wave 4 added two explicit presets. The contract that matters is unchanged:
- // neither is reachable without ?quality=, and the default profile above is identical.
- assert.deepEqual(QUALITY_PRESETS,['adaptive','high','school','laptop']);
+// Wave 4 added school/laptop presets; low remains for backward compatibility.
+// Neither school nor laptop is reachable without ?quality=, and the default
+// profile above is identical.
+ assert.deepEqual(QUALITY_PRESETS,['adaptive','high','low','school','laptop']);
 });
 
 test('the high preset raises the DPR cap, shadows, detail and density at both desktop sizes',()=>{
@@ -109,4 +110,33 @@ test('the GPU name is only probed when ?quality=detect asks for it',()=>{
  assert.equal(resolvePreset({search:'?quality=detect',gpu}),'high');
  assert.equal(probes,1);
  assert.equal(resolvePreset({search:'?quality=detect',gpu:'Intel UHD Graphics 620'}),'adaptive');
+});
+
+test('weak integrated GPUs on low-end hardware get the low preset',()=>{
+ // Intel UHD with 4 cores or 4 GB memory -> low (fewer lights, lower pixel ratio)
+ assert.equal(gpuTierPreset('Intel UHD Graphics 620',{cores:4,memory:8}),'low');
+ assert.equal(gpuTierPreset('Intel UHD Graphics 620',{cores:8,memory:4}),'low');
+ // Intel UHD with 8 cores and 8 GB stays adaptive (not weak enough)
+ assert.equal(gpuTierPreset('Intel UHD Graphics 620',{cores:8,memory:8}),'adaptive');
+ // Discrete RTX with 4 cores stays adaptive (not integrated)
+ assert.equal(gpuTierPreset('NVIDIA GeForce RTX 5050',{cores:4,memory:8}),'adaptive');
+ // Software rasteriser stays adaptive
+ assert.equal(gpuTierPreset('llvmpipe (LLVM 15.0.6, 256 bits)',{cores:4,memory:4}),'adaptive');
+});
+
+test('the low preset resolves from ?quality=low',()=>{
+ assert.equal(resolvePreset({search:'?quality=low'}),'low');
+ assert.equal(resolvePreset({search:'?quality=LOW'}),'low');
+ assert.equal(normalisePreset(' low '),'low');
+});
+
+test('the low preset lowers pixel ratio, density, lights and shadows',()=>{
+ const p=renderProfile({width:1366,height:768,dpr:1,cores:4,memory:4,preset:'low'});
+ assert.ok(p.ratio<=1,'low preset caps pixel ratio at 1');
+ assert.ok(p.ratio>0,'low preset still renders');
+ assert.equal(p.shadows,false,'low preset disables shadows');
+ assert.equal(p.fps,30,'low preset targets 30 fps');
+ assert.deepEqual(p.density,{crowd:0.7,particles:0.6,effects:0.5},'low preset reduces density');
+ assert.equal(p.msaa,2,'low preset uses 2x MSAA');
+ assert.equal(p.preset,'low','profile reports low preset');
 });

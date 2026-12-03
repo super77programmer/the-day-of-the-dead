@@ -73,6 +73,8 @@ export class InstancedProps{
   private root:T.Object3D;
   private batches=new Map<string,T.Matrix4[]>();
   constructor(root:T.Object3D){this.root=root;}
+  /** The builder root these placements are baked into (for district-wide props). */
+  get rootGroup(){return this.root;}
   private localMatrix(spot:PropPlacement){
     const euler=new T.Euler(spot.rx??0,spot.ry??0,spot.rz??0,'YXZ');
     const quaternion=new T.Quaternion().setFromEuler(euler),scale=spot.s??1;

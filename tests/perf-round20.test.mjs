@@ -145,8 +145,8 @@ test('the local run scripts expose the flag and the README documents it, in both
   const bat=await readFile(path.join(root,`${dir}run-local.bat`),'utf8');
   const ps1=await readFile(path.join(root,`${dir}run-local.ps1`),'utf8');
   const readme=await readFile(path.join(root,`${dir}README-LOCAL.md`),'utf8');
-  assert.match(bat,/if \/i "%%~A"=="high"     set QUALITY=high/);
-  assert.match(bat,/set "QUERY=\?quality=%QUALITY%&perf=1"/);
+  assert.match(bat,/powershell -NoProfile -ExecutionPolicy Bypass -File/,'the batch delegates to the PowerShell server');
+  assert.match(bat,/%FLAGS%/,'the batch forwards flags to PowerShell');
   assert.match(bat,/perf=1/);
   assert.ok(ps1.includes("'^(high|adaptive|auto|detect|gpu|school|laptop)$'"),'the PowerShell script accepts the same flags, plus the wave-4 presets');
   assert.ok(bat.includes('=="school"'),'the batch script accepts ?quality=school');

@@ -1,8 +1,15 @@
 import {gsap} from 'gsap';
 import {mountWayfinding} from './wayfinding.ts';
+import {mountHudPolish} from './hud-polish.ts';
+import {mountHelpOverlay} from './controls/help-overlay.ts';
+import {mountVisitSettings} from './controls/settings.ts';
+import {mountGamepadBridge} from './controls/gamepad-bridge.mjs';
 
 /** Minimized bottom-center dock shell that expands on hover/focus/tap to reveal navigation, tour, world & music controls. */
 export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
+ const help=mountHelpOverlay(mount);
+ const settings=mountVisitSettings(mount);
+ const gamepad=mountGamepadBridge({profile:'world'});
  const get=(id:string)=>document.getElementById(id)!;
  const opt=(id:string)=>document.getElementById(id);
 
@@ -62,7 +69,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  if(introActions)tray.append(introActions);
  tray.append(jumpBar,dockRow);
 
- for(const id of ['interact-chip','altar-objects']){
+ for(const id of ['interact-chip','altar-objects','playroom-cd-chip']){
   const el=opt(id);
   if(el)peek.append(el);
  }
@@ -98,7 +105,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  const chaptersBtn=document.createElement('button');chaptersBtn.id='dock-chapters';chaptersBtn.type='button';chaptersBtn.textContent='Chapters & Places';
  const qualityWrap=document.createElement('label');qualityWrap.className='dock-select-row';qualityWrap.htmlFor='dock-quality';qualityWrap.innerHTML='<span>Quality</span>';
  qualityWrap.append(get('dock-quality'));
- tools.append(chaptersBtn,get('present-button'),get('dock-motion'),qualityWrap);
+ tools.append(chaptersBtn,get('present-button'),get('dock-motion'),qualityWrap,help.button,settings.element);
 
  const recording=document.createElement('details');recording.className='visit-recording';recording.innerHTML='<summary>Soundtrack &amp; extra music</summary>';
  const recRow=document.createElement('div');recRow.className='visit-rec-actions';
@@ -111,7 +118,9 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
 
  /* Wayfinding: compass + district name in the peek, schematic map, steppers and keyboard
     hints in the tray, arrival card on the shell. It only reads state the tour publishes. */
- const wayfinder=mountWayfinding({mount,peek,tray});
+ const wayfinder=mountWayfinding({mount,peek,tray,jumpBar,jumpToggle});
+ /* HUD polish (Wave 3): keyboard-shortcuts panel, first-visit hint, shared keycaps. */
+ const hud=mountHudPolish({mount,tray,row:dockRow});
 
  let open=false,expanded=true;
  shell.classList.add('is-expanded');
@@ -171,6 +180,6 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  return {
   close(){setOpen(false);},
   attachNavElement(el:HTMLElement){if(!el.classList.contains('site-menu-floating'))navStrip.append(el);},
-  dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);wayfinder.dispose();}
+  dispose(){observer.disconnect();document.removeEventListener('keydown',onKey,true);document.removeEventListener('pointerdown',onPointerDown);wayfinder.dispose();hud.dispose();help.dispose();settings.dispose();gamepad.dispose();}
  };
 }

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {InstancedProps} from './prop-instancing';
 import {placeBalcony,placeBanner,placeLanternBracket,placePlaque,placePoster,placeWindowAltar} from './facade-ornament';
+import {placeAwning,placeCobblePatch,placeHangingCloth,placeShopSign,placeTileMural} from './surface-dressing';
 
 /**
  * Per-district facade ornament.
@@ -192,21 +193,105 @@ function dressLanternBrackets(props:InstancedProps,fronts:DistrictFacade[],limit
   return placed;
 }
 
-const budgets:Record<District,{balconies:number;banners:number;altars:number;posters:number;plaques:number;brackets:number}>={
-  artisan:{balconies:8,banners:8,altars:6,posters:4,plaques:2,brackets:4},
-  lantern:{balconies:5,banners:6,altars:4,posters:3,plaques:2,brackets:3},
-  plazuela:{balconies:4,banners:4,altars:2,posters:3,plaques:3,brackets:2},
-  avenue:{balconies:3,banners:5,altars:5,posters:3,plaques:2,brackets:2},
-  crossing:{balconies:1,banners:2,altars:1,posters:2,plaques:2,brackets:1},
-  market:{balconies:0,banners:2,altars:1,posters:2,plaques:1,brackets:1},
+type Budget={balconies:number;banners:number;altars:number;posters:number;plaques:number;brackets:number;signs:number;awnings:number;murals:number;cloths:number};
+const budgets:Record<District,Budget>={
+  artisan:{balconies:8,banners:8,altars:6,posters:4,plaques:2,brackets:4,signs:5,awnings:3,murals:3,cloths:1},
+  lantern:{balconies:5,banners:6,altars:4,posters:3,plaques:2,brackets:3,signs:4,awnings:2,murals:2,cloths:2},
+  plazuela:{balconies:4,banners:4,altars:2,posters:3,plaques:3,brackets:2,signs:3,awnings:2,murals:2,cloths:1},
+  avenue:{balconies:3,banners:5,altars:5,posters:3,plaques:2,brackets:2,signs:4,awnings:2,murals:2,cloths:2},
+  crossing:{balconies:1,banners:2,altars:1,posters:2,plaques:2,brackets:1,signs:2,awnings:1,murals:2,cloths:3},
+  market:{balconies:0,banners:2,altars:1,posters:2,plaques:1,brackets:1,signs:3,awnings:2,murals:1,cloths:3},
 };
+
+/** Door lintels with clear plaster either side, the natural place for a shopfront. */
+function doorHeads(front:DistrictFacade){
+  return front.openings
+    .filter(o=>o.kind==='door'&&onPublicSide(front,o)&&o.width>=.9)
+    .sort((a,b)=>a.x-b.x);
+}
+
+/**
+ * Shop signs: one per frontage, hung square to the plaster on the pier beside the door,
+ * so the board projects over the pavement at 2.6 m - clear of a shoulder at 1.75 m and
+ * of the door leaf. A frontage with no door (a blank gable or a party wall) takes none.
+ */
+function dressShopSigns(props:InstancedProps,fronts:DistrictFacade[],limit=4){
+  let placed=0;
+  for(const front of fronts){
+    const doors=doorHeads(front),width=(front.group.userData.frontageWidth as number|undefined)??0;
+    if(!doors.length||placed>=limit)continue;
+    const piers=front.openings.filter(o=>onPublicSide(front,o));
+    for(const door of doors){
+      const x=door.x+door.width/2+.42;
+      if(width&&Math.abs(x)>width/2-.34)continue;
+      if(!clearGap(piers,x,.30))continue;
+      if(placed>=limit)return placed;
+      placeShopSign(props,{parent:front.group,x,y:2.60,z:(front.faceZ??FACE)+COVER.poster,ry:0});
+      placed++;break;
+    }
+  }
+  return placed;
+}
+
+/**
+ * Canvas awnings over the wider shop doors. The cloth's front edge is 30 cm below its
+ * wall plate, so its lowest point is 2.14 m: above head height, below the sill of the
+ * window above it.
+ */
+function dressAwnings(props:InstancedProps,fronts:DistrictFacade[],limit=3){
+  let placed=0;
+  for(const front of fronts){
+    const doors=doorHeads(front).filter(o=>o.width>=1.05);
+    for(const door of doors){
+      if(door.top>2.75)continue;
+      if(placed>=limit)return placed;
+      placeAwning(props,{parent:front.group,x:door.x,y:Math.min(2.72,door.top+.14),z:(front.faceZ??FACE)+COVER.banner,ry:0});
+      placed++;break;
+    }
+  }
+  return placed;
+}
+
+/**
+ * A talavera panel on a blank pier, kept to piers wider than the panel so it never
+ * crosses a reveal. One per frontage at the very most.
+ */
+function dressTileMurals(props:InstancedProps,fronts:DistrictFacade[],limit=3){
+  let placed=0;
+  for(const front of fronts){
+    const width=(front.group.userData.frontageWidth as number|undefined)??0;
+    if(width<3.4)continue;
+    const openings=front.openings.filter(o=>onPublicSide(front,o));
+    const candidates=[-width*.34,width*.34,-width*.16,width*.16];
+    for(const x of candidates){
+      if(!clearGap(openings,x,.70))continue;
+      if(placed>=limit)return placed;
+      placeTileMural(props,{parent:front.group,x,y:1.62,z:(front.faceZ??FACE)+COVER.poster,ry:0});
+      placed++;break;
+    }
+  }
+  return placed;
+}
+
+/**
+ * Papel picado and dyed cotton on ropes strung between the buildings over a lane. Drawn
+ * from the district centre outward, in the gaps between frontages, at 2.55 m.
+ */
+export type ClothRun={x:number;y:number;z:number;ry?:number;width:number};
+function dressCloths(props:InstancedProps,runs:ClothRun[],limit=3){
+  return runs.slice(0,limit).reduce((placed,run)=>{
+    placeHangingCloth(props,{parent:props.rootGroup,x:run.x,y:run.y,z:run.z,ry:run.ry??0,width:run.width});
+    return placed+1;
+  },0);
+}
 
 /**
  * Dress one district. `fronts` are the frontage groups the district builder already
- * created, each tagged with its width and openings by `tagFrontage`. Returns the
- * count placed per family, for tests and audits.
+ * created, each tagged with its width and openings by `tagFrontage`; `cloths` are the
+ * lane crossings the builder measured itself. Returns the count placed per family,
+ * for tests and audits.
  */
-export function dressDistrict(props:InstancedProps,district:District,fronts:DistrictFacade[]){
+export function dressDistrict(props:InstancedProps,district:District,fronts:DistrictFacade[],cloths:ClothRun[]=[]){
   const budget=budgets[district];
   const counts={
     balconies:dressBalconies(props,fronts,budget.balconies),
@@ -214,6 +299,10 @@ export function dressDistrict(props:InstancedProps,district:District,fronts:Dist
     altars:dressWindowAltars(props,fronts,budget.altars),
     posters:dressPosters(props,fronts,budget.posters),
     brackets:dressLanternBrackets(props,fronts,budget.brackets),
+    signs:dressShopSigns(props,fronts,budget.signs),
+    awnings:dressAwnings(props,fronts,budget.awnings),
+    murals:dressTileMurals(props,fronts,budget.murals),
+    cloths:dressCloths(props,cloths,budget.cloths),
     plaques:0,
   };
   // Civic plaques celebrate the district rather than a person: no names, no credits.

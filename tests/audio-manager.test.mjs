@@ -151,3 +151,17 @@ test('sharedBeep skips suspended (autoplay-blocked) context and uses soft attack
     globalThis.AudioContext = prev;
   }
 });
+
+// Regression: the PS5 game used to call closeSharedAudio() on dispose, which closed the one app-wide context and
+// silently stopped city music and ambience (they keep a reference to it). The 3D maths page also opened a second context.
+test('academic modules share one audio context: the PS5 game never closes it and the 3D maths page uses the shared manager', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { fileURLToPath } = await import('node:url');
+  const path = await import('node:path');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const ps5 = await readFile(path.join(root, 'src/ps5-racing-game.ts'), 'utf8');
+  assert.ok(!ps5.includes('closeSharedAudio'), 'PS5 game does not close the shared context it shares with the page');
+  const maths3d = await readFile(path.join(root, 'src/maths3d/game.ts'), 'utf8');
+  assert.ok(maths3d.includes("from '../audio-manager'"), '3D maths page imports the shared audio manager');
+  assert.ok(!/new\s+Ctor\(|new\s+AudioContext\(/.test(maths3d), '3D maths page does not create its own AudioContext');
+});

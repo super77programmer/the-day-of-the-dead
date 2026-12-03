@@ -70,9 +70,13 @@ test('destination signs self-illuminate without another draw call or light',asyn
   assert.equal(board.children.length,1,'sign remains one mesh, no extra panel or lamp');
   const face=board.children[0];assert.ok(face.isMesh);
   assert.equal(face.material.emissiveMap,face.material.map,'the lettering itself is the glow source');
-  assert.ok(face.material.emissiveIntensity>0&&face.material.emissiveIntensity<=.3,'legible, not neon');
+  assert.ok(face.material.emissiveIntensity>0&&face.material.emissiveIntensity<=.3,'ordinary destination lettering stays discreet');
   assert.equal(face.material.emissive.getHex(),new T.Color('#ffd9a0').getHex());
-  assert.ok(face.material.roughness>=.7,'painted board, not a shiny screen');
+  const shop=sign(root,'PANADERÍA LA MEMORIA',3,2,0,2,.7),shopFace=shop.children[0];
+  assert.ok(shopFace.material.emissiveIntensity>=.9&&shopFace.material.emissiveIntensity<=1.1,'shop lettering carries a restrained neon glow');
+  assert.equal(shopFace.material.emissive.getHex(),new T.Color('#ff8a24').getHex(),'shop glow is marigold orange');
+  assert.equal(shopFace.material.emissiveMap,shopFace.material.map,'the lettering itself is the glow source');
+  assert.ok(face.material.roughness>=.7&&shopFace.material.roughness>=.7,'painted boards, not shiny screens');
 });
 
 test('town window glass is warm and matte enough to belong to the same night',async()=>{

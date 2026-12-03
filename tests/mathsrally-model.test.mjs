@@ -143,3 +143,33 @@ test('a cone collision gives a light recoverable penalty, not a stop or soft-loc
 });
 
 test('piece lookup clamps route endpoints to the first and last formula',()=>{assert.equal(pieceAt(-2).id,1);assert.equal(pieceAt(24).id,6);assert.equal(pieceAt(16).id,4);});
+
+// Regression: a practice-check distractor used to show gap 0 beside the words "not continuous" (f1(4)=3, shifted f2(4)=3).
+test('every join and practice choice states a gap that matches its displayed heights and its continuity verdict',()=>{
+  const parseChoice=text=>{
+    const match=text.match(/^f(\d)\((-?[\d.]+)\) = (-?[\d.]+); (?:shifted )?f(\d)\((-?[\d.]+)\) = (-?[\d.]+); gap ([+\-−]?\d+(?:\.\d+)?) — (not continuous|continuous)$/);
+    assert.ok(match,`choice is well formed: ${text}`);
+    const left=Number(match[3]),right=Number(match[6]),gap=Number(match[7].replace('−','-'));
+    assert.equal(Math.round((right-left)*100)/100,gap,`gap matches the displayed heights: ${text}`);
+    assert.equal(gap===0?'continuous':'not continuous',match[8],`verdict matches the gap: ${text}`);
+    return match[8];
+  };
+  const state=createRallyState();
+  for(const piece of [0,1,2,3,4]){
+    state.piece=piece;state.phase='join';
+    const q=questionFor(state);
+    assert.equal(new Set(q.choices).size,4,'join choices are distinct');
+    const verdicts=q.choices.map(parseChoice);
+    assert.equal(verdicts.filter(v=>v==='continuous').length,1,`join ${piece+1}: exactly one choice is continuous`);
+    assert.equal(parseChoice(q.answer),'continuous',`join ${piece+1}: the answer is the continuous one`);
+  }
+  state.piece=5;state.phase='practice';
+  for(const practiceIndex of [0,1,2]){
+    state.practiceIndex=practiceIndex;
+    const q=questionFor(state);
+    assert.equal(new Set(q.choices).size,4,'practice choices are distinct');
+    assert.equal(parseChoice(q.answer),'not continuous',`practice ${practiceIndex+1}: the shifted answer is not continuous`);
+    for(const choice of q.choices) parseChoice(choice);
+    assert.equal(q.choices.filter(c=>c===q.answer).length,1);
+  }
+});

@@ -10,8 +10,9 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  * shadows on, and scales crowd and particle density and postprocessing quality.
  * It is a floor: it never lowers a profile the visitor chose explicitly.
  */
-export const QUALITY_PRESETS=['adaptive','high','school','laptop'];
+export const QUALITY_PRESETS=['adaptive','high','low','school','laptop'];
 export const HIGH={dprCap:2.5,pixels:6200000,detail:1.75,crowd:1.4,particles:1.6,effects:1.25,msaa:4,bloomStrength:.4,shadowSize:2048,fps:60};
+const LOW={dprCap:0.85,pixels:800000,detail:0.5,crowd:0.7,particles:0.6,effects:0.5,msaa:2,bloomStrength:.18,shadowSize:1024,fps:30};
 
 /**
  * Wave-4 presets for machines that are neither the cloud default nor the LOQ.
@@ -38,7 +39,7 @@ export function drawCeiling(preset){
 }
 
 /** Bound physical pixel work independently of a device's advertised DPR. */
-export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0,preset='adaptive'}={}){
+export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,memory=8,saveData=false,quality='auto',tier=0,preset='adaptive'}={}) {
  const limited=saveData||memory<=4||cores<=4,constrained=coarse||limited;
  const mode=['auto','balanced','high','low'].includes(quality)?quality:'auto';
  // `school` and `laptop` are explicit profiles, not deltas on `high`: they
@@ -58,24 +59,25 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
    fog:{near:p.fogNear,far:p.fogFar},maxDraws:p.maxDraws,textureMB:p.textureMB};
  }
  const high=preset==='high';
+ const low=preset==='low';
  // Base ceils per requested mode. The high preset only raises the automatic and
  // balanced bases, so adaptive downshift tiers still reduce work on a slow laptop.
- let cap=mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:high?HIGH.dprCap:1.25;
- let pixels=mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:high?HIGH.pixels:(constrained?800000:1200000);
- if(mode==='auto'){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited&&!high)cap=Math.min(cap,1.1);}
+ let cap=low?LOW.dprCap:(mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:high?HIGH.dprCap:1.25);
+ let pixels=low?LOW.pixels:(mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:high?HIGH.pixels:(constrained?800000:1200000));
+ if(mode==='auto'&&!low){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited&&!high)cap=Math.min(cap,1.1);}
  // Scales the distances at which crowds and small decorations simplify (1 = default).
- const tierDetail=mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.6:(constrained?.68:1)*(tier===2?.7:tier===1?.85:1);
- const detail=mode==='low'?tierDetail:tierDetail*(high?HIGH.detail:1);
- const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,high?HIGH.dprCap:2.0);
- const shadows=mode!=='low'&&!(mode==='auto'&&(tier===2||(constrained&&!high)));
- const shadowSize=high&&mode!=='low'?HIGH.shadowSize:(mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536));
- const fps=mode==='low'?30:high?HIGH.fps:(mode==='auto'&&(coarse||limited||tier>1)?30:60);
- const bloom=mode==='low'?false:high?true:(mode==='high'||(mode==='balanced'&&tier===0&&!coarse&&!limited));
- return {ratio,shadows,shadowSize,fps,bloom,detail,preset:high?'high':'adaptive',
+ const tierDetail=low?LOW.detail:(mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.6:(constrained?.68:1)*(tier===2?.7:tier===1?.85:1));
+ const detail=low?tierDetail:(mode==='low'?tierDetail:tierDetail*(high?HIGH.detail:1));
+ const ratio=clamp(Math.min(Math.max(.1,dpr),cap,Math.sqrt(pixels/(Math.max(1,width)*Math.max(1,height)))),.1,low?LOW.dprCap:(high?HIGH.dprCap:2.0));
+ const shadows=!low&&mode!=='low'&&!(mode==='auto'&&(tier===2||(constrained&&!high)));
+ const shadowSize=high&&!low?HIGH.shadowSize:(low?LOW.shadowSize:(mode==='high'?2048:(mode==='auto'||coarse||limited||tier>0?1024:1536)));
+ const fps=low||mode==='low'?30:high?HIGH.fps:(mode==='auto'&&(coarse||limited||tier>1)?30:60);
+ const bloom=low?false:mode==='low'?false:high?true:(mode==='high'||(mode==='balanced'&&tier===0&&!coarse&&!limited));
+ return {ratio,shadows,shadowSize,fps,bloom,detail,preset:low?'low':high?'high':'adaptive',
   // Multipliers for build-time crowd/particle density and effect quality (1 = adaptive default).
-  density:high?{crowd:HIGH.crowd,particles:HIGH.particles,effects:HIGH.effects}:{crowd:1,particles:1,effects:1},
-  msaa:high?HIGH.msaa:mode==='high'?4:2,
-  bloomStrength:high?HIGH.bloomStrength:mode==='high'?.36:.28,
+  density:low?{crowd:LOW.crowd,particles:LOW.particles,effects:LOW.effects}:high?{crowd:HIGH.crowd,particles:HIGH.particles,effects:HIGH.effects}:{crowd:1,particles:1,effects:1},
+  msaa:low?LOW.msaa:high?HIGH.msaa:mode==='high'?4:2,
+  bloomStrength:low?LOW.bloomStrength:high?HIGH.bloomStrength:mode==='high'?.36:.28,
   // Fog is the despawn plane on every preset; adaptive's distances are the
   // round-20 defaults. Bloom stays full resolution here.
   halfResBloom:false,
@@ -91,9 +93,13 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
  */
 const DISCRETE_GPU=/\b(?:rtx|gtx|geforce|radeon\s*(?:rx|pro)|rx\s*\d{3,4}|quadro|arc\s*a\d|apple\s*m[1-9]|adreno\s*(?:7[4-9]|[89]\d\d))\b/i;
 const SOFTWARE_GPU=/swiftshader|llvmpipe|softpipe|software|basic render driver|mesa offscreen/i;
-export function gpuTierPreset(rendererName,{cores=8,memory=8}={}){
+const INTEGRATED_GPU=/\b(?:intel\s+(?:uhd|hd\s+graphics|iris\s+(?:xe|plus))|radeon\s+(?:r[2-7]|vega\s+[2-8])|geforce\s+mx)\b/i;
+export function gpuTierPreset(rendererName,{cores=8,memory=8}={}) {
  const name=typeof rendererName==='string'?rendererName:'';
  if(!name||SOFTWARE_GPU.test(name))return 'adaptive';
+ // Weak integrated GPUs on low-end hardware (school PCs) get the low preset:
+ // fewer lights, lower pixel ratio, lower density, shadows off.
+ if(INTEGRATED_GPU.test(name)&&(cores<=4||memory<=4))return 'low';
  if(Number.isFinite(cores)&&cores<=4)return 'adaptive';
  if(DISCRETE_GPU.test(name)&&(!Number.isFinite(memory)||memory>=8))return 'high';
  return 'adaptive';
