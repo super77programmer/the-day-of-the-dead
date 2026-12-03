@@ -96,6 +96,17 @@ register('plazuela', (staticRoot, dynamicRoot, p) => {
   buildPlazuela(staticRoot,dynamicRoot,p);
 });
 
+// Plaza — procession area at the checkpoint camera
+register('plaza', (staticRoot, dynamicRoot, p) => {
+  const [cx, cy, cz] = defaultCamera('plaza').position;
+  box(staticRoot, p.stone, cx, 0, cz, 24, 0.1, 24);
+  box(staticRoot, p.terra, cx, 0.2, cz - 10, 8, 0.4, 8);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    box(staticRoot, p.gold, cx + Math.cos(a) * 5, 0.5, cz - 10 + Math.sin(a) * 5, 0.2, 2, 0.2);
+  }
+});
+
 // Market
 register('market', (staticRoot, dynamicRoot, p) => {
   buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
@@ -127,25 +138,37 @@ register('cemetery', (staticRoot, dynamicRoot, p) => {
   buildCityOfRemembrance(staticRoot,dynamicRoot,p);
 });
 
-// Tomb / tombs / graves: minimal evening interior representation
+// Tomb / tombs / graves: minimal evening interior representation,
+// positioned at each room's checkpoint camera so objects are in view.
+function placeNearCamera(staticRoot, p, stopId, factory) {
+  const [cx, cy, cz] = defaultCamera(stopId).position;
+  const [lx, ly, lz] = defaultCamera(stopId).look;
+  const mx = cx + (lx - cx) * 0.3;
+  const my = cy + (ly - cy) * 0.3;
+  const mz = cz + (lz - cz) * 0.3;
+  factory(staticRoot, p, mx, my, mz);
+}
 register('tomb', (staticRoot, dynamicRoot, p) => {
-  const room = new T.Group(); room.name='tomb'; staticRoot.add(room);
-  box(staticRoot,p.stone,0,1.5,0,4,.1,4);
-  cylinder(staticRoot,p.terra,0,.5,0,.6,1);
-  box(staticRoot,p.gold,0,1.2,0,2.2,.08,.08);
+  placeNearCamera(staticRoot, p, 'tomb', (root, pal, x, y, z) => {
+    box(root, pal.stone, x, y + 1.5, z, 4, 0.1, 4);
+    cylinder(root, pal.terra, x, y + 0.5, z, 0.6, 1);
+    box(root, pal.gold, x, y + 1.2, z, 2.2, 0.08, 0.08);
+  });
 });
 register('tombs', (staticRoot, dynamicRoot, p) => {
-  const room = new T.Group(); room.name='tombs'; staticRoot.add(room);
-  box(staticRoot,p.stone,0,1.5,0,4,.1,4);
-  for(let i=-1;i<=1;i++) box(staticRoot,p.wood,i*1.2,.5,0,.4,1,.4);
+  placeNearCamera(staticRoot, p, 'tombs', (root, pal, x, y, z) => {
+    box(root, pal.stone, x, y + 1.5, z, 4, 0.1, 4);
+    for(let i=-1;i<=1;i++) box(root, pal.wood, x+i*1.2, y + 0.5, z, 0.4, 1, 0.4);
+  });
 });
 register('graves', (staticRoot, dynamicRoot, p) => {
-  const room = new T.Group(); room.name='graves'; staticRoot.add(room);
-  for(let i=0;i<5;i++){
-    const x=(i-2)*1.2;
-    box(staticRoot,p.stone,x,.7,0,.35,1.2,.05);
-    box(staticRoot,p.terra,x,1.4,0,.28,.6,.04);
-  }
+  placeNearCamera(staticRoot, p, 'graves', (root, pal, x, y, z) => {
+    for(let i=0;i<5;i++){
+      const wx = x + (i-2)*1.2;
+      box(root, pal.stone, wx, y + 0.7, z, 0.35, 1.2, 0.05);
+      box(root, pal.terra, wx, y + 1.4, z, 0.28, 0.6, 0.04);
+    }
+  });
 });
 
 // Street / garden / threshold / crossing: street scene
@@ -204,7 +227,7 @@ export function cameraVariant(base, variant){
 }
 
 /** Run QA screenshot for a given room. Returns {ready, info}. */
-export function runQA({room='street', cam='default', quality='lowest', frame=1, rendererCtor=T.WebGLRenderer} = {}){
+export function runQA({room='street', cam='default', quality='lowest', frame=1, rendererCtor=T.WebGLRenderer, roomRadius=25} = {}){
   const resolvedRoom = resolveRoom(room);
   const baseCam = defaultCamera(resolvedRoom);
   const camObj = cameraVariant(baseCam, cam);
@@ -272,6 +295,32 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
   staticRoot.updateMatrixWorld(true);
   dynamicRoot.updateMatrixWorld(true);
 
+  // Cull meshes beyond roomRadius from camera so district-wide builders
+  // (street, market, artisan-quarter, city-of-remembrance) contribute only
+  // the room slice near the checkpoint camera, keeping per-room numbers
+  // meaningful instead of reporting whole-district counts.
+  const camPosWorld = new T.Vector3(...camObj.position);
+  const cullMeshes = (root) => {
+    root.traverse(o => {
+      if (!(o instanceof T.Mesh)) return;
+      if (o instanceof T.InstancedMesh) {
+        if (!o.boundingSphere) o.computeBoundingSphere();
+        const sphere = o.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+        if (sphere.center.distanceTo(camPosWorld) - sphere.radius > roomRadius) {
+          o.visible = false;
+        }
+      } else {
+        const worldPos = new T.Vector3();
+        o.getWorldPosition(worldPos);
+        if (worldPos.distanceTo(camPosWorld) > roomRadius) {
+          o.visible = false;
+        }
+      }
+    });
+  };
+  cullMeshes(staticRoot);
+  cullMeshes(dynamicRoot);
+
   // Render ONE frame
   renderer.render(scene, camera);
 
@@ -282,7 +331,7 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
   const infoObj = renderer.info;
   const meshCount = (() => {
     let c = 0;
-    scene.traverse(o => { if(o instanceof T.Mesh) c++; });
+    scene.traverse(o => { if(o instanceof T.Mesh && o.visible) c++; });
     return c;
   })();
 
