@@ -508,6 +508,10 @@ export function createAfterlifeDistricts(
    if(s.id==='bakery'){
     addLocalSolid(s.cx,s.cz,s.rotY,-5.3,-4.45,-4.0,2.2,`${s.id} bread shelves`);
     addLocalSolid(s.cx,s.cz,s.rotY,3.75,5.15,-0.9,2.1,`${s.id} dough table`);
+    // The rebuilt adobe horno stands on its own hearth pad at the east end of the bakehouse, so it gets
+    // a footprint here like the shelves and the dough table do — the runtime walker and the drawn
+    // geometry audit both read this list, and a kiln nobody collides with is a kiln walked through.
+    addLocalSolid(s.cx,s.cz,s.rotY,1.67,4.03,-4.11,-2.25,`${s.id} horno`);
    }else if(s.id==='flower-shop'){
     addLocalSolid(s.cx,s.cz,s.rotY,-5.2,-3.7,-2.7,2.4,`${s.id} west flower rack`);
     addLocalSolid(s.cx,s.cz,s.rotY,3.7,5.2,-2.7,2.4,`${s.id} east flower rack`);
@@ -516,6 +520,12 @@ export function createAfterlifeDistricts(
     addLocalSolid(s.cx,s.cz,s.rotY,4.1,5.2,-2.3,2.3,`${s.id} east pedestals`);
    }else if(s.id==='customs'){
     addLocalSolid(s.cx,s.cz,s.rotY,-4.3,-3.3,0.4,2.8,`${s.id} waiting bench`);
+   }else if(s.id==='workshop'){
+    // The new clay positive wheel stands on the workshop floor at the west end of the bench run, so it
+    // gets a footprint here exactly like the counter and the bread shelves do: the runtime walker and
+    // the drawn-geometry audit both read this list, and a wheel nobody collides with is a wheel walked
+    // straight through.
+    addLocalSolid(s.cx,s.cz,s.rotY,-4.35,-2.45,-4.45,-2.75,`${s.id} clay wheel`);
    }
   }
 

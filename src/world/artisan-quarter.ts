@@ -11,6 +11,8 @@ import {InstancedProps} from './prop-instancing';
 import {dressShopCounter,dressArtisanStalls,finishGoods} from './market-dressing';
 import {dressDistrict,tagFrontage} from './facades';
 import {placeCobblePatch} from './surface-dressing';
+import {createFurnitureKit} from './furniture';
+import {createCarvingBench,createGlazeShelf,createPapelPicadoBanner,createShopKiln,papelPicadoGeometry,prepareAlebrijeTemplates,propInstance} from './decor-props';
 import type {DistrictFacade} from './facades';
 
 type ResidentFactory=(color:T.Material,variant:number,child?:boolean)=>{group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
@@ -38,6 +40,15 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const superH=7.2;
   // Detail lane: every good and every ornament is an instance, flushed at the end.
   const props=new InstancedProps(district);
+  const kit=createFurnitureKit(p);
+  // The alebrije used to be two squashed spheres and a box. It is now one merged creature per
+  // paint colour, so the shelf, the bench and the gallery pedestals share three instanced draws.
+  const alebrijeKeys=prepareAlebrijeTemplates([
+    {key:'alebrije teal',body:'#268e91',crest:['#ffc852','#f29821']},
+    {key:'alebrije orange',body:'#f29821',crest:['#813f8b','#f8e4bd']},
+    {key:'alebrije pink',body:'#e83c78',crest:['#46b5a4','#f0bd63']},
+    {key:'alebrije purple',body:'#813f8b',crest:['#46b5a4','#f29821']},
+  ]);
   const frontages:DistrictFacade[]=[];
   /**
    * Every frontage goes through here. `ornament` names the elevations that face open
@@ -348,8 +359,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   box(wedgeBench,p.terra,-.35,.99,0,.38,.12,.28);box(wedgeBench,p.bread,.18,.98,0,.32,.10,.24);
   solid(cylinder(wedgeBench,m.wood,.95,.22,.05,.20,.44),'pottery slip water bucket');cylinder(wedgeBench,p.water,.95,.43,.05,.18,.02);
 
-  solid(box(potteryHome,m.wood,56.5,1.1,-40.7,.54,2.1,2.6),'pottery drying shelves');
-  for(let r=0;r<3;r++)for(let j=0;j<4;j++)pot(potteryHome,56.5,.55+r*.58,-41.6+j*.62,.13,false);
+  // Drying racks become glaze shelving: stiles, lipped boards and fired ware with dipped rims,
+  // all one instanced batch per rack instead of twelve separate pots.
+  for(const sz of [-41.5,-39.9]){
+    const rack=createGlazeShelf(potteryHome,kit,{rows:3,label:'Pottery glaze drying rack'});
+    rack.position.set(56.5,0,sz);rack.rotation.y=Math.PI/2;
+  }
   // West wall showroom shelves (x = 53.15, z = -43.5..-39.0)
   solid(box(potteryHome,m.wood,53.10,1.05,-43.6,.42,2.05,1.2),'pottery west entrance shelf');
   for(let r=0;r<3;r++)for(let j=0;j<2;j++)pot(potteryHome,53.14,.52+r*.58,-43.9+j*.55,.12,false);
@@ -397,30 +412,18 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   }
 
   // Pottery kiln at (67.4, 0, -38.5), facing NORTH (Math.PI), solid fire & cornice
-  const kiln=new T.Group();kiln.name='Pottery kiln with a glowing mouth';kiln.position.set(67.4,0,-38.5);kiln.rotation.y=Math.PI;potteryHome.add(kiln);
-  solid(box(kiln,m.limestone,0,.62,0,1.9,1.24,1.7),'pottery kiln body');
-  solid(box(kiln,domestic.plaster,0,1.42,0,2.02,.42,1.82),'pottery kiln cornice');
-  box(kiln,m.dado,0,1.66,0,1.7,.14,1.5);
-  cylinder(kiln,m.iron,-.55,2.28,-.45,.20,1.0);
-  cylinder(kiln,m.iron,-.55,2.86,-.45,.24,.16);
-  box(kiln,p.dark,0,.66,.86,1.06,.78,.08);
-  box(kiln,m.window,0,.62,.90,.92,.60,.04);
-  solid(box(kiln,p.flame,0,.52,.92,.78,.34,.06),'pottery kiln fire');
-  solid(box(kiln,p.flame,-.22,.44,.94,.26,.18,.05),'pottery kiln fire');
-  solid(box(kiln,p.flame,.24,.46,.94,.22,.22,.05),'pottery kiln fire');
-  for(const cx of [-.3,0,.32])solid(ball(kiln,p.flame,cx,.36,.94,.09,.07,.09),'pottery kiln fire');
-  for(const cx of [-.16,.18])solid(ball(kiln,p.orange,cx,.30,.95,.06,.05,.06),'pottery kiln fire');
+  // The kiln was a limestone box with a cornice and three flame slabs. It is now a domed adobe
+  // backhouse kiln: stoke mouth with a lintel, flue, bisque ware on the shelves and a stacked
+  // firewood pile, all at real dimensions (2.10 × 1.12 × 1.63 m) with a solid collider.
+  const kiln=createShopKiln(potteryHome,kit,{
+    label:'Pottery kiln with a glowing mouth',shell:m.limestone,cornice:domestic.plaster,coping:m.dado,
+    glass:m.window,recess:p.dark,fire:p.flame,ember:p.orange,iron:m.iron,
+  });
+  kiln.position.set(67.4,0,-38.5);kiln.rotation.y=Math.PI;
 
   // Long decorating bench (66.6, -41.6) & Shop counter (65.2, -43.4) & Finished ware rack
-  const decoBench=new T.Group();decoBench.name='Painting and decorating bench';decoBench.position.set(66.6,0,-41.6);potteryHome.add(decoBench);
-  solid(box(decoBench,m.wood,0,.48,0,2.4,.10,.9),'decorating bench top');
-  for(const sx of [-1.05,1.05])for(const sz of [-.34,.34])box(decoBench,m.wood,sx,.24,sz,.09,.48,.09);
-  box(decoBench,m.iron,0,.06,0,2.2,.06,.7);
-  for(let j=0;j<5;j++){
-    pot(decoBench,-.92+j*.46,.53,(j%2)?.18:-.2,.11,false);
-    if(j%2===0)ball(decoBench,p.paperTeal,-.92+j*.46,.72,(j%2)?.18:-.2,.07,.05,.07);
-  }
-  for(const sx of [-.7,.7])cylinder(decoBench,p.purple,sx,.60,-.30,.035,.14);
+  const decoBench=createCarvingBench(potteryHome,kit,{label:'Painting and decorating bench'});
+  decoBench.position.set(66.6,0,-41.6);decoBench.rotation.y=Math.PI/2;
 
   const counter=new T.Group();counter.name='Pottery shop counter';counter.position.set(65.2,0,-43.4);potteryHome.add(counter);
   solid(box(counter,m.wood,0,.52,0,2.6,1.04,.7),'pottery shop counter');
@@ -429,6 +432,16 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let j=0;j<4;j++)pot(counter,-.9+j*.6,1.10,0,.12,false);
   ball(counter,p.gold,.95,1.14,.18,.09,.07,.09);
   box(counter,p.cloth,-.55,1.11,-.16,.62,.03,.42);
+  // The decorating bench keeps its top clear — this is the surface the decorator paints on, and the
+  // room's own integrity test insists the kiln fire stays visible from the decorator's spot at
+  // (66,-42.4), so nothing may stand in the band of sight between that bench and the kiln mouth. The
+  // pigment pots and the dye jars therefore live at the free ends of the counter, whose collider
+  // already covers them.
+  for(const [jx,side] of [[-1.15,-1],[1.18,1]] as const){
+    pot(counter,jx,1.10,.16*side,.11,false);
+    ball(counter,p.paperTeal,jx,1.19,.16*side,.07,.05,.07);
+    cylinder(counter,p.purple,jx-.14*side,1.10,-.20*side,.035,.14);
+  }
   sign(potteryHome,'CAJA · VELAS Y BARRO',65.2,2.62,-43.4,2.6,.36,0);
   for(const sx of [64.4,66.0])box(potteryHome,m.iron,sx,3.16,-43.4,.02,.74,.02);
 
@@ -600,37 +613,38 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
     const pz=-3.1+j*.68;
     cylinder(alebrijeBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.teal,p.rose,p.gold,p.pink,p.teal][j],.36,.99,pz,.045,.10);
   }
-  for(const [az,bodyMat,wingMat,crestMat] of [
-    [-2.8,p.paperTeal,p.pink,p.gold],
-    [-1.4,p.orange,p.purple,p.cream],
-    [0.0,p.pink,p.ochre,p.teal],
-    [1.4,p.purple,p.paperTeal,p.orange],
-    [2.8,p.teal,p.rose,p.gold],
-  ] as const){
-    box(alebrijeBench,p.dark,-.06,.97,az,.42,.05,.42);
-    mesh(alebrijeBench,sphereGeo,bodyMat,-.06,1.16,az,.16,.13,.26);
-    mesh(alebrijeBench,sphereGeo,wingMat,-.28,1.28,az,.11,.11,.12);
-    mesh(alebrijeBench,sphereGeo,crestMat,-.32,1.40,az,.06,.08,.06);
-    box(alebrijeBench,wingMat,-.04,1.28,az+.20,.05,.04,.30).rotation.x=.38;
-    box(alebrijeBench,wingMat,-.04,1.28,az-.20,.05,.04,.30).rotation.x=-.38;
-    cylinder(alebrijeBench,crestMat,.16,1.22,az,.03,.24).rotation.z=-.55;
+  for(const [idx,az] of [-2.8,-1.4,0,1.4,2.8].entries()){
+    box(alebrijeBench,p.dark,-.06,.97,az,.42,.05,.42);                                // the board it cures on
+    props.addOn(alebrijeBench,alebrijeKeys[idx%alebrijeKeys.length],{x:-.06,y:1.20,z:az,s:.30,ry:Math.PI/2});
   }
 
   // Station 2 (Main Hall North): Tall Alebrije Curing Wall Shelf (z=-83.6, x=68.2)
   const alebrijeShelf=new T.Group();alebrijeShelf.name='Alebrije curing shelves';alebrijeShelf.position.set(68.2,0,-83.6);alebrijeHome.add(alebrijeShelf);
   solid(box(alebrijeShelf,m.wood,0,1.1,0,4.8,2.1,.52),'alebrije wall shelf');
   for(const sy of [.56,1.18,1.76])box(alebrijeShelf,domestic.timber,0,sy,.04,4.7,.06,.48);
-  for(let r=0;r<3;r++)for(let k=0;k<6;k++){
-    const sx=-1.85+k*.74,sy=.68+r*.58;
-    mesh(alebrijeShelf,sphereGeo,[p.pink,p.paperTeal,p.orange,p.purple][(r+k)%4],sx,sy,.06,.12,.11,.15);
-    box(alebrijeShelf,p.gold,sx,sy+.09,.06,.04,.09,.04);
+  // Figures cure on the two eye-level boards; the bottom board stays clear for crates and blanks.
+  for(let r=0;r<2;r++)for(let k=0;k<6;k++){
+    const sx=-1.85+k*.74,sy=1.28+r*.58;
+    props.addOn(alebrijeShelf,alebrijeKeys[(r+k)%alebrijeKeys.length],{x:sx,y:sy,z:.06,s:.24,ry:(k%2?1:-1)*.5});
   }
 
   // Station 3 (Main Hall West): Papel Picado Chisel Press & Tissue Warehouse (x=63.7, z=-66.5)
   const papelBench=new T.Group();papelBench.name='Papel picado cutting station';papelBench.position.set(63.7,0,-66.5);alebrijeHome.add(papelBench);
   solid(box(papelBench,m.wood,0,.44,0,1.1,.88,6.2),'papel picado craft counter');
   box(papelBench,domestic.timber,0,.90,0,1.16,.05,6.3);
-  for(let k=0;k<8;k++)box(papelBench,[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.cream,p.rose,p.teal][k],0,.95,-2.45+k*.70,.56,.05,.46);
+  // The sheets drying on the cutting table were eight coloured bricks. They are cut paper now: the
+  // shared picado silhouette (a Shape with punched rows and a scalloped hem), laid flat on the counter
+  // so light passes through the holes, in the four courtyard paper colours shared by cache.
+  const picadoPapers=[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.cream,p.rose,p.teal];
+  for(let k=0;k<8;k++){
+    const sheet=mesh(papelBench,papelPicadoGeometry(.56,.46,2,3,11+k),kit.painted('#'+picadoPapers[k].color.getHexString()),0,.928,-2.45+k*.70);
+    sheet.rotation.x=-Math.PI/2;sheet.castShadow=false;
+  }
+  // One finished sheet hangs over the bench edge, cord and all, at the near end where a shopper sees
+  // the cut pattern against the light.
+  createPapelPicadoBanner(papelBench,kit.painted('#e8b7c8'),{
+    span:.56,drop:.46,rows:2,columns:3,seed:19,sag:.06,label:'Cutting station sample banner',
+  }).position.set(.62,1.62,-2.45);
   box(papelBench,m.iron,.12,1.06,2.1,.38,.24,.32);cylinder(papelBench,m.iron,.12,1.24,2.1,.04,.20);
 
   // Colossal 3.2 m Flying Dragon-Owl Alebrije suspended in the double-height central atrium!
@@ -649,8 +663,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let k=0;k<5;k++){
     const pz=-79.5+k*4.2;
     solid(box(a2Group,m.limestone,70.6,.48,pz,.72,.96,.72),'alebrije floor2 pedestal');
-    mesh(a2Group,sphereGeo,[p.pink,p.paperTeal,p.orange,p.purple,p.teal][k],70.6,1.18,pz,.22,.18,.32);
-    box(a2Group,p.gold,70.6,1.38,pz,.08,.18,.08);
+    const figure=propInstance(alebrijeKeys[k%alebrijeKeys.length]);
+    figure.position.set(70.6,1.42,pz);figure.scale.setScalar(.34);figure.rotation.y=k%2?.6:-.6;a2Group.add(figure);
   }
   sign(a2Group,'GALERÍA ALTA DE ALEBRIJES · PISO 2',67.4,2.65,-83.95,4.6,.44,0);
 

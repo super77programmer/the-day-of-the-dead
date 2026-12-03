@@ -1,0 +1,2436 @@
+{
+ "lane": "10",
+ "title": "Original procedural assets: furniture, decoration, workshop props and carryables",
+ "generated": "2026-12-03T22:33:01.975Z",
+ "base": {
+  "tree": "HEAD",
+  "note": "the round-22 integration state the placeholders were measured in"
+ },
+ "before": {
+  "roots": [
+   "src/world/entrance-home.ts",
+   "src/world/upper-home.ts",
+   "src/world/afterlife-craft.ts#bakery",
+   "src/world/afterlife-craft.ts#flower-shop",
+   "src/world/afterlife-craft.ts#alebrije-gallery",
+   "src/world/afterlife-craft.ts#cafe",
+   "src/world/afterlife-craft.ts#customs",
+   "src/world/afterlife-craft.ts#market",
+   "src/world/afterlife-craft.ts#cantina",
+   "src/world/afterlife-craft.ts#workshop",
+   "src/world/afterlife-craft.ts#music-hall",
+   "src/world/afterlife-craft.ts#candle-maker",
+   "src/world/artisan-quarter.ts"
+  ],
+  "assets": 53,
+  "defects": {
+   "placeholder-box": 1,
+   "ellipsoid-on-post": 2,
+   "floor-clip": 0,
+   "no-identity": 53,
+   "bounds-drift": 0,
+   "no-collider": 1,
+   "draw-heavy": 8
+  },
+  "prominent": 10,
+  "prominentList": [
+   {
+    "asset": "Parlor oak reading table",
+    "file": "src/world/entrance-home.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "Parlor south credenza",
+    "file": "src/world/entrance-home.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "Family upright wooden piano",
+    "file": "src/world/entrance-home.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "upstairs bedroom and lounge corridor wall",
+    "file": "src/world/upper-home.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "Bedroom standing mirror",
+    "file": "src/world/upper-home.ts",
+    "defects": [
+     "no-identity",
+     "placeholder-box"
+    ]
+   },
+   {
+    "asset": "Bedroom remembrance chair",
+    "file": "src/world/upper-home.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "Music hall · instruments and small stage",
+    "file": "src/world/afterlife-craft.ts#music-hall",
+    "defects": [
+     "no-identity",
+     "ellipsoid-on-post"
+    ]
+   },
+   {
+    "asset": "Candle-making · wax pots, dipping wheel and wick racks",
+    "file": "src/world/afterlife-craft.ts#candle-maker",
+    "defects": [
+     "no-identity",
+     "ellipsoid-on-post",
+     "no-collider",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "Suspended beeswax candle dipping wheel",
+    "file": "src/world/artisan-quarter.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   },
+   {
+    "asset": "Guitars and vihuelas showroom island",
+    "file": "src/world/artisan-quarter.ts",
+    "defects": [
+     "no-identity",
+     "draw-heavy"
+    ]
+   }
+  ],
+  "totalPlaceholderMeshes": 825
+ },
+ "after": {
+  "roots": [
+   "src/world/entrance-home.ts",
+   "src/world/upper-home.ts",
+   "src/world/afterlife-craft.ts#bakery",
+   "src/world/afterlife-craft.ts#flower-shop",
+   "src/world/afterlife-craft.ts#alebrije-gallery",
+   "src/world/afterlife-craft.ts#cafe",
+   "src/world/afterlife-craft.ts#customs",
+   "src/world/afterlife-craft.ts#market",
+   "src/world/afterlife-craft.ts#cantina",
+   "src/world/afterlife-craft.ts#workshop",
+   "src/world/afterlife-craft.ts#music-hall",
+   "src/world/afterlife-craft.ts#candle-maker",
+   "src/world/artisan-quarter.ts"
+  ],
+  "assets": 80,
+  "defects": {
+   "placeholder-box": 0,
+   "ellipsoid-on-post": 0,
+   "floor-clip": 0,
+   "no-identity": 38,
+   "bounds-drift": 0,
+   "no-collider": 0,
+   "draw-heavy": 3
+  },
+  "prominent": 3,
+  "totalMeshes": 966,
+  "totalTriangles": 73647
+ },
+ "open": [
+  {
+   "asset": "upstairs bedroom and lounge corridor wall",
+   "file": "src/world/upper-home.ts",
+   "defects": [
+    "no-identity",
+    "draw-heavy"
+   ]
+  },
+  {
+   "asset": "Suspended beeswax candle dipping wheel",
+   "file": "src/world/artisan-quarter.ts",
+   "defects": [
+    "no-identity",
+    "draw-heavy"
+   ]
+  },
+  {
+   "asset": "Guitars and vihuelas showroom island",
+   "file": "src/world/artisan-quarter.ts",
+   "defects": [
+    "no-identity",
+    "draw-heavy"
+   ]
+  }
+ ],
+ "backlog": [
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Entrance household bench",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Parlor side table and warm lamp",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Piano bench",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/entrance-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Stairwell brass lantern chandelier",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Everyday playroom sofa",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Playroom sofa side table",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "upstairs bedroom and lounge corridor wall",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Master bedroom colonial chandelier",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed portrait of mother",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Upstairs lounge sofa",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Lounge carved coffee table",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/upper-home.ts"
+  },
+  {
+   "group": "Café guitar and small song stage",
+   "file": "src/world/afterlife-craft.ts#cafe"
+  },
+  {
+   "group": "Open-frame potter kick-wheel",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Suspended beeswax candle dipping wheel",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Guitars and vihuelas showroom island",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Luthier workbench and molds",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Luthier family remembrance altar",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/artisan-quarter.ts"
+  },
+  {
+   "group": "Framed family portrait",
+   "file": "src/world/artisan-quarter.ts"
+  }
+ ],
+ "manifest": [
+  {
+   "factory": "createBed",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/upper-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 3112,
+   "largest": {
+    "file": "src/world/upper-home.ts",
+    "group": "Family bedroom bed",
+    "asset": "colonial-bed",
+    "meshes": 27,
+    "draws": 27,
+    "triangles": 3112,
+    "width": 1.56,
+    "height": 1.71,
+    "depth": 2.06,
+    "base": 3.3,
+    "top": 5.013,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createNightstand",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/upper-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 2,
+   "triangles": 2616,
+   "largest": {
+    "file": "src/world/upper-home.ts",
+    "group": "Bedroom bedside table",
+    "asset": "nightstand",
+    "meshes": 11,
+    "draws": 11,
+    "triangles": 1308,
+    "width": 0.52,
+    "height": 0.59,
+    "depth": 0.5,
+    "base": 3.3,
+    "top": 3.89,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createArmoire",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/upper-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createSettee",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 3452,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Parlor sofa facing the fireplace",
+    "asset": "parlor-settee",
+    "meshes": 30,
+    "draws": 30,
+    "triangles": 3452,
+    "width": 2.18,
+    "height": 1.35,
+    "depth": 0.92,
+    "base": 0,
+    "top": 1.354,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createArmchair",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 1492,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Salon reading armchair",
+    "asset": "wing-armchair",
+    "meshes": 13,
+    "draws": 13,
+    "triangles": 1492,
+    "width": 0.84,
+    "height": 1.17,
+    "depth": 0.75,
+    "base": 0,
+    "top": 1.165,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createSideChair",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts",
+    "world/upper-home.ts"
+   ],
+   "consumerFiles": 2,
+   "measuredSamples": 5,
+   "triangles": 8600,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "household gathering chair",
+    "asset": "colonial-side-chair",
+    "meshes": 16,
+    "draws": 16,
+    "triangles": 1720,
+    "width": 0.46,
+    "height": 1.05,
+    "depth": 0.68,
+    "base": -0.001,
+    "top": 1.051,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createEquipale",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 2,
+   "triangles": 2056,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Parlor equipale chair",
+    "asset": "equipale",
+    "meshes": 8,
+    "draws": 8,
+    "triangles": 1028,
+    "width": 0.56,
+    "height": 0.93,
+    "depth": 0.74,
+    "base": -0.002,
+    "top": 0.931,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createDiningTable",
+   "module": "src/world/furniture.ts",
+   "consumers": [],
+   "consumerFiles": 0,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createPedestalTable",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 680,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Parlor oak reading table",
+    "asset": "pedestal-table",
+    "meshes": 7,
+    "draws": 7,
+    "triangles": 680,
+    "width": 1.14,
+    "height": 0.78,
+    "depth": 1.12,
+    "base": -0.006,
+    "top": 0.778,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createBookcase",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 2,
+   "triangles": 5092,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Salon family bookshelf",
+    "asset": "bookcase",
+    "meshes": 11,
+    "draws": 11,
+    "triangles": 2672,
+    "width": 1.49,
+    "height": 2.09,
+    "depth": 0.36,
+    "base": 0,
+    "top": 2.09,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createSideboard",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 2140,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Parlor south credenza",
+    "asset": "sideboard",
+    "meshes": 17,
+    "draws": 17,
+    "triangles": 2140,
+    "width": 2.18,
+    "height": 0.91,
+    "depth": 0.64,
+    "base": 0,
+    "top": 0.91,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createUprightPiano",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createGrandPiano",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "interiors/theatre/theatre.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createGuitarOnStand",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/afterlife-craft.ts",
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 2,
+   "measuredSamples": 3,
+   "triangles": 6456,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Classical guitar on a wooden stand",
+    "asset": "guitar-on-stand",
+    "meshes": 18,
+    "draws": 18,
+    "triangles": 2152,
+    "width": 0.46,
+    "height": 1.08,
+    "depth": 0.61,
+    "base": 0.006,
+    "top": 1.086,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createPictureFrame",
+   "module": "src/world/furniture.ts",
+   "consumers": [],
+   "consumerFiles": 0,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createWallSconce",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createColumnCapital",
+   "module": "src/world/furniture.ts",
+   "consumers": [],
+   "consumerFiles": 0,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createColumnBase",
+   "module": "src/world/furniture.ts",
+   "consumers": [],
+   "consumerFiles": 0,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createWovenRug",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/upper-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 872,
+   "largest": {
+    "file": "src/world/upper-home.ts",
+    "group": "Bedside woven rug",
+    "asset": "woven-rug",
+    "meshes": 5,
+    "draws": 5,
+    "triangles": 872,
+    "width": 1.25,
+    "height": 0.02,
+    "depth": 1.89,
+    "base": 3.306,
+    "top": 3.321,
+    "stamped": true,
+    "solid": false,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createCurtainPair",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 3,
+   "triangles": 4920,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Salon window curtains",
+    "asset": "curtain-pair",
+    "meshes": 13,
+    "draws": 13,
+    "triangles": 1640,
+    "width": 2.22,
+    "height": 1.86,
+    "depth": 0.09,
+    "base": 0.9,
+    "top": 2.756,
+    "stamped": true,
+    "solid": false,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createOfrenda",
+   "module": "src/world/furniture.ts",
+   "consumers": [],
+   "consumerFiles": 0,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createBench",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "interiors/theatre/theatre.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 752,
+   "largest": {
+    "file": "src/world/artisan-quarter.ts",
+    "group": "Painting and decorating bench",
+    "asset": "carving-bench",
+    "meshes": 13,
+    "draws": 13,
+    "triangles": 752,
+    "width": 1.72,
+    "height": 1.32,
+    "depth": 0.72,
+    "base": -0.01,
+    "top": 1.305,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createMusicStand",
+   "module": "src/world/furniture.ts",
+   "consumers": [
+    "interiors/theatre/theatre.ts",
+    "world/afterlife-craft.ts"
+   ],
+   "consumerFiles": 2,
+   "measuredSamples": 1,
+   "triangles": 564,
+   "largest": {
+    "file": "src/world/afterlife-craft.ts#music-hall",
+    "group": "Music hall music stand",
+    "asset": "music-stand",
+    "meshes": 12,
+    "draws": 12,
+    "triangles": 564,
+    "width": 0.48,
+    "height": 1.15,
+    "depth": 0.42,
+    "base": 0.591,
+    "top": 1.745,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createStandingMirror",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/upper-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 1978,
+   "largest": {
+    "file": "src/world/upper-home.ts",
+    "group": "Bedroom standing mirror",
+    "asset": "cheval-standing-mirror",
+    "meshes": 19,
+    "draws": 19,
+    "triangles": 1978,
+    "width": 0.81,
+    "height": 1.52,
+    "depth": 0.44,
+    "base": 3.298,
+    "top": 4.82,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createPapelPicadoBanner",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/artisan-quarter.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createFarolLantern",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/afterlife-craft.ts",
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 2,
+   "measuredSamples": 2,
+   "triangles": 492,
+   "largest": {
+    "file": "src/world/afterlife-craft.ts#candle-maker",
+    "group": "Candle shop farol sample",
+    "asset": "farol-lantern",
+    "meshes": 14,
+    "draws": 14,
+    "triangles": 276,
+    "width": 0.35,
+    "height": 0.42,
+    "depth": 0.35,
+    "base": 1.833,
+    "top": 2.256,
+    "stamped": true,
+    "solid": false,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createMarigoldGarland",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/afterlife-craft.ts",
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 2,
+   "measuredSamples": 2,
+   "triangles": 1728,
+   "largest": {
+    "file": "src/world/entrance-home.ts",
+    "group": "Parlor marigold garland",
+    "asset": "marigold-garland",
+    "meshes": 3,
+    "draws": 3,
+    "triangles": 864,
+    "width": 5.98,
+    "height": 0.46,
+    "depth": 0.27,
+    "base": 2.224,
+    "top": 2.68,
+    "stamped": true,
+    "solid": false,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createPetalFringe",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/afterlife-craft.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 2160,
+   "largest": {
+    "file": "src/world/afterlife-craft.ts#flower-shop",
+    "group": "Florist petal fringe",
+    "asset": "petal-fringe",
+    "meshes": 1,
+    "draws": 1,
+    "triangles": 2160,
+    "width": 6.28,
+    "height": 0.14,
+    "depth": 0.12,
+    "base": 2.872,
+    "top": 3.016,
+    "stamped": true,
+    "solid": false,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createPotterWheel",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/afterlife-craft.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "createKiln",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/afterlife-craft.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 2,
+   "triangles": 2626,
+   "largest": {
+    "file": "src/world/afterlife-craft.ts#bakery",
+    "group": "Barrio bread horno",
+    "asset": "kiln",
+    "meshes": 11,
+    "draws": 11,
+    "triangles": 1394,
+    "width": 2.36,
+    "height": 1.04,
+    "depth": 1.86,
+    "base": -0.01,
+    "top": 1.03,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createCarvingBench",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/artisan-quarter.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 1,
+   "triangles": 752,
+   "largest": {
+    "file": "src/world/artisan-quarter.ts",
+    "group": "Painting and decorating bench",
+    "asset": "carving-bench",
+    "meshes": 13,
+    "draws": 13,
+    "triangles": 752,
+    "width": 1.72,
+    "height": 1.32,
+    "depth": 0.72,
+    "base": -0.01,
+    "top": 1.305,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createGlazeShelf",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/artisan-quarter.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 2,
+   "triangles": 2064,
+   "largest": {
+    "file": "src/world/artisan-quarter.ts",
+    "group": "Pottery glaze drying rack",
+    "asset": "glaze-shelf",
+    "meshes": 7,
+    "draws": 7,
+    "triangles": 1032,
+    "width": 1.44,
+    "height": 1.42,
+    "depth": 0.39,
+    "base": 0,
+    "top": 1.42,
+    "stamped": true,
+    "solid": true,
+    "defects": []
+   }
+  },
+  {
+   "factory": "createCarryable",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/afterlife-craft.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 2,
+   "triangles": 556,
+   "largest": {
+    "file": "src/world/afterlife-craft.ts#flower-shop",
+    "group": "Tied cempasúchil bunch for carrying",
+    "asset": "carryable-marigoldBunch",
+    "meshes": 3,
+    "draws": 3,
+    "triangles": 408,
+    "width": 0.2,
+    "height": 0.4,
+    "depth": 0.26,
+    "base": 0.84,
+    "top": 1.239,
+    "stamped": true,
+    "solid": false,
+    "defects": []
+   }
+  },
+  {
+   "factory": "hangPapelPicadoRow",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "preparePicadoTemplates",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/entrance-home.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "prepareFarolTemplate",
+   "module": "src/world/decor-props.ts",
+   "consumers": [],
+   "consumerFiles": 0,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "prepareAlebrijeTemplates",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/artisan-quarter.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  },
+  {
+   "factory": "propInstance",
+   "module": "src/world/decor-props.ts",
+   "consumers": [
+    "world/artisan-quarter.ts"
+   ],
+   "consumerFiles": 1,
+   "measuredSamples": 0,
+   "triangles": 0,
+   "largest": null
+  }
+ ],
+ "assets": [
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Zaguan tin farol sconce",
+   "asset": "farol-sconce",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1076,
+   "width": 0.28,
+   "height": 0.33,
+   "depth": 0.28,
+   "base": 2.1,
+   "top": 2.429,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Zaguan tin farol sconce",
+   "asset": "farol-sconce",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1076,
+   "width": 0.28,
+   "height": 0.33,
+   "depth": 0.28,
+   "base": 2.1,
+   "top": 2.429,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.74,
+   "height": 0.9,
+   "depth": 0.07,
+   "base": 1.6,
+   "top": 2.5,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.7,
+   "height": 0.86,
+   "depth": 0.07,
+   "base": 1.62,
+   "top": 2.48,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Entrance household bench",
+   "asset": null,
+   "meshes": 17,
+   "draws": 17,
+   "triangles": 204,
+   "width": 2.35,
+   "height": 1.27,
+   "depth": 0.54,
+   "base": 0,
+   "top": 1.265,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.7,
+   "height": 0.86,
+   "depth": 0.07,
+   "base": 1.65,
+   "top": 2.51,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor oak reading table",
+   "asset": "pedestal-table",
+   "meshes": 7,
+   "draws": 7,
+   "triangles": 680,
+   "width": 1.14,
+   "height": 0.78,
+   "depth": 1.12,
+   "base": -0.006,
+   "top": 0.778,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor sofa facing the fireplace",
+   "asset": "parlor-settee",
+   "meshes": 30,
+   "draws": 30,
+   "triangles": 3452,
+   "width": 2.18,
+   "height": 1.35,
+   "depth": 0.92,
+   "base": 0,
+   "top": 1.354,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor side table and warm lamp",
+   "asset": null,
+   "meshes": 5,
+   "draws": 5,
+   "triangles": 204,
+   "width": 0.58,
+   "height": 1.16,
+   "depth": 0.58,
+   "base": 0,
+   "top": 1.16,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor south credenza",
+   "asset": "sideboard",
+   "meshes": 17,
+   "draws": 17,
+   "triangles": 2140,
+   "width": 2.18,
+   "height": 0.91,
+   "depth": 0.64,
+   "base": 0,
+   "top": 0.91,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Credenza farol",
+   "asset": "farol-lantern",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 216,
+   "width": 0.33,
+   "height": 0.34,
+   "depth": 0.33,
+   "base": 0.913,
+   "top": 1.251,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor corner bookcase",
+   "asset": "bookcase",
+   "meshes": 11,
+   "draws": 11,
+   "triangles": 2420,
+   "width": 1.32,
+   "height": 2.09,
+   "depth": 0.36,
+   "base": 0,
+   "top": 2.09,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor equipale chair",
+   "asset": "equipale",
+   "meshes": 8,
+   "draws": 8,
+   "triangles": 1028,
+   "width": 0.56,
+   "height": 0.93,
+   "depth": 0.74,
+   "base": -0.002,
+   "top": 0.931,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor equipale chair",
+   "asset": "equipale",
+   "meshes": 8,
+   "draws": 8,
+   "triangles": 1028,
+   "width": 0.56,
+   "height": 0.93,
+   "depth": 0.74,
+   "base": -0.002,
+   "top": 0.931,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.7,
+   "height": 0.84,
+   "depth": 0.07,
+   "base": 1.53,
+   "top": 2.37,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.7,
+   "height": 0.84,
+   "depth": 0.07,
+   "base": 1.53,
+   "top": 2.37,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Parlor marigold garland",
+   "asset": "marigold-garland",
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 864,
+   "width": 5.98,
+   "height": 0.46,
+   "depth": 0.27,
+   "base": 2.224,
+   "top": 2.68,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Salon window curtains",
+   "asset": "curtain-pair",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 1640,
+   "width": 2.22,
+   "height": 1.86,
+   "depth": 0.09,
+   "base": 0.9,
+   "top": 2.756,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Salon window curtains",
+   "asset": "curtain-pair",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 1640,
+   "width": 2.22,
+   "height": 1.86,
+   "depth": 0.09,
+   "base": 0.9,
+   "top": 2.756,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Salon north window curtains",
+   "asset": "curtain-pair",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 1640,
+   "width": 2.22,
+   "height": 1.79,
+   "depth": 0.09,
+   "base": 0.95,
+   "top": 2.736,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Piano bench",
+   "asset": null,
+   "meshes": 7,
+   "draws": 7,
+   "triangles": 556,
+   "width": 0.86,
+   "height": 0.55,
+   "depth": 0.34,
+   "base": 0,
+   "top": 0.547,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Classical guitar on a wooden stand",
+   "asset": "guitar-on-stand",
+   "meshes": 18,
+   "draws": 18,
+   "triangles": 2152,
+   "width": 0.46,
+   "height": 1.08,
+   "depth": 0.61,
+   "base": 0.006,
+   "top": 1.086,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Salon reading armchair",
+   "asset": "wing-armchair",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 1492,
+   "width": 0.84,
+   "height": 1.17,
+   "depth": 0.75,
+   "base": 0,
+   "top": 1.165,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Salon family bookshelf",
+   "asset": "bookcase",
+   "meshes": 11,
+   "draws": 11,
+   "triangles": 2672,
+   "width": 1.49,
+   "height": 2.09,
+   "depth": 0.36,
+   "base": 0,
+   "top": 2.09,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.68,
+   "height": 0.82,
+   "depth": 0.07,
+   "base": 1.54,
+   "top": 2.36,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.68,
+   "height": 0.82,
+   "depth": 0.07,
+   "base": 1.54,
+   "top": 2.36,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "household gathering chair",
+   "asset": "colonial-side-chair",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1720,
+   "width": 0.46,
+   "height": 1.05,
+   "depth": 0.68,
+   "base": -0.001,
+   "top": 1.051,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "household gathering chair",
+   "asset": "colonial-side-chair",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1720,
+   "width": 0.46,
+   "height": 1.05,
+   "depth": 0.68,
+   "base": -0.001,
+   "top": 1.051,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "household gathering chair",
+   "asset": "colonial-side-chair",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1720,
+   "width": 0.46,
+   "height": 1.05,
+   "depth": 0.68,
+   "base": -0.001,
+   "top": 1.051,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/entrance-home.ts",
+   "group": "household gathering chair",
+   "asset": "colonial-side-chair",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1720,
+   "width": 0.46,
+   "height": 1.05,
+   "depth": 0.68,
+   "base": -0.001,
+   "top": 1.051,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.58,
+   "height": 0.7,
+   "depth": 0.07,
+   "base": 1.85,
+   "top": 2.55,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.58,
+   "height": 0.7,
+   "depth": 0.07,
+   "base": 2.7,
+   "top": 3.4,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.58,
+   "height": 0.7,
+   "depth": 0.07,
+   "base": 3.55,
+   "top": 4.25,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.58,
+   "height": 0.7,
+   "depth": 0.07,
+   "base": 4.3,
+   "top": 5,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Stairwell brass lantern chandelier",
+   "asset": null,
+   "meshes": 15,
+   "draws": 15,
+   "triangles": 528,
+   "width": 0.72,
+   "height": 0.46,
+   "depth": 0.72,
+   "base": 5.824,
+   "top": 6.28,
+   "stamped": false,
+   "solid": false,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Everyday playroom sofa",
+   "asset": null,
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 912,
+   "width": 1.22,
+   "height": 1.21,
+   "depth": 3.21,
+   "base": 3.235,
+   "top": 4.447,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Playroom sofa side table",
+   "asset": null,
+   "meshes": 4,
+   "draws": 4,
+   "triangles": 156,
+   "width": 0.48,
+   "height": 0.62,
+   "depth": 0.48,
+   "base": 3.3,
+   "top": 3.92,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.66,
+   "height": 0.8,
+   "depth": 0.07,
+   "base": 4.68,
+   "top": 5.48,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "upstairs bedroom and lounge corridor wall",
+   "asset": null,
+   "meshes": 18,
+   "draws": 18,
+   "triangles": 216,
+   "width": 8.77,
+   "height": 3.1,
+   "depth": 0.42,
+   "base": 3.255,
+   "top": 6.36,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity",
+    "draw-heavy"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Master bedroom colonial chandelier",
+   "asset": null,
+   "meshes": 15,
+   "draws": 15,
+   "triangles": 528,
+   "width": 0.84,
+   "height": 0.36,
+   "depth": 0.84,
+   "base": 5.824,
+   "top": 6.18,
+   "stamped": false,
+   "solid": false,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Family bedroom bed",
+   "asset": "colonial-bed",
+   "meshes": 27,
+   "draws": 27,
+   "triangles": 3112,
+   "width": 1.56,
+   "height": 1.71,
+   "depth": 2.06,
+   "base": 3.3,
+   "top": 5.013,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Bedroom bedside table",
+   "asset": "nightstand",
+   "meshes": 11,
+   "draws": 11,
+   "triangles": 1308,
+   "width": 0.52,
+   "height": 0.59,
+   "depth": 0.5,
+   "base": 3.3,
+   "top": 3.89,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Bedroom bedside table",
+   "asset": "nightstand",
+   "meshes": 11,
+   "draws": 11,
+   "triangles": 1308,
+   "width": 0.52,
+   "height": 0.59,
+   "depth": 0.5,
+   "base": 3.3,
+   "top": 3.89,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Bedroom wardrobe",
+   "asset": "colonial-wardrobe",
+   "meshes": 28,
+   "draws": 28,
+   "triangles": 3612,
+   "width": 1.84,
+   "height": 2.09,
+   "depth": 0.78,
+   "base": 3.3,
+   "top": 5.392,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Bedroom standing mirror",
+   "asset": "cheval-standing-mirror",
+   "meshes": 19,
+   "draws": 19,
+   "triangles": 1978,
+   "width": 0.81,
+   "height": 1.52,
+   "depth": 0.44,
+   "base": 3.298,
+   "top": 4.82,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.7,
+   "height": 0.84,
+   "depth": 0.07,
+   "base": 4.9,
+   "top": 5.74,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Bedside woven rug",
+   "asset": "woven-rug",
+   "meshes": 5,
+   "draws": 5,
+   "triangles": 872,
+   "width": 1.25,
+   "height": 0.02,
+   "depth": 1.89,
+   "base": 3.306,
+   "top": 3.321,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed portrait of mother",
+   "asset": null,
+   "meshes": 7,
+   "draws": 7,
+   "triangles": 74,
+   "width": 0.44,
+   "height": 0.56,
+   "depth": 0.18,
+   "base": 4.022,
+   "top": 4.583,
+   "stamped": false,
+   "solid": false,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Bedroom remembrance chair",
+   "asset": "colonial-side-chair",
+   "meshes": 16,
+   "draws": 16,
+   "triangles": 1720,
+   "width": 0.46,
+   "height": 1.05,
+   "depth": 0.68,
+   "base": 3.299,
+   "top": 4.351,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Upstairs lounge sofa",
+   "asset": null,
+   "meshes": 15,
+   "draws": 15,
+   "triangles": 180,
+   "width": 2.26,
+   "height": 1.21,
+   "depth": 0.85,
+   "base": 3.3,
+   "top": 4.505,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Lounge carved coffee table",
+   "asset": null,
+   "meshes": 9,
+   "draws": 9,
+   "triangles": 356,
+   "width": 0.96,
+   "height": 0.77,
+   "depth": 0.96,
+   "base": 3.3,
+   "top": 4.069,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.68,
+   "height": 0.8,
+   "depth": 0.07,
+   "base": 4.75,
+   "top": 5.55,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/upper-home.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.64,
+   "height": 0.78,
+   "depth": 0.07,
+   "base": 4.76,
+   "top": 5.54,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#bakery",
+   "group": "Barrio bread horno",
+   "asset": "kiln",
+   "meshes": 11,
+   "draws": 11,
+   "triangles": 1394,
+   "width": 2.36,
+   "height": 1.04,
+   "depth": 1.86,
+   "base": -0.01,
+   "top": 1.03,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#flower-shop",
+   "group": "Florist marigold swag",
+   "asset": "marigold-garland",
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 864,
+   "width": 6.7,
+   "height": 0.49,
+   "depth": 0.25,
+   "base": 2.965,
+   "top": 3.459,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#flower-shop",
+   "group": "Florist petal fringe",
+   "asset": "petal-fringe",
+   "meshes": 1,
+   "draws": 1,
+   "triangles": 2160,
+   "width": 6.28,
+   "height": 0.14,
+   "depth": 0.12,
+   "base": 2.872,
+   "top": 3.016,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#flower-shop",
+   "group": "Tied cempasúchil bunch for carrying",
+   "asset": "carryable-marigoldBunch",
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 408,
+   "width": 0.2,
+   "height": 0.4,
+   "depth": 0.26,
+   "base": 0.84,
+   "top": 1.239,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#cafe",
+   "group": "Café guitar and small song stage",
+   "asset": null,
+   "meshes": 8,
+   "draws": 8,
+   "triangles": 816,
+   "width": 0.6,
+   "height": 1.8,
+   "depth": 0.24,
+   "base": 1.4,
+   "top": 3.2,
+   "stamped": false,
+   "solid": false,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#workshop",
+   "group": "Mask shop clay positive wheel",
+   "asset": "potters-wheel",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 496,
+   "width": 0.99,
+   "height": 0.74,
+   "depth": 0.74,
+   "base": 0,
+   "top": 0.735,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#music-hall",
+   "group": "Music hall house guitar",
+   "asset": "guitar-on-stand",
+   "meshes": 18,
+   "draws": 18,
+   "triangles": 2152,
+   "width": 0.46,
+   "height": 1.08,
+   "depth": 0.61,
+   "base": 0.606,
+   "top": 1.686,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#music-hall",
+   "group": "Music hall house guitar",
+   "asset": "guitar-on-stand",
+   "meshes": 18,
+   "draws": 18,
+   "triangles": 2152,
+   "width": 0.46,
+   "height": 1.08,
+   "depth": 0.61,
+   "base": 0.606,
+   "top": 1.686,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#music-hall",
+   "group": "Music hall music stand",
+   "asset": "music-stand",
+   "meshes": 12,
+   "draws": 12,
+   "triangles": 564,
+   "width": 0.48,
+   "height": 1.15,
+   "depth": 0.42,
+   "base": 0.591,
+   "top": 1.745,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#candle-maker",
+   "group": "Candle shop pair for carrying",
+   "asset": "carryable-candleBundle",
+   "meshes": 6,
+   "draws": 6,
+   "triangles": 148,
+   "width": 0.1,
+   "height": 0.31,
+   "depth": 0.08,
+   "base": 1.019,
+   "top": 1.33,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/afterlife-craft.ts#candle-maker",
+   "group": "Candle shop farol sample",
+   "asset": "farol-lantern",
+   "meshes": 14,
+   "draws": 14,
+   "triangles": 276,
+   "width": 0.35,
+   "height": 0.42,
+   "depth": 0.35,
+   "base": 1.833,
+   "top": 2.256,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Pottery glaze drying rack",
+   "asset": "glaze-shelf",
+   "meshes": 7,
+   "draws": 7,
+   "triangles": 1032,
+   "width": 1.44,
+   "height": 1.42,
+   "depth": 0.39,
+   "base": 0,
+   "top": 1.42,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Pottery glaze drying rack",
+   "asset": "glaze-shelf",
+   "meshes": 7,
+   "draws": 7,
+   "triangles": 1032,
+   "width": 1.44,
+   "height": 1.42,
+   "depth": 0.39,
+   "base": 0,
+   "top": 1.42,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Open-frame potter kick-wheel",
+   "asset": null,
+   "meshes": 6,
+   "draws": 6,
+   "triangles": 108,
+   "width": 0.85,
+   "height": 0.85,
+   "depth": 0.76,
+   "base": 0,
+   "top": 0.85,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.68,
+   "height": 0.84,
+   "depth": 0.07,
+   "base": 1.4,
+   "top": 2.24,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.64,
+   "height": 0.78,
+   "depth": 0.07,
+   "base": 1.43,
+   "top": 2.21,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Suspended beeswax candle dipping wheel",
+   "asset": null,
+   "meshes": 18,
+   "draws": 18,
+   "triangles": 688,
+   "width": 0.96,
+   "height": 1.28,
+   "depth": 0.96,
+   "base": 2.18,
+   "top": 3.46,
+   "stamped": false,
+   "solid": false,
+   "defects": [
+    "no-identity",
+    "draw-heavy"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Pottery kiln with a glowing mouth",
+   "asset": "shop-kiln",
+   "meshes": 21,
+   "draws": 21,
+   "triangles": 1232,
+   "width": 3.31,
+   "height": 2.94,
+   "depth": 1.94,
+   "base": 0,
+   "top": 2.94,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Painting and decorating bench",
+   "asset": "carving-bench",
+   "meshes": 13,
+   "draws": 13,
+   "triangles": 752,
+   "width": 1.72,
+   "height": 1.32,
+   "depth": 0.72,
+   "base": -0.01,
+   "top": 1.305,
+   "stamped": true,
+   "solid": true,
+   "defects": []
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Cutting station sample banner",
+   "asset": "papel-picado",
+   "meshes": 4,
+   "draws": 4,
+   "triangles": 215,
+   "width": 1.88,
+   "height": 0.57,
+   "depth": 0.03,
+   "base": 1.118,
+   "top": 1.688,
+   "stamped": true,
+   "solid": false,
+   "defects": []
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.68,
+   "height": 0.84,
+   "depth": 0.07,
+   "base": 1.46,
+   "top": 2.3,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.76,
+   "height": 0.94,
+   "depth": 0.07,
+   "base": 1.41,
+   "top": 2.35,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Guitars and vihuelas showroom island",
+   "asset": null,
+   "meshes": 150,
+   "draws": 150,
+   "triangles": 4728,
+   "width": 2.3,
+   "height": 2.84,
+   "depth": 6.3,
+   "base": 0,
+   "top": 2.84,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity",
+    "draw-heavy"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Luthier workbench and molds",
+   "asset": null,
+   "meshes": 12,
+   "draws": 12,
+   "triangles": 768,
+   "width": 1.18,
+   "height": 1.12,
+   "depth": 3.48,
+   "base": 0,
+   "top": 1.12,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Luthier family remembrance altar",
+   "asset": null,
+   "meshes": 39,
+   "draws": 39,
+   "triangles": 1196,
+   "width": 1.48,
+   "height": 1.45,
+   "depth": 3.28,
+   "base": 0,
+   "top": 1.449,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.76,
+   "height": 0.94,
+   "depth": 0.07,
+   "base": 1.45,
+   "top": 2.39,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  },
+  {
+   "file": "src/world/artisan-quarter.ts",
+   "group": "Framed family portrait",
+   "asset": null,
+   "meshes": 3,
+   "draws": 3,
+   "triangles": 26,
+   "width": 0.76,
+   "height": 0.94,
+   "depth": 0.07,
+   "base": 1.45,
+   "top": 2.39,
+   "stamped": false,
+   "solid": true,
+   "defects": [
+    "no-identity"
+   ]
+  }
+ ]
+}

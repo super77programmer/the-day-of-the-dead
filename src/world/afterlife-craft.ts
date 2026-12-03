@@ -1,8 +1,11 @@
 import * as T from 'three';
 import type {Palette} from './materials';
-import {ball,box,cylinder,bouquet,flower,sign,mesh} from './objects';
+import {ball,box,cylinder,bouquet,flower,sign,sugarSkulls,mesh} from './objects';
+import {createFurnitureKit,createGuitarOnStand,createMusicStand} from './furniture';
+import {createCarryable,createFarolLantern,createKiln,createMarigoldGarland,createPetalFringe,createPotterWheel} from './decor-props';
 /** Authored room furnishings, placed behind counters, along side walls, or above visitor headroom. */
 export function furnishAfterlife(g:T.Group,p:Palette,id:string){
+ const kit=createFurnitureKit(p);
  const brass=(x:number,y:number,z:number,r:number)=>{const m=mesh(g,new T.TorusGeometry(r,.025,5,18),p.gold,x,y,z);m.rotation.x=Math.PI/2;};
  const cup=(x:number,y:number,z:number)=>{cylinder(g,p.cream,x,y,z,.10,.16);cylinder(g,p.dark,x,y+.082,z,.077,.006);const h=mesh(g,new T.TorusGeometry(.065,.018,4,12),p.cream,x+.105,y,z);h.rotation.y=Math.PI/2;};
  const name=(s:string)=>{const h=new T.Group();h.name=s;g.add(h);return h;};
@@ -19,13 +22,17 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
 
  if(id==='bakery'){
   const oven=name('Masonry bread oven · hearth and peel');
-  box(oven,p.terra,2.85,1.05,-3.18,1.5,2.1,1.05);ball(oven,p.terra,2.85,2.05,-3.18,.77,.7,.52);box(oven,p.dark,2.85,1.55,-2.64,1,.68,.025);
-  for(let i=0;i<9;i++){const a=i/8*Math.PI;box(oven,p.cream,2.85+Math.cos(a)*.55,1.5+Math.sin(a)*.5,-2.60,.20,.18,.12);}
-  box(oven,p.ochre,2.85,1.23,-2.6,.78,.08,.36);box(oven,p.terra,3.2,3.5,-3.3,.55,2,.55);box(oven,p.wood,2.2,1.65,-3.7,.07,1.9,.09);
+  // The horno was a coloured brick with a sphere on top and nine cream boxes faking an arch. It is the
+  // shared adobe kiln now — swept dome on a stone hearth pad, brick-laid stoke mouth, flue, fuel pile
+  // and four loaves actually baking inside — turned to face the counter so the family can see the bread
+  // come out. The room keeps its own tall flue stack and the baker's peel beside it.
+  createKiln(oven,kit,{label:'Barrio bread horno',ware:'bread',fire:p.flame}).position.set(2.85,0,-3.18);
+  box(oven,p.terra,3.2,3.5,-3.3,.55,2,.55);box(oven,p.wood,2.2,1.65,-3.7,.07,1.9,.09);
   for(const x of [-1.45,-.55,.35,1.25]){ball(g,p.ochre,x,1.02,-1.65,.26,.13,.23);for(const a of [0,Math.PI/2]){const bone=ball(g,p.cream,x,1.14,-1.65,.22,.025,.035);bone.rotation.y=a;}ball(g,p.cream,x,1.17,-1.65,.055,.035,.055);}
   for(const z of [-3.5,-3.1]){cylinder(g,p.cream,-.8,.35,z,.22,.7);box(g,p.wood,.1,.35,z,.6,.55,.32);}
   // Perimeter bakery display shelving (west wall x = -4.85, z = -2.4..2.0) loaded with pan de muerto, conchas & sugar skulls
   const rack=name('Bakery wall bread & calavera display shelves');
+  const calaveras:{x:number;y:number;z:number;s:number;ry:number}[]=[];
   box(rack,p.wood,-4.85,1.15,-.2,.48,2.25,4.6);
   for(const sy of [.55,1.12,1.68]){
    box(rack,p.woodLight,-4.78,sy,-.2,.52,.05,4.5);
@@ -35,11 +42,13 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
      ball(rack,p.ochre,-4.72,sy+.10,pz,.16,.10,.16);
      ball(rack,p.cream,-4.72,sy+.18,pz,.06,.04,.06);
     }else{
-     ball(rack,p.white,-4.72,sy+.11,pz,.11,.13,.11);
-     ball(rack,p.pink,-4.64,sy+.17,pz,.04,.03,.06);
+     calaveras.push({x:-4.72,y:sy+.02,z:pz,s:.19,ry:k%2?.5:-.4});
     }
    }
   }
+  // Iced sugar skulls, not white ellipsoids: one instanced batch of the tour's own calavera, with
+  // piped flowers and sockets already baked into the vertices.
+  sugarSkulls(rack,calaveras,0,'Bakery wall calaveras',g);
   // East-side dough kneading & pastry display table (x = 4.45, z = 0.6) + hanging copper pans above counter
   box(rack,p.wood,4.45,.46,.6,1.2,0.92,2.8);
   box(rack,p.cream,4.45,.94,.6,1.26,.05,2.86);
@@ -65,6 +74,13 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   for(let i=0;i<12;i++){const x=-3+i*.55,z=i%2?2:3;flower(pergola,p,x,3.5,z,.16,i%3?p.orange:p.pink);ball(pergola,p.leaf,x,3.38,z,.13,.12,.08);}
   for(let i=0;i<4;i++){const x=-1.2+i*.8;cylinder(g,p.terra,x,1,-1.7,.23,.26);bouquet(g,p,x,1.17,-1.7,.42);brass(x,.94,-1.7,.24);}
   for(let i=0;i<3;i++){cylinder(g,p.wood,1+i*.7,.4,-3.2,.28,.8);bouquet(g,p,1+i*.7,.85,-3.2,.5);}
+  // Marigold swags strung between the pergola beams, with the petal fringe that hangs below them,
+  // and one bunch already tied for carrying out of the shop.
+  createMarigoldGarland(pergola,kit,{from:[-3.3,3.4,2.6],to:[3.3,3.4,2.6],sag:.30,count:16,seed:611,name:'Florist marigold swag'});
+  createPetalFringe(pergola,kit,{span:6.4,count:36,seed:733,label:'Florist petal fringe'}).position.set(0,3.05,2.62);
+  // One bunch already tied and waiting on the counter's free left end, at pick-up height. The counter
+  // is a registered shop solid, so the bunch is covered by a collider instead of standing in the aisle.
+  createCarryable(g,kit,'marigoldBunch',{label:'Tied cempasúchil bunch for carrying'}).position.set(-2.6,1.06,-1.7);
   // Twin 3-tiered marigold & celosia flower bleachers along west (x=-3.55) and east (x=+3.55) walls
   const tiers=name('Tiered marigold & celosia flower bleachers');
   for(const side of [-1,1]){
@@ -255,6 +271,9 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
    mesh(bench,maskGeo,[p.rose,p.teal,p.ochre,p.purple,p.pink,p.gold][i],x,2.66,4.2,.19,.24,.10);
    box(bench,p.gold,x,2.86,4.2,.06,.08,.06);
   }
+  // A clay wheel for pressing positives off the mask, at working height with a vessel mid-throw.
+  const clayWheel=createPotterWheel(bench,kit,{label:'Mask shop clay positive wheel'});
+  clayWheel.position.set(-3.4,0,-3.6);clayWheel.rotation.y=Math.PI*.22;
   // Beeswax candle-dipping wheel on the east craft wing
   brass(3.8,2.55,-1.8,.85);cylinder(bench,p.gold,3.8,3.25,-1.8,.03,1.4);
   for(let i=0;i<6;i++){const a=i*Math.PI/3,dx=3.8+Math.cos(a)*.80,dz=-1.8+Math.sin(a)*.80;cylinder(bench,p.cream,dx,2.24,dz,.036,.52);box(bench,p.gold,dx,2.52,dz,.03,.08,.03);}
@@ -264,7 +283,14 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
  if(id==='music-hall'){
   const stage=name('Music hall · instruments and small stage');
   box(stage,p.wood,0,.5,-3.2,4,.12,2);box(stage,p.wood,0,.6,-3.2,4,.06,2.2);
-  for(let i=0;i<3;i++){const x=-2+i*2;cylinder(stage,p.wood,x,2.2,-3.2,.04,2.2);ball(stage,p.ochre,x,2.3,-3.2,.25,.22,.22);box(stage,p.wood,x,3.5,-3.2,.08,1.8,.08);}
+  // Two of those three "instruments" were a post with an ellipsoid on top. They are a raked
+  // classical guitar on its stand, a second guitar a quarter-turn off it, and a wire music stand
+  // with engraved pages, all at real dimensions and all from the tour's shared factories.
+  for(const [x,ry] of [[-2,.5],[0,-.35]] as const){
+   const guitar=createGuitarOnStand(stage,kit,{label:'Music hall house guitar'});
+   guitar.position.set(x,.6,-3.1);guitar.rotation.y=ry;
+  }
+  createMusicStand(stage,kit,{label:'Music hall music stand',at:[2,.6,-3.1]});
   for(const x of [-2.8,2.8]){for(let i=0;i<3;i++){box(g,p.wood,x,2.5+i*.6,3.4,.1,.2,.1);ball(g,[p.rose,p.teal,p.ochre][i],x,2.8+i*.6,3.4,.15,.1,.15);}}
   for(let i=0;i<6;i++){cylinder(g,p.cream,-2.5+i*.8,1.2,-1.8,.08,.12);}
   sign(g,'Sala de los Acordes · la música no se deja',0,2.9,-3.81,5,.35);
@@ -278,6 +304,10 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
   for(let i=0;i<8;i++){const a=i*Math.PI/4,dx=Math.cos(a)*.92,dz=-1.8+Math.sin(a)*.92;cylinder(wax,p.cream,dx,2.24,dz,.036,.52);box(wax,p.gold,dx,2.52,dz,.03,.08,.03);}
   for(let i=0;i<7;i++){const x=-2.7+i*.9;cylinder(wax,p.cream,x,1.5+i*.05,-3.4,.10,.88);ball(wax,p.flame,x,2.0+i*.05,-3.4,.06,.05,.06);}
   for(const x of [-2.5,2.5]){box(wax,p.wood,x,2.2,3.2,.1,.1,4);for(let i=0;i<4;i++)cylinder(wax,p.cream,x,2.3+i*.3,3.2+i*.5-.75,.06,.6);}
+  // Shop goods the visitor can pick up: a pair of dipped beeswax candles on the counter, and one
+  // finished tin farol with its candle inside, hung where the wick rack lights it.
+  createCarryable(wax,kit,'candleBundle',{label:'Candle shop pair for carrying'}).position.set(1.6,1.16,-1.5);
+  createFarolLantern(wax,kit,{height:.36,label:'Candle shop farol sample'}).position.set(2.5,2.02,3.0);
   sign(g,'Fábrica de Velas · cada luz guía a alguien',0,2.9,-3.81,5,.35);
  }
 }

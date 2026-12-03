@@ -21,6 +21,7 @@
  *   balcony   x ∈ [-17,17], z ∈ [-26,-14], floor y 9, h 5 (railing at z = -14)
  */
 import * as T from 'three';
+import {createFurnitureKit,createGrandPiano,createBench,createMusicStand} from '../../world/furniture';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from '../../world/materials';
 import {box, cylinder, ball, mesh, ensureIndexed} from '../../world/objects';
@@ -155,14 +156,14 @@ export function buildTheatreInterior(staticRoot:T.Group,dynamicRoot:T.Group,p:Pa
   box(stage,kit.gilding,12.6,6,-27,.4,12,.4).name='Theatre proscenium trim east';
   curtains.push(curtain(stage,kit,0,5.2,-27.6,24,false));
   box(stage,new T.MeshBasicMaterial({color:'#ffb060',toneMapped:false}),0,5.2,-27.8,20,6,.1).name='Theatre curtain glow';
-  // Stage props: piano, music stands, conductor podium.
-  box(stage,kit.ebony,-5,1.1,-35.5,1.4,.9,.7).name='Theatre stage piano body';
-  box(stage,kit.wood,-5,1.7,-35.6,1.5,.2,.8).name='Theatre stage piano lid';
-  box(stage,kit.ebony,-5,.35,-35,.6,.7,.6).name='Theatre stage piano bench';
-  for(const [sx,sz] of [[3,-37],[5,-36],[-3,-37]]){
-    box(stage,kit.woodLight,sx,1.1,sz,.5,1.1,.5).name='Theatre stage music stand';
-    box(stage,kit.woodLight,sx,1.75,sz,.4,.05,.4);
-  }
+  // Stage props: a concert grand with its lid on a stick so the sound board faces the hall, three
+  // wire music stands with engraved pages, and the podium the conductor uses as a mark.
+  const stageFurniture=createFurnitureKit(p);
+  const stagePiano=createGrandPiano(stage,stageFurniture,{label:'Theatre stage grand piano'});
+  stagePiano.position.set(-5,0,-36.2);stagePiano.rotation.y=Math.PI;
+  const stageBench=createBench(stage,stageFurniture,{width:1.10,label:'Theatre stage piano bench'});
+  stageBench.position.set(-5,0,-34.6);stageBench.rotation.y=Math.PI/2;
+  for(const [sx,sz] of [[3,-37],[5,-36],[-3,-37]])createMusicStand(stage,stageFurniture,{label:'Theatre stage music stand',at:[sx,0,sz]});
   cylinder(stage,kit.gilding,0,1.0,-36.4,.5,1.0).name='Theatre conductor podium';
   box(stage,kit.gilding,0,1.6,-36.4,.9,.08,.9);
   roomLight(stage,-6,10,-35.5,14,22,'#ffe0b0','Theatre stage light left');
