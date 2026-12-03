@@ -23,7 +23,7 @@ export const ambientVillagerLoops:readonly Loop[]=[
  {id:'spirit-street-plaza-walk',district:'spirit-street',count:5,points:[[73.8,-137.2],[78.1,-137.2],[78.1,-149.5],[73.8,-149.5]]},
  {id:'spirit-street-market-lane',district:'spirit-street',count:4,points:[[89.2,-109.4],[91.0,-112.0],[91.0,-122.4],[89.2,-125.2],[89.2,-141.3],[91.0,-144.0],[91.0,-150.0],[89.2,-153.0]]},
  {id:'spirit-street-north-market',district:'spirit-street',count:2,points:[[87.5,-155.0],[90.0,-155.0],[90.0,-161.0],[87.5,-161.0]]},
- {id:'lantern-court-loop',district:'lantern-court',count:8,points:[[107.6,-112.0],[118.2,-112.0],[118.2,-132.8],[107.6,-132.8]]},
+ {id:'lantern-court-loop',district:'lantern-court',count:8,points:[[110.55,-120.55],[115.35,-120.55],[115.35,-124.45],[110.55,-124.45]]},
 ];
 
 const colorSet=['#e85b63','#e99b32','#27a99a','#9660b5','#e45b9c','#438aaf','#d0a343','#be6249','#60a17b','#d984ba'];

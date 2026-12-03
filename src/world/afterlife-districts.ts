@@ -6,6 +6,8 @@ import {archFrameGeo,archWallGeo,createArchitectureKit} from './architecture';
 import {furnishAfterlife} from './afterlife-craft';
 import {createSpiritNeighbor} from './spirit-neighbor';
 import {buildLane16Exterior} from './afterlife-exterior-remaster';
+import {afterlifeDistrictLandmarks,afterlifeDistrictProfiles} from './afterlife-landmark-data.mjs';
+export {afterlifeDistrictLandmarks,afterlifeDistrictProfiles} from './afterlife-landmark-data.mjs';
 
 export type DistrictRect={x0:number;x1:number;z0:number;z1:number;name?:string};
 export type ResidentRole=
@@ -126,6 +128,47 @@ export function createAfterlifeDistricts(
   box(staticGroup,mat,cx,FLOOR_TOP-0.21,cz,w,0.42,d).name=name;
   if(recordWalk)floorRects.push({x0,x1,z0,z1,name});
  };
+
+ // A small authored identity set, collocated on parapet footprints already outside the walking line.
+ // These are source metadata plus real geometry; the world integrator may consume the manifest without
+ // taking ownership of these meshes or wiring a new scene registry.
+ type LandmarkProfile={id:string;accent:string};
+ type LandmarkSpec={id:string;district:string;name:string;detail:string;kind:string;x:number;z:number;solids:{x0:number;x1:number;z0:number;z1:number;name?:string}[]};
+ const landmarkAccents=[p.orange,p.rose,p.paperTeal,p.purple];
+ const landmarkProfiles=afterlifeDistrictProfiles as unknown as LandmarkProfile[];
+ const landmarkSpecs=afterlifeDistrictLandmarks as unknown as LandmarkSpec[];
+ const landmarkPomGeo=own(new T.SphereGeometry(1,6,4));
+ const landmarkPomDummy=new T.Object3D();
+ const landmarks=landmarkSpecs.map(spec=>{
+  const group=new T.Group();group.name=`Landmark · ${spec.name}`;group.position.set(spec.x,FLOOR_TOP,spec.z);
+  group.userData.landmarkId=spec.id;group.userData.district=spec.district;staticGroup.add(group);
+  const accent=landmarkAccents[landmarkProfiles.findIndex(profile=>profile.id===spec.district)];
+  box(group,stone,0,.10,0,.56,.20,.56).name=`${spec.id} carved foot`;
+  cylinder(group,gold,0,.22,0,.30,.06).name=`${spec.id} brass reveal`;
+  box(group,stone,0,.74,0,.32,.96,.32).name=`${spec.id} upright stone`;
+  box(group,accent,0,.88,.18,.20,.46,.055).name=`${spec.id} enamel inset`;
+  box(group,gold,0,1.28,0,.50,.12,.50).name=`${spec.id} capital band`;
+  box(group,stone,0,1.52,0,.38,.34,.38).name=`${spec.id} capstone`;
+  ball(group,accent,0,1.79,0,.11,.11,.11).name=`${spec.id} crown bead`;
+  for(const side of [-1,1])for(const front of [-1,1])
+   box(group,gold,side*.205,.25,front*.205,.07,.10,.07).name=`${spec.id} corner stud`;
+  for(const solid of spec.solids??[])addRectSolid(solids,solid.x0,solid.x1,solid.z0,solid.z1,solid.name??`${spec.id} footprint`);
+  return {spec,group};
+ });
+ // Four InstancedMesh batches (one per district) keep the repeat flower detail at four draws, not one
+ // per marker. The carrier group is the first declared landmark in that district.
+ for(const profile of landmarkProfiles){
+  const members=landmarks.filter(item=>item.spec.district===profile.id);
+  const carrier=members[0];
+  const batch=new T.InstancedMesh(landmarkPomGeo,p.orange,members.length*3);batch.name=`${profile.id} marigold landmark relief batch`;batch.castShadow=false;batch.receiveShadow=false;
+  let instance=0;
+  for(const member of members)for(let i=0;i<3;i++){
+   batch.userData.lane16LandmarkBatch=profile.id;
+   landmarkPomDummy.position.set(member.spec.x-carrier.spec.x+(i-1)*.18,1.95,member.spec.z-carrier.spec.z);
+   landmarkPomDummy.scale.setScalar(.105);landmarkPomDummy.updateMatrix();batch.setMatrixAt(instance++,landmarkPomDummy.matrix);
+  }
+  batch.instanceMatrix.needsUpdate=true;carrier.group.add(batch);
+ }
 
  // ── 1. EL MIRADOR · SKY OVERLOOK (x: 34..49.1, z: -108..-93) ──
  const mirador=new T.Group();mirador.name='El Mirador · Sky Overlook';staticGroup.add(mirador);
@@ -773,6 +816,7 @@ export function createAfterlifeDistricts(
   floorRects,
   solids,
   residents,
+  landmarks,
   lane16Exterior,
   update,
   dispose(){},

@@ -14,10 +14,31 @@ export const LANE16_SHOP_ACTIVITY=[
  {id:'cafe',role:'guitarist',entranceWidth:5.2,door:[79.5,-152.5],approach:[79.5,-152.0],activity:[79.5,-160.65]},
  {id:'workshop',role:'maskmaker',entranceWidth:5.2,door:[93.5,-157.8],approach:[92.8,-157.8],activity:[102.75,-157.8]},
 ];
+export const LANE16_COLLISION_METADATA={
+ coordinateFrame:'afterlife world root, X/Z meters; rectangles are inclusive AABBs',
+ routeClearanceZones:[
+  {id:'El Mirador / sky-crown approach',bounds:{x0:34,x1:49.1,z0:-108,z1:-93},clearWalkingLine:'east bridge x=43.4..49.1, z=-108..-100'},
+  {id:'Patio de los Faroles / Lantern Court',bounds:{x0:105.9,x1:116.5,z0:-125.5,z1:-119.5},clearWalkingLine:'central court loop x=110.55..115.35, z=-124.45..-120.55'},
+  {id:'Waterfall Lookout',bounds:{x0:18.5,x1:34.5,z0:-152.5,z1:-133.5},clearWalkingLine:'opera-to-cascades route at x=27, z=-134'},
+  {id:'Calle de los Espíritus',bounds:{x0:68,x1:106.6,z0:-164,z1:-96},clearWalkingLine:'Spirit Street centered boulevard z=-148'},
+ ],
+ preservedLandmarks:[
+  {id:'sky crown',change:'retained; sky-overlook route/floor bounds are separately published above'},
+  {id:'Barrio de los Tronos',change:'no Lane 16 geometry change; exact district footprint not identified in this checkout, so no coordinates are asserted'},
+  {id:'burial area',change:'no Lane 16 changes; belongs to the living-world cemetery coordinate frame'},
+  {id:'first home',change:'no Lane 16 changes; belongs to the living-world family-home coordinate frame'},
+ ],
+ clearance:'all new decorative ground solids stay outside published routes, doors and waypoint anchors; marker solids are 0.56 m square',
+ source:'src/world/afterlife-landmark-data.mjs solids + src/world/afterlife-districts.ts floorRects/solids',
+};
+export const LANE16_SHOP_PLACEMENT_METADATA=LANE16_SHOP_ACTIVITY.map(shop=>({
+ ...shop,coordinateFrame:'afterlife world root, X/Z meters',
+ movement:'approach and door are clear walk anchors; activity point is inside shop frontage, not across public path',
+}));
 export const LANE16_GEOMETRY_BUDGET={
  exteriorDrawsHigh:236,
  lane16AddedStaticDraws:18,
- notes:'Estimated from the existing afterlife exterior builder plus 18 batched draws (terrain 1, pavement 4, backdrop buildings 9, landmarks 4); actors, particles and interiors excluded.'
+ notes:'Estimated from existing afterlife exterior builder plus 18 batched draws (terrain 1, pavement 4, backdrop buildings 9, repeated landmark relief 4); marker stonework joins existing static material batches; actors, particles and interiors excluded. Approximate budget pending runtime renderer measurement.'
 };
 export const LANE16_DISTRICTS=[
  {id:'Calle de las Flores / Calavera Gate',previous:'Pillar lower fields lacked a continuous floral cadence at pedestrian eye level.',replacement:'Added paired street-level marigold reliefs below the skull medallions; sculpted open-span cantera gate and clear road aperture remain unchanged.',geometry:'Instanced into the existing bloom batch; no new draw call.'},
