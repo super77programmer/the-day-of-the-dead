@@ -164,11 +164,12 @@ test('every room id loads under qa=1 and sets __qaReady', async () => {
     assert.equal(result.ready, true, `runQA should return ready=true for ${roomId}`);
     assert.equal(globalThis.window.__qaReady, true, `__qaReady should be true for ${roomId}`);
     assert.equal(globalThis.window.__qaInfo.room, roomId, `__qaInfo.room should be ${roomId}`);
-    assert.ok(Number.isFinite(globalThis.window.__qaInfo.drawCalls), `drawCalls should be finite for ${roomId}`);
+    assert.ok(globalThis.window.__qaInfo.drawCalls > 0, `drawCalls should be >0 for ${roomId}`);
     assert.ok(Number.isFinite(globalThis.window.__qaInfo.triangles), `triangles should be finite for ${roomId}`);
     assert.ok(Number.isFinite(globalThis.window.__qaInfo.meshCount), `meshCount should be finite for ${roomId}`);
     assert.ok(globalThis.window.__qaInfo.meshCount > 0, `meshCount should be >0 for ${roomId}`);
     assert.ok(Array.isArray(globalThis.window.__qaInfo.cameraPos), `cameraPos should be array for ${roomId}`);
+    assert.ok(globalThis.window.__qaInfo.dataUrl && globalThis.window.__qaInfo.dataUrl !== 'data:,', `dataUrl should be non-blank for ${roomId}`);
   }
 });
 
@@ -190,7 +191,7 @@ test('runQA returns info with expected fields', async () => {
   const result = runQA({room: 'street', rendererCtor: MockWebGLRenderer});
   assert.equal(result.info.room, 'street');
   assert.ok(result.info.cameraPos.length === 3);
-  assert.ok(result.info.drawCalls >= 0);
+  assert.ok(result.info.drawCalls > 0);
   assert.ok(result.info.triangles >= 0);
   assert.ok(result.info.meshCount >= 1);
 });
