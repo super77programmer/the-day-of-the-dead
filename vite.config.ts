@@ -56,11 +56,11 @@ export default defineConfig({
         music:resolve(__dirname,'music.html'),
         game:resolve(__dirname,'game.html'),
         documents:resolve(__dirname,'documents.html'),
+        taxi:resolve(__dirname,'taxi.html'),
         // Hidden filming page (`?cinematic=1` tooling); not linked from the site navigation.
         cinematic:resolve(__dirname,'cinematic.html'),
         mathsrally:resolve(__dirname,'maths-rally.html'),
         maths3d:resolve(__dirname,'maths-3d.html'),
-        taxi:resolve(__dirname,'taxi.html'),
         taxi-pad:resolve(__dirname,'taxi-pad.html'),
         pad:resolve(__dirname,'pad.html'),
         tour2:resolve(__dirname,'tour2.html'),
