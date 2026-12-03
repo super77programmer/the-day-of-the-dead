@@ -77,3 +77,11 @@ The bedroom, shared study, full upper floor, town fence/gates, expanded ridge ge
 ## Ordered external soundtrack
 
 The user-selected YouTube order is now **Quiéreme mucho (Love Me a Lot)** by Mariachi Reyna de Los Ángeles (`S2eXKEOw1BU`), followed by **La Bruja** performed by Rosy Arango (`OnFEO6_OrYc`). Artist and title metadata were checked against the original YouTube pages. They remain official external embeds; the recordings are not copied into this repository. The Living World sequence emphasizes family and mariachi gathering; the second song accompanies the portal flight, remembered city and Afterlife concert.
+
+## Taxi HUD, radio and low-end view — December 2, 2026
+
+`src/taxi/ui/` is original work. The fare meter, the passenger card, the minimap pointer, the radio panel and the top-down 2D view are built from code: the panel art is CSS, the passenger portraits are four small motifs drawn as inline SVG (a paper lantern, a market basket, a cempasúchil and a folded letter), and the street plan in `src/taxi/ui/town.ts` is an invented grid of five north-south and five east-west streets that borrows the town's own place names. No photograph, no texture, no downloaded model and no map service data is used.
+
+The three radio stations - Marigold Hour, Calle Lenta and Ruta Dorada - are synthesised in the browser from oscillators and one small noise buffer generated locally, and they play through the project's shared `AudioContext`. No recording, sample library, third-party audio file or borrowed station name is included. The station names, the passengers (Marisol Vega, Nicanor Ruiz, Ximena Pardo, Teo Cadena) and the fares are this project's own invention; the passengers are fictional characters, not real people, and the destinations are the project's invented places rather than a reproduced town.
+
+The mathematics on the passenger card is real arithmetic on the quoted fare - change from a note, a number of ten-peso coins, a ten percent tip, or two fares on one trip - with the working shown after a wrong answer. The low-end 2D view is a merged-layer canvas of the same game state for school PCs. `docs/taxi-ui.md` documents the module.
