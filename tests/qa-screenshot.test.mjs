@@ -194,3 +194,32 @@ test('runQA returns info with expected fields', async () => {
   assert.ok(result.info.triangles >= 0);
   assert.ok(result.info.meshCount >= 1);
 });
+
+test('runQA attaches canvas to document.body and produces non-blank data URL', async () => {
+  const {runQA} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
+  let attached = false;
+  let appendedChild = null;
+  const origAppend = globalThis.document.body.appendChild;
+  globalThis.document.body.appendChild = (el) => { attached = true; appendedChild = el; return origAppend(el); };
+  delete globalThis.window.__qaReady;
+  delete globalThis.window.__qaInfo;
+  const result = runQA({room: 'street', rendererCtor: MockWebGLRenderer});
+  globalThis.document.body.appendChild = origAppend;
+  assert.ok(attached, 'canvas should be appended to document.body');
+  assert.equal(appendedChild, globalThis.document.createElement('canvas'), 'appended element should be the canvas');
+  const info = globalThis.window.__qaInfo;
+  assert.ok(info.dataUrl && info.dataUrl !== 'data:,', 'data URL should be non-blank');
+});
+
+test('runQA reports meshBreakdown for budget diagnostics', async () => {
+  const {runQA} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
+  delete globalThis.window.__qaReady;
+  delete globalThis.window.__qaInfo;
+  const result = runQA({room: 'threshold', rendererCtor: MockWebGLRenderer});
+  const info = globalThis.window.__qaInfo;
+  assert.ok(Array.isArray(info.meshBreakdown), 'meshBreakdown should be an array');
+  if (info.meshBreakdown.length > 0) {
+    assert.ok('name' in info.meshBreakdown[0], 'breakdown entry should have name');
+    assert.ok('count' in info.meshBreakdown[0], 'breakdown entry should have count');
+  }
+});
