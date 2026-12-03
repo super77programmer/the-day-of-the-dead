@@ -136,9 +136,9 @@ export const PAD_ICE_SERVERS: RTCIceServer[] = [{ urls: [...PAD_STUN_SERVERS] }]
 
 export type PadMode = 'walk' | 'rally';
 
-export type PadButtonId = 'interact' | 'journal' | 'sprint' | 'brake' | 'gas' | 'handbrake' | 'pause';
+export type PadButtonId = 'interact' | 'journal' | 'sprint' | 'brake' | 'gas' | 'handbrake' | 'pause' | 'boost' | 'jump';
 
-export const PAD_BUTTONS: readonly PadButtonId[] = ['interact', 'journal', 'sprint', 'brake', 'gas', 'handbrake', 'pause'];
+export const PAD_BUTTONS: readonly PadButtonId[] = ['interact', 'journal', 'sprint', 'brake', 'gas', 'handbrake', 'pause', 'boost', 'jump'];
 
 export const PAD_BUTTON_LABELS: Record<PadButtonId, string> = {
   interact: 'Interact',
@@ -148,6 +148,8 @@ export const PAD_BUTTON_LABELS: Record<PadButtonId, string> = {
   gas: 'Gas',
   handbrake: 'Handbrake',
   pause: 'Pause',
+  boost: 'Boost',
+  jump: 'Jump',
 };
 
 /**

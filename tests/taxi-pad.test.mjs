@@ -226,7 +226,9 @@ test('the module is standalone: one hook, no Arabic, entry flow untouched, keybo
   // The entry flow in main.ts is integrator-only: this work never touches it.
   assert.ok(!padTaxiTs.includes("from '../main") && !padTaxiTs.includes("from './main"), 'no main.ts imports');
   assert.ok(!gameTs.includes("from '../main") && !indexTs.includes("from '../main"), 'no main.ts imports');
-  assert.ok(!/\btaxi\b/i.test(mainTs), 'main.ts has no taxi references (integrator wires the hook)');
+  // The integrator adds one clearly separated Calle Taxi link to the site menu,
+  // but never imports the taxi module into the entry flow.
+  assert.ok(!/from ['\"].*taxi/i.test(mainTs), 'main.ts does not import the taxi module');
 
   // English only, no Arabic anywhere in the taxi module.
   for (const source of [padTaxiTs, gameTs, modelTs, indexTs, taxiCss, taxiPadHtml]) {

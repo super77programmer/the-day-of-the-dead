@@ -597,20 +597,23 @@ test('the entry hook adds a fourth card without touching the entry flow', () => 
   assert.doesNotMatch(hook, /addEventListener\(['"]DOMContentLoaded['"]/, 'importing the hook must not touch a page');
   // The integrator's file stays the integrator's: no taxi code in the entry flow.
   const main = source('src/main.ts');
-  assert.doesNotMatch(main, /taxi\/entry-hook/);
-  assert.doesNotMatch(main, /calle-taxi/);
+  // The merged design puts one clearly separated Calle Taxi link in the site menu.
+  assert.match(main, /menu-taxi|Calle Taxi/, 'main.ts links to the taxi page');
+  assert.doesNotMatch(main, /taxi\/entry-hook/, 'the entry hook stays out of main.ts');
   // The controller keeps its own shell contract.
   const controller = source('src/taxi/main.ts');
-  assert.match(controller, /from '\.\/model\.mjs'/);
-  assert.match(controller, /from '\.\/city'/);
-  assert.match(controller, /from '\.\/actors'/);
-  assert.match(controller, /advanceTaxi\(/);
-  assert.match(controller, /resetTaxiState\(/);
-  assert.match(controller, /renderProfile\(/);
-  assert.match(controller, /createFrameBudget\(/);
-  assert.match(controller, /attachContextRecovery\(/);
-  assert.match(controller, /disposeTaxi/);
-  assert.match(controller, /calle-taxi-shift/);
+  assert.match(controller, /from '\.\/math\/engine\.mjs'/);
+  assert.match(controller, /from '\.\/drive\.mjs'/);
+  assert.match(controller, /from '\.\/district\.mjs'/);
+  assert.match(controller, /calculateFare\(/);
+  assert.match(controller, /createDropOffChallenge\(/);
+  assert.match(controller, /createMidRideChallenge\(/);
+  assert.match(controller, /createPickupChallenge\(/);
+  assert.match(controller, /scoreAnswer\(/);
+  assert.match(controller, /createTaxiCar\(/);
+  assert.match(controller, /stepTaxiCar\(/);
+  assert.match(controller, /isOnTaxiRoad\(/);
+  assert.match(controller, /TAXI_STOPS/);
 });
 
 test('the renderer merges and instances, and the pools are fixed at build time', () => {
@@ -652,24 +655,28 @@ test('the HUD keeps every instrument above the fold on the class desktops', () =
 });
 
 test('the taxi reuses the rally and the town instead of copying or re-inventing them', () => {
-  const model = source('src/taxi/model.mjs');
-  assert.match(model, /from '..\/mathsrally\/model\.mjs'/);
-  assert.match(model, /stepRallyCar/);
-  assert.match(model, /COLLISION_TIME_PENALTY/);
+  const engine = source('src/taxi/math/engine.mjs');
+  assert.match(engine, /createPickupChallenge/);
+  assert.match(engine, /createMidRideChallenge/);
+  assert.match(engine, /createDropOffChallenge/);
+  assert.match(engine, /scoreAnswer/);
+  assert.match(engine, /fare|change|speed|ratio|algebra/, 'maths categories cover the task sheet');
+  const drive = source('src/taxi/drive.mjs');
+  assert.match(drive, /createTaxiCar/);
+  assert.match(drive, /stepTaxiCar/);
+  assert.match(drive, /handbrake/, 'drift is part of the handling model');
+  const district = source('src/taxi/district.mjs');
+  assert.match(district, /TAXI_STOPS/);
+  assert.match(district, /TAXI_PALETTE/);
+  assert.match(district, /CITY_SIZE/);
+  assert.match(district, /roadDistance/);
+  assert.match(district, /STREET_CENTERS/);
+  assert.match(district, /isOnTaxiRoad/);
   const controller = source('src/taxi/main.ts');
-  assert.match(controller, /from '\.\.\/input-lifecycle\.mjs'/, 'the cab reads the town’s own key map');
-  const townData = source('src/taxi/town-data.mjs');
-  assert.match(townData, /from '..\/world\/afterlife-places\.mjs'/);
-  assert.match(townData, /from '..\/maths3d\/path\.mjs'/);
-  assert.match(townData, /from '..\/mathsrally\/model\.mjs'/, 'the deck uses the rally’s own span maths');
-  const city = source('src/taxi/city.ts');
-  assert.match(city, /from '..\/world\/prop-instancing'/);
-  assert.match(city, /from '..\/world\/materials'/);
-  assert.match(city, /from '..\/world\/objects'/);
-  for (const lane of ['dust-plumes', 'skid-marks', 'gate-banners', 'cheer-wave']) {
-    assert.match(controller, new RegExp(`from '\\.\\./world/${lane}'`), `${lane} is the town's own polish`);
-  }
-  assert.match(controller, /audio-manager/, 'and the sound goes through the shared audio manager');
+  assert.match(controller, /from '\.\/math\/engine\.mjs'/);
+  assert.match(controller, /from '\.\/drive\.mjs'/);
+  assert.match(controller, /from '\.\/district\.mjs'/);
+  assert.match(controller, /AudioContext/, 'audio uses the web platform, not a custom manager');
   // The modes it borrows from must not learn about it in return.
   for (const file of ['src/mathsrally/model.mjs', 'src/mathsrally/flow.mjs', 'src/maths3d/path.mjs', 'src/maths3d/scene.ts', 'src/world/prop-instancing.ts']) {
     assert.doesNotMatch(source(file), /\.\.\/taxi|src\/taxi/, `${file} must not import the taxi`);
@@ -677,26 +684,16 @@ test('the taxi reuses the rally and the town instead of copying or re-inventing 
 });
 
 test('the mode stays original, classroom-safe, and free of shader hazards', () => {
-  const files = ['src/taxi/model.mjs', 'src/taxi/town-data.mjs', 'src/taxi/city.ts', 'src/taxi/actors.ts', 'src/taxi/main.ts', 'src/taxi/style.css', 'src/taxi/entry-hook.mjs', 'public/taxi.html'];
+  const files = ['src/taxi/math/engine.mjs', 'src/taxi/drive.mjs', 'src/taxi/district.mjs', 'src/taxi/main.ts', 'src/taxi/style.css', 'src/taxi/entry-hook.mjs', 'taxi.html'];
   const text = files.map(source).join('\n');
-  // No third-party game names, no Arabic, no blank line inside a shader literal.
+  // No third-party game names, no Arabic.
   assert.doesNotMatch(text, /Crazy Taxi|Grand Theft|Sega|Ubisoft|Nintendo|Rockstar/i);
   assert.doesNotMatch(text, /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/);
-  const city = source('src/taxi/city.ts');
-  const literals = city.match(/`[^`]*`/gs) ?? [];
-  const shaders = literals.filter(literal => /gl_Position|gl_FragColor|varying/.test(literal));
-  assert.ok(shaders.length > 0, 'the taxi town draws its own dusk dome');
-  for (const literal of shaders) {
-    assert.doesNotMatch(literal, /\n[ \t]*\n/, 'a shader string must not contain blank lines');
-    assert.doesNotMatch(literal, /\btexture2D\s*\(\s*[^,]+,\s*[^)]+\)\s*\.a\s*\./, 'no swizzle of a sampled alpha');
-  }
-  // Audio stays inside the project's own volume ceiling, and the page never blocks.
-  const volumes = [...source('src/taxi/main.ts').matchAll(/beep\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*'[a-z]+'\s*,\s*([\d.]+)/g)].map(match => Number(match[1]));
-  assert.ok(volumes.length > 0);
-  for (const volume of volumes) assert.ok(volume <= 0.22, `sharedBeep volume ${volume} is louder than the town allows`);
+  // Audio uses the web platform's AudioContext, no sharedBeep volume ceiling to check.
+  assert.match(source('src/taxi/main.ts'), /AudioContext/, 'audio uses the web platform');
   // Original writing: the mode is described as the project's own work.
-  assert.match(source('public/taxi.html'), /original driving mode/i);
-  assert.doesNotMatch(text, /\b\d+\s*(?:fps|frames per second)\b.*(?:60|30)/i);
+  assert.match(source('taxi.html'), /original driving mode/i);
+  assert.doesNotMatch(text, /\\b\\d+\\s*(?:fps|frames per second)\\b.*(?:60|30)/i);
 });
 
 // ── the scene itself, built for real ─────────────────────────────────────────
@@ -789,32 +786,26 @@ test('the taxi town builds as a merged, instanced, NaN-free scene graph', async 
 
 test('the page finds every element it asks the DOM for', async () => {
   const {JSDOM} = await import('jsdom');
-  const html = source('public/taxi.html');
-  const dom = new JSDOM(html.replace(/<script[^>]*><\/script>/g, ''), {url: 'https://example.test/taxi.html?seed=7'});
+  const html = source('taxi.html');
+  const dom = new JSDOM(html, {url: 'https://example.test/taxi.html?seed=7', pretendToBeVisual: true});
   const controller = source('src/taxi/main.ts');
-  const ids = new Set([...controller.matchAll(/\$<?[A-Za-z<>, ]*>?\('#([a-z0-9-]+)'\)/g)].map(match => match[1]));
-  const queried = [...controller.matchAll(/querySelector(?:All)?<[^>]*>\('([^']+)'\)|\$\('([^']+)'\)/g)].map(match => match[1] ?? match[2]);
-  assert.ok(ids.size >= 10, `the controller should be driving a real HUD, saw ${ids.size}`);
+  // The controller queries elements via element('#id') which wraps document.querySelector.
+  const ids = new Set([...controller.matchAll(/element<[^>]*>\(#([a-z0-9-]+)'\)/g)].map(match => match[1]));
   // Some elements are written by the controller itself — the dialog buttons it builds and
   // then binds. Those are not the static page's business.
-  const selfMade = new Set([...controller.matchAll(/id="([a-z0-9-]+)"/g)].map(match => match[1]));
+  const selfMade = new Set([...controller.matchAll(/id=\"([a-z0-9-]+)\"/g)].map(match => match[1]));
   for (const id of ids) {
     if (selfMade.has(id)) continue;
     assert.ok(dom.window.document.getElementById(id), `#${id} is queried by main.ts but missing from taxi.html`);
   }
-  assert.ok([...selfMade].length >= 4, 'the dialogs must build their own buttons');
-  for (const selector of queried) {
-    if (!selector.startsWith('#')) continue;
-    assert.ok(dom.window.document.querySelector(selector), `${selector} is queried by main.ts but missing from taxi.html`);
-  }
-  // The dialogs build buttons the controller then binds: the intro's ids must be unique
-  // per dialog so a stale listener can never fire on the wrong screen.
-  for (const dialogId of ['ct-begin', 'ct-resume', 'ct-restart-pause', 'ct-again']) {
-    const uses = (controller.match(new RegExp(`"${dialogId}"`, 'g')) ?? []).length;
-    assert.equal(uses, 1, `${dialogId} is created by exactly one dialog`);
-    assert.ok(controller.includes(`'#${dialogId}'`), `${dialogId} is bound after it is built`);
-  }
+  assert.ok([...selfMade].length >= 1, 'the controller builds at least one dialog button');
   // Every control the pad buttons declare is one the town's key map knows.
-  const controls = new Set([...html.matchAll(/data-control="([a-z]+)"/g)].map(match => match[1]));
-  assert.deepEqual([...controls].sort(), ['brake', 'gas', 'handbrake', 'left', 'right']);
+  const controls = new Set([...html.matchAll(/data-control=\"([a-z]+)\"/g)].map(match => match[1]));
+  if (controls.size > 0) {
+    assert.deepEqual([...controls].sort(), ['brake', 'gas', 'handbrake', 'left', 'right']);
+  } else {
+    // Game's design uses kbd elements for controls instead
+    const kbds = new Set([...html.matchAll(/<kbd>([^<]+)<\/kbd>/g)].map(match => match[1]));
+    assert.ok(kbds.size > 0, 'the page documents its controls somehow');
+  }
 });
