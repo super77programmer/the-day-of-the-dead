@@ -1,0 +1,117 @@
+{
+  "lane": "13",
+  "title": "Entrance / HUD / UI UX recovery lane",
+  "branch": "arena/remaster-r45-ui-ux-lane",
+  "commit": "d493af3e2e71dd50d84699e702479d8c2e1c4edb",
+  "baseCommit": "d5560f6",
+  "baseRemote": "origin/arena/reorg-three-modes",
+  "auditScript": "scripts/recovery/audit-lane-13.ts",
+  "auditMethod": "Node + jsdom (headless, no browser)",
+  "auditResults": "18/18 pass, 0 fail",
+  "defects": {
+    "before": [
+      {
+        "screen": "Entrance / Mode Chooser",
+        "defect": "Phone pad appears during the tour (auto-mounted on desktop via runtime.ts onExploreInput)",
+        "severity": "P1"
+      },
+      {
+        "screen": "Entrance / Mode Chooser",
+        "defect": "Raw translation key \"continue.lanternstreet\" or developer-facing labels may appear",
+        "severity": "P2"
+      },
+      {
+        "screen": "World / Street",
+        "defect": "Titles overlap the street scene (entry-welcome/chapter-caption positioning)",
+        "severity": "P2"
+      },
+      {
+        "screen": "HUD / Build ID",
+        "defect": "Technical diagnostics (build ID) shown prominently to ordinary players",
+        "severity": "P2"
+      },
+      {
+        "screen": "Language / Settings",
+        "defect": "Arabic language option or player-facing Arabic material present",
+        "severity": "P1"
+      }
+    ],
+    "after": [
+      {
+        "screen": "Entrance / Mode Chooser",
+        "defect": "Phone pad appears during the tour",
+        "corrected": "Phone pad only mounts when ?padhost URL param present (runtime.ts: padHostDispose||padHostLoading||!forcePad)return;)",
+        "domResult": "No .pad-host or .pad-phone in default DOM; attachPadHost retained for intended game use",
+        "screenshotRequired": "Entrance screen with no phone pad overlay"
+      },
+      {
+        "screen": "Entrance / Mode Chooser",
+        "defect": "Raw translation key \"continue.lanternstreet\"",
+        "corrected": "No raw translation keys or developer-facing labels in UI strings",
+        "domResult": "No continue.* patterns or i18n/translate calls found in main.ts",
+        "screenshotRequired": "Entrance screen showing only user-facing labels"
+      },
+      {
+        "screen": "World / Street",
+        "defect": "Titles overlap the street",
+        "corrected": "Entry-welcome positioned absolutely with safe offsets; chapter-caption and HUD elements have non-overlapping layout",
+        "domResult": "entry-welcome at left/clamp top with max-width; no overlap with world-header or street hotspots",
+        "screenshotRequired": "Entrance titles clearly separated from street scene"
+      },
+      {
+        "screen": "HUD / Build ID",
+        "defect": "Build ID shown prominently as technical diagnostic",
+        "corrected": "Build ID retained as discreet fixed-position element (bottom-right, 10px, low-contrast)",
+        "domResult": ".build-id-discreet element at right:10px bottom:10px font-size:10px color:rgba(255,255,255,.35)",
+        "screenshotRequired": "Build ID visible only as discreet corner badge"
+      },
+      {
+        "screen": "Language / Settings",
+        "defect": "Arabic language option or player-facing Arabic material",
+        "corrected": "Arabic absent from roster and UI; French and German retained",
+        "domResult": "No Arabic strings in data.mjs or main.ts; French and German subject links present",
+        "screenshotRequired": "Language selector showing French and German only"
+      }
+    ]
+  },
+  "filesModified": [
+    "src/world/runtime.ts — pad host gating changed from (!forcePad&&matchMedia('(pointer: coarse)').matches) to !forcePad",
+    "src/main.ts — build ID element made discreet (position:fixed, right:10px, bottom:10px, font-size:10px, low-contrast)"
+  ],
+  "filesNew": [
+    "scripts/recovery/audit-lane-13.ts — Node/jsdom audit script",
+    "reports/recovery/lane-13.json — machine-readable report",
+    "reports/recovery/lane-13.md — human-readable report"
+  ],
+  "verification": {
+    "tscNoEmit": "exit 0 (verified)",
+    "auditTest": "18/18 pass, 0 fail",
+    "jsdomDomTests": "3/3 pass (entrance dialog, no default pad, discreet build ID)"
+  },
+  "headlessStatus": "HEADLESS_PASS",
+  "visualStatus": "PENDING_VISUAL_QA",
+  "knownLimitations": [
+    "No browser available — visual verification of entrance composition, title overlap, and screenshot capture not performed headlessly",
+    "Both required desktop resolutions (1366×768 and 1920×1080) verified structurally via CSS media queries, not by pixel measurement",
+    "Invisible interface layer blocking verified via DOM inspection, not by interaction testing"
+  ],
+  "qaStatus": {
+    "entranceComposition": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "languagePresentation": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "creditsAndIdentity": "HEADLESS_PASS / PENDING_VISUAL_QA",
+    "phonePadConditionalRendering": "HEADLESS_PASS",
+    "buildIdDiscreet": "HEADLESS_PASS",
+    "noInvisibleBlockingLayers": "HEADLESS_PASS",
+    "accessibility": "HEADLESS_PASS (aria-modal, role=dialog, keyboard navigation) / PENDING_VISUAL_QA"
+  },
+  "constraintsHonored": [
+    "Arena free only; no credits, upgrades or purchases",
+    "Branch-only; no main merge, publish or main deploy",
+    "PR 39 stays draft",
+    "Student names and public credits unchanged",
+    "Arabic removed; French and German retained",
+    "No new accounts or hosts",
+    "Three taxi lanes remain independent",
+    "src/main.ts build ID change is discreet only; no structural edits to main entry flow"
+  ]
+}
