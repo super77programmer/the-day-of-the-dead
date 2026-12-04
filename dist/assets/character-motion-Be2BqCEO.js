@@ -1,0 +1,1 @@
+function c(t,a,s=.3,n=1){for(let o=0;o<2;o++){const e=a+o*Math.PI,h=Math.sin(e),M=Math.cos(e);t.legs[o].rotation.x=(h-.12)*s,t.knees[o].rotation.x=(.1+1.25*Math.pow(Math.max(0,-M),1.5)*n)*s*1.15}}const x=(t,a)=>(.1+1.25*Math.pow(Math.max(0,-Math.cos(t)),1.5))*a*1.15,i=(t,a=1)=>-.16-Math.max(0,Math.sin(t))*.55*a;export{i as e,x as k,c as s};

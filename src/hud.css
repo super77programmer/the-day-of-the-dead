@@ -1,0 +1,436 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #141322;
+  color: #fff3db;
+  font-synthesis: none;
+  --gold: #f4b942;
+  --bone: #fff3db;
+  --muted: #beb7c9;
+  --teal: #49c5b5;
+  --panel: #171626;
+  --border: rgba(255, 243, 219, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+}
+
+#app,
+.r3d-app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #17172b;
+}
+
+.r3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.r3d-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.r3d-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 28px 24px;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 13, 24, 0.94),
+    rgba(14, 13, 24, 0.68) 65%,
+    transparent
+  );
+}
+
+.r3d-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.r3d-eyebrow {
+  display: block;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.r3d-level {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--bone);
+}
+
+.r3d-stats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 28px;
+}
+
+.r3d-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 64px;
+}
+
+.r3d-stat > span {
+  font-size: 9px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.r3d-stat > strong {
+  color: var(--bone);
+  font-size: clamp(15px, 1.8vw, 23px);
+  font-weight: 750;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.r3d-stat:last-child > strong {
+  color: var(--gold);
+}
+
+.r3d-progress {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(255, 243, 219, 0.18);
+}
+
+#r3d-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #d94a92, #f4b942);
+  border-radius: inherit;
+  will-change: transform;
+}
+
+.r3d-maths {
+  position: absolute;
+  top: 110px;
+  left: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 270px;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--teal);
+  border-radius: 7px;
+  background: rgba(19, 19, 33, 0.86);
+}
+
+.r3d-maths > strong {
+  color: var(--bone);
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.r3d-maths > span:not(.r3d-eyebrow) {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.r3d-maths #r3d-coordinate {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.r3d-maths .r3d-scale {
+  margin-top: 6px;
+  font-size: 9px;
+  color: #9894aa;
+}
+
+.r3d-controls {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 19px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 9px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(17, 16, 29, 0.88);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.r3d-controls > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 21px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 243, 219, 0.25);
+  border-radius: 4px;
+  background: rgba(255, 243, 219, 0.06);
+  color: var(--bone);
+  font: 650 10px system-ui, sans-serif;
+}
+
+.r3d-mode {
+  position: absolute;
+  top: 110px;
+  right: 28px;
+  padding: 8px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 5px;
+  background: #262018;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.r3d-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(17, 15, 28, 0.34),
+    rgba(13, 12, 23, 0.84)
+  );
+  pointer-events: auto;
+}
+
+.r3d-overlay[hidden],
+.r3d-mode[hidden] {
+  display: none;
+}
+
+.r3d-panel {
+  position: relative;
+  width: min(100%, 540px);
+  padding: clamp(24px, 5vw, 48px);
+  overflow: hidden;
+  border: 1px solid rgba(244, 185, 66, 0.32);
+  border-top: 3px solid var(--gold);
+  border-radius: 16px;
+  background: rgba(23, 22, 38, 0.98);
+  text-align: center;
+  box-shadow: 0 24px 100px rgba(0, 0, 0, 0.38);
+}
+
+.r3d-panel h1 {
+  margin: 15px 0 18px;
+  color: var(--bone);
+  font-size: clamp(30px, 6vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.r3d-panel p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.r3d-panel .r3d-working {
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.r3d-working:empty {
+  display: none;
+}
+
+.r3d-panel button {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--gold);
+  color: #231b11;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.r3d-panel button:hover {
+  background: #ffd176;
+}
+
+.r3d-panel button:active {
+  transform: translateY(1px);
+}
+
+.r3d-panel button:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 4px;
+}
+
+.r3d-panel .r3d-hint {
+  margin: 15px 0 0;
+  color: #a49db2;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .r3d-hud {
+    padding: 14px 16px 20px;
+    gap: 12px;
+  }
+
+  .r3d-heading {
+    display: none;
+  }
+
+  .r3d-stats {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .r3d-stat {
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .r3d-progress {
+    left: 16px;
+    right: 16px;
+  }
+
+  .r3d-maths {
+    top: 85px;
+    left: 16px;
+    padding: 10px 12px;
+    max-width: 200px;
+  }
+
+  .r3d-maths > strong {
+    font-size: 18px;
+  }
+
+  .r3d-controls {
+    gap: 8px;
+    padding: 8px;
+    font-size: 10px;
+  }
+
+  .r3d-controls > span:nth-last-child(2) {
+    display: none;
+  }
+
+  .r3d-mode {
+    top: 85px;
+    right: 16px;
+  }
+}
+
+@media (max-height: 480px) {
+  .r3d-maths {
+    top: 75px;
+    gap: 3px;
+  }
+
+  .r3d-scale {
+    display: none;
+  }
+
+  .r3d-panel {
+    padding: 20px;
+  }
+
+  .r3d-panel h1 {
+    font-size: 30px;
+    margin: 8px 0 12px;
+  }
+
+  .r3d-panel p {
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .r3d-controls {
+    bottom: 8px;
+  }
+}
+
+@media (pointer: coarse) {
+  .r3d-controls {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r3d-panel button {
+    transition: none;
+  }
+}

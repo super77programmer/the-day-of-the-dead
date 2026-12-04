@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 export const REQUIRED_SOURCES = Object.freeze([
   { file: 'vendor/three.min.js', label: 'three.js r149 UMD' },
   { file: 'pathmodel.js', label: 'pathmodel' },
+  { file: 'src/levels/engine.js', label: 'Level engine (R3D.Levels)' },
+  { file: 'src/levels/level1.js', label: 'Level 1 binding numbers' },
   { file: 'src/core.js', label: 'Runner Core logic' },
   { file: 'src/art.js', label: 'Runner Art' },
   { file: 'src/scene.js', label: 'Runner Scene' }
@@ -147,3 +149,4 @@ if (invokedDirectly) {
     process.exitCode = 1;
   }
 }
+

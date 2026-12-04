@@ -1,0 +1,1 @@
+function l(e,{onLost:r,onRestored:n}={}){if(!e||typeof e.addEventListener!="function")return()=>{};const t=s=>{s?.preventDefault?.(),r?.()},o=()=>n?.();return e.addEventListener("webglcontextlost",t,!1),e.addEventListener("webglcontextrestored",o,!1),()=>{e.removeEventListener("webglcontextlost",t,!1),e.removeEventListener("webglcontextrestored",o,!1)}}export{l as a};
