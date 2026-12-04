@@ -104,3 +104,41 @@ export function applyAfterlifeMood(hemi:T.HemisphereLight,sun:T.DirectionalLight
   sun.intensity=AFTERLIFE_LIGHT.sunIntensity;
   if(fog)fog.color.set(AFTERLIFE_LIGHT.fog);
 }
+
+// ---------------------------------------------------------------------------
+// Lane 09 — persistent lighting state (lighting metadata).
+//
+// A realm's practical lights are resident in its shader for the whole realm
+// lifetime: presence is constant and every state change (approach fades, memory
+// moments, region moves, quality tiers) rides on intensity and position only.
+// Toggling a light's `visible` bumps three.js' lights-state version, which
+// recompiles every lit material in the frame the light flips — the "lights
+// switch on only after the player arrives" defect this contract forbids.
+// ---------------------------------------------------------------------------
+
+/** How fast a shared practical travels to a new post (1/s; ~0.9 s to 95%). */
+export const PRACTICAL_GLIDE=3.4;
+/** Hard snap when the camera teleports farther than this between updates (m). */
+export const PRACTICAL_SNAP_DISTANCE=30;
+/**
+ * The memorial table light keeps a permanent floor so the remembrance table
+ * and the figures around it are lit before anyone arrives; the memory moment
+ * brightens it instead of switching it on.
+ */
+export const MEMORY_LIGHT_BASE=2.4;
+/**
+ * The guitarist's tomb practicals (task 9: reduce excessive candle exposure
+ * while the glow is kept by the emissive flames, halos and light-lane slabs).
+ * Baseline was key 18 / fill 13 at decay 1.68, which washed out the coffin,
+ * guitar and altar modelling near the chandelier.
+ */
+export const TOMB_PRACTICAL={key:10.5,fill:7.5,distance:18,decay:1.9} as const;
+/**
+ * Halo near-field protection: within ~1 m of the lens a flame halo eases down
+ * to `floor` strength so close-up candle banks (the tomb chandelier) keep their
+ * glow without drowning the detail behind them. Mid- and far-field glow is
+ * untouched.
+ */
+export const HALO_NEAR_PROTECT={floor:.55,start:1.1,end:3.2} as const;
+/** Persistent floor for the World of the Dead's single practical, at build time. */
+export const AFTERLIFE_PRACTICAL_FLOOR=34;

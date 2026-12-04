@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {HALO_NEAR_PROTECT} from './lighting';
 
 /**
  * Painted-candle glow. Finds every piece of flame-coloured geometry under `root`
@@ -43,8 +44,12 @@ export function createFlameHalos(root:T.Object3D,flame:T.Material,options:{max?:
   const flames=[...seen.values()].slice(0,max),positions=new Float32Array(flames.length*3),seeds=new Float32Array(flames.length),sizes=new Float32Array(flames.length);
   flames.forEach((f,i)=>{positions.set([f.x,f.y,f.z],i*3);seeds[i]=(i*12.9898)%6.283;sizes[i]=(options.size??1)*T.MathUtils.clamp(.55+f.top*2.2,.6,1.9);});
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('seed',new T.BufferAttribute(seeds,1));geo.setAttribute('size',new T.BufferAttribute(sizes,1));
+  // Lane 09 — near-field protection (HALO_NEAR_PROTECT): at touching distance the
+  // halo eases down to `floor` strength so close candle banks keep their glow but
+  // no longer wash out the detail behind them. Mid- and far-field are untouched.
+  const nearProtect=`mix(${HALO_NEAR_PROTECT.floor.toFixed(2)},1.0,smoothstep(${HALO_NEAR_PROTECT.start.toFixed(2)},${HALO_NEAR_PROTECT.end.toFixed(2)},d))`;
   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:{value:0},scale:{value:600},strength:{value:1}},
-    vertexShader:'attribute float seed;attribute float size;uniform float time;uniform float scale;varying float flick;varying float near;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;float d=max(.6,-mv.z);gl_PointSize=clamp(size*1.5*scale/d,3.0,190.0);flick=.82+.12*sin(time*7.3+seed*5.0)+.06*sin(time*13.7+seed*9.0);near=smoothstep(.5,2.2,d)*mix(1.0,.5,smoothstep(40.0,160.0,d));}',
+    vertexShader:`attribute float seed;attribute float size;uniform float time;uniform float scale;varying float flick;varying float near;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;float d=max(.6,-mv.z);gl_PointSize=clamp(size*1.5*scale/d,3.0,190.0);flick=.82+.12*sin(time*7.3+seed*5.0)+.06*sin(time*13.7+seed*9.0);near=smoothstep(.5,2.2,d)*${nearProtect}*mix(1.0,.5,smoothstep(40.0,160.0,d));}`,
     fragmentShader:'uniform float strength;varying float flick;varying float near;void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p)*4.0;float core=exp(-r*38.0);float halo=exp(-r*4.2)*.52+exp(-r*1.6)*.10;float a=(core+halo)*flick*near*strength;if(a<.004)discard;gl_FragColor=vec4(mix(vec3(1.0,.50,.12),vec3(1.0,.86,.56),core)*a,a);}'});
   const points=new T.Points(geo,material);points.name='Candle and lantern halos';points.frustumCulled=false;points.renderOrder=6;
   // A hidden or never-warmed pass costs nothing: shader warm-up compiles a halo
