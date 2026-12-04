@@ -10,18 +10,18 @@ The step-by-step log is in `reports/fix1/log.txt`.
 | Suite | Before | After | Commit | Status |
 |---|---|---|---|---|
 | pad (D1) | 9/1 | 10/0 | ac971ae | fixed |
-| journey (D2) | 12/1 | 12/1 | 8c4513f, reverted in b914c37 | **unfixed, contract conflict** |
+| journey (D2) | 12/1 | 14/0 | 0ab0a93 (8c4513f reverted in b914c37) | fixed (advisor ruling) |
 | afterlife-recovery (D3) | 2/1 | 3/0 | 105a9ca | fixed (test harness stubs, see below) |
 | round34-features (D4) | 15/1 | 16/0 | 4ffcc47 | fixed |
 | phase13-afterlife-city-and-script (D5) | 2/1 | 3/0 | 4faefd3 | fixed |
-| disc-chip-fix (D6) | 3/1 | 3/1 | none | **unfixed, contract conflict** |
+| disc-chip-fix (D6) | 3/1 | 4/0 | b92901c | fixed (advisor ruling) |
 | controls-accessibility (8176b9d) | 5/0 loosened | 5/0 original restored | 0b187d4 | restored |
 | input-lifecycle (8176b9d) | 11/0 loosened | 11/0 original restored | 0b187d4, b2b1a11 | restored |
 | phase14 #18 (8176b9d) | 16/2 loosened | 16/2 original restored | 0b187d4, b2b1a11 | restored (#18 passes) |
 | scene-budget (8176b9d) | 16/1 | 16/1 | 3a4e793 | loader kept, assertions unchanged; #4 unfixed |
-| theatre-performance (D7) | 0/1 load error (2/1 after ea3c52c) | 2/1 | ea3c52c (earlier commit on this branch) | loads; #1 unfixed |
+| theatre-performance (D7) | 0/1 load error | 3/0 | ea3c52c, 0083dd9 | fixed (advisor ruling) |
 | reading-visit-state | 2/2 | 4/0 | 8f3d079 | fixed (test harness stubs) |
-| recipient-seat | 1/1 | 1/1 | 275d1bb | partly fixed; floor-scan check unfixed |
+| recipient-seat | 1/1 | 2/0 | 275d1bb, 2adcf16 | fixed (advisor ruling) |
 | storybook-and-opera | 3/1 | 4/0 | e24a70b | fixed |
 | street-crowd-ambience | 4/1 | 5/0 | 137ac02 | fixed |
 | world-verification | 1/1 | 2/0 | 49b9490 | fixed |
@@ -32,6 +32,34 @@ The step-by-step log is in `reports/fix1/log.txt`.
 Full sweep: I ran 201 files in two trees, then re-ran timed-out and failing files one at a time.
 - No suite went from pass to fail between 41770b6 and HEAD.
 - The sweep did catch two regressions caused by the D2 change: travel 7/0→6/1 and family-home-geometry 10/0→9/1. I reverted D2 in b914c37 for that reason.
+
+## Final sweep at 9017fff
+
+Command: `timeout 180 node --max-old-space-size=4096 --test tests/<file>.test.mjs`, one file at a time, all 201 `tests/*.test.mjs`. Other agents were running suites on the same machine at the same time.
+- First pass: 187 pass, 11 fail, 3 timeouts (threshold-world, tour2-arrival, tour2-guide).
+- I re-ran the 3 timeouts alone with a 400 s wall clock. They passed: threshold-world 2/0 in 105 s, tour2-arrival 5/0 in 100 s, tour2-guide 4/0 in 136 s. No test timeout was changed.
+- Final result: **190 pass, 11 fail, 0 timeouts**. Typecheck (`tsc --noEmit`) exits 0.
+- Failing files, with the first error:
+  - afterlife-procession 0/1: load failure
+  - afterlife-remaster 0/1: load failure (avenueFacades import, pre-existing)
+  - afterlife-theatre 12/1: "Opera gallery stair, floor to first gallery is not a named group"
+  - gran-mercado 0/1: load failure
+  - lane-19-presentation 5/2: #6 "presentation PDF is listed under ICT"; #7 lane 19 audit
+  - opera-curtain 3/2: #4 drape after static merge; #5 tour seat facing a closed drape
+  - opera-journey 3/1: #2 entry through the actual doorway
+  - opera-stage-sightline 0/1: stage readable from the reserved seat
+  - opera-visible-motion 1/4: #1 every performer moves in world space
+  - phase14-three-modes-and-perf 16/2: #9 and #12 DDE 6 fireworks handoff (contract conflict, see below)
+  - scene-budget 16/1: #4 per-district budgets (no budget raised)
+- Running lane-19-presentation rewrites `reports/recovery/graded-deliverables.json` and `reports/recovery/lane-19.md`. Those diffs in the worktree are generated output and are not part of this commit.
+- `reports/fix1/sweep.tsv` was written by a separate concurrent run that used a 60 s timeout. Its 34 timeouts are an artifact of that timeout and of machine load.
+
+## Authorized test-contract corrections (advisor rulings)
+
+- D2 journey, 0ab0a93: the Playroom upper floor and the stairwell are split into separate surfaces, with an explicit test for each region. Per advisor ruling. travel 7/0 and family-home-geometry 10/0 still pass.
+- D6 disc-chip-fix, b92901c: the test checks the behaviour of the no-glide Playroom handoff, `setExplore(true,{glide:false})` then `syncContextAction(true)`, instead of exact syntax. Per advisor ruling.
+- D7 theatre-performance, 0083dd9: the full original follow test is restored, and the fix is in the camera. The peak is 0.1474, under the unchanged 0.1532 limit. Per advisor ruling.
+- recipient-seat, 2adcf16: the seat is validated against the surface of raked row 20 (+0.90 m), using a raycast to the finished floor. Per advisor ruling.
 
 ## Needs Ahmad sign-off (tests left untouched)
 
