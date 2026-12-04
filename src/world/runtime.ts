@@ -10,7 +10,7 @@ import {createCinematicRig} from './cinematic-camera.mjs';
 import {createPetalStorm} from './petal-storm.mjs';
 import {createModeTransition,MODE_TRANSITIONS} from '../camera/mode-transition.mjs';
 import {CAMERA_RESET_REASONS,TOUR_CAMERA_OWNER,createTourCameraArbiter} from '../camera/tour-camera.mjs';
-import {captureStudyPose as captureCameraPose,restoreStudyPose as restoreCameraPose,yawPitchFromForward,forwardFromQuaternion} from '../camera/study-pose.mjs';
+import {captureStudyPose,restoreStudyPoseWithHeading} from '../camera/study-pose.mjs';
 import {FLY_OVER,flightKeyCancels,flyOverAllowed,flyOverFrame,nearbyVista,orbitFrame} from '../camera/vista-flight.mjs';
 
 import {createFarVista} from './far-vista';
@@ -183,18 +183,17 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
    * never looking — the study would move the camera even though the visitor
    * only asked to read something.
    */
-  const captureStudyPose=()=>{
-    studyReturnPose=captureCameraPose(camera);
+  const rememberStudyReturn=()=>{
+    studyReturnPose=captureStudyPose(camera);
     return studyReturnPose;
   };
   /** Put the camera back where the visitor left it. No re-authoring, no reset. */
-  const restoreStudyPose=()=>{
-    if(!studyReturnPose)return false;
-    if(!restoreCameraPose(camera,studyReturnPose))return false;
+  const returnFromStudy=()=>{
     // The heading is recovered from the restored orientation, so free roam
     // continues from where the visitor was looking rather than from wherever
     // the study happened to point the camera.
-    const heading=yawPitchFromForward(forwardFromQuaternion(studyReturnPose.quaternion));
+    const heading=restoreStudyPoseWithHeading(camera,studyReturnPose);
+    if(!heading)return false;
     yaw=heading.yaw;pitch=heading.pitch;
     authoredPosition.copy(camera.position);
     return true;
@@ -1103,13 +1102,13 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
     onActivityAnswer(callback:(choice:number)=>void){onActivityAnswer=callback;},
-    openStudy(id:string,firstPage=0){if(cinematicWeight>0)clearCinematic();clearInput();if(studies.active){studies.close();clearStudyBackdrop();restoreStudyPose();}else captureStudyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
+    openStudy(id:string,firstPage=0){if(cinematicWeight>0)clearCinematic();clearInput();if(studies.active){studies.close();clearStudyBackdrop();returnFromStudy();}else rememberStudyReturn();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
     closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();
       // Hand the camera back exactly as it was found, in every mode. The guided
       // rail re-authors the camera from the route, so re-authoring here would
       // have snapped the view to wherever the route had moved to while the
       // visitor was reading. The captured pose is the visitor's own.
-      restoreStudyPose();
+      returnFromStudy();
       host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;scheduleTick();},
     studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,studyMaterialView:studies.setMaterialView,
     studyNearby(optional=false){return studies.nearby(camera,optional);},
