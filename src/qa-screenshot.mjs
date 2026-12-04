@@ -26,15 +26,15 @@
 
 import * as T from 'three';
 import {createPalette} from './world/materials.ts';
-import {createTownMaterials} from './world/town-materials.ts';
-import {createTownBuilder} from './world/town-houses.ts';
-import {box, cylinder} from './world/objects.ts';
+import {box, candle} from './world/objects.ts';
 import {buildEntranceHome} from './world/entrance-home.ts';
 import {buildFamilyHome} from './world/family-home.ts';
 import {buildUpperHome} from './world/upper-home.ts';
 import {buildCelebration} from './world/celebration.ts';
 import {buildPlazuela} from './world/plazuela.ts';
 import {buildStreetNeighbors} from './world/street-neighbors.ts';
+import {buildStreetFrontages} from './world/street-frontages.ts';
+import {createTownMaterials} from './world/town-materials.ts';
 import {buildLanternQuarter} from './world/lantern-quarter.ts';
 import {buildLivingHomes} from './world/living-homes.ts';
 import {buildArtisanQuarter} from './world/artisan-quarter.ts';
@@ -44,6 +44,10 @@ import {buildCityEnvelope} from './world/city-envelope.ts';
 import {buildWelcomeProcession} from './world/procession.ts';
 import {createEverydayResident} from './world/everyday-resident.ts';
 import {stops, journeyPose} from './world/journey.mjs';
+import {buildRemembranceGarden} from './world/remembrance-garden.ts';
+import {createAfterlifeTheatre} from './world/afterlife-theatre.ts';
+import {concertPosition, concertLook} from './world/afterlife-concert.mjs';
+import {UNDERWORLD_Y} from './world/celebration-motion.mjs';
 
 /** 24 room stop IDs in order, matching journey.mjs stops[0..23]. */
 export const ROOM_STOPS = [
@@ -58,10 +62,14 @@ const BUILDERS = new Map();
 
 function register(stopId, fn){BUILDERS.set(stopId, fn);}
 
-// Street / threshold / plaza / crossing / garden: street + envelope builders
+// Main street uses the same pavement footprint as the neighborhood.
 const streetBuilder = (staticRoot, dynamicRoot, p) => {
-  const {m,solid,frontage} = createTownBuilder(staticRoot,p);
-  buildStreetNeighbors(staticRoot,p);
+  box(staticRoot,p.stone,-3.35,-.13,-32,35.7,.25,60);
+  for (const side of [-1, 1]) {
+    box(staticRoot,p.cream,side*3.7,.12,-18,1.05,.24,32);
+  }
+  buildStreetFrontages(staticRoot,p,createTownMaterials(p).plaster);
+  buildStreetNeighbors(dynamicRoot,p);
   buildCityEnvelope(staticRoot,p);
   buildCalaveraGate(staticRoot,p);
   buildWelcomeProcession(staticRoot,p);
@@ -131,52 +139,25 @@ for (const room of ['workshop', 'kitchen', 'preparation']) {
   register(room, preparationHomes);
 }
 
-// Avenue / cemetery
-register('avenue', (staticRoot, dynamicRoot, p) => {
-  buildCityOfRemembrance(staticRoot,dynamicRoot,p);
-});
-register('cemetery', (staticRoot, dynamicRoot, p) => {
-  buildCityOfRemembrance(staticRoot,dynamicRoot,p);
-});
-
-// Tomb / tombs / graves: minimal evening interior representation,
-// positioned at each room's checkpoint camera so objects are in view.
-function placeNearCamera(staticRoot, p, stopId, factory) {
-  const [cx, cy, cz] = defaultCamera(stopId).position;
-  const [lx, ly, lz] = defaultCamera(stopId).look;
-  const mx = cx + (lx - cx) * 0.3;
-  const my = cy + (ly - cy) * 0.3;
-  const mz = cz + (lz - cz) * 0.3;
-  factory(staticRoot, p, mx, my, mz);
+// These stops all belong to the authored City of Remembrance.
+for (const room of ['avenue', 'cemetery', 'tomb', 'tombs', 'graves']) {
+  register(room, buildCityOfRemembrance);
 }
-register('tomb', (staticRoot, dynamicRoot, p) => {
-  placeNearCamera(staticRoot, p, 'tomb', (root, pal, x, y, z) => {
-    box(root, pal.stone, x, y + 1.5, z, 4, 0.1, 4);
-    cylinder(root, pal.terra, x, y + 0.5, z, 0.6, 1);
-    box(root, pal.gold, x, y + 1.2, z, 2.2, 0.08, 0.08);
-  });
-});
-register('tombs', (staticRoot, dynamicRoot, p) => {
-  placeNearCamera(staticRoot, p, 'tombs', (root, pal, x, y, z) => {
-    box(root, pal.stone, x, y + 1.5, z, 4, 0.1, 4);
-    for(let i=-1;i<=1;i++) box(root, pal.wood, x+i*1.2, y + 0.5, z, 0.4, 1, 0.4);
-  });
-});
-register('graves', (staticRoot, dynamicRoot, p) => {
-  placeNearCamera(staticRoot, p, 'graves', (root, pal, x, y, z) => {
-    for(let i=0;i<5;i++){
-      const wx = x + (i-2)*1.2;
-      box(root, pal.stone, wx, y + 0.7, z, 0.35, 1.2, 0.05);
-      box(root, pal.terra, wx, y + 1.4, z, 0.28, 0.6, 0.04);
-    }
-  });
+
+register('garden', (staticRoot, dynamicRoot, p) => {
+  buildRemembranceGarden(staticRoot,dynamicRoot,p,(parent,x,y,z,h)=>candle(parent,p,x,y,z,h));
 });
 
-// Street / garden / threshold / crossing: street scene
+register('opera', (staticRoot, dynamicRoot, p) => {
+  const plaza=new T.Group();
+  plaza.position.set(58,UNDERWORLD_Y,-126);
+  staticRoot.add(plaza);
+  createAfterlifeTheatre(plaza,p);
+});
+
 register('street', streetBuilder);
-register('garden', streetBuilder);
 register('threshold', streetBuilder);
-register('crossing', streetBuilder);
+register('crossing', buildLanternQuarter);
 
 // Simple resident factory for builders that need one
 let palette;
@@ -197,13 +178,13 @@ function makeResident(color, variant, child){
 export function resolveRoom(raw){
   const idx = Number(raw);
   if(Number.isFinite(idx) && idx >= 0 && idx < ROOM_STOPS.length) return ROOM_STOPS[idx];
-  if(ROOM_STOPS.includes(raw)) return raw;
-  if(raw === 'street') return 'street';
+  if(ROOM_STOPS.includes(raw)||raw==='opera') return raw;
   return 'street';
 }
 
 /** Camera poses for each stop (default camera). */
 export function defaultCamera(stopId){
+  if(stopId==='opera') return {position:[...concertPosition],look:[...concertLook],fov:58};
   const stop = stops.find(s => s.id === stopId);
   if(!stop) return {position:[0,1.75,-9.5], look:[0,2.35,-23], fov:56};
   const pose = journeyPose(stop.progress);
@@ -229,6 +210,9 @@ export function cameraVariant(base, variant){
 
 /** Run QA screenshot for a given room. Returns {ready, info}. */
 export function runQA({room='street', cam='default', quality='lowest', frame=1, rendererCtor=T.WebGLRenderer, roomRadius=25} = {}){
+  window.__qaReady = false;
+  delete window.__qaInfo;
+  delete window.__qaError;
   const resolvedRoom = resolveRoom(room);
   const baseCam = defaultCamera(resolvedRoom);
   const camObj = cameraVariant(baseCam, cam);
@@ -281,42 +265,28 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
   const dynamicRoot = new T.Group(); dynamicRoot.name = 'QA dynamic';
   scene.add(staticRoot, dynamicRoot);
 
-  const builder = BUILDERS.get(resolvedRoom);
-  if(builder){
-    try {
-      builder(staticRoot, dynamicRoot, palette);
-    } catch(e){
-      console.error('QA builder failed for room', resolvedRoom, e);
-      box(scene, palette.wood, 0, 0.5, 0, 2, 1, 2);
-    }
-  } else {
-    box(scene, palette.wood, 0, 0.5, 0, 2, 1, 2);
-  }
+  BUILDERS.get(resolvedRoom)(staticRoot, dynamicRoot, palette);
 
   staticRoot.updateMatrixWorld(true);
   dynamicRoot.updateMatrixWorld(true);
 
-  // Cull meshes beyond roomRadius from camera so district-wide builders
-  // (street, market, artisan-quarter, city-of-remembrance) contribute only
-  // the room slice near the checkpoint camera, keeping per-room numbers
-  // meaningful instead of reporting whole-district counts.
+  // Use world bounds rather than mesh origins. Large paving parcels, floor
+  // decks, and batched geometry can reach the camera from a distant origin.
   const camPosWorld = new T.Vector3(...camObj.position);
+  const sphere = new T.Sphere();
+  const radius = resolvedRoom==='opera' ? Math.max(roomRadius, 120) : roomRadius;
   const cullMeshes = (root) => {
     root.traverse(o => {
       if (!(o instanceof T.Mesh)) return;
       if (o instanceof T.InstancedMesh) {
         if (!o.boundingSphere) o.computeBoundingSphere();
-        const sphere = o.boundingSphere.clone().applyMatrix4(o.matrixWorld);
-        if (sphere.center.distanceTo(camPosWorld) - sphere.radius > roomRadius) {
-          o.visible = false;
-        }
+        sphere.copy(o.boundingSphere);
       } else {
-        const worldPos = new T.Vector3();
-        o.getWorldPosition(worldPos);
-        if (worldPos.distanceTo(camPosWorld) > roomRadius) {
-          o.visible = false;
-        }
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+        sphere.copy(o.geometry.boundingSphere);
       }
+      sphere.applyMatrix4(o.matrixWorld);
+      if (sphere.center.distanceTo(camPosWorld) - sphere.radius > radius) o.visible = false;
     });
   };
   cullMeshes(staticRoot);
@@ -341,6 +311,18 @@ export function runQA({room='street', cam='default', quality='lowest', frame=1, 
 
   // Capture frame as data URL (preserveDrawingBuffer must be true above)
   const dataUrl = canvas.toDataURL ? canvas.toDataURL() : '';
+
+  // A valid screenshot URL can still contain only the clear color.
+  const sample = document.createElement('canvas');
+  sample.width = 80;
+  sample.height = 45;
+  const context = sample.getContext('2d');
+  if (context?.drawImage && context.getImageData) {
+    context.drawImage(canvas, 0, 0, sample.width, sample.height);
+    const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+    const hasContent = pixels.some((value, index) => value !== pixels[index % 4]);
+    if (!hasContent) throw new Error(`QA frame for ${resolvedRoom} contains only one color`);
+  }
 
   // Capture metrics
   const infoObj = renderer.info;
@@ -393,5 +375,10 @@ export const FRAME = Number(params.get('frame') ?? '1');
 
 // ── Auto-run QA when ?qa=1 ──
 if(QA){
-  runQA({room: ROOM, cam: CAM, quality: params.get('quality') ?? 'lowest', frame: FRAME});
+  try {
+    runQA({room: ROOM, cam: CAM, quality: params.get('quality') ?? 'lowest', frame: FRAME});
+  } catch (error) {
+    window.__qaError = String(error);
+    console.error('QA capture failed:', error);
+  }
 }
