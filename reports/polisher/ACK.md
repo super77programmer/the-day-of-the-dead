@@ -1,0 +1,3 @@
+Understood: finish the dusk/cart grounding verification lane, then polish the Calle de las Flores stop (#2, journey `street`) surroundings and record a verified free spot where the speaking guide and 3D brochure prop can stand inside the stop camera framing.
+Files I will touch: `src/world/street-life.ts` and/or `src/world/neighborhood.ts` only as needed for stop-2 surroundings, `tests/world-polisher.test.mjs` for non-weakening regression checks, and `reports/polisher/{ACK,REPORT,STOP2_SPOT}.md`.
+Will NOT touch: Playroom geometry/lighting/camera, other agents' worktrees/files, budgets, tests weakened/skipped, Arabic, assets, or any branch other than `arena-api/polisher`.
