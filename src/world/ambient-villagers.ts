@@ -90,13 +90,13 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
  const hats=makeMesh(peopleGeometry.hat,flowerMat,count,'Ambient villagers · vendor hats');
  const aprons=makeMesh(peopleGeometry.apron,apronMat,count,'Ambient villagers · market aprons');
  const rebozos=makeMesh(peopleGeometry.rebozo,rebozoMat,count,'Ambient villagers · layered rebozos');
- const instrumentMat=new T.MeshStandardMaterial({color:'#a96a3c',roughness:.58}),instruments=makeMesh(peopleGeometry.instrument,instrumentMat,count,'Ambient villagers · musicians with guitars');
+ const instrumentMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.58}),instruments=makeMesh(peopleGeometry.instrument,instrumentMat,count,'Ambient villagers · musicians with guitars');
  const impostorTexture=makeImpostorTexture();
  const impostorMat=new T.MeshBasicMaterial({map:impostorTexture??undefined,transparent:!!impostorTexture,alphaTest:impostorTexture ? .08 : 0,side:T.DoubleSide,toneMapped:false});
  const impostors=makeMesh(new T.PlaneGeometry(.78,1.82),impostorMat,count,'Ambient villagers · distant calavera impostors');
  for(let i=0;i<count;i++){
   const v=items[i],cloth=new T.Color(colorSet[v.variant]);
-  robe.setColorAt(i,cloth);arms.setColorAt(i,cloth);aprons.setColorAt(i,new T.Color(v.role==='vendor'?'#f1d6a3':'#ffffff'));rebozos.setColorAt(i,new T.Color(v.role==='elder'?'#b7a3cf':'#ffffff'));hair.setColorAt(i,new T.Color(v.role==='elder'?'#aaa5a0':'#32252b'));hats.setColorAt(i,new T.Color('#d9aa59'));instruments.setColorAt(i,new T.Color('#a96a3c'));impostors.setColorAt(i,new T.Color('#ffffff'));
+  robe.setColorAt(i,cloth);arms.setColorAt(i,cloth);aprons.setColorAt(i,new T.Color(v.role==='vendor'?'#f1d6a3':'#ffffff'));rebozos.setColorAt(i,new T.Color(v.role==='elder'?'#b7a3cf':'#ffffff'));hair.setColorAt(i,new T.Color(v.role==='elder'?'#aaa5a0':'#32252b'));hats.setColorAt(i,new T.Color('#d9aa59'));instruments.setColorAt(i,new T.Color('#ffffff'));impostors.setColorAt(i,new T.Color('#ffffff'));
   for(let k=0;k<3;k++)flowers.setColorAt(i*3+k,new T.Color(['#ff9f2e','#e45b9c','#f2ca53'][(v.variant+k)%3]));
  }
  for(const m of [robe,arms,flowers,impostors,aprons,rebozos,hair,hats,instruments])if(m.instanceColor)m.instanceColor.needsUpdate=true;

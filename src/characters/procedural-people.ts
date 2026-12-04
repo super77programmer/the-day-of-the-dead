@@ -1,6 +1,45 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
+export function coloredParts(parts:[T.BufferGeometry,T.ColorRepresentation][]){
+  const inputs=parts.map(([source,tint])=>{
+    const geometry=source.index?source.toNonIndexed():source.clone();
+    const color=new T.Color(tint),count=geometry.attributes.position.count,values=new Float32Array(count*3);
+    for(let i=0;i<count;i++)color.toArray(values,i*3);
+    geometry.setAttribute('color',new T.BufferAttribute(values,3));
+    return geometry;
+  });
+  const result=mergeGeometries(inputs,false)!;
+  inputs.forEach(g=>g.dispose());
+  return result;
+}
+
+export function acousticGuitarGeometry(){
+  const outline=new T.Shape();
+  outline.moveTo(0,-.17);
+  outline.bezierCurveTo(.17,-.17,.20,-.05,.16,.02);
+  outline.bezierCurveTo(.135,.06,.14,.10,.175,.13);
+  outline.bezierCurveTo(.225,.18,.20,.31,0,.32);
+  outline.bezierCurveTo(-.20,.31,-.225,.18,-.175,.13);
+  outline.bezierCurveTo(-.14,.10,-.135,.06,-.16,.02);
+  outline.bezierCurveTo(-.20,-.05,-.17,-.17,0,-.17);
+  const parts:[T.BufferGeometry,T.ColorRepresentation][]=[
+    [new T.ExtrudeGeometry(outline,{depth:.075,bevelEnabled:true,bevelSize:.014,bevelThickness:.012,bevelSegments:1,curveSegments:4}).rotateZ(Math.PI).translate(0,.09,-.075),'#a95b33'],
+    [new T.ShapeGeometry(outline,4).rotateZ(Math.PI).translate(0,.09,.013),'#d99a55'],
+    [new T.CircleGeometry(.042,12).translate(0,.035,.015),'#321d24'],
+    [new T.RingGeometry(.046,.053,12).translate(0,.035,.015),'#f4ca81'],
+    [new T.BoxGeometry(.063,.49,.044).translate(0,.375,-.008),'#59311f'],
+    [new T.BoxGeometry(.086,.104,.05).translate(0,.655,-.013),'#714022'],
+    [new T.BoxGeometry(.104,.027,.014).translate(0,-.080,.019),'#59311f'],
+  ];
+  for(let i=0;i<9;i++)parts.push([new T.BoxGeometry(.061,.003,.002).translate(0,.173+i*.045,.015),'#d0a575']);
+  for(let i=0;i<6;i++)parts.push([new T.BoxGeometry(.0018,.68,.002).translate((i-2.5)*.008,.26,.028),'#f4dfb2']);
+  for(const side of [-1,1])for(let i=0;i<3;i++)parts.push([new T.BoxGeometry(.025,.013,.022).translate(side*.047,.625+i*.027,-.012),'#d0a575']);
+  const result=coloredParts(parts);
+  parts.forEach(([g])=>g.dispose());
+  return result;
+}
+
 /** Low-poly authored shapes shared by instanced street people (one geometry per body layer). */
 export function createProceduralPeopleGeometry(){
   const torso=new T.LatheGeometry([
@@ -22,8 +61,7 @@ export function createProceduralPeopleGeometry(){
   const hands=mergeGeometries(handParts,false)!;hands.computeVertexNormals();handParts.forEach(g=>g.dispose());
   const hatParts:T.BufferGeometry[]=[new T.CylinderGeometry(.25,.25,.035,12),new T.CylinderGeometry(.12,.16,.19,10).translate(0,.105,0)];
   const hat=mergeGeometries(hatParts,false)!;hat.computeVertexNormals();hatParts.forEach(g=>g.dispose());
-  const guitarParts=[new T.SphereGeometry(1,10,8).scale(.135,.20,.055),new T.BoxGeometry(.052,.48,.035).translate(0,.34,0),new T.CylinderGeometry(.018,.018,.07,6).rotateX(Math.PI/2).translate(0,.57,.01)];
-  const instrument=mergeGeometries(guitarParts,false)!;instrument.computeVertexNormals();guitarParts.forEach(g=>g.dispose());
+  const instrument=acousticGuitarGeometry();
   // Front apron panel with a broad lower hem; deliberately one low-poly, rigid layer.
   const apron=new T.BufferGeometry();
   apron.setAttribute('position',new T.Float32BufferAttribute([-.115,.34,.012,.115,.34,.012,.17,-.34,.012,-.17,-.34,.012,-.075,.40,.012,.075,.40,.012],3));
