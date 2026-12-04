@@ -14,12 +14,12 @@
 (function (root, factory) {
   'use strict';
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = factory(root.THREE, root.R3D && root.R3D.Level2, root.R3D && root.R3D.RunnerState);
+    module.exports = factory(root, root.THREE, root.R3D && root.R3D.Level2, root.R3D && root.R3D.RunnerState);
   } else {
     root.R3D = root.R3D || {};
-    root.R3D.RunnerScene = factory(root.THREE, root.R3D.Level2, root.R3D.RunnerState);
+    root.R3D.RunnerScene = factory(root, root.THREE, root.R3D.Level2, root.R3D.RunnerState);
   }
-}(typeof globalThis !== 'undefined' ? globalThis : this, function (THREE, L, RunnerState) {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (root, THREE, L, RunnerState) {
   'use strict';
 
   // palette: marigold orange / papel picado pink / night blue (Day of the Dead)
@@ -332,7 +332,7 @@
 
     function frame(now) {
       rafId = root.requestAnimationFrame(frame);
-      const dtReal = Math.min(0.25, (now - lastTime) / 1000 || 0);
+      const dtReal = Math.max(0, Math.min(0.25, (now - lastTime) / 1000));
       lastTime = now;
       frameMs = frameMs * 0.95 + Math.min(dtReal * 1000, 100) * 0.05;
 

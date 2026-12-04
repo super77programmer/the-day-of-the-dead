@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import PathModel from '../pathmodel.js';
 import Level2 from '../src/runner/level2.js';
 import RunnerState from '../src/runner/state.js';
@@ -417,4 +418,114 @@ test('level 2 keeps the binding pools and tuning: 192 coins, 8 train cars, six 2
   assert.equal(L.CAMERA_FOV, 60);
   assert.equal(L.FIXED_STEP, 1 / 120);
   assert.equal(L.MAX_CATCHUP_STEPS, 4);
+});
+
+// ---------------------------------------------------------------------------
+// Scene wiring smoke test: boots the three.js scene against a stub renderer and
+// runs ~12 s of frames with real input (no browser in this sandbox, so this
+// verifies wiring and runtime errors, not pixels or fps).
+// ---------------------------------------------------------------------------
+test('scene.js boots and runs frames with input: lane change and jump reach the state', () => {
+  // minimal object3d-style stub for every three.js class the scene touches
+  function vec() {
+    return { x: 0, y: 0, z: 0, set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; } };
+  }
+  function obj3d() {
+    return {
+      position: vec(), rotation: { x: 0, y: 0, z: 0 }, scale: vec(), aspect: 1,
+      add() { return this; }, lookAt() {}, updateProjectionMatrix() {}
+    };
+  }
+  const T = {
+    WebGLRenderer: class { constructor() { this.info = { render: { calls: 0, triangles: 0 } }; }
+      setPixelRatio() {} setClearColor() {} compile() {} render() { this.info.render.calls = 12; this.info.render.triangles = 8000; }
+      setSize() {} dispose() {} },
+    Scene: class { constructor() { Object.assign(this, obj3d()); this.fog = null; } },
+    Fog: class {},
+    PerspectiveCamera: class { constructor() { Object.assign(this, obj3d()); } },
+    Mesh: class { constructor() { Object.assign(this, obj3d()); } },
+    Group: class { constructor() { Object.assign(this, obj3d()); } },
+    Line: class { constructor() { Object.assign(this, obj3d()); } },
+    InstancedMesh: class { constructor() { Object.assign(this, obj3d()); this.instanceMatrix = { needsUpdate: false }; }
+      setMatrixAt() {} },
+    SphereGeometry: class {}, BoxGeometry: class {}, PlaneGeometry: class {},
+    CylinderGeometry: class {}, CapsuleGeometry: class {},
+    BufferGeometry: class { setFromPoints() { return this; } },
+    LineBasicMaterial: class {}, MeshBasicMaterial: class {}, MeshLambertMaterial: class {},
+    TextureLoader: class { load() { return {}; } },
+    Matrix4: class { compose() { return this; } makeScale() { return this; } },
+    Quaternion: class {},
+    Vector3: class { constructor() { Object.assign(this, vec()); } },
+    HemisphereLight: class { constructor() { Object.assign(this, obj3d()); } },
+    DirectionalLight: class { constructor() { Object.assign(this, obj3d()); } }
+  };
+
+  // stub the browser surface the scene uses
+  const rafQueue = [];
+  const winHandlers = {};
+  const saved = {};
+  for (const key of ['requestAnimationFrame', 'cancelAnimationFrame', 'addEventListener', 'removeEventListener', 'THREE', 'R3D']) {
+    saved[key] = globalThis[key];
+  }
+  globalThis.THREE = T;
+  globalThis.R3D = { Level2: L, RunnerState };
+  globalThis.requestAnimationFrame = cb => { rafQueue.push(cb); return rafQueue.length; };
+  globalThis.cancelAnimationFrame = () => { rafQueue.length = 0; };
+  globalThis.addEventListener = (type, fn) => { (winHandlers[type] = winHandlers[type] || []).push(fn); };
+  globalThis.removeEventListener = (type, fn) => {
+    winHandlers[type] = (winHandlers[type] || []).filter(f => f !== fn);
+  };
+
+  let app = null;
+  try {
+    const req = createRequire(import.meta.url);
+    const SceneApi = req('../src/runner/scene.js');
+    const canvasHandlers = {};
+    const canvas = {
+      clientWidth: 960, clientHeight: 540,
+      addEventListener(type, fn) { (canvasHandlers[type] = canvasHandlers[type] || []).push(fn); },
+      removeEventListener() {}
+    };
+    app = SceneApi.createRunnerScene(canvas, { seed: 2 });
+    app.start();
+
+    let clock = performance.now();
+    const pump = frames => {
+      for (let i = 0; i < frames; i++) {
+        clock += 16.7;
+        const cbs = rafQueue.splice(0, rafQueue.length);
+        for (const cb of cbs) cb(clock);
+      }
+    };
+
+    pump(60);
+    assert.ok(app.state.z > 0, 'the fixed-step loop advances the run');
+    assert.ok(app.state.t > 0.5, 'time advances');
+
+    for (const fn of winHandlers.keydown) fn({ code: 'ArrowRight', preventDefault() {} });
+    pump(40);
+    assert.equal(app.state.lane, 2, 'ArrowRight reaches the state machine');
+    assert.ok(app.state.lat > 1.5, 'the runner eases to the right lane');
+
+    for (const fn of winHandlers.keydown) fn({ code: 'Space', preventDefault() {} });
+    pump(10);
+    assert.ok(app.state.footY > 0, 'Space makes the runner jump');
+
+    pump(700);                                    // ~12 s of play: chunk recycling, transitions
+    const stats = app.getStats();
+    assert.ok(stats.drawCalls > 0 && stats.drawCalls <= 100, 'draw calls reported within budget: ' + stats.drawCalls);
+    assert.ok(stats.triangles > 0 && stats.triangles <= 150000, 'triangles reported within budget');
+    assert.ok(stats.t > 10, 'the run keeps simulating');
+    assert.equal(typeof stats.fpsEstimate, 'number');
+
+    app.pause();
+    app.dispose();
+    app = null;
+  } finally {
+    if (app) { try { app.pause(); app.dispose(); } catch { /* keep cleanup best-effort */ } }
+    for (const key of Object.keys(saved)) {
+      if (saved[key] === undefined) delete globalThis[key];
+      else globalThis[key] = saved[key];
+    }
+  }
 });
