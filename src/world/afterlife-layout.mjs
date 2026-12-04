@@ -333,7 +333,9 @@ const tourLegSeconds = afterlifeTourFrames.slice(1).map(([end, position], i) => 
 });
 
 export function advanceAfterlifeTour(progress, elapsedSeconds) {
- let remaining = elapsedSeconds;
+ progress=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
+ if(!Number.isFinite(elapsedSeconds)||elapsedSeconds<=0)return progress;
+ let remaining=elapsedSeconds;
  for (const [i, seconds] of tourLegSeconds.entries()) {
   const start = afterlifeTourFrames[i][0], end = afterlifeTourFrames[i+1][0];
   if (progress >= end) continue;

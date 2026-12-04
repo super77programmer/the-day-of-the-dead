@@ -21,10 +21,19 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as T from 'three';
-import {sourceURL} from '../../tests/helpers/source-loader.mjs';
+import {bundleWorldFixture} from '../../tests/helpers/bundle-world-fixture.mjs';
 
 const ROOT=fileURLToPath(new URL('../../',import.meta.url));
 const rel=(f:string)=>path.join(ROOT,f);
+const auditModules=new Map<string,ReturnType<typeof bundleWorldFixture>>();
+function importAuditModule(file:string){
+  let module=auditModules.get(file);
+  if(!module){
+    module=bundleWorldFixture('export * from '+JSON.stringify('./'+file)+';');
+    auditModules.set(file,module);
+  }
+  return module;
+}
 
 // ---------------------------------------------------------------------------
 // Headless DOM stubs (same shape the scene tests use) so the builders run.
@@ -94,8 +103,8 @@ BEFORE.forEach(addDefect);
 // Check 1 — environment lighting configurations (metadata)
 // ---------------------------------------------------------------------------
 async function checkEnvironmentConfigs(){
-  const src=await import(await sourceURL(rel('src/world/lighting.ts')));
-  const interiors=await import(await sourceURL(rel('src/interiors/core/lighting.ts')));
+  const src=await importAuditModule('src/world/lighting.ts');
+  const interiors=await importAuditModule('src/interiors/core/lighting.ts');
   let failed=0;
   const moods=[['LIVING_DUSK',src.LIVING_DUSK],['LIVING_NIGHT',src.LIVING_NIGHT],['AFTERLIFE_LIGHT',src.AFTERLIFE_LIGHT]] as const;
   for(const [name,mood] of moods){
@@ -172,7 +181,7 @@ async function checkSourceContracts(){
      ['createNightSky(scene)','living sky presentation'],['createNightSky(afterlifeScene','afterlife sky presentation'],
      ['livingHalos=createFlameHalos','living halo proxies'],['afterHalos=createFlameHalos','afterlife halo proxies']]);
   // Sky crown regression guard (task 10: preserve the successful view).
-  const concert=await import(await sourceURL(rel('src/world/afterlife-concert.mjs')));
+  const concert=await importAuditModule('src/world/afterlife-concert.mjs');
   const crownOk=Array.isArray(concert.skyCrownPosition)&&Array.isArray(concert.skyCrownLook)&&concert.skyCrownFov===72
     &&Math.abs(concert.skyCrownPosition[1]-124.25)<1e-6;
   if(!crownOk){failed++;addDefect({environment:'Afterlife — Sky Crown Belvedere',variant:'after',rule:'sky-crown-drift',object:'skyCrownPosition/Look/Fov',detail:'sky crown pose changed',severity:'P1'});}
@@ -185,7 +194,7 @@ async function checkSourceContracts(){
 // ---------------------------------------------------------------------------
 async function checkLivingScene(){
   let failed=0;
-  const {createNeighborhood}=await import(await sourceURL(rel('src/world/neighborhood.ts')));
+  const {createNeighborhood}=await importAuditModule('src/world/neighborhood.ts');
   const scene=new T.Scene();
   const world=createNeighborhood(scene);
   try{
@@ -271,8 +280,8 @@ async function checkLivingScene(){
 // ---------------------------------------------------------------------------
 async function checkAfterlifeScene(){
   let failed=0;
-  const {createWorldOfTheDead}=await import(await sourceURL(rel('src/world/world-of-the-dead.ts')));
-  const {createPalette}=await import(await sourceURL(rel('src/world/materials.ts')));
+  const {createWorldOfTheDead}=await importAuditModule('src/world/world-of-the-dead.ts');
+  const {createPalette}=await importAuditModule('src/world/materials.ts');
   const scene=new T.Scene();
   const world=createWorldOfTheDead(scene,createPalette());
   try{
@@ -319,9 +328,9 @@ async function checkAfterlifeScene(){
 // ---------------------------------------------------------------------------
 async function checkEmissiveProxies(){
   let failed=0;
-  const {createNeighborhood}=await import(await sourceURL(rel('src/world/neighborhood.ts')));
-  const {createPalette}=await import(await sourceURL(rel('src/world/materials.ts')));
-  const {createTownMaterials}=await import(await sourceURL(rel('src/world/town-materials.ts')));
+  const {createNeighborhood}=await importAuditModule('src/world/neighborhood.ts');
+  const {createPalette}=await importAuditModule('src/world/materials.ts');
+  const {createTownMaterials}=await importAuditModule('src/world/town-materials.ts');
   const scene=new T.Scene();
   const world=createNeighborhood(scene);
   try{
@@ -366,8 +375,8 @@ async function checkEmissiveProxies(){
 // ---------------------------------------------------------------------------
 async function checkShadowBudget(){
   let failed=0;
-  const policy=await import(await sourceURL(rel('src/render-policy.mjs')));
-  const {lightBudget}=await import(await sourceURL(rel('src/world/light-pool.mjs')));
+  const policy=await importAuditModule('src/render-policy.mjs');
+  const {lightBudget}=await importAuditModule('src/world/light-pool.mjs');
   const profile=(preset:string)=>policy.renderProfile({quality:preset==='low'?'low':'auto',preset});
   const high=profile('high'),low=profile('low'),school=profile('school'),laptop=profile('laptop');
   if(!(high.shadows&&high.shadowSize>0)){failed++;addDefect({environment:'Renderer — High preset',variant:'after',rule:'shadow-budget',object:'renderProfile(high)',detail:'High must keep the single sun shadow',severity:'P1'});}

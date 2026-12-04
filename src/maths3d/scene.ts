@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import {attachContextRecovery} from '../webgl-recovery.mjs';
-import {SPAN_TARGETS,PIERS,TOTAL_SPAN,buildSpan,checkSpan} from './path.mjs';
+import {SPAN_TARGETS,PIERS,TOTAL_SPAN,buildSpan,checkSpan,fitDistance} from './path.mjs';
 
 export interface BridgeScene {
   kind: '3d';
@@ -386,21 +386,36 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
     renderer.render(scene, camera);
   }
 
-  const camGoal = new THREE.Vector3().copy(camHome);
-  const lookGoal = new THREE.Vector3(0, 2.2, 0);
-  const homeLook = new THREE.Vector3(0, 2.2, 0);
+  const camGoal = camHome.clone();
+  const lookGoal = camTarget.clone();
+  const homeLook = camTarget.clone();
+  const homeDirection = camHome.clone().sub(homeLook).normalize();
+  const spanDirection = new THREE.Vector3(-4.4,3.6,8.6).normalize();
+  let focusedSpan: number | undefined;
+
+  function fitCamera() {
+    const span = focusedSpan === undefined ? undefined : SPAN_TARGETS[focusedSpan] ?? SPAN_TARGETS[0];
+    if (span) {
+      const midX=(span.lo+span.hi)/2;
+      const midY=(span.at(span.lo)+span.at(span.hi))/2;
+      lookGoal.set(wx(midX),midY+.6,0);
+    } else {
+      lookGoal.copy(homeLook);
+    }
+    const distance=fitDistance({fov:camera.fov,aspect:camera.aspect,
+      halfWidth:span?span.width/2+1:TOTAL_SPAN/2+1.4,
+      halfHeight:span?2.6:5,margin:span?1.06:1.14});
+    camGoal.copy(lookGoal).addScaledVector(span?spanDirection:homeDirection,distance);
+  }
 
   function focus(index: number) {
-    const target = SPAN_TARGETS[index] ?? SPAN_TARGETS[0];
-    const midX = (target.lo + target.hi) / 2;
-    const midY = (target.at(target.lo) + target.at(target.hi)) / 2;
-    lookGoal.set(wx(midX), midY + 0.6, 0);
-    camGoal.set(wx(midX) - 4.4, midY + 4.2, 8.6);
+    focusedSpan=index;
+    fitCamera();
   }
 
   function resetCamera() {
-    camGoal.copy(camHome);
-    lookGoal.copy(homeLook);
+    focusedSpan=undefined;
+    fitCamera();
   }
 
   function resize() {
@@ -410,12 +425,15 @@ export function createBridgeScene(canvas: HTMLCanvasElement): BridgeScene | null
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    fitCamera();
   }
 
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
   observer?.observe(canvas.parentElement || canvas);
   window.addEventListener('resize', resize);
   resize();
+  camera.position.copy(camGoal);
+  camera.lookAt(lookGoal);
 
   const onVisibility = () => {
     if (document.hidden) {

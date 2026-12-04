@@ -35,6 +35,12 @@ export const CROSSING_STEP=0.05;
 /** The six surveyed piers: x and the height the plan gives them. */
 export const PIERS=routePoints.map(([x,y],index)=>({index,x,y}));
 
+/** Perspective distance needed to fit both projected half extents. */
+export function fitDistance({fov,aspect,halfWidth,halfHeight,margin=1}){
+  const vertical=Math.tan(fov*Math.PI/360);
+  return Math.max(halfWidth/(vertical*aspect),halfHeight/vertical)*margin;
+}
+
 const round=(n,digits=6)=>Number(n.toFixed(digits));
 
 function lineFit(segment){

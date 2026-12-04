@@ -148,7 +148,7 @@ a:hover { color: #ffd18a; }
 /* ------------------------------------------------------------------- stage */
 .mg-main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.82fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(360px, 0.9fr);
   gap: clamp(14px, 1.8vw, 24px);
   align-items: start;
   margin-top: clamp(16px, 2.2vw, 26px);
@@ -156,7 +156,7 @@ a:hover { color: #ffd18a; }
 
 .mg-stage {
   position: relative;
-  min-height: clamp(380px, 58vh, 700px);
+  min-height: clamp(360px, calc(100vh - 210px), 780px);
   border-radius: var(--mg-radius);
   overflow: hidden;
   background: #150f1f;
@@ -543,6 +543,14 @@ input[type='range'] {
 }
 
 /* ---------------------------------------------------------------- responsive */
+@media (min-width: 1041px) {
+  .mg-stage { position: sticky; top: 14px; }
+}
+
+@media (min-width: 1041px) and (max-height: 880px) {
+  .mg-card, .mg-controls { gap: 8px; }
+}
+
 @media (max-width: 1040px) {
   .mg-main { grid-template-columns: 1fr; }
   .mg-stage { min-height: clamp(320px, 52vh, 560px); }
