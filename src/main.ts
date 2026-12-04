@@ -2207,7 +2207,7 @@ if(qaParams.get('qa')==='1'){
    if(id==='opera')return enterOtherWorld('concert');
    return jumpTo(id,false);
   },
-  state:()=>({chapter:currentChapter,realm:$('#world').dataset.realm}),
+  state:()=>({chapter:currentChapter,realm:$('#world').dataset.realm,destination:underworldDest}),
   frame:()=>world!.qa.captureFrame(),
  })).catch(error=>Object.assign(window,{__qaReady:false,__qaError:String(error)}));
 }

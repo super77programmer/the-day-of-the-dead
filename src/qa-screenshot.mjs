@@ -24,8 +24,14 @@ function dominantColor(canvas){
 }
 
 export function inspectProductionFrame(room,state,frame,dominance,authoredPose){
-  if(room==='opera'?state.realm!=='afterlife':state.realm!=='living'||state.chapter!==room)
+  const afterlife=room==='opera';
+  if(afterlife?state.realm!=='afterlife'||state.destination!=='concert':state.realm!=='living'||state.chapter!==room)
     return 'The production checkpoint did not mount';
+  const factoryId=afterlife?'world-of-the-dead':'living-neighborhood';
+  if(frame.factoryId!==factoryId||!frame.rootActive||!frame.realmMeshCount)
+    return 'The production factory root did not submit visible geometry';
+  if(!frame.lightingReady)
+    return 'The production realm lighting is not ready';
   if(authoredPose&&(['position','target'].some(key=>Math.hypot(...frame[key].map((n,i)=>n-authoredPose[key][i]))>.12)))
     return 'The production camera did not reach the authored checkpoint';
   if(!frame.drawCalls||!frame.triangles||!frame.meshCount||dominance>=.86)

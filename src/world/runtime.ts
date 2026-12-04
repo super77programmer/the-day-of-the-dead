@@ -440,8 +440,14 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     const renderList=renderer.renderLists.get(activeScene,0);
     const meshes=new Set([...renderList.opaque,...renderList.transmissive,...renderList.transparent]
       .map(item=>item.object).filter(object=>(object as T.Mesh).isMesh));
+    const inAfterlife=activeScene===afterlifeScene;
+    const realmRoot=inAfterlife?activeScene.getObjectByName('World of the Dead'):livingRoot;
     const counts=new Map<string,number>();
+    let realmMeshCount=0;
     for(const mesh of meshes){
+      for(let node:T.Object3D|null=mesh;node;node=node.parent){
+        if(node===realmRoot){realmMeshCount++;break;}
+      }
       const label=mesh.name||mesh.parent?.name||mesh.type;
       counts.set(label,(counts.get(label)??0)+1);
     }
@@ -451,6 +457,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     return {canvas,...currentPose(),near:camera.near,far:camera.far,
       drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
       meshCount:meshes.size,meshBreakdown:[...counts].map(([name,count])=>({name,count})),
+      factoryId:inAfterlife?'world-of-the-dead':'living-neighborhood',
+      rootId:realmRoot?.name,realmMeshCount,rootActive:realmRoot?.visible===true&&realmRoot.parent===activeScene,
+      lightingReady:(inAfterlife?[afterHemi,afterSun]:[hemi,sun]).every(light=>light.parent===activeScene&&light.intensity>0),
       lights:host.dataset.pooledLights,frameTimeMs};
   }
   const renderFrame=()=>{const started=performance.now();const result=renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);

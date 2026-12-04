@@ -6,7 +6,7 @@ import {journeyPose, stops} from '../src/world/journey.mjs';
 
 const main=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
 const runtime=readFileSync(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
-const info={drawCalls:12,triangles:204,meshCount:10,meshBreakdown:[{name:'wall',count:4}],frameTimeMs:28};
+const info={factoryId:'living-neighborhood',rootActive:true,realmMeshCount:10,lightingReady:true,drawCalls:12,triangles:204,meshCount:10,meshBreakdown:[{name:'wall',count:4}],frameTimeMs:28};
 
 test('room ids resolve by production route index and name',()=>{
   for(const [index,{id}] of stops.entries()){
@@ -47,6 +47,11 @@ test('readiness refuses a missing checkpoint, empty draw, or nearly flat obstruc
   const living={realm:'living',chapter:'market'};
   assert.match(inspectProductionFrame('workshop',living,info,.1),/did not mount/);
   assert.match(inspectProductionFrame('opera',living,info,.1),/did not mount/);
+  assert.match(inspectProductionFrame('opera',{realm:'afterlife',destination:'court'},info,.1),/did not mount/);
+  assert.match(inspectProductionFrame('market',living,{...info,factoryId:'proxy'},.1),/factory root/);
+  assert.match(inspectProductionFrame('market',living,{...info,rootActive:false},.1),/factory root/);
+  assert.match(inspectProductionFrame('market',living,{...info,realmMeshCount:0},.1),/factory root/);
+  assert.match(inspectProductionFrame('market',living,{...info,lightingReady:false},.1),/lighting/);
   assert.match(inspectProductionFrame('market',living,{...info,triangles:0},.1),/empty/);
   assert.match(inspectProductionFrame('market',living,{...info,meshCount:0},.1),/empty/);
   assert.match(inspectProductionFrame('market',living,{...info,drawCalls:0},.1),/empty/);
