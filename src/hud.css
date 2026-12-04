@@ -1,0 +1,223 @@
+/* Runner3D HUD — night-blue panels, marigold accents, papel-pink highlights */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #141a3c;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+}
+
+#r3d-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+}
+
+.r3d-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  color: #f2ead8;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.r3d-panel {
+  position: absolute;
+  background: rgba(20, 16, 48, 0.72);
+  border: 1px solid rgba(245, 166, 35, 0.55);
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.r3d-math {
+  top: 14px;
+  left: 14px;
+  min-width: 250px;
+}
+
+.r3d-stats {
+  top: 14px;
+  right: 14px;
+  text-align: right;
+  min-width: 230px;
+}
+
+.r3d-kicker {
+  color: #ffd166;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  margin-bottom: 4px;
+}
+
+.r3d-eq {
+  color: #ff9fc6;
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.r3d-line {
+  font-size: 14px;
+  color: #cfc3a8;
+  line-height: 1.55;
+}
+
+.r3d-xline {
+  color: #8ef0e0;
+  font-weight: bold;
+}
+
+.r3d-caption {
+  position: absolute;
+  top: 18%;
+  width: 100%;
+  text-align: center;
+  font-size: 96px;
+  font-weight: bold;
+  color: #ffd166;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+
+.r3d-warn {
+  top: 30%;
+  font-size: 40px;
+  color: #ff5fa2;
+  animation: r3d-flash 0.5s steps(2, start) infinite;
+}
+
+@keyframes r3d-flash {
+  to { opacity: 0.35; }
+}
+
+.r3d-rec {
+  position: absolute;
+  top: 96px;
+  right: 14px;
+  background: #b8433a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+.r3d-keys {
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(242, 234, 216, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.r3d-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 36, 0.66);
+  pointer-events: auto;
+}
+
+.r3d-overlay[hidden] {
+  display: none;
+}
+
+.r3d-card {
+  background: rgba(26, 20, 54, 0.94);
+  border: 2px solid #f5a623;
+  border-radius: 14px;
+  padding: 26px 38px;
+  max-width: 680px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.r3d-card-title {
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffd166;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+
+.r3d-card-title.r3d-pink { color: #ff5fa2; }
+.r3d-card-title.r3d-gold { color: #8ef0e0; }
+
+.r3d-card-sub {
+  font-size: 20px;
+  color: #ff9fc6;
+  margin-bottom: 14px;
+  letter-spacing: 1px;
+}
+
+.r3d-card-line {
+  font-size: 17px;
+  color: #f2ead8;
+  line-height: 1.7;
+}
+
+.r3d-eq-big {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ff9fc6;
+  margin: 12px 0;
+}
+
+.r3d-working {
+  font-size: 15px;
+  color: #8ef0e0;
+  line-height: 1.6;
+  margin: 6px 0;
+}
+
+.r3d-controls {
+  text-align: left;
+  display: inline-block;
+  margin: 12px auto;
+  padding: 10px 24px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 8px;
+  font-size: 15px;
+  color: #cfc3a8;
+  line-height: 1.8;
+}
+
+.r3d-btn {
+  pointer-events: auto;
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 30px;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: #1a1436;
+  background: linear-gradient(#ffd166, #f5a623);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #b87415;
+}
+
+.r3d-btn:hover { background: linear-gradient(#ffe3a0, #ffb84a); }
+.r3d-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b87415; }
+
+.r3d-hint {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #8ef0e0;
+}
