@@ -12,14 +12,17 @@
  *     one repeat spans 12 m, sampled every 0.5 x-unit,
  *     nine blocks 1.5 m apart, 0.60 m deep             -> SAMPLES / BLOCK_SPACING / BLOCK_DEPTH
  *     lanes at -2.4, 0, +2.4 m                         -> LANE_OFFSETS
- *     one profile per lane                             -> every lane carries one copy of the curve
+ *     one profile per lane                             -> one curve profile per repeat,
+ *     the repeats are offset across the lanes          the lanes rotate every WAVE_REPEATS
+ *     coins mark the safe neighbouring route          -> placeCoins
  *     zero-height samples get a floor marker           -> marker rows (height === 0)
  *     equation, domain and a on a 3D trackside sign     -> level.sign
  *
  *   BINDING TUNING
  *     jump apex 1.45 m at 0.36 s, 0.72 s total; lane change 0.22 s; slide 0.70 s;
  *     collider 0.68 m sliding vs 1.60 m standing; slide bars 0.95 m underside;
- *     input buffer 100 ms; swept collision; camera 5.5 m back, 3.0 m up, FOV 60.
+ *     isolated jump blocks up to 0.90 m; input buffer 100 ms; swept collision;
+ *     camera 5.5 m back, 3.0 m up, FOV 60; 1.0 s between mandatory inputs.
  *
  *   BINDING LEVEL TABLE (advisor Dot, Dec 4 8:30 PM)
  *     L1 line [0,4] 48 s, 5 repeats, 8.0 -> 9.4 m/s
@@ -36,6 +39,16 @@
  *   LABELLED CURVE ARCHES (the contract: "the last repeat has the full labelled
  *   curve as a glowing arch") placed along the track, the last one at the ofrenda
  *   gate. The nine-sample curve profile itself tiles the whole track.
+ *
+ * LEVEL SHAPE (why the profile sits in one lane at a time)
+ *   The contract keeps 1.0 s between the mandatory inputs of a route. A lane change
+ *   lasts 0.22 s, so the safe route may only change lane about once per repeat at
+ *   the fastest level speed. A profile that swept across all three lanes inside one
+ *   repeat would ask for a new input every 4.5 m (about 0.45 s) - impossible under
+ *   the 1.0 s rule. So one repeat lays its whole nine block profile in one lane and
+ *   the lanes rotate every WAVE_REPEATS repeats: the player runs the neighbouring
+ *   lane (the coins mark it) and crosses one lane per wave, when the profile sits
+ *   in the third lane and the crossing is completely clear.
  */
 (function () {
   'use strict';
@@ -53,9 +66,19 @@
   const LANE_OFFSETS = Object.freeze([-2.4, 0, 2.4]);
   const LANE_COUNT = 3;
   const PLAYER_HALF_WIDTH = 0.35;   // metres
-  const WINDOW_ROWS = 3;            // rows per lane window inside one repeat
-  const PHASE_REPEATS = 3;          // repeats before the wave changes lane (offset lanes)
-  const PHASE_SEQUENCE = Object.freeze([0, 1, 2, 1]);  // bouncing offset, one lane step at a time
+  const WAVE_REPEATS = 3;           // repeats that share one profile lane
+  // The lane schedule of the level. The profile lane and the route lane run on
+  // the same eight wave pattern. The rules the pattern obeys:
+  //   * the runner is never in the lane that carries the profile;
+  //   * the runner changes lane at most one lane per wave, and only while the
+  //     profile sits in the third lane, so the crossing never passes a block;
+  //   * the profile never arrives in the lane the runner has just left, so the
+  //     runner can cross at the end of the wave and still collect every coin.
+  const PROFILE_PATTERN = Object.freeze([0, 0, 2, 2, 1, 2, 2, 0]);
+  const ROUTE_PATTERN = Object.freeze([2, 1, 1, 0, 0, 0, 1, 1]);
+  const COIN_REACH = 0.6;           // metres along the track
+  const COIN_RADIUS = 1.25;         // metres across: one lane, tolerant of a lane change
+  const JUMP_BLOCK_MAX = 0.90;      // metres: the tallest block a normal jump clears
 
   // ------------------------------------------------------------------ tuning --
   const TUNING = Object.freeze({
@@ -165,42 +188,131 @@
     const trackLength = (params.speedStart + params.speedEnd) / 2 * duration;
     const repeatCount = Math.max(1, Math.floor(trackLength / REPEAT_PITCH));
 
-    // The three lane windows of one repeat carry the three thirds of the curve.
-    const windowHeight = [[], [], []];
-    for (let j = 0; j < SAMPLES; j++) {
-      windowHeight[Math.floor(j / WINDOW_ROWS)].push(VERTICAL_SCALE * m.f(x0 + SAMPLE_STEP * j));
-    }
-    const windowMax = windowHeight.map(list => Math.max(...list));
-    // The safest window is the one whose blocks are the lowest.
-    let safestWindow = 0;
-    for (let w = 1; w < windowHeight.length; w++) {
-      if (windowMax[w] < windowMax[safestWindow]) safestWindow = w;
-    }
-
+    // --- the curve profile rows -------------------------------------------------
+    // One repeat lays its nine block profile in one lane. The lane rotates every
+    // WAVE_REPEATS repeats, so the profile "repeats along the level with small
+    // variations (offset lanes)" and every lane carries the same curve profile.
     const rows = [];
     for (let t = 0; t < repeatCount; t++) {
-      const phase = PHASE_SEQUENCE[Math.floor(t / PHASE_REPEATS) % PHASE_SEQUENCE.length];
+      const wave = Math.floor(t / WAVE_REPEATS);
+      const profileLane = PROFILE_PATTERN[wave % PROFILE_PATTERN.length];
       for (let j = 0; j < SAMPLES; j++) {
         const x = x0 + SAMPLE_STEP * j;
         const forward = t * REPEAT_PITCH + BLOCK_SPACING * j;
         const curve = m.f(x);
         const height = VERTICAL_SCALE * curve;
-        const window = Math.floor(j / WINDOW_ROWS);
         rows.push({
           index: rows.length,
           repeat: t,
+          wave,
           sample: j,
           x,
           forward,
-          curve,
-          height,
-          window,
-          lane: (window + phase) % LANE_COUNT,   // the lane that carries this window
-          marker: height <= 0,                   // zero-height sample -> floor marker
-          kind: height <= 0 ? 'marker' : 'block'
+          curve,                                   // exactly f(x)
+          height,                                  // 0.30 * f(x) metres
+          lane: profileLane,
+          marker: height <= 0,                     // zero-height sample -> floor marker
+          kind: height <= 0 ? 'marker' : 'block',
+          profile: true                           // part of the nine block profile
         });
       }
     }
+
+    // The safe route: the neighbouring lane of the profile lane. It rotates with
+    // the profile, so the route is always one lane away from the blocks.
+    const routeLanes = rows.length
+      ? rows.map(row => (row.lane + 1) % LANE_COUNT)
+      : [];
+    const routeLaneByRepeat = [];
+    for (let t = 0; t < repeatCount; t++) {
+      routeLaneByRepeat.push(ROUTE_PATTERN[Math.floor(t / WAVE_REPEATS) % ROUTE_PATTERN.length]);
+    }
+    const startLane = routeLaneByRepeat[0] === undefined ? 0 : routeLaneByRepeat[0];
+
+    // --- the obstacles that sit in the route lane --------------------------------
+    // Even waves carry a slide bar at the low part of the curve, odd waves carry an
+    // isolated jump block at the high part that a normal jump still clears.
+    const slideBars = [];
+    const jumpBlocks = [];
+    const waveCount = Math.ceil(repeatCount / WAVE_REPEATS);
+    for (let wave = 0; wave < waveCount; wave++) {
+      const repeat = wave * WAVE_REPEATS + 1;          // the second repeat of the wave
+      if (repeat >= repeatCount) break;
+      const rowsOfRepeat = rows.filter(row => row.repeat === repeat);
+      if (!rowsOfRepeat.length) break;
+      const lane = routeLaneByRepeat[repeat];
+      let chosen = null;
+      if (wave % 2 === 0) {
+        // the low part of the curve: a bar hangs there, the runner slides under it
+        chosen = rowsOfRepeat.reduce((best, row) => (
+          row.height < best.height - 1e-9 ? row : best), rowsOfRepeat[0]);
+        slideBars.push({
+          repeat,
+          wave,
+          x: chosen.x,
+          forward: chosen.forward,
+          lane,
+          underside: TUNING.slideBarUnderside,
+          curveHeight: chosen.height,
+          kind: 'slide-bar'
+        });
+      } else {
+        // the rising part of the curve: an isolated block the runner jumps over
+        const jumpable = rowsOfRepeat.filter(row => row.height > 0 && row.height <= JUMP_BLOCK_MAX);
+        if (jumpable.length) {
+          chosen = jumpable.reduce((best, row) => (row.height > best.height + 1e-9 ? row : best), jumpable[0]);
+          jumpBlocks.push({
+            repeat,
+            wave,
+            x: chosen.x,
+            forward: chosen.forward,
+            lane,
+            height: chosen.height,
+            curve: chosen.curve,
+            kind: 'jump-block'
+          });
+        }
+      }
+    }
+
+    // --- the rows of the route lane obstacles ------------------------------------
+    // They are part of the collision world, so they join the row list with their
+    // own kind; the nine block profile of a repeat stays exactly nine rows.
+    for (const bar of slideBars) {
+      rows.push({
+        index: rows.length,
+        repeat: bar.repeat,
+        wave: bar.wave,
+        sample: -1,
+        x: bar.x,
+        forward: bar.forward,
+        curve: bar.curveHeight / VERTICAL_SCALE,
+        height: bar.curveHeight,
+        lane: bar.lane,
+        marker: false,
+        kind: 'slide-bar',
+        profile: false,
+        underside: bar.underside
+      });
+    }
+    for (const block of jumpBlocks) {
+      rows.push({
+        index: rows.length,
+        repeat: block.repeat,
+        wave: block.wave,
+        sample: -1,
+        x: block.x,
+        forward: block.forward,
+        curve: block.curve,
+        height: block.height,
+        lane: block.lane,
+        marker: false,
+        kind: 'jump-block',
+        profile: false
+      });
+    }
+    rows.sort((a, b) => a.forward - b.forward || a.lane - b.lane);
+    rows.forEach((row, index) => { row.index = index; });
 
     // Labelled curve arches: the binding repeat count, evenly spread, last at the gate.
     const arches = [];
@@ -237,19 +349,19 @@
       repeatCount,
       repeatPitch: REPEAT_PITCH,
       repeatSpan: REPEAT_SPAN,
+      waveRepeats: WAVE_REPEATS,
+      waveCount,
       verticalScale: VERTICAL_SCALE,
       forwardScale: FORWARD_SCALE,
       laneOffsets: LANE_OFFSETS,
-      windowMax,
-      safestWindow,
       rows,
-      slideBars: [],
+      profileRows: rows.filter(row => row.profile),
+      slideBars,
+      jumpBlocks,
       arches,
       profile: profileSamples(piece, m),
-      // The runner starts in the lane next to the first window: the first window
-      // sits on the first three rows of the level (forward 0, 1.5, 3 m), so the start
-      // lane has to be a lane that is free there.
-      startLane: (0 + PHASE_SEQUENCE[0] + 1) % LANE_COUNT,
+      routeLanes: routeLaneByRepeat,
+      startLane,
       sign: {
         equation: piece.equation,
         domain: `${piece.min} <= x <= ${piece.max}`,
@@ -264,40 +376,6 @@
         working: workingText(piece, info)
       }
     };
-    level.routeLanes = greedyRoute(level);
-
-    // Slide bar at the low part of the curve. It hangs in a lane that is free on
-    // that row and that the safe route does not use, so the route never has to slide
-    // and never meets two inputs at once.
-    const slideBars = [];
-    for (let t = 0; t < repeatCount; t++) {
-      const phase = PHASE_SEQUENCE[Math.floor(t / PHASE_REPEATS) % PHASE_SEQUENCE.length];
-      const routeLane = level.routeLanes[t];
-      const order = [];
-      for (let j = 0; j < SAMPLES; j++) order.push({ j, height: VERTICAL_SCALE * m.f(x0 + SAMPLE_STEP * j) });
-      order.sort((a, b) => a.height - b.height);
-      let bar = null;
-      for (const candidate of order) {
-        if (t === 0 && candidate.j === 0) continue;              // never on the start line
-        const solidLane = (Math.floor(candidate.j / WINDOW_ROWS) + phase) % LANE_COUNT;
-        const free = [0, 1, 2].filter(l => l !== solidLane);
-        const preferred = free.filter(l => l !== routeLane && !(t === 0 && l === level.startLane));
-        const pool = preferred.length ? preferred : free.filter(l => l !== routeLane);
-        if (!pool.length) continue;
-        bar = { j: candidate.j, lane: pool[0], height: candidate.height };
-        break;
-      }
-      if (!bar) continue;
-      slideBars.push({
-        repeat: t,
-        x: x0 + SAMPLE_STEP * bar.j,
-        forward: t * REPEAT_PITCH + BLOCK_SPACING * bar.j,
-        lane: bar.lane,
-        underside: TUNING.slideBarUnderside,
-        curveHeight: bar.height
-      });
-    }
-    level.slideBars = slideBars;
 
     level.coins = placeCoins(level);
     return level;
@@ -327,58 +405,43 @@
       ` = ${slope}  |  ${info.text}`;
   }
 
-  /**
-   * Greedy safe route: the lowest lane window, but only one lane step away from the
-   * lane the runner is in, so every change is a single 0.22 s lane change.
-   */
-  function greedyRoute(level) {
-    const route = [];
-    let lane = level.startLane;
-    for (let t = 0; t < level.repeatCount; t++) {
-      const phase = PHASE_SEQUENCE[Math.floor(t / PHASE_REPEATS) % PHASE_SEQUENCE.length];
-      const candidates = [lane - 1, lane, lane + 1].filter(l => l >= 0 && l < LANE_COUNT);
-      let best = lane;
-      let bestHeight = Infinity;
-      for (const candidate of candidates) {
-        const window = (candidate - phase + LANE_COUNT) % LANE_COUNT;
-        // The window that holds the very first rows of the level cannot be used at
-        // the start: the runner would begin inside a block.
-        if (t === 0 && window === 0) continue;
-        if (level.windowMax[window] < bestHeight - 1e-9) { bestHeight = level.windowMax[window]; best = candidate; }
-      }
-      route.push(best);
-      lane = best;
-    }
-    return route;
+  /** The lane of the safe route in one repeat. */
+  function routeLane(level, repeat) {
+    return ROUTE_PATTERN[Math.floor(repeat / WAVE_REPEATS) % ROUTE_PATTERN.length];
+  }
+
+  /** The lane that carries the curve profile in one repeat. */
+  function profileLane(level, repeat) {
+    return PROFILE_PATTERN[Math.floor(repeat / WAVE_REPEATS) % PROFILE_PATTERN.length];
   }
 
   /**
-   * Coins mark the safe neighbouring route: one coin per row, in the route lane of
-   * that repeat, at exactly f(x) (the curve), never inside a block.
+   * Coins mark the safe neighbouring route: one coin per profile row, in the route
+   * lane of that repeat, at exactly the curve height 0.30 * f(x), never inside a
+   * block and never inside the bar of that row.
    */
   function placeCoins(level) {
     const coins = [];
-    const route = level.routeLanes || greedyRoute(level);
-    const byRepeat = new Map();
-    for (const row of level.rows) {
-      if (!byRepeat.has(row.repeat)) byRepeat.set(row.repeat, []);
-      byRepeat.get(row.repeat).push(row);
+    const blocked = new Set();
+    for (const bar of level.slideBars) blocked.add(`${bar.repeat}|${bar.lane}|${bar.forward}`);
+    for (const block of level.jumpBlocks) blocked.add(`${block.repeat}|${block.lane}|${block.forward}`);
+    for (const row of level.profileRows) {
+      const lane = routeLane(level, row.repeat);
+      if (row.lane === lane) continue;                       // that row is a block in the route lane
+      if (blocked.has(`${row.repeat}|${lane}|${row.forward}`)) continue;
+      coins.push({
+        id: coins.length,
+        repeat: row.repeat,
+        x: row.x,
+        forward: row.forward,
+        lane,
+        y: row.height,                                       // 0.30 * f(x) metres
+        curve: row.curve,                                    // exactly f(x)
+        height: row.height
+      });
     }
-    for (const [repeat, rowsOfRepeat] of byRepeat) {
-      const lane = route[repeat];
-      for (const row of rowsOfRepeat) {
-        if (row.lane === lane) continue;          // that row is a block in the route lane
-        coins.push({
-          id: coins.length,
-          repeat,
-          x: row.x,
-          forward: row.forward,
-          lane,
-          y: row.curve,                           // exactly f(x)
-          height: row.height
-        });
-      }
-    }
+    coins.sort((a, b) => a.forward - b.forward);
+    coins.forEach((coin, index) => { coin.id = index; });
     return coins;
   }
 
@@ -402,61 +465,79 @@
       rowCursor: 0,
       barCursor: 0,
       coinCursor: 0,
+      lastInput: -Infinity,
       actions: []
     };
   }
 
   /**
    * One fixed 120 Hz step of the runner. `action` is null or one of
-   * 'left', 'right', 'jump', 'slide'. Returns a new state, never mutates the old one.
+   * 'left', 'right', 'jump', 'slide', 'jumpLeft', 'jumpRight', 'slideLeft',
+   * 'slideRight' (a lane change may be combined with a jump or a slide).
+   * Returns a new state, never mutates the old one.
    */
   function stepRun(state, level, action, dt) {
     if (state.finished) return state;
     const next = { ...state };
-    let t = state.t;
+    const t = state.t;
 
     // --- input ---------------------------------------------------------------
-    if (action === 'left' || action === 'right') {
-      const from = Math.round((state.lat + 2.4) / 2.4);
-      const to = clamp(from + (action === 'left' ? -1 : 1), 0, LANE_COUNT - 1);
-      if (to !== from) {
-        next.laneTarget = to;
-        next.laneStartLat = state.lat;
-        next.laneElapsed = 0;
-        next.actions = state.actions.concat({ t, action });
+    const wantsLeft = action === 'left' || action === 'jumpLeft' || action === 'slideLeft';
+    const wantsRight = action === 'right' || action === 'jumpRight' || action === 'slideRight';
+    const wantsJump = action === 'jump' || action === 'jumpLeft' || action === 'jumpRight';
+    const wantsSlide = action === 'slide' || action === 'slideLeft' || action === 'slideRight';
+
+    let laneTarget = state.laneTarget;
+    let laneStartLat = state.laneStartLat;
+    let laneElapsed = state.laneElapsed;
+    let jumpStart = state.jumpStart;
+    let jumpBuffer = state.jumpBuffer;
+    let slideEnd = state.slideEnd;
+
+    if (wantsLeft || wantsRight) {
+      const to = clamp(laneTarget + (wantsLeft ? -1 : 1), 0, LANE_COUNT - 1);
+      if (to !== laneTarget) {
+        laneTarget = to;
+        laneStartLat = state.lat;         // the change starts from where the runner is
+        laneElapsed = 0;
       }
-    } else if (action === 'jump') {
-      if (state.jumpStart === null) { next.jumpStart = t; next.jumpBuffer = -1; next.actions = state.actions.concat({ t, action }); }
-      else next.jumpBuffer = t + TUNING.inputBuffer;     // 100 ms input buffer
-    } else if (action === 'slide') {
-      next.slideEnd = t + TUNING.slideDuration;
+    }
+    if (wantsJump) {
+      if (jumpStart === null) { jumpStart = t; jumpBuffer = -1; }
+      else if (jumpBuffer < 0) jumpBuffer = t + TUNING.inputBuffer;   // 100 ms input buffer
+    }
+    if (wantsSlide) {
+      slideEnd = t + TUNING.slideDuration;
+    }
+    if (action) {
       next.actions = state.actions.concat({ t, action });
+      next.lastInput = t;
     }
 
-    // --- motion --------------------------------------------------------------
+    // --- motion ---------------------------------------------------------------
     const speed = speedAt(level, t);
     const sPrev = state.s;
-    let s = Math.min(level.trackLength, state.s + speed * dt);
+    const s = Math.min(level.trackLength, state.s + speed * dt);
 
     let lat = state.lat;
-    let laneElapsed = state.laneElapsed;
     if (laneElapsed < TUNING.laneChange) {
       laneElapsed = Math.min(TUNING.laneChange, laneElapsed + dt);
       const k = laneElapsed / TUNING.laneChange;
-      lat = state.laneStartLat + (laneOffset(state.laneTarget) - state.laneStartLat) * k;
+      lat = laneStartLat + (laneOffset(laneTarget) - laneStartLat) * k;
     } else {
-      lat = laneOffset(state.laneTarget);
+      lat = laneOffset(laneTarget);
     }
 
-    let jumpStart = state.jumpStart;
-    let jumpBuffer = state.jumpBuffer;
-    if (jumpStart === null && jumpBuffer >= 0 && t >= jumpBuffer) { jumpStart = t; jumpBuffer = -1; }
+    if (jumpStart === null && jumpBuffer >= 0 && t >= jumpBuffer) {
+      jumpStart = t;
+      jumpBuffer = -1;
+    }
     let offset = 0;
     if (jumpStart !== null) {
       offset = jumpOffset(t - jumpStart);
       if (t - jumpStart >= TUNING.jumpDuration) { jumpStart = null; offset = 0; }
     }
-    const sliding = state.slideEnd > t && jumpStart === null;
+    const sliding = slideEnd > t && jumpStart === null;
     const collider = sliding ? TUNING.slideHeight : TUNING.standHeight;
 
     // --- swept collision with the curve blocks --------------------------------
@@ -467,7 +548,15 @@
     for (let i = rowCursor; i < level.rows.length; i++) {
       const row = level.rows[i];
       if (row.forward - BLOCK_DEPTH / 2 > s) break;
-      if (row.kind !== 'block') continue;
+      if (row.kind === 'slide-bar') {
+        if (Math.abs(lat - laneOffset(row.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
+        if (offset + collider - 1e-9 > row.underside) {
+          hits++;
+          if (!firstHit) firstHit = { t, kind: 'bar', row: row.index, forward: row.forward, lane: row.lane };
+        }
+        continue;
+      }
+      if (row.kind === 'marker') continue;
       if (Math.abs(lat - laneOffset(row.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
       if (offset + 1e-9 < row.height) {
         hits++;
@@ -475,7 +564,7 @@
       }
     }
 
-    // --- swept collision with the slide bars ---------------------------------
+    // --- swept collision with the slide bars -----------------------------------
     let barCursor = state.barCursor;
     while (barCursor < level.slideBars.length && level.slideBars[barCursor].forward + BLOCK_DEPTH / 2 < sPrev) barCursor++;
     for (let i = barCursor; i < level.slideBars.length; i++) {
@@ -488,15 +577,15 @@
       }
     }
 
-    // --- coins ---------------------------------------------------------------
+    // --- coins -----------------------------------------------------------------
     let coinCursor = state.coinCursor;
-    while (coinCursor < level.coins.length && level.coins[coinCursor].forward + 0.6 < sPrev) coinCursor++;
+    while (coinCursor < level.coins.length && level.coins[coinCursor].forward + COIN_REACH < sPrev) coinCursor++;
     let coins = state.coins;
     for (let i = coinCursor; i < level.coins.length; i++) {
       const coin = level.coins[i];
-      if (coin.forward - 0.6 > s) break;
-      if (Math.abs(s - coin.forward) > 0.6) continue;
-      if (Math.abs(lat - laneOffset(coin.lane)) > 0.6) continue;
+      if (coin.forward - COIN_REACH > s) break;
+      if (Math.abs(s - coin.forward) > COIN_REACH) continue;
+      if (Math.abs(lat - laneOffset(coin.lane)) > COIN_RADIUS) continue;
       coins++;
       coinCursor = i + 1;
     }
@@ -505,9 +594,12 @@
     next.t = t + dt;
     next.s = s;
     next.lat = lat;
+    next.laneTarget = laneTarget;
+    next.laneStartLat = laneStartLat;
     next.laneElapsed = laneElapsed;
     next.jumpStart = jumpStart;
     next.jumpBuffer = jumpBuffer;
+    next.slideEnd = slideEnd;
     next.offset = offset;
     next.coins = coins;
     next.hits = hits;
@@ -548,17 +640,21 @@
   }
 
   // --------------------------------------------------------------- solver ----
-  const ACTIONS = Object.freeze(['none', 'left', 'right', 'jump', 'slide']);
+  const ACTIONS = Object.freeze(['none', 'left', 'right', 'jump', 'slide',
+    'jumpLeft', 'jumpRight', 'slideLeft', 'slideRight']);
 
   /**
    * Beam search over the exact physics: finds a collision free route through the
-   * level and proves that every obstacle row of the level can be passed.
+   * level that honours the 1.0 s spacing between the mandatory inputs, and proves
+   * that every obstacle row of the level can be passed.
    * `options.width` is the beam size, `options.decisionStep` the reaction time.
    */
   function solveRoute(level, options = {}) {
     const dt = TUNING.stepTime;
     const decisionStep = options.decisionStep || 0.05;
-    const width = options.width || 80;
+    const width = options.width || 120;
+    const minInputSpacing = options.minInputSpacing === undefined
+      ? TUNING.train.minInputSpacing : options.minInputSpacing;
     const stepsPerDecision = Math.max(1, Math.round(decisionStep / dt));
     let beam = [createRunState(level)];
     let guard = 0;
@@ -567,6 +663,8 @@
       const successors = [];
       for (const state of beam) {
         for (const action of ACTIONS) {
+          // The contract keeps 1.0 s between the mandatory inputs of the route.
+          if (action !== 'none' && state.t - state.lastInput < minInputSpacing) continue;
           let next = stepRun(state, level, action === 'none' ? null : action, dt);
           for (let i = 1; i < stepsPerDecision && !next.finished; i++) next = stepRun(next, level, null, dt);
           if (next.hits > 0) continue;                 // a clean route only
@@ -574,14 +672,18 @@
         }
       }
       if (!successors.length) {
-        return { ok: false, reason: `every branch collides at t=${beam[0].t.toFixed(2)}s`, state: null };
+        return {
+          ok: false,
+          reason: `every branch collides at t=${beam[0].t.toFixed(2)}s`,
+          state: null,
+          actions: []
+        };
       }
       successors.sort((a, b) => scoreRun(b, level) - scoreRun(a, level));
       const kept = [];
       const seen = new Set();
       for (const candidate of successors) {
-        const key = `${candidate.laneTarget}|${candidate.jumpStart === null ? -1 : Math.round((candidate.t - candidate.jumpStart) * 100)}|` +
-          `${candidate.slideEnd > candidate.t ? 1 : 0}|${Math.round(candidate.s / 3)}`;
+        const key = stateKey(candidate);
         if (seen.has(key)) continue;
         seen.add(key);
         kept.push(candidate);
@@ -591,7 +693,7 @@
       if (beam[0].finished) break;
     }
     const best = beam[0];
-    if (!best) return { ok: false, reason: 'no route found', state: null };
+    if (!best) return { ok: false, reason: 'no route found', state: null, actions: [] };
     return {
       ok: best.finished && best.hits === 0,
       reason: best.finished ? (best.hits === 0 ? '' : 'the route collides') : 'the route does not reach the gate',
@@ -600,8 +702,18 @@
     };
   }
 
+  /** States that behave the same are merged, so the beam keeps its diversity. */
+  function stateKey(state) {
+    const jump = state.jumpStart === null ? -1 : Math.round((state.t - state.jumpStart) * 20);
+    const slide = state.slideEnd > state.t ? Math.round((state.slideEnd - state.t) * 10) : -1;
+    const spacing = Math.round((state.t - state.lastInput) * 4);
+    return `${state.laneTarget}|${state.lat.toFixed(2)}|${jump}|${slide}|${spacing}`;
+  }
+
   function scoreRun(state, level) {
-    return state.s + state.coins * 2.5 + (state.hits === 0 ? 1000 : 0);
+    const lane = routeLane(level, Math.min(level.repeatCount - 1, Math.floor(state.s / level.repeatPitch)));
+    const aligned = Math.abs(state.lat - laneOffset(lane)) < 0.35 ? 10 : 0;
+    return state.coins * 100 + aligned;
   }
 
   /**
@@ -610,7 +722,9 @@
    */
   function solve(level, options = {}) {
     const found = solveRoute(level, options);
-    const result = found.ok ? simulate(level, found.actions) : { ok: false, hits: 0, coinsCollected: 0, actions: [] };
+    const result = found.ok
+      ? simulate(level, found.actions)
+      : { ok: false, hits: 0, coinsCollected: 0, coinsTotal: level.coins.length, actions: [] };
     return {
       ok: found.ok && result.ok,
       reason: found.ok ? (result.ok ? '' : 'the planned route collides') : found.reason,
@@ -637,7 +751,7 @@
       const time = t + (i / steps) * TUNING.laneChange;
       const s = forwardAt(level, time);
       for (const row of level.rows) {
-        if (row.kind !== 'block') continue;
+        if (row.kind === 'marker') continue;
         if (Math.abs(row.forward - s) > BLOCK_DEPTH) continue;
         if (Math.abs(lat - laneOffset(row.lane)) <= BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) return false;
       }
@@ -657,7 +771,7 @@
     let low = -Infinity;          // earliest possible jump start
     let high = Infinity;           // latest possible jump start
     for (const row of rows) {
-      if (row.kind !== 'block') continue;
+      if (row.kind === 'marker') continue;
       const window = jumpWindow(row.height);
       if (!window) return null;
       const front = timeAtForward(level, row.forward - BLOCK_DEPTH / 2);
@@ -674,8 +788,10 @@
     GEOMETRY: Object.freeze({
       FORWARD_SCALE, VERTICAL_SCALE, SAMPLE_STEP, SAMPLES, BLOCK_SPACING, BLOCK_DEPTH,
       BLOCK_WIDTH, REPEAT_SPAN, REPEAT_PITCH, LANE_OFFSETS, LANE_COUNT, PLAYER_HALF_WIDTH,
-      WINDOW_ROWS, PHASE_REPEATS, PHASE_SEQUENCE
+      WAVE_REPEATS, COIN_REACH, COIN_RADIUS, JUMP_BLOCK_MAX
     }),
+    PROFILE_PATTERN,
+    ROUTE_PATTERN,
     TUNING,
     LEVEL_TABLE,
     getPathModel,
@@ -689,7 +805,8 @@
     buildLevel,
     profileSamples,
     workingText,
-    greedyRoute,
+    routeLane,
+    profileLane,
     placeCoins,
     createRunState,
     stepRun,
