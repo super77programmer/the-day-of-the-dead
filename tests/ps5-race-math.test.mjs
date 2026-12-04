@@ -123,6 +123,8 @@ for (const fallback of [false,true]) {
     const form=select('#ps5-question');
     const answer=select('#ps5-answer');
     const status=select('#ps5-academic-status');
+    assert.equal(status.getAttribute('role'),'status');
+    assert.match(status.textContent,/Drive the six-function bridge and answer three maths questions/);
     const submit=value=>{answer.value=value;form.requestSubmit();};
     slider.value='24';
     slider.dispatchEvent(new window.Event('input'));

@@ -110,7 +110,8 @@ test('ARIA, modal isolation, reduced-motion, focus rings and desktop modal frami
   assert.doesNotMatch(mainTs, /class="mode-list"\s+role="radiogroup"/);
   assert.match(mainTs, /<nav class="mode-list" aria-label="Choose a mode">/);
   // The DDE 6 completion gate exposes its status to assistive technology.
-  assert.match(ps5GameTs, /id="ps5-academic-status" role="status">Drive from start to finish/);
+  assert.match(ps5GameTs, /id="ps5-academic-status" role="status"/);
+  assert.match(ps5GameTs, /phase==='ready'\?'Drive the six-function bridge and answer three maths questions to continue the Academic Tour\./);
   // Inline CD modal kicker uses AA ochre (#a64d09), not 3.13:1 #e86f15
   assert.doesNotMatch(mainTs, /color:#e86f15[^>]*>ICT/);
   // Raw broken $('#menu-button').focus calls are replaced with restoreDrawerFocus
