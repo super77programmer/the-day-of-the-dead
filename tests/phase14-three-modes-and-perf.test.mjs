@@ -339,12 +339,19 @@ test('all three modes switch without throwing: data-files element exists, null-s
   dom.window.close();
 });
 
-test('Academic Tour opens the rally iframe at /maths-rally.html?tour=academic', async () => {
+test('Academic Tour sends CD Insert to DDE 6 and gates the theater handoff on a completed drive', async () => {
   const { readFile } = await import('node:fs/promises');
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
-  assert.ok(mainTs.includes('src="/maths-rally.html?tour=academic"'), 'rally iframe src uses tour=academic');
-  assert.ok(mainTs.includes('openAcademicRallyModal()'), 'CD insert handler opens academic rally modal');
-  assert.ok(mainTs.includes("iframe.src='/math-bridge.html?tour=academic'"), '2D bridge fallback src present');
+  assert.ok(mainTs.includes('openAcademicTourDde6($(\'#playroom-cd-chip\'))'), 'CD Insert opens the Academic Tour DDE 6 activity');
+  assert.ok(mainTs.includes('void openPs5Game(opener,true,'), 'the activity starts in the measured bridge-drive mode');
+  assert.ok(mainTs.includes('complete:()=>{completed=true;world?.triggerRallyFireworks();closePs5Game();}'), 'a completed bridge drive triggers fireworks and closes DDE 6 before advancing');
+  assert.ok(mainTs.includes('if(!completed){announce('), 'closing an incomplete drive returns to the Playroom without skipping the stop');
+  assert.ok(mainTs.includes("if(academicTourStage==='math')"), 'the completed math stop advances to the theater');
+  assert.ok(!mainTs.includes('openAcademicRallyModal'), 'the Academic Tour no longer embeds the separate rally');
+  const beginTour = mainTs.match(/async function beginAcademicTour\(\)\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.match(beginTour, /tour2Director\?\.restart\(\)/, 'the general tour director is reset before the Academic Tour route');
+  assert.doesNotMatch(beginTour, /tour2Director\.start\(\)/, 'a second camera director cannot override the direct Playroom approach');
+  assert.match(mainTs, /setTourExhibits\(document\.body\.dataset\.mode==='academic-tour'\)/, 'world startup exposes tour exhibits without enabling the study game');
 });
 
 test('Rally posts math-bridge-complete on each tour completion, never in standalone mode', async () => {
@@ -405,19 +412,19 @@ test('tour-mode layout rules keep Start, controls, HUD and mute above the fold a
   assert.ok(rallyTs.includes("const isTourMode = location.search.includes('tour=academic');"), 'mr-tour class is conditional on tour=academic');
 });
 
-test('Academic Tour rally modal pauses parent world render while open and resumes on close', async () => {
+test('Academic Tour pauses for DDE 6 and returns to the theater only after a completed bridge drive', async () => {
   const { readFile } = await import('node:fs/promises');
   const mainTs = await readFile(path.join(root, 'src/main.ts'), 'utf8');
-
-  // Pause world when rally modal opens
-  assert.ok(mainTs.includes('world?.setPaused(true);'), 'world paused when academic rally modal opens');
-  // Resume world on close button
-  assert.ok(mainTs.includes('world?.setPaused(false);m.close();advanceAcademicTour();'), 'world resumed on rally close button');
-  // Resume world on done button
-  assert.ok(mainTs.includes('world?.setPaused(false);m.close();advanceAcademicTour();'), 'world resumed on rally done button');
-  // Resume world on modal close event (Escape/backdrop) - setPaused(false) called in close handler
-  const pausedFalseCount = (mainTs.match(/world\?\.setPaused\(false\)/g) || []).length;
-  assert.ok(pausedFalseCount >= 3, 'setPaused(false) called on close/done/modal-close (count: ' + pausedFalseCount + ')');
+  const ps5Game = mainTs.match(/async function openPs5Game\([\s\S]*?\n\}/)?.[0] ?? '';
+  const handoff = mainTs.match(/function openAcademicTourDde6\([\s\S]*?\n\}/)?.[0] ?? '';
+  const cleanup = mainTs.match(/function cleanupPs5Game\(\)\{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(ps5Game,/world\?\.setPaused\(true\)/,'the world pauses while DDE 6 is open');
+  assert.match(handoff,/complete:\(\)=>\{completed=true;world\?\.triggerRallyFireworks\(\);closePs5Game\(\);\}/,'a full drive triggers fireworks and closes DDE 6');
+  assert.match(handoff,/if\(!completed\)\{announce\('DDE 6 is still waiting at the Playroom\./,'an incomplete exit stays at the Playroom');
+  assert.match(handoff,/if\(!completed\)\{[\s\S]*?return;\}\s*advanceAcademicTour\(\);/,'the theater handoff is completion-gated');
+  assert.match(cleanup,/closed\?\.\(\);/,'the return callback runs after the game dialog closes');
+  assert.match(mainTs,/function openTheaterModal\(\)[\s\S]*?world\?\.setPaused\(true\)/,'the theater handoff also pauses the world');
+  assert.doesNotMatch(mainTs,/openAcademicRallyModal/,'the separate maths rally is not embedded in this tour route');
 });
 
 test('Data / Files close works from both Home and in-world routes', async () => {
@@ -427,10 +434,10 @@ test('Data / Files close works from both Home and in-world routes', async () => 
 
   // dataFilesFromWorld flag tracks entry route
   assert.ok(mainTs.includes('let dataFilesFromWorld=false;'), 'dataFilesFromWorld flag declared');
-  assert.ok(mainTs.includes('dataFilesFromWorld=chooserEl.hidden;'), 'dataFilesFromWorld set from entry route');
+  assert.ok(mainTs.includes("dataFilesFromWorld=tourMode==='academic-tour'||tourMode==='free-roam';"), 'Data / Files records the prior world mode before switching');
 
   // Close handler cross-fades back to world/chooser from Data/Files
-  assert.ok(mainTs.includes('if(dataFilesFromWorld){'), 'close restores world from in-world route');
+  assert.ok(mainTs.includes('if(fromWorld){'), 'close restores world from in-world route');
   assert.ok(mainTs.includes('crossFade([dataFilesEl],[chooserEl]);'), 'close cross-fades to chooser from Home route');
 
   // Close button has visible, clickable styling
@@ -511,6 +518,6 @@ test('Rally lifecycle: bfcache-safe disposal, and tab switches never undo a paus
   assert.ok(visibility.includes('if(pausedByVisibility){paused=false;pausedByVisibility=false;}'), 'returning only clears a visibility pause');
   assert.ok(!/paused=false;raf=requestAnimationFrame/.test(visibility), 'returning no longer clears a player pause unconditionally');
   // The round-20 guards stay in place.
-  assert.ok(rallyTs.includes('renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:\'auto\'})'), 'rally keeps adaptive DPR through render-policy');
+  assert.ok(rallyTs.includes('renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:\'auto\',preset})'), 'rally keeps adaptive DPR through render-policy');
   assert.ok(rallyTs.includes('closeSharedAudio();}'), 'rally still releases shared audio when it is disposed');
 });

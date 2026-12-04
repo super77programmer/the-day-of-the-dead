@@ -228,3 +228,10 @@ test('pad module is standalone, English only, and leaves the entry flow intact',
   assert.ok(racingTs.includes('playerX + padSteer * dt * 6'), 'Rally steering responds proportionally to the phone wheel');
   assert.ok(racingTs.includes('isHandbraking ? -20'), 'Handbrake affects Rally speed');
 });
+
+test('phone-pad scope is explicit: it drives Play Mode Rally but not the DDE 6 Teacher Mode bridge task', () => {
+  assert.match(padTs, /export type PadMode = 'walk' \| 'rally'/, 'the phone protocol has only walk and rally modes');
+  assert.ok(racingTs.includes("publishPadState(teacher ? 'walk' : 'rally', paused)"), 'PS5 advertises Teacher Mode as walk and Play Mode as rally');
+  assert.ok(racingTs.includes('if (!data || teacherMode || disposed) return;'), 'the PS5 game ignores phone input while Teacher Mode is active');
+  assert.ok(racingTs.includes("data.kind !== 'input' || data.mode !== 'rally'"), 'only Rally-mode input controls the standard PS5 race');
+});

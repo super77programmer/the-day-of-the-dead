@@ -52,30 +52,33 @@ test('Playroom CD and PS5 ray targets survive static-world batching',async()=>{
   }
 });
 
-test('Academic Tour Playroom CD buttons retain the click route to the maths rally',async()=>{
+test('Academic Tour Playroom CD buttons start DDE 6 and preserve the regular PS5 path elsewhere',async()=>{
   const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
   assert.match(main,/\$\('#playroom-cd-chip'\)\.onclick=\(\)=>openCdModal\(\);/,
     'the visible Playroom CD chip opens the inspection dialog');
   assert.match(main,/if\(act==='cd'\)openCdModal\(\$\('#playroom-cd-chip'\)\);/,
     'a ray-picked 3D CD opens the same inspection dialog');
   assert.match(main,/id="cd-insert-ps5"/,'the inspection dialog provides the Insert CD action');
-  assert.match(main,/openAcademicRallyModal\(\)/,'Academic Tour Insert CD continues to the maths rally');
+  assert.match(main,/Insert CD &amp; open DDE 6/,'the insert action names the intended game');
+  assert.match(main,/void openPs5Game\(opener,true,/,'the Academic Tour launches DDE 6 Teacher Mode with its completion gate');
+  assert.match(main,/closed:\(\)=>\{[\s\S]*?if\(!completed\)[\s\S]*?advanceAcademicTour\(\);/,'only a completed drive advances the Academic Tour');
 
   const chipHandler=main.match(/\$\('#playroom-cd-chip'\)\.onclick=(\(\)=>openCdModal\(\));/);
-  const insertHandler=main.match(/cdMount\.querySelector<HTMLButtonElement>\('#cd-insert-ps5'\)!\.onclick=(\(\)=>\{cdModal\.close\(\);if\(tourMode==='academic-tour'\)\{openAcademicRallyModal\(\);\}else openPs5Game\(\);\});/);
+  const insertHandler=main.match(/cdMount\.querySelector<HTMLButtonElement>\('#cd-insert-ps5'\)!\.onclick=(\(\)=>\{cdModal\.close\(\);if\(tourMode==='academic-tour'\)\{openAcademicTourDde6\(\$\('#playroom-cd-chip'\)\);\}else openPs5Game\(\);\});/);
   assert.ok(chipHandler&&insertHandler,'source handlers are available for the jsdom click-path check');
 
   const {window}=new JSDOM('<main id="experience"><button id="playroom-cd-chip" type="button">Inspect game disc</button></main><dialog id="cd-inspect-modal"><button id="cd-insert-ps5" type="button">Insert CD</button></dialog>',{url:'https://school.test'});
   try{
     const document=window.document,chip=document.querySelector('#playroom-cd-chip'),insert=document.querySelector('#cd-insert-ps5');
-    let cdOpen=false,rallyOpen=false,ps5Open=false;
+    let cdOpen=false,dde6Open=false,ps5Open=false;
     chip.onclick=new Function('openCdModal',`return ${chipHandler[1]};`)(()=>{cdOpen=true;});
     chip.click();
     assert.equal(cdOpen,true,'a DOM click on the Playroom CD control opens inspection');
-    insert.onclick=new Function('cdModal','tourMode','openAcademicRallyModal','openPs5Game',`return ${insertHandler[1]};`)({close(){cdOpen=false;}},'academic-tour',()=>{rallyOpen=true;},()=>{ps5Open=true;});
+    const close={close(){cdOpen=false;}};
+    insert.onclick=new Function('cdModal','tourMode','openAcademicTourDde6','$','openPs5Game',`return ${insertHandler[1]};`)(close,'academic-tour',()=>{dde6Open=true;},()=>chip,()=>{ps5Open=true;});
     insert.click();
     assert.equal(cdOpen,false,'inserting the CD closes its inspection dialog');
-    assert.equal(rallyOpen,true,'inserting the CD in Academic Tour opens the maths rally');
-    assert.equal(ps5Open,false,'Academic Tour does not divert to the separate PS5 game');
+    assert.equal(dde6Open,true,'inserting the CD in Academic Tour opens DDE 6 Teacher Mode');
+    assert.equal(ps5Open,false,'Academic Tour does not divert to the generic PS5 race');
   }finally{window.close();}
 });

@@ -164,21 +164,10 @@ app.innerHTML=`
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
-<dialog id="math-bridge-modal" aria-label="Maths rally six-function course (Task Sheet 2)">
- <button type="button" class="drawer-close round-button" id="math-bridge-close" aria-label="Return to the Academic Tour">✕</button>
- <div class="math-bridge-frame" style="width:min(980px,92vw);height:min(620px,75dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;">
- </div>
- <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; drive all six spans, park at each glowing marker, verify every join &middot; 3D maths rally with 2D bridge fallback</p>
- <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-  <button type="button" class="hub-btn is-primary" id="math-bridge-done" disabled>I have completed the maths rally &mdash; mark rally complete</button>
-  <button type="button" class="hub-btn" id="math-bridge-remind" hidden>Complete the maths rally first &mdash; this stop can&rsquo;t be skipped</button>
- </div>
- <p id="math-bridge-hint" role="status" aria-live="polite" style="text-align:center;margin-top:6px;color:#f4b353;font-size:13px;min-height:1.2em">Drive through the numbered gates and park at every glowing marker, then check all five joins and the final cross-check lap.</p>
-</dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
- <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Return to the Academic Tour">✕</button>
+ <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Continue to project video">✕</button>
  <div style="width:min(980px,92vw);height:min(560px,70dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px">
-  <p style="color:#c9b6a0;font-size:13px;text-align:center">Next stop: the film room &mdash; French film and German film</p>
+  <p style="color:#c9b6a0;font-size:13px;text-align:center">Next stop: the film room &mdash; French film and German film. Use Continue to advance; Escape leaves this room open.</p>
   <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto">
    <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
     <strong style="color:#f4b353">French film (required viewing)</strong>
@@ -199,11 +188,11 @@ app.innerHTML=`
  </div>
 </dialog>
 <dialog id="academic-video-placeholder-modal" aria-label="Academic Tour closing — group video placeholder">
- <button type="button" class="drawer-close round-button" id="video-placeholder-close" aria-label="Close">✕</button>
+ <button type="button" class="drawer-close round-button" id="video-placeholder-close" aria-label="End Academic Tour">✕</button>
  <div style="width:min(700px,92vw);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;padding:26px;text-align:center;margin:0 auto">
   <p style="color:#f4b353;font-size:15px">Class 10E group video &mdash; coming soon</p>
   <p style="color:#c9b6a0;font-size:15px;margin-top:10px">The Class 10E group will add its final project video here once filming is complete.</p>
-  <p style="color:#a8a098;font-size:13px;margin-top:10px">This space is intentionally empty: no student video has been recorded or claimed, and completion is not asserted.</p>
+  <p style="color:#a8a098;font-size:13px;margin-top:10px">This space is intentionally empty: no student video has been recorded or claimed, and completion is not asserted. Use End Academic Tour to finish; Escape leaves this dialog open.</p>
   <button type="button" class="hub-btn is-primary" id="video-placeholder-done" style="margin-top:14px">End Academic Tour</button>
  </div>
 </dialog>
@@ -221,17 +210,25 @@ function openCdModal(opener?:HTMLElement){
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
- cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 150 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; Play PS5 Game 🎮</button></div></div>`;
+ cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 150 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; open DDE 6 🎮</button></div></div>`;
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
- cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicRallyModal();}else openPs5Game();};
+ cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicTourDde6($('#playroom-cd-chip'));}else openPs5Game();};
 }
-function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=document.createElement('iframe');iframe.title='Maths rally six-function interactive course';iframe.style.cssText='width:100%;height:100%;border:0;display:block';iframe.allowFullscreen=true;m.querySelector('.math-bridge-frame')!.replaceChildren(iframe);const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Maths rally unavailable — opened the 2D bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the maths rally first — this required stop can’t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Maths rally complete · proceed to the film room';hint.textContent='Maths rally finished — proceeding to the film room.';world?.setPaused(false);m.close();advanceAcademicTour();};
-const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the maths rally — mark rally complete';hint.textContent='All spans and joins verified — mark the maths rally complete to continue.';};
-const messages=new AbortController();
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==iframe.contentWindow||e.data?.type!=='math-bridge-complete')return;enableDone();world?.triggerRallyFireworks();},{signal:messages.signal});
-m.addEventListener('close',()=>{messages.abort();iframe.remove();world?.setPaused(false);},{once:true});m.showModal();}
+function openAcademicTourDde6(opener?:HTMLElement|null){
+ if(academicTour.stage!=='rally'){void openPs5Game(opener,true);return;}
+ const run=academicTour.runs;
+ let completed=false;
+ void openPs5Game(opener,true,{
+  complete:()=>{if(completed||academicTour.runs!==run||academicTour.stage!=='rally')return;completed=true;academicBridgeDone=true;world?.triggerRallyFireworks();closePs5Game();},
+  closed:()=>{
+   if(tourMode!=='academic-tour'||academicTour.runs!==run||academicTour.stage!=='rally')return;
+   if(!completed){announce('DDE 6 is still waiting at the Playroom. Complete the bridge drive before continuing the Academic Tour.');restoreDrawerFocus($('#playroom-cd-chip'),document);return;}
+   advanceAcademicTour();
+  },
+ });
+}
 // Stage order and the finale decision live in src/academic-tour-flow.mjs (see the Game CD contract).
 function advanceAcademicTour(){
  const step=academicTour.advance();
@@ -250,7 +247,7 @@ async function showAcademicTourFinale(){
   presentation:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);void siteMenu?.openPanel({view:'guide'});},
   leave:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);setExplore(true);announce('Back to walking. The Academic Tour is complete; you can start it again from the menu.');},
   exit:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);leaveClassroom(false);setTourMode(null);hideWorldShell();announce('Thank you for walking the Academic Tour. Choose a visit to continue.');},
- },{intro:'You finished the Academic Tour: the maths rally, the film room and the group video. Thank you for walking the tour with Class 10E.'});
+ },{intro:'You finished the Academic Tour: the DDE 6 bridge, the film room and the group video. Thank you for walking the tour with Class 10E.'});
 }
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
@@ -260,6 +257,7 @@ function openTheaterModal(){
   frenchFilm.poster=frenchFilm.dataset.poster!;
   const comic=m.querySelector<HTMLImageElement>('img[data-src]')!;
   comic.src=comic.dataset.src!;
+  world?.setPaused(true);
   const germanFilmBtn=m.querySelector<HTMLButtonElement>('#theater-german-film')!;
   const germanNote=m.querySelector<HTMLButtonElement>('#theater-german-film-note')!;
   const continueBtn=m.querySelector<HTMLButtonElement>('#theater-continue')!;
@@ -277,18 +275,21 @@ function openTheaterModal(){
   };
   continueBtn.onclick=()=>{m.close();advanceAcademicTour();};
   closeBtn.onclick=()=>{m.close();advanceAcademicTour();};
+  m.oncancel=event=>{event.preventDefault();announce('Escape keeps the theater open. Use Continue to advance the Academic Tour.');};
   m.showModal();
 }
 function openGroupVideoPlaceholder(){
   const m=$<HTMLDialogElement>('#academic-video-placeholder-modal')!;
+  world?.setPaused(true);
   const closeBtn=m.querySelector<HTMLButtonElement>('#video-placeholder-close')!;
   const doneBtn=m.querySelector<HTMLButtonElement>('#video-placeholder-done')!;
   closeBtn.onclick=()=>{m.close();advanceAcademicTour();restoreDrawerFocus(null,document);};
   doneBtn.onclick=()=>{m.close();advanceAcademicTour();restoreDrawerFocus(null,document);};
+  m.oncancel=event=>{event.preventDefault();announce('Escape keeps the closing dialog open. Choose End Academic Tour to finish.');};
   m.showModal();
 }
 cdModal.addEventListener('close',()=>{
- world?.setPaused(readingMode||dialog.open||checkpoint.open||ps5Modal.open||($('#math-bridge-modal') as HTMLDialogElement).open||classroomReadingPaused());
+ world?.setPaused(readingMode||dialog.open||checkpoint.open||ps5Modal.open||classroomReadingPaused());
  if(!readingMode&&!academicActive&&!dialog.open&&!checkpoint.open&&!ps5Modal.open&&!exploring&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
  if(!ps5Modal.open)restoreDrawerFocus(cdReturnFocus,document);
  cdReturnFocus=null;refreshCityAudio();
@@ -548,9 +549,10 @@ function setStudyGameMode(value:boolean){
  saveMode(storage,value?'academic':'journey');siteMenu?.syncMode();
 }
 function closeStudy(){courseRecorder.stop();clueQuestion='';studyUI.showQuestionReturn(false);if(!world?.studying)return;world.closeStudy();experience.dataset.study='none';studyUI.sync();project.sync();restoreDrawerFocus($('#menu-button'),document);if(!readingMode&&!dialog.open&&!exploring)inputObserver?.enable();}
-function openLegacyStudy(id:string){if(!world||readingMode)return;fieldQuestions.close(false);clueQuestion='';studyUI.showQuestionReturn(false);if(!studyGameMode)setStudyGameMode(true);if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();visitControls.close();cancelHostStory();pauseTour();stopTravel();clearTouch();heldTravel.clear();inputObserver?.disable();world.setPaused(false);if(world.openStudy(id)){experience.dataset.study=id;studyUI.sync();project.sync();$('#study-next').focus({preventScroll:true});announce(`Inspecting ${exhibitById(id)?.name}. Use the page arrows, tap the model, or choose Notes and PDFs for text and sources.`);}}
+function openLegacyStudy(id:string,enableGameMode=true){if(!world||readingMode)return;fieldQuestions.close(false);clueQuestion='';studyUI.showQuestionReturn(false);if(enableGameMode&&!studyGameMode)setStudyGameMode(true);if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();checkpointDelay?.kill();visitControls.close();cancelHostStory();pauseTour();stopTravel();clearTouch();heldTravel.clear();inputObserver?.disable();world.setPaused(false);if(world.openStudy(id)){experience.dataset.study=id;studyUI.sync();project.sync();$('#study-next').focus({preventScroll:true});announce(`Inspecting ${exhibitById(id)?.name}. Use the page arrows, tap the model, or choose Notes and PDFs for text and sources.`);}}
 function openStudy(id:string){
  if(studyGameMode){openLegacyStudy(id);return;}
+ if(tourMode==='academic-tour'){openLegacyStudy(id,false);return;}
  const station=classroomRoute.find(item=>item.id===id);
  if(station)void openOptionalClassroomLesson(station);
 }
@@ -1855,7 +1857,7 @@ async function startWorld(){
   await setLoadingStage('Building the town');
   world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);});
   await setLoadingStage('Applying visit settings');
-  world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);ambient=savedVisit?ambient:!reduced.matches;
+  world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);world.setTourExhibits(document.body.dataset.mode==='academic-tour');ambient=savedVisit?ambient:!reduced.matches;
   await setLoadingStage('Preparing the first frame');
   await world.ready;
   await setLoadingStage('Connecting visit controls');
@@ -1911,9 +1913,10 @@ async function startWorld(){
   let lastLanternPlaying:boolean|null=null,lastHudFrame=-Infinity;
   const homeOfferingExtras=new Set(['water','flowers','candles','skull']);
   world.onFrame(()=>{nightOfMemories?.captureRenderedFrame();const now=performance.now()/1000;if(world&&tour2Director){filmShadows.tick();tour2Director.update(now,world.camera.position);if(tour2Director.state==='tour')world.setProgress(tour2Director.tourProgress());}const hudNow=performance.now();if(hudNow-lastHudFrame<42&&hotspotLayoutAt!==0)return;lastHudFrame=hudNow;syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!!nightOfMemories?.isActive||!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();}
+    else if(world!.studying){studyUI.sync();studyUI.nearby(null,true);}
     else if(!nightOfMemories?.isActive&&!academicActive&&!classroomLessons?.open){
       studyUI.hideDetails();
-      const nearby=exploring&&!world!.exploringUnderworld&&!world!.studying&&
+      const nearby=exploring&&!world!.exploringUnderworld&&
         !dialog.open&&!checkpoint.open&&!cdModal.open&&!ps5Modal.open&&!ending?world!.studyNearby(true):null;
       studyUI.nearby(nearby,!nearby);
     }
@@ -1962,7 +1965,7 @@ const chooserEl=$('#mode-chooser')!;
 const dataFilesEl=$('#data-files');
 const worldEl=$('#world')!;
 const experienceEl=$('#experience')!;
-function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;}
+function setTourMode(m:ModeId|null){document.body.dataset.mode=m??'';tourMode=m;world?.setTourExhibits(m==='academic-tour');}
 /** Cross-fade helpers for entry-screen transitions. No hard cuts, no white flashes. */
 const ENTRY_FADE_MS=350;
 /** Overlapping cross-fade: outEls fade out while inEls fade in simultaneously,
@@ -1996,9 +1999,10 @@ function hideWorldShell(){
   crossFade([worldEl,experienceEl],[chooserEl]);
 }
 let dataFilesFromWorld=false;
+let dataFilesReturnMode:ModeId|null=null;
 function showDataFilesShell(){
   if(!dataFilesEl)return;
-  // Build all 18 entries BEFORE the fade so nothing pops in mid-transition
+  // Build the subject catalogue before the fade so nothing pops in mid-transition
   renderDataFiles();
   dataFilesEl.removeAttribute('aria-hidden');
   dataFilesEl.hidden=false;
@@ -2007,21 +2011,21 @@ function showDataFilesShell(){
   if(smb)smb.hidden=true;
   crossFade([worldEl,experienceEl,chooserEl],[dataFilesEl]);
 }
-function startAcademicTour(){setTourMode('academic-tour');showWorldShell();void beginAcademicTour();}
-function startDataFilesMode(){setTourMode('data-files');showDataFilesShell();dataFilesFromWorld=chooserEl.hidden;}
+function startAcademicTour(){setTourMode('academic-tour');setStudyGameMode(false);showWorldShell();void beginAcademicTour();}
+function startDataFilesMode(){dataFilesReturnMode=tourMode;dataFilesFromWorld=tourMode==='academic-tour'||tourMode==='free-roam';setTourMode('data-files');showDataFilesShell();}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();void startFreeRoam();}else startDataFilesMode();}
 async function beginAcademicTour(){
- // Repeated entry starts the required stops again from the rally, never from the finale.
- academicBridgeDone=false;academicTour.begin();
+ // Repeated entry starts at the bridge again.
+ pendingPlayroomEntry=undefined;academicBridgeDone=false;academicTour.begin();
  announce('Academic Tour: enter the first home — the children are playing at the console. Pick up the ICT Game CD.');
  if(threeDisabled||worldFailed){announce('3D unavailable for this visit; every subject is in the reading view.');return;}
  const ready=worldAvailable||await prepareWorld();
  if(ready){
   if(exploring)setExplore(false);
   // The film plays alone; the playroom cut happens once it hands off, so the tour never races the camera.
-  const enterPlayroom=()=>jumpTo('playroom',false,()=>{setExplore(true);syncContextAction(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to load the maths rally.');});
+  const enterPlayroom=()=>jumpTo('playroom',false,()=>{setExplore(true);syncContextAction(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to open the DDE 6 Teacher Mode bridge.');});
   if(reduced.matches){tour2Director.dismiss();enterPlayroom();}
-  else{pendingPlayroomEntry=enterPlayroom;tour2Director.start({afterFilm:'hold'});}
+  else{pendingPlayroomEntry=()=>{if(tourMode==='academic-tour'&&academicTour.stage==='rally')enterPlayroom();};tour2Director.start({afterFilm:'hold'});}
  }else{
   announce('The town is still preparing. Open the reading view while you wait, then start the Academic Tour again.');
  }
@@ -2049,7 +2053,7 @@ document.addEventListener('keydown',e=>{
 if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();void startFreeRoam();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
 
 /* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
-type DFile={label:string;href:string;type:'pdf'|'video'|'image'};
+type DFile={subject:string;label:string;href:string;type:'pdf'|'video'|'image'};
 const dfSubjects:{id:string;name:string;color:string}[]=[
  {id:'math',name:'Mathematics',color:'#e86f15'},
  {id:'english',name:'English Language Arts',color:'#8a4fff'},
@@ -2060,41 +2064,45 @@ const dfSubjects:{id:string;name:string;color:string}[]=[
  {id:'biology-chemistry',name:'Biology & Chemistry',color:'#34d399'},
 ];
 const dfAssets:DFile[]=[
- {label:'Maths rally calculations PDF',href:'/project/math.pdf',type:'pdf'},
- {label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
- {label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
- {label:'English class video',href:'/project/class-video.mp4',type:'video'},
- {label:'English chapter index',href:'/project/english-chapters.pdf',type:'pdf'},
- {label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},
- {label:'Group 2 invitation pamphlet',href:'/project/brochure.pdf',type:'pdf'},
- {label:'Science poster',href:'/project/science-poster.pdf',type:'pdf'},
- {label:'Presentation PDF',href:'/project/presentation.pdf',type:'pdf'},
- {label:'Video script',href:'/project/video-script.pdf',type:'pdf'},
- {label:'Teacher guide',href:'/project/teacher-guide.pdf',type:'pdf'},
- {label:'Research PDF',href:'/project/research.pdf',type:'pdf'},
- {label:'Sources PDF',href:'/project/sources.pdf',type:'pdf'},
- {label:'French interview video',href:'/project/interviews/fr.mp4',type:'video'},
- {label:'German interview video',href:'/project/interviews/de.mp4',type:'video'},
- {label:'CD front cover',href:'/project/cd-front.png',type:'image'},
- {label:'CD back cover',href:'/project/cd-back.png',type:'image'},
- {label:'French interview poster',href:'/project/interviews/fr.jpg',type:'image'},
- {label:'German comic',href:'/academics/german-comic.jpg',type:'image'},
+ {subject:'math',label:'Worked calculations for the bridge functions',href:'/project/math.pdf',type:'pdf'},
+ {subject:'math',label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
+ {subject:'math',label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
+ {subject:'math',label:'Archived bridge-game sample (not the rally)',href:'/project/current-3d-course.mp4',type:'video'},
+ {subject:'english',label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},
+ {subject:'english',label:'Group presentation PDF',href:'/project/presentation.pdf',type:'pdf'},
+ {subject:'english',label:'Group video script',href:'/project/video-script.pdf',type:'pdf'},
+ {subject:'social',label:'Group 2 invitation pamphlet',href:'/project/brochure.pdf',type:'pdf'},
+ {subject:'social',label:'Teacher guide',href:'/project/teacher-guide.pdf',type:'pdf'},
+ {subject:'social',label:'Sources and verification notes',href:'/project/sources.pdf',type:'pdf'},
+ {subject:'french',label:'French interview script',href:'/project/french-interview.pdf',type:'pdf'},
+ {subject:'french',label:'French interview video',href:'/project/interviews/fr.mp4',type:'video'},
+ {subject:'french',label:'French interview poster',href:'/project/interviews/fr.jpg',type:'image'},
+ {subject:'german',label:'German interview script',href:'/project/german-interview.pdf',type:'pdf'},
+ {subject:'german',label:'German interview video',href:'/project/interviews/de.mp4',type:'video'},
+ {subject:'german',label:'German comic',href:'/academics/german-comic.jpg',type:'image'},
+ {subject:'ict',label:'CD front cover',href:'/project/cd-front.png',type:'image'},
+ {subject:'ict',label:'CD back cover',href:'/project/cd-back.png',type:'image'},
+ {subject:'ict',label:'Finished game disc artwork',href:'/project/game-disc.png',type:'image'},
+ {subject:'ict',label:'CD print proof',href:'/project/cd-proof.pdf',type:'pdf'},
+ {subject:'biology-chemistry',label:'Science poster',href:'/project/science-poster.pdf',type:'pdf'},
+ {subject:'biology-chemistry',label:'Biology and chemistry research',href:'/project/research.pdf',type:'pdf'},
 ];
 function renderDataFiles(){
  const shell=document.querySelector<HTMLElement>('.dfiles-shell')!;
  shell.innerHTML='';
  let html='';
  for(const subj of dfSubjects){
-  const match=dfAssets.filter(a=>{const l=a.label.toLowerCase();return subj.id==='math'&&/math|bridge|graph|car|road/.test(l)||subj.id==='english'&&/story|pamphlet|script|guide|class video|chapter index/.test(l)||subj.id==='social'&&/source|research|teacher/.test(l)||subj.id==='french'&&/french/.test(l)||subj.id==='german'&&/german/.test(l)||subj.id==='ict'&&/cd/.test(l)||subj.id==='biology-chemistry'&&/science/.test(l);});
-  const anchor=`df-${subj.id==='biology-chemistry'?'bio-chem':subj.id}`;const optional=subj.id==='english'?' <span class="dfiles-optional">(optional background)</span>':'';let items=match;if(subj.id==='english'){items=[...match].sort((a,b)=>{const pa=a.label==='English class video'||a.label==='English chapter index'?0:1;const pb=b.label==='English class video'||b.label==='English chapter index'?0:1;return pa-pb||a.label.localeCompare(b.label);});}html+=`<section class="dfiles-subject" id="${anchor}"><h3>${subj.name}${optional}</h3><div class="dfiles-list">${items.length?items.map(a=>`<article class="dfiles-item"><span>${a.label}${subj.id==='english'&&a.label==='Short story: The Lantern on the Marigold Bridge'?' <span class="dfiles-optional">· optional background</span>':''}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span><a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a></article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
+  const match=dfAssets.filter(a=>a.subject===subj.id);
+  const anchor=`df-${subj.id==='biology-chemistry'?'bio-chem':subj.id}`;const optional=subj.id==='english'?' <span class="dfiles-optional">(optional background)</span>':'';const items=match;html+=`<section class="dfiles-subject" id="${anchor}"><h3>${subj.name}${optional}</h3><div class="dfiles-list">${items.length?items.map(a=>`<article class="dfiles-item"><span>${a.label}${subj.id==='english'&&a.href==='/project/story.pdf'?' <span class="dfiles-optional">· optional background</span>':''}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span><a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a></article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
  }
  shell.innerHTML=html;
 }
 const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{
-  setTourMode(null);
+  const fromWorld=dataFilesFromWorld,returnMode=fromWorld?dataFilesReturnMode:null;
+  dataFilesFromWorld=false;dataFilesReturnMode=null;setTourMode(returnMode);
   const smb=document.getElementById('site-menu-button');
   if(smb)smb.hidden=false;
-  if(dataFilesFromWorld){
+  if(fromWorld){
     worldEl.removeAttribute('aria-hidden');
     experienceEl.removeAttribute('aria-hidden');
     crossFade([dataFilesEl],[worldEl,experienceEl]);

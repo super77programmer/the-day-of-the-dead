@@ -62,7 +62,7 @@ test('computed WCAG 2.1 AA contrast ratios from real stylesheets pass >= 4.5:1',
   const modePressedDesc = matchHex(controlsCss, /\.mode-btn\[aria-pressed=true\] \.mode-desc\{color:(#[0-9a-fA-F]{6})/, '.mode-btn[aria-pressed=true] .mode-desc');
   const dockActiveBg = matchHex(controlsCss, /#dock-nav-strip \.quiet-button\[aria-pressed=true\]\{background:(#[0-9a-fA-F]{6})/, '#dock-nav-strip active bg');
   const dockActiveFg = matchHex(controlsCss, /#dock-nav-strip \.quiet-button\[aria-pressed=true\]\{background:#[0-9a-fA-F]{6};color:(#[0-9a-fA-F]{6})/, '#dock-nav-strip active fg');
-  const modalBg = matchHex(controlsCss, /#math-bridge-modal,#academic-theater-modal,#academic-video-placeholder-modal\{[^}]*background:(#[0-9a-fA-F]{6})/, 'Academic Tour modal bg');
+  const modalBg = matchHex(controlsCss, /#academic-theater-modal,#academic-video-placeholder-modal\{[^}]*background:(#[0-9a-fA-F]{6})/, 'Academic Tour modal bg');
 
   const checks = [
     ['hub --hub-gold on #ffffff', hubGold, '#ffffff'],
@@ -94,8 +94,9 @@ test('computed WCAG 2.1 AA contrast ratios from real stylesheets pass >= 4.5:1',
 });
 
 test('ARIA, modal isolation, reduced-motion, focus rings and desktop modal framing exist in source', async () => {
-  const [mainTs, siteMenuTs, panelsTs, teamGuideTs, subjectPagesTs, controlsCss, hubCss, classroomCss] = await Promise.all([
+  const [mainTs, ps5GameTs, siteMenuTs, panelsTs, teamGuideTs, subjectPagesTs, controlsCss, hubCss, classroomCss] = await Promise.all([
     readFile('src/main.ts', 'utf8'),
+    readFile('src/ps5-racing-game.ts', 'utf8'),
     readFile('src/academics/site-menu.ts', 'utf8'),
     readFile('src/academics/panels.ts', 'utf8'),
     readFile('src/academics/team-guide.ts', 'utf8'),
@@ -108,8 +109,8 @@ test('ARIA, modal isolation, reduced-motion, focus rings and desktop modal frami
   // Mode chooser must not use invalid role="radiogroup" on button nav
   assert.doesNotMatch(mainTs, /class="mode-list"\s+role="radiogroup"/);
   assert.match(mainTs, /<nav class="mode-list" aria-label="Choose a mode">/);
-  // Math bridge gate hint is an assertive/polite status live region
-  assert.match(mainTs, /id="math-bridge-hint"[^>]*role="status"[^>]*aria-live="polite"/);
+  // The DDE 6 completion gate exposes its status to assistive technology.
+  assert.match(ps5GameTs, /id="ps5-academic-status" role="status">Drive from start to finish/);
   // Inline CD modal kicker uses AA ochre (#a64d09), not 3.13:1 #e86f15
   assert.doesNotMatch(mainTs, /color:#e86f15[^>]*>ICT/);
   // Raw broken $('#menu-button').focus calls are replaced with restoreDrawerFocus
@@ -133,12 +134,12 @@ test('ARIA, modal isolation, reduced-motion, focus rings and desktop modal frami
   assert.match(subjectPagesTs, /ArrowRight/);
 
   // Academic Tour dialogs override right-edge light drawer with dark centered modal styling
-  assert.match(controlsCss, /#math-bridge-modal,#academic-theater-modal,#academic-video-placeholder-modal\{[^}]*inset:0;margin:auto/);
+  assert.match(controlsCss, /#academic-theater-modal,#academic-video-placeholder-modal\{[^}]*inset:0;margin:auto/);
   // Collapsed dock tray is visibility:hidden in addition to inert
   assert.match(controlsCss, /#bottom-dock-shell\.is-collapsed #dock-expand-tray\{[^}]*visibility:hidden/);
   // Visible focus rings on chooser, dock, hub and data-files
   assert.match(controlsCss, /\.mode-btn:focus-visible\{outline:3px solid/);
-  assert.match(controlsCss, /\.dfiles-search:focus-visible\{[^}]*outline:3px solid/);
+  assert.match(controlsCss, /\.dfiles-close:focus-visible\{[^}]*outline:3px solid/);
   assert.match(controlsCss, /#bottom-dock-shell :focus-visible\{outline:3px solid/);
   assert.match(hubCss, /\.site-menu-button:focus-visible\{outline:3px solid/);
   // Reduced-motion blocks present across UI stylesheets
@@ -408,8 +409,6 @@ test('computed desktop HUD bounding boxes have zero overlap and stay above the f
   const hostStoryMarginH = Number(hostCss.match(/#host-story\{[^}]*max-height:min\(\d+px,calc\(100dvh - (\d+)px\)\)/)[1]);
   const classProgTop = Number(mustMatch(classroomCss, /#classroom-progress\s*\{[^}]*top:\s*max\((\d+)px/, '#classroom-progress top'));
   const classProgW = Number(mustMatch(classroomCss, /#classroom-progress\s*\{[^}]*width:\s*min\((\d+)px/, '#classroom-progress width'));
-  const mathFrameMaxH = Number(mustMatch(immersiveCss, /#math-bridge-modal \.math-bridge-frame\{max-height:min\((\d+)px,calc\(100dvh - (\d+)px\)\)/, 'math frame max-height'));
-  const mathFrameMarginH = Number(immersiveCss.match(/#math-bridge-modal \.math-bridge-frame\{max-height:min\(\d+px,calc\(100dvh - (\d+)px\)\)/)[1]);
 
   const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const inViewport = (box, W, H) => box.left >= 0 && box.top >= 0 && box.right <= W && box.bottom <= H;
@@ -427,9 +426,6 @@ test('computed desktop HUD bounding boxes have zero overlap and stay above the f
     const hostStory = { left: W - 18 - Math.min(hostStoryW, W - 36), right: W - 18, top: H - 70 - hostH, bottom: H - 70 };
     const skyFlight = { left: W - 14 - 280, right: W - 14, top: 76, bottom: 210 };
     const classProgress = { left: (W - Math.min(classProgW, W - 28)) / 2, right: (W + Math.min(classProgW, W - 28)) / 2, top: classProgTop, bottom: classProgTop + 60 };
-    const mathModalH = 74 + Math.min(mathFrameMaxH, H - mathFrameMarginH) + 26 + 50 + 26;
-    const mathModal = { left: (W - Math.min(1040, W - 32)) / 2, right: (W + Math.min(1040, W - 32)) / 2, top: (H - mathModalH) / 2, bottom: (H + mathModalH) / 2 };
-
     for (const [name, box] of [
       ['.site-menu-floating', menuBtn],
       ['#bottom-dock-shell + #district-jump-bar', dockWithJump],
@@ -439,7 +435,6 @@ test('computed desktop HUD bounding boxes have zero overlap and stay above the f
       ['#host-story', hostStory],
       ['#sky-flight-controls', skyFlight],
       ['#classroom-progress', classProgress],
-      ['#math-bridge-modal (above fold)', mathModal],
     ]) {
       assert.ok(inViewport(box, W, H), `${name} must fit inside ${W}x${H}: ${JSON.stringify(box)}`);
     }
@@ -451,7 +446,6 @@ test('computed desktop HUD bounding boxes have zero overlap and stay above the f
     assert.equal(overlaps(hostStory, menuBtn), false, `#host-story overlaps menu button at ${W}x${H}`);
     assert.equal(overlaps(skyFlight, menuBtn), false, `#sky-flight-controls overlaps menu button at ${W}x${H}`);
     assert.equal(overlaps(classProgress, menuBtn), false, `#classroom-progress overlaps menu button at ${W}x${H}`);
-    assert.ok(mathModalH <= H - 32, `#math-bridge-modal total height (${mathModalH}px) must fit inside ${H - 32}px without pushing CTA below the fold`);
   }
 
   // Mutual exclusion rules preventing transient HUD overlap
@@ -474,7 +468,8 @@ test('sound controls (#music-volume, #sound-library, #sound-toggle, #music-butto
   assert.match(mainTs, /id="announcement"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(mainTs, /id="presenter-tabpanel"[^>]*role="tabpanel"/);
   assert.match(mainTs, /role="tab"[^>]*data-ptopic="/);
-  assert.match(mainTs, /<iframe src="\/maths-rally\.html\?tour=academic"[^>]*title="/);
+  assert.doesNotMatch(mainTs, /<iframe src="\/maths-rally\.html\?tour=academic"/, 'Academic Tour CD Insert no longer embeds the separate maths rally');
+  assert.match(mainTs, /function openAcademicTourDde6\(/, 'Academic Tour uses the DDE 6 route');
   assert.match(musicHtml, /id="score-volume"[^>]*aria-label="Suite volume"/);
   assert.match(musicHtml, /@media \(prefers-reduced-motion: reduce\)/);
 

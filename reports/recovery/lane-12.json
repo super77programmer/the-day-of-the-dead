@@ -1,0 +1,325 @@
+{
+  "lane": "12",
+  "title": "Academic Tour — physical displays, Data / Files return, and DDE 6 handoff",
+  "generatedAt": "2026-12-03T22:31:19.777Z",
+  "branch": "arena/493a52c5-the-day-of-the-dead",
+  "baseCommit": "d367319458bd19314a7159252eabf3046a973292",
+  "overallStatus": "PARTIAL",
+  "pass": false,
+  "technicalChecksPass": true,
+  "metrics": {
+    "academicExhibits": 9,
+    "registeredDisplayAssets": 9,
+    "displayFilesMissing": 0,
+    "posterLabelledParts": 18,
+    "inWorldSelectableAnatomyParts": 18,
+    "mathematicsRouteGraphs": 1,
+    "dedicatedClassroomWindowCharts": 0,
+    "gameDiscAssets": 1,
+    "dataFilesSubjects": 7,
+    "applicationScreenshots": 5,
+    "curatedVisualAssets": 3
+  },
+  "checks": [
+    {
+      "id": "display-assets-and-artwork",
+      "status": "pass",
+      "detail": "9/9 exhibit ids have an exact registry match; 0 source/preview files are missing. Every entry needs visible alt text, and physical boards load their registered artwork.",
+      "evidence": [
+        {
+          "id": "story",
+          "source": "/academics/story-empty-frame.jpg",
+          "preview": "/academics/story-empty-frame.jpg",
+          "role": null
+        },
+        {
+          "id": "math",
+          "source": "/project/route-graph.pdf",
+          "preview": "/project/previews/lane-12-route-graph.png",
+          "role": "route-graph"
+        },
+        {
+          "id": "culture",
+          "source": "/academics/pamphlet-page-1.jpg",
+          "preview": "/academics/pamphlet-page-1.jpg",
+          "role": null
+        },
+        {
+          "id": "chemistry",
+          "source": "/project/science-poster.pdf",
+          "preview": "/project/previews/lane-12-science-poster.png",
+          "role": "poster"
+        },
+        {
+          "id": "rhetoric",
+          "source": "/project/video-script.pdf",
+          "preview": "/project/previews/lane-12-video-script.png",
+          "role": null
+        },
+        {
+          "id": "design",
+          "source": "/project/game-disc.png",
+          "preview": "/project/game-disc.png",
+          "role": "game-disc"
+        },
+        {
+          "id": "production",
+          "source": "/project/interviews/fr.jpg",
+          "preview": "/project/interviews/fr.jpg",
+          "role": null
+        },
+        {
+          "id": "anatomy",
+          "source": "/project/science-poster.pdf",
+          "preview": "/project/previews/lane-12-science-poster.png",
+          "role": "poster"
+        },
+        {
+          "id": "reflection",
+          "source": "/project/reflection.pdf",
+          "preview": "/project/previews/lane-12-reflection.png",
+          "role": null
+        }
+      ]
+    },
+    {
+      "id": "anatomy-18-parts",
+      "status": "pass",
+      "detail": "The source data contains 18 unique labels; acceptance requires all 18 poster labels, one selectable in-world mesh per label, and consistent on-screen copy.",
+      "evidence": [
+        "src/world-learning-data.mjs",
+        "src/world/learning-objects.ts",
+        "src/world-study-ui.ts",
+        "src/game-page.ts",
+        "public/project/science-poster.pdf",
+        "public/project/requirements.pdf"
+      ]
+    },
+    {
+      "id": "math-route-graph",
+      "status": "pass",
+      "detail": "/project/route-graph.pdf and its rendered preview are registered to Mathematics as a route graph. The repository identifies this as the six-function route graph.",
+      "evidence": [
+        "/project/route-graph.pdf",
+        "/project/previews/lane-12-route-graph.png"
+      ]
+    },
+    {
+      "id": "dedicated-classroom-window-chart",
+      "status": "partial",
+      "detail": "No separate dedicated classroom window-chart source is identified. The available route graph is recorded accurately and is not treated as proof of that distinct deliverable.",
+      "evidence": [
+        "public/project/route-graph.pdf",
+        "QA-VISUAL-PLAN.md"
+      ]
+    },
+    {
+      "id": "science-poster-display",
+      "status": "pass",
+      "detail": "The source poster and Step 7 PDF are checked in; the Anatomy display links to the rendered poster preview and its 18-part model inventory.",
+      "evidence": [
+        "public/project/science-poster.pdf",
+        "public/project/requirements.pdf",
+        "public/project/previews/lane-12-science-poster.png"
+      ]
+    },
+    {
+      "id": "ict-disc-and-dde6-handoff",
+      "status": "pass",
+      "detail": "The ICT display uses the finished disc; CD inspection shows both cover sides; Academic Tour Insert opens DDE 6 Teacher Mode and only a completed drive advances the tour.",
+      "evidence": [
+        "public/project/game-disc.png",
+        "public/project/cd-front.png",
+        "public/project/cd-back.png",
+        "src/main.ts",
+        "src/ps5-racing-game.ts"
+      ]
+    },
+    {
+      "id": "tour-exhibits-vs-study-game",
+      "status": "pass",
+      "detail": "The Academic Tour sets exhibit visibility through its own flag, separate from the study-game challenge mode.",
+      "evidence": [
+        "src/main.ts",
+        "src/world/runtime.ts",
+        "src/world/learning-objects.ts",
+        "tests/lane12-exhibits.test.mjs"
+      ]
+    },
+    {
+      "id": "data-files-world-return",
+      "status": "pass",
+      "detail": "In-world entry snapshots the previous route and closing Data / Files restores it rather than always returning to the initial chooser.",
+      "evidence": [
+        "src/main.ts",
+        "tests/mode-controller-jsdom.test.mjs",
+        "tests/phase14-three-modes-and-perf.test.mjs"
+      ]
+    },
+    {
+      "id": "standalone-maths-rally",
+      "status": "pass",
+      "detail": "The maths rally and archived 2D bridge remain separate entry points; Academic Tour CD Insert is reserved for DDE 6.",
+      "evidence": [
+        "maths-rally.html",
+        "src/mathsrally/main.ts",
+        "public/math-bridge.html",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "theater-video-escape-policy",
+      "status": "pass",
+      "detail": "Decision: Escape is intentionally inert in the theater and closing-video dialogs. It does not close or advance either step; the explicit Continue / End Academic Tour controls advance, with an accessible status announcement on Escape.",
+      "evidence": [
+        "src/main.ts",
+        "tests/academics.test.mjs"
+      ]
+    },
+    {
+      "id": "visual-qa-evidence",
+      "status": "partial",
+      "detail": "5/5 named application screenshots and 3/3 curated visual assets are present. Captures are software-rendered browser evidence, not RTX 5050/performance QA or a complete 24-stop visual pass.",
+      "evidence": [
+        "reports/recovery/visual-qa/lane-12/academic-tour-entry.png",
+        "reports/recovery/visual-qa/lane-12/academic-tour-world.png",
+        "reports/recovery/visual-qa/lane-12/academic-tour-data-files.png",
+        "reports/recovery/visual-qa/lane-12/academic-tour-game-disc.png",
+        "reports/recovery/visual-qa/lane-12/academic-tour-dde6-teacher-mode.png",
+        "reports/recovery/visual-qa/lane-12/lane-12-math-route-graph.png",
+        "reports/recovery/visual-qa/lane-12/lane-12-science-poster.png",
+        "reports/recovery/visual-qa/lane-12/lane-12-ict-game-disc.png"
+      ]
+    },
+    {
+      "id": "official-classroom-rubric",
+      "status": "blocked",
+      "detail": "The complete official classroom rubric/task-sheet pack is unavailable or incomplete. This is an evidence-based content review, not rubric certification.",
+      "evidence": [
+        "specialist-notes/rubric-check.md",
+        "public/project/requirements.pdf"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "reports/recovery/visual-qa/lane-12/academic-tour-entry.png",
+      "bytes": 313209,
+      "sha256": "461260185638974758990d088f883b3ac604e0474644b038fa5846d0703d1782",
+      "type": "image/png",
+      "width": 1366,
+      "height": 768,
+      "purpose": "Application screenshot · Initial chooser",
+      "capture": "Running app in Playwright Chromium with software SwiftShader rendering."
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/academic-tour-world.png",
+      "bytes": 424374,
+      "sha256": "cb6134a44beda3857e375c34a694d95b74fe051384c7d0cdef15d4370657672e",
+      "type": "image/png",
+      "width": 960,
+      "height": 540,
+      "purpose": "Application screenshot · Playroom / Academic Tour world",
+      "capture": "Running app in Playwright Chromium with software SwiftShader rendering."
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/academic-tour-data-files.png",
+      "bytes": 78129,
+      "sha256": "d815480c1420781585162e664f7d26bd2e115feaa37b60cba2d1104207fb503b",
+      "type": "image/png",
+      "width": 1366,
+      "height": 768,
+      "purpose": "Application screenshot · Data / Files catalogue",
+      "capture": "Running app in Playwright Chromium with software SwiftShader rendering."
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/academic-tour-game-disc.png",
+      "bytes": 204588,
+      "sha256": "6d8fcccea44072c085cb2028396b140c7612a49fa617895359936f6bb8f4dc10",
+      "type": "image/png",
+      "width": 760,
+      "height": 540,
+      "purpose": "Application screenshot · CD inspection modal",
+      "capture": "Running app in Playwright Chromium with software SwiftShader rendering."
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/academic-tour-dde6-teacher-mode.png",
+      "bytes": 53032,
+      "sha256": "95479066273d0062caa5e6e7545af39508c8eea3fed86f13eff96b67327eea36",
+      "type": "image/png",
+      "width": 936,
+      "height": 540,
+      "purpose": "Application screenshot · DDE 6 Teacher Mode bridge view",
+      "capture": "Running app in Playwright Chromium with software SwiftShader rendering."
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/lane-12-math-route-graph.png",
+      "bytes": 87266,
+      "sha256": "833ee17f55c7a0440398bdafdfe9ac2a7abfb21578f79a141cde7e3f25229fbb",
+      "type": "image/png",
+      "width": 1600,
+      "height": 641,
+      "purpose": "Rendered PDF page-one preview · six-function route graph"
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/lane-12-science-poster.png",
+      "bytes": 454796,
+      "sha256": "9edb5cf3be39cac7d79ab093cf55ebc5c74938123f1a45b50c20a511c459bcaf",
+      "type": "image/png",
+      "width": 1132,
+      "height": 1600,
+      "purpose": "Rendered PDF page-one preview · science poster"
+    },
+    {
+      "path": "reports/recovery/visual-qa/lane-12/lane-12-ict-game-disc.png",
+      "bytes": 2533553,
+      "sha256": "504aace35620a1224a28378d90853e8628f2e661cace926785b12e76b5e4d695",
+      "type": "image/png",
+      "width": 1417,
+      "height": 1417,
+      "purpose": "Group game-disc artwork copied for visual review"
+    }
+  ],
+  "validationRuns": [
+    {
+      "command": "npm run check",
+      "status": "passed",
+      "detail": "TypeScript check completed without errors."
+    },
+    {
+      "command": "node --test tests/academics.test.mjs tests/mode-controller-jsdom.test.mjs tests/phase14-three-modes-and-perf.test.mjs tests/lane12-exhibits.test.mjs",
+      "status": "passed",
+      "passed": 48,
+      "failed": 0,
+      "detail": "Focused Academic Tour routing, DDE 6 gate, world return, exhibits and anatomy suite."
+    },
+    {
+      "command": "npm run build",
+      "status": "passed-with-warning",
+      "detail": "Production build succeeded; Vite reported the 550.29 kB Three.js chunk just over its configured warning threshold."
+    },
+    {
+      "command": "npm run verify",
+      "status": "failed-at-world-audit",
+      "detail": "Lantern Court / Patio de los Faroles hotspot was reported non-standable, unreachable, with zero exits."
+    },
+    {
+      "command": "npm run audit:budget",
+      "status": "failed-with-nine-living-world-breaches",
+      "detail": "Breaches: artisan-quarter geometry 2788.9/2400 KB; street-north geometry 2087.9/830 KB; family-avenue 62/55 draws and 1144.6/380 KB; crossing 28/25 draws and 446.8/120 KB; actors 10888/9600 instances; Detail lane 90/60 draws and 1085.1/800 KB. All afterlife budgets held."
+    },
+    {
+      "command": "npm test",
+      "status": "timed-out-after-900-seconds",
+      "elapsedSeconds": 900,
+      "detail": "The full suite did not finish. The earlier run showed unrelated test errors; the stale Academic Tour assertion was then fixed and the focused 48-test suite passed. Repository-wide status is not a pass."
+    }
+  ],
+  "openItems": [
+    "Confirm whether a separate classroom window-chart deliverable exists; only route-graph.pdf is identified in this repository.",
+    "Obtain the complete official classroom rubric/task-sheet pack before making any rubric-compliance claim.",
+    "Capture the complete visual plan on RTX 5050 hardware; current Playwright evidence uses software SwiftShader.",
+    "Complete the DDE 6 bridge drive in browser QA; the current browser run verified Teacher Mode and the incomplete-exit gate, while the completion-gate regression is covered by focused tests.",
+    "Resolve the living-world budget breaches and Lantern Court reachability audit, then rerun repository-wide verification."
+  ]
+}

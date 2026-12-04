@@ -121,7 +121,7 @@ app.innerHTML=`
   <section id="tab-science" class="gp-panel" role="tabpanel" hidden>
     <div class="gp-card">
       <h2>Step 7 · Biology &amp; Chemistry Science Poster</h2>
-      <p style="color:var(--muted)">Separated here outside the main cultural tour: explore all <strong>16 labeled skeletal regions</strong>, test <strong>3 joint types &amp; antagonistic muscle movement</strong>, and review <strong>preservation chemistry</strong>.</p>
+      <p style="color:var(--muted)">Separated here outside the main cultural tour: explore all <strong>18 labeled skeletal parts</strong>, test <strong>3 joint types &amp; antagonistic muscle movement</strong>, and review <strong>preservation chemistry</strong>.</p>
       <div class="skel-layout" style="margin-top:16px">
         <div class="skel-box">
           <svg id="skel-svg" viewBox="0 0 240 315" width="240" height="315" aria-label="Labeled skeletal anatomy diagram">

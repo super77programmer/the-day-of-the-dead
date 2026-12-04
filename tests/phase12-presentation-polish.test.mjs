@@ -142,7 +142,7 @@ test('Dual-mode build ships game.html alongside three entrance modes and keeps p
   assert.ok(mainTs.includes('id="present-button"')&&mainTs.includes('id="presenter-panel"'));
   assert.ok(mainTs.includes('id="escort-tracker"')&&visitTs.includes("dock.id='visit-dock'")&&visitTs.includes("more.id='dock-more'"));
   assert.equal(worldExhibits.length,9);
-  assert.equal(boneFacts.length,16);
+  assert.equal(boneFacts.length,18);
 
   const joined=`${presTs}\n${JSON.stringify(worldExhibits)}`;
   for(const banned of ['Malak','Yassin','Aly','Mazen','Tarek','Part A']){

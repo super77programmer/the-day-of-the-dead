@@ -34,7 +34,7 @@ const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().n
 const perfOverlay=perfRequested(location.search)?createPerfOverlay():undefined;
 let profile=renderProfile({width:1,height:1,dpr:1,preset});
 let hasWebGL=false;
-let visible=true,contextLost=false,autoPaused=false,detachRecovery:()=>void=()=>{};
+let visible=true,contextLost=false,autoPaused=false,pausedByVisibility=false,detachRecovery:()=>void=()=>{};
 let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progress=0,velocity=0,lateral=0,lateralSpeed=0,steer=0,throttle=0,braking=false,lastTime=performance.now(),raf=0;
 let lastGateX=0,brakingCue=false,showStopZone=false;
 const gateRecords:number[]=[];
@@ -349,7 +349,7 @@ const gamepadBridge=mountGamepadBridge({profile:'rally'});
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('resize',onResize);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,key,true);});button.addEventListener('pointerup',()=>setControl(key,key,false));button.addEventListener('pointercancel',()=>setControl(key,key,false));button.addEventListener('lostpointercapture',()=>setControl(key,key,false));});
-function onVisibilityChange(){visible=!document.hidden;if(!visible){paused=true;cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){paused=false;raf=requestAnimationFrame(tick);}}
+function onVisibilityChange(){visible=!document.hidden;if(!visible){if(!paused){paused=true;pausedByVisibility=true;}cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){if(pausedByVisibility){paused=false;pausedByVisibility=false;}if(!paused)raf=requestAnimationFrame(tick);}}
 document.addEventListener('visibilitychange',onVisibilityChange);
 window.addEventListener('blur',releaseControls);
 // First gesture unlocks the shared audio context (browsers block audio until a user gesture).
@@ -364,4 +364,4 @@ if(hasWebGL)detachRecovery=attachContextRecovery(renderer!.domElement,{
  onLost(){contextLost=true;cancelAnimationFrame(raf);releaseControls();objective.textContent='Graphics reset · the rally waits until the view returns.';},
  onRestored(){if(disposed)return;contextLost=false;if(visible){lastTime=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);}updateHud();}
 });
-window.addEventListener('beforeunload',disposeRally);window.addEventListener('pagehide',disposeRally);
+window.addEventListener('pagehide',event=>{if(!event.persisted)disposeRally();});

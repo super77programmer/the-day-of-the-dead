@@ -398,17 +398,15 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
 .mode-toggle-label{font-size:12px;opacity:.8}
 
 /* Academic Tour centered dark modals (override light right-edge drawer defaults from style.css) */
-#math-bridge-modal,#academic-theater-modal,#academic-video-placeholder-modal{position:fixed;inset:0;margin:auto;width:fit-content;max-width:min(1040px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 32px);padding:52px 24px 22px;border:1px solid rgba(244,179,83,.42);border-radius:18px;background:#110c1c;color:#f4e8d2;color-scheme:dark;box-shadow:0 24px 68px rgba(0,0,0,.78);overflow:auto}
-#math-bridge-modal .math-bridge-frame{max-height:min(540px,calc(100dvh - 230px))!important}
-#math-bridge-modal p{margin:6px 0!important}
+#academic-theater-modal,#academic-video-placeholder-modal{position:fixed;inset:0;margin:auto;width:fit-content;max-width:min(1040px,calc(100vw - 32px));height:fit-content;max-height:calc(100dvh - 32px);padding:52px 24px 22px;border:1px solid rgba(244,179,83,.42);border-radius:18px;background:#110c1c;color:#f4e8d2;color-scheme:dark;box-shadow:0 24px 68px rgba(0,0,0,.78);overflow:auto}
 #academic-theater-modal>div{max-height:min(560px,calc(100dvh - 110px))!important;box-sizing:border-box}
-#math-bridge-modal::backdrop,#academic-theater-modal::backdrop,#academic-video-placeholder-modal::backdrop{background:rgba(10,6,20,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#math-bridge-modal .drawer-close,#academic-theater-modal .drawer-close,#academic-video-placeholder-modal .drawer-close{top:12px;right:14px;background:rgba(255,241,215,.12);border:1px solid rgba(244,179,83,.45);color:#fff6e6}
-#math-bridge-modal .drawer-close:hover,#academic-theater-modal .drawer-close:hover,#academic-video-placeholder-modal .drawer-close:hover{background:#f4b353;color:#180d00!important;border-color:#f4b353}
-#math-bridge-modal :focus-visible,#academic-theater-modal :focus-visible,#academic-video-placeholder-modal :focus-visible,#presenter-panel :focus-visible,#escort-tracker :focus-visible,#afterlife-nav :focus-visible,#concert-player :focus-visible,#ps5-modal :focus-visible,#visit-tools :focus-visible,#visit-dock :focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
+#academic-theater-modal::backdrop,#academic-video-placeholder-modal::backdrop{background:rgba(10,6,20,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#academic-theater-modal .drawer-close,#academic-video-placeholder-modal .drawer-close{top:12px;right:14px;background:rgba(255,241,215,.12);border:1px solid rgba(244,179,83,.45);color:#fff6e6}
+#academic-theater-modal .drawer-close:hover,#academic-video-placeholder-modal .drawer-close:hover{background:#f4b353;color:#180d00!important;border-color:#f4b353}
+#academic-theater-modal :focus-visible,#academic-video-placeholder-modal :focus-visible,#presenter-panel :focus-visible,#escort-tracker :focus-visible,#afterlife-nav :focus-visible,#concert-player :focus-visible,#ps5-modal :focus-visible,#visit-tools :focus-visible,#visit-dock :focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
 #cd-inspect-modal :focus-visible{outline:3px solid #80384f;outline-offset:3px}
-#math-bridge-modal .hub-btn:not(.is-primary),#academic-theater-modal .hub-btn:not(.is-primary),#academic-video-placeholder-modal .hub-btn:not(.is-primary){background:#221833;border-color:rgba(244,179,83,.45);color:#fff6e6}
-#math-bridge-modal .hub-btn:not(.is-primary):hover:not(:disabled),#academic-theater-modal .hub-btn:not(.is-primary):hover:not(:disabled),#academic-video-placeholder-modal .hub-btn:not(.is-primary):hover:not(:disabled){background:#34254c;border-color:#f4b353;color:#fff6e6!important}
+#academic-theater-modal .hub-btn:not(.is-primary),#academic-video-placeholder-modal .hub-btn:not(.is-primary){background:#221833;border-color:rgba(244,179,83,.45);color:#fff6e6}
+#academic-theater-modal .hub-btn:not(.is-primary):hover:not(:disabled),#academic-video-placeholder-modal .hub-btn:not(.is-primary):hover:not(:disabled){background:#34254c;border-color:#f4b353;color:#fff6e6!important}
 
 @media(prefers-reduced-motion:reduce){
  #dock-peek,#dock-expand-tray,#dock-expand-tray::before,#dock-expand-toggle .dock-chevron,#district-jump-toggle,#district-jump-bar button,.world-hotspot,.mode-btn,#visit-dock,#visit-dock button,#checkpoint-hud,#dock-more,#interact-chip,#playroom-cd-chip,.ps5-mode-btn,.world-header .quiet-button{transition:none!important;animation:none!important}
@@ -560,21 +558,19 @@ body[data-mode="data-files"] #world,body[data-mode="data-files"] #experience{dis
 #loading{overflow:hidden}
 #loading:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 24%,rgba(255,214,140,.16) 44%,rgba(255,238,205,.30) 50%,rgba(255,214,140,.16) 56%,transparent 76%);animation:ui-sheen 1.55s cubic-bezier(.4,0,.6,1) infinite}
 #loading span{transition:border-color .2s ease}
-#math-bridge-modal .math-bridge-frame{position:relative;isolation:isolate}
-#math-bridge-modal .math-bridge-frame:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,transparent 26%,rgba(244,179,83,.10) 45%,rgba(244,179,83,.20) 50%,rgba(244,179,83,.10) 55%,transparent 74%);background-size:220% 100%;animation:ui-sheen 1.9s ease-in-out infinite}
 #ps5-modal[open]{animation:ui-fade .18s ease-out}
-#math-bridge-modal[open],#academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open]{animation:ui-rise .22s var(--ui-lift)}
-#math-bridge-modal[open] .drawer-close,#academic-theater-modal[open] .drawer-close,#academic-video-placeholder-modal[open] .drawer-close{animation:ui-fade .3s ease-out .06s backwards}
+#academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open]{animation:ui-rise .22s var(--ui-lift)}
+#academic-theater-modal[open] .drawer-close,#academic-video-placeholder-modal[open] .drawer-close{animation:ui-fade .3s ease-out .06s backwards}
 #experience[aria-busy=true] .world-hotspot{pointer-events:none}
 
 /* ── Reduced motion: no entrance cascades, no lifts, no sheen; colour + focus stay ── */
 @media(prefers-reduced-motion:reduce){
  :root{--ui-lift:linear;--ui-press:linear}
  #mode-chooser .mode-btn,.chooser-card:before,.dfiles-item,.dfiles-subject,.dfiles-close,#dock-peek,#dock-more,#dock-expand-toggle,#visit-dock button,.world-hotspot,.hotspot-dot,.hotspot-dot:after,#interact-chip,#altar-objects,#playroom-cd-chip,#exit-underworld,#escort-tracker,.escort-actions button,#sky-flight-controls button,.presenter-tabs button,.presenter-head button,.presenter-qa details,#concert-player .concert-player-bar button,.score-controls button,.ps5-mini-btn,.ps5-pad-btn,.ps5-mode-btn,.cd-modal-actions .hub-btn,.visit-tools-heading button,.drawer-close,#visit-tools select,#visit-tools .visit-meta-grid button,#visit-tools .visit-context button,#visit-tools .visit-sound button,#visit-tools .visit-rec-actions button,#visit-tools .visit-recording summary,#loading span{transition:none!important}
- #loading:after,#math-bridge-modal .math-bridge-frame:before{animation:none!important}
+ #loading:after{animation:none!important}
  .mode-btn,.mode-btn:hover,.mode-num,.mode-btn .mode-num,.mode-btn:active,.mode-btn[aria-pressed=true]:hover,.dfiles-item:hover,.dfiles-subject:hover,.dfiles-close:hover,.dfiles-close:active,.world-hotspot:hover,.world-hotspot:active,#interact-chip:hover,#altar-objects:hover,#playroom-cd-chip:hover,#exit-underworld:hover,#dock-more:active,#visit-dock button:active,#district-jump-toggle:active,#district-jump-bar button:active,#dock-nav-strip .quiet-button:active,.visit-context button:active,.visit-sound button:active,.visit-meta-grid button:active,.visit-rec-actions button:active,.presenter-tabs button:hover,.presenter-tabs button:active,.ps5-mini-btn:active,.ps5-pad-btn:active,.ps5-mode-btn:active,.drawer-close:hover,.escort-actions button:hover,#sky-flight-controls button:hover,#mode-chooser .mode-btn{animation:none!important;transform:none!important}
  #mode-chooser .mode-btn,.chooser-hint,.mode-btn:after{animation:none!important}
- #math-bridge-modal[open],#academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open],#ps5-modal[open]{animation:none!important}
+ #academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open],#ps5-modal[open]{animation:none!important}
 }
 
 /* ══════════════════════════════════════════════════════════════

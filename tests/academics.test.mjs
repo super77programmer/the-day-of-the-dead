@@ -146,19 +146,20 @@ test('CD dimensions are quoted consistently on every on-screen surface',async()=
  assert.ok(game.includes(`Back Cover (${back}`));
 });
 
-test('on-screen maths rally guidance describes driving and runtime text uses real punctuation',async()=>{
+test('Academic Tour launches the DDE 6 bridge drive while the separate maths rally remains available',async()=>{
  const [main,rallyHtml,rallyTs]=await Promise.all([
   readFile(path.join(root,'src/main.ts'),'utf8'),
   readFile(path.join(root,'maths-rally.html'),'utf8'),
   readFile(path.join(root,'src/mathsrally/main.ts'),'utf8'),
  ]);
- assert.ok(main.includes('Drive through the numbered gates and park at every glowing marker'));
- assert.ok(main.includes('I have completed the maths rally'));
+ assert.ok(main.includes("openAcademicTourDde6($('#playroom-cd-chip'))"));
+ assert.ok(main.includes('openPs5Game(opener,true'));
+ assert.ok(main.includes('DDE 6 is still waiting at the Playroom. Complete the bridge drive before continuing the Academic Tour.'));
+ assert.ok(!main.includes('math-bridge-modal'),'the Academic Tour no longer wraps the separate maths rally in a modal');
  assert.ok(!main.includes('Walk f1'));
  assert.ok(!main.includes('Keep walking'));
- assert.ok(!main.includes('I have walked all six functions'));
- assert.ok(main.includes('Complete the maths rally first — this required stop can’t be skipped.'));
- assert.ok(main.includes('DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.'));
+ assert.ok(rallyHtml.includes('maths rally')||rallyTs.includes('maths rally'),'the standalone maths-rally route remains present');
+ assert.ok(main.includes('DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.')); 
  // textContent does not decode HTML entities, so runtime announcements must use literal Unicode.
  for(const [,text] of main.matchAll(/\.textContent\s*=\s*'([^']*)'/g)){
   assert.ok(!/&(?:[a-z]+|#\d+);/i.test(text),`runtime text contains a literal entity: ${text}`);
@@ -170,6 +171,16 @@ test('on-screen maths rally guidance describes driving and runtime text uses rea
  assert.ok(rallyHtml.includes('W / ↑ accelerate · S / ↓ brake or reverse · A D / ← → steer · P pause'));
  assert.ok(rallyTs.includes('stop with S / ↓'));
  assert.ok(rallyHtml.includes('adds 1.5 seconds'));
+});
+
+test('Escape stays inert in the Academic Tour theater and closing-video dialogs',async()=>{
+ const main=await readFile(path.join(root,'src/main.ts'),'utf8');
+ const theater=main.match(/function openTheaterModal\(\)\{([\s\S]*?)\n\}/)?.[1]??'';
+ const closing=main.match(/function openGroupVideoPlaceholder\(\)\{([\s\S]*?)\n\}/)?.[1]??'';
+ assert.match(theater,/m\.oncancel=event=>\{event\.preventDefault\(\);announce\('Escape keeps the theater open\. Use Continue to advance the Academic Tour\.'\);\};/);
+ assert.match(closing,/m\.oncancel=event=>\{event\.preventDefault\(\);announce\('Escape keeps the closing dialog open\. Choose End Academic Tour to finish\.'\);\};/);
+ assert.match(main,/id="theater-close" aria-label="Continue to project video"/);
+ assert.match(main,/id="video-placeholder-close" aria-label="End Academic Tour"/);
 });
 
 test('the maths game is named the maths rally consistently',async()=>{
