@@ -1334,7 +1334,7 @@ export function buildTaxi(scene, vehicle=VEHICLES[0]) {
     root,
     setVisible(visible) { root.visible=beam.visible=shadow.visible=visible; },
     update(player, mode, time, hide) {
-      beam.visible=shadow.visible=true;
+      beam.visible=shadow.visible=mode!=='academic';
       const x=player.x,z=player.z,y=mode==='city'?terrainY(z):0;
       root.position.set(x,y+.057,z);
       const dz=Math.cos(player.yaw)*1.46;

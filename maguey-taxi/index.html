@@ -89,13 +89,13 @@
     <section id="academic" class="academic" aria-label="Academic bridge" hidden>
       <header><div><small id="academic-step"></small><h2>Six-Function Crossing</h2></div><button class="ghost" data-act="title">Exit to menu</button></header>
       <section class="academic-sheet">
-        <div class="academic-calc"><strong id="academic-formula"></strong><div id="academic-domain"></div>
+        <div class="academic-calc"><strong id="academic-formula"></strong><div><span id="academic-type"></span> · <span id="academic-domain"></span></div>
           <p id="academic-detail"></p><output id="academic-position" aria-label="Current coordinates"></output></div>
-        <canvas id="academic-graph" width="312" height="98" aria-label="All six functions from x equals zero to twenty-four"></canvas>
-        <small id="academic-bounds">Path: 0 ≤ x ≤ 24, 0 ≤ y ≤ 4</small>
+        <canvas id="academic-graph" width="312" height="160" aria-label="Assignment grid, x from 0 to 28, y from 0 to 35"></canvas>
+        <small id="academic-bounds">Grid: 0 ≤ x ≤ 28, 0 ≤ y ≤ 35</small>
         <p id="academic-finish" hidden>Arrived at (24, 2). Three lines and three parabolas. The joins match at x = 4, 8, 12, 16, and 20.</p>
-        <div class="academic-controls"><button class="primary" id="academic-play" data-act="academic-play">Walk</button>
-          <button class="ghost" data-act="academic-reset">Restart</button><button class="ghost" id="academic-grid" data-act="academic-grid" aria-pressed="false">Full grid</button></div>
+        <div class="academic-controls"><button class="primary" id="academic-play" data-act="academic-play">Drive</button>
+          <button class="ghost" data-act="academic-reset">Restart</button><button class="ghost" id="academic-grid" data-act="academic-grid" aria-pressed="true">Route detail</button></div>
       </section>
     </section>
     <section id="cinematic" class="cinematic" aria-labelledby="cinema-title" aria-modal="true" role="dialog" hidden>

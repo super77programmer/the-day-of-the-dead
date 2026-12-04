@@ -467,7 +467,7 @@ function action(command) {
     clearInput();narrator.stop();screen='academic';modal=null;lastFrame=0;updateAudio();
     $('title').hidden=true;$('hud').hidden=true;$('overlay').hidden=true;$('academic').hidden=false;
     academic??=buildAcademic();
-    academic.start(chosenDriver);
+    academic.start(chosenCar);
     $('academic-play').focus({preventScroll:true});
   }
   else if(command==='academic-play')academic?.toggle();
@@ -557,6 +557,7 @@ window.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey)return;
   if(screen==='academic') {
     if(code==='Escape'){event.preventDefault();title();}
+    else if(code==='KeyG'&&!event.repeat){event.preventDefault();action('academic-grid');}
     else if(code==='KeyW'||code==='ArrowRight'||code==='ArrowUp'){event.preventDefault();keys.add(code);}
     return;
   }

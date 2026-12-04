@@ -1,16 +1,7 @@
 import * as T from 'three';
-import { buildDriver, buildSky } from './world.js';
+import { buildTaxi, buildSky } from './world.js';
+import { segments, segmentAt, heightAt, pieceLabel, domainLabel } from './academic-model.mjs';
 
-export const segments = [
-  { text:'y = 0.5x', range:'0 ≤ y ≤ 2', detail:'Slope = (2 − 0) ÷ (4 − 0) = 0.5.', f:x=>.5*x },
-  { text:'y = −0.5(x − 6)² + 4', range:'2 ≤ y ≤ 4', detail:'Vertex (6, 4). At (4, 2), 2 = 4a + 4, so a = −0.5.', f:x=>-.5*(x-6)**2+4 },
-  { text:'y = −0.25x + 4', range:'1 ≤ y ≤ 2', detail:'Slope = (1 − 2) ÷ (12 − 8) = −0.25. The intercept is 4.', f:x=>-.25*x+4 },
-  { text:'y = −0.5(x − 14)² + 3', range:'1 ≤ y ≤ 3', detail:'Vertex (14, 3). At (12, 1), 1 = 4a + 3, so a = −0.5.', f:x=>-.5*(x-14)**2+3 },
-  { text:'y = 0.25x − 3', range:'1 ≤ y ≤ 2', detail:'Slope = (2 − 1) ÷ (20 − 16) = 0.25. The intercept is −3.', f:x=>.25*x-3 },
-  { text:'y = −0.5(x − 22)² + 4', range:'2 ≤ y ≤ 4', detail:'Vertex (22, 4). At (20, 2), 2 = 4a + 4, so a = −0.5.', f:x=>-.5*(x-22)**2+4 },
-];
-export const segmentAt=x=>Math.min(5,Math.max(0,Math.floor(x/4)));
-export const heightAt=x=>segments[segmentAt(x)].f(x);
 const colors=[0xffc271,0x92d9d0,0xffa68d,0xb5a2fa,0xe4d174,0xf193b1];
 const point=x=>new T.Vector3(x*3,2+heightAt(x)*3,0);
 const $=id=>document.getElementById(id);
@@ -56,11 +47,11 @@ export function buildAcademic() {
     const pier=point(i*4);
     block(pier.x,(pier.y-1)/2,0,1.2,pier.y+1,2.2,0x695779);
   }
-  const riders=new Map();
-  let rider, x=0, moving=false;
+  const cars=new Map();
+  let car, x=0, moving=false;
   const canvas=$('academic-graph'), ctx=canvas.getContext('2d');
   const format=n=>n.toFixed(2);
-  let fullGrid=false;
+  let fullGrid=true;
   function redraw() {
     const w=canvas.width,h=canvas.height;
     const maxX=fullGrid?28:24,maxY=fullGrid?35:4;
@@ -95,20 +86,25 @@ export function buildAcademic() {
   }
   function sync() {
     const i=segmentAt(x),seg=segments[i],y=heightAt(x);
-    $('academic-step').textContent=x===24?'Crossing complete · 6 / 6':`Segment ${i+1} / 6 · ${i%2?'Quadratic':'Linear'}`;
+    $('academic-step').textContent=pieceLabel(i);
     $('academic-formula').textContent=seg.text;
-    $('academic-domain').textContent=`${i*4} ≤ x ≤ ${i*4+4} · ${seg.range}`;
+    $('academic-type').textContent=seg.type;
+    $('academic-domain').textContent='Domain: '+domainLabel(seg);
     $('academic-detail').textContent=seg.detail;
     $('academic-position').textContent=`(${format(x)}, ${format(y)})`;
-    $('academic-play').textContent=moving?'Pause':x===24?'Replay crossing':'Walk';
+    $('academic-play').textContent=moving?'Pause':x===24?'Replay crossing':'Drive';
     $('academic-finish').hidden=x!==24;
     redraw();
   }
   return {
-    start(driver) {
-      if(rider)rider.visible=false;
-      if(!riders.has(driver.id))riders.set(driver.id,buildDriver(scene,driver));
-      rider=riders.get(driver.id);rider.visible=true;rider.rotation.y=-Math.PI/2;
+    start(vehicle) {
+      car?.setVisible(false);
+      if(!cars.has(vehicle.id)) {
+        const model=buildTaxi(scene,vehicle);
+        model.root.scale.multiplyScalar(.68);
+        cars.set(vehicle.id,model);
+      }
+      car=cars.get(vehicle.id);
       x=0;moving=false;sync();
     },
     toggle() { if(x===24)x=0;moving=!moving;sync(); },
@@ -127,8 +123,11 @@ export function buildAcademic() {
         const next=Math.min(24,x+dt*1.65);
         if(next!==x){x=next;if(x===24)moving=false;sync();}
       }
-      rider.position.copy(point(x));rider.position.y+=.05;
-      const p=rider.position,portrait=camera.aspect<1;
+      const p=point(x),portrait=camera.aspect<1;
+      car.update({x:p.x,z:p.z,yaw:Math.PI/2,wheel:x*13.1,steer:0,speed:0},'academic',0,false);
+      car.root.position.y=p.y+.06;
+      const before=Math.max(0,x-.1), after=Math.min(24,x+.1);
+      car.root.rotation.x=Math.atan2(heightAt(after)-heightAt(before),after-before);
       camera.position.set(p.x-8,p.y+(portrait?10:8),portrait?18:16);
       camera.lookAt(p.x+4,p.y+(portrait?1:1.6),0);
       camera.fov=portrait?67:53;camera.updateProjectionMatrix();
