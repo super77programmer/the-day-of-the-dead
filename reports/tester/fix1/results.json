@@ -1,8 +1,8 @@
 {
   "render": "SOFTWARE (SwiftShader/ANGLE, headless) - not representative of real-GPU frame rate",
-  "commit": "36582a1f39f5735272f6aaced5512e7b92c89e9b",
+  "commit": "20b584325608a9ce5c8ba56e5dcf9b16e30b2142",
   "gameCodeFrom": "origin/arena-api/fix1 9017fff3d845f2ec8af6b199eeb0b95413440198",
-  "ranAt": "2026-12-04T17:44:09.733Z",
+  "ranAt": "2026-12-04T17:53:23.755Z",
   "viewport": {
     "width": 800,
     "height": 450
@@ -122,21 +122,36 @@
       "room": "music-salon",
       "url": "/?qa=1&room=music-salon",
       "render": "software",
-      "status": "FAIL",
+      "status": "PASS",
       "consoleErrors": [],
-      "pageErrors": [
-        "Page crashed"
-      ],
+      "pageErrors": [],
       "httpErrors": [],
-      "consoleWarnings": 4,
+      "consoleWarnings": 13,
       "httpStatus": 200,
-      "loadEventMs": 3839,
-      "domContentLoadedMs": 3371,
-      "loadEventEndMs": 3800,
-      "readyMs": null,
-      "error": "page.waitForFunction: Target crashed ",
-      "screenshot": null,
-      "screenshotError": "page.evaluate: Target crashed "
+      "loadEventMs": 2388,
+      "domContentLoadedMs": 2190,
+      "loadEventEndMs": 2366,
+      "readyMs": 120621,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "living-neighborhood",
+        "drawCalls": 1216,
+        "triangles": 1519308,
+        "meshCount": 1191,
+        "dominance": 0.14429012345679013,
+        "cameraPos": [
+          -4.65,
+          1.75,
+          -13
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "living",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "room-music-salon.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
     },
     "room-hearth-parlor": {
       "location": "room-hearth-parlor",
