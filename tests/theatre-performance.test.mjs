@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {theatreDancePose,DANCE_PHRASES,phrasePose} from '../src/world/theatre-performance.mjs';
-import {SCORE_SECONDS} from '../src/world/opera-score.mjs';
 import {escortFollowPose} from '../src/world/afterlife-layout.mjs';
 import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 import {concertPosition} from '../src/world/afterlife-concert.mjs';
