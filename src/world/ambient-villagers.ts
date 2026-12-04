@@ -101,7 +101,7 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
  }
  for(const m of [robe,arms,flowers,impostors,aprons,rebozos,hair,hats,instruments])if(m.instanceColor)m.instanceColor.needsUpdate=true;
  const objects=[robe,skull,eyes,facePaint,flowers,arms,legs,shoes,hands,hair,hats,aprons,rebozos,instruments,impostors];root.add(...objects);
- const zeroMatrix=new T.Matrix4().makeScale(0,0,0),bendQuat=new T.Quaternion(),xAxis=new T.Vector3(1,0,0);
+  const zeroMatrix=new T.Matrix4().makeScale(0,0,0),bendQuat=new T.Quaternion(),xAxis=new T.Vector3(1,0,0),zAxis=new T.Vector3(0,0,1);
  const zones=ambientVillagerLoops.map(loop=>{
   const xs=loop.points.map(p=>p[0]),zs=loop.points.map(p=>p[1]);
   const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
@@ -109,8 +109,8 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
   return {loop,center,sphere:new T.Sphere(center,Math.hypot(maxX-minX,maxZ-minZ)/2+5),minX,maxX,minZ,maxZ};
  });
  const loopObstacles=new Map(zones.map(zone=>[zone.loop.id,solids.filter(s=>s.x0<zone.maxX+2&&s.x1>zone.minX-2&&s.z0<zone.maxZ+2&&s.z1>zone.minZ-2)]));
- let lastTime=0,stepDebt=0,disposed=false;
- const setPart=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,sx:number,sy:number,sz:number,yaw:number,tilt=0)=>{
+ let lastTime=0,stepDebt=0,gestureTime=0,disposed=false;
+ const setPart=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,sx:number,sy:number,sz:number,yaw:number,tilt=0,roll=0)=>{
   vec.set(x,y,z);quat.setFromAxisAngle(up,yaw);
   if(tilt){bendQuat.setFromAxisAngle(xAxis,tilt);quat.multiply(bendQuat);}
   scale.set(sx,sy,sz);matrix.compose(vec,quat,scale);mesh.setMatrixAt(index,matrix);

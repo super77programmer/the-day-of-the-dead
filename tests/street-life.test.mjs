@@ -1,23 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import * as T from 'three';
-import ts from 'typescript';
-
-const root = fileURLToPath(new URL('../', import.meta.url));
-async function sourceURL(file){
-  let code = ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-  for(const specifier of new Set([...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(match=>match[1]))){
-    const target = specifier.startsWith('.') ? pathToFileURL(path.resolve(path.dirname(file),specifier)).href : import.meta.resolve(specifier);
-    code = code.replaceAll(`'${specifier}'`, `'${target}'`).replaceAll(`"${specifier}"`, `"${target}"`);
-  }
-  return 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
-}
+import {sourceURL} from './helpers/source-loader.mjs';
 
 async function loadStreetLife(){
-  return import(await sourceURL(new URL('../src/world/street-life.ts', import.meta.url).pathname));
+  return import(await sourceURL(fileURLToPath(new URL('../src/world/street-life.ts', import.meta.url))));
 }
 
 const palette = Object.fromEntries(['cream','ochre','rose','teal','blue','terra','dark','wood','iron','green','white'].map((name,i)=>[name,new T.MeshStandardMaterial({color:new T.Color().setHSL(i/11,.35,.4)})]));
@@ -69,7 +57,7 @@ test('street life is instanced, capped, coloured and adds no lights', async() =>
   });
   assert.ok(meshes >= 12 && meshes <= 24, `${meshes} draw calls`);
   assert.equal(lights, 0, 'street life adds no scene lights');
-  assert.equal(instances, 280, `${instances} instances (adult bodies, children and props)`);
+  assert.equal(instances, 332, `${instances} instances (adult bodies, children and props)`);
   const propByRole = new Map([['sweep','Street life · brooms'],['cook','Street life · market dough'],['hang','Street life · papel picado poles'],['guitar','Street life · guitars'],['basket','Street life · market baskets'],['play','Street life · children pennants']]);
   for(const [role, name] of propByRole){
     const mesh = [...parent.children].flatMap(g=>[...g.children]).find(o=>o.name === name);
@@ -209,7 +197,7 @@ test('dispose releases shared geometry and materials exactly once', async() => {
   life.dispose();
   assert.equal(life.group.parent, null);
   assert.equal(geometryDisposed, 18, `${geometryDisposed} geometries released`);
-  assert.equal(materialDisposed, 18, 'the shared material is disposed per mesh');
+  assert.equal(materialDisposed, 19, 'all consumers observe disposal of the shared materials');
   const geoAfterFirst = geometryDisposed;
   const matAfterFirst = materialDisposed;
   life.dispose();

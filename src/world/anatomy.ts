@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {coloredParts} from '../characters/procedural-people';
 
 /**
  * Shared sculpted body parts for every resident of both worlds.
@@ -109,6 +110,15 @@ function faceGeo(look:FaceLook){
     for(const side of [-1,1])parts.push(tinted(blob(.020,.0022,.004,side*.047,-.080,.106,0,side*.25,fine),'#1c1322'));
   }
   geo=join(parts);faceCache.set(key,geo);return geo;
+}
+
+export function crowdHeadGeometry(child=false){
+  const details=faceGeo({iris:'#5a3420',lip:'#a65150',brow:'#302023',smile:.68,lashes:false});
+  const skin=child?'#d3a079':'#b77a54',neck=new T.CylinderGeometry(.040,.046,.105,8).translate(0,-.157,0);
+  const result=coloredParts([[headGeo,skin],[earGeo,skin],[noseGeo,skin],[neck,skin],
+    [hairCap,'#302023'],[hairExtras[child?'bob':'crop'],'#302023'],[details,'#ffffff']]);
+  neck.dispose();
+  return result;
 }
 
 export type HeadMaterials={skin:T.Material;hair:T.Material;paint?:T.Material};
@@ -256,3 +266,14 @@ export function addSkull(head:T.Object3D,bone:T.Material,glow?:T.Material){
 
 /** Hips and seat in the colour of the trousers, so shirts end at the belt. */
 export const pelvisGeo=blob(.150,.085,.100,0,-.035,0);
+
+export function crowdTunicGeometry(child=false){
+  const collar=new T.TorusGeometry(.056,.009,4,10).rotateX(Math.PI/2).scale(1,1,.75).translate(0,1.315,.006);
+  const belt=new T.CylinderGeometry(.146,.145,.035,12).scale(1,1,.70).translate(0,.875,0);
+  const embroidery=[-2,-1,0,1,2].map(i=>new T.OctahedronGeometry(.012).scale(.8,1.2,.45).translate(i*.031,1.225-Math.abs(i)*.012,.10));
+  const seat=pelvisGeo.clone().translate(0,.875,0);
+  const trim=embroidery.map((g):[T.BufferGeometry,string]=>[g,'#ffe5aa']);
+  const result=coloredParts([[torsoGeo(1.25,child),'#ffffff'],[collar,'#fff7d8'],[belt,'#675954'],[seat,'#685963'],...trim]);
+  [collar,belt,seat,...embroidery].forEach(g=>g.dispose());
+  return result;
+}

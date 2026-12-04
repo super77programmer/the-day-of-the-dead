@@ -7,6 +7,8 @@ import {createTownMaterials} from './town-materials';
 import {buildPaintedPortrait} from './portraits';
 import {createEverydayResident} from './everyday-resident';
 import {createHouseholdLife} from './household-life';
+import {pianoHands,seatResident} from './character-motion';
+import {createAcousticGuitar} from '../characters/procedural-people';
 import {createResidentAttention} from './npc-behavior.mjs';
 
 /** A complete tiled roof, with the curved courses in two modest shared meshes. */
@@ -339,9 +341,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   // Acoustic guitar standing on a wooden stand + music stand in the south corner (x = -4.65, z = -10.3)
   const gStand=new T.Group();gStand.position.set(-4.65,0,-10.3);gStand.rotation.y=-Math.PI*.75;salon.add(gStand);
   solid(cylinder(gStand,p.iron,0,.34,0,.22,.05),'guitar floor stand');
-  ball(gStand,p.terra,0,.52,0,.20,.24,.07);ball(gStand,p.terra,0,.76,0,.15,.16,.065);
-  box(gStand,p.wood,0,1.08,0,.06,.52,.04);cylinder(gStand,p.dark,0,.56,.07,.055,.01).rotation.x=Math.PI/2;
-  for(let i=0;i<6;i++)line(gStand,p.gold,[v(-.02+i*.008,.44,.08),v(-.02+i*.008,1.32,.04)],.002);
+  const salonGuitar=createAcousticGuitar();salonGuitar.position.set(0,.60,.02);salonGuitar.rotation.x=-.12;gStand.add(salonGuitar);
   // Brass sheet-music stand + NE cozy reading armchair & warm floor lamp
   cylinder(salon,p.iron,-5.15,.58,-10.65,.016,1.12);cylinder(salon,p.iron,-5.15,.03,-10.65,.18,.04);
   box(salon,p.cream,-5.15,1.16,-10.65,.38,.28,.025).rotation.set(-.45,-.6,0);
@@ -368,19 +368,18 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   }
 
   // Animated young girl pianist seated squarely on the salon piano bench facing the upright keys
+  const pianoScale=.80,pianoX=-6.67;
+  const playPiano=(rig:ReturnType<typeof createEverydayResident>,time:number)=>pianoHands(rig,time,(.846-rig.group.position.y)/pianoScale,.183/pianoScale);
   let pianist:ReturnType<typeof createEverydayResident>|undefined;
   let parlorGuest:ReturnType<typeof createEverydayResident>|undefined;
   if(dynamicRoot){
-    const pScale=.80;
-    pianist=createEverydayResident(p,p.rose,7);
+    pianist=createEverydayResident(p,p.rose,6,{skirt:false});
     pianist.group.name='Girl playing piano in music salon';pianist.group.userData.householdGreetingRole='music';pianist.group.userData.floorHeight=0;pianist.group.userData.householdSeated=true;
-    pianist.group.scale.setScalar(pScale);
-    pianist.group.position.set(-6.70,.46-.84*pScale,-13.2);
+    pianist.group.scale.setScalar(pianoScale);
+    pianist.group.position.set(pianoX,0,-13.2);
     pianist.group.rotation.y=-Math.PI/2;
-    pianist.legs.forEach(l=>{l.rotation.x=-1.45;});
-    pianist.knees.forEach(k=>{k.rotation.x=1.45;});
-    pianist.arms.forEach(a=>{a.rotation.x=-.95;});
-    pianist.elbows.forEach(e=>{e.rotation.x=-.62;});
+    seatResident(pianist,.50,0);
+    playPiano(pianist,0);
     dynamicRoot.add(pianist.group);
 
     parlorGuest=createEverydayResident(p,p.paperTeal,4,{skirt:false});
@@ -413,23 +412,16 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   }
   const salonCenter=new T.Vector3(-12,1.5,-16.5);
   room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='home';});
-  const pianistAttention=createResidentAttention([-6.7,0,-13.2],-Math.PI/2,7),parlorAttention=createResidentAttention([-15.55,0,-20.3],-Math.PI/2,4);let lastGreetingTime=0;
+  const pianistAttention=createResidentAttention([pianoX,0,-13.2],-Math.PI/2,6),parlorAttention=createResidentAttention([-15.55,0,-20.3],-Math.PI/2,4);let lastGreetingTime=0;
   return {
     update(time:number,motion:boolean,camera?:T.Vector3){
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(salonCenter)>42*42))return;
       const greetingDt=Math.max(0,Math.min(.08,time-lastGreetingTime));lastGreetingTime=time;
       houseLife?.update(time,motion,camera);
       if(pianist){
-        const beat=time*4.6;
-        pianist.torso.rotation.z=Math.sin(time*1.8)*.045;
+        playPiano(pianist,time);
         pianist.head.rotation.y=camera?pianistAttention.update(greetingDt,camera).headYaw:Math.sin(time*1.3)*.12;
         pianist.head.rotation.x=.08+Math.sin(time*2.2)*.035;
-        pianist.arms[0].rotation.x=-.92+Math.sin(beat)*.08;
-        pianist.arms[1].rotation.x=-.92+Math.cos(beat*.9)*.08;
-        pianist.arms[0].rotation.z=-.12+Math.sin(beat*.5)*.14;
-        pianist.arms[1].rotation.z=.12-Math.cos(beat*.45)*.14;
-        pianist.elbows[0].rotation.x=-.58-Math.abs(Math.sin(beat*1.4))*.16;
-        pianist.elbows[1].rotation.x=-.58-Math.abs(Math.cos(beat*1.3))*.16;
       }
       if(parlorGuest){
         const greeting=camera?parlorAttention.update(greetingDt,camera):null;parlorGuest.head.rotation.y=greeting?.headYaw??Math.sin(time*.85)*.14;parlorGuest.arms[0].rotation.x=-.45-(greeting?.wave??0)*.7;

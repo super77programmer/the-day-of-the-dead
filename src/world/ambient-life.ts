@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ambientVillagerLoops} from './ambient-villagers';
+import {crowdHeadGeometry,crowdTunicGeometry,handGeo,shoeGeo} from './anatomy';
 import type {DistrictRect,SpiritResident} from './afterlife-districts';
 
 const FLOOR_Y=82.055,MAX_RUNNERS=10,ACTIVE_RADIUS=54;
@@ -48,7 +49,7 @@ export function createAmbientLife(parent:T.Object3D,solids:DistrictRect[],reside
  const darkMat=new T.MeshBasicMaterial({color:'#2c2033',toneMapped:false}),birdMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.78});
  const wingMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.82}),owlEyeMat=new T.MeshBasicMaterial({color:'#f5b84c',toneMapped:false});
  const childMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.84}),skinMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.82});
- const hairMat=new T.MeshStandardMaterial({color:'#44323b',roughness:.88}),flagMat=new T.MeshStandardMaterial({color:'#ffffff',side:T.DoubleSide,roughness:.72});
+ const kidDetail=new T.MeshStandardMaterial({vertexColors:true,roughness:.84}),shoeMat=new T.MeshStandardMaterial({color:'#69493d',roughness:.91}),flagMat=new T.MeshStandardMaterial({color:'#ffffff',side:T.DoubleSide,roughness:.72});
  const mothMat=new T.MeshBasicMaterial({color:'#ffffff',side:T.DoubleSide,toneMapped:false});
  const dogGeom=compound([
   transformed(new T.SphereGeometry(1,10,7),0,.34,-.025,.30,.21,.43),
@@ -118,9 +119,10 @@ export function createAmbientLife(parent:T.Object3D,solids:DistrictRect[],reside
   const route=childRoutes[i%childRoutes.length],leg=(i*3+1)%route.points.length,point=route.points[leg];
   return {route,leg,x:point[0],z:point[1],yaw:0,speed:.78+i%3*.12,phase:i*1.91,stride:i*1.7,active:false,flagColor:i%6};
  });
- const kidBody=instanced(new T.SphereGeometry(1,9,7),childMat,children.length,'Children · bright festival clothes');
- const kidHeads=instanced(new T.SphereGeometry(1,9,7),skinMat,children.length,'Children · faces');
- const kidHair=instanced(new T.SphereGeometry(1,8,6),hairMat,children.length,'Children · dark hair');
+ const kidBody=instanced(crowdTunicGeometry(true),kidDetail,children.length,'Children · bright festival clothes');
+ const kidHeads=instanced(crowdHeadGeometry(true),kidDetail,children.length,'Children · faces');
+ const kidHands=instanced(handGeo.right,skinMat,children.length*2,'Children · hands');
+ const kidShoes=instanced(shoeGeo,shoeMat,children.length*2,'Children · shoes');
  const kidArms=instanced(new T.CapsuleGeometry(.035,.20,2,6),childMat,children.length*2,'Children · waving arms');
  const kidLegs=instanced(new T.CapsuleGeometry(.043,.24,2,6),childMat,children.length*2,'Children · running legs');
  const flagGeom=clearFlag(),flagPoleGeo=new T.CylinderGeometry(.012,.012,.53,5);
@@ -132,7 +134,8 @@ export function createAmbientLife(parent:T.Object3D,solids:DistrictRect[],reside
   kidPoles.setColorAt(i,new T.Color('#dfb257'));
  });
  for(const mesh of [kidBody,kidFlags,kidArms,kidLegs,kidPoles])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
- const allMeshes=[dogBody,dogLegs,dogTails,dogEyes,catBody,catTails,catMarks,birdBodies,birdWings,owlEyes,mothMeshes,kidBody,kidHeads,kidHair,kidArms,kidLegs,kidFlags,kidPoles];root.add(...allMeshes);
+ const childMeshes=[kidBody,kidHeads,kidFlags,kidPoles],childLimbs=[kidArms,kidLegs,kidHands,kidShoes];
+ const allMeshes=[dogBody,dogLegs,dogTails,dogEyes,catBody,catTails,catMarks,birdBodies,birdWings,owlEyes,mothMeshes,...childMeshes,...childLimbs];root.add(...allMeshes);
  const vendorList=residents.filter(r=>['keeper-bakery','keeper-flower-shop','keeper-alebrije-gallery','keeper-workshop'].includes(r.id));
  const calloutMat=new T.MeshBasicMaterial({color:'#ffd574',toneMapped:false}),dotGeo=new T.SphereGeometry(.055,7,5);
  const vendorDots=instanced(dotGeo,calloutMat,vendorList.length*3,'Vendors · visual call-out sparkles');
@@ -211,20 +214,27 @@ export function createAmbientLife(parent:T.Object3D,solids:DistrictRect[],reside
   let childVisible=false;
   children.forEach((c,i)=>{
    const vis=visible(c.x,FLOOR_Y+1,c.z,camera,frustum);childVisible||=vis;
-   if(!vis){clear(kidBody,i);clear(kidHeads,i);clear(kidHair,i);clear(kidFlags,i);clear(kidPoles,i);for(let k=0;k<2;k++){clear(kidArms,i*2+k);clear(kidLegs,i*2+k);}return;}
-   const gait=motion?Math.sin(c.stride):0,run=c.active?gait:0,bob=Math.abs(run)*.035,yaw=c.yaw;
-   pose(kidBody,i,c.x,FLOOR_Y+.62+bob,c.z,.33,.56,.28,yaw);
-   pose(kidHeads,i,c.x,FLOOR_Y+1.14+bob,c.z,.29,.30,.28,yaw);
-   pose(kidHair,i,c.x,FLOOR_Y+1.28+bob,c.z-.01,.29,.16,.29,yaw);
-   for(let k=0;k<2;k++){
-    const side=k?1:-1,armTilt=k===1?-1.0+Math.sin(animationTime*8+c.phase)*.10:.15;
-    pose(kidArms,i*2+k,c.x+side*.22,FLOOR_Y+.77+bob,c.z,.72,.70,.72,yaw,armTilt);
-    pose(kidLegs,i*2+k,c.x+side*.09,FLOOR_Y+.28+bob,c.z+(k?1:-1)*.06,.8,.72,.8,yaw,run*(k?1:-1));
-   }
-   pose(kidPoles,i,c.x+.32,FLOOR_Y+1.05+bob,c.z+.13,.8,.8,.8,yaw,-.2);
-   pose(kidFlags,i,c.x+.36,FLOOR_Y+1.28+bob,c.z+.13,1,1,1,yaw,Math.sin(animationTime*2+c.phase)*.08);
+    if(!vis){for(const m of childMeshes)clear(m,i);for(const m of childLimbs){clear(m,i*2);clear(m,i*2+1);}return;}
+    const run=c.active?Math.sin(c.stride):0,bob=Math.abs(run)*.024,yaw=c.yaw,s=.70+(i%3)*.03;
+    const cy=Math.cos(yaw),sy=Math.sin(yaw);
+    const part=(m:T.InstancedMesh,slot:number,x:number,y:number,z:number,sx:number,syScale:number,sz:number,tilt=0)=>
+     pose(m,slot,c.x+(x*cy+z*sy)*s,FLOOR_Y+y*s,c.z+(z*cy-x*sy)*s,sx*s,syScale*s,sz*s,yaw,tilt);
+    part(kidBody,i,0,bob,0,1,1,1);
+    part(kidHeads,i,0,1.515+bob,0,1.12,1.10,1.10);
+    for(let k=0;k<2;k++){
+     const side=k?1:-1,index=i*2+k,armTilt=k?-1.0+Math.sin(animationTime*8+c.phase)*.10:run*.38;
+     const legTilt=run*side*.36,footZ=Math.sin(legTilt)*-.36,footLift=c.active?Math.max(0,Math.cos(c.stride+k*Math.PI))*.09:0;
+     part(kidArms,index,side*.19,1.25+bob-Math.cos(armTilt)*.19,-Math.sin(armTilt)*.19,1.45,1.5,1.45,armTilt);
+     part(kidHands,index,side*.19,1.25+bob-Math.cos(armTilt)*.38,-Math.sin(armTilt)*.38,.82,.82,.82,armTilt*.55);
+     part(kidLegs,index,side*.095,.42+bob+footLift*.5,footZ*.5,1.55,2.38,1.55,legTilt);
+     part(kidShoes,index,side*.095,footLift,footZ,1,1,1);
+    }
+    const flagAngle=-1.0+Math.sin(animationTime*8+c.phase)*.10;
+    const flagY=1.21+bob-Math.cos(flagAngle)*.38,flagZ=-Math.sin(flagAngle)*.38+.025;
+    part(kidPoles,i,.19,flagY+.19,flagZ,1,.90,1);
+    part(kidFlags,i,.19,flagY+.25,flagZ,1,1,1,Math.sin(animationTime*2+c.phase)*.08);
   });
-  kidBody.visible=kidHeads.visible=kidHair.visible=kidArms.visible=kidLegs.visible=kidFlags.visible=kidPoles.visible=childVisible;
+   for(const m of [...childMeshes,...childLimbs])m.visible=childVisible;
 
   vendorList.forEach((vendor,i)=>{
    const phase=animationTime*.46+vendor.phase,call=Math.max(0,Math.sin(phase))**3;
@@ -245,8 +255,8 @@ export function createAmbientLife(parent:T.Object3D,solids:DistrictRect[],reside
   get activeWalkerCount(){return activeWalkerCount;},
   update,
   dispose(){if(disposed)return;disposed=true;root.removeFromParent();allMeshes.concat(vendorDots).forEach(m=>m.dispose());
-   [dogMat,dogTailMat,catMat,catMarkMat,darkMat,birdMat,wingMat,owlEyeMat,childMat,skinMat,hairMat,flagMat,mothMat,calloutMat].forEach(m=>m.dispose());
-   [dogGeom,dogLegGeo,dogTailGeo,dogEyeGeo,catBodyGeo,catTailGeo,catMarkGeo,birdBodyGeo,birdWingGeo,owlEyeGeo,mothGeo,flagGeom,flagPoleGeo,kidBody.geometry,kidHeads.geometry,kidHair.geometry,kidArms.geometry,kidLegs.geometry,vendorDots.geometry].forEach(g=>g.dispose());
+   [dogMat,dogTailMat,catMat,catMarkMat,darkMat,birdMat,wingMat,owlEyeMat,childMat,skinMat,kidDetail,shoeMat,flagMat,mothMat,calloutMat].forEach(m=>m.dispose());
+   [dogGeom,dogLegGeo,dogTailGeo,dogEyeGeo,catBodyGeo,catTailGeo,catMarkGeo,birdBodyGeo,birdWingGeo,owlEyeGeo,mothGeo,flagGeom,flagPoleGeo,kidBody.geometry,kidHeads.geometry,kidArms.geometry,kidLegs.geometry,vendorDots.geometry].forEach(g=>g.dispose());
   },
  };
 }

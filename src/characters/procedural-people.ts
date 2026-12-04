@@ -5,7 +5,11 @@ export function coloredParts(parts:[T.BufferGeometry,T.ColorRepresentation][]){
   const inputs=parts.map(([source,tint])=>{
     const geometry=source.index?source.toNonIndexed():source.clone();
     const color=new T.Color(tint),count=geometry.attributes.position.count,values=new Float32Array(count*3);
-    for(let i=0;i<count;i++)color.toArray(values,i*3);
+    const existing=geometry.getAttribute('color');
+    for(let i=0;i<count;i++){
+      if(existing){values[i*3]=existing.getX(i)*color.r;values[i*3+1]=existing.getY(i)*color.g;values[i*3+2]=existing.getZ(i)*color.b;}
+      else color.toArray(values,i*3);
+    }
     geometry.setAttribute('color',new T.BufferAttribute(values,3));
     return geometry;
   });
@@ -38,6 +42,14 @@ export function acousticGuitarGeometry(){
   const result=coloredParts(parts);
   parts.forEach(([g])=>g.dispose());
   return result;
+}
+
+let guitarGeometry:T.BufferGeometry|undefined;
+const guitarMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.61});
+export function createAcousticGuitar(){
+  const mesh=new T.Mesh(guitarGeometry??=acousticGuitarGeometry(),guitarMaterial);
+  mesh.name='Frets and strings · acoustic guitar';
+  return mesh;
 }
 
 /** Low-poly authored shapes shared by instanced street people (one geometry per body layer). */

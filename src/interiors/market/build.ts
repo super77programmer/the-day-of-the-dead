@@ -2,16 +2,27 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Palette} from '../../world/materials';
 import type {MarketInteriorId,MarketInteriorSite} from './catalog';
+import {crowdHeadGeometry,crowdTunicGeometry,handGeo,shoeGeo,sombreroGeo,sleeveGeo,forearmGeo,trouserThighGeo,trouserShinGeo} from '../../world/anatomy';
+import {coloredParts} from '../../characters/procedural-people';
 
 const UNIT_BOX=new T.BoxGeometry(1,1,1);
 const productMaterial=new T.MeshStandardMaterial({color:'#ffffff',roughness:.84});
 const lanternMaterial=new T.MeshStandardMaterial({color:'#ffffff',roughness:.76,metalness:.02});
-const peopleClothes=new T.MeshStandardMaterial({color:'#ffffff',roughness:.88});
-const peopleSkin=new T.MeshStandardMaterial({color:'#c88b64',roughness:.8});
-const peopleHair=new T.MeshStandardMaterial({color:'#45323a',roughness:.95});
-const peopleApron=new T.MeshStandardMaterial({color:'#ffffff',roughness:.92});
-const peopleShoes=new T.MeshStandardMaterial({color:'#59423e',roughness:.9});
-const peopleHat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86});
+const peopleClothes=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
+const peopleSkin=new T.MeshStandardMaterial({color:'#b77a54',roughness:.82});
+const peopleApron=new T.MeshStandardMaterial({roughness:.92,side:T.DoubleSide});
+const peopleHat=new T.MeshStandardMaterial({roughness:.86});
+let marketBody:T.BufferGeometry|undefined,marketFace:T.BufferGeometry|undefined,marketLeg:T.BufferGeometry|undefined,marketApron:T.BufferGeometry|undefined;
+function marketLegGeometry(){
+  const calf=trouserShinGeo.clone().translate(0,-.4,0),shoe=shoeGeo.clone().translate(0,-.825,0);
+  const lower=coloredParts([[trouserThighGeo,'#524958'],[calf,'#514554'],[shoe,'#51362e']]);
+  calf.dispose();shoe.dispose();return lower;
+}
+function marketApronGeometry(){
+  const shape=new T.Shape();shape.moveTo(-.10,.20);shape.lineTo(.10,.20);shape.lineTo(.115,.04);shape.lineTo(.155,-.30);
+  shape.quadraticCurveTo(0,-.33,-.155,-.30);shape.lineTo(-.115,.04);shape.closePath();
+  return new T.ShapeGeometry(shape,5);
+}
 const v3=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const paletteColors={orange:new T.Color('#ed8c22'),yellow:new T.Color('#ffd15b'),pink:new T.Color('#e95f93'),teal:new T.Color('#4daea5'),purple:new T.Color('#8b5ca4'),cream:new T.Color('#f1e2c7'),rose:new T.Color('#d57078'),green:new T.Color('#668653'),terra:new T.Color('#a34e34')};
 
@@ -86,35 +97,57 @@ function addTextSign(parent:T.Group,p:Palette,site:MarketInteriorSite){
 function buildActors(parent:T.Group,site:MarketInteriorSite){
   const w=site.width,d=site.depth;
   const specs:ActorSpec[]=[
-    {role:'vendor',x:w/2-1.45,z:-d/2,yaw:-Math.PI/2,coat:paletteColors[site.trade==='fonda'?'rose':site.trade==='flowers'?'teal':'orange'],apron:paletteColors.cream,hat:paletteColors[site.trade==='bread'?'yellow':'cream'],phase:.4},
-    {role:'customer',x:-.55,z:-.83,yaw:Math.PI/2,coat:paletteColors.pink,apron:paletteColors.teal,hat:paletteColors.cream,phase:1.7},
-    {role:'customer',x:.22,z:-Math.max(1.48,d*.52),yaw:Math.PI/2,coat:paletteColors.purple,apron:paletteColors.yellow,hat:paletteColors.rose,phase:2.8},
+         {role:'vendor',x:w/2-1.60,z:-d/2,yaw:Math.PI/2,coat:paletteColors[site.trade==='fonda'?'rose':site.trade==='flowers'?'teal':'orange'],apron:paletteColors.cream,hat:paletteColors[site.trade==='bread'?'yellow':'cream'],phase:.4},
+         {role:'customer',x:-.55,z:-1.65,yaw:0,coat:paletteColors.pink,apron:paletteColors.teal,hat:paletteColors.cream,phase:1.7},
+         {role:'customer',x:.32,z:-Math.max(1.78,d*.52),yaw:Math.PI/2,coat:paletteColors.purple,apron:paletteColors.yellow,hat:paletteColors.rose,phase:2.8},
   ];
-  const capsule=new T.CapsuleGeometry(.18,.48,2,6),headGeo=new T.SphereGeometry(.155,8,6),apronGeo=new T.BoxGeometry(.34,.48,.055),armGeo=new T.CapsuleGeometry(.052,.34,2,5),legGeo=new T.CapsuleGeometry(.065,.35,2,5),hatGeo=new T.ConeGeometry(.15,.19,7);
+   const body=marketBody??=crowdTunicGeometry(),headGeo=marketFace??=crowdHeadGeometry(),apronGeo=marketApron??=marketApronGeometry(),legGeo=marketLeg??=marketLegGeometry();
+   const stature=(index:number)=>[1.03,.96,.89][index];
   const dummy=new T.Object3D(),actorMatrix=new T.Matrix4(),partMatrix=new T.Matrix4(),quat=new T.Quaternion(),euler=new T.Euler(),scale=new T.Vector3(),pos=new T.Vector3();
-  const actorPose=(actor:ActorSpec)=>{dummy.position.set(actor.x,0,actor.z);dummy.rotation.set(0,actor.yaw,0);dummy.scale.setScalar(1);dummy.updateMatrix();actorMatrix.copy(dummy.matrix);};
-  const place=(actor:ActorSpec,offset:[number,number,number],shapeScale:[number,number,number],rotation:[number,number,number]=[0,0,0])=>{
-    actorPose(actor);pos.set(...offset);euler.set(...rotation);quat.setFromEuler(euler);scale.set(...shapeScale);partMatrix.compose(pos,quat,scale).premultiply(actorMatrix);return partMatrix;
-  };
-  const torsos=addInstances(parent,capsule,peopleClothes,specs.map(actor=>({position:[actor.x,1.03,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0],color:actor.coat})),'Market interior vendors and customers · clothing');
-  const heads=addInstances(parent,headGeo,peopleSkin,specs.map(actor=>({position:[actor.x,1.58,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0]})),'Market interior vendors and customers · faces');
-  const aprons=addInstances(parent,apronGeo,peopleApron,specs.map(actor=>({position:[actor.x,1.00,actor.z+.16],scale:[1,1,1],rotation:[0,actor.yaw,0],color:actor.apron})),'Market interior vendor aprons');
-  const legs=addInstances(parent,legGeo,peopleShoes,specs.flatMap(actor=>[-1,1].map(side=>({position:[actor.x+side*.10,.36,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0]}))),'Market interior customers · walking legs');
-  const hats=addInstances(parent,hatGeo,peopleHat,specs.map(actor=>({position:[actor.x,1.80,actor.z],scale:[1,1,1],rotation:[0,actor.yaw,0],color:actor.hat})),'Market interior vendors and customers · hats');
-  const arms=new T.InstancedMesh(armGeo,peopleSkin,specs.length*2);arms.name='Market interior vendors at work · animated arms';arms.count=specs.length*2;arms.castShadow=false;arms.receiveShadow=false;arms.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(arms);
-  const poseArms=(time:number,motion:boolean)=>{
-    specs.forEach((actor,index)=>{
-      const action=motion?Math.sin(time*1.65+actor.phase):0;
-      for(const side of [-1,1]){
-        const armIndex=index*2+(side===1?1:0),base=actor.role==='vendor'?(side===1?-.78:.24):(side===1?-.20:.16);
-        const reach=actor.role==='vendor'&&side===1?Math.sin(time*2.25+actor.phase)*.28:action*.10;
-        const matrix=place(actor,[side*.225,1.12,-.01],[1,1,1],[0,0,base+reach]);arms.setMatrixAt(armIndex,matrix);
-      }
-    });
-    arms.instanceMatrix.needsUpdate=true;
-  };
-  poseArms(0,false);arms.computeBoundingSphere();
-  return {update:poseArms,count:specs.length,torsos,heads,aprons,legs,hats,arms};
+   const actorPose=(actor:ActorSpec,index:number)=>{
+     dummy.position.set(actor.x,.06,actor.z);dummy.rotation.set(0,actor.yaw,0);dummy.scale.setScalar(stature(index));dummy.updateMatrix();actorMatrix.copy(dummy.matrix);
+   };
+   const local=(offset:[number,number,number],size:[number,number,number],rotation:[number,number,number]=[0,0,0])=>{
+     pos.set(...offset);euler.set(...rotation);quat.setFromEuler(euler);scale.set(...size);return partMatrix.compose(pos,quat,scale);
+   };
+   const sized=(count:number,colors?:T.Color[])=>Array.from({length:count},(_,i)=>({position:[0,0,0] as [number,number,number],scale:[1,1,1] as [number,number,number],color:colors?.[i]}));
+   const coats=specs.map(a=>a.coat),dynamic=T.DynamicDrawUsage;
+   const torsos=addInstances(parent,body,peopleClothes,sized(3,coats),'Market interior vendors and customers · clothing',dynamic);
+   const heads=addInstances(parent,headGeo,peopleClothes,sized(3),'Market interior vendors and customers · faces',dynamic);
+   const aprons=addInstances(parent,apronGeo,peopleApron,sized(1,[specs[0].apron]),'Market interior vendor aprons',dynamic);
+   const legs=addInstances(parent,legGeo,peopleClothes,sized(6),'Market interior customers · legs and shoes',dynamic);
+   const hats=addInstances(parent,sombreroGeo,peopleHat,sized(1,[specs[0].hat]),'Market interior vendor hat',dynamic);
+   const arms=addInstances(parent,sleeveGeo,peopleHat,sized(6,coats.flatMap(c=>[c,c])),'Market interior vendors at work · animated arms',dynamic);
+   const forearms=addInstances(parent,forearmGeo,peopleSkin,sized(6),'Market interior · forearms',dynamic);
+   const hands=[handGeo.left,handGeo.right].map((geometry,i)=>addInstances(parent,geometry,peopleSkin,sized(3),`Market interior · ${i?'right':'left'} hands`,dynamic));
+   const bones=new T.Matrix4(),fore=new T.Matrix4();
+   const poseActors=(time:number)=>{
+     specs.forEach((actor,index)=>{
+       actorPose(actor,index);
+       const action=Math.sin(time*1.65+actor.phase),vendor=actor.role==='vendor';
+       torsos.setMatrixAt(index,actorMatrix);
+       const head=local([0,1.515,0],[1,1,1],[vendor?.04:.17+action*.045,action*.14,0]).premultiply(actorMatrix);
+       heads.setMatrixAt(index,head);
+       if(vendor){
+         hats.setMatrixAt(0,local([0,1.675,-.01],[.64,.63,.64]).premultiply(actorMatrix));
+         aprons.setMatrixAt(0,local([0,1.09,.108],[1,1,1]).premultiply(actorMatrix));
+       }
+       for(let sideIndex=0;sideIndex<2;sideIndex++){
+         const side=sideIndex?1:-1,slot=index*2+sideIndex;
+         legs.setMatrixAt(slot,local([side*.095,.825,0],[1,1,1]).premultiply(actorMatrix));
+         const inspecting=sideIndex===0;
+         const lift=inspecting?(vendor?-.40-action*.14:-.24-action*.09):-.08;
+         bones.copy(local([side*.195,1.25,0],[1,1,1],[lift,0,side*.12])).premultiply(actorMatrix);
+         arms.setMatrixAt(slot,bones);
+         fore.copy(local([0,-.27,0],[1,1,1],[inspecting?(vendor?-.72-action*.18:-.81-action*.20):-.16,0,0])).premultiply(bones);
+         forearms.setMatrixAt(slot,fore);
+         hands[sideIndex].setMatrixAt(index,local([0,-.232,0],[1,1,1]).premultiply(fore));
+       }
+     });
+     for(const mesh of [torsos,heads,aprons,legs,hats,arms,forearms,...hands]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
+   };
+   poseActors(0);
+   return {update(time:number,motion:boolean){if(motion&&Number.isFinite(time))poseActors(time);},count:specs.length};
 }
 
 function buildProducts(parent:T.Group,p:Palette,site:MarketInteriorSite){
