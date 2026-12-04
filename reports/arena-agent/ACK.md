@@ -11,3 +11,9 @@ Files I will NOT touch: pathmodel.js (source of truth, nobody edits it), vendor/
 Understood: build the Social Studies brochure stop (tour stop 2, Mokhless presents) as a lazy-loaded 3D folded tri-fold prop with panel text from a data module, plus a manual listen-then-Continue hook (captions at once, Continue after narration end or 12 s, Space/Enter too; audio failure never blocks) and node --test tests for the data and the hook. No 2D overlay, no Arabic, no surnames, no invented facts.
 Files I will touch: src/brochure/data.mjs, src/brochure/panels.mjs, src/brochure/hook.mjs, src/brochure/brochure3d.mjs, tests/brochure-data.test.mjs, tests/brochure-hook.test.mjs, reports/arena-agent/brochure.md, reports/arena-agent/ACK.md.
 Files I will NOT touch: pathmodel.js, game.js, index.html, vendor/three.min.js, tests/pathmodel.test.mjs, tests/runner.test.mjs, R3D_CONTRACT.md, README.md, any Playroom or runner-core/art files, main, and no other branch.
+
+## ACK from branch arena/d0df4b66-the-day-of-the-dead:cast
+
+Understood: put the real-team cast into the 24-stop tour with speaker, original English line and manual listen-then-Continue flag per TOUR_BRIEF, tested with node --test, no visual change.
+Will touch: src/world/cast.mjs (new), src/world/journey.mjs (cast wiring only, frames unchanged), src/world/walkable-area.mjs, src/world/memorial-location.mjs, src/world/home-layout.mjs, src/world/night-locations.mjs (verbatim from arena-api/coord so journey imports work), tests/tour-cast.test.mjs, reports/arena-agent/cast.md.
+Will NOT touch: main, pathmodel.js, game.js, index.html, vendor/, tests/pathmodel.test.mjs, tests/runner.test.mjs, R3D_CONTRACT.md, any visual world frames/camera, no merge, no deploy.
