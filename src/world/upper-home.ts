@@ -155,7 +155,8 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   wall(playroom,-17.8,4.83,-13.625,.18,3.06,5.85,'playroom east wall');
   solid(box(playroom,m.wood,-17.8,4.75,-10.745,.24,2.9,.09),'playroom landing timber jamb');
   box(playroom,m.wood,-17.8,6.12,-9.3,.24,.12,2.8);
-  for(const x of [-22.77,-17.91])box(playroom,m.wood,x,3.41,-12.8,.045,.22,7.3);
+  for(const [z0,z1] of [[-16.45,-16.0],[-14.25,-9.15]])box(playroom,m.wood,-22.77,3.41,(z0+z1)/2,.045,.22,z1-z0);
+  box(playroom,m.wood,-17.91,3.41,-12.8,.045,.22,7.3);
   box(playroom,m.wood,-20.4,3.41,-16.42,4.9,.22,.045);
   for(const z of [-16.38,-8.12])box(playroom,m.wood,-20.4,6.12,z,4.95,.14,.16);
   for(const x of [-22.77,-17.91])box(playroom,m.wood,x,6.12,-12.2,.12,.14,8.2);
