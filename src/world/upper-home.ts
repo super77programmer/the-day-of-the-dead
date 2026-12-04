@@ -8,9 +8,11 @@ import {createEverydayResident} from './everyday-resident';
 import {createHouseholdLife} from './household-life';
 import {labelHouseholdContacts,reachHouseholdHand} from './family-home';
 import {buildPaintedPortrait} from './portraits';
+import {createFurnitureKit,createBed,createNightstand,createArmoire,createWovenRug,createStandingMirror,createSideChair} from './furniture';
 
 /** A completely remade upper storey: gallery stair hall, plush media playroom (DDE 6), carved colonial bedroom, and shared study lounge. */
 export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
+  const kit=createFurnitureKit(p);
   const hall=new T.Group(),playroom=new T.Group(),ground=new T.Group(),living=new T.Group(),bedroom=new T.Group(),lounge=new T.Group();
   hall.name='Home stair hall';playroom.name='Upstairs playroom';ground.name='Ground-floor kitchen and sitting room';living.name='Children playing upstairs';
   bedroom.name='Upstairs family bedroom';lounge.name='Upstairs shared lounge';
@@ -438,55 +440,43 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   chandelier(bedroom,'Master bedroom colonial chandelier',-10.3,5.84,-14.6,4,.42,.34);
 
   // Carved Four-Poster Colonial Bed (legs rest cleanly on upper=3.3)
-  const bed=new T.Group();bed.name='Family bedroom bed';bed.position.set(-9.6,upper,-14.85);bedroom.add(bed);
-  for(const x of [-.69,.69])for(const z of [-.93,.93])solid(box(bed,m.wood,x,.17,z,.09,.34,.09),'bedroom bed leg');
-  // Four turned poster finials framing the bed corners
-  for(const x of [-.75,.75])for(const z of [-1.05,1.02]){
-    cylinder(bed,m.wood,x,1.08,z,.042,1.62);ball(bed,p.gold,x,1.94,z,.055);
-  }
-  solid(box(bed,m.wood,0,.32,0,1.65,.18,2.12),'bedroom bed frame');
-  solid(box(bed,p.cream,0,.50,0,1.57,.25,2.04),'bedroom mattress');
-  box(bed,p.cloth,0,.638,.20,1.60,.025,1.64);
-  solid(box(bed,m.wood,0,.84,-1.09,1.72,1.30,.10),'bedroom headboard');
-  box(bed,domestic.talavera,0,.96,-1.03,1.38,.36,.02);
-  for(const x of [-.40,.40]){
-    box(bed,p.cream,x,.69,-.68,.63,.13,.47);
-    box(bed,p.rose,x,.75,-.50,.36,.10,.30);
-  }
-  box(bed,p.paperTeal,0,.68,.76,1.61,.055,.43);
-  for(const [dz,mat] of [[-.11,p.rose],[0,p.gold],[.11,p.orange]] as const)box(bed,mat,0,.711,.76+dz,1.60,.008,.085);
+  // Four-poster colonial bed: turned posts with finials, a raised-panel headboard, a quilted
+  // mattress, two pillows and a turned-down blanket with woven banding — the frame the room test
+  // measures rests on the real upper floor, so its base stays at 3.30.
+  const bed=createBed(bedroom,kit,{label:'Family bedroom bed',quilt:p.cloth.color,blanket:p.paperTeal.color});
+  bed.position.set(-9.6,upper,-14.85);
 
   // Twin matching bedside tables with glowing ceramic amber lamps & bedtime touches
   for(const [tz,hasBook] of [[-15.56,true],[-13.92,false]] as const){
-    const bedside=new T.Group();bedside.name='Bedroom bedside table';bedside.position.set(-8.36,upper,tz);bedroom.add(bedside);
-    solid(box(bedside,m.wood,0,.28,0,.49,.56,.57),'bedroom bedside cabinet');
-    box(bedside,domestic.timber,0,.59,0,.54,.06,.62);box(bedside,p.wood,0,.38,.294,.40,.23,.023);ball(bedside,p.gold,0,.38,.319,.022);
-    cylinder(bedside,p.gold,0,.79,0,.022,.36);mesh(bedside,new T.CylinderGeometry(.11,.21,.26,12),p.ochre,0,1.02,0);
-    cylinder(bedside,p.flame,0,.96,0,.07,.05);
+    const bedside=createNightstand(bedroom,kit,{label:'Bedroom bedside table'});bedside.position.set(-8.36,upper,tz);
+    // The lamp and the bedtime things belong to the *room*, not to the nightstand asset: parenting
+    // them to the case would make the case's measured bound include someone else's props.
+    cylinder(bedroom,p.gold,-8.36,upper+.77,tz,.022,.36);mesh(bedroom,new T.CylinderGeometry(.11,.21,.26,12),p.ochre,-8.36,upper+1.00,tz);
+    cylinder(bedroom,p.flame,-8.36,upper+.94,tz,.07,.05);
     if(hasBook){
-      box(bedside,p.cream,0,.643,.14,.27,.035,.24);box(bedside,p.rose,0,.666,.14,.25,.012,.23);
-      candle(bedside,p,-.14,.62,-.14,.16);
+      box(bedroom,p.cream,-8.36,upper+.608,tz+.14,.27,.035,.24);box(bedroom,p.rose,-8.36,upper+.631,tz+.14,.25,.012,.23);
+      candle(bedroom,p,-8.50,upper+.605,tz-.14,.16);
     }else{
-      cylinder(bedside,p.terra,0,.72,.12,.065,.18);
+      cylinder(bedroom,p.terra,-8.36,upper+.68,tz+.12,.065,.18);
     }
   }
 
   // Tall Carved Colonial Armoire (Bedroom wardrobe) with brass hardware & overhead woven baskets
-  const wardrobe=new T.Group();wardrobe.name='Bedroom wardrobe';wardrobe.position.set(-11.9,upper,-16.03);bedroom.add(wardrobe);
-  solid(box(wardrobe,m.wood,0,1.04,0,1.64,2.08,.66),'bedroom wardrobe cabinet');
-  box(wardrobe,domestic.timber,0,2.12,0,1.76,.10,.74);
-  for(const x of [-.4,.4]){box(wardrobe,p.wood,x,1.05,.342,.76,1.88,.025);box(wardrobe,p.gold,x>0?.13:-.13,1.08,.371,.024,.18,.024);}
-  box(wardrobe,p.ochre,-.42,2.30,0,.54,.24,.46);
-  box(wardrobe,p.paperTeal,.42,2.27,0,.48,.18,.44);
+  // Two-door colonial armoire: stiles and rails with fielded panels, an extrapolated cornice, a
+  // plinth on block feet, forged hinges, brass escutcheons and a row of rebozo pegs.
+  const wardrobe=createArmoire(bedroom,kit,{label:'Bedroom wardrobe'});
+  wardrobe.position.set(-11.9,upper,-16.03);
+  box(bedroom,p.ochre,-12.32,upper+2.21,-16.03,.54,.24,.46);
+  box(bedroom,p.paperTeal,-11.48,upper+2.19,-16.03,.48,.18,.44);
 
   // Carved Standing Bedroom Mirror + Plush Bedside Rug + Framed Wall Art
-  const vanityMirror=new T.Group();vanityMirror.name='Bedroom standing mirror';vanityMirror.position.set(-8.26,upper,-13.02);vanityMirror.rotation.y=-Math.PI*.72;bedroom.add(vanityMirror);
-  solid(box(vanityMirror,m.wood,0,.85,0,.66,1.68,.06),'bedroom vanity mirror');
-  box(vanityMirror,p.water,0,.92,.032,.54,1.38,.015);
-  box(vanityMirror,p.gold,0,.92,.015,.58,1.44,.02);
+  const vanityMirror=createStandingMirror(bedroom,kit,{label:'Bedroom standing mirror'});
+  vanityMirror.position.set(-8.26,upper,-13.02);vanityMirror.rotation.y=-Math.PI*.72;
   buildPaintedPortrait(bedroom,p,-9.6,5.32,-16.38,4,.58,.72,0);
-  box(bedroom,p.cloth,-11.4,upper+.012,-13.85,1.25,.024,1.75);
-  for(const z of [-14.62,-13.08])box(bedroom,p.gold,-11.4,upper+.027,z,1.14,.006,.04);
+  // A woven Saltillo runner beside the bed: warp-and-weft bands, two contrasting borders and a knotted
+  // fringe at each end, on the floor at 2 cm — the old version was a cloth-coloured slab with two gold
+  // strips lying on top of it.
+  createWovenRug(bedroom,kit,{width:1.25,depth:1.75,color:'#b98a6a',accent:'#d9b25c',label:'Bedside woven rug'}).position.set(-11.4,upper,-13.85);
 
   // Enriched Mother Portrait Altar (preserves exact position & hotspot coordinates!)
   const motherAltar=new T.Group();motherAltar.name='Bedroom mother portrait altar';
@@ -510,13 +500,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   ball(motherAltar,p.pink,.12,.76,.11,.036,.042,.034);
   for(let i=-3;i<=3;i++)flower(motherAltar,p,i*.09,.735,.17,.034,i%2?p.orange:p.yellow);
 
-  const bedroomChair=new T.Group();bedroomChair.name='Bedroom remembrance chair';
-  bedroomChair.position.set(-11.82,upper,-13.72);bedroomChair.rotation.y=.697;bedroom.add(bedroomChair);
-  for(const x of [-.18,.18])for(const z of [-.18,.18])solid(box(bedroomChair,m.wood,x,.175,z,.042,.35,.042),'bedroom chair leg');
-  solid(box(bedroomChair,m.wood,0,.355,0,.43,.032,.43),'bedroom chair seat');
-  box(bedroomChair,p.cream,0,.378,0,.38,.016,.38);
-  for(const x of [-.18,.18])solid(box(bedroomChair,m.wood,x,.64,-.19,.040,.54,.040),'bedroom chair back post');
-  for(const y of [.58,.77,.88])box(bedroomChair,m.wood,0,y,-.19,.36,.055,.028);
+  // The remembrance chair is the tour's own ladder-back side chair — rush seat, splined top rail,
+  // three slats, four tapered legs on floor contacts — turned to face the window seat.
+  const bedroomChair=createSideChair(bedroom,kit,{label:'Bedroom remembrance chair',slats:3});
+  bedroomChair.position.set(-11.82,upper,-13.72);bedroomChair.rotation.y=.697;
 
   // =========================================================================
   // 4. 100% REMADE UPSTAIRS SHARED STUDY & READING LOUNGE (x = -13.08 .. -7.92, z = -12.5 .. -7.92)
