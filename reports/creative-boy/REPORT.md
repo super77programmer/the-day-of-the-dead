@@ -1,5 +1,85 @@
 # Creative Boy — report (branch `arena-api/creative-boy`)
 
+## TOUR_BRIEF rev 2 — section 5 audit and text drafts (this session)
+
+Read `origin/arena-api/coord:TOUR_BRIEF.md` rev 2 before any work. Pushed the updated
+`reports/creative-boy/ACK.md` first (`70be49a`), then the audit (`5d18812`), then the data
+drafts (`1864845`). No merge, no deploy, no push to any other branch.
+
+### What changed
+
+| Commit | Change |
+|---|---|
+| `70be49a` | ACK for rev 2, section 5b cast names, files I will/will not touch. |
+| `5d18812` | `reports/creative-boy/AUDIT.md` updated from rev 1 to rev 2: every section 5 piece (all six subjects) has file:line today, existing attached stop or MISSING/UNKNOWN, plus the new draft file and line. |
+| `1864845` | Seven data-only drafts under `src/academics/tour/`, no engine changes: `french-interview.mjs`, `german-stall.mjs`, `social-brochure.mjs`, `skeleton-cards.mjs`, `embalming.mjs`, `maths-developer.mjs`, `ict-captions.mjs`. |
+
+All draft speakers use section 5b names only: Mokhless, Sara, Maya, Omar, Malek, Karim, and
+Ahmad as the tourist. The ICT presenter is still unassigned in 5b, so `ict-captions.mjs` has
+captions only and `presenter: 'UNASSIGNED'`. No photos, likeness, surnames or other student
+names are in the drafts.
+
+### VERIFIED
+
+- `git ls-remote origin arena-api/creative-boy` matched the pushed HEAD after the ACK, the audit
+  and the data commit. Final data commit: `1864845e6736ec19af4e3704241f3231747e95ad`.
+- `node --check` passed on all seven draft files: `Syntax OK: 7 files`.
+- Every draft imports and freezes its data. Exact output:
+
+```
+fr 10 Sara Ahmad
+de 9
+brochure pages 2 11 4
+skeleton bones 18 joints 3 tabs 5
+embalming steps 4 materials 3
+maths turns 11 functions 6
+ict captions 10
+```
+
+- Arabic scan over the seven drafts, `ACK.md` and `AUDIT.md`: `TOTAL Arabic chars = 0`.
+- Speaker scan over the seven drafts: `Sara, Ahmad, Mokhless, Omar, Maya, Karim, UNASSIGNED`;
+  `outside 5b: none`.
+- Audit facts were spot-checked against the source, including `src/world/journey.mjs:5-29`,
+  `src/world-learning-data.mjs`, `src/academics/data.mjs`, `src/academics/route-graph.mjs:19-25`,
+  `src/academics/subject-pages.ts`, `src/academics/print-page.ts`, `src/world/exhibit-model.mjs:8`
+  and `src/creative/exhibit-placards.mjs`.
+- No `src/world/*` geometry, lighting or camera file was touched. No test was changed, weakened or
+  skipped. No existing renderer or engine file was edited.
+
+### FAILED
+
+- None in this session.
+
+### UNVERIFIED
+
+- Browser visuals and layout: this sandbox has no real browser. The drafts are not wired into any
+  viewer yet, so wrapping, font fallback, contrast and touch/keyboard behaviour are UNVERIFIED.
+- Full `npm test` was not run this session. The changes are new data files plus reports, so they
+  cannot change existing suites, but that is reasoning, not a fresh suite run.
+- French and German wording has not been reviewed by a native teacher. Reading level is labelled
+  B1.1 (French) and A2/B1 (German) but is an estimate.
+- The target stops in the drafts (#2, #11, #14, #17, #20, #22) are the brief's proposals. The
+  existing code today attaches the related exhibits to different stops (#1, #10, #16, #23); both are
+  stated in `AUDIT.md`. The integrator/advisor still decides final placement.
+- Maths stop is still open (#7 Playroom vs #8 West Study). The draft records both.
+- Performance cost of the drafts is zero until imported; no draw/geometry/texture measurement was
+  made because there is no wiring yet.
+
+### Notes for the advisor
+
+- Existing legacy files still contain full student names (`src/academics/data.mjs` `groupRoster`,
+  `guide-data.mjs`, `subject-pages.ts`, `print-page.ts`). I did not edit them; this task only adds
+  new drafts and reports. Replacing those names with section 5b cast names is a separate change and
+  needs the owner's decision.
+- The old French interview is 8 turns and has no greeting/origin/farewell or reply choices. The new
+  draft is 10 turns with 3 reply choices per tourist turn and EN subtitles.
+- No conflict with another lane was encountered. `RULES.txt` is untracked in the worktree and was
+  not committed.
+
+---
+
+## Previous report (earlier session)
+
 Role: creative direction and content. That covers the story, exhibit text, learning-object copy, tour
 narration and pacing, Day of the Dead cultural accuracy and sense of wonder. Languages are English plus
 the kept French and German.
