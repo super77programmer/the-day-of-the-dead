@@ -1,3 +1,3 @@
-Understood: I am Runner Tests for branch arena-api/r3d-tests; I will write tests/API.md, tests/r3d-core.test.mjs, tests/build.test.mjs, tests/arabic.test.mjs, build.mjs, and reports/runner-tests/* per R3D_CONTRACT.md.
-Files I touch: reports/runner-tests/ACK.md, reports/runner-tests/REPORT.md, tests/API.md, tests/r3d-core.test.mjs, tests/build.test.mjs, tests/arabic.test.mjs, build.mjs.
-Files I will not touch: pathmodel.js, vendor/three.min.js, src/**, game.js, index.html, tests/pathmodel.test.mjs, tests/runner.test.mjs, or any other agent's files/reports.
+Understood (re-read after the LEVELS table + NO-2D rule): I am Runner Tests on arena-api/r3d-tests; I test six curve-shaped levels from pathmodel.js (exact f, domain, a/slope), solvable rows, fixed-step core, no 2D, no Arabic, and keep the build standalone.
+Files I touch: reports/runner-tests/ACK.md, reports/runner-tests/REPORT.md, tests/API.md, tests/r3d-core.test.mjs, tests/r3d-levels.test.mjs, tests/no2d.test.mjs, tests/build.test.mjs, tests/arabic.test.mjs, tests/smoke.test.mjs, build.mjs.
+Files I will not touch: pathmodel.js, vendor/three.min.js, src/**, game.js, index.html, README.md, tests/pathmodel.test.mjs, tests/runner.test.mjs, other agents' reports or branches.
