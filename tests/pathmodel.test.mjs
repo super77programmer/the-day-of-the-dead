@@ -160,3 +160,21 @@ test('runner advances automatically and trace follows the ground to the altar in
   assert.equal(trace.lives, 3);
   assert.equal(trace.finished, true);
 });
+
+test('timed jumps and slides clear the full default course with every life and flower', () => {
+  const launchSteps = [[10, 64], [26, 80], [10, 64], [10, 64], [26, 80], [2, 56]];
+  let run = createRun();
+  for (const piece of pieces) {
+    const banner = obstacles.find(item => item.bottom && ownsX(piece, item.x));
+    for (let i = 0; i < 120; i++) {
+      const jump = launchSteps[piece.number - 1].includes(i);
+      const slide = Boolean(banner && run.x < banner.x + banner.width / 2 + 0.08);
+      run = advance(run, { jump, slide });
+    }
+    near(run.x, piece.max);
+    assert.equal(run.lives, 3);
+  }
+  assert.equal(run.finished, true);
+  assert.equal(run.restarts, 0);
+  assert.deepEqual(run.collected, marigolds.map(flower => flower.x));
+});

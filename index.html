@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Path of Remembrance - Group 2, 10E</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { min-height: 100vh; display: grid; place-items: center; background: #110e20; color: #fff3db; font-family: system-ui, sans-serif; }
+    main { width: min(100vw, 166.6667vh, 1440px); }
+    canvas { display: block; width: 100%; aspect-ratio: 5 / 3; }
+    canvas:focus-visible { outline: 2px solid #ffbd64; outline-offset: -2px; }
+  </style>
+  <script defer src="pathmodel.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main aria-label="Path of Remembrance - Group 2, 10E">
+    <canvas id="game" width="1200" height="720" tabindex="0" aria-label="Day of the Dead maths runner. Enter to start. Space or Up to jump, Down to slide, T for trace, G for grid, R to restart. Minus and plus adjust runner speed.">
+      Path of Remembrance - Group 2, 10E. This game needs a browser with canvas support.
+    </canvas>
+  </main>
+</body>
+</html>

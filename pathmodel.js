@@ -13,7 +13,7 @@
   const speed = 4;
   const traceSpeed = end / 25;
   const stepTime = 1 / 120;
-  const jumpDuration = 0.64;
+  const jumpDuration = 0.45;
   const jumpPeak = 1.33;
   const maxLives = 3;
 
@@ -29,10 +29,10 @@
     return pieceAt(x)?.f(x) ?? NaN;
   }
 
-  function jumpOffset(elapsed, duration = jumpDuration) {
+  function jumpOffset(elapsed, duration = jumpDuration, fullDuration = jumpDuration) {
     if (elapsed <= 0 || elapsed >= duration) return 0;
     const t = elapsed / duration;
-    return jumpPeak * (duration / jumpDuration) * 4 * t * (1 - t);
+    return jumpPeak * (duration / fullDuration) * 4 * t * (1 - t);
   }
 
   function playerHeight(x, offset = 0) {
@@ -59,9 +59,9 @@
     };
     const groundTypes = ['hurdle', 'skull', 'candle'];
     return pieces.flatMap(piece => {
-      const slots = piece.number === 6 ? [0.8, 2.16] : piece.number % 3 === 2 ? [0.48, 1.48, 2.96] : [1.08, 2.76];
+      const slots = piece.number === 6 ? [0.63, 2.24] : piece.number % 3 === 2 ? [0.44, 1.38, 3.24] : [1.02, 2.88];
       return slots.map((slot, i) => {
-        const x = piece.min + slot + (random() - 0.5) * 0.2;
+        const x = piece.min + slot + (random() - 0.5) * 0.12;
         const type = slots.length === 3 && i === 0 ? 'banner' : groundTypes[Math.floor(random() * groundTypes.length)];
         return { id: (piece.number - 1) * 3 + i, x, y: f(x), type, ...obstacleTypes[type] };
       });
@@ -96,9 +96,10 @@
     if (run.finished) return run;
     const trace = run.mode === 'trace';
     const piece = pieceAt(run.x);
+    const fullDuration = jumpDuration * speed / run.speed;
     let jump = run.jump;
     if (!trace && wantsJump && !slide && !jump && run.stumble <= 0) {
-      const duration = Math.min(jumpDuration, (piece.max - run.x) / run.speed);
+      const duration = Math.min(fullDuration, (piece.max - run.x) / run.speed);
       if (duration >= 0.10) jump = { elapsed: 0, duration };
     }
     const distance = run.speed * dt * (run.stumble > 0 ? 0.42 : 1);
@@ -108,7 +109,7 @@
       const elapsed = jump.elapsed + dt;
       jump = elapsed >= jump.duration - 1e-10 || x >= piece.max ? null : { ...jump, elapsed };
     }
-    const offset = jump ? jumpOffset(jump.elapsed, jump.duration) : 0;
+    const offset = jump ? jumpOffset(jump.elapsed, jump.duration, fullDuration) : 0;
     const sliding = !trace && slide && !jump;
     const collected = trace ? run.collected : marigolds.reduce((items, flower) =>
       run.x < flower.x && x >= flower.x && !items.includes(flower.x) ? [...items, flower.x] : items, run.collected);
