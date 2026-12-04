@@ -814,7 +814,8 @@ function createRacingSession(container: HTMLElement, onClose: (() => void)|undef
   if (padBus) {
     padBus.onmessage = (event: MessageEvent): void => {
       const data = event.data as { kind?: string; mode?: string; input?: PhonePadSample } | null;
-      if (!data || teacherMode || disposed || contextLost || document.hidden) return;
+      if (!data || teacherMode || disposed) return;
+      if (contextLost || document.hidden) return;
       if (data.kind !== 'input' || data.mode !== 'rally' || !data.input) {
         if (data.kind === 'mode' && data.mode === 'walk') {
           padSteer = padThrottle = 0;
