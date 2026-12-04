@@ -5,6 +5,9 @@ import {ball,batchRigid,bouquet,box,cylinder,flower,mesh,sign} from './objects';
 import {archFrameGeo,archWallGeo,createArchitectureKit} from './architecture';
 import {furnishAfterlife} from './afterlife-craft';
 import {createSpiritNeighbor} from './spirit-neighbor';
+import {buildLane16Exterior} from './afterlife-exterior-remaster';
+import {afterlifeDistrictLandmarks,afterlifeDistrictProfiles} from './afterlife-landmark-data.mjs';
+export {afterlifeDistrictLandmarks,afterlifeDistrictProfiles} from './afterlife-landmark-data.mjs';
 
 export type DistrictRect={x0:number;x1:number;z0:number;z1:number;name?:string};
 export type ResidentRole=
@@ -104,6 +107,7 @@ export function createAfterlifeDistricts(
 ){
  const staticGroup=new T.Group();staticGroup.name='Afterlife exterior districts static';root.add(staticGroup);
  const dynamicGroup=new T.Group();dynamicGroup.name='Afterlife exterior districts dynamic';root.add(dynamicGroup);
+ const lane16Exterior=buildLane16Exterior(staticGroup,p,own);
 
  const kit=createArchitectureKit(p);
  const stone=own(new T.MeshStandardMaterial({color:'#3e335c',roughness:.74,metalness:.08}));
@@ -124,6 +128,47 @@ export function createAfterlifeDistricts(
   box(staticGroup,mat,cx,FLOOR_TOP-0.21,cz,w,0.42,d).name=name;
   if(recordWalk)floorRects.push({x0,x1,z0,z1,name});
  };
+
+ // A small authored identity set, collocated on parapet footprints already outside the walking line.
+ // These are source metadata plus real geometry; the world integrator may consume the manifest without
+ // taking ownership of these meshes or wiring a new scene registry.
+ type LandmarkProfile={id:string;accent:string};
+ type LandmarkSpec={id:string;district:string;name:string;detail:string;kind:string;x:number;z:number;solids:{x0:number;x1:number;z0:number;z1:number;name?:string}[]};
+ const landmarkAccents=[p.orange,p.rose,p.paperTeal,p.purple];
+ const landmarkProfiles=afterlifeDistrictProfiles as unknown as LandmarkProfile[];
+ const landmarkSpecs=afterlifeDistrictLandmarks as unknown as LandmarkSpec[];
+ const landmarkPomGeo=own(new T.SphereGeometry(1,6,4));
+ const landmarkPomDummy=new T.Object3D();
+ const landmarks=landmarkSpecs.map(spec=>{
+  const group=new T.Group();group.name=`Landmark · ${spec.name}`;group.position.set(spec.x,FLOOR_TOP,spec.z);
+  group.userData.landmarkId=spec.id;group.userData.district=spec.district;staticGroup.add(group);
+  const accent=landmarkAccents[landmarkProfiles.findIndex(profile=>profile.id===spec.district)];
+  box(group,stone,0,.10,0,.56,.20,.56).name=`${spec.id} carved foot`;
+  cylinder(group,gold,0,.22,0,.30,.06).name=`${spec.id} brass reveal`;
+  box(group,stone,0,.74,0,.32,.96,.32).name=`${spec.id} upright stone`;
+  box(group,accent,0,.88,.18,.20,.46,.055).name=`${spec.id} enamel inset`;
+  box(group,gold,0,1.28,0,.50,.12,.50).name=`${spec.id} capital band`;
+  box(group,stone,0,1.52,0,.38,.34,.38).name=`${spec.id} capstone`;
+  ball(group,accent,0,1.79,0,.11,.11,.11).name=`${spec.id} crown bead`;
+  for(const side of [-1,1])for(const front of [-1,1])
+   box(group,gold,side*.205,.25,front*.205,.07,.10,.07).name=`${spec.id} corner stud`;
+  for(const solid of spec.solids??[])addRectSolid(solids,solid.x0,solid.x1,solid.z0,solid.z1,solid.name??`${spec.id} footprint`);
+  return {spec,group};
+ });
+ // Four InstancedMesh batches (one per district) keep the repeat flower detail at four draws, not one
+ // per marker. The carrier group is the first declared landmark in that district.
+ for(const profile of landmarkProfiles){
+  const members=landmarks.filter(item=>item.spec.district===profile.id);
+  const carrier=members[0];
+  const batch=new T.InstancedMesh(landmarkPomGeo,p.orange,members.length*3);batch.name=`${profile.id} marigold landmark relief batch`;batch.castShadow=false;batch.receiveShadow=false;
+  let instance=0;
+  for(const member of members)for(let i=0;i<3;i++){
+   batch.userData.lane16LandmarkBatch=profile.id;
+   landmarkPomDummy.position.set(member.spec.x-carrier.spec.x+(i-1)*.18,1.95,member.spec.z-carrier.spec.z);
+   landmarkPomDummy.scale.setScalar(.105);landmarkPomDummy.updateMatrix();batch.setMatrixAt(instance++,landmarkPomDummy.matrix);
+  }
+  batch.instanceMatrix.needsUpdate=true;carrier.group.add(batch);
+ }
 
  // ── 1. EL MIRADOR · SKY OVERLOOK (x: 34..49.1, z: -108..-93) ──
  const mirador=new T.Group();mirador.name='El Mirador · Sky Overlook';staticGroup.add(mirador);
@@ -262,6 +307,10 @@ export function createAfterlifeDistricts(
  const street=new T.Group();street.name='Calle de los Espíritus';staticGroup.add(street);
  addFloor('Opera east gateway bridge',68.2,70.0,-121.0,-117.8,stone,false);
  floorRects.push({x0:68.0,x1:70.6,z0:-121.0,z1:-117.8,name:'Opera east gateway bridge walkable'});
+ // Open the eastern parapet to the existing Patio de los Faroles destination;
+ // the threshold and courtyard are level with the artisan street and do not clip shop doors.
+ addFloor('Lantern Court east-gateway threshold',105.9,110.5,-123.6,-121.4,stone);
+ addFloor('Patio de los Faroles walkable court',110.0,116.5,-125.5,-119.5,stone);
 
  // Non-overlapping cobble plaza + building subfloors across x = 70.0..106.5, z = -163.5..-96.5
  addFloor('Spirit Street central artisan boulevard',70.0,93.5,-152.5,-107.5,darkCobble,false);
@@ -319,13 +368,16 @@ export function createAfterlifeDistricts(
  kit.rail(street,70.15,FLOOR_TOP,-142.2,42.4,0.9,true);
  kit.rail(street,81.75,FLOOR_TOP,-96.65,23.2,0.9,false);
  kit.rail(street,88.25,FLOOR_TOP,-163.35,36.2,0.9,false);
- kit.rail(street,106.35,FLOOR_TOP,-135.5,55.8,0.9,true);
+ // Paired parapet runs leave a 14 m unobstructed portal into the Lantern Court.
+ kit.rail(street,106.35,FLOOR_TOP,-147.5,31.8,0.9,true);
+ kit.rail(street,106.35,FLOOR_TOP,-112.5,9.8,0.9,true);
  kit.rail(street,100.0,FLOOR_TOP,-107.65,12.8,0.9,false);
  addRectSolid(solids,69.8,70.4,-117.8,-96.3,'Spirit Street west rail south');
  addRectSolid(solids,69.8,70.4,-163.7,-121.0,'Spirit Street west rail north');
  addRectSolid(solids,69.8,93.7,-96.8,-96.2,'Spirit Street south perimeter rail');
  addRectSolid(solids,69.8,106.7,-163.8,-163.2,'Spirit Street north perimeter rail');
- addRectSolid(solids,106.1,106.7,-163.7,-107.3,'Spirit Street east perimeter rail');
+ addRectSolid(solids,106.1,106.7,-163.7,-131.4,'Spirit Street east perimeter rail north run');
+ addRectSolid(solids,106.1,106.7,-117.6,-107.3,'Spirit Street east perimeter rail south run');
  addRectSolid(solids,93.3,106.7,-107.8,-107.2,'Spirit Street south-east terrace rail');
 
  for(const bz of [-112.0,-125.0,-138.0,-148.0]){
@@ -453,6 +505,19 @@ export function createAfterlifeDistricts(
   box(shell,kit.roof,0,hallH+0.16,0,s.w+0.5,0.22,s.d+0.5);
   kit.eave(shell,0,hallH+0.10,hd+0.25,s.w+0.8,0,0.85);
   kit.dome(shell,0,hallH+0.3,0,1.45,idx%2?p.orange:p.teal,kit.stone);
+  // Varied roof crowns keep the artisan row from reading as six copies of one kit.
+  if(idx%3===0){
+   for(const signX of [-hw*.3,hw*.3]){
+    box(shell,kit.stone,signX,hallH+.52,0,1.35,.42,.72);
+    box(shell,idx%2?p.orange:p.teal,signX,hallH+.78,0,.92,.12,.40);
+   }
+  }else if(idx%3===1){
+   box(shell,kit.stone,0,hallH+.56,0,s.w*.56,.30,.48);
+   for(let fin=0;fin<5;fin++)cylinder(shell,gold,-s.w*.22+fin*s.w*.11,hallH+.83,0,.045,.34);
+  }else{
+   box(shell,kit.stone,0,hallH+.48,0,.72,.58,.72);
+   box(shell,idx%2?p.teal:p.orange,0,hallH+.82,0,.92,.12,.92);
+  }
 
   // Tall glowing upper-storey arched windows on front & side walls + lower facade colonnade portales
   for(const wx of [-hw+2.2,0,hw-2.2])kit.window(shell,wx,5.9,hd+0.04,1.25,1.95,{balcony:true,shutters:wx!==0});
@@ -471,6 +536,21 @@ export function createAfterlifeDistricts(
    kit.column(shell,side*(doorW/2+0.6),0,hd+1.25,3.9,0.22,kit.stone);
    cylinder(shell,stone,side*(doorW/2+1.45),0.36,hd+0.85,0.30,0.72);
    bouquet(shell,p,side*(doorW/2+1.45),0.82,hd+0.85,0.42);
+  }
+  if(s.id==='flower-shop'){
+   // A dedicated Florería portal: paired carved pilasters, flower-pot capitals and a high petal crest.
+   for(const side of [-1,1]){
+    box(shell,kit.stone,side*3.02,2.18,hd+0.23,.24,4.36,.24);
+    box(shell,gold,side*3.02,.22,hd+0.23,.48,.22,.40);
+    box(shell,gold,side*3.02,4.20,hd+0.23,.48,.20,.40);
+    for(let k=0;k<4;k++)box(shell,k%2?p.orange:p.rose,side*3.02,1.05+k*.78,hd+.37,.34,.16,.035);
+    bouquet(shell,p,side*3.02,4.55,hd+.42,.30);
+   }
+   box(shell,kit.stone,0,4.50,hd+.23,5.9,.25,.32);
+   box(shell,gold,0,4.68,hd+.25,5.55,.07,.34);
+   for(let k=-3;k<=3;k++)flower(shell,p,k*.43,6.52+Math.max(0,2-Math.abs(k))*.18,hd+.35,.18,k%2?p.pink:p.orange);
+   box(shell,kit.stone,0,7.10,hd+.20,2.55,.26,.40);
+   box(shell,p.rose,0,7.29,hd+.22,1.72,.12,.36);
   }
   // Double-height suspended wrought-iron & marigold chandelier (y = 6.2 m)
   cylinder(shell,p.iron,0,7.4,0.4,0.035,2.4);
@@ -811,6 +891,8 @@ for(const s of shops){
   floorRects,
   solids,
   residents,
+  landmarks,
+  lane16Exterior,
   update,
   dispose(){},
  };
