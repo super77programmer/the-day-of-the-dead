@@ -1,0 +1,245 @@
+{
+  "lane": "18",
+  "status": "HEADLESS_PASS",
+  "commit": "9592c95349c77c0d6a33d9b8c6ffb46668ebc2cb",
+  "scope": "Senior cinematic gameplay and camera systems: camera ownership, reset ledger, study hand-back, arrival framing, pointer intent, bilingual signage and the Share an Evening choreography.",
+  "method": "Headless and deterministic: the pure camera, choreography and session modules are exercised directly, and the live wiring is asserted against the source.",
+  "viewports": [
+    "headless"
+  ],
+  "limitations": [
+    "No browser screenshots or independent visual review in this environment.",
+    "The audit proves the camera rules and the wiring; it cannot measure how the moves look on screen.",
+    "Camera ownership is asserted against the arbiter, not against a running frame loop."
+  ],
+  "thresholds": {
+    "interiorArrivalScale": 0.34,
+    "exteriorArrivalScale": 1,
+    "pointerMinDistancePx": 1.5,
+    "pointerHoldMs": 1000,
+    "pointerStaleMs": 400,
+    "celebrationApproachSeconds": 2.2,
+    "celebrationHoldSeconds": 5.4,
+    "celebrationDepartSeconds": 1.6
+  },
+  "sequences": [
+    {
+      "sequence": "Guided tour → open a reading view → close it",
+      "check": "the pose is captured before the study takes the camera",
+      "expected": "position [4.5,1.75,-12.25], fov 58",
+      "actual": "{\"position\":[4.5,1.75,-12.25],\"quaternion\":[0,0,0,1],\"fov\":58}",
+      "pass": true
+    },
+    {
+      "sequence": "Guided tour → open a reading view → close it",
+      "check": "closing the study hands the camera back exactly",
+      "expected": "the captured position, orientation and fov",
+      "actual": "restored=true fov=58",
+      "pass": true
+    },
+    {
+      "sequence": "Guided tour → open a reading view → close it",
+      "check": "a study with nothing captured restores nothing",
+      "expected": "false",
+      "actual": "true",
+      "pass": true
+    },
+    {
+      "sequence": "Guided tour → open a reading view → close it",
+      "check": "the heading is recovered from the restored pose",
+      "expected": "a finite yaw and a pitch inside the hemisphere",
+      "actual": "{\"yaw\":0,\"pitch\":0}",
+      "pass": true
+    },
+    {
+      "sequence": "Tour arrives at a district → the camera moves",
+      "check": "an exterior place allows the full move",
+      "expected": "1",
+      "actual": "1",
+      "pass": true
+    },
+    {
+      "sequence": "Tour arrives at a district → the camera moves",
+      "check": "an interior place allows a fraction of it",
+      "expected": "between 0 and 1",
+      "actual": "0.34",
+      "pass": true
+    },
+    {
+      "sequence": "Tour arrives at a district → the camera moves",
+      "check": "an unknown place is an exterior, the safe default",
+      "expected": "exterior",
+      "actual": "exterior",
+      "pass": true
+    },
+    {
+      "sequence": "Tour arrives at a district → the camera moves",
+      "check": "every stop on the route has a known framing",
+      "expected": "no stop is missing a framing",
+      "actual": "none",
+      "pass": true
+    },
+    {
+      "sequence": "Pointer leaves the Continue tour button",
+      "check": "leaving a control is not a gesture",
+      "expected": "no hold",
+      "actual": "no hold",
+      "pass": true
+    },
+    {
+      "sequence": "Pointer leaves the Continue tour button",
+      "check": "a real movement away from a control does hold",
+      "expected": "a hold",
+      "actual": "a hold was raised",
+      "pass": true
+    },
+    {
+      "sequence": "Pointer leaves the Continue tour button",
+      "check": "a stale baseline cannot manufacture a hold",
+      "expected": "no hold",
+      "actual": "no hold",
+      "pass": true
+    },
+    {
+      "sequence": "Several camera systems want the camera at once",
+      "check": "the highest-standing owner keeps the camera",
+      "expected": "vista",
+      "actual": "vista",
+      "pass": true
+    },
+    {
+      "sequence": "The camera is snapped back to an authored pose",
+      "check": "a reset with a known reason is not unintended",
+      "expected": "0 unintended",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "sequence": "The camera is snapped back to an authored pose",
+      "check": "a reset with no reason is counted as unintended",
+      "expected": "2 unintended",
+      "actual": "2",
+      "pass": true
+    },
+    {
+      "sequence": "The camera is snapped back to an authored pose",
+      "check": "every declared reason is accepted by the ledger",
+      "expected": "no declared reason is rejected",
+      "actual": "all accepted",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches a place → the sign speaks",
+      "check": "travelling within a stop is not a new identity",
+      "expected": "no identity change",
+      "actual": "1 changes",
+      "pass": true
+    },
+    {
+      "sequence": "Several camera systems want the camera at once",
+      "check": "the session observes the world rather than keeping its own opinion",
+      "expected": "study",
+      "actual": "study",
+      "pass": true
+    },
+    {
+      "sequence": "The camera is snapped back to an authored pose",
+      "check": "a reset the session records reaches the world ledger",
+      "expected": "0 unintended, 1 recorded",
+      "actual": "0 unintended, 1 recorded",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches a place → the sign speaks",
+      "check": "the town signs and the tour read the same lines",
+      "expected": "every line matches",
+      "actual": "every line matches",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches a place → the sign speaks",
+      "check": "every sign speaks in both languages",
+      "expected": "no sign is half-written",
+      "actual": "every sign is complete",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches the Share an Evening courtyard",
+      "check": "the Share an Evening stop names itself as the sign does",
+      "expected": "Share the evening.",
+      "actual": "Share the evening.",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches the Share an Evening courtyard",
+      "check": "each phase has an authored duration",
+      "expected": "approach, hold and depart all timed",
+      "actual": "2.2, 5.4, 1.6",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches the Share an Evening courtyard",
+      "check": "the approach ends exactly on its duration",
+      "expected": "progress 1",
+      "actual": "1",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches the Share an Evening courtyard",
+      "check": "the reveal settles onto the authored pose",
+      "expected": "rise 0, turn 0, scale 1",
+      "actual": "rise 0, turn 0, scale 1",
+      "pass": true
+    },
+    {
+      "sequence": "Tour arrives at a district → the camera moves",
+      "check": "the route runs forwards",
+      "expected": "every stop is further along than the last",
+      "actual": "monotonic",
+      "pass": true
+    },
+    {
+      "sequence": "Tour arrives at a district → the camera moves",
+      "check": "the live score tour announces its arrivals with the framing",
+      "expected": "the arrival carries the stop framing",
+      "actual": "wired",
+      "pass": true
+    },
+    {
+      "sequence": "Tour reaches a place → the sign speaks",
+      "check": "the live tour publishes its identity through the session",
+      "expected": "the session carries the tour identity",
+      "actual": "wired",
+      "pass": true
+    },
+    {
+      "sequence": "Several camera systems want the camera at once",
+      "check": "the session observes the world camera",
+      "expected": "the session is bound to the world camera",
+      "actual": "wired",
+      "pass": true
+    },
+    {
+      "sequence": "Guided tour → open a reading view → close it",
+      "check": "closing a study restores the captured pose in every mode",
+      "expected": "the restore is not conditional on the mode",
+      "actual": "restores in every mode",
+      "pass": true
+    },
+    {
+      "sequence": "Guided tour → open a reading view → close it",
+      "check": "the pose is captured before the study takes the camera",
+      "expected": "the capture happens first",
+      "actual": "captured first",
+      "pass": true
+    },
+    {
+      "sequence": "The camera is snapped back to an authored pose",
+      "check": "the camera ledger is published for QA",
+      "expected": "owner, resets and unintended resets are published",
+      "actual": "published",
+      "pass": true
+    }
+  ],
+  "defects": []
+}

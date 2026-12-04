@@ -6,6 +6,7 @@ import type {Tour2Stop} from './stops';
 import type {Tour2Guide} from './guide';
 import type {Tour2Hud} from './hud';
 import {buildTour2Hud} from './hud';
+import {framingFor} from './choreography.mjs';
 
 /**
  * R35 DIRECTOR — sequencing for the cinematic arrival and the objective-driven tour.
@@ -25,6 +26,11 @@ import {buildTour2Hud} from './hud';
  *
  * Timing: `update(now)` takes the host's clock in seconds; the director derives
  * deltas itself, so the runtime's `onFrame(camera)` hook needs no extra plumbing.
+ *
+ * Camera ownership: the director owns the camera during the arrival and nothing
+ * else. `cameraOwner` says so out loud, and `drivesRoute` is the opt-in that lets
+ * the host hand the guided route to the director — off by default, because a host
+ * that is walking the town must not have its route pinned to a stop.
  */
 
 export type Tour2Camera={
@@ -61,6 +67,24 @@ export type Tour2State='idle'|'arrival'|'tour'|'complete';
 /** Seconds an objective stays on screen with its checkmark before advancing. */
 export const OBJECTIVE_DWELL=1.6;
 
+/**
+ * The guide's choreography. She is not switched on between two frames: she is
+ * placed at the stop, appears once the visitor is close enough to read her as a
+ * person waiting by the road, and turns to face them on an authored timing when
+ * they arrive.
+ */
+export const GUIDE_CHOREOGRAPHY={
+  /** How close the camera must be before she appears at all (metres). */
+  approach:9,
+  /** How far the camera must be before she is put away again (metres). */
+  leave:4.5,
+};
+
+const distance2=(a:{x:number;y:number;z:number},b:{x:number;y:number;z:number})=>{
+  const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z;
+  return dx*dx+dy*dy+dz*dz;
+};
+
 export function createTour2Director(options:Tour2DirectorOptions){
   const {camera,guide,colliders,onEvent}=options;
   const stops=tour2Stops();
@@ -76,6 +100,13 @@ export function createTour2Director(options:Tour2DirectorOptions){
   let dwell=0;
   let lastShot='';
   let disposed=false;
+  /** Whether the host has handed the guided route to the director. */
+  let drivesRoute=false;
+  /** The stop the guide is standing at, and the stop she is being moved to. */
+  let guideStop:Tour2Stop|undefined;
+  let guidePending:Tour2Stop|undefined;
+  let guideShown=false;
+  let guideRevealed=false;
 
   const delta=(now:number)=>{
     if(!Number.isFinite(now))return 1/60;
@@ -103,19 +134,73 @@ export function createTour2Director(options:Tour2DirectorOptions){
     if(!guide)return;
     guide.place(ARRIVAL_GUIDE_SPOT[0],ARRIVAL_GUIDE_SPOT[1],0,4);
     guide.show(true);
+    guideStop=undefined;guidePending=undefined;guideShown=true;guideRevealed=true;
   };
 
+  /**
+   * Put the guide at a stop. She stays hidden: the choreography decides when she
+   * appears, so she is never standing in the previous stop's doorway when the
+   * tour moves on.
+   */
   const placeStopGuide=(stop:Tour2Stop)=>{
     if(!guide)return;
     const pose=tour2StopPose(stop);
     if(colliders){
       const heading=Math.atan2(pose.target[0]-pose.position[0],pose.target[2]-pose.position[2]);
       const spot=guide.placeNear([pose.position[0],pose.position[1],pose.position[2]],heading,colliders);
-      if(spot){guide.show(true);return;}
+      if(spot){guide.show(false);return;}
     }
     // Authored fallback (verified clear in tests), facing the stop's look point.
     guide.place(stop.guideAt[0],stop.guideAt[1],pose.target[0],pose.target[2]);
-    guide.show(true);
+    guide.show(false);
+  };
+
+  /**
+   * The guide's mid-tour choreography.
+   *
+   * She is moved to the next stop while the camera is still on the road, she
+   * appears once the visitor is close enough to read her, and she turns to face
+   * them when they arrive. Nothing about her is ever switched on between two
+   * frames.
+   */
+  const choreographGuide=(now:number,cameraPosition?:T.Vector3)=>{
+    if(!guide||!cameraPosition)return;
+    if(guidePending){
+      const pendingPose=tour2StopPose(guidePending);
+      const pendingDistance=Math.sqrt(distance2(cameraPosition,{x:pendingPose.position[0],y:pendingPose.position[1],z:pendingPose.position[2]}));
+      if(pendingDistance<=GUIDE_CHOREOGRAPHY.approach){
+        // The camera has closed on the next stop: move her there, still hidden.
+        placeStopGuide(guidePending);
+        guideStop=guidePending;
+        guidePending=undefined;
+        guideShown=false;
+        guideRevealed=false;
+        return;
+      }
+      if(guideShown&&Math.sqrt(distance2(cameraPosition,guide.group.position))>GUIDE_CHOREOGRAPHY.leave){
+        // The camera has left the previous stop: put her away off-camera.
+        guide.show(false);
+        guideShown=false;
+      }
+      return;
+    }
+    if(!guideStop)return;
+    const pose=tour2StopPose(guideStop);
+    const distance=Math.sqrt(distance2(cameraPosition,{x:pose.position[0],y:pose.position[1],z:pose.position[2]}));
+    if(!guideShown&&distance<=GUIDE_CHOREOGRAPHY.approach){
+      guide.show(true);
+      guideShown=true;
+    }
+    if(guideShown&&distance>GUIDE_CHOREOGRAPHY.leave&&distance>guideStop.radius){
+      guide.show(false);
+      guideShown=false;
+      return;
+    }
+    if(guideShown&&!guideRevealed&&distance<=guideStop.radius){
+      // The visitor has arrived: she turns into place on an authored timing.
+      guide.reveal(now);
+      guideRevealed=true;
+    }
   };
 
   const syncStopHud=()=>{
@@ -136,7 +221,11 @@ export function createTour2Director(options:Tour2DirectorOptions){
     objectiveDone=false;
     arrived=false;
     dwell=0;
-    placeStopGuide(stops[stopIndex]);
+    // The guide is moved to the new stop while the camera is still travelling.
+    guideStop=undefined;
+    guidePending=stops[stopIndex];
+    guideShown=false;
+    guideRevealed=false;
     syncStopHud();
     const stop=stops[stopIndex];
     emit({type:'stop-presented',stopId:stop.id,number:stop.number,total:stops.length});
@@ -167,6 +256,20 @@ export function createTour2Director(options:Tour2DirectorOptions){
     get arrived(){return arrived;},
     get currentStop():Tour2Stop|undefined{return state==='tour'?stops[stopIndex]:undefined;},
     get stops(){return stops;},
+    /**
+     * Who owns the camera right now. The director owns it for the arrival film
+     * and hands it straight back: during the tour the host's rail is in charge.
+     */
+    get cameraOwner(){return state==='arrival'?'arrival':'host';},
+    /**
+     * Whether the host has handed the guided route to the director. Off unless
+     * the host asks for it, so a host that walks the town keeps its own route.
+     */
+    get drivesRoute(){return drivesRoute;},
+    /** Let the director drive the host's route progress (opt-in). */
+    setDrivesRoute(value:boolean){drivesRoute=!!value;return drivesRoute;},
+    /** The framing of the current stop: 'interior' or 'exterior'. */
+    get framing(){return framingFor(stops[stopIndex]?.id??'');},
     /** Guided-route progress the host should feed to `world.setProgress` while touring. */
     tourProgress(){
       if(state==='tour'||state==='complete')return stops[stopIndex].progress;
@@ -217,6 +320,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
             emit({type:'stop-arrive',stopId:stop.id});
           }
         }
+        choreographGuide(now,cameraPosition);
         if(objectiveDone&&arrived){
           dwell+=dt;
           if(dwell>=OBJECTIVE_DWELL){objectiveDone=false;advance();}
@@ -238,6 +342,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
     restart(){
       if(disposed)return;
       state='idle';clock=0;stopIndex=0;objectiveDone=false;arrived=false;dwell=0;
+      guideStop=undefined;guidePending=undefined;guideShown=false;guideRevealed=false;
       guide?.show(false);
       hud?.setHidden(true);
     },

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {createEverydayResident} from '../world/everyday-resident';
 import {ball,box,cylinder} from '../world/objects';
+import {revealFrame} from './choreography.mjs';
 import type {Palette} from '../world/materials';
 
 /**
@@ -34,6 +35,13 @@ export type Tour2Guide={
    */
   placeNear(origin:[number,number,number],heading:number,colliders:{minX:number;maxX:number;minZ:number;maxZ:number;minY?:number;maxY?:number}[]):[number,number]|null;
   show(value:boolean):void;
+  /**
+   * Arm the authored reveal: the guide turns into place and settles over a fixed
+   * number of seconds instead of being switched on between two frames.
+   */
+  reveal(time:number):boolean;
+  /** Is the reveal playing right now? */
+  readonly revealing:boolean;
   readonly visible:boolean;
 };
 
@@ -54,19 +62,44 @@ export function createTour2Guide(parent:T.Object3D,p:Palette):Tour2Guide{
   rig.elbows.forEach(e=>e.rotation.x=-.5);
 
   const position=new T.Vector3(),facing=new T.Vector3();
+  // The authored pose the reveal starts from and returns to.
+  const basePosition=new T.Vector3();
+  let baseYaw=0;
   let placed=false;
+  let revealStart=NaN,revealing=false;
   function place(x:number,z:number,faceX:number,faceZ:number){
     position.set(x,.02,z);facing.set(faceX,0,faceZ);
-    rig.group.position.copy(position);
-    rig.group.rotation.y=Math.atan2(faceX-x,faceZ-z);
+    basePosition.copy(position);
+    baseYaw=Math.atan2(faceX-x,faceZ-z);
+    rig.group.position.copy(basePosition);
+    rig.group.rotation.y=baseYaw;
+    rig.group.scale.setScalar(1);
     placed=true;
   }
-  function show(value:boolean){rig.group.visible=value&&placed;}
+  function show(value:boolean){
+    const next=!!value&&placed;
+    if(!next){revealing=false;revealStart=NaN;}
+    rig.group.visible=next;
+  }
   return {
     group:rig.group,
     head:rig.head,
     update(time,camera){
       if(!placed||!rig.group.visible)return;
+      if(revealing){
+        // The authored reveal: she turns into place and settles. It is timing on the
+        // rig's own transform — no new animation asset, and it can never snap.
+        const frame=revealFrame(time-revealStart);
+        rig.group.position.set(basePosition.x,basePosition.y+frame.rise,basePosition.z);
+        rig.group.rotation.y=baseYaw+frame.turn;
+        rig.group.scale.setScalar(frame.scale);
+        if(frame.progress>=1){
+          revealing=false;
+          rig.group.position.copy(basePosition);
+          rig.group.rotation.y=baseYaw;
+          rig.group.scale.setScalar(1);
+        }
+      }
       // Gentle idle: weight shift, breathing shoulders, small head turns.
       rig.torso.rotation.z=Math.sin(time*1.05)*.028;
       rig.head.rotation.y=Math.sin(time*.7)*.14;
@@ -103,6 +136,13 @@ export function createTour2Guide(parent:T.Object3D,p:Palette):Tour2Guide{
       return null;
     },
     show,
+    reveal(time:number){
+      if(!placed||!rig.group.visible)return false;
+      revealStart=Number.isFinite(time)?time:0;
+      revealing=true;
+      return true;
+    },
+    get revealing(){return revealing;},
     get visible(){return rig.group.visible;},
   };
 }

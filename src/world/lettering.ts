@@ -2,7 +2,8 @@ import * as T from 'three';
 import {FontLoader} from 'three/addons/loaders/FontLoader.js';
 import {mergeGroups} from 'three/addons/utils/BufferGeometryUtils.js';
 import typeface from './remembrance-font.json';
-import {letteringFrame} from './lettering-frame.mjs';
+import {letteringEntry,letteringFrame} from './lettering-frame.mjs';
+import {LETTERING_COPY} from './lettering-copy.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {HOME_LAYOUT} from './home-layout.mjs';
 
@@ -24,31 +25,31 @@ export function letterShapes(text:string,size:number){
 }
 type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
 const specs:LetterSpec[]=[
-  {id:'street',english:'Welcome to the\nDay of the Dead.',spanish:'Bienvenidos al\nDía de Muertos.',position:[0,3.12,-16],rotation:0,width:5.2},
-  {id:'home',english:'A place at the table.',spanish:'Un lugar en la mesa.',position:[-12.1,2.95,-21],rotation:Math.PI/2,width:4.1},
-  {id:'family',english:'There is room for everyone.',spanish:'Aquí cabemos todos.',position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
-  {id:'playroom',english:'Small joys, shared.',spanish:'Pequeñas alegrías.',position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
-  {id:'celebration',english:'Share the evening.',spanish:'Compartamos la noche.',position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
-  {id:'plazuela',english:'The life of the square.',spanish:'La vida de la plazuela.',position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
-  {id:'everyday-street',english:'A place called home.',spanish:'Un lugar llamado hogar.',position:[-39.45,2.75,-44.65],rotation:1.48,width:2.5},
-  {id:'plaza',english:'Life, remembered.',spanish:'Que siga la vida.',position:[0,3.08,-47.15],rotation:0,width:3.5},
-  {id:'garden',english:'One last light.',spanish:'Una última luz.',position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
-  {id:'crossing',english:'Follow the flowers.',spanish:'Sigue las flores.',position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},
-  {id:'market',english:'An evening of color.',spanish:'Una noche de color.',position:[35,4.8,-39.4],rotation:Math.PI,width:5.3},
-  {id:'avenue',english:'A neighborhood, alive.',spanish:'Un barrio lleno de vida.',position:[35.7,3.6,-15.4],rotation:Math.PI,width:4.6},
-  {id:'cemetery',english:'Light among the flowers.',spanish:'Luz entre las flores.',position:[55,4.15,-21],rotation:-Math.PI/2,width:4.5},
-  {id:'graves',english:'Love stays with us.',spanish:'El amor permanece.',position:[61,2.4,-10],rotation:-Math.PI/2,width:2.4},
-  {id:'workshop',english:'Made with care.',spanish:'Hecho con cariño.',position:[HOME_LAYOUT.textX,2.6,-28.1],rotation:Math.PI/2,width:3.6},
-  {id:'kitchen',english:'A taste of home.',spanish:'El sabor de casa.',position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
-  {id:'preparation',english:'Room for memories.',spanish:'Un lugar para recordar.',position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
-  {id:'farewell',english:'Thank you for\nsharing this journey.',spanish:'Gracias por\nacompañarnos.',position:[57.8,58,-56],rotation:0,width:7.4},
-  {id:'underworld',english:'Welcome home.\nAlways remembered.',spanish:'Bienvenido a casa.\nSiempre en la memoria.',position:[58,90.2,-112.0],rotation:0,width:7.2},
-  {id:'welcome-home',english:'Make yourself at home.',spanish:'Mi casa es tu casa.',position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
-  {id:'family-door',english:'With family.',spanish:'En familia.',position:[-10.35,2.68,-17.05],rotation:Math.PI,width:2.1,marker:true},
-  {id:'party-door',english:'Celebration courtyard.',spanish:'Patio de la fiesta.',position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
-  {id:'parade-way',english:'To the parade.',spanish:'Al desfile.',position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
-  {id:'market-way',english:'To the market.',spanish:'Al mercado.',position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
-  {id:'gatherings',english:'Gatherings.',spanish:'Encuentros.',position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
+  {id:'street',...LETTERING_COPY['street'],position:[0,3.12,-16],rotation:0,width:5.2},
+  {id:'home',...LETTERING_COPY['home'],position:[-12.1,2.95,-21],rotation:Math.PI/2,width:4.1},
+  {id:'family',...LETTERING_COPY['family'],position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
+  {id:'playroom',...LETTERING_COPY['playroom'],position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
+  {id:'celebration',...LETTERING_COPY['celebration'],position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
+  {id:'plazuela',...LETTERING_COPY['plazuela'],position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
+  {id:'everyday-street',...LETTERING_COPY['everyday-street'],position:[-39.45,2.75,-44.65],rotation:1.48,width:2.5},
+  {id:'plaza',...LETTERING_COPY['plaza'],position:[0,3.08,-47.15],rotation:0,width:3.5},
+  {id:'garden',...LETTERING_COPY['garden'],position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
+  {id:'crossing',...LETTERING_COPY['crossing'],position:[27.2,4.1,-51.5],rotation:-Math.PI/2,width:5},
+  {id:'market',...LETTERING_COPY['market'],position:[35,4.8,-39.4],rotation:Math.PI,width:5.3},
+  {id:'avenue',...LETTERING_COPY['avenue'],position:[35.7,3.6,-15.4],rotation:Math.PI,width:4.6},
+  {id:'cemetery',...LETTERING_COPY['cemetery'],position:[55,4.15,-21],rotation:-Math.PI/2,width:4.5},
+  {id:'graves',...LETTERING_COPY['graves'],position:[61,2.4,-10],rotation:-Math.PI/2,width:2.4},
+  {id:'workshop',...LETTERING_COPY['workshop'],position:[HOME_LAYOUT.textX,2.6,-28.1],rotation:Math.PI/2,width:3.6},
+  {id:'kitchen',...LETTERING_COPY['kitchen'],position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
+  {id:'preparation',...LETTERING_COPY['preparation'],position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
+  {id:'farewell',...LETTERING_COPY['farewell'],position:[57.8,58,-56],rotation:0,width:7.4},
+  {id:'underworld',...LETTERING_COPY['underworld'],position:[58,90.2,-112.0],rotation:0,width:7.2},
+  {id:'welcome-home',...LETTERING_COPY['welcome-home'],position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
+  {id:'family-door',...LETTERING_COPY['family-door'],position:[-10.35,2.68,-17.05],rotation:Math.PI,width:2.1,marker:true},
+  {id:'party-door',...LETTERING_COPY['party-door'],position:[-8.6,3.7,-32.7],rotation:Math.PI,width:2.6,marker:true},
+  {id:'parade-way',...LETTERING_COPY['parade-way'],position:[0,3.6,-35],rotation:0,width:2.8,marker:true},
+  {id:'market-way',...LETTERING_COPY['market-way'],position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
+  {id:'gatherings',...LETTERING_COPY['gatherings'],position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
 ];
 export function createLettering(scene:T.Scene){
   const entries=specs.map(spec=>{
@@ -60,16 +61,24 @@ export function createLettering(scene:T.Scene){
       const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x};
     };
     const english=make(spec.english),spanish=make(spec.spanish);const scale=spec.width/Math.max(english.width,spanish.width);group.scale.setScalar(scale);
-    return {spec,group,english,spanish,scale,start:0};
+    return {spec,group,english,spanish,scale};
   });
-  let active='',age=0,lastCamera=new T.Vector3(Infinity,Infinity,Infinity);
+  let active='',age=0,entryAge=0,lastCamera=new T.Vector3(Infinity,Infinity,Infinity);
+  // The chapter clock (when the sign changes language) and the entry clock (when
+  // it fades up) are separate: the camera moving must never restart the language
+  // handover, or the sign could only ever show its English line.
+  let chapterStart=0,entryStart=0;
   return {
     get age(){return age;},
+    /** Seconds since the current chapter began — the language clock. */
+    get entryAge(){return entryAge;},
     update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3){
-      const moved=camera.distanceToSquared(lastCamera)>.000004&&chapter!=='farewell'&&chapter!=='underworld';
-      if(active!==chapter||moved){active=chapter;const entry=entries.find(e=>e.spec.id===chapter);if(entry)entry.start=time;}
+      const changed=active!==chapter;
+      if(changed){active=chapter;chapterStart=time;entryStart=time;}
       lastCamera.copy(camera);
-      age=time-(entries.find(e=>e.spec.id===active)?.start??time);
+      age=time-chapterStart;
+      entryAge=time-entryStart;
+      const entry=letteringEntry(entryAge,!motion);
       for(const e of entries){
         const dx=camera.x-e.group.position.x,dz=camera.z-e.group.position.z;
         if(e.spec.marker){
@@ -87,12 +96,12 @@ export function createLettering(scene:T.Scene){
         // Orient text front-side toward the camera hemisphere so 3D words NEVER appear mirrored/backwards from any approach angle
         const dot=Math.sin(e.spec.rotation)*dx+Math.cos(e.spec.rotation)*dz;
         e.group.rotation.y=dot<0?e.spec.rotation+Math.PI:e.spec.rotation;
-        const frame=letteringFrame(time-e.start,!motion);
+        const frame=letteringFrame(age,!motion);
         e.group.visible=true;
         // A responsive, fixed world anchor; only its physical size adapts to a narrow view.
         e.group.scale.setScalar(e.scale*(aspect<.8?(e.spec.id==='family'?.5:.6):1));
-        e.english.materials.forEach(m=>m.opacity=frame.english);e.spanish.materials.forEach(m=>m.opacity=frame.spanish);
-        e.english.mesh.visible=frame.english>.001;e.spanish.mesh.visible=frame.spanish>.001;
+        e.english.materials.forEach(m=>m.opacity=frame.english*entry);e.spanish.materials.forEach(m=>m.opacity=frame.spanish*entry);
+        e.english.mesh.visible=frame.english*entry>.001;e.spanish.mesh.visible=frame.spanish*entry>.001;
         e.english.mesh.position.z=frame.offset;e.spanish.mesh.position.z=-frame.offset;
         e.english.mesh.rotation.y=frame.offset*.7;e.spanish.mesh.rotation.y=-frame.offset*.7;
       }
