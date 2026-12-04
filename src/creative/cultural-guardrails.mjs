@@ -82,9 +82,9 @@ export const GUARDRAILS = Object.freeze([
   },
 ]);
 
-/** Run every guardrail on one string. Returns [{id, severity, message}]. */
+/** Run every guardrail on one string (URLs are ignored). Returns [{id, severity, message}]. */
 export function checkCopy(text) {
-  const value = String(text ?? '');
+  const value = String(text ?? '').replace(/https?:\/\/\S+/g, ' ');
   return GUARDRAILS.filter((rule) => rule.test(value)).map(({id, severity, message}) => ({id, severity, message}));
 }
 

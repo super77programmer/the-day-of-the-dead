@@ -144,6 +144,16 @@ test('guardrails catch the mistakes they are written for', () => {
   assert.deepEqual(ids('La puerta de los calaveras'), ['spanish-known-typos']);
   assert.ok(ids('\u0645\u0631\u062d\u0628\u0627').includes('arabic-removed'));
   assert.deepEqual(ids('Families welcome loved ones home with marigolds.'), []);
+  assert.deepEqual(ids('https://www.gob.mx/inpi/articulos/aliento-de-cempasuchil-celebracion'), [], 'URLs are not copy');
+});
+
+test('copy audit tool reads every existing copy source and finds our own modules clean', async () => {
+  const {buildReport} = await import('../tools/creative-copy-audit.mjs');
+  const {markdown, names} = await buildReport();
+  assert.match(markdown, /`src\/tour2\/stops\.ts` — (clean|\d+ finding)/);
+  assert.match(markdown, /`src\/creative\/remembrance-script\.mjs` — clean/);
+  assert.match(markdown, /`src\/creative\/exhibit-placards\.mjs` — clean/);
+  assert.ok(names['Abuela Rosa'].total > 0);
 });
 
 test('pacing helpers measure captions and speech', () => {
