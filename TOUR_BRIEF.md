@@ -1,4 +1,4 @@
-# TOUR BRIEF: Path of Remembrance / Day of the Dead (Dec 4 2026, rev 2)
+# TOUR BRIEF: Path of Remembrance / Day of the Dead (Dec 4 2026, rev 3)
 Read this fully before you touch anything. It is the single source of truth for every agent. Owner: Ahmad Ramy. Due Tue Dec 8 2026 8:30 AM. Ahmad sees everything before any merge.
 
 ## 1. Goal
@@ -37,13 +37,14 @@ Extra ideas (optional, only after the above works): ICT, show a layered-file rev
 
 ## 5b. Cast: the real team as characters (Ahmad, Dec 4 8:00 PM). Names only, no photos or likeness. Mirrors the real video roles. PROPOSED stops, Ahmad approves.
 - Ahmad = the tourist (the player's character).
-- Mokhless = tour guide, presents the 3D brochure at #2 Calle de las Flores (Sara can cover if Ahmad prefers).
+- Mokhless = tour guide, presents the 3D brochure at #2 Calle de las Flores (Ahmad 8:09 PM: most likely Mokhless; Sara is no longer the alternate). Social Studies is only the brochure.
 - Sara = reporter who interviews the tourist in French (#11 Plazuela) and German (#14 Lantern market, short).
 - Maya = decor, ofrendas and altars: #6 Family table (ofrenda), #18 Home being decorated, #22 Tomb side altars.
 - Omar = biology and chemistry expert at #20 Cemetery: skeleton viewer, joints, collagen, composition, embalming.
 - Malek = tour guide of the world of the dead (#21-#23). He narrates the video part there. We cannot build a real world of the dead, so the gameplay is integrated into the video in that segment (a short video clip with a playable moment, no new 3D world).
 - Karim = maths game developer who shows the game and how real objects become game objects (#7 or #8, see section 7).
-- UNASSIGNED, asked of Ahmad: ICT presenter, social studies second speaker, English persuasion presenter, any other cast members in the real video. Use generic labels until assigned.
+- ICT: NOT in the real video, so the ICT stop has NO cast member (kids and the case only). Do not invent one.
+- UNASSIGNED, asked of Ahmad: English persuasion presenter, any other cast members in the real video. Use generic labels until assigned.
 
 ## 5c. Advisor recommendations (Dot, ChatGPT chat, ADVISOR ONLY, pending Ahmad's decision; Dot was sent the plan WITHOUT student names)
 One memorable interaction per subject, not seven cutscenes. Social Studies: one line + brochure handoff, two readable pages, no camera cinematic or paper-fold animation. Science: exhibit beside the graves, not a skeleton jumping out; 10+ selectable labels, not a mesh per bone; animate only the 3 joint types one at a time; reuse the existing SVG as fallback; ship the labelled SVG viewer first if the 3D skeleton breaks the budget; no extra required stops. French: keep the reporter interview, 8-10 sentences, one optional reply choice, no branching or lip-sync. German: make the Oma and lemon comic the main interaction (keep the printable copy), one short market line optional. ICT: kids invite you to play, the case opens the front/back cover with its rubric items, no new game. Maths: one gate at #7 shared with ICT, #8 optional desk; show equations, domains, the calculation of a and the trace. English: existing group video at the Opera finale, Finish Tour must work if video fails. FPS: 12.5 ms budget at 80 fps; the cemetery is already over budget, so the 15 draws / 0.3 MB limits are ceilings; lazy-load everything; pause the 3D world's rendering and simulation while the runner or video is open; measure in Opera on the RTX 5050. Manual stops: #1, #2, #6, #7, #10, #11, #13, #17, #20, #24 and Finish Tour. Path: default.
