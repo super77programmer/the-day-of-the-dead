@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100e25">
+  <meta name="description" content="Drive the night shift in San Cempasúchil, a fictional Mexican town on the eve of Día de Muertos.">
+  <title>Maguey Taxi — Night Shift</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="Three-dimensional taxi driving view"></canvas>
+    <div class="vignette"></div>
+    <div id="flash"></div>
+    <section id="title" aria-labelledby="game-title">
+      <div class="title-shade"></div>
+      <header class="mast"><span class="brand-glyph" aria-hidden="true">✣</span><span>MAGUEY TAXI</span><span class="mast-line"></span><span>EST. SAN CEMPASÚCHIL</span></header>
+      <div class="title-content">
+        <div class="eyebrow"><i></i> OCT 31 <b>·</b> SAN CEMPASÚCHIL, MX</div>
+        <h1 id="game-title">MAGUEY<br><em>TAXI<span>.</span></em></h1>
+        <div class="subtitle"><span></span> NIGHT SHIFT <span></span></div>
+        <p class="intro">Drive the streets, coast, and mountain roads of a Mexican region on Día de Muertos eve.</p>
+        <nav class="title-actions" aria-label="Game modes">
+          <button id="start" class="primary" data-act="start" disabled><span>Start Shift</span><kbd>↵</kbd></button>
+          <button id="highway" class="second" data-act="highway" disabled><span>Carretera</span><small>ENDLESS HIGHWAY</small></button>
+        </nav>
+        <div class="title-tools">
+          <button class="ghost" id="free-roam" data-act="free" disabled>Free Roam</button>
+          <button class="ghost" id="academic-launch" data-act="academic" disabled>Academic Bridge</button>
+          <button class="ghost" id="garage" data-act="garage" disabled>Garage</button>
+          <button class="ghost" id="routes" data-act="routes" disabled>Routes &amp; modes</button>
+          <label class="story-language" for="story-language"><span>Story language</span><select id="story-language" aria-label="Story language">
+            <option value="en" lang="en">English</option>
+            <option value="es" lang="es">Español</option>
+            <option value="ar" lang="ar">العربية</option>
+          </select></label>
+        </div>
+        <div id="title-profile" class="title-profile"></div>
+        <button class="text-button" data-act="help">Controls &amp; settings</button>
+        <div id="load-error" role="status"></div>
+      </div>
+      <footer class="title-foot"><span><i></i> DÍA DE MUERTOS EVE</span><span class="footer-checks" aria-hidden="true"></span><span id="record">SHIFT RECORD · —</span></footer>
+      <aside class="location"><strong id="location-name">SAN CEMPASÚCHIL</strong><small id="location-detail">FESTIVAL STREETS</small></aside>
+    </section>
+    <section id="hud" aria-label="Driving instruments" hidden>
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="wordmark"><span>✣</span> MAGUEY<span class="word-accent">TAXI</span><small id="mode-label">NIGHT SHIFT</small></div>
+          <div class="objective plate">
+            <div class="objective-icon" id="turn-arrow">↑</div>
+            <div><div class="micro" id="task-kind">PICKUP <span>01/03</span></div><div id="task-title">The Flower Seller</div><div id="task-detail">Plaza de las Flores</div></div>
+            <strong id="task-distance">—</strong>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="money plate"><div class="micro" id="earn-label">SHIFT EARNINGS</div><div><strong id="earnings">0</strong> <small id="earn-unit">MXN</small></div></div>
+          <button class="square pause-icon" data-act="pause" aria-label="Pause"></button>
+          <div class="telemetry"><span id="fines">0 fines</span><span id="fps">— FPS</span></div>
+        </div>
+      </div>
+      <div id="toast" class="toast" role="status" hidden></div>
+      <div id="prompt" hidden><button data-act="interact" class="action plate"><kbd>E</kbd><span id="prompt-label"></span></button></div>
+      <div id="quiz" class="quiz plate" hidden>
+        <div class="micro">PASSENGER QUESTION <span id="quiz-stage"></span></div>
+        <div id="quiz-question"></div><div id="answers"></div>
+      </div>
+      <div id="dialogue" class="dialogue plate" hidden><span id="speaker"></span><div id="line"></div></div>
+      <div class="crew-hud" id="crew-hud"><img id="crew-image" alt=""><div><strong id="crew-name"></strong><small id="crew-car"></small></div></div>
+      <div class="nav-kit">
+        <button class="minimap" data-act="map" aria-label="Open full map"><canvas id="mini" width="188" height="188"></canvas><span class="compass">N</span></button>
+        <div class="map-legend"><kbd>G</kbd> MAP <span></span> <kbd>J</kbd> JOBS</div>
+      </div>
+      <button class="radio plate" data-act="station" aria-label="Next radio station"><span class="radio-icon">▥</span><span><small>RADIO <b id="radio-no">01</b></small><strong id="radio-name">Ofrenda FM</strong></span><kbd>N</kbd></button>
+      <div class="driver-kit">
+        <div class="speed-limit"><strong id="limit">40</strong></div>
+        <div class="speed plate">
+          <div class="speed-num"><strong id="speed">000</strong><span><span id="gear">D</span><small>KM/H</small></span></div>
+          <div class="gauge"><span>FUEL</span><div><i id="fuel-bar"></i></div><b id="fuel-text">100%</b></div>
+          <div class="gauge turbo"><span>BOOST</span><div><i id="turbo-bar"></i></div><b id="turbo-text">100%</b></div>
+        </div>
+      </div>
+      <div class="touch">
+        <div class="touch-extra"><button data-act="map" aria-label="Map">⌖</button><button data-act="jobs" aria-label="Jobs">☷</button><button data-act="camera" aria-label="Camera">◉</button><button data-act="horn" aria-label="Horn">♪</button></div>
+        <div class="touch-dir"><button data-hold="left" aria-label="Steer left">‹</button><button data-hold="right" aria-label="Steer right">›</button></div>
+        <div class="touch-pedals"><div><button data-hold="handbrake" aria-label="Handbrake">DRIFT</button><button data-hold="boost" aria-label="Turbo">BOOST</button></div><button class="pedal" data-hold="brake" aria-label="Brake or reverse">▼</button><button class="pedal gas" data-hold="gas" aria-label="Accelerate">▲</button></div>
+      </div>
+    </section>
+    <section id="academic" class="academic" aria-label="Academic bridge" hidden>
+      <header><div><small id="academic-step"></small><h2>Six-Function Crossing</h2></div><button class="ghost" data-act="title">Exit to menu</button></header>
+      <section class="academic-sheet">
+        <div class="academic-calc"><strong id="academic-formula"></strong><div id="academic-domain"></div>
+          <p id="academic-detail"></p><output id="academic-position" aria-label="Current coordinates"></output></div>
+        <canvas id="academic-graph" width="312" height="98" aria-label="All six functions from x equals zero to twenty-four"></canvas>
+        <small id="academic-bounds">Path: 0 ≤ x ≤ 24, 0 ≤ y ≤ 4</small>
+        <p id="academic-finish" hidden>Arrived at (24, 2). Three lines and three parabolas. The joins match at x = 4, 8, 12, 16, and 20.</p>
+        <div class="academic-controls"><button class="primary" id="academic-play" data-act="academic-play">Walk</button>
+          <button class="ghost" data-act="academic-reset">Restart</button><button class="ghost" id="academic-grid" data-act="academic-grid" aria-pressed="false">Full grid</button></div>
+      </section>
+    </section>
+    <section id="cinematic" class="cinematic" aria-labelledby="cinema-title" aria-modal="true" role="dialog" hidden>
+      <div class="cinematic-top"><span id="cinema-place"></span><strong id="cinema-title"></strong></div>
+      <div class="cinematic-bottom">
+        <div id="cinema-caption" class="cinema-caption" aria-live="polite">
+          <div class="cinema-speaker"><span class="voice-lamp" aria-hidden="true"></span><strong id="cinema-speaker"></strong></div>
+          <p id="cinema-line"></p>
+        </div>
+        <div class="cinema-controls">
+          <button id="cinema-skip" type="button" class="ghost" data-act="skip-scene">Skip scene</button>
+          <button id="cinema-next" type="button" class="primary" data-act="next-beat">Next</button>
+        </div>
+      </div>
+    </section>
+    <div id="overlay" class="overlay" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+        <header><div><div class="eyebrow" id="panel-type">MAGUEY TAXI</div><h2 id="panel-title"></h2></div><button id="close-panel" class="square" data-act="close" aria-label="Close panel">×</button></header>
+        <div id="panel-body"></div>
+      </section>
+    </div>
+    <div id="access-status" class="sr-only" aria-live="polite"></div>
+  </main>
+  <script type="module">
+    import('./game.js').catch((error) => {
+      console.error(error);
+      document.getElementById('load-error').textContent = 'The 3D game could not load. Check WebGL 2 and your connection to the Three.js CDN, then reload.';
+    });
+  </script>
+</body>
+</html>
