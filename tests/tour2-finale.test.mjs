@@ -168,7 +168,7 @@ test('the wiring in main.ts shows the HUD host, dismisses for free roam and does
   assert.ok(main.includes('tour2Director.dismiss();'),'free roam hands the camera back with dismiss()');
   const begin=main.slice(main.indexOf('async function beginAcademicTour'),main.indexOf('const chooserBtns'));
   assert.ok(begin.includes("tour2Director.start({afterFilm:'hold'})"),'academic tour plays the film and holds the camera for the host');
-  assert.ok(begin.includes("pendingPlayroomEntry=enterPlayroom"),'the playroom cut waits for the film to hand off');
+  assert.ok(begin.includes("pendingPlayroomEntry=()=>{if(tourMode==='academic-tour'&&academicTour.stage==='rally')enterPlayroom();}"),'the playroom cut waits for the current Academic run and the film handoff');
   assert.ok(!/tour2Director\.start\(\)/.test(begin),'no bare start() that would hand the camera to the stop tour');
   assert.ok(main.includes("const enter=pendingPlayroomEntry;pendingPlayroomEntry=undefined;enter?.();"),'arrival-end performs the single cut');
   assert.ok(main.includes('createShadowPacer(world.qa.renderer)'),'film shadow budget is wired');

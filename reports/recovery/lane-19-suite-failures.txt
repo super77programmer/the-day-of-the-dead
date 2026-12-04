@@ -1,0 +1,50 @@
+# Pre-existing failing tests at the Lane 19 commit (npm test: 1004 tests, 955 pass, 46 fail)
+# Each name also fails on base commit 9592c95 (in the baseline run: 997 tests, 945 pass, 49 fail). None introduced by Lane 19.
+# Owners: the lane that owns the tested module; not changed by Lane 19. One entry is a test marked todo (expected failure) in the Data / Files menu test.
+- ARIA, modal isolation, reduced-motion, focus rings and desktop modal framing exist in source
+- Data / Files opened from the in-world Menu returns to the world and keeps the mode
+- Focused World of the Dead Grand Opera, lead guitarist, 5-piece band, and lantern escort stay clean & bounded
+- Rally lifecycle: bfcache-safe disposal, and tab switches never undo a pause the player chose
+- World of the Dead static batching keeps draw objects compact and disables expensive shadow maps
+- actual transformed house solids leave every measured route body clear and supported
+- advanceAfterlifeTour is monotonic and handles invalid elapsed
+- all three superstore workshops have walkable second-floor galleries reached via interior stairs
+- ambient villagers have authored sidewalk and market loops in every exterior district
+- both occupied galleries are reached by real stairs, with headroom, landings and matching collision
+- candle clusters crown the big ofrendas, lit by the district waves and gently flickering
+- controller only calls methods the state provides
+- controls CSS provides high-contrast focus and scaled UI without scaling the renderer
+- district life supplies instanced dogs, rooftop alebrije cats, dusk birds, owls, lantern moths, and children
+- every Afterlife destination is standable and reachable, and no walkable area is sealed off
+- every performer on the opera stage moves in world space over one cycle of the score
+- every room id loads under qa=1 and sets __qaReady
+- every walkable step in the World of the Dead has floor drawn beneath it
+- farolitos rise gently forever and freeze without motion
+- no drawn prop stands on walkable ground without a collider, floats, or has a NaN transform
+- pools and rays arrive with their district wave and settle lit
+- round-20 perf guards remain wired in the rally and 3D modes
+- runQA attaches canvas to document.body and produces non-blank data URL
+- runQA reports meshBreakdown for budget diagnostics
+- runQA returns info with expected fields
+- runQA supports cam variants
+- school and laptop are real presets with a hard draw ceiling
+- tests/afterlife-district-landmarks.test.mjs
+- tests/afterlife-procession.test.mjs
+- tests/afterlife-remaster.test.mjs
+- tests/crossing-playback-recovery.test.mjs
+- tests/escort-clock.test.mjs
+- tests/gran-mercado.test.mjs
+- tests/maths3d-game.test.mjs
+- tests/opera-curtain.test.mjs
+- tests/theatre-performance.test.mjs
+- the companion and visitor enter through the actual doorway before approaching their seats
+- the dancers stay on the stage they perform on, for the whole cycle
+- the dancers step: their feet leave the deck, come back down, and stay visible doing it
+- the dusk light-up comes on in district waves and settles to steady state
+- the living town holds its per-district draw, instance and memory budgets
+- the opera house hosts a singer, band and indoor audience beside the outdoor procession court
+- the performance is periodic in world space, so the cycle wraps without a jump
+- the seated elder rests on her chair cushion and on the floor, instead of inside either
+- the stage stays readable from the reserved seat in the stalls
+- walking can climb and descend the actual staircase without teleporting floors
+- warmth varies gently and the actual afterlife scene keeps clearance, light counts and reduced-motion behavior

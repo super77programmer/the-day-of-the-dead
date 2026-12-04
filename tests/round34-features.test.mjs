@@ -133,11 +133,18 @@ test('subject jump list present in Data/Files', () => {
   assert.ok(mainTs.includes('href="#df-bio-chem"'), 'Biology & Chemistry jump link present');
 });
 
-test('English card: checked-in story and group presentation files are listed without dead media links', () => {
+test('English card: pending deliverables precede verified background without dead links', () => {
   assert.ok(mainTs.includes('Group presentation PDF'), 'the presentation PDF is catalogued');
   assert.ok(mainTs.includes('Group video script'), 'the video script is catalogued');
   assert.ok(mainTs.includes("subject:'english'"), 'English files are assigned explicitly rather than by overlapping keyword filters');
   assert.doesNotMatch(mainTs, /\/project\/(?:class-video\.mp4|english-chapters\.pdf)/, 'unavailable English media files are not linked');
+  assert.ok(mainTs.includes('English class video'), 'English class video asset listed');
+  assert.ok(mainTs.includes('English chapter index'), 'English chapter index asset listed');
+  assert.ok(mainTs.includes("pending:'class-video.mp4',type:'video',missing:true"), 'class video is shown as not yet supplied (no dead href)');
+  assert.ok(mainTs.includes("pending:'english-chapters.pdf',type:'pdf',missing:true"), 'chapter index is shown as not yet supplied (no dead href)');
+  assert.ok(mainTs.indexOf("label:'English class video'") < mainTs.indexOf("label:'Short story: The Lantern"), 'pending video is listed before optional story');
+  assert.ok(mainTs.indexOf("label:'English chapter index'") < mainTs.indexOf("label:'Short story: The Lantern"), 'pending index is listed before optional story');
+  assert.ok(mainTs.includes('a.missing?'), 'pending entries take the non-link rendering path');
   assert.ok(mainTs.includes('Short story: The Lantern on the Marigold Bridge'), 'Lantern story still listed');
   assert.ok(mainTs.includes('· optional background'), 'Lantern story labeled optional background');
   assert.ok(mainTs.includes('(optional background)'), 'English subject header marked optional background');

@@ -74,8 +74,12 @@ test('main.ts routes the Academic Tour through the flow and opens the finale onl
   assert.ok(finale.includes("intro:'You finished the Academic Tour"),'finale copy is for the chooser tour');
 });
 
-test('the rally code and the Game CD launch are untouched by this lane', async () => {
+test('Academic CD requires a completed Teacher Mode drive before handing off to the finale', async () => {
   const main = await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
-  assert.ok(main.includes("iframe.src='/maths-rally.html?tour=academic';"),'rally launch unchanged');
-  assert.ok(main.includes("cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicRallyModal();}else openPs5Game();};"),'CD insert route unchanged');
+  const build = await readFile(new URL('../vite.config.ts',import.meta.url),'utf8');
+  assert.match(main, /if\(tourMode==='academic-tour'\)\{openAcademicTourDde6\(/, 'Academic insert selects the graded drive');
+  assert.match(main, /openPs5Game\(opener,true,\{/, 'the graded drive opens Teacher Mode');
+  assert.match(main, /academicBridgeDone=true;world\?\.triggerRallyFireworks\(\);closePs5Game\(\)/, 'a finished drive records completion before close');
+  assert.match(main, /if\(!completed\)\{[^\n]+return;\}/, 'closing an incomplete drive cannot advance');
+  assert.match(build, /mathsrally:resolve\(__dirname,'maths-rally\.html'\)/, 'standalone Rally stays in the production build');
 });

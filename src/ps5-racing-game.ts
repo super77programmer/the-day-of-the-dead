@@ -242,7 +242,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       marker.setAttribute('cy',String(314-y/5*288));
     });
     let frame=0, last=performance.now();
-    const tick=(now:number)=>{drive.tick(clampFrameDelta((now-last)/1000));last=now;frame=requestAnimationFrame(tick);};
+    const tick=(now:number)=>{drive.tick(clampFrameDelta((now-last)/1000,{max:.1}));last=now;frame=requestAnimationFrame(tick);};
     frame=requestAnimationFrame(tick);exitBtn.onclick=()=>onClose?.();
     teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
     return {dispose(){cancelAnimationFrame(frame);}};
@@ -808,7 +808,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     lastNow = now;
 
     if (teacherMode) {
-      drive.tick(dt);
+      drive.tick(clampFrameDelta(renderDelta,{max:.1}));
       if (bridgeDirty) {
         renderer.render(bridgeScene, bridgeCamera);
         bridgeDirty = false;

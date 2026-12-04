@@ -127,7 +127,7 @@ app.innerHTML=`
 <div id="experience" data-chapter="threshold" aria-busy="false">
  <header class="world-header"><a class="wordmark" href="#threshold" aria-label="Día de Muertos, return to the entrance">${icon('flower')}<span>Día de<br>Muertos</span></a><nav aria-label="Experience controls"><button id="guide-button" class="quiet-button" aria-label="Toggle the arrival guide" aria-pressed="false">${icon('compass')}<span>Guide</span></button><button id="read-button" class="quiet-button">${icon('book')}<span>Read</span></button><button id="menu-button" class="quiet-button">${icon('menu')}<span>Worlds</span></button></nav></header>
  <section class="entry-welcome" aria-label="Class 10E project">
-  <p>Class 10E integrated project</p><h1>Paths of<br>Remembrance</h1>
+  <p class="entry-kicker">Class 10E · Group 2 · Integrated project</p><h1>Paths of<br>Remembrance</h1>
   <p>A town built around one story. Choose how to walk through it.</p>
  </section>
  <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
@@ -2053,7 +2053,8 @@ document.addEventListener('keydown',e=>{
 if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();void startFreeRoam();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
 
 /* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
-type DFile={subject:string;label:string;href:string;type:'pdf'|'video'|'image'};
+type DFile={subject:string;label:string;type:'pdf'|'video'|'image'}&
+ ({href:string;missing?:false}|{pending:string;missing:true});
 const dfSubjects:{id:string;name:string;color:string}[]=[
  {id:'math',name:'Mathematics',color:'#e86f15'},
  {id:'english',name:'English Language Arts',color:'#8a4fff'},
@@ -2068,6 +2069,8 @@ const dfAssets:DFile[]=[
  {subject:'math',label:'Route graph (all six functions)',href:'/project/route-graph.pdf',type:'pdf'},
  {subject:'math',label:'Car & road measurements',href:'/project/car-road-math.pdf',type:'pdf'},
  {subject:'math',label:'Archived bridge-game sample (not the rally)',href:'/project/current-3d-course.mp4',type:'video'},
+ {subject:'english',label:'English class video',pending:'class-video.mp4',type:'video',missing:true},
+ {subject:'english',label:'English chapter index',pending:'english-chapters.pdf',type:'pdf',missing:true},
  {subject:'english',label:'Short story: The Lantern on the Marigold Bridge',href:'/project/story.pdf',type:'pdf'},
  {subject:'english',label:'Group presentation PDF',href:'/project/presentation.pdf',type:'pdf'},
  {subject:'english',label:'Group video script',href:'/project/video-script.pdf',type:'pdf'},
@@ -2093,7 +2096,7 @@ function renderDataFiles(){
  let html='';
  for(const subj of dfSubjects){
   const match=dfAssets.filter(a=>a.subject===subj.id);
-  const anchor=`df-${subj.id==='biology-chemistry'?'bio-chem':subj.id}`;const optional=subj.id==='english'?' <span class="dfiles-optional">(optional background)</span>':'';const items=match;html+=`<section class="dfiles-subject" id="${anchor}"><h3>${subj.name}${optional}</h3><div class="dfiles-list">${items.length?items.map(a=>`<article class="dfiles-item"><span>${a.label}${subj.id==='english'&&a.href==='/project/story.pdf'?' <span class="dfiles-optional">· optional background</span>':''}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span><a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a></article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
+  const anchor=`df-${subj.id==='biology-chemistry'?'bio-chem':subj.id}`;const optional=subj.id==='english'?' <span class="dfiles-optional">(optional background)</span>':'';const items=match;html+=`<section class="dfiles-subject" id="${anchor}"><h3>${subj.name}${optional}</h3><div class="dfiles-list">${items.length?items.map(a=>`<article class="dfiles-item"><span>${a.label}${subj.id==='english'&&!a.missing&&a.href==='/project/story.pdf'?' <span class="dfiles-optional">· optional background</span>':''}</span><span class="dfiles-meta">${a.type.toUpperCase()}</span>${a.missing?'<span class="dfiles-empty">Not yet supplied</span>':`<a href="${a.href}"${a.type==='video'?'':' download'} target="_blank" rel="noopener">${a.type==='video'?'Watch':'Download'}</a>`}</article>`).join(''):`<p class="dfiles-empty">No files listed for this subject yet.</p>`}</div></section>`;
  }
  shell.innerHTML=html;
 }
