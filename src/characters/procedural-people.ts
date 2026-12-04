@@ -2,8 +2,9 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function coloredParts(parts:[T.BufferGeometry,T.ColorRepresentation][]){
+  const indexed=parts.every(([source])=>source.index!==null);
   const inputs=parts.map(([source,tint])=>{
-    const geometry=source.index?source.toNonIndexed():source.clone();
+    const geometry=!indexed&&source.index?source.toNonIndexed():source.clone();
     const color=new T.Color(tint),count=geometry.attributes.position.count,values=new Float32Array(count*3);
     const existing=geometry.getAttribute('color');
     for(let i=0;i<count;i++){
@@ -55,8 +56,9 @@ export function createAcousticGuitar(){
 /** Low-poly authored shapes shared by instanced street people (one geometry per body layer). */
 export function createProceduralPeopleGeometry(){
   const torso=new T.LatheGeometry([
-    new T.Vector2(.16,0),new T.Vector2(.21,.08),new T.Vector2(.24,.42),
-    new T.Vector2(.19,.78),new T.Vector2(.25,1.02),new T.Vector2(.31,1.12),
+    new T.Vector2(0,0),new T.Vector2(.16,0),new T.Vector2(.24,.40),
+    new T.Vector2(.18,.66),new T.Vector2(.25,.91),new T.Vector2(.28,1.01),
+    new T.Vector2(.25,1.07),new T.Vector2(.075,1.14),new T.Vector2(.065,1.19),new T.Vector2(0,1.19),
   ],12);
   torso.computeVertexNormals();
   // A human skull narrows through the jaw instead of reading as a round bead.

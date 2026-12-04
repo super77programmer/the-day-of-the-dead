@@ -368,8 +368,8 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   }
 
   // Animated young girl pianist seated squarely on the salon piano bench facing the upright keys
-  const pianoScale=.80,pianoX=-6.67;
-  const playPiano=(rig:ReturnType<typeof createEverydayResident>,time:number)=>pianoHands(rig,time,(.846-rig.group.position.y)/pianoScale,.183/pianoScale);
+  const pianoScale=.80,pianoX=-6.80;
+  const playPiano=(rig:ReturnType<typeof createEverydayResident>,time:number)=>pianoHands(rig,time,(.836-rig.group.position.y)/pianoScale,.083/pianoScale);
   let pianist:ReturnType<typeof createEverydayResident>|undefined;
   let parlorGuest:ReturnType<typeof createEverydayResident>|undefined;
   if(dynamicRoot){
@@ -378,7 +378,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     pianist.group.scale.setScalar(pianoScale);
     pianist.group.position.set(pianoX,0,-13.2);
     pianist.group.rotation.y=-Math.PI/2;
-    seatResident(pianist,.50,0);
+    seatResident(pianist,.50,0,.39);
     playPiano(pianist,0);
     dynamicRoot.add(pianist.group);
 

@@ -256,7 +256,7 @@ export function createAmbientLife(parent:T.Object3D,solids:DistrictRect[],reside
   update,
   dispose(){if(disposed)return;disposed=true;root.removeFromParent();allMeshes.concat(vendorDots).forEach(m=>m.dispose());
    [dogMat,dogTailMat,catMat,catMarkMat,darkMat,birdMat,wingMat,owlEyeMat,childMat,skinMat,kidDetail,shoeMat,flagMat,mothMat,calloutMat].forEach(m=>m.dispose());
-   [dogGeom,dogLegGeo,dogTailGeo,dogEyeGeo,catBodyGeo,catTailGeo,catMarkGeo,birdBodyGeo,birdWingGeo,owlEyeGeo,mothGeo,flagGeom,flagPoleGeo,kidBody.geometry,kidHeads.geometry,kidArms.geometry,kidLegs.geometry,vendorDots.geometry].forEach(g=>g.dispose());
+   [dogGeom,dogLegGeo,dogTailGeo,dogEyeGeo,catBodyGeo,catTailGeo,catMarkGeo,birdBodyGeo,birdWingGeo,owlEyeGeo,mothGeo,flagGeom,flagPoleGeo,kidArms.geometry,kidLegs.geometry,vendorDots.geometry].forEach(g=>g.dispose());
   },
  };
 }

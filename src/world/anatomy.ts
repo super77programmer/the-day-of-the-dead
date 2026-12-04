@@ -112,12 +112,14 @@ function faceGeo(look:FaceLook){
   geo=join(parts);faceCache.set(key,geo);return geo;
 }
 
+const crowdHeads=new Map<boolean,T.BufferGeometry>();
 export function crowdHeadGeometry(child=false){
+  const cached=crowdHeads.get(child);if(cached)return cached;
   const details=faceGeo({iris:'#5a3420',lip:'#a65150',brow:'#302023',smile:.68,lashes:false});
   const skin=child?'#d3a079':'#b77a54',neck=new T.CylinderGeometry(.040,.046,.105,8).translate(0,-.157,0);
   const result=coloredParts([[headGeo,skin],[earGeo,skin],[noseGeo,skin],[neck,skin],
     [hairCap,'#302023'],[hairExtras[child?'bob':'crop'],'#302023'],[details,'#ffffff']]);
-  neck.dispose();
+  neck.dispose();crowdHeads.set(child,result);
   return result;
 }
 
@@ -192,7 +194,7 @@ function boneHand(side:number){
 export const boneForearmGeo=join([blob(.013,.118,.013,-.014,-.12,0,0,0,fine),blob(.011,.118,.011,.014,-.12,.004,0,0,fine),blob(.024,.016,.02,0,-.005,0),blob(.022,.014,.016,0,-.236,0)]);
 export const shoeGeo=(()=>{
   const g=new T.SphereGeometry(1,12,8),pos=g.getAttribute('position');
-  for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);if(y<-.45)y=-.45;const toe=z>0?1-.25*z*z:1;if(z<0)y*=1+.25*-z;pos.setXYZ(i,x*.052*toe,y*.05+.0225,z*.118+.038);}
+  for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);const toe=z>0?1-.25*z*z:1;if(z<0)y*=1+.25*-z;y=Math.max(-.45,y);pos.setXYZ(i,x*.052*toe,y*.05+.0225,z*.118+.038);}
   return smoothNormals(g);
 })();
 const skirtCache=new Map<string,T.BufferGeometry>();
@@ -267,13 +269,15 @@ export function addSkull(head:T.Object3D,bone:T.Material,glow?:T.Material){
 /** Hips and seat in the colour of the trousers, so shirts end at the belt. */
 export const pelvisGeo=blob(.150,.085,.100,0,-.035,0);
 
+const crowdTunics=new Map<boolean,T.BufferGeometry>();
 export function crowdTunicGeometry(child=false){
+  const cached=crowdTunics.get(child);if(cached)return cached;
   const collar=new T.TorusGeometry(.056,.009,4,10).rotateX(Math.PI/2).scale(1,1,.75).translate(0,1.315,.006);
   const belt=new T.CylinderGeometry(.146,.145,.035,12).scale(1,1,.70).translate(0,.875,0);
   const embroidery=[-2,-1,0,1,2].map(i=>new T.OctahedronGeometry(.012).scale(.8,1.2,.45).translate(i*.031,1.225-Math.abs(i)*.012,.10));
   const seat=pelvisGeo.clone().translate(0,.875,0);
   const trim=embroidery.map((g):[T.BufferGeometry,string]=>[g,'#ffe5aa']);
   const result=coloredParts([[torsoGeo(1.25,child),'#ffffff'],[collar,'#fff7d8'],[belt,'#675954'],[seat,'#685963'],...trim]);
-  [collar,belt,seat,...embroidery].forEach(g=>g.dispose());
+  [collar,belt,seat,...embroidery].forEach(g=>g.dispose());crowdTunics.set(child,result);
   return result;
 }

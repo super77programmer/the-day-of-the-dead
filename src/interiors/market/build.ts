@@ -12,7 +12,7 @@ const peopleClothes=new T.MeshStandardMaterial({vertexColors:true,roughness:.88}
 const peopleSkin=new T.MeshStandardMaterial({color:'#b77a54',roughness:.82});
 const peopleApron=new T.MeshStandardMaterial({roughness:.92,side:T.DoubleSide});
 const peopleHat=new T.MeshStandardMaterial({roughness:.86});
-let marketBody:T.BufferGeometry|undefined,marketFace:T.BufferGeometry|undefined,marketLeg:T.BufferGeometry|undefined,marketApron:T.BufferGeometry|undefined;
+let marketLeg:T.BufferGeometry|undefined,marketApron:T.BufferGeometry|undefined;
 function marketLegGeometry(){
   const calf=trouserShinGeo.clone().translate(0,-.4,0),shoe=shoeGeo.clone().translate(0,-.825,0);
   const lower=coloredParts([[trouserThighGeo,'#524958'],[calf,'#514554'],[shoe,'#51362e']]);
@@ -101,7 +101,7 @@ function buildActors(parent:T.Group,site:MarketInteriorSite){
          {role:'customer',x:-.55,z:-1.65,yaw:0,coat:paletteColors.pink,apron:paletteColors.teal,hat:paletteColors.cream,phase:1.7},
          {role:'customer',x:.32,z:-Math.max(1.78,d*.52),yaw:Math.PI/2,coat:paletteColors.purple,apron:paletteColors.yellow,hat:paletteColors.rose,phase:2.8},
   ];
-   const body=marketBody??=crowdTunicGeometry(),headGeo=marketFace??=crowdHeadGeometry(),apronGeo=marketApron??=marketApronGeometry(),legGeo=marketLeg??=marketLegGeometry();
+   const body=crowdTunicGeometry(),headGeo=crowdHeadGeometry(),apronGeo=marketApron??=marketApronGeometry(),legGeo=marketLeg??=marketLegGeometry();
    const stature=(index:number)=>[1.03,.96,.89][index];
   const dummy=new T.Object3D(),actorMatrix=new T.Matrix4(),partMatrix=new T.Matrix4(),quat=new T.Quaternion(),euler=new T.Euler(),scale=new T.Vector3(),pos=new T.Vector3();
    const actorPose=(actor:ActorSpec,index:number)=>{

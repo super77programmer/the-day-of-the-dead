@@ -606,8 +606,8 @@ export function createStreetLife(parent: T.Object3D, p: Palette) {
       root.removeFromParent();
       allMeshes.forEach((m) => m.dispose());
       if(--streetLifeUsers===0){
-        const owned=new Set(allMeshes.map(m=>m.geometry));owned.delete(streetHandGeo);
-        owned.forEach(g=>g.dispose());
+        const borrowed=new Set([streetHandGeo,adultBodyGeo,childBodyGeo,adultHeadGeo,childHeadGeo]);
+        for(const geometry of new Set(allMeshes.map(m=>m.geometry)))if(!borrowed.has(geometry))geometry.dispose();
       }
       white.dispose();detail.dispose();
     },

@@ -196,7 +196,7 @@ test('dispose releases shared geometry and materials exactly once', async() => {
   });
   life.dispose();
   assert.equal(life.group.parent, null);
-  assert.equal(geometryDisposed, 18, `${geometryDisposed} geometries released`);
+  assert.equal(geometryDisposed, 14, 'owned buffers release while shared anatomy stays cached');
   assert.equal(materialDisposed, 19, 'all consumers observe disposal of the shared materials');
   const geoAfterFirst = geometryDisposed;
   const matAfterFirst = materialDisposed;

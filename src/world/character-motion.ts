@@ -18,14 +18,16 @@ export const kneeFlex=(phase:number,swing:number)=>(.1+1.25*Math.pow(Math.max(0,
 /** Elbow angle for a swinging arm: the forearm folds as the hand comes forward. */
 export const elbowSwing=(phase:number,amount=1)=>-.16-Math.max(0,Math.sin(phase))*.55*amount;
 
-type SeatedRig=Legs&{group:T.Object3D};
-export function seatResident(rig:SeatedRig,seatTop:number,floor:number){
+type SeatedRig=Legs&{group:T.Object3D;feet:T.Object3D[]};
+export function seatResident(rig:SeatedRig,seatTop:number,floor:number,shinPitch=0){
   const scale=rig.group.scale.y;
-  rig.group.position.y=seatTop-.775*scale;
-  const pitch=Math.acos(Math.max(-1,Math.min(1,((seatTop-floor)/scale-.34)/.4)));
+  rig.group.position.y=seatTop-.75*scale;
+  const drop=(seatTop-floor)/scale+.11-.425*Math.cos(shinPitch);
+  const pitch=Math.acos(Math.max(-1,Math.min(1,drop/.4)));
   for(let i=0;i<2;i++){
     rig.legs[i].rotation.x=-pitch;
-    rig.knees[i].rotation.x=pitch;
+    rig.knees[i].rotation.x=pitch+shinPitch;
+    rig.feet[i].rotation.x=-shinPitch;
   }
 }
 

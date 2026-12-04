@@ -4,7 +4,7 @@ import type {Palette} from './materials';
 import {box,mesh,cloneGeometry} from './objects';
 import {addHead,torsoGeo,neckGeo,sleeveGeo,shortSleeveGeo,upperArmGeo,cuffSleeveGeo,forearmGeo,handGeo,thighGeo,shinGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,pelvisGeo} from './anatomy';
 
-export type EverydayResident={group:T.Group;head:T.Group;torso:T.Group;arms:T.Group[];elbows:T.Group[];wrists:T.Group[];legs:T.Group[];knees:T.Group[]};
+export type EverydayResident={group:T.Group;head:T.Group;torso:T.Group;arms:T.Group[];elbows:T.Group[];wrists:T.Group[];legs:T.Group[];knees:T.Group[];feet:T.Mesh[]};
 const roundGeometry=new T.SphereGeometry(1,10,7),limbGeometry=new T.CylinderGeometry(1,1,1,8);
 const skinCache=new WeakMap<Palette,T.MeshStandardMaterial[]>();
 
@@ -39,7 +39,7 @@ export function createEverydayResident(p:Palette,color:T.Material,variant=0,opti
   if(!skirted)mesh(torso,pelvisGeo,lower,0,.875,0);
   if(skirted){mesh(torso,skirtGeo(.50,.25,.148,7),lower,0,.86,0);mesh(torso,skirtBandGeo(.50,.25,.88,.97,.148,7),p.cream,0,.86,0);}
   if(feminine&&v%6===2)mesh(torso,shawlGeo(1.25),p.ochre,0,0,0);
-  const arms:T.Group[]=[],elbows:T.Group[]=[],wrists:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[];
+  const arms:T.Group[]=[],elbows:T.Group[]=[],wrists:T.Group[]=[],legs:T.Group[]=[],knees:T.Group[]=[],feet:T.Mesh[]=[];
   for(const side of [-1,1]){
     const arm=new T.Group();arm.position.set(side*.22,1.25,0);torso.add(arm);
     const longSleeve=v%4===1||v%6===2;
@@ -53,8 +53,9 @@ export function createEverydayResident(p:Palette,color:T.Material,variant=0,opti
     mesh(leg,skirted?thighGeo:trouserThighGeo,skirted?skin:lower,0,0,0);
     const knee=new T.Group();knee.position.y=-.4;leg.add(knee);
     mesh(knee,skirted?shinGeo:trouserShinGeo,skirted?skin:lower,0,0,0);
-    mesh(knee,shoeGeo,p.wood,0,-.425,0);legs.push(leg);knees.push(knee);
+    const foot=mesh(knee,shoeGeo,p.wood,0,-.425,0);foot.name=side<0?'Left shoe':'Right shoe';feet.push(foot);
+    legs.push(leg);knees.push(knee);
   }
   batchBone(group);group.traverse(object=>{if(object instanceof T.Mesh){object.castShadow=false;object.receiveShadow=true;}});
-  return {group,head,torso,arms,elbows,wrists,legs,knees};
+  return {group,head,torso,arms,elbows,wrists,legs,knees,feet};
 }

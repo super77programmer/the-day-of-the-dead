@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type {DistrictRect, SpiritResident} from './afterlife-districts';
 import {createProceduralPeopleGeometry} from '../characters/procedural-people';
+import {shoeGeo} from './anatomy';
 
 const FLOOR_Y=82.055;
 const MAX_ACTIVE=18;
@@ -67,7 +68,7 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
  const trouserMat=new T.MeshStandardMaterial({color:'#50384f',roughness:.9}),shoeMat=new T.MeshStandardMaterial({color:'#694c42',roughness:.9});
  const skinMat=new T.MeshStandardMaterial({color:'#b77a54',roughness:.8}),hairMat=new T.MeshStandardMaterial({color:'#32252b',roughness:.92});
  const apronMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.88}),rebozoMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86});
- const eyeGeo=new T.SphereGeometry(.048,7,5),flowerGeo=new T.SphereGeometry(.052,6,4),limbGeo=new T.CapsuleGeometry(.052,.35,2,6),legGeo=new T.CapsuleGeometry(.065,.38,2,6),shoeGeo=new T.BoxGeometry(.13,.07,.23),hairGeo=new T.SphereGeometry(1,8,6);
+ const eyeGeo=new T.SphereGeometry(.048,7,5),flowerGeo=new T.SphereGeometry(.052,6,4),limbGeo=new T.CapsuleGeometry(.052,.35,2,6),legGeo=new T.CapsuleGeometry(.065,.38,2,6),hairGeo=new T.SphereGeometry(1,8,6);
  const items:Villager[]=[];
  for(const loop of ambientVillagerLoops){
   for(let i=0;i<loop.count;i++){
@@ -113,6 +114,7 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
  const setPart=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,sx:number,sy:number,sz:number,yaw:number,tilt=0,roll=0)=>{
   vec.set(x,y,z);quat.setFromAxisAngle(up,yaw);
   if(tilt){bendQuat.setFromAxisAngle(xAxis,tilt);quat.multiply(bendQuat);}
+  if(roll){bendQuat.setFromAxisAngle(zAxis,roll);quat.multiply(bendQuat);}
   scale.set(sx,sy,sz);matrix.compose(vec,quat,scale);mesh.setMatrixAt(index,matrix);
  };
  function occupied(x:number,z:number,actor:Villager,others:Villager[],residentPositions:T.Vector3[]){
@@ -158,26 +160,35 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
    const v=items[i],dx=camera?v.x-camera.x:0,dz=camera?v.z-camera.z:0,near=!camera||dx*dx+dz*dz<=limit;
    if(near){
     impostors.setMatrixAt(i,zeroMatrix);
-    const stature=v.role==='child'?.84:v.role==='elder'?.97:1,bob=v.mode==='walk'?Math.abs(Math.sin(v.stride))*.022:0;
-    setPart(robe,i,v.x,FLOOR_Y+.25+bob,v.z,.98*stature,.98*stature,.98*stature,v.yaw);
-    setPart(skull,i,v.x,FLOOR_Y+1.64*stature,v.z,.31*stature,.39*stature,.29*stature,v.yaw);
-    setPart(hair,i,v.x,FLOOR_Y+1.83*stature,v.z-.015,.31*stature,.19*stature,.30*stature,v.yaw);
-    const hasHat=v.role==='vendor'||v.variant%5===2;
-    if(hasHat)setPart(hats,i,v.x,FLOOR_Y+2.02*stature,v.z,.95*stature,.95*stature,.95*stature,v.yaw);else hats.setMatrixAt(i,zeroMatrix);
-    if(v.role==='vendor')setPart(aprons,i,v.x,FLOOR_Y+1.02*stature,v.z+.245,.98*stature,1.02*stature,1,v.yaw);else aprons.setMatrixAt(i,zeroMatrix);
-    if(v.role==='elder'||v.variant%4===1)setPart(rebozos,i,v.x,FLOOR_Y+1.24*stature,v.z+.19,.92*stature,.95*stature,1,v.yaw);else rebozos.setMatrixAt(i,zeroMatrix);
-    if(v.role==='musician')setPart(instruments,i,v.x+.20,FLOOR_Y+.91*stature,v.z+.27,.68*stature,.72*stature,.8,v.yaw);else instruments.setMatrixAt(i,zeroMatrix);
-    for(let k=0;k<2;k++)setPart(eyes,i*2+k,v.x+(k===0?-.071:.071)*stature,FLOOR_Y+1.67*stature,v.z+.305*stature,.076*stature,.09*stature,.035,v.yaw);
-    setPart(facePaint,i,v.x,FLOOR_Y+1.64*stature,v.z,stature,stature,stature,v.yaw);
-    for(let k=0;k<3;k++){const a=(k-1)*.62;setPart(flowers,i*3+k,v.x+Math.sin(a)*.145*stature,FLOOR_Y+1.91*stature-Math.abs(k-1)*.012,v.z+Math.cos(a)*.245*stature,.15*stature,.15*stature,.14*stature,v.yaw);}
+     const stature=v.role==='child'?.78:v.role==='elder'?.92:1,bob=v.mode==='walk'?Math.abs(Math.sin(v.stride))*.022:0;
+     const yaw=v.yaw,cy=Math.cos(yaw),sy=Math.sin(yaw),musician=v.role==='musician';
+     const gesture=Math.sin(gestureTime*(musician?8:2.4)+v.phase);
+     const part=(m:T.InstancedMesh,slot:number,x:number,y:number,z:number,sx:number,ys:number,sz:number,tilt=0,roll=0)=>
+      setPart(m,slot,v.x+(x*cy+z*sy)*stature,FLOOR_Y+y*stature,v.z+(z*cy-x*sy)*stature,sx*stature,ys*stature,sz*stature,yaw,tilt,roll);
+     part(robe,i,0,.27+bob,0,.79,.98,.55);
+     part(skull,i,0,1.59+bob,0,.148,.187,.146);
+     part(hair,i,0,1.675+bob,-.027,.149,.108,.132);
+     const hasHat=v.role==='vendor'||v.variant%5===2;
+     if(hasHat)part(hats,i,0,1.75+bob,0,.82,.73,.82);else hats.setMatrixAt(i,zeroMatrix);
+     if(v.role==='vendor')part(aprons,i,0,1.01+bob,.128,.98,1.02,1);else aprons.setMatrixAt(i,zeroMatrix);
+     if(v.role==='elder'||v.variant%4===1)part(rebozos,i,0,1.20+bob,.12,.82,.72,1);else rebozos.setMatrixAt(i,zeroMatrix);
+     if(musician)part(instruments,i,-.07,1.00+bob,.203,.66,.66,.72,0,-1.16);else instruments.setMatrixAt(i,zeroMatrix);
+     for(let k=0;k<2;k++)part(eyes,i*2+k,k===0?-.057:.057,1.617+bob,.131,.72,.82,.29);
+     part(facePaint,i,0,1.59+bob,.008,.76,.61,.48);
+     for(let k=0;k<3;k++){
+      const a=(k-1)*.62;
+      if(hasHat)flowers.setMatrixAt(i*3+k,zeroMatrix);
+      else part(flowers,i*3+k,Math.sin(a)*.13,1.744+bob-Math.abs(k-1)*.018,Math.cos(a)*.10,.55,.55,.49);
+     }
     for(let side=0;side<2;side++){
-     const phase=v.stride+(side?Math.PI:0),walk=v.mode==='walk'?Math.sin(phase)*.37:0;
-     const armAngle=v.mode==='browse'?(side?-.48:.20):walk*.52;
-     const legAngle=walk;
-     setPart(arms,i*2+side,v.x+(side?1:-1)*.25*stature,FLOOR_Y+1.08*stature,v.z,.64*stature,.72*stature,.64*stature,v.yaw,armAngle);
-     setPart(hands,i*2+side,v.x+(side?1:-1)*.30*stature,FLOOR_Y+.73*stature,v.z+.015,.9*stature,.9*stature,.9*stature,v.yaw,armAngle);
-     setPart(legs,i*2+side,v.x+(side?1:-1)*.105*stature,FLOOR_Y+.45*stature,v.z,.82*stature,.76*stature,.82*stature,v.yaw,legAngle);
-     setPart(shoes,i*2+side,v.x+(side?1:-1)*.12*stature,FLOOR_Y+.11*stature,v.z+(side?1:-1)*.05,.9*stature,.85*stature,.95*stature,v.yaw,legAngle*.4);
+      const phase=v.stride+(side?Math.PI:0),walking=v.mode==='walk',walk=walking?Math.sin(phase)*.37:0,sign=side?1:-1;
+      const armAngle=musician?(side?-1.20:-.86+gesture*.25):v.mode==='browse'?(side?-.65-gesture*.24:.03):walk*.52+gesture*.07;
+      const ay=1.25+bob,ax=sign*.216,slot=i*2+side;
+      part(arms,slot,ax,ay-Math.cos(armAngle)*.17,-Math.sin(armAngle)*.17,.83,.75,.83,armAngle);
+      part(hands,slot,ax,ay-Math.cos(armAngle)*.335,-Math.sin(armAngle)*.335,.48,.49,.48,armAngle*.62);
+      const footZ=-Math.sin(walk)*.28,lift=walking?Math.max(0,Math.cos(phase))*.06:0;
+      part(legs,slot,sign*.10,.38+bob+lift*.5,footZ*.5,.86,1.40,.86,walk);
+      part(shoes,slot,sign*.10,lift,footZ,1,1,1);
     }
    }else{
     for(const m of [robe,skull,facePaint,hair,hats,aprons,rebozos,instruments])m.setMatrixAt(i,zeroMatrix);
@@ -207,8 +218,8 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
    candidates.sort((a,b)=>(camera?Math.hypot(a.x-camera.x,a.z-camera.z):0)-(camera?Math.hypot(b.x-camera.x,b.z-camera.z):0));
    const active=new Set(candidates.slice(0,MAX_ACTIVE));
    for(const v of items)v.active=active.has(v);
-   if(motion>0&&dt>0){
-    stepDebt+=dt;
+    if(motion>0&&dt>0){
+     stepDebt+=dt;gestureTime+=dt*motion;
     const residentPositions: T.Vector3[]=[];
     if(camera&&Math.abs(camera.y-FLOOR_Y)<4)residentPositions.push(camera);
     for(const r of residents){if(r.homeY!==undefined&&r.homeY>FLOOR_Y+2)continue;const p=r.group.position;if(camera&&Math.hypot(p.x-camera.x,p.z-camera.z)>ACTIVE_DISTANCE)continue;residentPositions.push(p);}
@@ -221,6 +232,6 @@ export function createAmbientVillagers(parent:T.Object3D,solids:DistrictRect[]){
    }
    render(camera);
   },
-  dispose(){if(disposed)return;disposed=true;root.removeFromParent();objects.forEach(o=>o.dispose());[robeMat,boneMat,darkMat,flowerMat,trouserMat,shoeMat,skinMat,hairMat,apronMat,rebozoMat,instrumentMat,impostorMat].forEach(m=>m.dispose());[peopleGeometry.torso,peopleGeometry.head,peopleGeometry.hands,peopleGeometry.hat,peopleGeometry.apron,peopleGeometry.rebozo,peopleGeometry.instrument,peopleGeometry.facePaint,eyeGeo,flowerGeo,limbGeo,legGeo,shoeGeo,hairGeo,impostors.geometry].forEach(g=>g.dispose());impostorTexture?.dispose();},
+  dispose(){if(disposed)return;disposed=true;root.removeFromParent();objects.forEach(o=>o.dispose());[robeMat,boneMat,darkMat,flowerMat,trouserMat,shoeMat,skinMat,hairMat,apronMat,rebozoMat,instrumentMat,impostorMat].forEach(m=>m.dispose());[peopleGeometry.torso,peopleGeometry.head,peopleGeometry.hands,peopleGeometry.hat,peopleGeometry.apron,peopleGeometry.rebozo,peopleGeometry.instrument,peopleGeometry.facePaint,eyeGeo,flowerGeo,limbGeo,legGeo,hairGeo,impostors.geometry].forEach(g=>g.dispose());impostorTexture?.dispose();},
  };
 }
