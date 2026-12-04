@@ -344,6 +344,13 @@ ${replaced.map(e=>`| ${e.factory} | ${e.module} | ${e.consumers.length?e.consume
   +8 KB). After this lane, \`npm run audit:budget\` reports the same nine breached rows it reported at
   the branch point — \`street-north\`, \`family-avenue\` ×2, \`crossing\` ×2, \`actors\`,
   \`Detail lane\` ×2, \`artisan-quarter\` geometry — and no new ones.
+- Whole suite on the final tree: 997 tests, 954 pass, 39 fail, 1 skipped, 3 todo. The 39 are the
+  branch point's own 39 — the failure-name set from \`node --test tests/*.test.mjs\` is identical to the
+  one recorded before this lane touched a file (42 failing lines each, zero new, zero fixed), and it is
+  dominated by other lanes' red rows: the \`avenueFacades\` parse error in
+  \`tests/afterlife-remaster.test.mjs\`, \`family-home-geometry\` route clearance, the opera-stage
+  performance cycle, the Data / Files \`# TODO\` defects in \`src/main.ts\`, and the scene-budget test
+  that re-reads the same breach list above.
 - Screenshots: \`qa-screenshot.mjs\`'s 24 journey stops are unchanged, so no new stop was
   registered and the theatre interior stays reachable through \`interiors/\` as before.
 
