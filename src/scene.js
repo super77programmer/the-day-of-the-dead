@@ -127,6 +127,12 @@
     };
   }
 
+  function levelEyebrow(current) {
+    const piece = current && current.subtitle ? String(current.subtitle).toUpperCase() : '';
+    const name = current && current.name ? String(current.name).toUpperCase() : '';
+    return piece && name ? piece + ' / ' + name : (piece || name);
+  }
+
   const LEVEL_IDS = [1, 2, 3, 4, 5, 6];
   let levelId = 1;
   let prepared = prepareLevel(levelId);
@@ -198,7 +204,7 @@
       </div>
     </header>
     <aside class="r3d-maths">
-      <span class="r3d-eyebrow">LINE 1 / THE RISING CURVE</span>
+      <span class="r3d-eyebrow" id="r3d-maths-kicker">LINE 1 / THE RISING CURVE</span>
       <strong id="r3d-equation"></strong>
       <span id="r3d-domain"></span>
       <span id="r3d-coordinate">x = 0.00</span>
@@ -243,6 +249,7 @@
     domain: element('domain'),
     coordinate: element('coordinate'),
     value: element('value'),
+    mathsKicker: element('maths-kicker'),
     overlay: element('overlay'),
     title: element('title'),
     description: element('description'),
@@ -256,6 +263,7 @@
   hud.equation.textContent = level.sign.equation;
   hud.domain.textContent = level.sign.domain;
   hud.value.textContent = level.sign.value;
+  hud.mathsKicker.textContent = levelEyebrow(level);
 
   const LEFT = 1;
   const RIGHT = 2;
@@ -430,6 +438,7 @@
     hud.equation.textContent = level.sign.equation;
     hud.domain.textContent = level.sign.domain;
     hud.value.textContent = level.sign.value;
+    hud.mathsKicker.textContent = levelEyebrow(level);
     hud.level.textContent = '0' + id + ' / ' + level.name;
 
     nextLevel = 0;
@@ -462,7 +471,7 @@
 
     if (!start) {
       showPanel(
-        'LEVEL 01 / THE RISING CURVE',
+        'LEVEL ' + (level.id < 10 ? '0' + level.id : level.id) + ' / ' + String(level.name).toUpperCase(),
         'Path of Remembrance',
         'Follow the golden coins, jump over the rising curve, slide beneath banners and avoid traffic. Reach the ofrenda.',
         'Press Enter to run',
