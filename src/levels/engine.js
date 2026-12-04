@@ -220,9 +220,6 @@
 
     // The safe route: the neighbouring lane of the profile lane. It rotates with
     // the profile, so the route is always one lane away from the blocks.
-    const routeLanes = rows.length
-      ? rows.map(row => (row.lane + 1) % LANE_COUNT)
-      : [];
     const routeLaneByRepeat = [];
     for (let t = 0; t < repeatCount; t++) {
       routeLaneByRepeat.push(ROUTE_PATTERN[Math.floor(t / WAVE_REPEATS) % ROUTE_PATTERN.length]);
