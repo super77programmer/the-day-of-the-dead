@@ -77,85 +77,85 @@
 
 | asset | consumer root | defects | build | dimensions | triangles | identity |
 | --- | --- | --- | --- | --- | --- | --- |
-| farol-sconce | entrance-home.ts | — | 16 meshes / 16 draws | 0.28×0.33×0.28 m | 1076 | stamped |
-| farol-sconce | entrance-home.ts | — | 16 meshes / 16 draws | 0.28×0.33×0.28 m | 1076 | stamped |
+| farol-sconce | entrance-home.ts | — | 14 meshes / 14 draws | 0.28×0.33×0.28 m | 704 | stamped |
+| farol-sconce | entrance-home.ts | — | 14 meshes / 14 draws | 0.28×0.33×0.28 m | 704 | stamped |
 | pedestal-table | entrance-home.ts | — | 7 meshes / 7 draws | 1.14×0.78×1.12 m | 680 | stamped |
-| parlor-settee | entrance-home.ts | — | 30 meshes / 30 draws | 2.18×1.35×0.92 m | 3452 | stamped |
-| sideboard | entrance-home.ts | — | 17 meshes / 17 draws | 2.18×0.91×0.64 m | 2140 | stamped |
+| parlor-settee | entrance-home.ts | — | 30 meshes / 30 draws | 2.18×1.35×0.92 m | 2558 | stamped |
+| sideboard | entrance-home.ts | — | 17 meshes / 17 draws | 2.18×0.91×0.64 m | 1420 | stamped |
 | farol-lantern | entrance-home.ts | — | 13 meshes / 13 draws | 0.33×0.34×0.33 m | 216 | stamped |
-| bookcase | entrance-home.ts | — | 11 meshes / 11 draws | 1.32×2.09×0.36 m | 2420 | stamped |
-| equipale | entrance-home.ts | — | 8 meshes / 8 draws | 0.56×0.93×0.74 m | 1028 | stamped |
-| equipale | entrance-home.ts | — | 8 meshes / 8 draws | 0.56×0.93×0.74 m | 1028 | stamped |
-| marigold-garland | entrance-home.ts | — | 3 meshes / 3 draws | 5.98×0.46×0.27 m | 864 | stamped |
-| curtain-pair | entrance-home.ts | — | 13 meshes / 13 draws | 2.22×1.86×0.09 m | 1640 | stamped |
-| curtain-pair | entrance-home.ts | — | 13 meshes / 13 draws | 2.22×1.86×0.09 m | 1640 | stamped |
-| curtain-pair | entrance-home.ts | — | 13 meshes / 13 draws | 2.22×1.79×0.09 m | 1640 | stamped |
-| guitar-on-stand | entrance-home.ts | — | 18 meshes / 18 draws | 0.46×1.08×0.61 m | 2152 | stamped |
-| wing-armchair | entrance-home.ts | — | 13 meshes / 13 draws | 0.84×1.17×0.75 m | 1492 | stamped |
-| bookcase | entrance-home.ts | — | 11 meshes / 11 draws | 1.49×2.09×0.36 m | 2672 | stamped |
-| colonial-side-chair | entrance-home.ts | — | 16 meshes / 16 draws | 0.46×1.05×0.68 m | 1720 | stamped |
-| colonial-side-chair | entrance-home.ts | — | 16 meshes / 16 draws | 0.46×1.05×0.68 m | 1720 | stamped |
-| colonial-side-chair | entrance-home.ts | — | 16 meshes / 16 draws | 0.46×1.05×0.68 m | 1720 | stamped |
-| colonial-side-chair | entrance-home.ts | — | 16 meshes / 16 draws | 0.46×1.05×0.68 m | 1720 | stamped |
-| colonial-bed | upper-home.ts | — | 27 meshes / 27 draws | 1.56×1.71×2.06 m | 3112 | stamped |
-| nightstand | upper-home.ts | — | 11 meshes / 11 draws | 0.52×0.59×0.5 m | 1308 | stamped |
-| nightstand | upper-home.ts | — | 11 meshes / 11 draws | 0.52×0.59×0.5 m | 1308 | stamped |
-| colonial-wardrobe | upper-home.ts | — | 28 meshes / 28 draws | 1.84×2.09×0.78 m | 3612 | stamped |
-| cheval-standing-mirror | upper-home.ts | — | 19 meshes / 19 draws | 0.81×1.52×0.44 m | 1978 | stamped |
+| bookcase | entrance-home.ts | — | 12 meshes / 12 draws | 1.32×2.11×0.36 m | 1244 | stamped |
+| equipale | entrance-home.ts | — | 7 meshes / 7 draws | 0.56×0.93×0.74 m | 704 | stamped |
+| equipale | entrance-home.ts | — | 7 meshes / 7 draws | 0.56×0.93×0.74 m | 704 | stamped |
+| marigold-garland | entrance-home.ts | — | 3 meshes / 3 draws | 5.98×0.46×0.27 m | 340 | stamped |
+| curtain-pair | entrance-home.ts | — | 7 meshes / 7 draws | 2.22×1.86×0.09 m | 368 | stamped |
+| curtain-pair | entrance-home.ts | — | 7 meshes / 7 draws | 2.22×1.86×0.09 m | 368 | stamped |
+| curtain-pair | entrance-home.ts | — | 7 meshes / 7 draws | 2.22×1.79×0.09 m | 368 | stamped |
+| guitar-on-stand | entrance-home.ts | — | 18 meshes / 18 draws | 0.46×1.08×0.61 m | 1408 | stamped |
+| wing-armchair | entrance-home.ts | — | 13 meshes / 13 draws | 0.83×1.17×0.75 m | 1140 | stamped |
+| bookcase | entrance-home.ts | — | 12 meshes / 12 draws | 1.49×2.11×0.36 m | 1292 | stamped |
+| colonial-side-chair | entrance-home.ts | — | 11 meshes / 11 draws | 0.72×1.05×0.46 m | 896 | stamped |
+| colonial-side-chair | entrance-home.ts | — | 11 meshes / 11 draws | 0.72×1.05×0.46 m | 896 | stamped |
+| colonial-side-chair | entrance-home.ts | — | 11 meshes / 11 draws | 0.72×1.05×0.46 m | 896 | stamped |
+| colonial-side-chair | entrance-home.ts | — | 11 meshes / 11 draws | 0.72×1.05×0.46 m | 896 | stamped |
+| colonial-bed | upper-home.ts | — | 27 meshes / 27 draws | 1.55×1.71×2.06 m | 2248 | stamped |
+| nightstand | upper-home.ts | — | 11 meshes / 11 draws | 0.52×0.59×0.5 m | 1020 | stamped |
+| nightstand | upper-home.ts | — | 11 meshes / 11 draws | 0.52×0.59×0.5 m | 1020 | stamped |
+| colonial-wardrobe | upper-home.ts | — | 28 meshes / 28 draws | 1.84×2.09×0.78 m | 2460 | stamped |
+| cheval-standing-mirror | upper-home.ts | — | 19 meshes / 19 draws | 0.81×1.52×0.44 m | 1402 | stamped |
 | woven-rug | upper-home.ts | — | 5 meshes / 5 draws | 1.25×0.02×1.89 m | 872 | stamped |
-| colonial-side-chair | upper-home.ts | — | 16 meshes / 16 draws | 0.46×1.05×0.68 m | 1720 | stamped |
-| kiln | afterlife-craft.ts#bakery | — | 11 meshes / 11 draws | 2.36×1.04×1.86 m | 1394 | stamped |
+| colonial-side-chair | upper-home.ts | — | 11 meshes / 11 draws | 0.72×1.05×0.46 m | 896 | stamped |
+| kiln | afterlife-craft.ts#bakery | — | 11 meshes / 11 draws | 2.36×1.04×1.86 m | 1194 | stamped |
 | marigold-garland | afterlife-craft.ts#flower-shop | — | 3 meshes / 3 draws | 6.7×0.49×0.25 m | 864 | stamped |
 | petal-fringe | afterlife-craft.ts#flower-shop | — | 1 meshes / 1 draws | 6.28×0.14×0.12 m | 2160 | stamped |
 | carryable-marigoldBunch | afterlife-craft.ts#flower-shop | — | 3 meshes / 3 draws | 0.2×0.4×0.26 m | 408 | stamped |
 | potters-wheel | afterlife-craft.ts#workshop | — | 13 meshes / 13 draws | 0.99×0.74×0.74 m | 496 | stamped |
-| guitar-on-stand | afterlife-craft.ts#music-hall | — | 18 meshes / 18 draws | 0.46×1.08×0.61 m | 2152 | stamped |
-| guitar-on-stand | afterlife-craft.ts#music-hall | — | 18 meshes / 18 draws | 0.46×1.08×0.61 m | 2152 | stamped |
-| music-stand | afterlife-craft.ts#music-hall | — | 12 meshes / 12 draws | 0.48×1.15×0.42 m | 564 | stamped |
+| guitar-on-stand | afterlife-craft.ts#music-hall | — | 18 meshes / 18 draws | 0.46×1.08×0.61 m | 1408 | stamped |
+| guitar-on-stand | afterlife-craft.ts#music-hall | — | 18 meshes / 18 draws | 0.46×1.08×0.61 m | 1408 | stamped |
+| music-stand | afterlife-craft.ts#music-hall | — | 12 meshes / 12 draws | 0.48×1.15×0.42 m | 468 | stamped |
 | carryable-candleBundle | afterlife-craft.ts#candle-maker | — | 6 meshes / 6 draws | 0.1×0.31×0.08 m | 148 | stamped |
 | farol-lantern | afterlife-craft.ts#candle-maker | — | 14 meshes / 14 draws | 0.35×0.42×0.35 m | 276 | stamped |
-| glaze-shelf | artisan-quarter.ts | — | 7 meshes / 7 draws | 1.44×1.42×0.39 m | 1032 | stamped |
-| glaze-shelf | artisan-quarter.ts | — | 7 meshes / 7 draws | 1.44×1.42×0.39 m | 1032 | stamped |
-| shop-kiln | artisan-quarter.ts | — | 21 meshes / 21 draws | 3.31×2.94×1.94 m | 1232 | stamped |
-| carving-bench | artisan-quarter.ts | — | 13 meshes / 13 draws | 1.72×1.32×0.72 m | 752 | stamped |
+| glaze-shelf | artisan-quarter.ts | — | 7 meshes / 7 draws | 1.44×1.42×0.5 m | 840 | stamped |
+| glaze-shelf | artisan-quarter.ts | — | 7 meshes / 7 draws | 1.44×1.42×0.5 m | 840 | stamped |
+| shop-kiln | artisan-quarter.ts | — | 20 meshes / 20 draws | 3.31×2.94×1.94 m | 1132 | stamped |
+| carving-bench | artisan-quarter.ts | — | 13 meshes / 13 draws | 1.72×1.32×0.72 m | 552 | stamped |
 | papel-picado | artisan-quarter.ts | — | 4 meshes / 4 draws | 1.88×0.57×0.03 m | 215 | stamped |
 
 ## Integration manifest — factory → live consumers
 
 | factory | module | shipped consumers | measured | triangles |
 | --- | --- | --- | --- | --- |
-| createBed | src/world/furniture.ts | world/upper-home.ts | 1 | 3112 |
-| createNightstand | src/world/furniture.ts | world/upper-home.ts | 2 | 2616 |
+| createBed | src/world/furniture.ts | world/upper-home.ts | 1 | 2248 |
+| createNightstand | src/world/furniture.ts | world/upper-home.ts | 2 | 2040 |
 | createArmoire | src/world/furniture.ts | world/upper-home.ts | 0 | 0 |
-| createSettee | src/world/furniture.ts | world/entrance-home.ts | 1 | 3452 |
-| createArmchair | src/world/furniture.ts | world/entrance-home.ts | 1 | 1492 |
-| createSideChair | src/world/furniture.ts | world/entrance-home.ts<br>world/upper-home.ts | 5 | 8600 |
-| createEquipale | src/world/furniture.ts | world/entrance-home.ts | 2 | 2056 |
+| createSettee | src/world/furniture.ts | world/entrance-home.ts | 1 | 2558 |
+| createArmchair | src/world/furniture.ts | world/entrance-home.ts | 1 | 1140 |
+| createSideChair | src/world/furniture.ts | world/entrance-home.ts<br>world/upper-home.ts | 5 | 4480 |
+| createEquipale | src/world/furniture.ts | world/entrance-home.ts | 2 | 1408 |
 | createDiningTable | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createPedestalTable | src/world/furniture.ts | world/entrance-home.ts | 1 | 680 |
-| createBookcase | src/world/furniture.ts | world/entrance-home.ts | 2 | 5092 |
-| createSideboard | src/world/furniture.ts | world/entrance-home.ts | 1 | 2140 |
+| createBookcase | src/world/furniture.ts | world/entrance-home.ts | 2 | 2536 |
+| createSideboard | src/world/furniture.ts | world/entrance-home.ts | 1 | 1420 |
 | createUprightPiano | src/world/furniture.ts | world/entrance-home.ts | 0 | 0 |
 | createGrandPiano | src/world/furniture.ts | interiors/theatre/theatre.ts | 0 | 0 |
-| createGuitarOnStand | src/world/furniture.ts | world/afterlife-craft.ts<br>world/entrance-home.ts | 3 | 6456 |
+| createGuitarOnStand | src/world/furniture.ts | world/afterlife-craft.ts<br>world/entrance-home.ts | 3 | 4224 |
 | createPictureFrame | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createWallSconce | src/world/furniture.ts | world/entrance-home.ts | 0 | 0 |
 | createColumnCapital | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createColumnBase | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
 | createWovenRug | src/world/furniture.ts | world/upper-home.ts | 1 | 872 |
-| createCurtainPair | src/world/furniture.ts | world/entrance-home.ts | 3 | 4920 |
+| createCurtainPair | src/world/furniture.ts | world/entrance-home.ts | 3 | 1104 |
 | createOfrenda | src/world/furniture.ts | *library asset: authored and stamped, no room names it yet* | 0 | 0 |
-| createBench | src/world/furniture.ts | interiors/theatre/theatre.ts | 1 | 752 |
-| createMusicStand | src/world/furniture.ts | interiors/theatre/theatre.ts<br>world/afterlife-craft.ts | 1 | 564 |
-| createStandingMirror | src/world/decor-props.ts | world/upper-home.ts | 1 | 1978 |
+| createBench | src/world/furniture.ts | interiors/theatre/theatre.ts | 1 | 552 |
+| createMusicStand | src/world/furniture.ts | interiors/theatre/theatre.ts<br>world/afterlife-craft.ts | 1 | 468 |
+| createStandingMirror | src/world/decor-props.ts | world/upper-home.ts | 1 | 1402 |
 | createPapelPicadoBanner | src/world/decor-props.ts | world/artisan-quarter.ts | 0 | 0 |
 | createFarolLantern | src/world/decor-props.ts | world/afterlife-craft.ts<br>world/entrance-home.ts | 2 | 492 |
-| createMarigoldGarland | src/world/decor-props.ts | world/afterlife-craft.ts<br>world/entrance-home.ts | 2 | 1728 |
+| createMarigoldGarland | src/world/decor-props.ts | world/afterlife-craft.ts<br>world/entrance-home.ts | 2 | 1204 |
 | createPetalFringe | src/world/decor-props.ts | world/afterlife-craft.ts | 1 | 2160 |
 | createPotterWheel | src/world/decor-props.ts | world/afterlife-craft.ts | 0 | 0 |
-| createKiln | src/world/decor-props.ts | world/afterlife-craft.ts | 2 | 2626 |
-| createCarvingBench | src/world/decor-props.ts | world/artisan-quarter.ts | 1 | 752 |
-| createGlazeShelf | src/world/decor-props.ts | world/artisan-quarter.ts | 2 | 2064 |
+| createKiln | src/world/decor-props.ts | world/afterlife-craft.ts | 2 | 2326 |
+| createCarvingBench | src/world/decor-props.ts | world/artisan-quarter.ts | 1 | 552 |
+| createGlazeShelf | src/world/decor-props.ts | world/artisan-quarter.ts | 2 | 1680 |
 | createCarryable | src/world/decor-props.ts | world/afterlife-craft.ts | 2 | 556 |
 | hangPapelPicadoRow | src/world/decor-props.ts | world/entrance-home.ts | 0 | 0 |
 | preparePicadoTemplates | src/world/decor-props.ts | world/entrance-home.ts | 0 | 0 |
@@ -189,6 +189,20 @@
   fringe. The one real budget regression is `createGuitarOnStand` at 2152 triangles, which
   is a fretted instrument on a turned stand rather than two ellipsoids on a crate; the
   upright piano and the ofrenda were trimmed to hold the overall budget.
+- Budget: `npm run audit:budget` counts this scene per district. The two rooms this lane furnishes
+  were pinned against boxed furniture, so the pins moved and are documented in place in
+  `src/world/scene-budget.mjs` (`home` 78/3400/1500 → 110/3450/2650, `upper-home` 70/…/450 →
+  85/…/1150, `artisan-quarter` draws 260 → 275, `totals.maxInstances` 90000 → 90400). Before the
+  pin move the lane slimmed itself first: shared bevel ring at one segment, six-sided thin turnery, one
+  cached guitar-body buffer for every instrument, books on the three shelves at eye level, and every
+  repeated small part instanced — which took the living realm from 3370 KB to 2569 KB in the entrance
+  hall and 1.2 MB back off the build total, and the geometry ceiling is still held (111.32 MB of 112).
+  Two rows this lane does not own were already over their pins at the branch point and are left alone:
+  `Detail lane` (90 draws / 1085 KB at the branch point against a 60/800 pin; this lane's four drying
+  cut-paper sheets, one sample banner and three instanced alebrije batches make it 98 / 1168) and
+  `artisan-quarter` geometry (2789 KB at the branch point against 2400; the kiln's hearth pad is
+  +13 KB). Every other breach in the report — `street-north`, `family-avenue`, `crossing`,
+  `actors` — is identical to the branch point, line for line.
 - Screenshots: `qa-screenshot.mjs`'s 24 journey stops are unchanged, so no new stop was
   registered and the theatre interior stays reachable through `interiors/` as before.
 

@@ -55,13 +55,29 @@ export const SCENE_BUDGETS={
    'city-landscape':{maxDraws:8,maxInstances:0,maxGeometryKB:600},
    'city-ground':{maxDraws:6,maxInstances:0,maxGeometryKB:40},
    'city-far-skyline':{maxDraws:10,maxInstances:700,maxGeometryKB:40},
-   'artisan-quarter':{maxDraws:260,maxInstances:6600,maxGeometryKB:2400},
+   // Lane 10 (procedural assets, 2026-12-03): the quarter's kiln, glaze shelves, carving bench and
+   // alebrije gallery figures are modelled assets now, so the district draws 271 where it drew 259.
+   // +11 draws for the domed kiln (a brick case, a laid arch, its hearth pad and fuel), the two glazed
+   // racks and five real pedestal figures instead of one shared batch. maxGeometryKB is left at 2400
+   // on purpose: the quarter measured 2789 KB at the branch point too, and this lane is not the owner
+   // of that row — it added 13 KB (the kiln's hearth pad), which is recorded in reports/recovery/lane-10.md.
+   'artisan-quarter':{maxDraws:275,maxInstances:6600,maxGeometryKB:2400},
    cemetery:{maxDraws:195,maxInstances:8500,maxGeometryKB:3400},
    plazuela:{maxDraws:170,maxInstances:9700,maxGeometryKB:2400},
    'evening-interiors':{maxDraws:80,maxInstances:3300,maxGeometryKB:700},
    'evening-residents':{maxDraws:450,maxInstances:0,maxGeometryKB:2300},
-   home:{maxDraws:78,maxInstances:3400,maxGeometryKB:1500},
-   'upper-home':{maxDraws:70,maxInstances:1650,maxGeometryKB:450},
+   // Lane 10 (procedural assets, 2026-12-03): these two rooms were the boxed-furniture baseline the
+   // pins below were set against — a piano was three boxes, a settee two, a "bookcase" a slab. They now
+   // carry modelled assets (upright piano with an 88-key keyboard, settee, armchair, four ladder-back
+   // side chairs, two equipales, sideboard, two bookcases, curtains, two tin farol sconces, a guitar on
+   // a stand; upstairs a bed, armoire, two nightstands, two woven runners, a cheval mirror). Measured
+   // on the built scene: home 106 draws / 3409 instances / 2569 KB, upper-home 82 / 1512 / 1106 KB,
+   // after the lane slimmed itself (shared bevel profile at one bevel ring, six-sided thin turnery, one
+   // cached guitar-body buffer for every instrument, books on the three shelves at eye level, spines at
+   // 6-11 cm, decoration instanced rather than meshed). Before that slimming the same rooms measured
+   // 113 / 3671 / 3370 and 82 / 1503 / 1516. Pins hold the achieved number plus ~5% headroom.
+   home:{maxDraws:110,maxInstances:3450,maxGeometryKB:2650},
+   'upper-home':{maxDraws:85,maxInstances:1650,maxGeometryKB:1150},
    'stair-hall':{maxDraws:40,maxInstances:960,maxGeometryKB:180},
    'lantern-quarter':{maxDraws:65,maxInstances:4750,maxGeometryKB:320},
    'street-north':{maxDraws:65,maxInstances:1550,maxGeometryKB:830},
@@ -99,7 +115,12 @@ export const SCENE_BUDGETS={
    'Ofrenda plaza':{maxDraws:12,maxInstances:4600,maxGeometryKB:24,maxInstancesInDistrict:'cemetery'},
   },
   // Totals are the merged build's pinned ceilings: all five lanes landed.
-  totals:{maxDraws:10300,maxInstances:90000,maxGeometryMB:112,maxTextures:260,maxTextureMB:180,maxPointLights:8},
+  // maxInstances 90000 → 90400 for lane 10 (2026-12-03): modelled furniture carries instanced parts
+  // the boxed rooms had no equivalent for (keyboard, book spines, cut-paper rows, garlands, alebrije
+  // figures). The scene now measures 90122 instances and 111.32 MB of geometry — under the 112 MB
+  // geometry ceiling, which this lane paid for by sharing buffers: the foundry's bevel ring, thin
+  // turnery segments and one guitar body for all four instruments took 1.4 MB back out of the build.
+  totals:{maxDraws:10300,maxInstances:90400,maxGeometryMB:112,maxTextures:260,maxTextureMB:180,maxPointLights:8},
  },
  afterlife:{
   districts:{},

@@ -290,7 +290,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   hangPapelPicadoRow(picado,parlor,[-19.5,2.98,-20.3],[-19.5+6*.92,2.98,-20.3],7,
     preparePicadoTemplates([{span:.80,drop:.34,color:p.pink.color,rows:2,columns:3},{span:.80,drop:.34,color:p.ochre.color,rows:2,columns:3},{span:.80,drop:.34,color:p.paperTeal.color,rows:2,columns:3},{span:.80,drop:.34,color:p.orange.color,rows:2,columns:3}]),0,.14);
   picado.flush();
-  createMarigoldGarland(parlor,kit,{from:[-21.9,2.62,-17.6],to:[-16.0,2.62,-17.6],sag:.26,count:16,seed:88,name:'Parlor marigold garland'});
+  createMarigoldGarland(parlor,kit,{from:[-21.9,2.62,-17.6],to:[-16.0,2.62,-17.6],sag:.26,count:6,seed:88,name:'Parlor marigold garland'});
 
   // =========================================================================
   // 3. NEW SOUTH-EAST VILLA MUSIC & READING COURTYARD SALON (x = -7.8 .. -3.85, z = -16.8 .. -8.9)

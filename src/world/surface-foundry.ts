@@ -222,7 +222,7 @@ export function createFoundrySurfaces(p:Palette):FoundrySurfaces {
  */
 const q=(v:number)=>Math.round(v*1000)/1000;
 const panelCache=new Map<string,T.BufferGeometry>();
-export function panelGeometry(width:number,height:number,depth:number,bevel=.012,segments=2){
+export function panelGeometry(width:number,height:number,depth:number,bevel=.012,segments=1){
   const key=`p|${q(width)}|${q(height)}|${q(depth)}|${q(bevel)}|${segments}`;
   const cached=panelCache.get(key);
   if(cached)return cached;
@@ -251,10 +251,14 @@ export function latheCacheSize(){return latheCache.size;}
 /** A turned (lathe) part from a profile in metres: legs, finials, balusters, table pedestals. */
 const latheCache=new Map<string,T.BufferGeometry>();
 export function turnedGeometry(profile:[number,number][],segments=8){
-  const key=`t|${profile.map(([r,y])=>`${q(r)},${q(y)}`).join(';')}|${segments}`;
+  // A 3 cm spindle reads as round at six sides and its buffer is a third smaller; anything with a
+  // visible radius (pedestals, finials, newel posts) keeps the segments the caller asked for.
+  const maxRadius=Math.max(...profile.map(([r])=>r));
+  const steps=maxRadius<.07?Math.min(segments,6):segments;
+  const key=`t|${profile.map(([r,y])=>`${q(r)},${q(y)}`).join(';')}|${steps}`;
   const cached=latheCache.get(key);
   if(cached)return cached;
-  const geo=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(Math.max(.0008,r),y)),segments);
+  const geo=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(Math.max(.0008,r),y)),steps);
   geo.computeVertexNormals();
   latheCache.set(key,geo);return geo;
 }

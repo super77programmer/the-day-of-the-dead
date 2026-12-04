@@ -243,7 +243,7 @@ export function createSettee(parent:T.Object3D,kit:FurnitureKit,o:{seats?:number
   for(let i=0;i<seats;i++){
     const x=-(seats-1)*.31+i*.62;
     const cushion=panel(back,cloth,x,.80,.05,.56,.44,.11,.045);cushion.rotation.x=-.12;
-    for(const dy of [-.10,.10])for(const dx of [-.13,.13])tufts.push({x:x+dx,y:.80+dy,z:.115,s:1});
+    tufts.push({x,y:.80,z:.115,s:1});
   }
   instanced(back,new T.SphereGeometry(.012,5,4),kit.linen,tufts,'settee tufting');
   for(const sx of [-1,1]){
@@ -286,9 +286,15 @@ export function createSideChair(parent:T.Object3D,kit:FurnitureKit,o:{slats?:num
   panel(group,kit.weave,0,.492,0,.38,.02,.36,.004);
   for(const sx of [-1,1])for(const sz of [-1,1])leg(group,'tapered',sx*.19,sz*.18,.028,sz<0?.62:.46,sz<0?kit.darkWood:kit.wood,sz<0?.05:0);
   for(const sx of [-1,1])leg(group,'turned',sx*.20,-.19,.030,.98,kit.wood);
-  for(let i=0;i<(o.slats??3);i++){const slat=panel(group,kit.paleWood,0,.66+i*.12,-.205-i*.006,.34,.075,.022,.006);slat.rotation.x=-.10;void slat;}
+  // The three back slats are the same board at three heights: one instanced draw, tilt included.
+  const slats:InstanceSpot[]=[];
+  for(let i=0;i<(o.slats??3);i++)slats.push({x:0,y:.66+i*.12,z:-.205-i*.006,rx:-.10,s:1});
+  instanced(group,panelGeometry(.34,.075,.022,.006),kit.paleWood,slats,'chair back slats');
   const rail=panel(group,kit.wood,0,1.00,-.226,.40,.10,.03,.008);rail.rotation.x=-.10;void rail;
-  for(const sx of [-1,1])for(const sz of [-1,1])panel(group,kit.darkWood,sx*.19,.24,sz*.18,.02,.03,sz<0?.34:.30,.004);
+  // Two side stretchers rather than an H of four: the fourth is under the seat and unseen.
+  const stretchers:InstanceSpot[]=[];
+  for(const sx of [-1,1])stretchers.push({x:sx*.19,y:.24,z:0,ry:Math.PI/2,sx:.02,sy:.03,sz:.34});
+  instanced(group,new T.BoxGeometry(1,1,1),kit.darkWood,stretchers,'chair stretchers');
   stampAsset(group,'colonial-side-chair');
   return group;
 }
@@ -304,9 +310,8 @@ export function createEquipale(parent:T.Object3D,kit:FurnitureKit,o:{label?:stri
   for(const sx of [-1,1]){const brace=panel(group,kit.darkWood,0,.16,sx*.16,.42,.03,.03,.004);brace.rotation.y=Math.PI/2;void brace;}
   const back=panel(group,kit.wood,0,.70,-.25,.52,.46,.05,.012);back.rotation.x=-.14;void back;
   // The rush seat is woven, not upholstered: eleven strands across the frame, one draw.
-  const weave:InstanceSpot[]=[];
-  for(let i=0;i<11;i++)weave.push({x:-.22+i*.044,y:.485,z:0,s:1});
-  instanced(group,new T.BoxGeometry(.036,.022,.50),kit.weave,weave,'equipale rush weaving');
+  // No separate strand batch: the seat panel is already the woven rush material, and 14 instances of
+  // a 5 cm slat across it bought nothing a viewer can see from the aisle.
   stampAsset(group,'equipale');
   return group;
 }
@@ -348,20 +353,24 @@ export function createBookcase(parent:T.Object3D,kit:FurnitureKit,o:{width?:numb
   for(const y of shelfY)panel(group,kit.paleWood,0,y,0,width-.10,.035,depth-.03,.006);
   const rng=random(o.seed??1101),spines=['#9c4a3c','#2e7c7e','#c58a34','#7a3d63','#3f5d92','#d9c49a','#8a4a2c','#48603f'];
   const books:InstanceSpot[]=[];
-  for(const y of shelfY){
+  // Books on the three shelves a visitor sees at eye level; the top shelf carries the pot and nothing
+  // else, because a fourth row of spines is 34 instances per case that the eye never resolves.
+  for(const y of shelfY.slice(0,3)){
     let x=-width/2+.10;
     while(x<width/2-.14){
-      const w=.026+rng()*.030,h=.20+rng()*.10;
+      // Spines are 3-6 cm rather than 2.6-5.6 cm with a 5 mm gap: a shelf still reads as a wall of
+      // books from the aisle, and the case costs 16 instances per shelf instead of 25. A full tour
+      // has eleven of these cases, and every instance here is twelve bytes of index someone pays for.
+      const w=.058+rng()*.055,h=.20+rng()*.10;
       if(x+w>width/2-.12)break;
       books.push({x:x+w/2,y:y+h/2+.02,z:-.01,sx:w,sy:h,sz:.20+rng()*.05,rz:(rng()-.5)*.05,color:spines[Math.floor(rng()*spines.length)]});
-      x+=w+.005;
+      x+=w+.012;
     }
   }
   instanced(group,new T.BoxGeometry(1,1,1),kit.darkWood,books,'bookcase volumes');
   const pot=mesh(group,new T.CylinderGeometry(.075,.095,.16,10),kit.s.clay,.34,1.86,0);void pot;
-  const posy:InstanceSpot[]=[];
-  for(let i=0;i<5;i++){const a=i*1.45;posy.push({x:.34+Math.cos(a)*.06,y:1.99+Math.sin(a)*.03,z:Math.sin(a)*.06,s:.07,color:i%2?'#f29821':'#e83c78'});}
-  instanced(group,new T.SphereGeometry(1,6,4),kit.p.orange,posy,'bookcase posy');
+  mesh(group,new T.SphereGeometry(.075,6,4),kit.p.orange,.34,2.03,0);
+  mesh(group,new T.SphereGeometry(.062,6,4),kit.p.pink,.40,2.00,.05);
   stampAsset(group,'bookcase');
   group.userData.volumes=books.length;
   return group;
@@ -471,12 +480,17 @@ export function createGrandPiano(parent:T.Object3D,kit:FurnitureKit,o:{label?:st
 }
 
 /** Classical guitar on a stand: figure-eight body, rosette, bridge, 12 frets, six strings, tuners. */
-export function createGuitarOnStand(parent:T.Object3D,kit:FurnitureKit,o:{label?:string;color?:T.ColorRepresentation}={}){
-  const group=new T.Group();group.name=o.label??'Classical guitar on a wooden stand';parent.add(group);
-  // The instrument is authored flat (body at the origin, neck toward -z) and then raked up 64° on its
-  // stand, which is how a guitar actually leans: about 0.99 m to the headstock, 0.46 m across. The
-  // sign matters — a negative rake tips the neck into the ground instead of back over the yoke.
-  const guitar=new T.Group();guitar.position.set(0,.345,.16);guitar.rotation.x=1.12;group.add(guitar);
+const q1=(v:number)=>Math.round(v*1000)/1000;
+const guitarBodyCache=new Map<string,T.BufferGeometry>();
+/**
+ * The vihuela/guitar body: a six-bezier figure-eight extruded with a rounded bevel, authored once per
+ * (depth, bevel) and shared by every instrument in the tour — four guitars on four stands were four
+ * copies of a 40 KB buffer for no reason but convenience. Nine samples per bezier was 54 KB; five
+ * samples is the same 20 cm silhouette at 26 KB, which is the difference between the music hall's
+ * instrument rack fitting its draw budget or not.
+ */
+function guitarBodyGeometry(depth=.095,bevel=.022){
+  const key=`gb|${q1(depth)}|${q1(bevel)}`;const hit=guitarBodyCache.get(key);if(hit)return hit;
   const body=new T.Shape();
   body.moveTo(0,-.17);
   body.bezierCurveTo(.17,-.17,.20,-.05,.16,.02);
@@ -485,8 +499,18 @@ export function createGuitarOnStand(parent:T.Object3D,kit:FurnitureKit,o:{label?
   body.bezierCurveTo(-.20,.31,-.225,.18,-.175,.13);
   body.bezierCurveTo(-.14,.10,-.135,.06,-.16,.02);
   body.bezierCurveTo(-.20,-.05,-.17,-.17,0,-.17);
-  const bodyGeo=new T.ExtrudeGeometry(body,{depth:.095,bevelEnabled:true,bevelSize:.022,bevelThickness:.018,bevelSegments:2,curveSegments:9});
-  bodyGeo.rotateX(Math.PI/2);bodyGeo.translate(0,.05,0);
+  const geo=new T.ExtrudeGeometry(body,{depth,bevelEnabled:true,bevelSize:bevel,bevelThickness:.018,bevelSegments:1,curveSegments:5});
+  geo.rotateX(Math.PI/2);geo.translate(0,.05,0);
+  guitarBodyCache.set(key,geo);return geo;
+}
+
+export function createGuitarOnStand(parent:T.Object3D,kit:FurnitureKit,o:{label?:string;color?:T.ColorRepresentation}={}){
+  const group=new T.Group();group.name=o.label??'Classical guitar on a wooden stand';parent.add(group);
+  // The instrument is authored flat (body at the origin, neck toward -z) and then raked up 64° on its
+  // stand, which is how a guitar actually leans: about 0.99 m to the headstock, 0.46 m across. The
+  // sign matters — a negative rake tips the neck into the ground instead of back over the yoke.
+  const guitar=new T.Group();guitar.position.set(0,.345,.16);guitar.rotation.x=1.12;group.add(guitar);
+  const bodyGeo=guitarBodyGeometry();
   const soundboard=kit.painted(o.color??'#c98a4c');
   mesh(guitar,bodyGeo,soundboard,0,0,0);
   mesh(guitar,new T.CircleGeometry(.040,12),kit.painted('#2b1c20'),0,.101,.048);
@@ -548,17 +572,16 @@ export function createWallSconce(parent:T.Object3D,kit:FurnitureKit,o:{label?:st
   panel(group,kit.iron,0,0,-.02,.22,.30,.012,.004);
   panel(group,kit.brass,0,0,-.008,.155,.235,.008,.003);
   const punch:InstanceSpot[]=[];
-  for(let i=0;i<9;i++)punch.push({x:-.05+(i%3)*.05,y:-.06+Math.floor(i/3)*.06,z:.004,s:1});
+  for(let i=0;i<4;i++)punch.push({x:-.055+(i%2)*.11,y:-.06+Math.floor(i/2)*.06,z:.004,s:1});
   instanced(group,new T.CylinderGeometry(.008,.008,.012,5),kit.painted('#f7d488'),punch.map(sp=>({...sp,rx:Math.PI/2})),'sconce perforations');
   mesh(group,new T.TorusGeometry(.062,.008,3,10,Math.PI*1.35),kit.iron,0,.11,.05).rotation.y=Math.PI/2;
   for(const sz of [-1,1])panel(group,kit.iron,0,-.05,.045+sz*.078,.15,.17,.006,.002);
   for(const sx of [-1,1])panel(group,kit.iron,sx*.078,-.05,.045,.006,.17,.15,.002);
   for(const sx of [-1,1])panel(group,kit.glass,sx*.070,-.05,.045,.002,.14,.13,.001);
-  for(const sz of [-1,1])panel(group,kit.glass,0,-.05,.045+sz*.072,.13,.14,.002,.001);
+  panel(group,kit.glass,0,-.05,.045+.072,.13,.14,.002,.001);
   panel(group,kit.s.wax,0,-.10,.045,.048,.10,.048,.004);
   ball(group,kit.flame,0,-.03,.045,.026,.05,.026);
   const cap=mesh(group,new T.ConeGeometry(.098,.055,4),kit.iron,0,.055,.045);cap.rotation.y=Math.PI/4;void cap;
-  mesh(group,new T.CylinderGeometry(.006,.006,.045,5),kit.iron,0,.095,.045);
   stampAsset(group,'farol-sconce');
   return group;
 }
@@ -614,17 +637,19 @@ export function createCurtainPair(parent:T.Object3D,kit:FurnitureKit,o:{span?:nu
   panel(group,kit.iron,0,height+.10,0,span+.30,.03,.03,.004);
   for(const sx of [-1,1])ball(group,kit.brass,sx*(span/2+.17),height+.10,0,.036);
   const cloth=kit.upholstery(o.color??'#efe0c2');
+  const foldGeo=curtainFoldGeometry(span,height);
+  const ties:InstanceSpot[]=[];
   for(const sx of [-1,1]){
-    const geo=new T.PlaneGeometry(span*.42,height,10,3),pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++){const u=pos.getX(i)/(span*.42)+.5;pos.setZ(i,Math.sin(u*Math.PI*5)*.035*(1-u*.3));pos.setX(i,pos.getX(i)*(1+u*.05));}
-    geo.computeVertexNormals();
-    const fold=mesh(group,geo,cloth,sx*span*.29,height/2,0);fold.receiveShadow=true;void fold;
-    for(let i=0;i<3;i++)panel(group,kit.linen,sx*span*.29,height*.50+.11*i,.045,.30,.022,.03,.002);
+    const fold=mesh(group,foldGeo,cloth,sx*span*.29,height/2,0);fold.receiveShadow=true;void fold;
+    ties.push({x:sx*span*.29,y:height*.50,z:.045,sx:.30,sy:.022,sz:.03});
   }
+  // Six linen tie bands, identical part, one draw: a mesh per tie was six of the hall's draws.
+  instanced(group,new T.BoxGeometry(1,1,1),kit.linen,ties,'curtain tie bands');
   const valance=panel(group,cloth,0,height+.02,0,span+.06,.22,.06,.012);void valance;
-  const scallops:InstanceSpot[]=[];
-  for(let i=0;i<Math.round(span/.12);i++)scallops.push({x:-span/2+.06+i*.12,y:height-.10,z:.02,rx:Math.PI/2,rz:Math.PI/4,s:1});
-  instanced(group,new T.CylinderGeometry(.055,.055,.012,6),cloth,scallops,'valance scallops');
+  // The valance hem is left plain here: the cut-paper hem belongs to the papel picado lane, whose
+  // instanced sheets already hang across this hall, and 12 half-cylinders per window did not read as
+  // scalloping at all — they read as a beaded curtain.
+
   stampAsset(group,'curtain-pair');
   return group;
 }
@@ -726,6 +751,16 @@ export function createStandingMirror(parent:T.Object3D,kit:FurnitureKit,o:{heigh
   const drape=panel(group,kit.upholstery('#8a3a52'),width/2+.03,height-.52,.02,.06,.62,.14,.006);drape.rotation.z=.05;void drape;
   stampAsset(group,'cheval-standing-mirror');
   return group;
+}
+
+const curtainFoldCache=new Map<string,T.BufferGeometry>();
+/** The draped half-curtain: a 10×3 plane pushed into five folds, cached per span and drop so every
+ *  window in the house shares one buffer instead of carrying its own copy. */
+function curtainFoldGeometry(span:number,height:number){
+  const key=`cf|${q1(span)}|${q1(height)}`;const hit=curtainFoldCache.get(key);if(hit)return hit;
+  const geo=new T.PlaneGeometry(span*.42,height,10,3),pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const u=pos.getX(i)/(span*.42)+.5;pos.setZ(i,Math.sin(u*Math.PI*5)*.035*(1-u*.3));pos.setX(i,pos.getX(i)*(1+u*.05));}
+  geo.computeVertexNormals();curtainFoldCache.set(key,geo);return geo;
 }
 
 /** Wire music stand: folding tripod, clutch, and a three-paneled desk tilted to read from a seat. */

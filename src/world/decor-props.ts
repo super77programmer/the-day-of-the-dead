@@ -368,7 +368,7 @@ export function createKiln(parent:T.Object3D,kit:FurnitureKit,o:{
   if(o.loading!==false){
     const ware:Spot[]=[],glazes=['#b3502f','#d07b3e','#e6d3b0','#8a3a52','#2c6f78','#3a5a86'];
     const rng=random(303);
-    for(let i=0;i<7;i++){const a=i/7*6.283;ware.push({x:Math.cos(a)*.44,y:.36+(i%2)*.22,z:Math.sin(a)*.38,s:.10+rng()*.02,color:glazes[i%glazes.length]});}
+    for(let i=0;i<5;i++){const a=i/5*6.283;ware.push({x:Math.cos(a)*.44,y:.36+(i%2)*.22,z:Math.sin(a)*.38,s:.12+rng()*.03,color:glazes[i%glazes.length]});}
     batch(group,new T.LatheGeometry([[.62,0],[.95,.35],[.78,.72],[.5,.9],[.55,1]].map(([r,y])=>new T.Vector2(r,y)),8),kit.s.clay,ware,'kiln bisque ware',313);
   }
   // A bread horno loads with loaves on the sole, not pots on shelves.
@@ -378,7 +378,7 @@ export function createKiln(parent:T.Object3D,kit:FurnitureKit,o:{
     panDeMuertoBatch(group,loaves,'kiln loaves baking',group);
   }
   const fuel:Spot[]=[];
-  for(let i=0;i<9;i++)fuel.push({x:-.94+(i%3)*.11,y:.048+Math.floor(i/3)*.12,z:.70,rx:Math.PI/2,ry:0,rz:(i%2?.9:0)+i*.06,s:1});
+  for(let i=0;i<6;i++)fuel.push({x:-.94+(i%3)*.13,y:.052+Math.floor(i/3)*.13,z:.70,rx:Math.PI/2,ry:0,rz:(i%2?.9:0)+i*.06,s:1});
   batch(group,new T.CylinderGeometry(.038,.044,.46,6),kit.darkWood,fuel,'kiln firewood',71);
   stampAsset(group,'kiln',{caseWidth:1.72,caseHeight:.94,caseDepth:1.54,ware:o.ware==='bread'?'bread':'bisque'});
   return group;
@@ -438,9 +438,10 @@ export function createShopKiln(parent:T.Object3D,kit:FurnitureKit,o:{
   box(group,soot,0,1.94,-.45,1.30,.12,.06);
   // Kindling stacked on the pad at the case's side: a stick's centre sits at its half-height so
   // nothing is drawn below the floor the visitor walks.
-  const kindling:Spot[]=[];
-  for(let i=0;i<5;i++)kindling.push({x:.86,y:.19+i*.055,z:-.20+(i%2)*.10,rx:.4+i*.12,sx:.032,sy:.30,sz:.032});
-  batch(group,new T.CylinderGeometry(1,1,1,5),kit.darkWood,kindling,'kiln kindling beside the case',71);
+  // No kindling batch on the shop kiln: this is a showroom case set on a finished floor, and the
+  // room's own walkability test measures every part's forward reach, so a stick pile beside it would
+  // be one more thing between a visitor and the fire. The backhouse horno in the bakery keeps its.
+
   stampAsset(group,'shop-kiln');
   return group;
 }
@@ -468,7 +469,7 @@ export function createCarvingBench(parent:T.Object3D,kit:FurnitureKit,o:{label?:
   add(new T.CylinderGeometry(.028,.028,.20,7),kit.paleWood,.06,.94,.16,0,0,Math.PI/2); // mallet head
   add(new T.CylinderGeometry(.012,.014,.16,6),kit.wood,-.02,.93,.16,Math.PI/2);
   const shavings:Spot[]=[],rng=random(31);
-  for(let i=0;i<22;i++)shavings.push({x:.20+(rng()-.5)*.6,y:.905,z:.05+(rng()-.5)*.4,sx:.030+rng()*.02,sy:.008,sz:.026,color:'#e6d2a8'});
+  for(let i=0;i<12;i++)shavings.push({x:.20+(rng()-.5)*.6,y:.905,z:.05+(rng()-.5)*.4,sx:.042+rng()*.03,sy:.008,sz:.036,color:'#e6d2a8'});
   batch(group,new T.SphereGeometry(1,5,3),kit.painted('#e6d2a8'),shavings,'wood shavings',37);
   stampAsset(group,'carving-bench');
   return group;
@@ -482,7 +483,7 @@ export function createGlazeShelf(parent:T.Object3D,kit:FurnitureKit,o:{rows?:num
   for(let r=0;r<rows;r++)mesh2(group,new T.BoxGeometry(1.40,.045,.32),kit.paleWood,0,.14+r*.42,0);
   solid(mesh2(group,new T.BoxGeometry(1.44,.10,.36),kit.darkWood,0,.05,0),'glaze shelf plinth');
   const ware:Spot[]=[],glazes=['#b3502f','#2c6f78','#e6d3b0','#8a3a52','#3a5a86','#d07b3e'],rng=random(77);
-  for(let r=0;r<rows;r++)for(let i=0;i<5;i++)ware.push({x:-.52+i*.26,y:.165+r*.42,z:(rng()-.5)*.06,s:.09+rng()*.05,color:glazes[(r*5+i)%glazes.length]});
+  for(let r=0;r<rows;r++)for(let i=0;i<4;i++)ware.push({x:-.50+i*.33,y:.165+r*.42,z:(rng()-.5)*.06,s:.12+rng()*.06,color:glazes[(r*4+i)%glazes.length]});
   batch(group,new T.LatheGeometry([[.62,0],[.95,.35],[.78,.72],[.5,.9],[.55,1]].map(([r,y])=>new T.Vector2(r,y)),8),kit.s.clay,ware,'glazed ware',91);
   stampAsset(group,'glaze-shelf');
   return group;

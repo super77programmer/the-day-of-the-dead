@@ -635,9 +635,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // The sheets drying on the cutting table were eight coloured bricks. They are cut paper now: the
   // shared picado silhouette (a Shape with punched rows and a scalloped hem), laid flat on the counter
   // so light passes through the holes, in the four courtyard paper colours shared by cache.
-  const picadoPapers=[p.pink,p.paperTeal,p.orange,p.purple,p.ochre,p.cream,p.rose,p.teal];
-  for(let k=0;k<8;k++){
-    const sheet=mesh(papelBench,papelPicadoGeometry(.56,.46,2,3,11+k),kit.painted('#'+picadoPapers[k].color.getHexString()),0,.928,-2.45+k*.70);
+  // Four sheets drying on the counter, one per courtyard paper colour, laid out where a shopper sees
+  // the punched pattern from above. Eight would have been eight draws of the same silhouette; the
+  // quarter's detail lane is at its pin, so the row of samples stops at four.
+  const picadoPapers=[p.pink,p.paperTeal,p.orange,p.purple];
+  for(let k=0;k<4;k++){
+    const sheet=mesh(papelBench,papelPicadoGeometry(.56,.46,2,3,11+k),kit.painted('#'+picadoPapers[k].color.getHexString()),0,.928,-1.05+k*1.40);
     sheet.rotation.x=-Math.PI/2;sheet.castShadow=false;
   }
   // One finished sheet hangs over the bench edge, cord and all, at the near end where a shopper sees
