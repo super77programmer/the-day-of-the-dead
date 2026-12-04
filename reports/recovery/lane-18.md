@@ -1,7 +1,7 @@
 # Lane 18 — Senior cinematic gameplay and camera systems
 
 - **Status:** HEADLESS_PASS
-- **Commit:** `9592c95349c77c0d6a33d9b8c6ffb46668ebc2cb`
+- **Commit:** `2bec9a032f5b3264f652988a6127363d1aa2b892`
 - **Scope:** Senior cinematic gameplay and camera systems: camera ownership, reset ledger, study hand-back, arrival framing, pointer intent, bilingual signage and the Share an Evening choreography.
 - **Method:** Headless and deterministic: the pure camera, choreography and session modules are exercised directly, and the live wiring is asserted against the source.
 - **Sequences checked:** 7
