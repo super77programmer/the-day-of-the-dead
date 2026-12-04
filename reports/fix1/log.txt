@@ -1,3 +1,4 @@
 D1 pad: before 9/1 after 10/0 (node --test tests/pad.test.mjs)
 D2 journey: before 12/1 (per review) after 13/0 (node --test tests/journey.test.mjs)
 D3 afterlife-recovery: before 2/1 after 3/0 (node --test tests/afterlife-recovery.test.mjs). Fix = test harness stubs for noteCameraReset/CAMERA_RESET_REASONS (new L18 deps of setMode); no assertion changed. Flag for review.
+D4 round34-features: before 15/1 after 16/0 (node --test tests/round34-features.test.mjs); tour-camera-session 29/0

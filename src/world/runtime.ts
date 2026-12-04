@@ -1422,7 +1422,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       }
       project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     /** Reset the camera to the current authored pose (checkpoint). */
-    resetCamera(){noteCameraReset(CAMERA_RESET_REASONS.REQUESTED);applyPose();authoredPosition.copy(camera.position);worldMoved=true;dirty=true;scheduleTick();},
+    resetCamera(){applyPose();authoredPosition.copy(camera.position);noteCameraReset(CAMERA_RESET_REASONS.REQUESTED);worldMoved=true;dirty=true;scheduleTick();},
     /** Retry the 3D render loop after a recoverable render error. */
     recoverRender(){recoverRender();},
     get renderFailed(){return renderFailed;},
