@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { buildTaxi, buildSky } from './world.js';
-import { segments, segmentAt, heightAt, pieceLabel, domainLabel } from './academic-model.mjs';
+import { segments, segmentAt, heightAt, pieceLabel, domainLabel, recordingX } from './academic-model.mjs';
 
 const colors=[0xffc271,0x92d9d0,0xffa68d,0xb5a2fa,0xe4d174,0xf193b1];
 const point=x=>new T.Vector3(x*3,2+heightAt(x)*3,0);
@@ -47,8 +47,16 @@ export function buildAcademic() {
     const pier=point(i*4);
     block(pier.x,(pier.y-1)/2,0,1.2,pier.y+1,2.2,0x695779);
   }
+  // The altar shares the small box geometry used by the bridge supports.
+  block(75,8.32,0,3,.64,3.3,0x58415d);
+  block(75.6,8.88,0,1.8,.55,2.5,0xb56e75);
+  block(76,9.27,0,.53,.23,2.3,0xe2ae62);
+  for(const z of [-.8,0,.8]) {
+    block(75.98,9.54,z,.14,.34,.14,0xe9c997);
+    block(75.98,9.76,z,.10,.15,.10,0xffa851);
+  }
   const cars=new Map();
-  let car, x=0, moving=false;
+  let car, x=0, moving=false, recording=false, recordingElapsed=0;
   const canvas=$('academic-graph'), ctx=canvas.getContext('2d');
   const format=n=>n.toFixed(2);
   let fullGrid=true;
@@ -93,11 +101,14 @@ export function buildAcademic() {
     $('academic-detail').textContent=seg.detail;
     $('academic-position').textContent=`(${format(x)}, ${format(y)})`;
     $('academic-play').textContent=moving?'Pause':x===24?'Replay crossing':'Drive';
-    $('academic-finish').hidden=x!==24;
+    $('academic-finish').hidden=x!==24||recording;
+    $('academic').classList.toggle('recording',recording);
+    $('academic-record').textContent=recording&&x<24?'Stop recording':recording?'Replay recording':'Recording mode';
+    $('academic-record-finish').hidden=!recording||x!==24;
     redraw();
   }
   return {
-    start(vehicle) {
+    start(vehicle, record=false) {
       car?.setVisible(false);
       if(!cars.has(vehicle.id)) {
         const model=buildTaxi(scene,vehicle);
@@ -105,10 +116,15 @@ export function buildAcademic() {
         cars.set(vehicle.id,model);
       }
       car=cars.get(vehicle.id);
-      x=0;moving=false;sync();
+      x=0;moving=false;recording=record;recordingElapsed=0;sync();
     },
     toggle() { if(x===24)x=0;moving=!moving;sync(); },
-    reset() { x=0;moving=false;sync(); },
+    reset() { x=0;moving=false;recording=false;recordingElapsed=0;sync(); },
+    toggleRecording() {
+      if(recording&&x<24)recording=false;
+      else {recording=true;x=0;recordingElapsed=0;}
+      moving=false;sync();
+    },
     toggleGrid() {
       fullGrid=!fullGrid;
       canvas.height=fullGrid?160:98;
@@ -118,8 +134,12 @@ export function buildAcademic() {
       $('academic-bounds').textContent=fullGrid?'Grid: 0 ≤ x ≤ 28, 0 ≤ y ≤ 35':'Path: 0 ≤ x ≤ 24, 0 ≤ y ≤ 4';
       redraw();
     },
-    render(dt,held,camera,renderer) {
-      if(moving||held) {
+    render(dt,elapsed,held,camera,renderer) {
+      if(recording&&x<24) {
+        recordingElapsed+=elapsed;
+        x=recordingX(recordingElapsed);
+        sync();
+      } else if(!recording&&(moving||held)) {
         const next=Math.min(24,x+dt*1.65);
         if(next!==x){x=next;if(x===24)moving=false;sync();}
       }
@@ -129,7 +149,7 @@ export function buildAcademic() {
       const before=Math.max(0,x-.1), after=Math.min(24,x+.1);
       car.root.rotation.x=Math.atan2(heightAt(after)-heightAt(before),after-before);
       camera.position.set(p.x-8,p.y+(portrait?10:8),portrait?18:16);
-      camera.lookAt(p.x+4,p.y+(portrait?1:1.6),0);
+      camera.lookAt(p.x+(recording&&x===24?2:4),p.y+(portrait?1:1.6),0);
       camera.fov=portrait?67:53;camera.updateProjectionMatrix();
       sky.position.copy(camera.position);
       renderer.render(scene,camera);

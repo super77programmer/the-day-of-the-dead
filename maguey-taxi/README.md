@@ -13,3 +13,5 @@ Open http://localhost:3000/ in a WebGL 2 browser with internet access for Three.
 - **Academic Bridge** follows six functions with a close-up plot and the full assignment grid.
 
 Academic Bridge opens by default. Use **Exit to menu** to reach the other modes.
+
+On Academic Bridge, press **G** to switch graph views and **T** to start a 27-second recording run with larger equations.

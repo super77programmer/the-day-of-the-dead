@@ -87,7 +87,8 @@
       </div>
     </section>
     <section id="academic" class="academic" aria-label="Academic bridge" hidden>
-      <header><div><small id="academic-step"></small><h2>Six-Function Crossing</h2></div><button class="ghost" data-act="title">Exit to menu</button></header>
+      <header><div><small id="academic-step"></small><h2>Six-Function Crossing</h2></div><div class="academic-header-actions"><button class="ghost" id="academic-record" data-act="academic-record">Recording mode</button>
+        <button class="ghost" data-act="title">Exit to menu</button></div></header>
       <section class="academic-sheet">
         <div class="academic-calc"><strong id="academic-formula"></strong><div><span id="academic-type"></span> · <span id="academic-domain"></span></div>
           <p id="academic-detail"></p><output id="academic-position" aria-label="Current coordinates"></output></div>
@@ -97,6 +98,10 @@
         <div class="academic-controls"><button class="primary" id="academic-play" data-act="academic-play">Drive</button>
           <button class="ghost" data-act="academic-reset">Restart</button><button class="ghost" id="academic-grid" data-act="academic-grid" aria-pressed="true">Route detail</button></div>
       </section>
+      <aside id="academic-record-finish" class="academic-record-finish" role="status" hidden>
+        <strong>Arrived at the altar</strong>
+        <p>x = 24, y = 2 · Six pieces completed</p>
+      </aside>
     </section>
     <section id="cinematic" class="cinematic" aria-labelledby="cinema-title" aria-modal="true" role="dialog" hidden>
       <div class="cinematic-top"><span id="cinema-place"></span><strong id="cinema-title"></strong></div>

@@ -35,3 +35,6 @@ export const segmentAt=x=>Math.min(segments.length-1,Math.max(0,Math.floor(x/4))
 export const heightAt=x=>segments[segmentAt(x)].f(x);
 export const pieceLabel=index=>'Piece '+(index+1)+' of '+segments.length;
 export const domainLabel=segment=>segment.x0+' ≤ x ≤ '+segment.x1;
+
+export const RECORDING_SECONDS = 27;
+export const recordingX = elapsed => Math.min(24,Math.max(0,elapsed)*24/RECORDING_SECONDS);
