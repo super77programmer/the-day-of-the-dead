@@ -1,4 +1,4 @@
-# ACK: Creative Boy (TOUR_BRIEF rev 3)
-- Understood: rev 3 overrides earlier briefs; I finish the 24-stop subject audit and write cast-based text data only (Mokhless #2 brochure, Sara FR #11 / DE #14, Maya #6/#18/#22, Omar #20 science, Malek #21-23, Karim #7 maths, ICT stop with no cast member), captions readable in 12 s, EN/FR/DE/ES only, no Arabic, no engine edits, budgets unchanged.
-- Files I will touch: reports/creative-boy/{ACK,AUDIT,REPORT}.md, src/academics/tour/*.mjs (data only), one new test tests/creative-tour-text.test.mjs.
-- Files I will NOT touch: src/world/* and any engine/3D/camera/lighting code, journey wiring, Playroom (Fixer), runner, existing tests, main/deploy, other branches.
+# ACK: Creative Boy (TOUR_BRIEF rev 4, R3D_CONTRACT read)
+- Understood: rev 4 overrides earlier briefs; NO 2D (brochure, skeleton, CD case, viewers, games are 3D; DOM only for captions/HUD/buttons; 2D only as hidden crash fail-safe, listed in REPORT); maths is a 3D lane runner whose obstacles per level are shaped as that level's curve; I finish the 24-stop audit for all six subjects and write cast-based text data only (Mokhless #2, Sara FR #11 / DE #14, Maya #6/#18/#22, Omar #20, Malek #21-23, Karim #7, ICT no cast), captions readable in 12 s, EN/FR/DE/ES only, no Arabic. Not a runner role, so arena-api/r3d is read, not merged (it also shares no history with this branch).
+- Files I will touch: reports/creative-boy/{ACK,AUDIT,REPORT}.md, src/academics/tour/*.mjs (data only), tests/creative-tour-text.test.mjs (only add tests, never weaken).
+- Files I will NOT touch: src/world/* and any engine/3D/camera/lighting code, journey wiring, Playroom (Fixer), runner3d files, pathmodel/route-graph numbers, existing tests, other branches, main, deploy.
