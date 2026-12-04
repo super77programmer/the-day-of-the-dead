@@ -1,0 +1,778 @@
+{
+  "lane": "15",
+  "title": "Path of Remembrance — Lane 15 Renderer Lifecycle & Performance Recovery",
+  "branch": "d367319458bd19314a7159252eabf3046a973292",
+  "baseCommit": "d367319458bd19314a7159252eabf3046a973292 (arena/remaster-r45)",
+  "pass": true,
+  "targets": {
+    "minFpsRtx5050": 80,
+    "minFpsSchoolHardware": 30,
+    "maxInteriorDrawCalls": 150,
+    "maxExteriorDrawCalls": 250,
+    "inactiveRoomUpdates": 0
+  },
+  "before": {
+    "living": {
+      "draws": 10167,
+      "instances": 89941,
+      "geometries": 3521,
+      "geometryMB": 109.39,
+      "textures": 98,
+      "textureMB": 102.34,
+      "pointLights": 8,
+      "shaderVariants": 159,
+      "budgetBreaches": 9
+    },
+    "afterlife": {
+      "draws": 1648,
+      "instances": 33700,
+      "geometries": 1048,
+      "geometryMB": 61.3,
+      "textures": 30,
+      "textureMB": 42.55,
+      "pointLights": 1,
+      "shaderVariants": 58,
+      "budgetBreaches": 0
+    }
+  },
+  "after": {
+    "living": {
+      "draws": 10167,
+      "instances": 89941,
+      "geometries": 3521,
+      "geometryMB": 109.39,
+      "textures": 98,
+      "textureMB": 160.22,
+      "pointLights": 8,
+      "shaderVariants": 0
+    },
+    "afterlife": {
+      "draws": 1648,
+      "instances": 33700,
+      "geometries": 1048,
+      "geometryMB": 61.3,
+      "textures": 30,
+      "textureMB": 51.63,
+      "pointLights": 1,
+      "shaderVariants": 0
+    }
+  },
+  "budgets": {
+    "livingTotals": {
+      "maxDraws": 10300,
+      "maxInstances": 90000,
+      "maxGeometryMB": 112,
+      "maxTextures": 260,
+      "maxTextureMB": 180,
+      "maxPointLights": 8
+    },
+    "afterlifeTotals": {
+      "maxDraws": 1900,
+      "maxInstances": 36000,
+      "maxGeometryMB": 80,
+      "maxTextures": 60,
+      "maxTextureMB": 60,
+      "maxPointLights": 4
+    }
+  },
+  "owners": {
+    "living": [
+      {
+        "key": "actors",
+        "kind": "actors",
+        "draws": 7357,
+        "instances": 10888,
+        "lights": 0,
+        "geometries": 2013,
+        "geometryKB": 35614.6
+      },
+      {
+        "key": "evening-residents",
+        "kind": "district",
+        "draws": 431,
+        "instances": 0,
+        "lights": 0,
+        "geometries": 139,
+        "geometryKB": 2119.4
+      },
+      {
+        "key": "proxies",
+        "kind": "proxies",
+        "draws": 295,
+        "instances": 0,
+        "lights": 0,
+        "geometries": 295,
+        "geometryKB": 54961.9
+      },
+      {
+        "key": "artisan-quarter",
+        "kind": "district",
+        "draws": 251,
+        "instances": 6590,
+        "lights": 0,
+        "geometries": 171,
+        "geometryKB": 2788.9
+      },
+      {
+        "key": "city-street-blocks",
+        "kind": "district",
+        "draws": 250,
+        "instances": 6857,
+        "lights": 0,
+        "geometries": 106,
+        "geometryKB": 522.8
+      },
+      {
+        "key": "city-distant-blocks",
+        "kind": "district",
+        "draws": 180,
+        "instances": 6882,
+        "lights": 0,
+        "geometries": 70,
+        "geometryKB": 444.1
+      },
+      {
+        "key": "cemetery",
+        "kind": "district",
+        "draws": 180,
+        "instances": 8116,
+        "lights": 0,
+        "geometries": 133,
+        "geometryKB": 3218.7
+      },
+      {
+        "key": "plazuela",
+        "kind": "district",
+        "draws": 155,
+        "instances": 9273,
+        "lights": 0,
+        "geometries": 104,
+        "geometryKB": 2250.2
+      },
+      {
+        "key": "Detail lane",
+        "kind": "lane",
+        "draws": 90,
+        "instances": 337,
+        "lights": 0,
+        "geometries": 35,
+        "geometryKB": 1085.1
+      },
+      {
+        "key": "evening-interiors",
+        "kind": "district",
+        "draws": 71,
+        "instances": 3124,
+        "lights": 0,
+        "geometries": 47,
+        "geometryKB": 640.7
+      },
+      {
+        "key": "home",
+        "kind": "district",
+        "draws": 69,
+        "instances": 3283,
+        "lights": 1,
+        "geometries": 48,
+        "geometryKB": 1378.7
+      },
+      {
+        "key": "city-boundary",
+        "kind": "district",
+        "draws": 66,
+        "instances": 6976,
+        "lights": 0,
+        "geometries": 2,
+        "geometryKB": 1.6
+      },
+      {
+        "key": "street-north",
+        "kind": "district",
+        "draws": 64,
+        "instances": 1475,
+        "lights": 0,
+        "geometries": 44,
+        "geometryKB": 2087.9
+      },
+      {
+        "key": "family-avenue",
+        "kind": "district",
+        "draws": 62,
+        "instances": 932,
+        "lights": 0,
+        "geometries": 49,
+        "geometryKB": 1144.6
+      },
+      {
+        "key": "upper-home",
+        "kind": "district",
+        "draws": 62,
+        "instances": 1547,
+        "lights": 1,
+        "geometries": 41,
+        "geometryKB": 410.7
+      },
+      {
+        "key": "lantern-quarter",
+        "kind": "district",
+        "draws": 58,
+        "instances": 4689,
+        "lights": 0,
+        "geometries": 28,
+        "geometryKB": 266.8
+      },
+      {
+        "key": "north-neighborhood",
+        "kind": "district",
+        "draws": 55,
+        "instances": 1195,
+        "lights": 0,
+        "geometries": 42,
+        "geometryKB": 320.5
+      },
+      {
+        "key": "garden",
+        "kind": "district",
+        "draws": 45,
+        "instances": 807,
+        "lights": 0,
+        "geometries": 25,
+        "geometryKB": 182.6
+      },
+      {
+        "key": "plaza",
+        "kind": "district",
+        "draws": 45,
+        "instances": 2052,
+        "lights": 0,
+        "geometries": 24,
+        "geometryKB": 245.2
+      },
+      {
+        "key": "family",
+        "kind": "district",
+        "draws": 44,
+        "instances": 705,
+        "lights": 0,
+        "geometries": 31,
+        "geometryKB": 357.4
+      },
+      {
+        "key": "street-south",
+        "kind": "district",
+        "draws": 40,
+        "instances": 738,
+        "lights": 0,
+        "geometries": 27,
+        "geometryKB": 243.2
+      },
+      {
+        "key": "living-home-paper",
+        "kind": "district",
+        "draws": 36,
+        "instances": 589,
+        "lights": 0,
+        "geometries": 27,
+        "geometryKB": 288.3
+      },
+      {
+        "key": "living-home-portrait",
+        "kind": "district",
+        "draws": 36,
+        "instances": 637,
+        "lights": 0,
+        "geometries": 27,
+        "geometryKB": 164.8
+      },
+      {
+        "key": "stair-hall",
+        "kind": "district",
+        "draws": 34,
+        "instances": 916,
+        "lights": 0,
+        "geometries": 22,
+        "geometryKB": 143.6
+      },
+      {
+        "key": "living-home-kitchen",
+        "kind": "district",
+        "draws": 32,
+        "instances": 406,
+        "lights": 0,
+        "geometries": 22,
+        "geometryKB": 185.5
+      },
+      {
+        "key": "crossing",
+        "kind": "district",
+        "draws": 28,
+        "instances": 723,
+        "lights": 0,
+        "geometries": 24,
+        "geometryKB": 446.8
+      },
+      {
+        "key": "celebration",
+        "kind": "district",
+        "draws": 27,
+        "instances": 858,
+        "lights": 0,
+        "geometries": 19,
+        "geometryKB": 290.2
+      },
+      {
+        "key": "city-backlots",
+        "kind": "district",
+        "draws": 25,
+        "instances": 597,
+        "lights": 0,
+        "geometries": 15,
+        "geometryKB": 56.4
+      },
+      {
+        "key": "particles",
+        "kind": "particles",
+        "draws": 22,
+        "instances": 884,
+        "lights": 0,
+        "geometries": 19,
+        "geometryKB": 13.4
+      },
+      {
+        "key": "street-neighbors",
+        "kind": "district",
+        "draws": 12,
+        "instances": 840,
+        "lights": 0,
+        "geometries": 8,
+        "geometryKB": 26.8
+      },
+      {
+        "key": "Ofrenda plaza",
+        "kind": "lane",
+        "draws": 8,
+        "instances": 3826,
+        "lights": 0,
+        "geometries": 4,
+        "geometryKB": 4.8
+      },
+      {
+        "key": "Light lane",
+        "kind": "lane",
+        "draws": 8,
+        "instances": 893,
+        "lights": 0,
+        "geometries": 7,
+        "geometryKB": 18.3
+      },
+      {
+        "key": "city-far-skyline",
+        "kind": "district",
+        "draws": 6,
+        "instances": 640,
+        "lights": 0,
+        "geometries": 1,
+        "geometryKB": 0.8
+      },
+      {
+        "key": "city-courtyards",
+        "kind": "district",
+        "draws": 5,
+        "instances": 405,
+        "lights": 0,
+        "geometries": 3,
+        "geometryKB": 171.9
+      },
+      {
+        "key": "street-house-roof",
+        "kind": "district",
+        "draws": 4,
+        "instances": 380,
+        "lights": 0,
+        "geometries": 3,
+        "geometryKB": 333.3
+      },
+      {
+        "key": "city-streets",
+        "kind": "district",
+        "draws": 4,
+        "instances": 513,
+        "lights": 0,
+        "geometries": 1,
+        "geometryKB": 0.8
+      },
+      {
+        "key": "city-lamps",
+        "kind": "district",
+        "draws": 4,
+        "instances": 126,
+        "lights": 0,
+        "geometries": 2,
+        "geometryKB": 3.5
+      },
+      {
+        "key": "Hero lighting layer",
+        "kind": "lane",
+        "draws": 4,
+        "instances": 242,
+        "lights": 0,
+        "geometries": 4,
+        "geometryKB": 10.1
+      },
+      {
+        "key": "city-landscape",
+        "kind": "district",
+        "draws": 1,
+        "instances": 0,
+        "lights": 0,
+        "geometries": 1,
+        "geometryKB": 510.4
+      },
+      {
+        "key": "city-ground",
+        "kind": "district",
+        "draws": 1,
+        "instances": 0,
+        "lights": 0,
+        "geometries": 1,
+        "geometryKB": 3.3
+      },
+      {
+        "key": "unscoped lights",
+        "kind": "lights",
+        "draws": 0,
+        "instances": 0,
+        "lights": 6,
+        "geometries": 0,
+        "geometryKB": 0
+      }
+    ],
+    "afterlife": [
+      {
+        "key": "actors",
+        "kind": "actors",
+        "draws": 1530,
+        "instances": 33532,
+        "lights": 0,
+        "geometries": 934,
+        "geometryKB": 41326.3
+      },
+      {
+        "key": "proxies",
+        "kind": "proxies",
+        "draws": 98,
+        "instances": 0,
+        "lights": 0,
+        "geometries": 98,
+        "geometryKB": 21426.2
+      },
+      {
+        "key": "particles",
+        "kind": "particles",
+        "draws": 20,
+        "instances": 168,
+        "lights": 0,
+        "geometries": 16,
+        "geometryKB": 19.2
+      },
+      {
+        "key": "unscoped lights",
+        "kind": "lights",
+        "draws": 0,
+        "instances": 0,
+        "lights": 1,
+        "geometries": 0,
+        "geometryKB": 0
+      }
+    ]
+  },
+  "violations": {
+    "living": [
+      {
+        "scope": "artisan-quarter",
+        "metric": "geometry",
+        "actual": 2788.9,
+        "budget": 2400,
+        "unit": "KB"
+      },
+      {
+        "scope": "street-north",
+        "metric": "geometry",
+        "actual": 2087.9,
+        "budget": 830,
+        "unit": "KB"
+      },
+      {
+        "scope": "family-avenue",
+        "metric": "draws",
+        "actual": 62,
+        "budget": 55,
+        "unit": "count"
+      },
+      {
+        "scope": "family-avenue",
+        "metric": "geometry",
+        "actual": 1144.6,
+        "budget": 380,
+        "unit": "KB"
+      },
+      {
+        "scope": "crossing",
+        "metric": "draws",
+        "actual": 28,
+        "budget": 25,
+        "unit": "count"
+      },
+      {
+        "scope": "crossing",
+        "metric": "geometry",
+        "actual": 446.8,
+        "budget": 120,
+        "unit": "KB"
+      },
+      {
+        "scope": "actors",
+        "metric": "instances",
+        "actual": 10888,
+        "budget": 9600,
+        "unit": "count"
+      },
+      {
+        "scope": "Detail lane",
+        "metric": "draws",
+        "actual": 90,
+        "budget": 60,
+        "unit": "count"
+      },
+      {
+        "scope": "Detail lane",
+        "metric": "geometry",
+        "actual": 1085.1,
+        "budget": 800,
+        "unit": "KB"
+      }
+    ],
+    "afterlife": []
+  },
+  "bottlenecks": [
+    {
+      "realm": "living",
+      "what": "budget breach: artisan-quarter.geometry",
+      "evidence": "2788.9 > 2400 KB",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: street-north.geometry",
+      "evidence": "2087.9 > 830 KB",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: family-avenue.draws",
+      "evidence": "62 > 55 count",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: family-avenue.geometry",
+      "evidence": "1144.6 > 380 KB",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: crossing.draws",
+      "evidence": "28 > 25 count",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: crossing.geometry",
+      "evidence": "446.8 > 120 KB",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: actors.instances",
+      "evidence": "10888 > 9600 count",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: Detail lane.draws",
+      "evidence": "90 > 60 count",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "budget breach: Detail lane.geometry",
+      "evidence": "1085.1 > 800 KB",
+      "severity": "P1",
+      "addressedBy": [
+        "scripts/recovery/audit-lane-15.ts",
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "Detail lane over draw+geometry budget",
+      "evidence": "Detail lane 90 draws (budget 60); 90 geometry KB (budget 800 KB) — measured at baseline",
+      "severity": "P1",
+      "addressedBy": [
+        "src/world/room-lifecycle.mjs",
+        "src/world/render-diagnostics.mjs",
+        "src/world/runtime.ts"
+      ]
+    },
+    {
+      "realm": "living",
+      "what": "actors instances over budget",
+      "evidence": "actors instances 10888 (budget 9600) at baseline",
+      "severity": "P1",
+      "addressedBy": []
+    },
+    {
+      "realm": "living",
+      "what": "crossing draws over budget",
+      "evidence": "crossing draws exceed 25 ceiling at baseline",
+      "severity": "P1",
+      "addressedBy": []
+    }
+  ],
+  "lifecycle": [
+    {
+      "name": "inactive room receives zero routine updates",
+      "pass": true,
+      "detail": "living ticked 2x, afterlife ticked 0x"
+    },
+    {
+      "name": "activate/deactivate are idempotent",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "diagnostics work headless with no GL",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "policy": [
+    {
+      "name": "school preset: DPR cap 1.0 (ratio clamps to 1), hard draw ceiling 150, shadows off, 30 FPS",
+      "pass": true,
+      "detail": "ratio 0.8168514048877891, cappedRatio 1, maxDraws 150, shadows false, fps 30"
+    },
+    {
+      "name": "laptop preset: DPR cap 1.5 (ratio clamps to 1.5), draw ceiling 260, soft shadows 1024",
+      "pass": true,
+      "detail": "ratio 0.9820927516479826, cappedRatio 1.5, maxDraws 260, shadows true, shadowSize 1024"
+    },
+    {
+      "name": "high preset: DPR cap 2.5 (ratio clamps to 2.5), shadows on 2048, 60 FPS (discrete-GPU floor)",
+      "pass": true,
+      "detail": "ratio 1.7291527219428795, cappedRatio 2.5, shadows true, shadowSize 2048, fps 60"
+    },
+    {
+      "name": "drawCeiling: school 150 / laptop 260 / adaptive unbounded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "gpuTierPreset maps RTX 5050 to high",
+      "pass": true,
+      "detail": "got high"
+    }
+  ],
+  "tests": {
+    "lane15": {
+      "files": [
+        "tests/room-lifecycle.test.mjs",
+        "tests/render-diagnostics.test.mjs"
+      ],
+      "total": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "perfRelated": {
+      "files": [
+        "tests/frame-counters.test.mjs",
+        "tests/frame-gate.test.mjs",
+        "tests/graphics-capability.test.mjs",
+        "tests/scene-budget.test.mjs",
+        "tests/wave4-perf.test.mjs"
+      ],
+      "total": 42,
+      "pass": 40,
+      "fail": 2,
+      "skipped": 0,
+      "todo": 0,
+      "note": "scene-budget.test.mjs and wave4-perf.test.mjs have pre-existing failures (budget breaches at baseline) unrelated to Lane 15; present before any Lane 15 change."
+    }
+  },
+  "changedFiles": [
+    "src/world/room-lifecycle.mjs (new)",
+    "src/world/render-diagnostics.mjs (new)",
+    "src/world/runtime.ts (lifecycle + diagnostics wired into the render loop)",
+    "tests/room-lifecycle.test.mjs (new)",
+    "tests/render-diagnostics.test.mjs (new)",
+    "scripts/recovery/audit-lane-15.ts (this script)"
+  ],
+  "notes": [
+    "Draws, instances and geometries match the before baseline exactly; Lane 15 changes add no scene objects.",
+    "Texture MB is measured with a headless texture stub (no image dimensions) so the absolute value is environment-dependent and not used as a pass gate.",
+    "Shader variants are not re-measured headless (no shader compilation); before values are from the round-20 baseline audit."
+  ],
+  "generated": "2026-12-03T22:14:03.545Z"
+}

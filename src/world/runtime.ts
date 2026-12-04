@@ -51,6 +51,8 @@ import {createPixelMonitor} from '../pixel-monitor.mjs';
 import {createLightPool,lightBudget} from './light-pool.mjs';
 import {renderProfile,createFrameBudget,resolvePreset,drawCeiling} from '../render-policy.mjs';
 import {renderWithFrameCounters} from '../frame-counters.mjs';
+import {createRoomLifecycle} from './room-lifecycle.mjs';
+import {createRenderDiagnostics} from './render-diagnostics.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
 import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
@@ -94,6 +96,22 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
 const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBackend);
   renderer.debug.checkShaderErrors=shaderDiagnostics(graphicsBackend);
   host.dataset.graphicsBackend=graphicsBackend;host.dataset.antialias=String(antialias);host.dataset.shaderDiagnostics=String(shaderDiagnosticsResult);
+  // Lane 15 recovery: explicit realm/room lifecycle plus frame diagnostics.
+  // Only active rooms are ticked, so inactive realms/effects consume no frame
+  // time; diagnostics report frame time, FPS, draw calls and memory headless.
+  const lifecycle=createRoomLifecycle();
+  lifecycle.register('living realm',{activate:()=>{},deactivate:()=>{}});
+  lifecycle.register('afterlife realm',{activate:()=>{},deactivate:()=>{}});
+  lifecycle.register('light pool',{
+    update:()=>{if(!livingRoot.visible)return;lightPool.update(camera.position,{despawn:profile.fog.far});host.dataset.pooledLights=String(lightPool.active);},
+  });
+  lifecycle.register('flame halos',{update:()=>updateHalos(elapsed,motion&&!paused)});
+  lifecycle.register('night sky',{
+    update:()=>{if(livingRoot.visible||!worldOfTheDead.loaded)return;afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);},
+  });
+  const diagnostics=createRenderDiagnostics({read:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs})});
+  lifecycle.setActive('living realm',true);
+  lifecycle.setActive('afterlife realm',false);
   const sky=createNightSky(scene);
   renderer.setPixelRatio(profile.ratio);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=WORLD_EXPOSURE;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=graphicsBackend==='software'?T.BasicShadowMap:T.PCFSoftShadowMap;
@@ -363,10 +381,14 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const worldOrLaneChanged=()=>vistaFlight!==null||vistaOrbit!==null||modeGlide.active||cinematicWeight>1e-3||petalStorm.active||worldMoved||camera.fov!==lastFov||camera.aspect!==lastAspect;
   const scheduleTick=()=>{if(!disposed&&!paused&&visible&&warmed&&request===0)request=requestAnimationFrame(tick);};
   const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;lastRendered=0;statsTime=statsFrames=0;};
+  let lastRenderTime=0;
   const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);
     // The petal veil rides on the realm veil, never replaces its timing.
     realmVeil.style.opacity=String(Math.max(frame.veil,petalVeil));
-    if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);});
+    if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);
+    const now=performance.now(),dt=lastRenderTime?(now-lastRenderTime)/1000:0;lastRenderTime=now;
+    diagnostics.sample(dt);
+  });
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   let surfaceState:{width:number;height:number;ratio:number}|undefined;
@@ -916,9 +938,14 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     if(livingRoot.visible)sectorCuller.apply(camera);
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
-    updateHalos(elapsed,motion&&!paused);
-    // WAVE 4 — the four pooled practicals follow the camera and obey the fog despawn.
-    if(livingRoot.visible){lightPool.update(camera.position,{despawn:profile.fog.far});host.dataset.pooledLights=String(lightPool.active);}
+    // Lane 15 recovery: tick only active realms/rooms. Inactive realms receive
+    // zero routine per-frame updates regardless of what is registered.
+    lifecycle.setActive('living realm',livingRoot.visible);
+    lifecycle.setActive('afterlife realm',!livingRoot.visible&&worldOfTheDead.loaded);
+    lifecycle.setActive('flame halos',livingRoot.visible);
+    lifecycle.setActive('light pool',livingRoot.visible);
+    lifecycle.setActive('night sky',!livingRoot.visible&&worldOfTheDead.loaded);
+    lifecycle.updateActive(elapsed);
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     if(livingRoot.visible){skyline.setFreeRoam(mode==='explore');skyline.update(elapsed);}
@@ -931,7 +958,6 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       livingHalos.setStrength(livingHaloStrength(nightMix)*musicBreath.value);
     }
     publishWorldNightMix(moodNightMix);
-    if(!livingRoot.visible&&worldOfTheDead.loaded)afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);
     if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     // Clamp the camera above the scenery so it never drops below ground
     // (seen in Playroom, Lantern Street after disc inspector, pad collapse,
