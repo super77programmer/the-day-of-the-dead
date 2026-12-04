@@ -18,6 +18,11 @@ function fixture(overrides = {}) {
       'if (typeof module !== "undefined" && module.exports) module.exports = api; else window.PathModel = api; }());\n',
     'src/levels/engine.js': 'window.R3D = window.R3D || {}; window.R3D.Levels = { ORDER: "engine" };\n',
     'src/levels/level1.js': 'window.R3D = window.R3D || {}; window.R3D.LevelData = { 1: { ORDER: "level1" } };\n',
+    'src/levels/level2.js': 'window.R3D = window.R3D || {}; window.R3D.LevelData = { 2: { ORDER: "level2" } };\n',
+    'src/levels/level3.js': 'window.R3D = window.R3D || {}; window.R3D.LevelData = { 3: { ORDER: "level3" } };\n',
+    'src/levels/level4.js': 'window.R3D = window.R3D || {}; window.R3D.LevelData = { 4: { ORDER: "level4" } };\n',
+    'src/levels/level5.js': 'window.R3D = window.R3D || {}; window.R3D.LevelData = { 5: { ORDER: "level5" } };\n',
+    'src/levels/level6.js': 'window.R3D = window.R3D || {}; window.R3D.LevelData = { 6: { ORDER: "level6" } };\n',
     'src/core.js': 'window.R3D = window.R3D || {}; window.R3D.Core = { ORDER: "core" };\n',
     'src/art.js': 'window.R3D = window.R3D || {}; window.R3D.Art = { ORDER: "art" };\n',
     'src/scene.js': 'window.R3D = window.R3D || {}; window.R3D.Scene = { ORDER: "scene" };\n',
@@ -58,7 +63,7 @@ test('build inlines three.js, pathmodel, core, art, scene and css with scripts l
     assert.ok(html.includes('ORDER: "art"'));
     assert.ok(html.includes('ORDER: "scene"'));
 
-    const order = ['REVISION: "149"', 'PathModel', 'ORDER: "engine"', 'ORDER: "level1"', 'ORDER: "core"', 'ORDER: "art"', 'ORDER: "scene"']
+    const order = ['REVISION: "149"', 'PathModel', 'ORDER: "engine"', 'ORDER: "level1"', 'ORDER: "level2"', 'ORDER: "level3"', 'ORDER: "level4"', 'ORDER: "level5"', 'ORDER: "level6"', 'ORDER: "core"', 'ORDER: "art"', 'ORDER: "scene"']
       .map(marker => html.indexOf(marker));
     for (let i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1], 'sources are inlined in contract order');
 

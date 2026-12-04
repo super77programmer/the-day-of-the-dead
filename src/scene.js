@@ -41,81 +41,97 @@
     throw new Error('Missing window.R3D.Levels runtime API');
   }
 
-  const level = E.buildLevel(R3D.LevelData[1], Model);
-
-  if (level.duration !== 48 || Math.abs(level.trackLength - 417.6) > EPS) {
-    throw new Error('Invalid Level 1 binding parameters');
-  }
-
-  for (let i = 0; i < level.arches.length; i++) {
-    level.arches[i].labelled = true;
-  }
-
-  level.arches[level.arches.length - 1].forward = level.trackLength;
-  level.coins = level.coins.filter(c => c.forward <= level.trackLength);
-
   /*
-   * Traffic occupies non-route lanes during stable repeats.
-   * The visual descriptions and engine collision rows share exact dimensions.
+   * Every level on the same engine. prepareLevel() takes a level id from
+   * src/levels/levelN.js, builds it with src/levels/engine.js and returns the
+   * level plus the collision level that also carries the traffic rows.
    */
-  level.traffic = [];
-  const physicsRows = level.rows.slice();
+  function prepareLevel(id) {
+    const data = R3D.LevelData[id];
+    if (!data) throw new Error('Missing level data: R3D.LevelData[' + id + ']');
 
-  for (let repeat = 2; repeat < level.repeatCount - 1; repeat++) {
-    if (repeat % 3 !== 2) continue;
+    const built = E.buildLevel(data, Model);
+    const expected = (built.speedStart + built.speedEnd) / 2 * built.duration;
 
-    const safeLane = level.routeLanes[repeat];
-    const phase = [0, 1, 2, 1][Math.floor(repeat / 3) % 4];
-    const curveLane = (1 + phase) % 3;
-    let lane = -1;
+    if (Math.abs(built.trackLength - expected) > 0.5) {
+      throw new Error('Invalid binding parameters for level ' + id);
+    }
 
-    for (let i = 0; i < 3; i++) {
-      if (i !== safeLane && i !== curveLane) {
-        lane = i;
-        break;
+    for (let i = 0; i < built.arches.length; i++) {
+      built.arches[i].labelled = true;
+    }
+
+    built.arches[built.arches.length - 1].forward = built.trackLength;
+    built.coins = built.coins.filter(c => c.forward <= built.trackLength);
+
+    /*
+     * Traffic occupies non-route lanes during stable repeats.
+     * The visual descriptions and engine collision rows share exact dimensions.
+     */
+    built.traffic = [];
+    const physicsRows = built.rows.slice();
+
+    for (let repeat = 2; repeat < built.repeatCount - 1; repeat++) {
+      if (repeat % 3 !== 2) continue;
+
+      const safeLane = built.routeLanes[repeat];
+      const phase = [0, 1, 2, 1][Math.floor(repeat / 3) % 4];
+      const curveLane = (1 + phase) % 3;
+      let lane = -1;
+
+      for (let i = 0; i < 3; i++) {
+        if (i !== safeLane && i !== curveLane) {
+          lane = i;
+          break;
+        }
+      }
+
+      if (lane < 0) continue;
+
+      const type = built.traffic.length % 2 === 0 ? 'train' : 'cart';
+      const length = type === 'train' ? 3.0 : 1.2;
+      const height = type === 'train' ? 2.75 : 1.75;
+      const forward = repeat * built.repeatPitch + 6;
+
+      built.traffic.push({
+        type,
+        kind: type,
+        lane,
+        forward,
+        length,
+        depth: length,
+        width: 2.4,
+        height,
+        repeat
+      });
+
+      for (let d = 0.30; d < length - EPS; d += 0.60) {
+        physicsRows.push({
+          index: physicsRows.length,
+          repeat,
+          forward: forward - length / 2 + d,
+          lane,
+          height,
+          kind: 'block',
+          traffic: type,
+          marker: false
+        });
       }
     }
 
-    if (lane < 0) continue;
+    physicsRows.sort((a, b) => a.forward - b.forward);
 
-    const type = level.traffic.length % 2 === 0 ? 'train' : 'cart';
-    const length = type === 'train' ? 3.0 : 1.2;
-    const height = type === 'train' ? 2.75 : 1.75;
-    const forward = repeat * level.repeatPitch + 6;
-
-    const obstacle = {
-      type,
-      kind: type,
-      lane,
-      forward,
-      length,
-      depth: length,
-      width: 2.4,
-      height,
-      repeat
+    return {
+      level: built,
+      physics: Object.assign({}, built, { rows: physicsRows })
     };
-
-    level.traffic.push(obstacle);
-
-    for (let d = 0.30; d < length - EPS; d += 0.60) {
-      physicsRows.push({
-        index: physicsRows.length,
-        repeat,
-        forward: forward - length / 2 + d,
-        lane,
-        height,
-        kind: 'block',
-        traffic: type,
-        marker: false
-      });
-    }
   }
 
-  physicsRows.sort((a, b) => a.forward - b.forward);
-
-  const physicsLevel = Object.assign({}, level, {
-    rows: physicsRows
-  });
+  const LEVEL_IDS = [1, 2, 3, 4, 5, 6];
+  let levelId = 1;
+  let prepared = prepareLevel(levelId);
+  let level = prepared.level;
+  let physicsLevel = prepared.physics;
 
   const app = document.getElementById('app');
   if (!app) throw new Error('Missing #app');
@@ -126,19 +142,19 @@
     throw new Error('Missing window.R3D.Art world builder');
   }
 
-  const world = buildWorld.call(Art, level);
-  const scene = world.scene || (world.isScene ? world : null);
+  let world = buildWorld.call(Art, level);
+  let scene = world.scene || (world.isScene ? world : null);
 
   if (!scene || !scene.isScene) {
     throw new Error('R3D.Art must supply a THREE.Scene');
   }
 
-  const runner = world.runner ||
+  let runner = world.runner ||
     (typeof Art.makeRunner === 'function' ? Art.makeRunner() : null);
 
   if (!runner) throw new Error('Missing R3D.Art runner');
 
-  const runnerLimbs = (runner.userData && runner.userData.limbs) || null;
+  let runnerLimbs = (runner.userData && runner.userData.limbs) || null;
   if (!runner.parent) scene.add(runner);
 
   const camera = new THREE.PerspectiveCamera(
@@ -168,7 +184,7 @@
     <header class="r3d-hud">
       <div class="r3d-heading">
         <span class="r3d-eyebrow">PATH OF REMEMBRANCE</span>
-        <span class="r3d-level">01 / Rising staircase</span>
+        <span class="r3d-level" id="r3d-level">01 / Rising staircase</span>
       </div>
       <div class="r3d-stats">
         <div class="r3d-stat"><span>TIME</span><strong id="r3d-time">0.0 s</strong></div>
@@ -220,6 +236,7 @@
     distance: element('distance'),
     speed: element('speed'),
     coins: element('coins'),
+    level: element('level'),
     lives: element('lives'),
     progress: element('progress-fill'),
     equation: element('equation'),
@@ -360,6 +377,67 @@
 
   const MAX_LIVES = 3;
   let lives = MAX_LIVES;
+  let nextLevel = 0;
+
+  /*
+   * Swap the whole world for another level. The renderer, camera and HUD are
+   * kept; only the scene graph, the level data and the run state are replaced.
+   */
+  function disposeScene(root) {
+    if (!root || typeof root.traverse !== 'function') return;
+    root.traverse(function (node) {
+      if (node.geometry && node.geometry.dispose) node.geometry.dispose();
+      const material = node.material;
+      if (Array.isArray(material)) {
+        material.forEach(function (m) { if (m && m.dispose) m.dispose(); });
+      } else if (material && material.dispose) {
+        material.dispose();
+      }
+    });
+  }
+
+  function loadLevel(id) {
+    const previous = scene;
+    const previousRunner = runner;
+
+    prepared = prepareLevel(id);
+    level = prepared.level;
+    physicsLevel = prepared.physics;
+    levelId = id;
+
+    world = buildWorld.call(Art, level);
+    scene = world.scene || (world.isScene ? world : null);
+
+    if (!scene || !scene.isScene) {
+      throw new Error('R3D.Art must supply a THREE.Scene');
+    }
+
+    if (previousRunner && previousRunner.parent) {
+      previousRunner.parent.remove(previousRunner);
+    }
+
+    runner = world.runner || previousRunner ||
+      (typeof Art.makeRunner === 'function' ? Art.makeRunner() : null);
+
+    if (!runner) throw new Error('Missing R3D.Art runner');
+    if (!runner.parent) scene.add(runner);
+
+    runnerLimbs = (runner.userData && runner.userData.limbs) || null;
+    runnerScale.copy(runner.scale);
+
+    disposeScene(previous);
+
+    hud.equation.textContent = level.sign.equation;
+    hud.domain.textContent = level.sign.domain;
+    hud.value.textContent = level.sign.value;
+    hud.level.textContent = '0' + id + ' / ' + level.name;
+
+    nextLevel = 0;
+    practice = false;
+    reset(false);
+    renderer.compile(scene, camera);
+    redraw = true;
+  }
 
   function reset(start) {
     lives = MAX_LIVES;
@@ -388,7 +466,7 @@
         'Path of Remembrance',
         'Follow the golden coins, jump over the rising curve, slide beneath banners and avoid traffic. Reach the ofrenda.',
         'Press Enter to run',
-        '48 seconds / 417.6 metres / T for guided recording',
+        level.duration.toFixed(0) + ' seconds / ' + level.trackLength.toFixed(1) + ' metres / T for guided recording',
         level.working
       );
     }
@@ -427,13 +505,42 @@
     accumulator = 0;
     updateHud(true);
 
+    const index = LEVEL_IDS.indexOf(levelId);
+    nextLevel = index >= 0 && index < LEVEL_IDS.length - 1 ? LEVEL_IDS[index + 1] : 0;
+
+    if (practice) {
+      showPanel(
+        'OFRENDA REACHED',
+        'Guided run complete',
+        'Final time: ' + state.t.toFixed(2) + ' s | ' +
+          state.s.toFixed(1) + ' m | ' + state.coins + ' coins',
+        'Restart',
+        'Press R or Enter to run again',
+        level.sign.equation + ' / ' + level.sign.domain
+      );
+      return;
+    }
+
+    if (nextLevel) {
+      showPanel(
+        'LEVEL ' + levelId + ' COMPLETE',
+        'Next: level ' + nextLevel,
+        'Time: ' + state.t.toFixed(2) + ' s | ' +
+          state.s.toFixed(1) + ' m | ' + state.coins + ' coins',
+        'Play level ' + nextLevel,
+        'Press Enter for level ' + nextLevel + ' or R to run this one again',
+        level.sign.equation + ' / ' + level.sign.domain
+      );
+      return;
+    }
+
     showPanel(
-      'OFRENDA REACHED',
-      practice ? 'Guided run complete' : 'Level complete',
-      'Final time: ' + state.t.toFixed(2) + ' s | ' +
+      'ALL SIX LEVELS DONE',
+      'Final level complete',
+      'Time: ' + state.t.toFixed(2) + ' s | ' +
         state.s.toFixed(1) + ' m | ' + state.coins + ' coins',
-      'Restart',
-      'Press R or Enter to run again',
+      'Restart level 6',
+      'Press R or Enter to run level 6 again',
       level.sign.equation + ' / ' + level.sign.domain
     );
   }
@@ -463,8 +570,17 @@
   }
 
   function activate() {
-    if (mode === 'paused') resume();
-    else if (mode !== 'running') reset(true);
+    if (mode === 'paused') {
+      resume();
+      return;
+    }
+    if (mode === 'finished' && nextLevel) {
+      const following = nextLevel;
+      loadLevel(following);
+      reset(true);
+      return;
+    }
+    if (mode !== 'running') reset(true);
   }
 
   function enablePractice() {
@@ -699,7 +815,7 @@
     const action = keyActions[code];
 
     if (action || code === 'Enter' || code === 'KeyR' ||
-        code === 'KeyP' || code === 'KeyT') {
+        code === 'KeyP' || code === 'KeyT' || /^Digit[1-6]$/.test(code)) {
       event.preventDefault();
     } else {
       return;
@@ -707,6 +823,15 @@
 
     if (event.repeat || held.has(code)) return;
     held.add(code);
+
+    if (/^Digit[1-6]$/.test(code)) {
+      const wanted = Number(code.slice(5));
+      if (R3D.LevelData[wanted]) {
+        loadLevel(wanted);
+        reset(true);
+      }
+      return;
+    }
 
     if (code === 'Enter') activate();
     else if (code === 'KeyR') {

@@ -7,6 +7,11 @@ export const REQUIRED_SOURCES = Object.freeze([
   { file: 'pathmodel.js', label: 'pathmodel' },
   { file: 'src/levels/engine.js', label: 'Level engine (R3D.Levels)' },
   { file: 'src/levels/level1.js', label: 'Level 1 binding numbers' },
+  { file: 'src/levels/level2.js', label: 'Level 2 binding numbers' },
+  { file: 'src/levels/level3.js', label: 'Level 3 binding numbers' },
+  { file: 'src/levels/level4.js', label: 'Level 4 binding numbers' },
+  { file: 'src/levels/level5.js', label: 'Level 5 binding numbers' },
+  { file: 'src/levels/level6.js', label: 'Level 6 binding numbers' },
   { file: 'src/core.js', label: 'Runner Core logic' },
   { file: 'src/art.js', label: 'Runner Art' },
   { file: 'src/scene.js', label: 'Runner Scene' }
