@@ -1,11 +1,11 @@
-# TOUR BRIEF: Path of Remembrance / Day of the Dead (Dec 4 2026, rev 1)
+# TOUR BRIEF: Path of Remembrance / Day of the Dead (Dec 4 2026, rev 2)
 Read this fully before you touch anything. It is the single source of truth for every agent. Owner: Ahmad Ramy. Due Tue Dec 8 2026 8:30 AM. Ahmad sees everything before any merge.
 
 ## 1. Goal
 The Academic Tour (24 stops) must carry ALL six subjects inside the 3D world, not beside it: Maths, Science (Biology/Chemistry), ICT, Social Studies, French, German. English = group video and presentation (shown at the theater/finale). Ahmad's words: "everything from the subjects is put into the tour itself." Target machine: Ahmad's Windows PC (RTX 5050, Opera), at least 80 fps. Laptop fallback over HDMI. Desktop first.
 
 ## 2. Hard rules (all agents)
-- No Arabic anywhere (EN, ES, FR, DE only). No student names in new content until Ahmad approves (see section 7, Karim).
+- No Arabic anywhere (EN, ES, FR, DE only). Student names: ONLY the cast names in section 5b, as character names in dialogue/captions (Ahmad's own instruction, 8:00 PM Dec 4). No photos, no face likeness, no surnames, no other student names, no credits changes.
 - No merge to main, no deploy, no publishing, no pushes to any branch but your own. Free tools only. No secrets anywhere.
 - Never weaken, delete or skip a test. If a test must change, stop and write why in your REPORT for the advisor.
 - Performance budgets do NOT go up. Advisor ruling: cemetery draws 324 -> 195, home geometry 2.56 -> 1.5 MB, total draws 10,707 -> 10,300, textures 195 -> 180 MB. New modules must be lazy-loaded, instanced or procedural, and report their own draw/geometry/texture cost. Skeleton and brochure each must add under 0.3 MB and under 15 draws while visible, and zero cost until opened.
@@ -34,6 +34,20 @@ Existing content to REUSE, do not rewrite from scratch: src/academics/data.mjs, 
 | English | Video, 4 persuasion techniques, presentation | Theater/finale | Group video plays at the end; not rebuilt | none |
 Extra ideas (optional, only after the above works): ICT, show a layered-file reveal of the cover. Science, a candle-wax/glass chemistry mini panel. Social Studies, clickable timeline strip. Maths, "your path" overlay that draws the six curves on the world map at the end.
 
+
+## 5b. Cast: the real team as characters (Ahmad, Dec 4 8:00 PM). Names only, no photos or likeness. Mirrors the real video roles. PROPOSED stops, Ahmad approves.
+- Ahmad = the tourist (the player's character).
+- Mokhless = tour guide, presents the 3D brochure at #2 Calle de las Flores (Sara can cover if Ahmad prefers).
+- Sara = reporter who interviews the tourist in French (#11 Plazuela) and German (#14 Lantern market, short).
+- Maya = decor, ofrendas and altars: #6 Family table (ofrenda), #18 Home being decorated, #22 Tomb side altars.
+- Omar = biology and chemistry expert at #20 Cemetery: skeleton viewer, joints, collagen, composition, embalming.
+- Malek = tour guide of the world of the dead (#21-#23). He narrates the video part there. We cannot build a real world of the dead, so the gameplay is integrated into the video in that segment (a short video clip with a playable moment, no new 3D world).
+- Karim = maths game developer who shows the game and how real objects become game objects (#7 or #8, see section 7).
+- UNASSIGNED, asked of Ahmad: ICT presenter, social studies second speaker, English persuasion presenter, any other cast members in the real video. Use generic labels until assigned.
+
+## 5c. Advisor recommendations (Dot, ChatGPT chat, ADVISOR ONLY, pending Ahmad's decision; Dot was sent the plan WITHOUT student names)
+One memorable interaction per subject, not seven cutscenes. Social Studies: one line + brochure handoff, two readable pages, no camera cinematic or paper-fold animation. Science: exhibit beside the graves, not a skeleton jumping out; 10+ selectable labels, not a mesh per bone; animate only the 3 joint types one at a time; reuse the existing SVG as fallback; ship the labelled SVG viewer first if the 3D skeleton breaks the budget; no extra required stops. French: keep the reporter interview, 8-10 sentences, one optional reply choice, no branching or lip-sync. German: make the Oma and lemon comic the main interaction (keep the printable copy), one short market line optional. ICT: kids invite you to play, the case opens the front/back cover with its rubric items, no new game. Maths: one gate at #7 shared with ICT, #8 optional desk; show equations, domains, the calculation of a and the trace. English: existing group video at the Opera finale, Finish Tour must work if video fails. FPS: 12.5 ms budget at 80 fps; the cemetery is already over budget, so the 15 draws / 0.3 MB limits are ceilings; lazy-load everything; pause the 3D world's rendering and simulation while the runner or video is open; measure in Opera on the RTX 5050. Manual stops: #1, #2, #6, #7, #10, #11, #13, #17, #20, #24 and Finish Tour. Path: default.
+
 ## 6. Agents, branches, owners
 - Creative Boy (arena-api/creative-boy): all text/dialogue/captions EN/FR/DE/ES, subject audit table (reports/creative-boy/AUDIT.md: for every piece above, file:line where it exists today or MISSING).
 - World Builder (arena-api/builder): new lazy 3D modules: brochure prop, skeleton. Follows budgets.
@@ -45,7 +59,7 @@ Extra ideas (optional, only after the above works): ICT, show a layered-file rev
 Each agent works in its own worktree and branch only.
 
 ## 7. Open decisions (do not assume)
-1. Karim Hazem (classmate) as the maths developer: needs his OK for name and likeness. Until then the character is a generic "game developer" with no name or face likeness.
+1. Cast roles still unassigned (see 5b). Ahmad decided that cast names are used; no likeness/photos.
 2. Maths stop: #7 Playroom (Dot) or #8 West Study (my proposal)?
 3. Manual stop list above.
 4. Default vs taller path (Task Sheet 2) still unanswered.
