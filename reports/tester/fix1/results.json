@@ -1,8 +1,8 @@
 {
   "render": "SOFTWARE (SwiftShader/ANGLE, headless) - not representative of real-GPU frame rate",
-  "commit": "fd2e3b435adbd7fb9f668a8539c985492e4ad766",
+  "commit": "36582a1f39f5735272f6aaced5512e7b92c89e9b",
   "gameCodeFrom": "origin/arena-api/fix1 9017fff3d845f2ec8af6b199eeb0b95413440198",
-  "ranAt": "2026-12-04T17:21:28.461Z",
+  "ranAt": "2026-12-04T17:44:09.733Z",
   "viewport": {
     "width": 800,
     "height": 450
@@ -172,6 +172,78 @@
       "graphicsBackend": "software",
       "qualityPreset": "adaptive",
       "screenshot": "room-hearth-parlor.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
+    },
+    "opera": {
+      "location": "opera",
+      "room": "opera",
+      "url": "/?qa=1&room=opera",
+      "render": "software",
+      "status": "PASS",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "consoleWarnings": 13,
+      "httpStatus": 200,
+      "loadEventMs": 2125,
+      "domContentLoadedMs": 1857,
+      "loadEventEndMs": 2110,
+      "readyMs": 108598,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "world-of-the-dead",
+        "drawCalls": 152,
+        "triangles": 594780,
+        "meshCount": 135,
+        "dominance": 0.24382716049382716,
+        "cameraPos": [
+          58,
+          84.25,
+          -188
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "afterlife",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "opera.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
+    },
+    "tombs": {
+      "location": "tombs",
+      "room": "tombs",
+      "url": "/?qa=1&room=tombs",
+      "render": "software",
+      "status": "PASS",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "consoleWarnings": 9,
+      "httpStatus": 200,
+      "loadEventMs": 2106,
+      "domContentLoadedMs": 1898,
+      "loadEventEndMs": 2094,
+      "readyMs": 119229,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "living-neighborhood",
+        "drawCalls": 1310,
+        "triangles": 1596199,
+        "meshCount": 1269,
+        "dominance": 0.07253086419753087,
+        "cameraPos": [
+          61.25,
+          1.75,
+          -28.6
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "living",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "tombs.jpg",
       "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
     }
   }
