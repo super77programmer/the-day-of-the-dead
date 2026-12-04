@@ -181,7 +181,8 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   for(let i=0;i<27;i++)box(district,i%3?p.gold:p.paperTeal,16.5+(i%6)*1.72,i%3?-.823:-.813,-66+(i*2.1)%30,.045+(i%3)*.024,.009,.24+(i%4)*.22);
   for(let i=0;i<16;i++)box(district,i%3?p.orange:p.gold,15.8+i*.64,-.802,-51.5+Math.sin(i*1.7)*1.4,.36,.009,.12);
   // Meet the avenue at z=-37.5 without two nearly coincident walking slabs.
-  box(district,p.floor,38,-.12,-50.75,22,.28,26.5);
+  const courtPavingY=-.12,courtPavingHeight=.28;
+  box(district,p.floor,38,courtPavingY,-50.75,22,courtPavingHeight,26.5);
   box(district,p.stone,20.5,-.115,-51.5,15,.43,3);
   box(district,p.floor,20.5,.108,-51.5,15,.015,2.9);
   // Coco-inspired luminous marigold bridge path: glowing petal curbs, bridge runner, and draped handrail garlands.
@@ -261,7 +262,7 @@ export function buildLanternQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Detail lane: fruit pyramids, bread trays, candle boards, clay jars and hanging price
   // placards across all three stalls, on the free counter ends and the ground behind them.
   dressLanternStalls(props,stalls);
-  addSideStreetCarts(props);
+  addSideStreetCarts(props,courtPavingY+courtPavingHeight/2);
   for(const [xx,zz] of [[29.55,-55.2],[28.7,-44.2],[40.55,-53.3],[40.6,-43.5],[31.2,-39.1],[37.8,-59.8]]){
     pot(district,xx,.025,zz,.35,p.terra,true);
     pot(district,xx+.46,.025,zz+.14,.21,p.teal);
