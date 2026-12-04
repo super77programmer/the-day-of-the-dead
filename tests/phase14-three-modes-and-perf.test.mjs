@@ -515,6 +515,7 @@ test('Rally lifecycle: bfcache-safe disposal, and tab switches never undo a paus
   // The visibility handler only resumes a pause that the tab switch created.
   const visibility = rallyTs.match(/function onVisibilityChange\(\)\{[^\n]*\}/)?.[0] ?? '';
   assert.ok(visibility.includes('pausedByVisibility=true'), 'hiding the tab records the pause it caused');
+  assert.match(visibility,/if\(!paused\)\{paused=true;pausedByVisibility=true;\}/, 'hiding the tab records only the pause it caused');
   assert.ok(visibility.includes('if(pausedByVisibility){paused=false;pausedByVisibility=false;}'), 'returning only clears a visibility pause');
   assert.ok(!/paused=false;raf=requestAnimationFrame/.test(visibility), 'returning no longer clears a player pause unconditionally');
   // The round-20 guards stay in place.

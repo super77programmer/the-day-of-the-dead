@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyCar,createRallyState,questionFor,resetRallyState,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
-import {renderProfile,resolvePreset} from '../render-policy.mjs';
+import {renderProfile as policyProfile,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {probeGraphicsInfo} from '../world/graphics-capability.mjs';
 import {driveFeel} from '../world/cinematic-camera.mjs';
@@ -34,6 +34,7 @@ let renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.PerspectiveCamer
 // `detect` reads the GPU name from the same throwaway probe the town uses.
 const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name});
 const perfOverlay=perfRequested(location.search)?createPerfOverlay():undefined;
+const renderProfile=(options:Parameters<typeof policyProfile>[0]={})=>policyProfile({preset,...options});
 let profile=renderProfile({width:1,height:1,dpr:1,preset});
 let hasWebGL=false;
 let visible=true,contextLost=false,autoPaused=false,pausedByVisibility=false,detachRecovery:()=>void=()=>{};
@@ -104,7 +105,7 @@ function buildScene(){
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{
     host.innerHTML='<div class="mr-fallback"><h2>WebGL is unavailable here</h2><p>The 3D rally needs WebGL. Use the 2D fallback to study the same six functions.</p><a href="/math-bridge.html">Open 2D Math Bridge</a></div>';throw new Error('WebGL unavailable');
   }
-  profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto',preset});
+  profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'});
   // The preset only changes how many physical pixels are drawn: the adaptive
   // default keeps its existing ceiling, the local high preset raises the DPR cap.
   renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -353,24 +354,14 @@ function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestA
 }
 
 try{buildScene();}catch{ /* A clear 2D fallback link is shown by buildScene when WebGL cannot initialize. */}
-const onResize=()=>{if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto',preset});renderer.setPixelRatio(profile.ratio);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+const onResize=()=>{if(!renderer)return;const w=host.clientWidth,h=host.clientHeight;profile=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto',preset});renderer.setPixelRatio(profile.ratio);host.dataset.pixelRatio=renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'}).ratio.toFixed(3);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
 const rallyHelp=mountHelpOverlay(document.querySelector<HTMLElement>('#rally-app')!,'rally');document.querySelector('.mr-actions')?.append(rallyHelp.button);
 const rallySettings=mountVisitSettings(document.querySelector<HTMLElement>('#rally-app')!,{deferUntilReady:false});document.querySelector('#help-overlay .controls-help-card')?.append(rallySettings.element);
 const gamepadBridge=mountGamepadBridge({profile:'rally'});
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('resize',onResize);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,key,true);});button.addEventListener('pointerup',()=>setControl(key,key,false));button.addEventListener('pointercancel',()=>setControl(key,key,false));button.addEventListener('lostpointercapture',()=>setControl(key,key,false));});
-function onVisibilityChange(){
- visible=!document.hidden;
- if(!visible){
-  releaseControls();
-  if(!paused){paused=true;pausedByVisibility=true;}
-  cancelAnimationFrame(raf);
- }else if(hasWebGL&&!disposed&&!contextLost){
-  if(pausedByVisibility){paused=false;pausedByVisibility=false;}
-  if(!paused){lastTime=performance.now();raf=requestAnimationFrame(tick);}
- }
-}
+function onVisibilityChange(){visible=!document.hidden;if(!visible){releaseControls();if(!paused){paused=true;pausedByVisibility=true;}cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed&&!contextLost){if(pausedByVisibility){paused=false;pausedByVisibility=false;}if(!paused){lastTime=performance.now();raf=requestAnimationFrame(tick);}}}
 document.addEventListener('visibilitychange',onVisibilityChange);
 window.addEventListener('blur',releaseControls);
 // First gesture unlocks the shared audio context (browsers block audio until a user gesture).

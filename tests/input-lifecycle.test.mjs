@@ -124,6 +124,7 @@ test('round-20 perf guards remain wired in the rally and 3D modes', async () => 
   assert.ok(rally.includes('document.hidden'), 'rally visibility pause');
   assert.ok(rally.includes("renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'})"), 'rally uses render-policy at build');
   assert.ok(rally.includes('renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:\'auto\'}).ratio'), 'rally re-derives DPR on resize');
+  assert.match(rally.slice(rally.indexOf('const onResize='), rally.indexOf('const rallyHelp=')), /renderer\.setPixelRatio\(profile\.ratio\)/, 'live resize applies the newly calculated ratio');
   assert.ok(rally.includes('function disposeRally()') && rally.includes('closeSharedAudio()'), 'rally disposeRally + shared audio close');
   assert.ok(rally.includes("from '../audio-manager'") && rally.includes('getSharedAudioContext'), 'rally uses the shared audio manager');
   assert.ok(scene.includes('document.hidden') && scene.includes('renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))'), 'maths-3d visibility + DPR guard');
