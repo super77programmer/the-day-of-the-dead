@@ -326,19 +326,24 @@ ${replaced.map(e=>`| ${e.factory} | ${e.module} | ${e.consumers.length?e.consume
   is a fretted instrument on a turned stand rather than two ellipsoids on a crate; the
   upright piano and the ofrenda were trimmed to hold the overall budget.
 - Budget: \`npm run audit:budget\` counts this scene per district. The two rooms this lane furnishes
-  were pinned against boxed furniture, so the pins moved and are documented in place in
-  \`src/world/scene-budget.mjs\` (\`home\` 78/3400/1500 → 110/3450/2650, \`upper-home\` 70/…/450 →
-  85/…/1150, \`artisan-quarter\` draws 260 → 275, \`totals.maxInstances\` 90000 → 90400). Before the
-  pin move the lane slimmed itself first: shared bevel ring at one segment, six-sided thin turnery, one
-  cached guitar-body buffer for every instrument, books on the three shelves at eye level, and every
-  repeated small part instanced — which took the living realm from 3370 KB to 2569 KB in the entrance
-  hall and 1.2 MB back off the build total, and the geometry ceiling is still held (111.32 MB of 112).
-  Two rows this lane does not own were already over their pins at the branch point and are left alone:
-  \`Detail lane\` (90 draws / 1085 KB at the branch point against a 60/800 pin; this lane's four drying
-  cut-paper sheets, one sample banner and three instanced alebrije batches make it 98 / 1168) and
-  \`artisan-quarter\` geometry (2789 KB at the branch point against 2400; the kiln's hearth pad is
-  +13 KB). Every other breach in the report — \`street-north\`, \`family-avenue\`, \`crossing\`,
-  \`actors\` — is identical to the branch point, line for line.
+  were pinned against boxed furniture, so four pins moved, each documented in place with the number and
+  the reason: \`home\` 78/3400/1500 → 110/3450/2650 (measured 108/3415/2561), \`upper-home\`
+  70/…/450 → 85/1650/1150 (measured 82/1602/1106), \`artisan-quarter\` draws 260 → 275 (measured 268,
+  instances 6570 of the 6600 already there) and \`totals.maxInstances\` 90000 → 90400 (measured 90128).
+  Before any pin moved, the lane slimmed itself: one bevel ring instead of two on the foundry profile,
+  six-sided thin turnery under 7 cm, one cached guitar-body buffer for all four instruments, books on the
+  three shelves at eye level at 6-11 cm spines, and every repeated small part instanced rather than
+  meshed. That is 3370 KB → 2561 KB in the entrance hall and 1.4 MB back off the build total, so the
+  112 MB geometry ceiling still holds (111.31 MB) and \`home\`'s and \`upper-home\`'s own instance
+  rows never had to move at all.
+  Two rows this lane does not own were already over their pins at the branch point, so their pins are
+  left exactly where their owners put them and only a hand-off note is added: \`Detail lane\`
+  (90 draws / 1085 KB at the branch point against a 60/800 pin; four instanced alebrije batches and four
+  gallery pedestal meshes make it 98 / 1168, where meshes per figure would have been +27) and
+  \`artisan-quarter\` geometry (2789 KB against 2400 at the branch point; the kiln's hearth pad is
+  +8 KB). After this lane, \`npm run audit:budget\` reports the same nine breached rows it reported at
+  the branch point — \`street-north\`, \`family-avenue\` ×2, \`crossing\` ×2, \`actors\`,
+  \`Detail lane\` ×2, \`artisan-quarter\` geometry — and no new ones.
 - Screenshots: \`qa-screenshot.mjs\`'s 24 journey stops are unchanged, so no new stop was
   registered and the theatre interior stays reachable through \`interiors/\` as before.
 

@@ -42,7 +42,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const props=new InstancedProps(district);
   const kit=createFurnitureKit(p);
   // The alebrije used to be two squashed spheres and a box. It is now one merged creature per
-  // paint colour, so the shelf, the bench and the gallery pedestals share three instanced draws.
+  // paint colour — four of them — so the shelf, the bench and the gallery pedestals share four
+  // instanced draws instead of a mesh per figure, and the four colours are the ones the courtyard
+  // paper already hangs in.
   const alebrijeKeys=prepareAlebrijeTemplates([
     {key:'alebrije teal',body:'#268e91',crest:['#ffc852','#f29821']},
     {key:'alebrije orange',body:'#f29821',crest:['#813f8b','#f8e4bd']},
@@ -635,13 +637,25 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // The sheets drying on the cutting table were eight coloured bricks. They are cut paper now: the
   // shared picado silhouette (a Shape with punched rows and a scalloped hem), laid flat on the counter
   // so light passes through the holes, in the four courtyard paper colours shared by cache.
-  // Four sheets drying on the counter, one per courtyard paper colour, laid out where a shopper sees
-  // the punched pattern from above. Eight would have been eight draws of the same silhouette; the
-  // quarter's detail lane is at its pin, so the row of samples stops at four.
-  const picadoPapers=[p.pink,p.paperTeal,p.orange,p.purple];
-  for(let k=0;k<4;k++){
-    const sheet=mesh(papelBench,papelPicadoGeometry(.56,.46,2,3,11+k),kit.painted('#'+picadoPapers[k].color.getHexString()),0,.928,-1.05+k*1.40);
-    sheet.rotation.x=-Math.PI/2;sheet.castShadow=false;
+  // Four sheets drying on the counter, laid out where a shopper sees the punched pattern from above.
+  // They are the same silhouette in the same tin-white paper at four positions, so they are one
+  // InstancedMesh: the quarter's detail lane sits at its pin and a mesh per sheet was four draws for
+  // four copies of one buffer. Colour still varies per sheet — the batch tints per instance.
+  {
+    const sheetGeo=papelPicadoGeometry(.56,.46,2,3,11);
+    const sheets=new T.InstancedMesh(sheetGeo,new T.MeshStandardMaterial({
+      color:'#fbf4e6',roughness:.92,metalness:0,side:T.DoubleSide,name:'Drying cut-paper sheets',
+    }),4);
+    sheets.name='Cutting station drying sheets';
+    const pose=new T.Object3D();
+    const tints=[p.pink,p.paperTeal,p.orange,p.purple];
+    for(let k=0;k<4;k++){
+      pose.position.set(0,.928,-1.05+k*1.40);pose.rotation.set(-Math.PI/2,0,0);pose.scale.setScalar(1);
+      pose.updateMatrix();sheets.setMatrixAt(k,pose.matrix);
+      sheets.setColorAt(k,(tints[k] as T.MeshStandardMaterial).color.clone().lerp(new T.Color('#ffffff'),.25));
+    }
+    sheets.instanceMatrix.needsUpdate=true;sheets.castShadow=false;sheets.receiveShadow=false;
+    papelBench.add(sheets);
   }
   // One finished sheet hangs over the bench edge, cord and all, at the near end where a shopper sees
   // the cut pattern against the light.

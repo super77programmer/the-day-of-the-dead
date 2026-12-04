@@ -56,11 +56,11 @@ export const SCENE_BUDGETS={
    'city-ground':{maxDraws:6,maxInstances:0,maxGeometryKB:40},
    'city-far-skyline':{maxDraws:10,maxInstances:700,maxGeometryKB:40},
    // Lane 10 (procedural assets, 2026-12-03): the quarter's kiln, glaze shelves, carving bench and
-   // alebrije gallery figures are modelled assets now, so the district draws 271 where it drew 259.
-   // +11 draws for the domed kiln (a brick case, a laid arch, its hearth pad and fuel), the two glazed
-   // racks and five real pedestal figures instead of one shared batch. maxGeometryKB is left at 2400
-   // on purpose: the quarter measured 2789 KB at the branch point too, and this lane is not the owner
-   // of that row — it added 13 KB (the kiln's hearth pad), which is recorded in reports/recovery/lane-10.md.
+   // alebrije gallery figures are modelled assets now, so the district draws 268 where it drew 259.
+   // +9 draws for the domed kiln (a brick case, a laid arch, its hearth pad and fuel), the two glazed
+   // racks and the five real pedestal figures; its instances land at 6570 of the 6600 already pinned.
+   // maxGeometryKB stays at 2400 on purpose: the quarter measured 2789 KB at the branch point too, so
+   // that row was already the quarter's problem, and this lane is +8 KB on it (the kiln's hearth pad).
    'artisan-quarter':{maxDraws:275,maxInstances:6600,maxGeometryKB:2400},
    cemetery:{maxDraws:195,maxInstances:8500,maxGeometryKB:3400},
    plazuela:{maxDraws:170,maxInstances:9700,maxGeometryKB:2400},
@@ -71,7 +71,7 @@ export const SCENE_BUDGETS={
    // carry modelled assets (upright piano with an 88-key keyboard, settee, armchair, four ladder-back
    // side chairs, two equipales, sideboard, two bookcases, curtains, two tin farol sconces, a guitar on
    // a stand; upstairs a bed, armoire, two nightstands, two woven runners, a cheval mirror). Measured
-   // on the built scene: home 106 draws / 3409 instances / 2569 KB, upper-home 82 / 1512 / 1106 KB,
+   // on the built scene: home 108 draws / 3415 instances / 2561 KB, upper-home 82 / 1602 / 1106 KB,
    // after the lane slimmed itself (shared bevel profile at one bevel ring, six-sided thin turnery, one
    // cached guitar-body buffer for every instrument, books on the three shelves at eye level, spines at
    // 6-11 cm, decoration instanced rather than meshed). Before that slimming the same rooms measured
@@ -109,6 +109,13 @@ export const SCENE_BUDGETS={
   // renegotiate its budget with this file.
   lanes:{
    'Light lane':{maxDraws:10,maxInstances:1200,maxGeometryKB:64,maxPointLights:4},
+   // Hand-off note from lane 10 (2026-12-03), pin NOT moved: this row measured 90 draws / 1085 KB at
+   // the branch point against the 60 / 800 below, and it measures 98 / 1168 now. The +8 is four instanced
+   // alebrije batches (one merged creature per paint colour, shared by the drying shelf, the carving
+   // bench and the gallery) and four gallery figures that stay individual meshes because a pedestal
+   // sculpture is not a goods family; the +83 KB is the same. Meshes per figure would have been +27
+   // draws, so the row is nearer its pin than the lane found it — but the 30-draw overage already on it
+   // belongs to the detail lane to settle, and lane 10 leaves that as loud as it was.
    'Detail lane':{maxDraws:60,maxInstances:400,maxGeometryKB:800},
    'Hero lighting layer':{maxDraws:8,maxInstances:400,maxGeometryKB:32,maxPointLights:0},
    'Marigold petal storm':{maxDraws:2,maxInstances:800,maxGeometryKB:16},

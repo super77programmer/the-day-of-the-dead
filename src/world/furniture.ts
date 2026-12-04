@@ -293,8 +293,8 @@ export function createSideChair(parent:T.Object3D,kit:FurnitureKit,o:{slats?:num
   const rail=panel(group,kit.wood,0,1.00,-.226,.40,.10,.03,.008);rail.rotation.x=-.10;void rail;
   // Two side stretchers rather than an H of four: the fourth is under the seat and unseen.
   const stretchers:InstanceSpot[]=[];
-  for(const sx of [-1,1])stretchers.push({x:sx*.19,y:.24,z:0,ry:Math.PI/2,sx:.02,sy:.03,sz:.34});
-  instanced(group,new T.BoxGeometry(1,1,1),kit.darkWood,stretchers,'chair stretchers');
+  for(const sx of [-1,1])stretchers.push({x:sx*.19,y:.24,z:0,sx:.02,sy:.03,sz:.34});
+  instanced(group,unitBox,kit.darkWood,stretchers,'chair stretchers');
   stampAsset(group,'colonial-side-chair');
   return group;
 }
@@ -303,6 +303,11 @@ export function createSideChair(parent:T.Object3D,kit:FurnitureKit,o:{slats?:num
 export function createEquipale(parent:T.Object3D,kit:FurnitureKit,o:{label?:string}={}){
   const group=new T.Group();group.name=o.label??'Equipale armchair';parent.add(group);
   solid(panel(group,kit.paleWood,0,.44,0,.56,.06,.56,.01),'equipale seat');
+  // Three woven leather thongs across the frame — an equipale is a *strapped* seat, not a padded one,
+  // and one instanced draw says it: wide, slightly slack, alternating over and under the rails.
+  const thongs:InstanceSpot[]=[];
+  for(let i=0;i<3;i++)thongs.push({x:0,y:.472,z:-.17+i*.17,rx:0,sx:.52,sy:.016,sz:.075});
+  instanced(group,unitBox,kit.weave,thongs,'equipale leather thongs');
   for(let i=0;i<3;i++){
     const a=i*Math.PI*2/3+.4;
     leg(group,'turned',Math.cos(a)*.20,Math.sin(a)*.20,.032,.46,kit.wood,.09,a);
@@ -367,7 +372,7 @@ export function createBookcase(parent:T.Object3D,kit:FurnitureKit,o:{width?:numb
       x+=w+.012;
     }
   }
-  instanced(group,new T.BoxGeometry(1,1,1),kit.darkWood,books,'bookcase volumes');
+  instanced(group,unitBox,kit.darkWood,books,'bookcase volumes');
   const pot=mesh(group,new T.CylinderGeometry(.075,.095,.16,10),kit.s.clay,.34,1.86,0);void pot;
   mesh(group,new T.SphereGeometry(.075,6,4),kit.p.orange,.34,2.03,0);
   mesh(group,new T.SphereGeometry(.062,6,4),kit.p.pink,.40,2.00,.05);
@@ -414,14 +419,14 @@ export function createUprightPiano(parent:T.Object3D,kit:FurnitureKit,o:{case?:T
   panel(group,kit.upholstery('#6d2733'),0,keyY+.015,keysZ-.055,width-.22,.022,.06,.004); // felt
   const pitch=1.32/52,naturals:InstanceSpot[]=[];
   for(let i=0;i<52;i++)naturals.push({x:-.66+i*(1.32/51),y:keyY+.035,z:keysZ+.13,sx:pitch*.92,sy:.028,sz:.36});
-  instanced(group,new T.BoxGeometry(1,1,1),kit.linen,naturals,'piano naturals');
+  instanced(group,unitBox,kit.linen,naturals,'piano naturals');
   const sharps:InstanceSpot[]=[];
   for(const offset of [1,2,4,5,6])for(let octave=0;octave<7;octave++){
     const x=-.66+(octave*7+offset)*(1.32/52);if(x>.60)continue;
     sharps.push({x,y:keyY+.062,z:keysZ+.03,s:1});
   }
   for(const sp of sharps){sp.sx=.030;sp.sy=.022;sp.sz=.20;}
-  instanced(group,new T.BoxGeometry(1,1,1),kit.painted('#241a20'),sharps,'piano sharps');
+  instanced(group,unitBox,kit.painted('#241a20'),sharps,'piano sharps');
   const rack=panel(group,kit.wood,0,1.00,keysZ-.16,width-.62,.30,.03,.008);rack.rotation.x=-.22;void rack;
   for(const side of [-1,1]){const sheet=panel(group,kit.linen,side*.15,1.03,keysZ-.17,.26,.20,.006,.002);sheet.rotation.x=-.22;sheet.rotation.z=side*.03;void sheet;}
   panel(group,kit.wood,0,.30,keysZ-.18,.30,.42,.10,.01); // pedal lyre
@@ -469,7 +474,7 @@ export function createGrandPiano(parent:T.Object3D,kit:FurnitureKit,o:{label?:st
   panel(group,kit.wood,1.30,.72,-.06,.44,.055,1.10,.008).rotation.y=Math.PI/2; // keybed
   const naturals:InstanceSpot[]=[];
   for(let i=0;i<52;i++)naturals.push({x:1.22,y:.78,z:-.50+i*(1.0/52),sx:.34,sy:.026,sz:1.0/52*.9});
-  instanced(group,new T.BoxGeometry(1,1,1),kit.linen,naturals,'grand piano naturals');
+  instanced(group,unitBox,kit.linen,naturals,'grand piano naturals');
   for(const [x,z] of [[-1.05,-.42],[-1.05,.42],[1.02,.0]] as const)leg(group,'turned',x,z,.055,.74,shell);
   const pedals:InstanceSpot[]=[];
   for(const sx of [-1,0,1])pedals.push({x:1.04+0,y:.16,z:sx*.20,rx:-.16,s:1});
@@ -481,6 +486,14 @@ export function createGrandPiano(parent:T.Object3D,kit:FurnitureKit,o:{label?:st
 
 /** Classical guitar on a stand: figure-eight body, rosette, bridge, 12 frets, six strings, tuners. */
 const q1=(v:number)=>Math.round(v*1000)/1000;
+/**
+ * One unit box, shared by every instanced batch in the kit. Repeated small parts — book spines, piano
+ * keys, chair stretchers, curtain ties, engraved staves — are all the same part at a different
+ * transform, and the spot matrices already carry scale, so giving each batch its own BufferGeometry
+ * was seven copies of a 200-byte cube per room for no visual gain.
+ */
+const unitBox=new T.BoxGeometry(1,1,1);
+
 const guitarBodyCache=new Map<string,T.BufferGeometry>();
 /**
  * The vihuela/guitar body: a six-bezier figure-eight extruded with a rounded bevel, authored once per
@@ -644,7 +657,7 @@ export function createCurtainPair(parent:T.Object3D,kit:FurnitureKit,o:{span?:nu
     ties.push({x:sx*span*.29,y:height*.50,z:.045,sx:.30,sy:.022,sz:.03});
   }
   // Six linen tie bands, identical part, one draw: a mesh per tie was six of the hall's draws.
-  instanced(group,new T.BoxGeometry(1,1,1),kit.linen,ties,'curtain tie bands');
+  instanced(group,unitBox,kit.linen,ties,'curtain tie bands');
   const valance=panel(group,cloth,0,height+.02,0,span+.06,.22,.06,.012);void valance;
   // The valance hem is left plain here: the cut-paper hem belongs to the papel picado lane, whose
   // instanced sheets already hang across this hall, and 12 half-cylinders per window did not read as
@@ -783,7 +796,7 @@ export function createMusicStand(parent:T.Object3D,kit:FurnitureKit,o:{label?:st
     const staves:InstanceSpot[]=[];
     for(let i=0;i<5;i++)staves.push({x:0,y:.10-i*.032,z:0,sx:.30,sy:.0035,sz:.001,s:1});
     for(let i=0;i<5;i++)staves.push({x:-.06,y:-.02-i*.030,z:0,sx:.24,sy:.0035,sz:.001,s:1,color:'#3a3f47'});
-    instanced(desk,new T.BoxGeometry(1,1,1),kit.painted('#2b2f36'),staves,'engraved staves');
+    instanced(desk,unitBox,kit.painted('#2b2f36'),staves,'engraved staves');
   }
   stampAsset(group,'music-stand');
   return group;
