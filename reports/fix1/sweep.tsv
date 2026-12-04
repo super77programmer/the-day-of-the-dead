@@ -1,0 +1,202 @@
+status	file	first_error
+pass	academic-guide-timer.test.mjs	-
+pass	academic-panel-races.test.mjs	-
+pass	academic-tour-flow.test.mjs	-
+pass	academics.test.mjs	-
+pass	adventure-recording.test.mjs	-
+pass	afterlife-activities.test.mjs	-
+pass	afterlife-building-culling.test.mjs	-
+pass	afterlife-canopy.test.mjs	-
+pass	afterlife-crowd-density.test.mjs	-
+pass	afterlife-district-landmarks.test.mjs	-
+pass	afterlife-flight.test.mjs	-
+pass	afterlife-floor-continuity.test.mjs	-
+pass	afterlife-journey.test.mjs	-
+pass	afterlife-motion-visibility.test.mjs	-
+pass	afterlife-music.test.mjs	-
+fail	afterlife-procession.test.mjs	# SyntaxError: The requested module '../src/world/afterlife-layout.mjs' does not provide an export named 'avenueFacades'
+pass	afterlife-recovery.test.mjs	-
+fail	afterlife-remaster.test.mjs	# SyntaxError: The requested module '../src/world/afterlife-layout.mjs' does not provide an export named 'avenueFacades'
+pass	afterlife-softlock.test.mjs	-
+fail	afterlife-theatre.test.mjs	error: 'Opera gallery stair, floor to first gallery is not a named group'
+pass	afterlife-wayfinding.test.mjs	-
+pass	ambient-life.test.mjs	-
+pass	ambient-motion.test.mjs	-
+pass	ambient-villagers.test.mjs	-
+timeout	architecture-refinement.test.mjs	exit 124
+pass	audio-manager.test.mjs	-
+pass	audio-mix.test.mjs	-
+pass	bundled-soundtrack.test.mjs	-
+timeout	calavera-gate.test.mjs	exit 124
+pass	camera-path-editor-page.test.mjs	-
+pass	camera-path-editor.test.mjs	-
+timeout	catrina-courtyard.test.mjs	exit 124
+pass	celebration.test.mjs	-
+pass	character-realm-life.test.mjs	-
+pass	cinematic-camera.test.mjs	-
+timeout	cinematic-mode.test.mjs	exit 124
+pass	cinematic-page.test.mjs	-
+pass	city-audio.test.mjs	-
+pass	city.test.mjs	-
+pass	civic-interiors.test.mjs	-
+pass	classroom-journey.test.mjs	-
+pass	completion-discovery.test.mjs	-
+pass	concert-player.test.mjs	-
+pass	concert-sightline.test.mjs	-
+pass	controls-accessibility.test.mjs	-
+pass	courtyard-mercado.test.mjs	-
+pass	crossing-audio-pause.test.mjs	-
+pass	crossing-clock.test.mjs	-
+pass	crossing-controls.test.mjs	-
+pass	crossing-playback-recovery.test.mjs	-
+pass	data-files.test.mjs	-
+pass	detail-lane-dressing.test.mjs	-
+pass	disc-chip-fix.test.mjs	-
+pass	entry-flow-contract.test.mjs	-
+pass	escort-clock.test.mjs	-
+pass	explore-input.test.mjs	-
+pass	family-home-geometry.test.mjs	-
+pass	family-home-occlusion.test.mjs	-
+pass	far-vista-visibility.test.mjs	-
+pass	field-discovery.test.mjs	-
+pass	final-light.test.mjs	-
+pass	flame-halo-alignment.test.mjs	-
+pass	frame-counters.test.mjs	-
+pass	frame-gate.test.mjs	-
+fail	gran-mercado.test.mjs	# SyntaxError: The requested module '../src/world/afterlife-layout.mjs' does not provide an export named 'granMercado'
+pass	graphics-capability.test.mjs	-
+pass	guide-tour.test.mjs	-
+pass	hero-lighting.test.mjs	-
+pass	home-interiors-lazy.test.mjs	-
+pass	home-layout.test.mjs	-
+pass	hotspot-layout.test.mjs	-
+pass	household-life.test.mjs	-
+pass	immersive-polish.test.mjs	-
+pass	input-lifecycle.test.mjs	-
+pass	interact-r35.test.mjs	-
+pass	interior-view.test.mjs	-
+pass	interiors-core.test.mjs	-
+pass	interiors-theatre.test.mjs	-
+pass	journey-backup.test.mjs	-
+pass	journey-performance.test.mjs	-
+pass	journey.test.mjs	-
+pass	lane-17-gameplay-physics.test.mjs	-
+fail	lane-19-presentation.test.mjs	error: 'presentation PDF is listed under ICT'
+pass	lane12-exhibits.test.mjs	-
+pass	lane16-exterior.test.mjs	-
+pass	lantern-solid.test.mjs	-
+pass	learning-trail.test.mjs	-
+pass	lettering.test.mjs	-
+pass	level-locations.test.mjs	-
+pass	light-lane.test.mjs	-
+pass	lighting-polish.test.mjs	-
+pass	living-neighbor-dialogue.test.mjs	-
+pass	living-shop-integrity.test.mjs	-
+pass	local-audio-response.test.mjs	-
+pass	local-media.test.mjs	-
+pass	local-soundtrack-ui.test.mjs	-
+timeout	lod-budget.test.mjs	exit 124
+pass	market-interiors.test.mjs	-
+pass	math-victory.test.mjs	-
+pass	maths3d-game.test.mjs	-
+pass	mathsdrive.test.mjs	-
+pass	mathsrally-model.test.mjs	-
+timeout	memorial-market.test.mjs	exit 124
+pass	memories.test.mjs	-
+pass	mode-controller-jsdom.test.mjs	-
+pass	mode-deeplink-jsdom.test.mjs	-
+pass	mode-transition.test.mjs	-
+pass	music-scores.test.mjs	-
+pass	music-tour.test.mjs	-
+timeout	night-of-memories.test.mjs	exit 124
+pass	npc-behavior.test.mjs	-
+pass	npc-conversations.test.mjs	-
+timeout	npc-world-audit.test.mjs	exit 124
+fail	opera-curtain.test.mjs	error: the opera must hang one drape half on each side of the proscenium (0 !== 2)
+fail	opera-journey.test.mjs	error: 'she must reach the opera at the end of the procession, not early'
+fail	opera-stage-sightline.test.mjs	error: 'only 8 performers found on stage at t=15s; the scan would be vacuous'
+fail	opera-visible-motion.test.mjs	error: "'Afterlife mariachi musician' moves its parts at most 0.0000 m in world space over a whole cycle - it is not performing. A rig absorbed by the static merge, or driven with a zero amplitude, reads like this."
+pass	pad.test.mjs	-
+timeout	papel-picado-culling.test.mjs	exit 124
+pass	pause-render-culling.test.mjs	-
+pass	perf-round20.test.mjs	-
+pass	petal-storm.test.mjs	-
+timeout	phase10-checkpoints-otherworld.test.mjs	exit 124
+timeout	phase11-polish-audio-coco.test.mjs	exit 124
+timeout	phase12-presentation-polish.test.mjs	exit 124
+pass	phase13-afterlife-city-and-script.test.mjs	-
+timeout	phase14-three-modes-and-perf.test.mjs	exit 124
+timeout	phase15-perf-and-study.test.mjs	exit 124
+timeout	phase2-cemetery-mausoleum.test.mjs	exit 124
+timeout	phase3-world-concert.test.mjs	exit 124
+timeout	phase4-world-life.test.mjs	exit 124
+timeout	phase5-two-concerts-parades.test.mjs	exit 124
+timeout	phase9-tomb-ai-otherworld.test.mjs	exit 124
+pass	playroom-disc-click.test.mjs	-
+timeout	playroom-interaction.test.mjs	exit 124
+timeout	plaza-band.test.mjs	exit 124
+pass	portal.test.mjs	-
+pass	project-games.test.mjs	-
+pass	project-pdf-content.test.mjs	-
+pass	project-recording.test.mjs	-
+pass	project-requirements.test.mjs	-
+pass	ps5-race-math.test.mjs	-
+pass	qa-screenshot.test.mjs	-
+pass	rally-persist.test.mjs	-
+pass	rally-polish.test.mjs	-
+pass	reading-visit-state.test.mjs	-
+pass	realm-city.test.mjs	-
+pass	recipient-seat.test.mjs	-
+pass	render-diagnostics.test.mjs	-
+pass	render-policy.test.mjs	-
+pass	renderer-diagnostics.test.mjs	-
+pass	room-lifecycle.test.mjs	-
+pass	round34-features.test.mjs	-
+timeout	scene-budget.test.mjs	not ok 4 - the living town holds its per-district draw, instance and memory budgets
+timeout	scene-stability.test.mjs	exit 124
+pass	screen-coverage.test.mjs	-
+pass	shader-diagnostics.test.mjs	-
+pass	site-asset-links.test.mjs	-
+pass	site-fixes.test.mjs	-
+pass	skyline-layer.test.mjs	-
+pass	soak-lifecycle.test.mjs	-
+pass	spatial-ambience.test.mjs	-
+pass	spirit-neighbors.test.mjs	-
+pass	startup-readiness.test.mjs	-
+pass	storybook-and-opera.test.mjs	-
+timeout	street-crowd-ambience.test.mjs	exit 124
+pass	street-life.test.mjs	-
+pass	street-neighbors.test.mjs	-
+pass	surface-size.test.mjs	-
+pass	text-guide.test.mjs	-
+pass	theatre-performance.test.mjs	-
+pass	theatre-view.test.mjs	-
+pass	threshold-occlusion.test.mjs	-
+timeout	threshold-world.test.mjs	exit 124
+pass	tour-camera-session.test.mjs	-
+pass	tour-playback.test.mjs	-
+pass	tour-scene-polish.test.mjs	-
+timeout	tour2-arrival.test.mjs	exit 124
+pass	tour2-director.test.mjs	-
+pass	tour2-finale.test.mjs	-
+timeout	tour2-guide.test.mjs	exit 124
+pass	tour2-preview.test.mjs	-
+timeout	tour2-stops.test.mjs	exit 124
+pass	town-life-geometry.test.mjs	-
+pass	town-plaster-fallback.test.mjs	-
+pass	traffic.test.mjs	-
+pass	travel.test.mjs	-
+pass	trilingual-copy.test.mjs	-
+pass	ui-accessibility-polish.test.mjs	-
+pass	ui2-shell.test.mjs	-
+pass	visit-checkpoint.test.mjs	-
+pass	visit-departure.test.mjs	-
+pass	vista-flight.test.mjs	-
+timeout	wave-three.test.mjs	exit 124
+timeout	wave4-perf.test.mjs	exit 124
+timeout	wave4-plaza-ofrenda.test.mjs	exit 124
+pass	world-atlas.test.mjs	-
+pass	world-entry-ui.test.mjs	-
+pass	world-learning.test.mjs	-
+pass	world-material-inspector.test.mjs	-
+timeout	world-verification.test.mjs	exit 124

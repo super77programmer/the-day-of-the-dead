@@ -11,7 +11,7 @@ The step-by-step log is in `reports/fix1/log.txt`.
 |---|---|---|---|---|
 | pad (D1) | 9/1 | 10/0 | ac971ae | fixed |
 | journey (D2) | 12/1 | 14/0 | 0ab0a93 (8c4513f reverted in b914c37) | fixed (advisor ruling) |
-| afterlife-recovery (D3) | 2/1 | 3/0 | 105a9ca | fixed (test harness stubs, see below) |
+| afterlife-recovery (D3) | 2/1 | 3/0 | 105a9ca, 9017fff | fixed; harness stubs plus production `setMode` bindings verified |
 | round34-features (D4) | 15/1 | 16/0 | 4ffcc47 | fixed |
 | phase13-afterlife-city-and-script (D5) | 2/1 | 3/0 | 4faefd3 | fixed |
 | disc-chip-fix (D6) | 3/1 | 4/0 | b92901c | fixed (advisor ruling) |
@@ -29,13 +29,35 @@ The step-by-step log is in `reports/fix1/log.txt`.
 | phase5-two-concerts-parades | 4/1 | 5/0 | 137ac02 | fixed (side effect of the one-light fix) |
 | phase12-presentation-polish | 2/1 | 3/0 | 137ac02 | fixed (side effect, not targeted) |
 
-Full sweep: I ran 201 files in two trees, then re-ran timed-out and failing files one at a time.
-- No suite went from pass to fail between 41770b6 and HEAD.
-- The sweep did catch two regressions caused by the D2 change: travel 7/0→6/1 and family-home-geometry 10/0→9/1. I reverted D2 in b914c37 for that reason.
+## Final full sweep at `9017fff`
 
-## Final sweep at 9017fff
+- Ran all 201 `tests/*.test.mjs` files separately in sorted chunks of 25 (last chunk: 1 file), with a 60-second timeout per file. Results were persisted after each completed chunk in `reports/fix1/sweep.tsv`.
+- Counts: 160 pass, 9 fail, 32 timeout. Typecheck (`/tmp/opencode/dde-node/bin/node node_modules/typescript/bin/tsc --noEmit`) passed once.
+- All 9 failing files were also failures in the documented baseline comparison: no suite transitioned from pass to fail between `41770b6` and HEAD. The prior 180-second sweep below lists these same 9 files among its 11 failing files. The two D2 regressions (travel and family-home-geometry) were caught and reverted in `b914c37`; they pass in this sweep.
 
-Command: `timeout 180 node --max-old-space-size=4096 --test tests/<file>.test.mjs`, one file at a time, all 201 `tests/*.test.mjs`. Other agents were running suites on the same machine at the same time.
+### Failing files and first error lines
+
+| File | First error line | Attribution |
+|---|---|---|
+| `afterlife-procession.test.mjs` | `SyntaxError: The requested module '../src/world/afterlife-layout.mjs' does not provide an export named 'avenueFacades'` | 21 baseline |
+| `afterlife-remaster.test.mjs` | `SyntaxError: The requested module '../src/world/afterlife-layout.mjs' does not provide an export named 'avenueFacades'` | 21 baseline |
+| `afterlife-theatre.test.mjs` | `Opera gallery stair, floor to first gallery is not a named group` | 21 baseline |
+| `gran-mercado.test.mjs` | `SyntaxError: The requested module '../src/world/afterlife-layout.mjs' does not provide an export named 'granMercado'` | 21 baseline |
+| `lane-19-presentation.test.mjs` | `presentation PDF is listed under ICT` | 21 baseline |
+| `opera-curtain.test.mjs` | `the opera must hang one drape half on each side of the proscenium (0 !== 2)` | 21 baseline; see commit note below |
+| `opera-journey.test.mjs` | `she must reach the opera at the end of the procession, not early` | 21 baseline |
+| `opera-stage-sightline.test.mjs` | `only 8 performers found on stage at t=15s; the scan would be vacuous` | 21 baseline |
+| `opera-visible-motion.test.mjs` | `'Afterlife mariachi musician' moves its parts at most 0.0000 m in world space over a whole cycle` | 21 baseline |
+
+### Fixer-commit attribution
+
+No new failing suite was identified in the baseline-to-HEAD comparison. Commit `08c6e2c` restored `OPERA_SCORE_TRACK=null`, allowing `opera-curtain.test.mjs` to execute; the detailed run then exposed missing drape halves (0 found, 2 expected). This remains unresolved and is recorded separately rather than treated as a proven new baseline regression.
+
+The 32 files marked `timeout` in `sweep.tsv` are unverified at the requested 60-second limit, not counted as failures. The sweep also caught two D2 regressions (travel and family-home-geometry); I reverted D2 in `b914c37`, and both pass here.
+
+## Prior full sweep at 9017fff (180-second timeout; historical)
+
+Command: `timeout 180 node --max-old-space-size=4096 --test tests/<file>.test.mjs`, one file at a time, all 201 `tests/*.test.mjs`. Other agents were running suites on the same machine at the same time. This historical run is separate from the required 60-second chunked sweep above.
 - First pass: 187 pass, 11 fail, 3 timeouts (threshold-world, tour2-arrival, tour2-guide).
 - I re-ran the 3 timeouts alone with a 400 s wall clock. They passed: threshold-world 2/0 in 105 s, tour2-arrival 5/0 in 100 s, tour2-guide 4/0 in 136 s. No test timeout was changed.
 - Final result: **190 pass, 11 fail, 0 timeouts**. Typecheck (`tsc --noEmit`) exits 0.
@@ -52,7 +74,7 @@ Command: `timeout 180 node --max-old-space-size=4096 --test tests/<file>.test.mj
   - phase14-three-modes-and-perf 16/2: #9 and #12 DDE 6 fireworks handoff (contract conflict, see below)
   - scene-budget 16/1: #4 per-district budgets (no budget raised)
 - Running lane-19-presentation rewrites `reports/recovery/graded-deliverables.json` and `reports/recovery/lane-19.md`. Those diffs in the worktree are generated output and are not part of this commit.
-- `reports/fix1/sweep.tsv` was written by a separate concurrent run that used a 60 s timeout. Its 34 timeouts are an artifact of that timeout and of machine load.
+- This historical run's concurrent `sweep.tsv` had 34 timeouts; it has been replaced by the requested chunked sweep above, which recorded 32 timeouts.
 
 ## Authorized test-contract corrections (advisor rulings)
 
@@ -61,47 +83,21 @@ Command: `timeout 180 node --max-old-space-size=4096 --test tests/<file>.test.mj
 - D7 theatre-performance, 0083dd9: the full original follow test is restored, and the fix is in the camera. The peak is 0.1474, under the unchanged 0.1532 limit. Per advisor ruling.
 - recipient-seat, 2adcf16: the seat is validated against the surface of raked row 20 (+0.90 m), using a raycast to the finished floor. Per advisor ruling.
 
-## Needs Ahmad sign-off (tests left untouched)
+## Remaining sign-off items
 
-1. **D2 journey #12 vs travel #6 / family-home-geometry #4.**
-   - journey #12 requires eye height 5.05 across the whole Playroom rectangle (x -20.4..-15.2, z -12.225..-3.375).
-   - That rectangle overlaps the stairwell (x -17.1..-15.3, z ≤ -8.1).
-   - travel #6 requires walking down through that same stairwell.
-   - At 1eff841 journey passed and travel and family-home-geometry failed. L21 reversed this.
-   - No geometry can satisfy both.
-2. **D6 disc-chip-fix #2 vs academic-tour-flow #9.**
-   - disc-chip-fix wants `setExplore(true);syncContextAction(true);` in beginAcademicTour.
-   - academic-tour-flow #9, which was added with bd44435, pins `setExplore(true,{glide:false});syncContextAction(true)` at the same call site.
-3. **phase14 #9/#12.**
-   - These pin `complete:()=>{completed=true;...}` and the removed `academicTourStage==='math'` state machine.
-   - academic-tour-flow #8 (currently passing) pins `academicBridgeDone=true;world?.triggerRallyFireworks();closePs5Game()` for the same callback.
-   - A wrapper fixed #12 but broke academic-tour-flow #8, so I reverted it.
-   - Bringing the obsolete state variable back would only satisfy a text match.
-4. **theatre-performance #1.** The test body is a bad merge: it references `minGap/BODY/peak/STEP`, which are never defined.
-   - The intended 8d842e9 body would still fail: the follow camera peak is 0.1583 m per step, against a limit of 2×0.0766.
-   - Fixing it needs a decision on the test body plus smoothing work on `escortFollowPose`.
-5. **recipient-seat.** The cushion and backrest checks now pass.
-   - The remaining check scans for a floor at y 82.0–82.3.
-   - The reserved seat sits on raked row 20 at +0.90 m (`operaParterreFloorAt`), so the test's floor assumption predates the raked stalls.
-6. **scene-budget #4.** These are real overruns, for example:
-   - cemetery draws 324 > 195
-   - home geometry 2.56 MB > 1.5 MB
-   - total draws 10707 > 10300
-   - textures 195 MB > 180 MB
+1. **phase14 #9/#12.** These pin `complete:()=>{completed=true;...}` and the removed `academicTourStage==='math'` state machine. `academic-tour-flow` #8 pins a different callback at the same call site. A wrapper fixed #12 but broke #8, so it was reverted; the obsolete state variable would only satisfy a text match.
+2. **scene-budget #4.** The earlier full run measured real overruns (cemetery draws 324 > 195, home geometry 2.56 MB > 1.5 MB, total draws 10707 > 10300, textures 195 MB > 180 MB). This needs a separate reduction pass; no budgets were raised. Commit 8176b9d changed only the loader, and the original loader OOMs at the default heap.
+3. **afterlife-remaster.** Its marquee-light assertion conflicts with street-crowd-ambience, phase5 and gran-mercado's one-PointLight constraint. The current 60-second run fails earlier at the pre-existing `avenueFacades` import.
 
-   This needs a separate geometry and draw-call reduction pass across about 10 districts. I did not raise any budgets.
-   - 8176b9d changed only the loader here; no assertion text changed.
-   - With the original loader, the suite OOMs at the default heap, so I kept the fixture loader.
-7. **afterlife-remaster** "approach light hangs in a drawn lantern" asserts that a PointLight exists at the opera marquee.
-   - street-crowd-ambience, phase5 and gran-mercado require one PointLight in the realm.
-   - I removed the marquee light, so these contracts conflict. afterlife-remaster cannot load anyway (avenueFacades import, pre-existing).
+## Test-file changes and advisor rulings (no assertions weakened)
 
-## Test-file changes to review (no assertion weakened)
-
-- `afterlife-recovery`, `reading-visit-state`: I added stubs to the harness `env`/`context` objects for dependencies the code now calls: `noteCameraReset`, `CAMERA_RESET_REASONS`, `mountReadingGuide`, `visitControls.attachNavElement`. No assertion changed.
-- 8176b9d restorations:
-  - controls-accessibility, input-lifecycle and phase14 #18 are back to their original assertions.
-  - I kept 8176b9d's purely additive checks: key-group/`controlForKey` parity, `setPixelRatio(profile.ratio)` and the stricter visibility-pause match.
+- D2 (`0ab0a93`): split the Playroom upper floor from the stairwell, with a separate test for each surface. Both the journey and stair-travel contracts pass.
+- D3 (`9017fff`): in addition to the harness stubs for `noteCameraReset` and `CAMERA_RESET_REASONS`, verify production `setMode` binding through the returned world API and entry flow. The assertions remain active.
+- D6 (`b92901c`): retain the ordered no-glide handoff `setExplore(true,{glide:false})` then `syncContextAction(true)`; the test checks the contract without allowing a glide.
+- D7 (`0083dd9`): restore the full follow-camera test body and fix camera motion without raising its `0.1532` limit; measured peak is `0.1474`.
+- recipient-seat (`2adcf16`): validate on raked row 20 (+0.90 m) and raycast the finished floor; the seat test passes.
+- `reading-visit-state`: added harness stubs for `mountReadingGuide` and `visitControls.attachNavElement`; assertions remain unchanged.
+- 8176b9d restorations: controls-accessibility, input-lifecycle and phase14 #18 are back to their original assertions. The additive key-group/`controlForKey` parity, `setPixelRatio(profile.ratio)` and stricter visibility-pause checks remain.
 - Commit 0b187d4 also contains the restored input-lifecycle, phase14 and scene-budget test files, because they were staged together. Its message names only controls-accessibility.
 
 ## Product changes, in brief
