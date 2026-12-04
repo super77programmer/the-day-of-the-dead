@@ -1,0 +1,144 @@
+{
+ "livingDoorways": [
+  {
+   "center": -28.1,
+   "intrusions": []
+  },
+  {
+   "center": -21.4,
+   "intrusions": []
+  },
+  {
+   "center": -13.9,
+   "intrusions": []
+  }
+ ],
+ "wallDisplays": [
+  {
+   "name": "Paper-folding sample board",
+   "min": [
+    23.67,
+    1.43,
+    -30.449
+   ],
+   "max": [
+    25.63,
+    2.21,
+    -30.298
+   ],
+   "windowOverlap": false,
+   "doorZone": false,
+   "distanceFromLaneCentre": 2.198
+  },
+  {
+   "name": "Bread tools rack",
+   "min": [
+    23.67,
+    1.43,
+    -19.185
+   ],
+   "max": [
+    25.63,
+    2.21,
+    -19.051
+   ],
+   "windowOverlap": false,
+   "doorZone": false,
+   "distanceFromLaneCentre": 2.215
+  },
+  {
+   "name": "Garland winding rack",
+   "min": [
+    23.67,
+    1.43,
+    -11.69
+   ],
+   "max": [
+    25.63,
+    2.21,
+    -11.551
+   ],
+   "windowOverlap": false,
+   "doorZone": false,
+   "distanceFromLaneCentre": 2.21
+  }
+ ],
+ "stairFlight": {
+  "intrusions": []
+ },
+ "stairFootApproach": {
+  "zone": "x -17.0..-15.4, z -15.4..-14.2 (1.2 m in front of the first tread)",
+  "intrusions": []
+ },
+ "tourLivingHomes": [],
+ "tourFamilyHouse": [
+  {
+   "label": "Study companion arranging marigolds and keepsake notes < Children playing upstairs",
+   "name": "",
+   "solid": false,
+   "min": [
+    -24.922,
+    4.37,
+    -13.781
+   ],
+   "max": [
+    -24.674,
+    4.598,
+    -13.564
+   ],
+   "firstProgress": 0.6484,
+   "at": [
+    -24.45,
+    5.05,
+    -13.97
+   ]
+  },
+  {
+   "label": "face < Study companion arranging marigolds and keepsake notes < Children playing upstairs",
+   "name": "",
+   "solid": false,
+   "min": [
+    -25.048,
+    4.624,
+    -13.642
+   ],
+   "max": [
+    -24.671,
+    4.974,
+    -13.266
+   ],
+   "firstProgress": 0.64845,
+   "at": [
+    -24.47,
+    5.05,
+    -13.87
+   ]
+  },
+  {
+   "label": "Pelvis in everyday clothes < Study companion arranging marigolds and keepsake notes < Children playing upstairs",
+   "name": "Pelvis in everyday clothes",
+   "solid": false,
+   "min": [
+    -24.99,
+    4.024,
+    -13.62
+   ],
+   "max": [
+    -24.71,
+    4.194,
+    -13.28
+   ],
+   "firstProgress": 0.64849,
+   "at": [
+    -24.48,
+    5.05,
+    -13.77
+   ]
+  }
+ ],
+ "meshCounts": {
+  "living": 3088,
+  "house": 6137
+ },
+ "candidateCount": 3
+}
