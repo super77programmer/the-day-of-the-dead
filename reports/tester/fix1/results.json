@@ -1,0 +1,49 @@
+{
+  "render": "SOFTWARE (SwiftShader/ANGLE, headless) - not representative of real-GPU frame rate",
+  "commit": "fcf7a3b6e73c9f0d8de42594a38e27cb0d5caffd",
+  "gameCodeFrom": "origin/arena-api/fix1 9017fff3d845f2ec8af6b199eeb0b95413440198",
+  "ranAt": "2026-12-04T17:18:21.769Z",
+  "viewport": {
+    "width": 800,
+    "height": 450
+  },
+  "browser": "chromium-headless-shell 156.0.8078.4",
+  "results": {
+    "entrance": {
+      "location": "entrance",
+      "room": "threshold",
+      "url": "/?qa=1&room=threshold",
+      "render": "software",
+      "status": "PASS",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "consoleWarnings": 13,
+      "httpStatus": 200,
+      "loadEventMs": 1795,
+      "domContentLoadedMs": 1533,
+      "loadEventEndMs": 1764,
+      "readyMs": 128733,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "living-neighborhood",
+        "drawCalls": 917,
+        "triangles": 1403606,
+        "meshCount": 877,
+        "dominance": 0.7770061728395061,
+        "cameraPos": [
+          0,
+          2.65,
+          7.9
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "living",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "entrance.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
+    }
+  }
+}
