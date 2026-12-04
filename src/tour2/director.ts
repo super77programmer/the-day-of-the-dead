@@ -71,6 +71,14 @@ export function createTour2Director(options:Tour2DirectorOptions){
   const stops=tour2Stops();
   const hud=options.host?buildTour2Hud(options.host,action=>handleAction(action)):undefined;
   const emit=(event:Tour2Event)=>onEvent?.(event);
+  /** Escape skips the film from the keyboard, matching the visible Skip button. */
+  const onKey=(event:KeyboardEvent)=>{
+    if(event.key!=='Escape'||state!=='arrival'||disposed)return;
+    event.preventDefault();
+    handleAction('skip');
+  };
+  const keyTarget=hud&&typeof window!=='undefined'&&typeof window.addEventListener==='function'?window:undefined;
+  keyTarget?.addEventListener('keydown',onKey);
 
   let state:Tour2State='idle';
   let clock=0;          // seconds into the arrival film
@@ -208,8 +216,20 @@ export function createTour2Director(options:Tour2DirectorOptions){
     }
   }
 
+  /** Land the camera on the film's final pose so a skip never leaves a mid-film frame behind. */
+  const settleOnHandoff=()=>{
+    clock=ARRIVAL_DURATION;
+    const sample=sampleArrival(ARRIVAL_DURATION);
+    camera.position.set(sample.position[0],sample.position[1],sample.position[2]);
+    camera.lookAt(new T.Vector3(sample.look[0],sample.look[1],sample.look[2]));
+    camera.fov=sample.fov;
+    camera.updateProjectionMatrix();
+    hud?.setShot(null,0);
+  };
+
   const skipToTour=(index=0)=>{
     if(disposed)return;
+    if(state==='arrival')settleOnHandoff();
     clock=ARRIVAL_DURATION;
     enterTour(index);
     emit({type:'arrival-end'});
@@ -218,6 +238,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
   /** End the film without starting the tour: the host takes the camera for its own scene. */
   const holdAfterFilm=()=>{
     if(disposed)return;
+    if(state==='arrival')settleOnHandoff();
     state='idle';clock=0;lastShot='';
     guide?.show(false);
     if(hud){
@@ -235,6 +256,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
     if(disposed)return;
     state='arrival';clock=0;lastNow=Number.NaN;lastShot='';
     placeArrivalGuide();
+    applyArrivalPose();
     emit({type:'arrival-start'});
   };
 
@@ -323,6 +345,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
     hud,
     dispose(){
       disposed=true;
+      keyTarget?.removeEventListener('keydown',onKey);
       hud?.dispose();
       guide?.show(false);
     },
