@@ -4,6 +4,7 @@ import {box,cylinder,line,mesh} from './objects';
 import {HOME_LAYOUT} from './home-layout.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {createPortraitTexture} from './portraits';
+import {buildPreparationWallProps} from './preparation-wall-props';
 
 /** The everyday rig belongs to the city so these neighbors share its silhouette. */
 export type EverydayResident={group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
@@ -415,6 +416,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   bookcase.name='Everyday family books';
   actor(2,22.08,-14.75,Math.PI,p.ochre,24,'portrait');
   actor(2,21.28,-12.95,-Math.PI/2,p.pink,25,'flowers');
+  buildPreparationWallProps(architecture,p);
   [paper,kitchen,portraits].forEach((room,index)=>room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=['living-home-paper','living-home-kitchen','living-home-portrait'][index];}));
 
   // Street preparations use the avenue's east edge, never the home approach at x31.
