@@ -258,7 +258,7 @@ export function chapterAt(progress) {
 export function adjacentStop(progress,direction=1){
   return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
 }
-const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1],[-20.4,-15.2,-12.225,-3.375]];
+const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
 const workshopStairs=[
   [53.3,55.2,-43.0,-38.2],
   [45.9,47.7,-82.0,-77.2],
@@ -266,7 +266,7 @@ const workshopStairs=[
 ];
 const workshopUpperRooms=[
   // Taller de Alfarería y Velas Floor 2 (y = 3.60, eye = 5.35)
-  [53.1,68.5,-44.1,-41.9],[64.0,68.5,-42.0,-37.3],[55.2,64.1,-39.5,-37.3],[55.2,59.6,-42.0,-39.4],[53.1,55.3,-38.2,-37.3],
+  [53.1,55.2,-44.1,-43.0],[55.2,68.5,-44.1,-41.9],[64.0,68.5,-42.0,-37.3],[55.2,64.1,-39.5,-37.3],[55.2,59.6,-42.0,-39.4],[53.1,55.3,-38.2,-37.3],
   // Casa del Laudero y Música Floor 2 Mezzanine (y = 3.60, eye = 5.35)
   [45.5,61.5,-82.9,-82.0],[47.7,61.5,-82.2,-75.2],[45.5,47.9,-77.2,-75.2],
   // Casa de Alebrijes y Papel Picado Floor 2 Gallery (y = 3.60, eye = 5.35)

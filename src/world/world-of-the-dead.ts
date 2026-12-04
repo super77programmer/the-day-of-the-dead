@@ -12,7 +12,7 @@ import {AFTERLIFE_PRACTICAL_FLOOR} from './lighting';
 import {buildInstancedStreetCrowd,generateAfterlifeCrowdSpecs} from './street-crowd-extra';
 import {createResidentAttention} from './npc-behavior.mjs';
 import {createCrowdLod} from './crowd-lod';
-import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld,operaExterior} from './opera-layout.mjs';
+import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCourtSolids,operaStage,operaSupportWorld,operaExterior,operaFoyer,operaFoyerWallSolids,operaExteriorSolids,operaRowHouses,operaEntranceSurfaces} from './opera-layout.mjs';
 import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import * as T from 'three';
@@ -314,85 +314,70 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   const kit=createArchitectureKit(p);
   const theatrePlaster=kit.plaster('#e8dcc8');
   const theatreStone=kit.stone;
-  const theatreRoof=kit.roof;
   const theatreGold=p.gold;
-  const theatreDark=p.dark;
-
-  // Main theatre building: two-storey lime-plastered facade, cantera stone base, tiled roof
-  // Footprint: x -14..10.2 (foyer width), z -36..11.5 (foyer depth), wall top y=9.6
-  box(exterior,theatrePlaster,0,9.6/2,-12.5+0.15,24.2,9.3,11.5+36.0-0.3);            // front + side walls merged
-  box(exterior,theatreStone,0,0.55,-12.65+0.15,24.4,1.1,11.8+36.0-0.3);              // stone dado/base
-  box(exterior,theatreRoof,0,9.6+0.22,-12.55,24.8,0.55,11.6+36.0-0.35);              // eaves slab
-  kit.eave(exterior,0,9.6+0.30,-12.55+0.18,24.9,0,0.85);                             // front eave
-  kit.eave(exterior,0,9.6+0.30,11.45-0.18,24.9,Math.PI,0.85);                         // back eave
-  kit.eave(exterior,-12.1+0.15,9.6+0.30,-1.0,11.9,Math.PI/2,0.85);                    // west eave
-  kit.eave(exterior,12.1-0.15,9.6+0.30,-1.0,-Math.PI/2,0.85);                         // east eave
-
-  // Portico columns at the front entrance (four Tuscan cantera columns)
-  for(const cx of operaExterior.columns){
-    kit.column(exterior,cx,0.55,operaExterior.columnZ,5.2,0.24,theatreStone);
+  const {front,wallTop,columns,columnZ}=operaExterior;
+  const [west,east,back]=operaFoyer;
+  for(const [x0,x1,z0,z1] of operaFoyerWallSolids){
+    const south=z0===11.18;
+    const left=x0<0;
+    const zStart=south?front:left?Math.max(z0,-12):z0;
+    const zEnd=south?front+.16:z1;
+    if(zStart>=zEnd)continue;
+    const minX=south?x0:left?x0-.16:x1;
+    const maxX=south?x1:left?x0:x1+.16;
+    const x=(minX+maxX)/2,z=(zStart+zEnd)/2,w=maxX-minX,d=zEnd-zStart;
+    box(exterior,theatrePlaster,x,(wallTop+1.1)/2,z,w,wallTop-1.1,d);
+    box(exterior,theatreStone,x,.55,z,w,1.1,d);
   }
-  // Portico entablature across the columns
-  box(exterior,theatreStone,0,5.9,operaExterior.columnZ,9.2,0.7,0.5);
-  box(exterior,theatreGold,0,6.6,operaExterior.columnZ,9.6,0.2,0.55);
-
-  // Front facade wall between/above columns with central doorway
-  box(exterior,theatrePlaster,-7.1,9.6/2,operaExterior.columnZ-0.2,3.4,9.0,0.3);     // left wing wall
-  box(exterior,theatrePlaster,7.1,9.6/2,operaExterior.columnZ-0.2,3.4,9.0,0.3);      // right wing wall
-  box(exterior,theatrePlaster,0,9.6/2+4.6,operaExterior.columnZ-0.2,7.6,4.6,0.3);    // center wall above door
-
-  // Main entrance doors under round stone arch (centred on x=0, z=front)
-  mesh(exterior,archWallGeo(4.4,5.2,4.4,3.5,0.32),theatrePlaster,0,0,operaExterior.front+0.18);
-  mesh(exterior,archFrameGeo(4.4,5.2,0.24,0.18),theatreGold,0,0,operaExterior.front+0.5);
-  box(exterior,theatreDark,0,0.15,operaExterior.front+0.55,1.3,.04,1.0);             // door leaves
-  box(exterior,p.stone,0,2.7,operaExterior.front+0.55,4.6,.18,.4);                    // keystone lintel
-  box(exterior,p.stone,0,-0.1,operaExterior.front+0.2,4.8,.22,.6);                    // threshold
-
-  // Entrance stairs: three wide flights rising from plaza to portico level
-  const stairW=7.0,stairD=4.6,stairRise=0.16,stairGoing=0.28;
-  const nStairTreads=Math.round(5.2/stairGoing);
-  for(let i=1;i<=nStairTreads;i++){
-    const sy=i*stairRise,sz=operaExterior.front+i*stairGoing;
-    box(exterior,theatreStone,0,sy-stairRise/2,sz,stairW,stairRise,stairGoing);     // tread
-    box(exterior,p.wood,0,sy+stairRise*0.02,sz,stairW*0.85,0.015,stairGoing*0.85);  // carpet runner
-    if(i<nStairTreads)box(exterior,theatreStone,0,sy-stairRise-stairRise/2,sz,stairW,stairRise,stairGoing);
+  mesh(exterior,archWallGeo(4.4,wallTop,4.4,3.5,.16),theatrePlaster,0,0,front);
+  for(const [x,angle] of [[west-.16,-Math.PI/2],[east+.16,Math.PI/2]]){
+    mesh(exterior,archWallGeo(2.4,wallTop,2.4,3.3,.16),theatrePlaster,x,0,6.6).rotation.y=angle;
   }
-  // Landing at portico level
-  box(exterior,theatreStone,0,5.2,operaExterior.front+nStairTreads*stairGoing+0.6,stairW+1.0,0.5,2.0);
-  box(exterior,p.wood,0,5.2+0.06,operaExterior.front+nStairTreads*stairGoing+0.6,stairW*0.9,0.02,1.8);
+  kit.eave(exterior,(west+east)/2,wallTop,front+.16,east-west+.64,0,.85);
+  kit.eave(exterior,west-.32,wallTop,(-12+front)/2,front+12,-Math.PI/2,.85);
+  kit.eave(exterior,east+.32,wallTop,(back+front)/2,front-back,Math.PI/2,.85);
+
+  const entranceY=operaEntranceSurfaces[0].y;
+  for(const cx of columns)kit.column(exterior,cx,entranceY,columnZ,5.2,.24,theatreStone);
+  box(exterior,theatreStone,0,entranceY+5.55,columnZ,9.2,.7,.5);
+  box(exterior,theatreGold,0,entranceY+6.0,columnZ,9.6,.2,.55);
+  mesh(exterior,archFrameGeo(4.4,3.5,.24,.18),theatreGold,0,0,front+.16);
+  box(exterior,theatreStone,0,3.75,front+.27,.38,.48,.24);
 
   // Marquee lantern above the door (point light lives in a drawn lantern body)
   const [mlX,mlY,mlZ]=operaExterior.marqueeLantern;
-  const lantern=box(exterior,p.iron,mlX,mlY,mlZ+1.0,0.5,0.5,0.5);
+  const lantern=box(exterior,p.iron,mlX,mlY,mlZ,.5,.5,.5);
   lantern.name='Opera marquee lantern';
+  box(exterior,p.iron,mlX,mlY+.54,(mlZ+front)/2,.08,.08,mlZ-front+.06);
+  box(exterior,p.iron,mlX,mlY+.38,mlZ,.06,.30,.06);
   const lanternLight=new T.PointLight('#ffcf86',20,14,1.5);
   lanternLight.position.set(mlX,mlY,mlZ);
   exterior.add(lanternLight);
-  root.add(lanternLight);
 
   // Gilded sign above the entrance
-  sign(exterior,'TEATRO DE LOS RECUERDOS\\nGran Teatro de los Recuerdos',0,8.2,operaExterior.front-0.35,7.2,1.0);
+  sign(exterior,'TEATRO DE LOS RECUERDOS\nGran Teatro de los Recuerdos',0,8.2,front+.19,7.2,1.0);
 
-  // Adjacent colonial buildings flanking the theatre (left = customs house, right = ticket office)
-  // Left flanking building
-  kit.rowHouse(exterior,{x:-19.5,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#c45a82',variant:1});
-  kit.rowHouse(exterior,{x:-10.6,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#c45a82',variant:2});
-  // Right flanking building
-  kit.rowHouse(exterior,{x:13.0,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#d97a4a',variant:0});
-  kit.rowHouse(exterior,{x:21.9,y:0.55,z:-2.5,width:8.6,height:7.4,color:'#d97a4a',variant:3});
+  for(const house of operaRowHouses){
+    kit.rowHouse(exterior,house);
+    const {x,y,z,width,depth}=house;
+    box(exterior,theatreStone,x,y-.24,z-depth/2+.18,width+.28,.48,depth+.7);
+  }
 
   // Decorative facade motifs: pilasters, cornices, window surrounds on the theatre flanks
-  for(const fx of [-10.2,10.2]){
-    kit.column(exterior,fx,4.0,-8.0,3.2,0.20,theatreStone);
-    kit.wallLamp(exterior,fx,3.2,-8.0,0.45);
+  for(const [fx,angle] of [[west-.32,-Math.PI/2],[east+.32,Math.PI/2]]){
+    const flank=new T.Group();flank.position.set(fx,0,-8);flank.rotation.y=angle;exterior.add(flank);
+    kit.column(flank,0,4.0,0,3.2,.20,theatreStone);
+    kit.wallLamp(flank,0,3.2,0,.45);
   }
   // Corner quoins on the main theatre facade
-  for(const qx of [-12.1,12.1])for(const qy of [1.5,4.0,6.5]){
-    box(exterior,theatreStone,qx,qy,-11.9,0.5,0.8,0.5);
+  for(const qx of [west+.24,east-.24])for(const qy of [1.5,4.0,6.5]){
+    box(exterior,theatreStone,qx,qy,front+.22,.5,.8,.22);
   }
-  // The gate immediately beside the court leads to the theatre foyer.
-  arch(grandPlaza,p,-14.18,0,6.6,1.90,3.90,Math.PI/2);
-  box(grandPlaza,p.gold,-14.19,4.03,6.6,.22,.14,2.38);
+  const [courtWest,courtEast,courtNorth,courtSouth]=operaCourtWorld;
+  box(grandPlaza,theatreStone,(courtWest+courtEast)/2-58,-.24,(courtNorth+courtSouth)/2+126,courtEast-courtWest,.48,courtSouth-courtNorth).name='Procession court paving';
+  box(grandPlaza,theatreStone,-31,-.24,-8.6,10,.48,1.2).name='Procession court cascade threshold';
+  box(grandPlaza,theatreStone,-14,-.2405,6.6,1.2,.48,2).name='Procession court foyer threshold';
+  box(grandPlaza,theatreStone,10.5,-.2405,6.6,1.6,.48,2.4).name='Opera east foyer threshold';
   // Parapets edge the outdoor court; east side meets the theatre's west door and north leaves x = -36..-26 open for Mirador de las Cascadas.
   box(grandPlaza,p.stone,-37.5,.5,-7.8,3,1,.24);
   box(grandPlaza,p.stone,-20.0,.5,-7.8,12,1,.24);
@@ -501,7 +486,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   // Twin formal Opera House Ushers flanking the entrance red carpet (outside x = -2.2..+2.2 doorway)
   const theatreUshers=[-3.25,3.25].map((ux,idx)=>{
     const u=calaveraActor(p.dark,p.gold,true,cityGlowMat);
-    u.g.name='Afterlife opera usher';u.g.position.set(ux,.08,13.2);u.g.rotation.y=ux<0?.35:-.35;grandPlaza.add(u.g);
+    u.g.name='Afterlife opera usher';u.g.position.set(ux,operaEntranceSurfaces[0].y,13.2);u.g.rotation.y=ux<0?.35:-.35;grandPlaza.add(u.g);
     box(u.elbows[1],p.cream,0,-.22,.08,.18,.24,.025);
     return {u,idx,baseRot:ux<0?.35:-.35};
   });
@@ -942,7 +927,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
     theatreFloor:operaFloorWorld,
     theatreSupport:operaSupportWorld,
     theatreCourt:operaCourtWorld,
-    theatreSolids:[...operaWallSolids,operaStage,...operaCourtSolids].map(operaWorldRect),
+    theatreSolids:[...operaWallSolids,operaStage,...operaCourtSolids,...operaExteriorSolids].map(operaWorldRect),
     districtFloors:districts.floorRects,
     districtSolids:districts.solids,
     concertSpawn:{position:[...concertPosition] as [number,number,number],look:[...concertLook] as [number,number,number]},

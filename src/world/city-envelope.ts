@@ -4,7 +4,7 @@ import type {Palette} from './materials';
 import {arch,ball,box,cylinder,line,mesh} from './objects';
 import {createTownMaterials} from './town-materials';
 import {createTownBuilder} from './town-houses';
-import {buildLandscape} from './landscape';
+import {buildLandscape,landscapeSurfaceHeight} from './landscape';
 import {buildEveningArchitecture} from './evening-world';
 
 /** Continuous street blocks and a landform horizon around the detailed visitor route. */
@@ -53,26 +53,52 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   const cell=zone+':'+Math.floor(cx/24)+':'+Math.floor(cz/24);
   g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone=cell;});return g;
  }
- function street(x:number,z:number,w:number,d:number,horizontal=true){
-  const g=new T.Group();g.name='Connected paved street and footpaths';root.add(g);box(g,road,x,-.095,z,w,.08,d);
-  if(horizontal)for(const side of [-1,1]){box(g,m.paving,x,-.075,z+side*(d/2+.70),w,.22,1.4);box(g,m.limestone,x,-.045,z+side*(d/2+.025),w,.224,.10);}
-  else for(const side of [-1,1]){box(g,m.paving,x+side*(w/2+.70),-.075,z,1.4,.22,d);box(g,m.limestone,x+side*(w/2+.025),-.045,z,.10,.224,d);}
-  for(let i=0;i<Math.max(w,d)/12;i++){
-   const xx=horizontal?x-w/2+5+i*12:x+w/2-.23,zz=horizontal?z+d/2-.23:z-d/2+5+i*12;
-   box(g,m.iron,xx,-.043,zz,.52,.018,.24);for(let j=0;j<6;j++)box(g,m.limestone,xx-.22+j*.088,-.03,zz,.018,.008,.19);
-  }
-  g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-streets';});
+ type Rect=[number,number,number,number];
+ const rect=(x:number,z:number,w:number,d:number):Rect=>[x-w/2,x+w/2,z-d/2,z+d/2];
+ const streets:{x:number;z:number;w:number;d:number;horizontal:boolean;grade:number;area:Rect}[]=[];
+ function street(x:number,z:number,w:number,d:number,horizontal=true,grade=-.055){
+  streets.push({x,z,w,d,horizontal,grade,area:rect(x,z,w,d)});
+ }
+ function cut([l,r,b,t]:Rect,[x0,x1,z0,z1]:Rect):Rect[]{
+  const x=Math.max(l,x0),xx=Math.min(r,x1),z=Math.max(b,z0),zz=Math.min(t,z1);
+  if(x>=xx||z>=zz)return [[l,r,b,t]];
+  return ([[l,x,b,t],[xx,r,b,t],[x,xx,b,z],[x,xx,zz,t]] as Rect[]).filter(([a,b,c,d])=>b-a>1e-6&&d-c>1e-6);
+ }
+ function buildStreets(){
+  const paths:Rect[]=[],kerbs:Rect[]=[];
+  streets.forEach(({x,z,w,d,horizontal,grade,area},index)=>{
+   const g=new T.Group();g.name='Connected paved street and footpaths';root.add(g);
+   const pave=(material:T.Material,y:number,h:number,area:Rect,cuts:Rect[],name:string)=>{
+    const pieces=cuts.reduce<Rect[]>((pieces,cutter)=>pieces.flatMap(piece=>cut(piece,cutter)),[area]);
+    for(const [l,r,b,t] of pieces)box(g,material,(l+r)/2,y,(b+t)/2,r-l,h,t-b).name=name;
+    return pieces;
+   };
+   pave(road,grade-.04,.08,area,streets.slice(0,index).map(s=>s.area),'Connected roadway');
+   const crossings=streets.filter((_,i)=>i!==index).map(s=>s.area);
+   for(const side of [-1,1]){
+    const offset=(n:number)=>horizontal?[x,z+side*(d/2+n)] as const:[x+side*(w/2+n),z] as const;
+    paths.push(...pave(m.paving,-.075,.22,rect(...offset(.70),horizontal?w:1.4,horizontal?1.4:d),[...crossings,...paths],'Connected footpath'));
+    kerbs.push(...pave(m.limestone,-.045,.224,rect(...offset(.025),horizontal?w:.10,horizontal?.10:d),[...crossings,...kerbs],'Connected kerb'));
+   }
+   for(let i=0;5+i*12<Math.max(w,d);i++){
+    const xx=horizontal?x-w/2+5+i*12:x+w/2-.23,zz=horizontal?z+d/2-.23:z-d/2+5+i*12;
+    if(crossings.some(([l,r,b,t])=>xx>=l&&xx<=r&&zz>=b&&zz<=t))continue;
+    box(g,m.iron,xx,grade+.012,zz,.52,.018,.24);for(let j=0;j<6;j++)box(g,m.limestone,xx-.22+j*.088,grade+.025,zz,.018,.008,.19);
+   }
+   g.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='city-streets';});
+  });
  }
  // Back lots close gaps behind the old facades and east-side family homes.
  for(const z of [-5,-16,-28])house(19.4,z,7.2,6.8,Math.PI/2,true,'city-backlots');
  for(const z of [-8,-22])house(12.3,z,5.1,3.2,Math.PI/2,false,'city-backlots');
  // House fronts share side walls along a connected network of footpaths and roads.
- street(-39,-53.8,48,3.8);for(let i=0;i<7;i++)house(-59+i*6.15,-57.5,6.10,5.8,0,i%3!==1);
+  street(0,7.5,5.8,19,false,-.005);
+  street(-39,-53.8,48,3.8);for(let i=0;i<7;i++)house(-59+i*6.15,-57.5,6.10,5.8,0,i%3!==1);
  street(-56.6,-30,3.5,49,false);for(let i=0;i<6;i++)house(-59.8,-46+i*6.15,6.10,6,Math.PI/2,i%3!==1);
  street(-72,-29,3.8,59,false);for(let i=0;i<8;i++)house(-75.3,-51+i*6.15,6.10,6,Math.PI/2,i%3!==2);
  street(-36,3.5,78,4);for(let i=0;i<8;i++)house(-62+i*6.15,6.8,6.10,5.7,Math.PI,i%4!==1);
  // Continue the first street behind the entrance; retain its clear central approach.
- street(0,7,5.8,20,false);for(const side of [-1,1])for(let i=0;i<2;i++)house(side*6.3,10+i*6.15,6.10,5.8,side<0?Math.PI/2:-Math.PI/2,i%3!==1);
+  for(const side of [-1,1])for(let i=0;i<2;i++)house(side*6.3,10+i*6.15,6.10,5.8,side<0?Math.PI/2:-Math.PI/2,i%3!==1);
  street(39,3.5,72,4);for(let i=0;i<8;i++)house(16+i*6.15,9.3,6.10,5.8,Math.PI,i%3!==2);
  // Quiet street beyond the cemetery, with a planted edge rather than exposed empty land.
  street(73,-16,4.2,47,false);for(let i=0;i<6;i++)house(77,-33+i*6.15,6.10,6,-Math.PI/2,i%3!==1);
@@ -95,7 +121,8 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  // The low stone-and-iron boundary belongs to the complete town, beyond every
  // supported visitor parcel. Real approach roads pass through open paired gates.
  street(-87,3.5,30,4.2);street(92,-16,38,4.2);
- street(-72,-88,4.2,61,false);street(-72,30,4.2,61,false);
+  street(-72,-88,4.2,61,false);street(-72,30,4.2,61,false);
+  buildStreets();
  const boundary=new T.Group();boundary.name='Town perimeter fence';root.add(boundary);
  const fenceTipGeo=new T.OctahedronGeometry(1,0);
  function fenceRun(x:number,z:number,length:number,angle=0){
@@ -166,11 +193,14 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
  for(let i=0;i<240;i++){
   const arc=i<170?-Math.PI*0.92+farRng()*Math.PI*0.84:farRng()*Math.PI*2;
   const dist=172+farRng()*135;
-  const cx=12+Math.cos(arc)*dist,cz=-34+Math.sin(arc)*dist;
-  const ridgeLift=Math.max(0,(dist-165)/145)*13;
-  const w=6.5+farRng()*9.5,d=6.5+farRng()*9.5,h=8+farRng()*18+(i%5===0?7:0);
-  const baseY=-1.5+ridgeLift,mIdx=i%3,yaw=-arc+Math.PI/2;
-  blocks[mIdx].push({pos:[cx,baseY+h/2,cz],scl:[w,h,d],yaw});
+   const cx=12+Math.cos(arc)*dist,cz=-34+Math.sin(arc)*dist;
+   const w=6.5+farRng()*9.5,d=6.5+farRng()*9.5,h=8+farRng()*18+(i%5===0?7:0);
+   const mIdx=i%3,yaw=-arc+Math.PI/2,cos=Math.cos(yaw),sin=Math.sin(yaw);
+   const heights=[];
+   for(const dx of [-w/2,0,w/2])for(const dz of [-d/2,0,d/2])
+    heights.push(landscapeSurfaceHeight(cx+cos*dx+sin*dz,cz-sin*dx+cos*dz));
+   const footY=Math.min(...heights)-.5,baseY=Math.max(-.14,...heights),roofY=baseY+h;
+   blocks[mIdx].push({pos:[cx,(footY+roofY)/2,cz],scl:[w,roofY-footY,d],yaw});
   roofs.push({pos:[cx,baseY+h+.45,cz],scl:[w*1.06,.9,d*1.06],yaw});
   if(i%6===0){
    blocks[(mIdx+1)%3].push({pos:[cx,baseY+h+2.6,cz],scl:[w*.42,3.6,d*.42],yaw});

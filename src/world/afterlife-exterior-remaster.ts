@@ -39,15 +39,14 @@ export function buildLane16Exterior(parent:T.Group,p:Palette,own:<G extends T.Bu
   const m=box(roads,material,x,y,z,w,.055,d);m.name=name;
  };
  // East-west shaded sidewalks sit inside the existing route corridor; door aprons remain open.
- for(const z of [-151.9,-108.25]){
-  pavement(82.2,82.09,z,22.1,.62,paving,'Spirit Street continuous stone pavement');
-  pavement(82.2,82.125,z-.32,22.1,.055,curb,'Spirit Street low curb');
- }
- // North-south side walks connect the plaza to each shop apron without crossing the entrances.
- for(const x of [70.9,93.0]){
-  pavement(x,82.09,-130.0,.62,43.1,paving,'Calle de los Espíritus side pavement');
-  pavement(x-.32,82.125,-130.0,.055,43.1,curb,'Calle de los Espíritus low curb');
- }
+  const sideWest=70.9,sideEast=93.0,streetNorth=-151.9,streetSouth=-108.25,width=.62;
+  const midX=(sideWest+sideEast)/2,midZ=(streetNorth+streetSouth)/2;
+  for(const [z,side] of [[streetNorth,-1],[streetSouth,1]]){
+   pavement(midX,82.09,z,sideEast-sideWest+width,width,paving,'Spirit Street continuous stone pavement');
+   pavement(midX,82.125,z+side*.32,sideEast-sideWest+width,.055,curb,'Spirit Street low curb');
+  }
+  // North-south side walks connect the plaza to each shop apron without crossing the entrances.
+  for(const x of [sideWest,sideEast])pavement(x,82.09,midZ,width,streetSouth-streetNorth-width,paving,'Calle de los Espíritus side pavement');
  // A softly stepped approach apron ties the eastern gate threshold to the avenue paving.
  pavement(69.1,82.10,-119.4,1.9,3.0,paving,'Opera east gateway threshold apron');
 
@@ -68,7 +67,8 @@ export function buildLane16Exterior(parent:T.Group,p:Palette,own:<G extends T.Bu
  ];
  for(const [i,h] of houses.entries()){
   const wall=plaster[h.style];
-  box(fringe,wall,h.x,82+h.h/2,h.z,h.w,h.h,h.d).name=`Artisan fringe house ${i+1} · plaster mass`;
+   const foundation=81.50,wallTop=82+h.h;
+   box(fringe,wall,h.x,(foundation+wallTop)/2,h.z,h.w,wallTop-foundation,h.d).name=`Artisan fringe house ${i+1} · plaster mass`;
   // Distinct roof silhouettes: stepped parapet, twin gable shoulders, flat lantern crown, or sloped tile cap.
   if(i===0){
    box(fringe,roof,h.x,82+h.h+.24,h.z,h.w+.65,.48,h.d+.65);

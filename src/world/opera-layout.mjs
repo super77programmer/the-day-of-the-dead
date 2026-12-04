@@ -14,8 +14,26 @@ export const operaVisitor=[0,2.25,-62.0];
 export const operaCourt=[-39,-14,-8,8];
 export const operaWorldRect=rect=>[rect[0]+58,rect[1]+58,rect[2]-126,rect[3]-126];
 
+export const operaExterior={
+ front:operaFoyer[3],
+ wallTop:9.6,
+ maxHeight:15.2,
+ columns:[-4.05,-2.85,2.85,4.05],
+ columnZ:12.15,
+ marqueeLantern:[0,11.0,12.6],
+};
+
+export const operaEntranceSurfaces=[
+ {name:'Opera entrance landing',x0:-4.45,x1:4.45,z0:11.5,z1:14.75,y:.18},
+ {name:'Opera entrance upper tread',x0:-4.45,x1:4.45,z0:14.75,z1:15.2,y:.12},
+ {name:'Opera entrance lower tread',x0:-4.45,x1:4.45,z0:15.2,z1:15.65,y:.06},
+ {name:'Opera entrance flush threshold',x0:-2.2,x1:2.2,z0:10.6,z1:11.5,y:.10},
+];
+
 export function operaParterreFloorAt(worldX,worldZ){
  const lx=worldX-58,lz=worldZ+126;
+ const entrance=operaEntranceSurfaces.find(r=>inRect(lx,lz,r));
+ if(entrance)return entrance.y;
  if(Math.abs(lx)>22.4||lz<-95.0||lz>-38.0)return 0;
  if(lz>=-95.0&&lz<=-52.4){
   const row=Math.max(0,Math.min(26,Math.round((lz+94.0)/1.6)));
@@ -35,6 +53,7 @@ export const operaCourtWorld=operaWorldRect(operaCourt);
 // Continuous walkable ground support across Foyer, Central Archway, Auditorium, Twin Grand Staircase Wings, Procession Court, and District Gateways.
 export const operaSupportWorld=[
  operaFoyerWorld,
+ ...operaEntranceSurfaces.map(({x0,x1,z0,z1})=>operaWorldRect([x0,x1,z0,z1])),
  operaWorldRect([-9,9,-37,-35]),
  operaFloorWorld,
  operaWorldRect(operaWestStairHall),
@@ -55,11 +74,14 @@ export const operaCourtSolids=[
 ];
 
 /** Ground-level wall rectangles; south door (x±2.2), west court door (z5.4..7.8), east Spirit Street door (z5.4..7.8), west stair-tower arch (z-26..-21.6), and foyer-to-hall arch (x±9.0, z=-36) stay open. */
-export const operaWallSolids=[
+export const operaFoyerWallSolids=[
  // Foyer exterior walls (with open west stair-tower arch at z=-26.0..-21.6 and open court/street doors at z=5.4..7.8)
  [-14.16,-13.84,-36,-26.0],[-14.16,-13.84,-21.6,5.4],[-14.16,-13.84,7.8,11.5],
  [10.04,10.36,-36,5.4],[10.04,10.36,7.8,11.5],
  [-14,-2.2,11.18,11.5],[2.2,10.2,11.18,11.5],
+];
+export const operaWallSolids=[
+ ...operaFoyerWallSolids,
  // West Grand Staircase Tower outer enclosure walls (clear of Cascadas x <= 34 & Court z >= -134)
  [-23.74,-23.42,-36,-12.0],[-23.74,-14.0,-12.24,-11.76],
  // Foyer-to-Auditorium partition walls flanking the 18 m central arch (x = -9..+9)
@@ -97,19 +119,20 @@ export const operaUpperBridges=[
 /** Roof Belvedere behind the open auditorium ceiling sky vent (z = -54..-46 remains open sky for spirit exit). */
 export const operaSkyCrownRect=[-20.0,20.0,-44.0,-28.0];
 
-/** Grand Opera exterior specification, shared with the walkability and tests.
- * The theatre's south facade sits at z = front (local), with a portico of columns,
- * a stepped entrance stair, and a tiled roof that rises above the wall top.
- * Coordinates are local to the theatre origin [58, 82, -126].
- */
-export const operaExterior={
-  front:11.5,            // south facade face (z local), where the marquee and doors sit
-  wallTop:9.6,           // top of the main facade wall, below the roof eaves
-  maxHeight:15.2,        // absolute height ceiling for roof ornament
-  columns:[-3.6,-1.2,1.2,3.6], // portico column x positions (local)
-  columnZ:10.2,          // portico column z (local), just inside the front face
-  marqueeLantern:[0,11.0,12.6], // [x,y,z] local position of the hanging lantern over the door
-};
+export const operaRowHouses=[
+ {x:-28.5,z:14.2,color:'#c45a82',variant:1},
+ {x:-19.5,z:14.2,color:'#c45a82',variant:2},
+ {x:15.7,z:-2.5,color:'#d97a4a',variant:0},
+ {x:24.7,z:-2.5,color:'#d97a4a',variant:3},
+].map(h=>({...h,width:8.6,depth:5,height:7.4,y:0}));
+
+export const operaExteriorSolids=[
+ ...operaRowHouses.map(({x,z,width,depth})=>[x-width/2,x+width/2,z-depth-.02,z]),
+ ...operaExterior.columns.map(x=>[x-.324,x+.324,operaExterior.columnZ-.324,operaExterior.columnZ+.324]),
+ ...[-4.05,4.05].map(x=>[x-.34,x+.34,14.06,14.74]),
+ ...[-2.45,2.45].map(x=>[x-.16,x+.16,11.74,14.56]),
+];
+
 
 /** Local-space balcony decks at y = 8, 16, 24, 32, 37.8 and the Sky Crown Roof Belvedere at y = 40.5. */
 export const operaUpperDecks=[
@@ -152,7 +175,7 @@ export function operaLocalFloorAt(worldX,worldZ,prevLocalY=0){
  for(const b of operaUpperBridges)if(inRect(lx,lz,b,0.18))candidates.push(b.y);
  for(const d of operaUpperDecks)if(inRect(lx,lz,d,0.18))candidates.push(d.y);
  if(lx>=-40&&lx<=40&&lz>=-142&&lz<=-36)candidates.push(operaParterreFloorAt(worldX,worldZ));
- if(lx>=-14&&lx<=10.2&&lz>=-36&&lz<=11.5)candidates.push(0);
+ if(operaEntranceSurfaces.some(r=>inRect(lx,lz,r))||lx>=-14&&lx<=10.2&&lz>=-36&&lz<=11.5)candidates.push(operaParterreFloorAt(worldX,worldZ));
  if(lx>=-23.5&&lx<=-14&&lz>=-36&&lz<=-12)candidates.push(0);
  if(lx>=-39&&lx<=-14&&lz>=-8&&lz<=8)candidates.push(0);
  if(!candidates.length)return null;

@@ -259,7 +259,7 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   const fountain=new T.Group();fountain.name='Community square stone fountain';fountain.position.set(-38,0,-28);root.add(fountain);solid(fountain,'community square fountain basin');
   cylinder(fountain,m.limestone,0,.14,0,1.56,.24);cylinder(fountain,m.limestone,0,.43,0,1.48,.38);cylinder(fountain,p.water,0,.625,0,1.31,.025);
   const rim=mesh(fountain,ringGeometry,m.limestone,0,.64,0,1.39,1.39,1.39);rim.rotation.x=Math.PI/2;
-  cylinder(fountain,m.limestone,0,1.04,0,.18,.77);cylinder(fountain,m.limestone,0,1.46,0,.65,.18);cylinder(fountain,p.water,0,1.56,0,.53,.018);
+  cylinder(fountain,m.limestone,0,1.04,0,.18,.77);cylinder(fountain,m.limestone,0,1.46,0,.65,.18);cylinder(fountain,p.water,0,1.56,0,.56,.018);
   const bowlRim=mesh(fountain,ringGeometry,m.limestone,0,1.57,0,.59,.59,.59);bowlRim.rotation.x=Math.PI/2;
   cylinder(fountain,m.limestone,0,1.76,0,.085,.35);ball(fountain,p.water,0,1.96,0,.055,.075,.055);
   // Warm golden candle-lanterns ringing the fountain rim & crowning finial so the fountain glows clearly
@@ -270,7 +270,7 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     if(i%2===0){cylinder(fountain,p.wax,Math.cos(a+.2)*.58,1.61,Math.sin(a+.2)*.58,.026,.08);ball(fountain,p.flame,Math.cos(a+.2)*.58,1.68,Math.sin(a+.2)*.58,.032,.048,.032);}
   }
   cylinder(fountain,p.gold,0,2.04,0,.05,.12);ball(fountain,p.flame,0,2.14,0,.075,.11,.075);
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;line(fountain,p.water,[v(Math.cos(a)*.53,1.56,Math.sin(a)*.53),v(Math.cos(a)*.64,1.18,Math.sin(a)*.64),v(Math.cos(a)*.67,.65,Math.sin(a)*.67)],.011);}
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;line(fountain,p.water,[v(Math.cos(a)*.625,1.586,Math.sin(a)*.625),v(Math.cos(a)*.68,1.18,Math.sin(a)*.68),v(Math.cos(a)*.72,.635,Math.sin(a)*.72)],.011);}
   for(let i=0;i<10;i++){const a=i*Math.PI/5;pot(root,-38+Math.cos(a)*2.18,.02,-28+Math.sin(a)*2.18,.18);}
 
   function shadeTree(x:number,z:number,r:number,height:number){

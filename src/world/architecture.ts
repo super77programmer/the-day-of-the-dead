@@ -104,8 +104,13 @@ export function archFrameGeo(w:number,h:number,t=.14,depth=.14){
 /** A wall W×H pierced by one round-headed opening w×h. Origin: bottom centre, front face at z=depth. */
 export function archWallGeo(W:number,H:number,w:number,h:number,depth=.28){
   return cached(`wall|${q(W)}|${q(H)}|${q(w)}|${q(h)}|${q(depth)}`,()=>{
-    const shape=new T.Shape();shape.moveTo(-W/2,0);shape.lineTo(-W/2,H);shape.lineTo(W/2,H);shape.lineTo(W/2,0);shape.lineTo(-W/2,0);
-    const hole=new T.Path();archOutline(hole,w,h);shape.holes.push(hole);
+     const shape=new T.Shape(),r=w/2,s=Math.max(0,h-r);
+     shape.moveTo(-W/2,W===w?s:0);
+     shape.lineTo(-W/2,H);shape.lineTo(W/2,H);
+     if(W>w){shape.lineTo(W/2,0);shape.lineTo(r,0);}
+     shape.lineTo(r,s);shape.absarc(0,s,r,0,Math.PI,false);
+     if(W>w)shape.lineTo(-r,0);
+     shape.closePath();
     return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:14});
   });
 }

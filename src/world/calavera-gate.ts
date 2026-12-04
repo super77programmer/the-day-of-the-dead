@@ -161,19 +161,18 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
   props.addOn(gate,GATE_SKULL,{x:0,y:g.pedestalTop+.66,z:0});
   for(const face of [1,-1])for(let i=0;i<11;i++){ // garlands strung along the arch lips
     const t=Math.PI*(.14+.72*i/10),x=g.openingHalfWidth*Math.cos(t),y=g.springY+g.headRise*Math.sin(t)+.16;
-    const nx=Math.cos(t)/g.openingHalfWidth,ny=Math.sin(t)/g.headRise,nl=Math.hypot(nx,ny);
-    props.addOn(gate,GATE_BLOOM,{x,y,z:face*(g.headDepth/2+.13),rz:Math.atan2(-nx/nl,ny/nl),s:1.6});
+    props.addOn(gate,GATE_BLOOM,{x,y,z:face*(g.headDepth/2-.02),rx:face*Math.PI/2,s:1.6});
   }
   for(const side of [-1,1])for(let i=0;i<8;i++){ // bloom rings around the abacus tops
     const a=i/8*Math.PI*2;
     props.addOn(gate,GATE_BLOOM,{x:side*g.pillarX+Math.cos(a)*.80,y:4.32,z:Math.sin(a)*.72,s:1.3});
   }
   for(const side of [-1,1])for(let i=0;i<4;i++) // cornice blooms above the attic steps
-    props.addOn(gate,GATE_BLOOM,{x:side*(2.0+i*.5),y:6.98,z:0,s:1.5});
+    props.addOn(gate,GATE_BLOOM,{x:side*(2.0+i*.5),y:i<2?6.99:6.76,z:0,s:1.5});
   // Marigold reliefs now complete each pillar's lower field: a vertical floral cadence
   // below the skull medallions makes the gate read as a flower entrance at street level.
   for(const side of [-1,1])for(const face of [-1,1])for(const y of [1.12,3.05])
-    props.addOn(gate,GATE_BLOOM,{x:side*5.02,y,z:face*.70,s:1.05});
+    props.addOn(gate,GATE_BLOOM,{x:side*5.02,y,z:face*.58,rx:face*Math.PI/2,s:1.05});
   props.flush();
   return gate;
 }
