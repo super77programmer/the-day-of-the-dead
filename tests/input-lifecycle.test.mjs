@@ -122,8 +122,12 @@ test('round-20 perf guards remain wired in the rally and 3D modes', async () => 
   const scene = await readFile(path.join(root, 'src/maths3d/scene.ts'), 'utf8');
   const racing = await readFile(path.join(root, 'src/ps5-racing-game.ts'), 'utf8');
   assert.ok(rally.includes('document.hidden'), 'rally visibility pause');
-  assert.ok(rally.includes("renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:'auto'})"), 'rally uses render-policy at build');
-  assert.ok(rally.includes('renderProfile({width:w,height:h,dpr:devicePixelRatio||1,quality:\'auto\'}).ratio'), 'rally re-derives DPR on resize');
+  const renderPolicy = /profile=renderProfile\(\{width:w,height:h,dpr:devicePixelRatio\|\|1,quality:'auto',preset\}\)/;
+  const build = rally.slice(rally.indexOf('function buildScene('), rally.indexOf('function addGate('));
+  const resize = rally.slice(rally.indexOf('const onResize='), rally.indexOf('const rallyHelp='));
+  assert.match(build, renderPolicy, 'rally uses render-policy at build');
+  assert.match(resize, renderPolicy, 'rally re-derives DPR on resize');
+  assert.match(resize, /renderer\.setPixelRatio\(profile\.ratio\)/, 'live resize applies the newly calculated ratio');
   assert.ok(rally.includes('function disposeRally()') && rally.includes('closeSharedAudio()'), 'rally disposeRally + shared audio close');
   assert.ok(rally.includes("from '../audio-manager'") && rally.includes('getSharedAudioContext'), 'rally uses the shared audio manager');
   assert.ok(scene.includes('document.hidden') && scene.includes('renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))'), 'maths-3d visibility + DPR guard');

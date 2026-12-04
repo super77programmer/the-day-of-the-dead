@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {padEdges} from '../src/controls/gamepad-bridge.mjs';
 import {wayfindingHint,RALLY_KEY_GROUPS} from '../src/controls/key-map.mjs';
+import {controlForKey} from '../src/input-lifecycle.mjs';
 import {sourceURL} from './helpers/source-loader.mjs';
 
 const src=path=>readFile(new URL(path,import.meta.url),'utf8');
@@ -14,6 +15,7 @@ test('shared control map keeps wayfinding text and rally keyboard lookup aligned
  assert.equal(wayfindingHint('living','explore'),'W A S D walk · Shift to run · ↑ ↓ to travel · J districts · Home / End first / last · Esc close');
  assert.deepEqual(RALLY_KEY_GROUPS.map(x=>x.control),['left','right','gas','brake']);
  assert.ok(RALLY_KEY_GROUPS.every(group=>group.keys.length===3));
+ for(const {keys,control} of RALLY_KEY_GROUPS)for(const key of keys)assert.equal(controlForKey(key),control);
 });
 
 test('gamepad edge mapping covers world and rally buttons, stick hysteresis, and releases',()=>{
@@ -64,5 +66,5 @@ test('controls CSS provides high-contrast focus and scaled UI without scaling th
  assert.match(css,/html\[data-ui-scale\].*\.mr-header/);assert.doesNotMatch(css,/\.mr-world\s*\{[^}]*zoom/);
  assert.match(css,/data-reduced-motion/);assert.match(css,/animation-duration:\.01ms/);
  const world=await src('../src/visit-controls.ts');assert.match(world,/mountHelpOverlay\(mount\)/);assert.match(world,/mountVisitSettings\(mount\)/);assert.match(world,/gamepad\.dispose\(\)/);
- const rally=await src('../src/mathsrally/main.ts');assert.match(rally,/RALLY_KEY_GROUPS\.find/);assert.match(rally,/gamepadBridge\.dispose\(\)/);assert.match(rally,/dataset\.reducedMotion==='true'/);
+ const rally=await src('../src/mathsrally/main.ts');assert.match(rally,/function onKeyDown[\s\S]*?controlForKey\(e\.key\)/);assert.match(rally,/function onKeyUp[^{]*\{[^}]*controlForKey\(e\.key\)/);assert.match(rally,/gamepadBridge\.dispose\(\)/);assert.match(rally,/dataset\.reducedMotion==='true'/);
 });
