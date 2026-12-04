@@ -258,7 +258,7 @@ export function chapterAt(progress) {
 export function adjacentStop(progress,direction=1){
   return direction>0?(stops.find(s=>s.progress>progress+.000001)??stops[stops.length-1]):([...stops].reverse().find(s=>s.progress<progress-.000001)??stops[0]);
 }
-const stairs=[-17.1,-15.3,-14.5,-8.1],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
+const stairs=[-17.1,-15.3,-14.5,-8.1],playroomUpperRooms=[[-20.4,-17.1,-12.225,-3.375],[-17.1,-15.3,-8.1,-3.375],[-15.3,-15.2,-12.225,-3.375]],upperRooms=[[-26.8,-17.8,-16.4,-8.1],[-17.8,-13.3,-8.8,-8.1],[-14.8,-13.3,-16.4,-8.1],[-13.3,-7.95,-16.4,-8.1]];
 const workshopStairs=[
   [53.3,55.2,-43.0,-38.2],
   [45.9,47.7,-82.0,-77.2],
@@ -277,6 +277,7 @@ export function walkingEyeHeight(x,z,previousEye=1.75){
   // camera stays at the correct floor height even in stair-overlap areas
   // (e.g. Playroom upper floor must not drop to street level).
   if(previousEye>4.7){
+    if(playroomUpperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
     if(upperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.05;
     if(workshopUpperRooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]))return 5.35;
   }
@@ -287,7 +288,7 @@ export function walkingEyeHeight(x,z,previousEye=1.75){
   return 1.75;
 }
 function walkRoomsForEye(prevEye){
-  return [...(prevEye>4.7?[...upperRooms,...workshopUpperRooms]:groundRooms),stairs,...workshopStairs];
+  return [...(prevEye>4.7?[...playroomUpperRooms,...upperRooms,...workshopUpperRooms]:groundRooms),stairs,...workshopStairs];
 }
 function stepBoundWalk(x,z,prevX,prevZ,prevEye){
   const rooms=walkRoomsForEye(prevEye);
