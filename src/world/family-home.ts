@@ -81,7 +81,8 @@ export function buildFamilyHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   // The actual upper floor is the dining ceiling; exposed joists support it.
   for(let z=-16.2;z<-8.1;z+=.67)box(room,m.wood,-10.5,3.035,z,5.08,.15,.09);
-  for(const x of [-12.95,-8.07])box(room,m.wood,x,.125,-12.25,.045,.25,8.45);
+  for(const [z0,z1] of [[-16.475,-15.83],[-13.57,-8.025]])box(room,m.wood,-12.95,.125,(z0+z1)/2,.045,.25,z1-z0);
+  box(room,m.wood,-8.07,.125,-12.25,.045,.25,8.45);
   box(room,m.wood,-10.5,.125,-8.06,4.9,.25,.045);
 
   // The woven floor mat stays flat; nothing blocks the approach from the south.
