@@ -377,12 +377,19 @@ export function rejoinAfterlifeTour(position,preferred,fallback){
  return best;
 }
 
+function cameraFloorAt(x,z){
+ let sum=0;
+ for(let i=-4;i<=4;i++)sum+=operaParterreFloorAt(x,z+i*.15);
+ return sum/9;
+}
+
 /** Stay behind the loved one on the walkable terrace, promenade, foyer, and sloped opera aisle. */
 export function escortFollowPose(progress){
  const walk=underworldRecipientWalk(progress),t=Math.max(0,Math.min(1,(progress-.78)/.22)),seat=t*t*(3-2*t);
- const followZ=Math.min(-97,walk.z+3.2);
+ const u=Math.max(0,Math.min(1,progress/.82)),ease=u*u*(3-2*u);
+ const followZ=Math.min(-97,walk.z+3.2+(ease-u)*.15*84.8);
  const handSide=.55*Math.sin(Math.PI*Math.min(1,progress/.9));
- const follow=[58+handSide,UNDERWORLD_EYE_Y+operaParterreFloorAt(58,followZ),followZ];
+ const follow=[58+handSide,UNDERWORLD_EYE_Y+cameraFloorAt(58,followZ),followZ];
  const floorLift=operaParterreFloorAt(walk.x,walk.z);
  return {position:follow.map((v,i)=>v+(concertPosition[i]-v)*seat),look:[58,84.5+floorLift+2.1*seat,walk.z-2.2+(-234.0-(walk.z-2.2))*seat]};
 }
