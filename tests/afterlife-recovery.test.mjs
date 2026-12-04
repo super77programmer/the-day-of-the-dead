@@ -34,6 +34,15 @@ test('entering the Afterlife cancels a pending Living World placement before it 
  pending?.();assert.equal(realm,'afterlife');assert.equal(node.style.opacity,'1');
 });
 
+test('production runtime exposes setMode through the public world API and the entry flow binding',()=>{
+ const apiStart=runtime.indexOf('  return {\n    ready,');
+ const apiEnd=runtime.indexOf('\n  };',apiStart);
+ const api=runtime.slice(apiStart,apiEnd);
+ assert.ok(apiStart>=0&&apiEnd>apiStart,'createWorld returns its public world API');
+ assert.match(api,/setMode\(value:'guided'\|'explore',\{glide=true\}:/,'the production API binds setMode on the returned world');
+ assert.match(main,/world\?\.setMode\(value\?'explore':'guided',\{glide\}\)/,'the entry flow invokes the bound production setMode');
+});
+
 test('direct checkpoint handoff applies the guided destination before adopting walking mode',()=>{
  const method=runtime.slice(runtime.indexOf("    setMode(value:"),runtime.indexOf("    setPaused(value:"));
  const code=ts.transpileModule('const api={'+method+'};api.setMode("explore");',{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
