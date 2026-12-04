@@ -28,6 +28,29 @@
   let paceUntil = 0;
   let toastText = '';
   let toastUntil = 0;
+  let muted = false;
+  let audio = null;
+
+  function blip(freq, to, time, type = 'square', volume = 0.06) {
+    if (muted) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const now = audio.currentTime;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(to, now + time);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + time);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(now);
+      osc.stop(now + time + 0.02);
+    } catch (error) {
+      muted = true;
+    }
+  }
 
   function reset(mode, start = true) {
     run = M.createGame({ mode, runSpeed: speeds[speedIndex] });
@@ -42,11 +65,12 @@
 
   window.addEventListener('keydown', event => {
     const key = event.code;
-    if (!['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyT', 'KeyG', 'KeyK', 'KeyR', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(key)) return;
+    if (!['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyT', 'KeyG', 'KeyK', 'KeyM', 'KeyR', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(key)) return;
     event.preventDefault();
     keys.add(key);
     if (event.repeat) return;
     if (key === 'KeyG') grid = !grid;
+    if (key === 'KeyM') { muted = !muted; toastText = muted ? 'Sound muted' : 'Sound on'; toastUntil = clock + 1.4; }
     if (key === 'KeyK') { shakeOn = !shakeOn; toastText = shakeOn ? 'Screen shake on' : 'Screen shake off'; toastUntil = clock + 1.4; }
     if (key === 'KeyT') reset(run.mode === 'trace' ? 'runner' : 'trace', run.mode !== 'trace');
     if (key === 'KeyR') reset(run.mode);
@@ -648,6 +672,10 @@
 
   function onEvent(event) {
     const y = M.f(run.x);
+    if (event === 'jump') blip(330, 660, 0.12, 'square', 0.04);
+    if (event === 'pickup') blip(880, 1320, 0.09, 'triangle', 0.07);
+    if (event === 'hit') blip(180, 60, 0.25, 'sawtooth', 0.07);
+    if (event === 'finish') blip(523, 1046, 0.4, 'triangle', 0.07);
     if (event === 'pickup') pops.push({ x: run.x, y: y + 0.68, life: 0.7 });
     if (event === 'hit') shake = 1;
     if (event === 'restart') camera = Math.max(-1.6, run.x - 4.2);
