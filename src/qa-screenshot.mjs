@@ -35,7 +35,8 @@ import {buildUpperHome} from './world/upper-home.ts';
 import {buildCelebration} from './world/celebration.ts';
 import {buildPlazuela} from './world/plazuela.ts';
 import {buildStreetNeighbors} from './world/street-neighbors.ts';
-import {buildMemorialMarket} from './world/memorial-market.ts';
+import {buildLanternQuarter} from './world/lantern-quarter.ts';
+import {buildLivingHomes} from './world/living-homes.ts';
 import {buildArtisanQuarter} from './world/artisan-quarter.ts';
 import {buildCityOfRemembrance} from './world/city-of-remembrance.ts';
 import {buildCalaveraGate} from './world/calavera-gate.ts';
@@ -114,28 +115,21 @@ register('plaza', (staticRoot, dynamicRoot, p) => {
   }
 });
 
-// Market
-register('market', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
-});
+// The guided market is the Lantern Quarter. The separate remembrance store
+// lies well east of this camera and isn't the scene at checkpoint 13.
+register('market', buildLanternQuarter);
 
 // Artisan quarter (covers artisan-courtyard, workshop)
 register('artisan-courtyard', (staticRoot, dynamicRoot, p) => {
   buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
 });
-register('workshop', (staticRoot, dynamicRoot, p) => {
-  buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
-});
-
-// Kitchen
-register('kitchen', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
-});
-
-// Preparation
-register('preparation', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
-});
+// These adjacent checkpoints face three different rooms in the same
+// preparation-home row. Keep their production tour poses.
+const preparationHomes = (staticRoot, dynamicRoot, p) =>
+  buildLivingHomes(staticRoot,dynamicRoot,p,makeResident);
+for (const room of ['workshop', 'kitchen', 'preparation']) {
+  register(room, preparationHomes);
+}
 
 // Avenue / cemetery
 register('avenue', (staticRoot, dynamicRoot, p) => {
