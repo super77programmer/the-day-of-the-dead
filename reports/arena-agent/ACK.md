@@ -17,3 +17,9 @@ Files I will NOT touch: pathmodel.js, game.js, index.html, vendor/three.min.js, 
 Understood: put the real-team cast into the 24-stop tour with speaker, original English line and manual listen-then-Continue flag per TOUR_BRIEF, tested with node --test, no visual change.
 Will touch: src/world/cast.mjs (new), src/world/journey.mjs (cast wiring only, frames unchanged), src/world/walkable-area.mjs, src/world/memorial-location.mjs, src/world/home-layout.mjs, src/world/night-locations.mjs (verbatim from arena-api/coord so journey imports work), tests/tour-cast.test.mjs, reports/arena-agent/cast.md.
 Will NOT touch: main, pathmodel.js, game.js, index.html, vendor/, tests/pathmodel.test.mjs, tests/runner.test.mjs, R3D_CONTRACT.md, any visual world frames/camera, no merge, no deploy.
+
+## ACK from branch arena/4ff2bc83-the-day-of-the-dead:skeleton
+
+Understood: build a lazy, all-3D procedural skeleton and chemistry-stop hook within the stated draw, geometry, and triangle budgets; no Arabic, real likenesses, deployment, or weakened tests.
+Files I will touch: src/characters/skeleton.mjs, tests/skeleton.test.mjs, reports/arena-agent/ACK.md, and reports/arena-agent/skeleton.md.
+Files I will not touch: main, pathmodel.js, existing tests, other agents' files, or deployment configuration.
