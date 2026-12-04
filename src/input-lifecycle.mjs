@@ -49,6 +49,15 @@ export function controlForKey(key) {
 }
 
 /**
+ * Stable id for the physical key source behind a control. Keydown and keyup must
+ * address the very same source id, otherwise the held-control tracker keeps the
+ * control active after the key is released (the car drives on without a key down).
+ */
+export function keySourceId(key) {
+  return `key:${String(key).toLowerCase()}`;
+}
+
+/**
  * Held-input tracker. Each physical source (a key, a pointer button) registers its id
  * against a control; a control is active while any source for it is held. Releasing
  * one source never releases another that still holds the same control.

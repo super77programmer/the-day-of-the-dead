@@ -14,10 +14,13 @@ import {
   createGameState,
   checkAnswer,
   getHint,
+  processAction,
+  resetState,
   serializeState,
   hydrateState,
 } from './model.mjs';
 
+import { clampFrameDelta } from '../frame-delta.mjs';
 import { createDriveWorld, type DriveWorld } from './world';
 import { createDriveFallback, type DriveFallback } from './fallback';
 
@@ -281,10 +284,16 @@ export function mountDriveGame(root: HTMLElement) {
     const heartsEl = document.getElementById('md-hearts') as HTMLElement;
     heartsEl.textContent = '❤️'.repeat(state.hearts);
 
-    // Update notebook classes
+    updateNotebook();
+  }
+
+  /** Reflect the current piece and the finished pieces in the in-game notebook. */
+  function updateNotebook() {
     GRAPH_SEGMENTS.forEach(s => {
-      const li = document.getElementById(`nb-${s.id}`) as HTMLElement;
-      const status = li.querySelector('span:last-child') as HTMLElement;
+      const li = document.getElementById(`nb-${s.id}`) as HTMLElement | null;
+      if (!li) return;
+      const status = li.querySelector('span:last-child') as HTMLElement | null;
+      if (!status) return;
       li.className = s.id === state.currentPiece ? 'active' : '';
       if (state.completedPieces.includes(s.id)) {
         status.textContent = '✓';
@@ -363,6 +372,7 @@ export function mountDriveGame(root: HTMLElement) {
       state.currentInput = null;
       hideAnswerPanel();
       save();
+      resumeDrive();
     }
   };
 
@@ -370,7 +380,16 @@ export function mountDriveGame(root: HTMLElement) {
   cancelAnswerBtn.onclick = () => {
     state.currentInput = null;
     hideAnswerPanel();
+    resumeDrive();
   };
+
+  /** Restart the drive loop after the answer panel closed. */
+  function resumeDrive() {
+    if (disposed || gameOver) return;
+    lastNow = performance.now();
+    if (rafId) cancelAnimationFrame(rafId);
+    tick(lastNow);
+  }
 
   function togglePause() {
     if (gameOver) return;
@@ -423,7 +442,7 @@ export function mountDriveGame(root: HTMLElement) {
   }
 
   function resetGame() {
-    state.reset();
+    resetState(state);
     gameOver = false;
     paused = false;
     overlay.classList.add('hidden');
@@ -439,147 +458,41 @@ export function mountDriveGame(root: HTMLElement) {
   }
 
   function tick(now: number) {
-    if (disposed || paused || gameOver) return;
+    // The loop stops while an answer is open; it is restarted once the pupil answers.
+    if (disposed || paused || gameOver || state.currentInput) return;
     rafId = requestAnimationFrame(tick);
-    const renderDelta = (now - lastNow) / 1000;
+    // A long frame (a background tab, a stalled load) must not teleport the car
+    // across the road, so the frame delta is capped like the other driving games.
+    const renderDelta = clampFrameDelta((now - lastNow) / 1000);
     lastNow = now;
 
     // Game logic update (handled by view & model)
     const result = view?.tick(state, renderDelta);
-    
-    // Check state machine transitions (gates, eval points, joins)
-    // Note: The world now returns actionValidation=true if the player is at a trigger point and presses action.
-    // The controller (game.ts) then prompts the player for the answer.
-    
-    if (result?.actionValidation && !state.currentInput && !answerPanel.classList.contains('hidden')) {
-      // This case shouldn't happen if panel is already open
-    }
 
-    // If the player is at a trigger point and presses action, the world sets actionValidation.
-    // The controller (game.ts) handles the prompt.
-    // If the prompt is answered, the controller calls processAction.
-    // The tick loop here just needs to reflect the state changes.
-
-    if (state.won) {
-      endGame(true);
-      return;
-    }
-
-    if (state.hearts <= 0) {
-      endGame(false);
-      return;
-    }
-
-    view?.render();
-    updateHud();
-    updateNotebook();
-    
-    return result;
-  }
-
-  function renderLoop() {
-    if (disposed || paused || gameOver) return;
-    rafId = requestAnimationFrame(renderLoop);
-    const now = performance.now();
-    const renderDelta = (now - lastNow) / 1000;
-    lastNow = now;
-
-    const result = view?.tick(state, renderDelta);
-    
-    // Handle World-to-Controller Action Validation
-    // If the world detects the car is at a gate/eval/join and action is pressed:
-    if (result?.actionValidation && !state.currentInput && !answerPanel.classList.contains('hidden') === false) {
-      // Show answer panel
-      const currentX = Math.round(playerX + 12); // Approximate
-      const currentPiece = GRAPH_SEGMENTS[state.currentPiece - 1];
-      
-      // Determine type based on position
-      let type: 'gate' | 'eval' | 'join' = 'gate';
-      let id = state.currentPiece;
-      let x = currentX;
-      
-      if (DOMAIN_GATES.some(g => g.id === state.currentPiece && Math.abs(currentX - g.x) < 0.5)) type = 'gate';
-      else if (EVAL_POINTS.some(p => p.id === state.currentPiece && Math.abs(currentX - p.x) < 0.5)) type = 'eval';
-      else if (JOIN_POINTS.some(j => j.id === state.currentPiece && Math.abs(currentX - j.x) < 0.5)) type = 'join';
-
-      state.currentInput = { type, id, x };
-      showAnswerPanel(type, id, x);
-      
-      // Pause game while answering
-      paused = true;
-      togglePause(); // This will show pause menu, but we want answer panel...
-      // Let's just show answer panel and pause tick manually
-      lastNow = performance.now();
-      if (rafId) cancelAnimationFrame(rafId);
-    }
-
-    // If state changed from model (processAction called in answer panel handler)
-    if (state.won) {
-      endGame(true);
-      return;
-    }
-
-    if (state.hearts <= 0) {
-      endGame(false);
-      return;
-    }
-
-    view?.render();
-    updateHud();
-    updateNotebook();
-    
-    return result;
-  }
-
-  function renderLoop() {
-    if (disposed || paused || gameOver || state.currentInput) return; // Stop tick if waiting for answer
-    rafId = requestAnimationFrame(renderLoop);
-    const now = performance.now();
-    const renderDelta = (now - lastNow) / 1000;
-    lastNow = now;
-
-    const result = view?.tick(state, renderDelta);
-    
+    // The world reports that the car stands on a gate/eval/join and the pupil asked
+    // to act. Open the answer panel and hold the drive until the answer arrives.
     if (result?.actionValidation && !state.currentInput) {
-      // Show answer panel
-      const currentX = Math.round(state.currentPiece * 4 - 2); // Simplified trigger check for demo
-      // In reality, the world.ts tick returns actionValidation when car is at gate/eval/join
-      // We'll use the state.currentPiece and current X to find the trigger
-      const currentPiece = GRAPH_SEGMENTS[state.currentPiece - 1];
-      
-      // Determine type based on current position in world.ts (simplified here for controller)
-      // We'll use a simple heuristic: if currentX matches a gate/eval/join
+      const x = Math.round(result.position ?? 0);
+      // The join is asked first: a join and a gate share the same road position
+      // on every piece, and only a correct join completes the piece. Asking for
+      // the gate there would leave the piece - and the whole run - unfinished.
       let type: 'gate' | 'eval' | 'join' = 'gate';
-      let id = state.currentPiece;
-      let x = Math.round(playerX + 12); // This is handled in world.ts tick
-      
-      // Actually, world.ts tick returns actionValidation. We'll check which trigger it was.
-      // For simplicity in this controller, we'll look at the current state.
-      if (DOMAIN_GATES.some(g => g.id === state.currentPiece && Math.abs(x - g.x) < 0.5)) type = 'gate';
+      if (JOIN_POINTS.some(j => j.id === state.currentPiece && Math.abs(x - j.x) < 0.5)) type = 'join';
       else if (EVAL_POINTS.some(p => p.id === state.currentPiece && Math.abs(x - p.x) < 0.5)) type = 'eval';
-      else if (JOIN_POINTS.some(j => j.id === state.currentPiece && Math.abs(x - j.x) < 0.5)) type = 'join';
+      else if (DOMAIN_GATES.some(g => g.id === state.currentPiece && Math.abs(x - g.x) < 0.5)) type = 'gate';
 
-      state.currentInput = { type, id, x };
-      showAnswerPanel(type, id, x);
-      
-      // Pause tick
-      lastNow = performance.now();
+      // The model identifies a trigger by the road position it sits at, so the
+      // coordinate travels with the pending answer.
+      state.currentInput = { type, id: x, x };
+      showAnswerPanel(type, x, x);
+      updateHud();
       if (rafId) cancelAnimationFrame(rafId);
-      return;
+      return result;
     }
 
-    if (result?.gateCollected) {
-      // Handled via answer panel now
-    }
-    if (result?.evalPointReached) {
-      // Handled via answer panel now
-    }
-    if (result?.joinPassed) {
-      // Handled via answer panel now
-    }
     if (result?.hintNeeded) {
       const hint = getHint(state.currentPiece, state.lastAction);
-      console.log("HINT:", hint);
+      console.log('HINT:', hint);
       sound.error();
       state.hearts--;
       updateHud();
@@ -594,9 +507,15 @@ export function mountDriveGame(root: HTMLElement) {
       return;
     }
 
+    if (state.hearts <= 0) {
+      endGame(false);
+      return;
+    }
+
     view?.render();
     updateHud();
-    updateNotebook();
+
+    return result;
   }
 
   // -------------------------------------------------------------- listeners

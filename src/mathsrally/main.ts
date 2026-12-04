@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyState,questionFor,resetRallyState,stepRallyCar,taskFor} from './model.mjs';
+import {COLLISION_TIME_PENALTY,GATE_POSITIONS,RALLY_PIECES,ROAD_HAZARDS,applyRallyCollision,createRallyCar,createRallyState,questionFor,resetRallyState,stepRallyCar,taskFor} from './model.mjs';
 import {createRallyController,presentRallyDialog} from './flow.mjs';
 import {renderProfile,resolvePreset} from '../render-policy.mjs';
 import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {probeGraphicsInfo} from '../world/graphics-capability.mjs';
 import {driveFeel} from '../world/cinematic-camera.mjs';
 import {createDustPlumes} from '../world/dust-plumes';
-import {controlForKey,createHeldInputs,shouldAutoPauseOnHide,shouldPreventGameKey,steerFromHeld} from '../input-lifecycle.mjs';
+import {controlForKey,createHeldInputs,keySourceId,shouldAutoPauseOnHide,shouldPreventGameKey,steerFromHeld} from '../input-lifecycle.mjs';
+import {clampFrameDelta} from '../frame-delta.mjs';
 import {attachContextRecovery} from '../webgl-recovery.mjs';
 import {getSharedAudioContext,getSharedMasterDestination,resumeSharedAudio,closeSharedAudio,sharedBeep} from '../audio-manager';
 import {createSkidMarks} from '../world/skid-marks';
@@ -39,6 +40,9 @@ let disposed=false,started=false,paused=false,muted=false,dialogOpen=false,progr
 let lastGateX=0,brakingCue=false,showStopZone=false;
 const gateRecords:number[]=[];
 const heldInputs=createHeldInputs();
+// The rally integrator object is reused across frames so its fixed-step leftover
+// time carries over; a fresh object per frame would make the drive frame-rate bound.
+const rallyCar=createRallyCar();
 // ── Persist rally progress across Return to town / re-entry within the session ──
 const RALLY_STORAGE_KEY='rally-session-state';
 export function saveRallyState(){
@@ -243,8 +247,8 @@ function showQuestion(){const q=questionFor(state);if(!q)return;const choices=q.
 function escapeHtml(s:string){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));}
 function escapeAttr(s:string){return escapeHtml(s);}
 function showStory(index:number){const finale=index===5;const onward=finale?'Compare three deliberately shifted practice spans, then cross-check the complete road.':`<b>Next road:</b> ${equations[index+1]} · the next numbered gate is x = ${RALLY_PIECES[index+1].lo}.`;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">STORY BEAT · ${finale?'THE FAR PIER':'SPAN '+(index+1)+' SECURED'}</p><h2 id="mr-overlay-title">${finale?'The last lantern is found':'A light finds the next pier'}</h2><p class="mr-story">${storyBeats[index]}</p><p>${onward}</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-continue">${finale?'Start the practice checks':'Continue driving'}</button></div></article>`);$('#mr-continue').addEventListener('click',()=>{hideOverlay();if(finale)showQuestion();else started=true;});}
-function showFinalLapIntro(){saveRallyState();progress=0;velocity=lateral=lateralSpeed=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
-function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{saveRallyState();if(window.parent!==window)window.parent.location.href='/';else location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
+function showFinalLapIntro(){saveRallyState();progress=0;velocity=lateral=lateralSpeed=0;rallyCar.remainder=0;started=false;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">FINAL CROSS-CHECK · ALL SIX SPANS</p><h2 id="mr-overlay-title">The bridge remembers.</h2><p class="mr-story">Every domain, key value and join is recorded. The lantern is bright enough to reach the far cemetery. Drive the entire road once more to check the connected graph from x = 0 to x = 24.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-lap">Begin cross-check lap</button></div></article>`);$('#mr-lap').addEventListener('click',()=>{controller.beginCrosscheck();sectorSeconds=0;sectorPenalty=0;obstacleHits.clear();hideOverlay();started=true;});updateHud();}
+function showPause(){paused=true;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">RALLY PAUSED</p><h2 id="mr-overlay-title">Take a breath.</h2><p>Your place on the road and every notebook entry are safe.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-resume">Resume rally</button><button class="mr-secondary" id="mr-reset-gate">Reset to last gate (x = ${lastGateX})</button><button class="mr-secondary" id="mr-return-town">Return to town (keep progress)</button><button class="mr-secondary" id="mr-restart-dialog">Restart</button></div></article>`);$('#mr-resume').addEventListener('click',()=>{paused=false;hideOverlay();});$('#mr-reset-gate').addEventListener('click',()=>{progress=lastGateX;velocity=0;lateral=0;lateralSpeed=0;rallyCar.remainder=0;paused=false;hideOverlay();updateHud();});$('#mr-return-town').addEventListener('click',()=>{saveRallyState();if(window.parent!==window)window.parent.location.href='/';else location.href='/';});$('#mr-restart-dialog').addEventListener('click',restart);}
 function showVictory(){started=false;const stars=spanSplits.filter(time=>Number.isFinite(time)&&time<=SPAN_PAR_SECONDS).length;showOverlay(`<article class="mr-dialog"><p class="mr-kicker">CROSSING COMPLETE · TASK SHEET 2</p><h2 id="mr-overlay-title">The light made it across.</h2><p class="mr-story">All six spans, their domains and values, all five joins, and the three shifted-join practice checks are recorded. The real road is one continuous path; the procession reaches the far ridge together.</p><p>Final coordinate: <b>(24, 2)</b> · six spans · five verified joins · <b>${stars}/6 sector stars</b>.</p><div class="mr-dialog-actions"><button class="mr-primary" id="mr-play-again">Drive again</button><a class="mr-secondary" href="/documents.html">Review Task Sheet 2</a></div></article>`);$('#mr-play-again').addEventListener('click',restart);if(isTourMode&&window.parent!==window)window.parent.postMessage({type:'math-bridge-complete'},location.origin);}
 function recordAnswer(type:string,prompt:string,value:string){const li=document.createElement('li'),x=prompt.match(/x = ([\d]+)/)?.[1]??'';if(type==='value')li.textContent=`${prompt} → ${value}`;else if(type==='domain')li.textContent=`Domain recorded: ${value}`;else if(type==='practice'){const shift=prompt.match(/shifted (upward|downward) by (\d+)/);li.textContent=`Practice x = ${x} · right span shifted ${shift?.[1]??''} ${shift?.[2]??''}: ${value}`;}else li.textContent=`Join solved at x = ${x}: ${value}`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
 function recordGate(x:number){gateRecords.push(x);const li=document.createElement('li');li.textContent=`Gate crossed at x = ${x} · endpoint collected`;notes.querySelector('.mr-empty')?.remove();notes.append(li);}
@@ -280,17 +284,23 @@ function resumeFromPause(){paused=false;autoPaused=false;hideOverlay();}
 function onKeyDown(e:KeyboardEvent){if(shouldPreventGameKey(e.key,e.target,{dialogOpen}))e.preventDefault();if(e.repeat)return;
  if(dialogOpen){if(paused&&(e.key==='Escape'||e.key==='p'||e.key==='P')){e.preventDefault();resumeFromPause();}return;}
  if(e.key==='p'||e.key==='P'||e.key==='Escape'){showPause();return;}
- const control=controlForKey(e.key);if(control)setControl('key:'+e.key.toLowerCase(),control,true);
+ const control=controlForKey(e.key);if(control)setControl(keySourceId(e.key),control,true);
 }
-function onKeyUp(e:KeyboardEvent){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')setControl('left','left',false);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')setControl('right','right',false);if(e.key==='ArrowUp'||e.key==='w'||e.key==='W')setControl('gas','gas',false);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')setControl('brake','brake',false);}
-function restart(){sessionStorage.removeItem('rally-session-state');state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
+// The release must name the same source id the press registered, otherwise the
+// held-control tracker keeps steering/throttle/brake latched after the key is let go.
+function onKeyUp(e:KeyboardEvent){const control=controlForKey(e.key);if(control)setControl(keySourceId(e.key),control,false);}
+function restart(){sessionStorage.removeItem('rally-session-state');state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;rallyCar.remainder=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
-function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=Math.min(.04,Math.max(.001,(now-lastTime)/1000));lastTime=now;if(!renderer)return;
+function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=clampFrameDelta((now-lastTime)/1000,{max:.04,min:.001});lastTime=now;if(!renderer)return;
  syncControls();
  if(started&&!paused&&!dialogOpen){
    rallySeconds+=dt;sectorSeconds+=dt;
    const previousProgress=progress;
-   const driving=stepRallyCar({x:progress,speed:velocity,lateral,lateralSpeed},{throttle,brake:braking,steer},dt);
+   // The integrator object is reused every frame so the leftover fixed-step time
+   // survives between frames; a fresh object each frame would drop it and make
+   // the drive depend on the frame rate.
+   rallyCar.x=progress;rallyCar.speed=velocity;rallyCar.lateral=lateral;rallyCar.lateralSpeed=lateralSpeed;
+   const driving=stepRallyCar(rallyCar,{throttle,brake:braking,steer},dt);
    progress=driving.x;velocity=driving.speed;lateral=driving.lateral;lateralSpeed=driving.lateralSpeed;
    car.rotation.z=THREE.MathUtils.damp(car.rotation.z,-steer*.085-lateralSpeed*.025,4.2,dt);car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steer*.055-velocity*.009,4,dt);
    obstacleSpecs.forEach((hazard,index)=>{
@@ -349,7 +359,17 @@ const gamepadBridge=mountGamepadBridge({profile:'rally'});
 window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('resize',onResize);
 $('#mr-pause').addEventListener('click',()=>{if(!dialogOpen)showPause();});$('#mr-mute').addEventListener('click',e=>{muted=!muted;(e.currentTarget as HTMLButtonElement).setAttribute('aria-pressed',String(muted));(e.currentTarget as HTMLButtonElement).textContent=muted?'♪̸':'♫';if(!muted)startAudio();updateAudio();});$('#mr-restart').addEventListener('click',restart);
 document.querySelectorAll<HTMLButtonElement>('[data-control]').forEach(button=>{const key=button.dataset.control!;button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);setControl(key,key,true);});button.addEventListener('pointerup',()=>setControl(key,key,false));button.addEventListener('pointercancel',()=>setControl(key,key,false));button.addEventListener('lostpointercapture',()=>setControl(key,key,false));});
-function onVisibilityChange(){visible=!document.hidden;if(!visible){if(!paused){paused=true;pausedByVisibility=true;}cancelAnimationFrame(raf);}else if(hasWebGL&&!disposed){if(pausedByVisibility){paused=false;pausedByVisibility=false;}if(!paused)raf=requestAnimationFrame(tick);}}
+function onVisibilityChange(){
+ visible=!document.hidden;
+ if(!visible){
+  releaseControls();
+  if(!paused){paused=true;pausedByVisibility=true;}
+  cancelAnimationFrame(raf);
+ }else if(hasWebGL&&!disposed&&!contextLost){
+  if(pausedByVisibility){paused=false;pausedByVisibility=false;}
+  if(!paused){lastTime=performance.now();raf=requestAnimationFrame(tick);}
+ }
+}
 document.addEventListener('visibilitychange',onVisibilityChange);
 window.addEventListener('blur',releaseControls);
 // First gesture unlocks the shared audio context (browsers block audio until a user gesture).
@@ -357,7 +377,7 @@ window.addEventListener('pointerdown',unlockAudio,{passive:true});
 window.addEventListener('keydown',unlockAudio);
 
 function releaseRallyGpu(){if(!renderer)return;try{renderer.dispose();renderer.renderLists?.dispose();renderer.forceContextLoss?.();}catch{}const materials=new Set<THREE.Material>();const geometries=new Set<THREE.BufferGeometry>();scene?.traverse(object=>{if(!(object instanceof THREE.Mesh||object instanceof THREE.Points))return;geometries.add(object.geometry);for(const entry of Array.isArray(object.material)?object.material:[object.material])materials.add(entry);});geometries.forEach(geometry=>geometry.dispose());materials.forEach(material=>{for(const value of Object.values(material))if(value instanceof THREE.Texture)value.dispose();material.dispose();});}
-function disposeRally(){disposed=true;cancelAnimationFrame(raf);rallyHelp.dispose();rallySettings.dispose();gamepadBridge.dispose();window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});dust?.dispose();skids?.dispose();gateBanners?.dispose();cheerCrowd?.dispose();releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
+function disposeRally(){disposed=true;cancelAnimationFrame(raf);rallyHelp.dispose();rallySettings.dispose();gamepadBridge.dispose();window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp);window.removeEventListener('blur',releaseControls);window.removeEventListener('pointerdown',unlockAudio);window.removeEventListener('keydown',unlockAudio);detachRecovery();window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',onVisibilityChange);try{engineOsc?.stop();ambientOsc?.stop();scene?.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});dust?.dispose();skids?.dispose();gateBanners?.dispose();cheerCrowd?.dispose();releaseRallyGpu();}catch{}perfOverlay?.dispose();closeSharedAudio();}
 
 refreshNotebook();updateHud();if(hasWebGL){intro();raf=requestAnimationFrame(tick);}else overlay.hidden=true;
 if(hasWebGL)detachRecovery=attachContextRecovery(renderer!.domElement,{

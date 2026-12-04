@@ -11,6 +11,8 @@ export interface DriveFallback {
     joinPassed?: number;
     hintNeeded?: boolean;
     finished?: boolean;
+    actionValidation?: boolean;
+    position?: number;
   };
   render(): void;
   update(state: any): void;
@@ -43,6 +45,8 @@ export function createDriveFallback(host: HTMLElement): DriveFallback {
       joinPassed?: number;
       hintNeeded?: boolean;
       finished?: boolean;
+      actionValidation?: boolean;
+      position?: number;
     } {
       if (state.won) return { finished: true };
       // In fallback, we just return empty for now (no real 3D physics)

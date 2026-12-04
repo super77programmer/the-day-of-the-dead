@@ -18,9 +18,15 @@ function shuffled(items,seed){
   for(let i=result.length-1;i>0;i--){value=(value*1664525+1013904223)>>>0;const j=value%(i+1);[result[i],result[j]]=[result[j],result[i]];}
   return result;
 }
-/** Small, forgiving rally handling model: brake/reverse can always recover from overshooting a marker. */
-export function stepRallyCar(car,{throttle=0,brake=false,steer=0},dt){
-  const step=Math.max(0,Math.min(.05,dt));
+/**
+ * Fixed integration step for the rally car. The frame delta is consumed in whole
+ * 1/120 s slices and the leftover is carried on the car, so the same elapsed time
+ * always produces the same distance and steering at 30, 60, 144 or 240 FPS.
+ */
+export const RALLY_STEP = 1 / 120;
+
+/** One fixed slice of rally physics. */
+function stepRallyCarOnce(car,throttle,brake,steer,step){
   if(throttle)car.speed=Math.min(5.4,car.speed+3.1*step);
   else car.speed*=Math.exp(-.55*step);
   if(brake)car.speed=car.speed>0?Math.max(0,car.speed-8.2*step):Math.max(-1.4,car.speed-2.4*step);
@@ -31,6 +37,26 @@ export function stepRallyCar(car,{throttle=0,brake=false,steer=0},dt){
   car.lateral=Math.max(-3.25,Math.min(3.25,car.lateral+car.lateralSpeed*step));
   return car;
 }
+
+/**
+ * Small, forgiving rally handling model: brake/reverse can always recover from
+ * overshooting a marker. The frame delta is integrated in fixed RALLY_STEP slices
+ * so a slow machine and a fast one drive identically.
+ */
+export function stepRallyCar(car,{throttle=0,brake=false,steer=0},dt){
+  const frame=Math.max(0,Math.min(.05,dt));
+  const remaining=frame+(car.remainder??0);
+  // The epsilon keeps floating-point drift from losing a whole step: without it a
+  // run that should consume 240 steps can end up consuming 239, and the same
+  // elapsed time would no longer mean the same thing at every frame rate.
+  const steps=Math.floor(remaining/RALLY_STEP+1e-9);
+  car.remainder=Math.max(0,remaining-steps*RALLY_STEP);
+  for(let i=0;i<steps;i++)stepRallyCarOnce(car,throttle,brake,steer,RALLY_STEP);
+  return car;
+}
+
+/** A fresh rally car, optionally starting from a resting position. */
+export function createRallyCar(){return {x:0,speed:0,lateral:0,lateralSpeed:0,remainder:0};}
 /** A clipped cone slows a moving car and nudges it away, but never immobilizes forward progress. */
 export function applyRallyCollision(car,obstacleLane=0){
   car.speed=car.speed>0?Math.max(.45,car.speed*.52):car.speed*.52;

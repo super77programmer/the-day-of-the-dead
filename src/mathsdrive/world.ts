@@ -15,11 +15,26 @@ export interface DriveWorld {
     hintNeeded?: boolean;
     finished?: boolean;
     actionValidation?: boolean; // true if action was valid
+    position?: number; // road coordinate the car stands on, 0..24
   };
   render(): void;
-  update(state: any): void;
+  update(state: any, dt?: number): void;
   input(action: 'left' | 'right' | 'boost' | 'brake' | 'action', active: boolean): void;
   setReducedMotion(reduced: boolean): void;
+}
+
+/** Steering response rate (per second) for the chase-cam steering blend. */
+const STEER_SMOOTHING = 14;
+/** Chase-camera follow rate (per second). */
+const CAMERA_SMOOTHING = 5;
+
+/**
+ * Frame-rate independent smoothing factor for an exponential blend.
+ * A fixed per-frame lerp weight would make the car turn faster on a 144 Hz
+ * screen than on a 30 Hz one; this turns the rate into a real-time rate.
+ */
+export function frameSmoothing(rate: number, dt: number): number {
+  return 1 - Math.exp(-rate * Math.max(0, dt));
 }
 
 export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
@@ -140,32 +155,6 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
   // Inputs
   const inputs = { left: false, right: false, boost: false, brake: false, action: false };
 
-  // Particles (Marigold trail)
-  const particleGeo = new T.BufferGeometry();
-  const particleCount = 100;
-  const posArray = new Float32Array(particleCount * 3);
-  for(let i=0; i<particleCount*3; i++) posArray[i] = (Math.random() - 0.5) * 10;
-  particleGeo.setAttribute('position', new T.BufferAttribute(posArray, 3));
-  const particleMat = new T.PointsMaterial({ size: 0.1, color: 0xffcf7a });
-  const particles = new T.Points(particleGeo, particleMat);
-  scene.add(particles);
-
-  // State tracking
-  let playerX = -12;
-  let playerZ = 0;
-  let laneIndex = 0; // -1, 0, 1 (left, center, right)
-  const laneOffsets = [-3, 0, 3];
-  let speed = 15;
-  let boosting = false;
-  let braking = false;
-  let steering = 0;
-  let jumpT = 0;
-  const jumpDuration = 0.86;
-  const jumpHeight = 2.8;
-
-  // Inputs
-  const inputs = { left: false, right: false, boost: false, brake: false, action: false };
-
   // Player answer input state
   let answerPanelActive = false;
   let pendingAction = null; // { type, id, x }
@@ -190,7 +179,7 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
   let reducedMotion = false;
 
   // Helper to process action from model
-  function processModelAction(state, action, id, value) {
+  function processModelAction(state: any, action: string, id: number, value: number) {
     // Call the actual model processAction (imported in game.ts, but we simulate here for world tick)
     // In the real integration, game.ts calls state methods.
     // Here we just return the result for the tick loop.
@@ -205,11 +194,11 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
     setReducedMotion(reduced: boolean) {
       reducedMotion = reduced;
     },
-    update(state: any) {
+    update(state: any, dt = 1 / 60) {
       // Update camera/car position based on state
       const targetX = -12 + (state.currentPiece - 1) * 4 + 2; // approximate center of piece
       if (!reducedMotion) {
-        camera.position.x = T.MathUtils.lerp(camera.position.x, targetX, 0.1);
+        camera.position.x = T.MathUtils.lerp(camera.position.x, targetX, frameSmoothing(CAMERA_SMOOTHING, dt));
       } else {
         camera.position.x = targetX;
       }
@@ -221,15 +210,18 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       hintNeeded?: boolean;
       finished?: boolean;
       actionValidation?: boolean;
+      position?: number;
     } {
       if (state.won) return { finished: true };
 
       // Physics & Movement (DDE 6 style)
       const baseSpeed = boosting ? 30 : (braking ? 5 : 15);
       const actualSpeed = baseSpeed * dt;
-      
-      // Steering
-      steering = T.MathUtils.lerp(steering, inputs.left ? -1 : (inputs.right ? 1 : 0), 0.1);
+
+      // Steering. The smoothing has to be scaled by the frame time, otherwise the
+      // car turns in noticeably less time on a 144 Hz screen than on a 30 Hz one.
+      const steerTarget = inputs.left ? -1 : (inputs.right ? 1 : 0);
+      steering = T.MathUtils.lerp(steering, steerTarget, frameSmoothing(STEER_SMOOTHING, dt));
       playerX += steering * actualSpeed * 2;
       playerX = Math.max(-12, Math.min(12, playerX)); // Road bounds [-12, 12] (0 to 24)
 
@@ -252,9 +244,10 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       camTargetZ = playerZ - 8;
       camTargetY = 3.3;
       if (!reducedMotion) {
-        camera.position.x = T.MathUtils.lerp(camera.position.x, camTargetX, dt * 5);
-        camera.position.z = T.MathUtils.lerp(camera.position.z, camTargetZ, dt * 5);
-        camera.position.y = T.MathUtils.lerp(camera.position.y, camTargetY, dt * 5);
+        const follow = frameSmoothing(CAMERA_SMOOTHING, dt);
+        camera.position.x = T.MathUtils.lerp(camera.position.x, camTargetX, follow);
+        camera.position.z = T.MathUtils.lerp(camera.position.z, camTargetZ, follow);
+        camera.position.y = T.MathUtils.lerp(camera.position.y, camTargetY, follow);
       } else {
         camera.position.set(camTargetX, camTargetY, camTargetZ);
       }
@@ -264,7 +257,13 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
       const currentX = playerX + 12; // Convert back to 0-24
       const currentPiece = GRAPH_SEGMENTS.find(s => currentX >= s.lo && currentX <= s.hi);
       
-      let result = {};
+      let result: {
+        actionValidation?: boolean;
+        gateCollected?: number;
+        evalPointReached?: number;
+        joinPassed?: number;
+        position?: number;
+      } = {};
 
       // Action validation (QA Fix: world action validation must return true/false based on model)
       // The player must choose the maths: drive to a gate/eval/join, then the controller handles input.
@@ -295,6 +294,9 @@ export function createDriveWorld(canvas: HTMLCanvasElement): DriveWorld {
           result.joinPassed = joinPt.x;
         }
       }
+
+      // The controller needs to know where the car stands to open the right question.
+      result.position = currentX;
 
       // Render
       renderer.render(scene, camera);

@@ -3,7 +3,8 @@ import * as T from 'three';
 import { routeFunctions, routeGraphSVG } from './academics/route-graph.mjs';
 import { jumpSamples, measureBridge, raceJump, raceJumpHeight, raceRoad } from './ps5-race-math.mjs';
 import {sharedBeep,resumeSharedAudio} from './audio-manager';
-import {isActivatableTarget} from './input-lifecycle.mjs';
+import {controlForKey,createHeldInputs,isActivatableTarget,isTextEntryTarget,keySourceId} from './input-lifecycle.mjs';
+import {clampFrameDelta} from './frame-delta.mjs';
 import {attachContextRecovery} from './webgl-recovery.mjs';
 
 export interface Ps5RacingSession {
@@ -241,7 +242,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       marker.setAttribute('cy',String(314-y/5*288));
     });
     let frame=0, last=performance.now();
-    const tick=(now:number)=>{drive.tick(Math.min(.1, Math.max(0,(now-last)/1000)));last=now;frame=requestAnimationFrame(tick);};
+    const tick=(now:number)=>{drive.tick(clampFrameDelta((now-last)/1000));last=now;frame=requestAnimationFrame(tick);};
     frame=requestAnimationFrame(tick);exitBtn.onclick=()=>onClose?.();
     teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
     return {dispose(){cancelAnimationFrame(frame);}};
@@ -460,7 +461,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   let teacherMode = false;
   let gameOver = false;
   let boosting = false;
-  let braking = false;
+  const heldKeys = createHeldInputs();
   let jumpT = 0;
   let spawnTimer = 0.6;
   let coinTimer = 0.35;
@@ -525,7 +526,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     controlsBar.hidden = teacher;
     pauseBtn.disabled = teacher;
     boosting = false;
-    braking = false;
+    heldKeys.releaseAll();
     padSteer = padThrottle = 0;
     padGas = padBrake = padHandbrake = false;
     padPauseHeld = false;
@@ -588,7 +589,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     paused = false;
     gameOver = false;
     boosting = false;
-    braking = false;
+    heldKeys.releaseAll();
     padSteer = padThrottle = 0;
     padGas = padBrake = padHandbrake = padPauseHeld = false;
     jumpT = 0;
@@ -633,15 +634,17 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     // Any key is a user gesture: unlock shared audio so the first steer beep is audible.
     resumeSharedAudio();
     // While an overlay is open, Space/Enter on its focused button keeps native activation.
-    if (e.key === ' ' && !overlay.hidden && isActivatableTarget(e.target)) return;
+    if (isTextEntryTarget(e.target) || (e.key === ' ' && !overlay.hidden && isActivatableTarget(e.target))) return;
     if (teacherMode) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMode(false); }
       return;
     }
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); e.stopPropagation(); steer(-1); }
     else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); e.stopPropagation(); steer(1); }
-    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); e.stopPropagation(); boosting = true; }
-    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); e.stopPropagation(); braking = true; }
+    else if (controlForKey(e.key)==='gas' || controlForKey(e.key)==='brake') {
+      e.preventDefault(); e.stopPropagation();
+      if (!paused && !gameOver) heldKeys.set(keySourceId(e.key),controlForKey(e.key),true);
+    }
     else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopPropagation(); togglePause(); }
     else if (e.key === ' ') {
       e.preventDefault(); e.stopPropagation();
@@ -650,14 +653,16 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     }
   };
   const onKeyUp = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.stopPropagation(); boosting = false; }
-    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.stopPropagation(); braking = false; }
+    const control=controlForKey(e.key);
+    if (control==='gas'||control==='brake') {
+      e.stopPropagation();heldKeys.set(keySourceId(e.key),control,false);
+    }
   };
   const togglePause = () => {
     if (gameOver) return;
     paused = !paused;
     boosting = false;
-    braking = false;
+    heldKeys.releaseAll();
     pauseBtn.textContent = paused ? '▶' : '⏸';
     if (paused) {
       saveBest(score);
@@ -747,7 +752,10 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   window.addEventListener('resize', onResize);
 
   // Held boost/brake must never outlive focus: a missed keyup would leave the car accelerating.
-  const releaseHeld = () => { boosting = false; braking = false; };
+  const releaseHeld = () => {
+    boosting=false;heldKeys.releaseAll();
+    padSteer=padThrottle=0;padGas=padBrake=padHandbrake=padPauseHeld=false;
+  };
   const onVisibility = () => {
     if (!document.hidden) { lastNow = performance.now(); return; }
     releaseHeld();
@@ -796,11 +804,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     if (disposed || contextLost) return;
     rafId = requestAnimationFrame(tick);
     const renderDelta=(now-lastNow)/1000;
-    const dt = Math.min(0.05, Math.max(0.001, renderDelta));
+    const dt = clampFrameDelta(renderDelta);
     lastNow = now;
 
     if (teacherMode) {
-      drive.tick(Math.min(.1, Math.max(0, renderDelta)));
+      drive.tick(dt);
       if (bridgeDirty) {
         renderer.render(bridgeScene, bridgeCamera);
         bridgeDirty = false;
@@ -810,8 +818,8 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     if (!paused && !gameOver) {
       const difficulty = Math.min(22, score * 0.0055);
       const isHandbraking = padHandbrake;
-      const isBraking = braking || padBrake || isHandbraking || padThrottle < -.15;
-      const isBoosting = boosting || padGas || padThrottle > .15 || boostEnergy > 0;
+      const isBraking = heldKeys.active('brake') || padBrake || isHandbraking || padThrottle < -.15;
+      const isBoosting = boosting || heldKeys.active('gas') || padGas || padThrottle > .15 || boostEnergy > 0;
       if (boostEnergy > 0) boostEnergy = Math.max(0, boostEnergy - dt);
       const baseSpeed = 30 + difficulty + (isHandbraking ? -20 : isBraking ? -10 : isBoosting ? 18 : 0);
 
