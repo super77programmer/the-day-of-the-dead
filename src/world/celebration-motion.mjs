@@ -103,7 +103,8 @@ export function underworldRecipientWalk(progress){
   const x=58-rowStep*1.8;
   const z=-103.2-smooth(clamp(p/.82,0,1))*84.8;
   const stage=p<.20?'terrace':p<.85?'promenade':'concert';
-  const yaw=Math.PI+smooth(clamp((p-.72)/.28,0,1))*.14;
+  const turn=clamp((p-.72)/.28,0,1);
+  const yaw=Math.PI+4*turn*(1-turn)*.14;
   return {x,y:UNDERWORLD_Y+.08+operaParterreFloorAt(x,z),z,yaw,stage,arrived:p>=.995};
 }
 
