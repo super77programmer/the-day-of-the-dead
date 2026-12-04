@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
+import {operaParterreFloorAt} from '../src/world/opera-layout.mjs';
+import {underworldRecipientWalk} from '../src/world/celebration-motion.mjs';
 
 /**
  * The remembered elder sitting in her reserved opera chair.
@@ -140,23 +142,30 @@ test('the seated elder rests on her chair cushion and on the floor, instead of i
 
   // 3. Her feet reach the floor: not floating above it, not sunk through the opera's structural slab.
   const feet = Math.min(...visible.map(v => v.y));
-  const STRUCTURAL_FLOOR = 82.0;
-  assert.ok(feet >= STRUCTURAL_FLOOR - 0.02,
-    `her seated geometry reaches y=${feet.toFixed(3)}, which is ${(STRUCTURAL_FLOOR - feet).toFixed(3)} m below `
-    + 'the opera floor at 82.0');
-  // The finished surface under the seat is measured, not assumed: the highest visible surface there.
+  const floorY = (progress) => {
+    const walk = underworldRecipientWalk(progress);
+    return 82 + operaParterreFloorAt(walk.x, walk.z);
+  };
+  const seatedFloor = floorY(1);
+  assert.ok(Math.abs(seatedFloor - 82.9) < 1e-9, `reserved row 20 surface is at ${seatedFloor.toFixed(3)} m`);
+  assert.ok(feet >= seatedFloor - 0.02,
+    `her seated geometry reaches y=${feet.toFixed(3)}, below the row 20 surface at ${seatedFloor.toFixed(3)}`);
+  const chairPart = /^Opera (velvet seat cushions|velvet seat backs|gilded armrests|chair feet)$/;
+  const ray = new T.Raycaster();
+  ray.camera = new T.PerspectiveCamera();
   let floorTop = -Infinity;
-  scene.traverse(o => {
-    if (!o.isMesh || !o.geometry?.attributes?.position || isProxy(o) || !visibleChain(o)) return;
-    // Not her own feet: she is standing in the region being scanned, and measuring the floor under a
-    // character must not measure the character.
-    let n = o; while (n) {if (n === recipient) return; n = n.parent;}
-    const b = new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld);
-    if (b.max.x > seatWorld.x - .6 && b.min.x < seatWorld.x + .6
-      && b.max.z > seatWorld.z - .6 && b.min.z < seatWorld.z + .6
-      && b.max.y < STRUCTURAL_FLOOR + 0.3 && b.max.y > floorTop) floorTop = b.max.y;
-  });
-  assert.ok(floorTop > STRUCTURAL_FLOOR, 'no finished floor surface was found under the reserved seat');
+  for (const dx of [-.4, 0, .4]) for (const dz of [-.4, 0, .4]) {
+    ray.set(new T.Vector3(seatWorld.x + dx, seatedFloor + 0.3, seatWorld.z + dz), new T.Vector3(0, -1, 0));
+    const hit = ray.intersectObject(scene, true).find(h => {
+      if (isProxy(h.object) || !visibleChain(h.object) || chairPart.test(h.object.name || '')) return false;
+      let n = h.object; while (n) {if (n === recipient) return false; n = n.parent;}
+      return true;
+    });
+    if (hit && hit.point.y > floorTop) floorTop = hit.point.y;
+  }
+  const finishedRow20 = seatedFloor + 0.08;
+  assert.ok(Math.abs(floorTop - finishedRow20) <= 0.03,
+    `the measured row 20 floor is ${floorTop.toFixed(3)} m instead of the raked surface at ${finishedRow20.toFixed(3)}`);
   assert.ok(Math.abs(feet - floorTop) <= 0.03,
     `her feet are at ${feet.toFixed(3)} against a finished floor at ${floorTop.toFixed(3)} - `
     + `${(feet - floorTop).toFixed(3)} m, so she is either floating or sunk into the aisle`);
@@ -172,14 +181,17 @@ test('the seated character\'s reported bounds describe the figure that is actual
   const all = vertices(recipient, {hidden: true});
   const box = new T.Box3();
   all.forEach(v => box.expandByPoint(v));
-  assert.ok(box.min.y >= 82.0 - 0.02,
-    `the seated character's bounds reach y=${box.min.y.toFixed(3)}, which is ${(82.0 - box.min.y).toFixed(3)} m `
-    + 'below the opera floor. This was 0.198 m before the hidden standing skirt was held at its standing '
-    + 'height instead of being dragged down by the seated torso drop.');
-  // And the same must hold while she stands, or the fix has simply moved the problem.
+  const floorY = (progress) => {
+    const walk = underworldRecipientWalk(progress);
+    return 82 + operaParterreFloorAt(walk.x, walk.z);
+  };
+  const seatedFloor = floorY(1);
+  assert.ok(box.min.y >= seatedFloor - 0.02,
+    `the seated character's bounds reach y=${box.min.y.toFixed(3)}, below the row 20 surface at ${seatedFloor.toFixed(3)} m`);
   drive(0.5);
   const standing = new T.Box3();
   vertices(recipient, {hidden: true}).forEach(v => standing.expandByPoint(v));
-  assert.ok(standing.min.y >= 82.0 - 0.02,
-    `her standing bounds reach y=${standing.min.y.toFixed(3)}, below the floor she stands on`);
+  const standingFloor = floorY(0.5);
+  assert.ok(standing.min.y >= standingFloor - 0.02,
+    `her standing bounds reach y=${standing.min.y.toFixed(3)}, below the floor at ${standingFloor.toFixed(3)} m`);
 });
