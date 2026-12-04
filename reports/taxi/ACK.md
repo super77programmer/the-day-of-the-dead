@@ -1,5 +1,3 @@
-# ACK: Taxi Driver
-
-- Understood: Maguey Taxi is a BONUS game only. Verify it is Arabic-free, run each test file individually with `node --test`, confirm recording mode works, then write `maguey-taxi/BONUS_README.md` and `reports/taxi/REPORT.md`; merge/deploy/publish nothing.
-- Files I will touch: `maguey-taxi/**` (fixes + `BONUS_README.md`), `reports/taxi/ACK.md`, `reports/taxi/REPORT.md`.
-- Files I will NOT touch: `src/**`, Playroom geometry/lighting/camera, other agents' worktrees/branches, budgets, `main`, deployment/publishing config.
+- Taxi Driver: Read TOUR_BRIEF rev 4. Maguey Taxi is a standalone 3D bonus, not the maths runner or a tour gate. Verify it is Arabic-free, run each test separately with `node --test`, and verify recording mode.
+- Files I will touch: `maguey-taxi/**` (fixes and `BONUS_README.md`) and `reports/taxi/{ACK,REPORT}.md`.
+- Files I will not touch: the tour, Playroom, other agents' branches/worktrees, or deployment config. No merges, deploys, publishing, weaker tests, or higher budgets.
