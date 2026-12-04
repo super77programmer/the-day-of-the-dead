@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {sourceURL} from './helpers/source-loader.mjs';
+import {bundleWorldFixture} from './helpers/bundle-world-fixture.mjs';
 import * as policy from '../src/render-policy.mjs';
 import {collectSectors,createSectorCuller,bloomResolution,createTextureBudget,estimateTextureBytes} from '../src/world/sector-cull.mjs';
 import {createPixelMonitor} from '../src/pixel-monitor.mjs';
@@ -13,8 +13,9 @@ const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v
 if(!globalThis.document)globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(_v){}}),defaultView:{}};
 T.TextureLoader.prototype.load=function(){return new T.Texture();};
 
+let neighborhoodFixture;
 const neighbourhood=async()=>{
- const {createNeighborhood}=await import(await sourceURL(new URL('../src/world/neighborhood.ts',import.meta.url).pathname));
+ const {createNeighborhood}=await (neighborhoodFixture??=bundleWorldFixture("export {createNeighborhood} from './src/world/neighborhood.ts';"));
  const scene=new T.Scene(),world=createNeighborhood(scene);
  world.setPrewarm(true);
  return {scene,world};
