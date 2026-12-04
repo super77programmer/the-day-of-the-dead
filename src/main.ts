@@ -102,7 +102,7 @@ app.innerHTML=`
   </div>
   <nav class="mode-list" aria-label="Choose a mode">
    <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
-    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided 3D tour with subject stops · maths rally, films and project video</p></div>
+    <span class="mode-num">1</span><div><strong>Academic Tour</strong><p class="mode-desc">Guided 3D tour with subject stops · DDE 6 bridge, films and project video</p></div>
    </button>
    <button type="button" data-mode="free-roam" class="mode-btn">
     <span class="mode-num">2</span><div><strong>Free Roam</strong><p class="mode-desc">Explore both worlds at your own pace · open any exhibit</p></div>
@@ -329,8 +329,9 @@ async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{
   const {mountPs5RacingGame}=await import('./ps5-racing-game');
   if(request!==ps5Load||!ps5Modal.open)return;
   ps5Session=mountPs5RacingGame(ps5Mount,closePs5Game,{startMath,completeAcademic:academic?.complete});
-  if(!startMath)ps5Mount.querySelector<HTMLElement>('#ps5-mode-play')?.focus({preventScroll:true});
-  announce(startMath?'DDE 6 bridge activity is open. Drive the six-function bridge.':'DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.');
+  const playButton=ps5Mount.querySelector<HTMLButtonElement>('#ps5-mode-play');
+  if(!startMath&&!playButton?.disabled)playButton?.focus({preventScroll:true});
+  announce(startMath||playButton?.disabled?'DDE 6 bridge activity is open. Drive the six-function bridge.':'DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.');
  }catch{
   if(request!==ps5Load||!ps5Modal.open)return;
   ps5Mount.innerHTML='<div class="class-shell"><p role="status">DDE 6 could not open in this browser.</p><button type="button" class="quiet-button" data-close-race>Return</button></div>';

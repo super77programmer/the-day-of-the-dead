@@ -225,9 +225,8 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   let renderer:T.WebGLRenderer;
   try {
     renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  } catch (error) {
-    if (!options.startMath) throw error;
-    // The same DDE practice drive can plot the car directly on its road graph.
+  } catch {
+    // When 3D cannot start, both launch paths can still use the real bridge trace.
     playModeBtn.disabled=true;backPlayBtn.hidden=true;pauseBtn.hidden=true;muteBtn.hidden=true;
     playModeBtn.setAttribute('aria-selected','false');playModeBtn.setAttribute('aria-pressed','false');
     teacherModeBtn.setAttribute('aria-selected','true');teacherModeBtn.setAttribute('aria-pressed','true');

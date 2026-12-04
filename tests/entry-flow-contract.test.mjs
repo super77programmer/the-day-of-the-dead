@@ -96,9 +96,10 @@ test('entry contract: Data/Files close restores the chooser, visible at opacity 
   // Close routes back to the chooser when Data/Files was opened from the chooser.
   assert.match(
     mainTs,
-    /if\(dataFilesFromWorld\)\{[\s\S]*?crossFade\(\[dataFilesEl\],\[worldEl,experienceEl\]\);\s*\}else\{[\s\S]*?crossFade\(\[dataFilesEl\],\[chooserEl\]\);/,
+    /if\(fromWorld\)\{[\s\S]*?crossFade\(\[dataFilesEl\],\[worldEl,experienceEl\]\);\s*\}else\{[\s\S]*?crossFade\(\[dataFilesEl\],\[chooserEl\]\);/,
     'Data/Files close cross-fades back to the chooser (or world)'
   );
+  assert.match(mainTs, /returnMode=fromWorld\?dataFilesReturnMode:null;[\s\S]*?setTourMode\(returnMode\);/, 'Data / Files restores its exact originating mode');
   // crossFade unhides inEls before fading opacity in (no stuck-hidden blank screen).
   assert.match(
     mainTs,
