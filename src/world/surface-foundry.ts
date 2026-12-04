@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random, type Palette} from './materials';
 
 /**
@@ -241,6 +242,10 @@ export function panelGeometry(width:number,height:number,depth:number,bevel=.012
     geo=new T.ExtrudeGeometry(shape,{depth:depth-inset*2,bevelEnabled:true,bevelSize:inset,bevelThickness:inset,bevelSegments:segments,curveSegments:2,steps:1});
     geo.translate(0,0,-(depth-inset*2)/2);
     geo.computeVertexNormals();
+    // Reuse vertices only where position, normal and UV agree, retaining bevel seams.
+    const indexed=mergeVertices(geo,1e-7);
+    geo.dispose();
+    geo=indexed;
   }
   panelCache.set(key,geo);return geo;
 }

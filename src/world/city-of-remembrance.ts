@@ -479,9 +479,15 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   buildCempasuchilBridge(cemetery,p);
 
+  const portraitMaterials=new Map<T.Texture,T.MeshStandardMaterial>();
   function portrait(parent:T.Object3D,x:number,y:number,z:number,variant:number) {
     box(parent,p.wood,x,y,z,.39,.51,.065);box(parent,p.gold,x,y,z+.04,.33,.45,.025);
-    const canvasMat=new T.MeshStandardMaterial({map:createPortraitTexture(variant),roughness:.76});
+    const texture=createPortraitTexture(variant);
+    let canvasMat=portraitMaterials.get(texture);
+    if(!canvasMat){
+      canvasMat=new T.MeshStandardMaterial({map:texture,roughness:.76});
+      portraitMaterials.set(texture,canvasMat);
+    }
     box(parent,canvasMat,x,y,z+.058,.28,.40,.014);
   }
   function acousticGuitar(parent:T.Object3D,x:number,y:number,z:number,ivory=false,scale=1) {
