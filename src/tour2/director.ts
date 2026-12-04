@@ -4,7 +4,7 @@ import type {Tour2Caption} from './arrival';
 import {tour2Stops,tour2StopById,tour2StopPose} from './stops';
 import type {Tour2Stop} from './stops';
 import type {Tour2Guide} from './guide';
-import type {Tour2Hud} from './hud';
+import type {Tour2FinaleAction,Tour2Hud} from './hud';
 import {buildTour2Hud} from './hud';
 
 /**
@@ -44,6 +44,8 @@ export type Tour2DirectorOptions={
   colliders?:{minX:number;maxX:number;minZ:number;maxZ:number;minY?:number;maxY?:number}[];
   /** Observability for the host (analytics, QA dataset attributes). */
   onEvent?:(event:Tour2Event)=>void;
+  /** Called when the visitor chooses "Exit the tour" on the thank-you card. */
+  onExit?:()=>void;
 };
 
 export type Tour2Event=
@@ -54,7 +56,10 @@ export type Tour2Event=
   |{type:'stop-arrive';stopId:string}
   |{type:'objective-complete';stopId:string}
   |{type:'stop-advance';stopId:string}
-  |{type:'tour-complete'};
+  |{type:'tour-complete'}
+  |{type:'tour-dismiss'}
+  |{type:'tour-replay'}
+  |{type:'tour-exit'};
 
 export type Tour2State='idle'|'arrival'|'tour'|'complete';
 
@@ -62,9 +67,9 @@ export type Tour2State='idle'|'arrival'|'tour'|'complete';
 export const OBJECTIVE_DWELL=1.6;
 
 export function createTour2Director(options:Tour2DirectorOptions){
-  const {camera,guide,colliders,onEvent}=options;
+  const {camera,guide,colliders,onEvent,onExit}=options;
   const stops=tour2Stops();
-  const hud=options.host?buildTour2Hud(options.host):undefined;
+  const hud=options.host?buildTour2Hud(options.host,action=>handleAction(action)):undefined;
   const emit=(event:Tour2Event)=>onEvent?.(event);
 
   let state:Tour2State='idle';
@@ -76,6 +81,9 @@ export function createTour2Director(options:Tour2DirectorOptions){
   let dwell=0;
   let lastShot='';
   let disposed=false;
+  // What the film hands off to: the twelve-stop tour (default) or nothing, so the host can
+  // cut to its own first scene without the tour driving the camera.
+  let afterFilm:'tour'|'hold'='tour';
 
   const delta=(now:number)=>{
     if(!Number.isFinite(now))return 1/60;
@@ -95,6 +103,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
       hud.setObjectiveState('hidden');
       hud.setGuideLine(null);
       hud.showComplete(false);
+      hud.setSkippable(true);
     }
     return sample;
   };
@@ -128,6 +137,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
     hud.setGuideLine(arrived?stop.guideLine:null);
     hud.setDots(stopIndex,stops.length);
     hud.showComplete(false);
+    hud.setSkippable(false);
   };
 
   const enterTour=(index:number)=>{
@@ -153,11 +163,86 @@ export function createTour2Director(options:Tour2DirectorOptions){
         hud.setGuideLine(null);
         hud.setDots(stops.length-1,stops.length);
         hud.showComplete(true);
+        hud.setSkippable(false);
       }
       emit({type:'tour-complete'});
       return;
     }
     enterTour(stopIndex+1);
+  };
+
+  /** Return the visitor to free roam: stop driving the camera and hide every overlay. */
+  const dismiss=()=>{
+    if(disposed)return;
+    state='idle';clock=0;lastShot='';stopIndex=0;objectiveDone=false;arrived=false;dwell=0;
+    guide?.show(false);
+    if(hud){
+      hud.setShot(null,0);
+      hud.setObjectiveState('hidden');
+      hud.setGuideLine(null);
+      hud.showComplete(false);
+      hud.setSkippable(false);
+      hud.setHidden(true);
+    }
+    emit({type:'tour-dismiss'});
+  };
+
+  /** Thank-you card and film skip control. Only the choices the card offers are honoured. */
+  function handleAction(action:Tour2FinaleAction){
+    if(disposed)return;
+    if(action==='skip'){
+      if(state==='arrival'){if(afterFilm==='hold')holdAfterFilm();else skipToTour(0);}
+      return;
+    }
+    if(state!=='complete')return;
+    if(action==='replay'){
+      emit({type:'tour-replay'});
+      restartTour();
+      startFilm();
+    }else if(action==='exit'){
+      dismiss();
+      emit({type:'tour-exit'});
+      onExit?.();
+    }else{
+      dismiss();
+    }
+  }
+
+  const skipToTour=(index=0)=>{
+    if(disposed)return;
+    clock=ARRIVAL_DURATION;
+    enterTour(index);
+    emit({type:'arrival-end'});
+  };
+
+  /** End the film without starting the tour: the host takes the camera for its own scene. */
+  const holdAfterFilm=()=>{
+    if(disposed)return;
+    state='idle';clock=0;lastShot='';
+    guide?.show(false);
+    if(hud){
+      hud.setShot(null,0);
+      hud.setObjectiveState('hidden');
+      hud.setGuideLine(null);
+      hud.showComplete(false);
+      hud.setSkippable(false);
+      hud.setHidden(true);
+    }
+    emit({type:'arrival-end'});
+  };
+
+  const startFilm=()=>{
+    if(disposed)return;
+    state='arrival';clock=0;lastNow=Number.NaN;lastShot='';
+    placeArrivalGuide();
+    emit({type:'arrival-start'});
+  };
+
+  const restartTour=()=>{
+    state='idle';clock=0;stopIndex=0;objectiveDone=false;arrived=false;dwell=0;
+    guide?.show(false);
+    hud?.showComplete(false);
+    hud?.setHidden(true);
   };
 
   return {
@@ -176,20 +261,13 @@ export function createTour2Director(options:Tour2DirectorOptions){
     arrivalRemaining(){
       return state==='arrival'?Math.max(0,ARRIVAL_DURATION-clock):0;
     },
-    /** Begin the arrival film from its first frame. */
-    start(){
-      if(disposed)return;
-      state='arrival';clock=0;lastNow=Number.NaN;lastShot='';
-      placeArrivalGuide();
-      emit({type:'arrival-start'});
+    /** Begin the arrival film from its first frame. `afterFilm:'hold'` leaves the camera to the host. */
+    start(options?:{afterFilm?:'tour'|'hold'}){
+      afterFilm=options?.afterFilm??'tour';
+      startFilm();
     },
     /** Jump straight into the tour (skips or resumes the film). */
-    skip(index=0){
-      if(disposed)return;
-      clock=ARRIVAL_DURATION;
-      enterTour(index);
-      emit({type:'arrival-end'});
-    },
+    skip(index=0){skipToTour(index);},
     /** Per-frame tick. During the arrival this drives the camera; during the tour it
      *  only observes. `now` is the host's clock in seconds (performance.now()/1000). */
     update(now:number,cameraPosition?:T.Vector3){
@@ -201,6 +279,7 @@ export function createTour2Director(options:Tour2DirectorOptions){
         if(sample.shot!==lastShot){lastShot=sample.shot;emit({type:'arrival-shot',shot:sample.shot});}
         guide?.update(now,camera?.position);
         if(sample.done){
+          if(afterFilm==='hold'){holdAfterFilm();return;}
           emit({type:'arrival-end'});
           enterTour(0);
         }
@@ -237,10 +316,10 @@ export function createTour2Director(options:Tour2DirectorOptions){
     forceAdvance(){if(state==='tour')advance();},
     restart(){
       if(disposed)return;
-      state='idle';clock=0;stopIndex=0;objectiveDone=false;arrived=false;dwell=0;
-      guide?.show(false);
-      hud?.setHidden(true);
+      restartTour();
     },
+    /** Leave the film or tour and hand the camera back to the host (free roam). */
+    dismiss,
     hud,
     dispose(){
       disposed=true;
