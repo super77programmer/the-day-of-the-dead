@@ -14,8 +14,12 @@ test('syncContextAction accepts a force flag that bypasses the 150 ms throttle',
   assert.ok(mainTs.includes('if(!force&&now-contextActionAt<150)return;'), 'force flag bypasses the 150 ms throttle');
 });
 
-test('beginAcademicTour calls syncContextAction(true) after setExplore(true)', () => {
-  assert.ok(mainTs.includes('setExplore(true);syncContextAction(true);'), 'syncContextAction(true) called right after setExplore(true) in academic tour');
+test('beginAcademicTour enters the Playroom without a glide and forces its context action update', () => {
+  const start = mainTs.indexOf('async function beginAcademicTour(){');
+  const end = mainTs.indexOf('\n}', start);
+  const body = mainTs.slice(start, end);
+  assert.match(body, /setExplore\(true\s*,\s*\{\s*glide\s*:\s*false\s*\}\s*\)\s*;\s*syncContextAction\(true\)/,
+    'the handoff disables the camera glide before forcing the context action refresh');
 });
 
 test('updateWalkedPlace keeps currentChapter as playroom while awaiting the disc', () => {
