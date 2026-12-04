@@ -15,7 +15,9 @@
   const speeds = [3.5, M.speed, 4.5];
   const keys = new Set();
   let speedIndex = 1;
-  let run = M.createRun();
+  let run = M.createGame();
+  let slideQueued = false;
+  const particles = [];
   let started = false;
   let grid = false;
   let jumpQueued = false;
@@ -26,7 +28,9 @@
   let paceUntil = 0;
 
   function reset(mode, start = true) {
-    run = M.createRun({ mode, runSpeed: speeds[speedIndex] });
+    run = M.createGame({ mode, runSpeed: speeds[speedIndex] });
+    slideQueued = false;
+    particles.length = 0;
     started = start;
     jumpQueued = false;
     noticeUntil = 0;
@@ -35,7 +39,7 @@
 
   window.addEventListener('keydown', event => {
     const key = event.code;
-    if (!['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'KeyT', 'KeyG', 'KeyR', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(key)) return;
+    if (!['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyT', 'KeyG', 'KeyR', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(key)) return;
     event.preventDefault();
     keys.add(key);
     if (event.repeat) return;
@@ -43,7 +47,8 @@
     if (key === 'KeyT') reset(run.mode === 'trace' ? 'runner' : 'trace', run.mode !== 'trace');
     if (key === 'KeyR') reset(run.mode);
     if (key === 'Enter' && (!started || run.finished)) reset(run.mode);
-    if ((key === 'ArrowUp' || key === 'Space') && !run.finished && run.mode === 'runner') {
+    if ((key === 'ArrowDown' || key === 'KeyS') && started && !run.finished && run.mode === 'runner') slideQueued = true;
+    if ((key === 'ArrowUp' || key === 'Space' || key === 'KeyW') && !run.finished && run.mode === 'runner') {
       if (!started) reset('runner');
       jumpQueued = true;
     }
@@ -55,7 +60,7 @@
     }
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
-  window.addEventListener('blur', () => { keys.clear(); jumpQueued = false; });
+  window.addEventListener('blur', () => { keys.clear(); jumpQueued = false; slideQueued = false; });
   document.addEventListener('visibilitychange', () => { previous = null; accumulator = 0; });
 
   function shape(points, fill, stroke, width = 1) {
@@ -287,13 +292,12 @@
     const w = item.width * u;
     const h = item.height * u;
     ctx.save();
-    if (run.hit.includes(item.id)) ctx.globalAlpha = 0.28;
-    if (item.type === 'hurdle') {
+        if (item.type === 'crate') {
       box(x - w / 2, y - h, w, h, '#753253', '#ffae7b', 3);
       box(x - w / 2, y - h, w, h * 0.28, '#ee8c60', null, 3);
       shape([[x - w * 0.30, y - h * 0.2], [x + w * 0.28, y - h * 0.67]], null, '#ffc383', 2);
-    } else if (item.type === 'skull') skull(x, y, h / 28);
-    else if (item.type === 'candle') candle(x, y, h);
+    } else if (item.type === 'sugarSkull') skull(x, y, h / 28);
+    else if (item.type === 'candles') candle(x, y, h);
     else {
       shape([[x - w * 0.78, y - h - 5], [x, y - h + 1], [x + w * 0.78, y - h - 5]], null, '#f59acb', 1.5);
       papel(x - w * 0.55, y - h, w * 1.10, '#e584bb');
@@ -311,9 +315,11 @@
     ctx.translate(x, y);
     ctx.scale(map.unit / 64, map.unit / 64);
     if (run.sliding) { ctx.rotate(0.23); ctx.scale(1.16, 0.43); }
-    if (run.stumble > 0 && Math.floor(clock * 21) % 2) ctx.globalAlpha = 0.58;
+    else if (run.squash > 0) { const k = run.squash / M.feel.squash; ctx.scale(1 + 0.22 * k, 1 - 0.2 * k); }
+    else if (run.airborne) { const k = Math.max(-1, Math.min(1, run.vy / M.feel.jumpVelocity)); ctx.scale(1 - 0.08 * k, 1 + 0.1 * k); }
+    if (run.invulnerable > 0 && Math.floor(clock * 16) % 2) ctx.globalAlpha = 0.35;
     const stride = started && !run.finished ? Math.sin(run.x * 9) * 9 : 0;
-    const lift = run.jump ? 5 : 0;
+    const lift = run.airborne ? 5 : 0;
     const l = -7 - stride;
     const r = 7 + stride;
     shape([[-5, -20], [l * 0.75, -9 - lift], [l, -2 - lift]], null, '#cbb0c7', 4);
@@ -370,9 +376,10 @@
           flower(map.x(flowerItem.x), map.y(flowerItem.y) + 2 * Math.sin(clock * 3.5 + flowerItem.x), 7);
         }
       }
-      for (const item of M.obstacles) if (item.x > left - 0.4 && item.x < left + W / unit + 0.4) obstacle(item, map);
+      for (const item of M.course) if (item.x > left - 0.4 && item.x < left + W / unit + 0.4) obstacle(item, map);
     }
     altar(map.x(24), map.y(2), 0.95);
+    drawParticles(map);
     hero(map);
     ctx.restore();
   }
@@ -491,6 +498,33 @@
     modal();
   }
 
+  function onEvent(event) {
+    const y = M.f(run.x);
+    if (event === 'land' || event === 'jump') {
+      for (let i = 0; i < (event === 'land' ? 7 : 4); i++) {
+        particles.push({ kind: 'dust', x: run.x - 0.05, y, vx: (Math.random() - 0.7) * 1.4, vy: Math.random() * 0.9, life: 0.45, max: 0.45, r: 3 + Math.random() * 3 });
+      }
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy -= (p.kind === 'dust' ? 1.5 : 0) * dt;
+    }
+  }
+
+  function drawParticles(map) {
+    for (const p of particles) {
+      const k = p.life / p.max;
+      if (p.kind === 'dust') ellipse(map.x(p.x), map.y(p.y), p.r * (1.6 - k), p.r * (1.6 - k) * 0.7, `rgba(214, 180, 196, ${0.45 * k})`);
+    }
+  }
+
   function resize() {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
@@ -509,12 +543,16 @@
       accumulator += dt;
       while (accumulator >= M.stepTime) {
         const before = run.restarts;
-        run = M.advance(run, { jump: jumpQueued, slide: keys.has('ArrowDown') });
+        const jumpHeld = keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyW');
+        run = M.step(run, { jumpPressed: jumpQueued, jumpHeld, slidePressed: slideQueued });
         if (run.restarts !== before) noticeUntil = clock + 1.8;
+        for (const event of run.events) onEvent(event);
         jumpQueued = false;
+        slideQueued = false;
         accumulator -= M.stepTime;
       }
     }
+    updateParticles(dt);
     draw();
     requestAnimationFrame(frame);
   }
