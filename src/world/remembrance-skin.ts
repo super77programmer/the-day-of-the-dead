@@ -17,16 +17,19 @@ import {random} from './materials';
  * per-grave canvas would be a memory leak that looks like a frame-rate bug.
  */
 
-const KEEP=1024;
+const PAINT_SIZE=1024;
+const TILE_TEXTURE_SIZE=768;
 
 type Painter=(c:CanvasRenderingContext2D,rng:()=>number,size:number)=>void;
 
-function canvasTexture(paint:Painter,{seed=1,repeat=1,size=KEEP}:{seed?:number;repeat?:number;size?:number}={}){
+function canvasTexture(paint:Painter,{seed=1,repeat=1,size=TILE_TEXTURE_SIZE}:{seed?:number;repeat?:number;size?:number}={}){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const c=canvas.getContext('2d')!;
   const rng=random(seed);
-  paint(c,rng,size);
+  // Paint in the original coordinates to preserve grout, veining and grain proportions.
+  c.scale(size/PAINT_SIZE,size/PAINT_SIZE);
+  paint(c,rng,PAINT_SIZE);
   const tex=new T.CanvasTexture(canvas);
   tex.colorSpace=T.SRGBColorSpace;
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
