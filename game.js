@@ -26,11 +26,14 @@
   let accumulator = 0;
   let noticeUntil = 0;
   let paceUntil = 0;
+  let toastText = '';
+  let toastUntil = 0;
 
   function reset(mode, start = true) {
     run = M.createGame({ mode, runSpeed: speeds[speedIndex] });
     slideQueued = false;
     particles.length = 0;
+    camera = -1.6;
     started = start;
     jumpQueued = false;
     noticeUntil = 0;
@@ -39,11 +42,12 @@
 
   window.addEventListener('keydown', event => {
     const key = event.code;
-    if (!['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyT', 'KeyG', 'KeyR', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(key)) return;
+    if (!['Enter', 'Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyT', 'KeyG', 'KeyK', 'KeyR', 'Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].includes(key)) return;
     event.preventDefault();
     keys.add(key);
     if (event.repeat) return;
     if (key === 'KeyG') grid = !grid;
+    if (key === 'KeyK') { shakeOn = !shakeOn; toastText = shakeOn ? 'Screen shake on' : 'Screen shake off'; toastUntil = clock + 1.4; }
     if (key === 'KeyT') reset(run.mode === 'trace' ? 'runner' : 'trace', run.mode !== 'trace');
     if (key === 'KeyR') reset(run.mode);
     if (key === 'Enter' && (!started || run.finished)) reset(run.mode);
@@ -162,38 +166,89 @@
       b.fillStyle = i % 5 === 0 ? '#ffd79d9e' : '#e4b9db66';
       b.fillRect(x, y, i % 7 === 0 ? 3 : 1.5, i % 7 === 0 ? 3 : 1.5);
     }
-    const ridge = (fill, base, points) => {
-      b.fillStyle = fill;
-      b.beginPath();
-      b.moveTo(0, H);
-      points.forEach(([x, y]) => b.lineTo(x, base + y));
-      b.lineTo(W, H);
-      b.fill();
-    };
-    ridge('#4f304e', 440, [[0, 18], [86, -11], [180, 12], [299, -58], [386, -24], [445, -6], [593, -59], [670, -15], [721, 2], [887, -66], [972, -14], [1060, -28], [1200, -4]]);
-    ridge('#35223c', 479, [[0, -6], [83, -28], [177, 0], [250, 7], [360, -20], [447, 8], [555, -15], [652, 3], [762, -35], [876, 12], [969, -4], [1088, -29], [1200, -2]]);
-    for (let i = 0; i < 44; i++) {
-      const x = i * 28 + (i * 11) % 17;
-      const y = 488 - (i * 19) % 24;
-      const height = 12 + (i * 7) % 23;
-      const w = 16 + (i * 3) % 10;
-      b.fillStyle = '#291d35';
-      b.fillRect(x, y - height, w, 77);
-      b.fillRect(x - 2, y - height, w + 4, 3);
-      b.fillStyle = i % 3 ? '#a76566' : '#d49269';
-      b.fillRect(x + 4, y - height + 7, 3, 5);
-      if (height > 24) b.fillRect(x + 11, y - height + 7, 3, 5);
-    }
     return layer;
   }
 
   const backdrop = buildBackdrop();
 
+  function buildLayer(far) {
+    const layer = document.createElement('canvas');
+    layer.width = W;
+    layer.height = H;
+    const b = layer.getContext('2d');
+    const points = far
+      ? [[0, 0], [86, -29], [180, -6], [299, -76], [386, -42], [445, -24], [593, -77], [670, -33], [721, -16], [887, -84], [972, -32], [1060, -46], [1200, 0]]
+      : [[0, 0], [83, -22], [177, 6], [250, 13], [360, -14], [447, 14], [555, -9], [652, 9], [762, -29], [876, 18], [969, 2], [1088, -23], [1200, 0]];
+    b.fillStyle = far ? '#4f304e' : '#35223c';
+    b.beginPath();
+    b.moveTo(0, H);
+    points.forEach(([x, y]) => b.lineTo(x, (far ? 458 : 473) + y));
+    b.lineTo(W, H);
+    b.fill();
+    if (far) return layer;
+    const win = (x, y, i) => { b.fillStyle = i % 3 ? '#e0a066' : '#ffcf7a'; b.fillRect(x, y, 4, 6); };
+    for (let i = 0; i < 30; i++) {
+      const x = i * 40 + (i * 11) % 9;
+      const base = 492 - (i * 19) % 14;
+      const height = 18 + (i * 7) % 22;
+      const w = 30 + (i * 3) % 8;
+      b.fillStyle = ['#2b1d36', '#33213b', '#281a31'][i % 3];
+      b.fillRect(x, base - height, w, 90);
+      b.fillStyle = '#5a3346';
+      b.fillRect(x - 2, base - height - 3, w + 4, 4);
+      if (i % 3 !== 1) win(x + 6, base - height + 8, i);
+      if (height > 26) win(x + w - 10, base - height + 8, i + 1);
+      b.fillStyle = '#1e1428';
+      if (i % 4 === 2) b.fillRect(x + w / 2 - 4, base - 12, 8, 12);
+    }
+    const church = cx => {
+      b.fillStyle = '#2f1f3a';
+      b.fillRect(cx - 34, 430, 68, 70);
+      b.fillRect(cx - 52, 404, 18, 96);
+      b.fillRect(cx + 34, 404, 18, 96);
+      b.beginPath(); b.arc(cx, 432, 26, Math.PI, 0); b.fill();
+      for (const tx of [cx - 43, cx + 43]) { b.beginPath(); b.arc(tx, 404, 9, Math.PI, 0); b.fill(); }
+      b.fillRect(cx - 1.5, 392, 3, 16); b.fillRect(cx - 6, 397, 12, 3);
+      b.fillStyle = '#ffc775'; b.beginPath(); b.arc(cx, 452, 7, 0, Math.PI * 2); b.fill();
+      b.fillStyle = '#1e1428'; b.fillRect(cx - 9, 476, 18, 24);
+    };
+    church(330);
+    church(930);
+    return layer;
+  }
+
+  const farLayer = buildLayer(true);
+  const townLayer = buildLayer(false);
+  const petals = Array.from({ length: 34 }, (_, i) => ({ x: (i * 211) % W, y: (i * 97) % H, s: 2 + (i % 4), v: 18 + (i * 13) % 26, p: i }));
+  const pops = [];
+  let camera = -1.6;
+  let shake = 0;
+  let shakeOn = true;
+
+  function parallax(layer, factor) {
+    const offset = -(((camera * 58 * factor) % W) + W) % W;
+    ctx.drawImage(layer, offset, 0);
+    ctx.drawImage(layer, offset + W, 0);
+  }
+
+  function drawPetals() {
+    for (const p of petals) {
+      const x = ((p.x - camera * 58 * 0.8 + Math.sin(clock * 0.9 + p.p) * 24) % W + W) % W;
+      const y = (p.y + clock * p.v) % (H - 60);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(clock * 1.5 + p.p);
+      ellipse(0, 0, p.s * 1.4, p.s * 0.7, p.p % 3 ? '#ffb347b0' : '#ff8c3ab0');
+      ctx.restore();
+    }
+  }
+
   function bunting() {
-    const cord = x => 122 + 23 * Math.sin(Math.PI * x / W);
-    shape(Array.from({ length: 31 }, (_, i) => [i * 40, cord(i * 40)]), null, '#a57194', 1.5);
-    for (let i = 0; i < 22; i++) {
-      const x = 22 + i * 55;
+    const shift = ((camera * 58 * 0.6) % 330 + 330) % 330;
+    const cord = x => 122 + 18 * Math.sin(Math.PI * (((x + shift) % 330 + 330) % 330) / 330);
+    shape(Array.from({ length: 41 }, (_, i) => [i * 30, cord(i * 30)]), null, '#a57194', 1.5);
+    for (let i = 0; i < 24; i++) {
+      const x = 22 + i * 55 - shift % 55;
       papel(x, cord(x + 12), 22, colors[(i * 5) % colors.length]);
     }
   }
@@ -282,6 +337,8 @@
     candle(-23, -45, 17);
     candle(23, -45, 17);
     skull(0, -45, 0.65, true);
+    for (const [cx, ch] of [[-78, 22], [-92, 16], [-66, 14], [78, 22], [92, 16], [66, 14]]) candle(cx, 0, ch);
+    for (const cx of [-104, 104]) flower(cx, -4, 6);
     ctx.restore();
   }
 
@@ -364,7 +421,7 @@
   function playView() {
     bunting();
     const unit = 58;
-    const left = Math.max(-1.6, Math.min(run.x - 5.0, 25.9 - W / unit));
+    const left = camera;
     const map = { unit, x: x => (x - left) * unit, y: y => 626 - y * unit };
     ctx.save();
     ctx.beginPath();
@@ -400,7 +457,10 @@
     if (run.mode !== 'trace') {
       for (const flowerItem of M.marigolds) {
         if (!run.collected.includes(flowerItem.x) && flowerItem.x > left - 0.3 && flowerItem.x < left + W / unit + 0.3) {
-          flower(map.x(flowerItem.x), map.y(flowerItem.y) + 2 * Math.sin(clock * 3.5 + flowerItem.x), 7);
+          const fx = map.x(flowerItem.x);
+          const fy = map.y(flowerItem.y) + 2 * Math.sin(clock * 3.5 + flowerItem.x);
+          ellipse(fx, fy, 15 + 2 * Math.sin(clock * 5 + flowerItem.x), 15 + 2 * Math.sin(clock * 5 + flowerItem.x), '#ffb34733');
+          flower(fx, fy, 8);
         }
       }
       for (const item of M.course) if (item.x > left - 0.4 && item.x < left + W / unit + 0.4) obstacle(item, map);
@@ -408,6 +468,13 @@
     altar(map.x(24), map.y(2), 0.95);
     drawParticles(map);
     hero(map);
+    for (const p of pops) {
+      const k = p.life / 0.7;
+      ctx.globalAlpha = Math.min(1, k * 1.5);
+      ellipse(map.x(p.x), map.y(p.y), 8 + 22 * (1 - k), 8 + 22 * (1 - k), '#ffd16633');
+      text('+1', map.x(p.x), map.y(p.y) - 18 - 30 * (1 - k), 18, '#ffd166', 850, 'center');
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   }
 
@@ -421,7 +488,7 @@
     box(x, y, w, h, '#21172dfa', '#654360', 12);
     box(x + 11, y + 12, 3, h - 24, color, null, 2);
     text(`Piece ${piece.number} of 6`, x + 24, y + 21, 14, color, 800);
-    text(`${piece.type === 'line' ? 'LINE' : 'PARABOLA  /  a = -0.5'}`, x + w - 16, y + 21, 11, soft, 800, 'right');
+    text(`${piece.type.toUpperCase()}  /  ${M.pieceInfo(piece).text}`, x + w - 16, y + 21, 11, soft, 800, 'right');
     text(piece.equation, x + 23, y + (full ? 70 : 53), trace || full ? 35 : 27, cream, 700);
     text(`Domain: ${piece.min} ≤ x ≤ ${piece.max}`, x + 24, y + (full ? 115 : 83), 14, soft, 600);
     if (full) text(`Player: (${run.x.toFixed(2)}, ${M.playerHeight(run.x, run.offset).toFixed(2)})`, x + 24, y + 139, 13, teal, 650);
@@ -507,6 +574,11 @@
 
   function draw() {
     ctx.drawImage(backdrop, 0, 0);
+    parallax(farLayer, 0.1);
+    parallax(townLayer, 0.3);
+    drawPetals();
+    ctx.save();
+    if (shake > 0 && shakeOn) ctx.translate((Math.random() - 0.5) * 14 * shake, (Math.random() - 0.5) * 10 * shake);
     if (grid) fullGrid();
     else {
       playView();
@@ -515,6 +587,7 @@
       text('G', 1158, 172, 10, soft, 850, 'right');
       drawGrid(1049, 302, 3.2, true);
     }
+    ctx.restore();
     piecePanel(M.pieceAt(run.x), grid);
     header();
     footer();
@@ -522,11 +595,15 @@
       box(429, 186, 342, 34, '#52314e', '#b67c99', 8);
       text('Candles relit • Current piece restarted', 600, 203, 13, cream, 750, 'center');
     }
+    if (clock < toastUntil) { box(470, 230, 260, 34, '#52314e', '#b67c99', 8); text(toastText, 600, 247, 13, cream, 750, 'center'); }
     modal();
   }
 
   function onEvent(event) {
     const y = M.f(run.x);
+    if (event === 'pickup') pops.push({ x: run.x, y: y + 0.68, life: 0.7 });
+    if (event === 'hit') shake = 1;
+    if (event === 'restart') camera = Math.max(-1.6, run.x - 4.2);
     if (event === 'land' || event === 'jump') {
       for (let i = 0; i < (event === 'land' ? 7 : 4); i++) {
         particles.push({ kind: 'dust', x: run.x - 0.05, y, vx: (Math.random() - 0.7) * 1.4, vy: Math.random() * 0.9, life: 0.45, max: 0.45, r: 3 + Math.random() * 3 });
@@ -535,6 +612,10 @@
   }
 
   function updateParticles(dt) {
+    shake = Math.max(0, shake - dt * 3);
+    const target = Math.max(-1.6, Math.min(run.x - 4.2 + (run.airborne ? 0.3 : 0), 25.9 - W / 58));
+    camera = Math.abs(target - camera) > 8 ? target : M.followCamera(camera, target, dt, 5);
+    for (let i = pops.length - 1; i >= 0; i--) if ((pops[i].life -= dt) <= 0) pops.splice(i, 1);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
