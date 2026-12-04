@@ -299,10 +299,28 @@
     } else if (item.type === 'sugarSkull') skull(x, y, h / 28);
     else if (item.type === 'candles') candle(x, y, h);
     else {
-      shape([[x - w * 0.78, y - h - 5], [x, y - h + 1], [x + w * 0.78, y - h - 5]], null, '#f59acb', 1.5);
-      papel(x - w * 0.55, y - h, w * 1.10, '#e584bb');
       const bottom = y - item.bottom * u;
-      shape([[x - 4, bottom - 2], [x, bottom + 2], [x + 4, bottom - 2]], null, '#efb7da', 1.5);
+      const top = y - 1.25 * u;
+      const half = u * 0.62;
+      for (const side of [-1, 1]) {
+        box(x + side * half - 2, top - 6, 4, y - top + 6, '#6d4a3c', null, 2);
+        ellipse(x + side * half, top - 7, 4, 4, '#f4b85e');
+      }
+      shape([[x - half, top], [x, top + 10], [x + half, top]], null, '#f2c6dd', 1.5);
+      for (let i = 0; i < 4; i++) {
+        const fx = x - half + 6 + i * (half * 2 - 12) / 3;
+        const sag = 10 * (1 - ((fx - x) / half) ** 2);
+        const drop = bottom - (top + sag);
+        const sway = Math.sin(clock * 3 + i + item.x) * 2;
+        ctx.save();
+        ctx.translate(fx + sway, top + sag);
+        ctx.scale(1, drop / (half * 0.48 * 0.72));
+        papel(-half * 0.24, 0, half * 0.48, colors[(i + item.id) % colors.length]);
+        ctx.restore();
+      }
+      if (!run.sliding && run.mode === 'runner' && item.x - run.x > 0 && item.x - run.x < 3) {
+        text('SLIDE', x, top - 22, 12, '#ffd38a', 850, 'center');
+      }
     }
     ctx.restore();
   }
@@ -443,11 +461,11 @@
   function footer() {
     box(0, 655, W, 65, '#181326', null, 0);
     box(0, 655, W, 1, '#67455e', null, 0);
-    const groups = [['SPACE / UP', 'Jump'], ['DOWN', 'Slide'], ['T', 'Trace'], ['G', 'Grid'], ['R', 'Restart'], ['− / +', 'Pace']];
-    const widths = [168, 131, 103, 94, 119, 105];
+    const groups = [['SPACE / UP', 'Jump'], ['DOWN / S', 'Slide'], ['T', 'Trace'], ['G', 'Grid'], ['R', 'Restart'], ['− / +', 'Pace']];
+    const widths = [168, 146, 103, 94, 119, 105];
     let x = 30;
     for (const [i, [key, label]] of groups.entries()) {
-      const w = [93, 61, 28, 28, 28, 51][i];
+      const w = [93, 76, 28, 28, 28, 51][i];
       box(x, 675, w, 25, '#35273f', '#644961', 5);
       text(key, x + w / 2, 687.5, 11, gold, 800, 'center');
       text(label, x + w + 9, 687.5, 14, soft);

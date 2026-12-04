@@ -97,3 +97,70 @@ test('camera follow is smooth and converges on the target', () => {
   assert.ok(c > 0 && c < 10);
   near(followCamera(0, 10, 10), 10, 1e-6);
 });
+
+const { buildCourse, course, courseRules, courseTypes, obstacleCollision, end } = model;
+const joins = [4, 8, 12, 16, 20];
+
+function bot(speed, items, lead = 0.8) {
+  let s = createGame({ runSpeed: speed });
+  let holding = false;
+  for (let i = 0; i < 20000 && !s.finished; i++) {
+    const next = items.find(o => o.x + o.width / 2 + 0.1 > s.x);
+    let jumpPressed = false;
+    let slidePressed = false;
+    if (next) {
+      const d = next.x - s.x;
+      if (next.type !== 'banner' && !s.airborne && d < lead * speed / 4 && d > 0.2) { jumpPressed = true; holding = true; }
+      if (next.type === 'banner' && d < 0.6 && !s.sliding) slidePressed = true;
+    }
+    if (!s.airborne && !jumpPressed) holding = false;
+    s = step(s, { jumpPressed, jumpHeld: jumpPressed || holding, slidePressed }, stepTime, items);
+  }
+  return s;
+}
+
+test('slide lasts about 0.6 s and lowers the body under a banner', () => {
+  let s = step(createGame(), { slidePressed: true }, stepTime, none);
+  assert.ok(s.sliding);
+  s = run(s, Math.round(0.55 / stepTime));
+  assert.ok(s.sliding);
+  s = run(s, Math.round(0.1 / stepTime));
+  assert.equal(s.sliding, false);
+  const banner = course.find(o => o.type === 'banner');
+  assert.equal(obstacleCollision(banner.x, 0, true, banner), false);
+  assert.equal(obstacleCollision(banner.x, 0, false, banner), true);
+  for (let h = 0; h <= 1.4; h += 0.05) assert.equal(obstacleCollision(banner.x, h, false, banner), true, 'banners cannot be jumped');
+  const air = step({ ...createGame(), x: 1, airborne: true, jumping: true, offset: 1, vy: 2 }, { slidePressed: true }, stepTime, none);
+  assert.ok(air.vy < -feel.fastFall + 1, 'down in the air fast-falls');
+});
+
+test('seeded course mixes banners and hurdles, deterministic, clear of joins and the altar', () => {
+  assert.deepEqual(buildCourse(2024), course);
+  assert.notDeepEqual(buildCourse(7), course);
+  for (let seed = 0; seed < 300; seed++) {
+    const items = buildCourse(seed);
+    assert.ok(items.filter(o => o.type === 'banner').length >= 2, `seed ${seed} banners`);
+    assert.ok(items.filter(o => o.type !== 'banner').length >= 3, `seed ${seed} hurdles`);
+    for (const [i, o] of items.entries()) {
+      assert.equal(o.id, i);
+      near(o.y, f(o.x));
+      assert.ok(o.x - o.width / 2 > 0);
+      assert.ok(o.x + o.width / 2 <= end - courseRules.altarClear, 'not in the last 1.5 units');
+      for (const j of joins) assert.ok(Math.abs(o.x - j) > o.width / 2 + 0.3, `seed ${seed} near join ${j}`);
+      if (i) assert.ok(o.x - items[i - 1].x >= courseRules.minGap - 1e-9, 'spacing at least 2.2');
+    }
+  }
+});
+
+test('a scripted player clears 300 seeded courses at every pace without a hit', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    for (const speed of [3.5, 4, 4.5]) {
+      const s = bot(speed, buildCourse(seed));
+      assert.equal(s.finished, true);
+      assert.equal(s.hits, 0, `seed ${seed} speed ${speed}`);
+      assert.equal(s.collected.length, 23);
+    }
+  }
+  const idle = run(createGame(), 3000, {}, course);
+  assert.ok(idle.hits > 0, 'doing nothing gets hit');
+});

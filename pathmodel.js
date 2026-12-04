@@ -164,7 +164,7 @@
     banner: Object.freeze({ width: 0.36, height: 2.4, bottom: 0.49, ground: false })
   });
   const courseRules = Object.freeze({ minGap: 2.2, altarClear: 1.5, firstX: 2.4,
-    groundAfterJoin: 0.8, groundBeforeJoin: 0.9, bannerJoinClear: 0.45 });
+    groundAfterJoin: 0.8, groundBeforeJoin: 0.9, bannerJoinClear: 0.6 });
 
   function buildCourse(seed = 2024) {
     let value = seed >>> 0;
@@ -189,7 +189,7 @@
     let x = courseRules.firstX + random() * 0.6;
     let sinceBanner = 0;
     while (true) {
-      const banner = sinceBanner >= 3 || (sinceBanner >= 1 && random() < 0.3);
+      const banner = sinceBanner >= 2 || (sinceBanner >= 1 && random() < 0.3);
       const type = banner ? 'banner' : nextGround();
       const spec = courseTypes[type];
       const before = banner ? courseRules.bannerJoinClear : courseRules.groundBeforeJoin;
