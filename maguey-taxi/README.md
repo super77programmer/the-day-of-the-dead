@@ -15,3 +15,5 @@ Open http://localhost:3000/ in a WebGL 2 browser with internet access for Three.
 Academic Bridge opens by default. Use **Exit to menu** to reach the other modes.
 
 On Academic Bridge, press **G** to switch graph views and **T** to start a 27-second recording run with larger equations.
+
+From this folder, run the maths and source checks with `node --test`.

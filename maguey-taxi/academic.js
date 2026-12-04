@@ -13,11 +13,10 @@ export function buildAcademic() {
   scene.add(new T.HemisphereLight(0xd7ccff,0xc1848a,2.1));
   const moon=new T.DirectionalLight(0xffd5ac,1.5);moon.position.set(12,25,6);scene.add(moon);
   const cube=new T.BoxGeometry();
-  const materials=new Map();
+  const blocks=new Map();
   function block(x,y,z,w,h,d,color) {
-    if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color}));
-    const mesh=new T.Mesh(cube,materials.get(color));mesh.position.set(x,y,z);mesh.scale.set(w,h,d);scene.add(mesh);
-    return mesh;
+    if(!blocks.has(color))blocks.set(color,[]);
+    blocks.get(color).push([x,y,z,w,h,d]);
   }
   block(36,-2.8,0,290,3,220,0x344f6a);
   block(-13,-.5,0,26,5,29,0x9c7375);
@@ -55,57 +54,82 @@ export function buildAcademic() {
     block(75.98,9.54,z,.14,.34,.14,0xe9c997);
     block(75.98,9.76,z,.10,.15,.10,0xffa851);
   }
+  const transform=new T.Object3D();
+  for(const [color,items] of blocks) {
+    const mesh=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color}),items.length);
+    items.forEach(([x,y,z,w,h,d],i)=>{
+      transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.updateMatrix();
+      mesh.setMatrixAt(i,transform.matrix);
+    });
+    scene.add(mesh);
+  }
   const cars=new Map();
   let car, x=0, moving=false, recording=false, recordingElapsed=0;
   const canvas=$('academic-graph'), ctx=canvas.getContext('2d');
+  const graph=document.createElement('canvas'), plot=graph.getContext('2d');
   const format=n=>n.toFixed(2);
-  let fullGrid=true;
+  let fullGrid=true, graphReady=false;
+  let shownPiece=-1, shownControls;
   function redraw() {
     const w=canvas.width,h=canvas.height;
     const maxX=fullGrid?28:24,maxY=fullGrid?35:4;
     const px=v=>25+v*(w-43)/maxX, py=v=>h-19-v*(h-29)/maxY;
-    ctx.clearRect(0,0,w,h);
-    ctx.font='10px monospace';
-    if(fullGrid) {
-      ctx.strokeStyle='#403853';ctx.lineWidth=1;
-      for(let v=0;v<=35;v+=5){
-        ctx.beginPath();ctx.moveTo(px(0),py(v));ctx.lineTo(px(28),py(v));ctx.stroke();
-        ctx.fillStyle='#ddd0de';ctx.fillText(v,4,py(v)+3);
+    if(graph.width!==w||graph.height!==h||!graphReady) {
+      graph.width=w;graph.height=h;graphReady=true;
+      plot.clearRect(0,0,w,h);
+      plot.font='10px monospace';
+      if(fullGrid) {
+        plot.strokeStyle='#403853';plot.lineWidth=1;
+        for(let v=0;v<=35;v+=5){
+          plot.beginPath();plot.moveTo(px(0),py(v));plot.lineTo(px(28),py(v));plot.stroke();
+          plot.fillStyle='#ddd0de';plot.fillText(v,4,py(v)+3);
+        }
+        for(let v=0;v<=28;v+=4){
+          plot.beginPath();plot.moveTo(px(v),py(0));plot.lineTo(px(v),py(35));plot.stroke();
+        }
       }
-      for(let v=0;v<=28;v+=4){
-        ctx.beginPath();ctx.moveTo(px(v),py(0));ctx.lineTo(px(v),py(35));ctx.stroke();
-      }
+      plot.strokeStyle='#9787a4';plot.lineWidth=1;plot.beginPath();
+      plot.moveTo(px(0),py(maxY));plot.lineTo(px(0),py(0));plot.lineTo(px(maxX),py(0));plot.stroke();
+      segments.forEach((seg,i)=>{
+        plot.strokeStyle='#'+colors[i].toString(16);plot.lineWidth=2;plot.beginPath();
+        for(let k=0;k<=32;k++){
+          const v=i*4+k/8;
+          if(k===0)plot.moveTo(px(v),py(seg.f(v)));else plot.lineTo(px(v),py(seg.f(v)));
+        }
+        plot.stroke();
+        plot.fillStyle='#ddd0de';plot.font='10px monospace';plot.fillText(i*4,px(i*4)-5,h-4);
+      });
+      plot.fillText('24',px(24)-5,h-4);
+      if(fullGrid)plot.fillText('28',px(28)-5,h-4);
+      else plot.fillText('4',8,py(4)+4);
     }
-    ctx.strokeStyle='#9787a4';ctx.lineWidth=1;ctx.beginPath();
-    ctx.moveTo(px(0),py(maxY));ctx.lineTo(px(0),py(0));ctx.lineTo(px(maxX),py(0));ctx.stroke();
-    segments.forEach((seg,i)=>{
-      ctx.strokeStyle='#'+colors[i].toString(16);ctx.lineWidth=2;ctx.beginPath();
-      for(let k=0;k<=32;k++){
-        const v=i*4+k/8;
-        if(k===0)ctx.moveTo(px(v),py(seg.f(v)));else ctx.lineTo(px(v),py(seg.f(v)));
-      }
-      ctx.stroke();
-      ctx.fillStyle='#ddd0de';ctx.font='10px monospace';ctx.fillText(i*4,px(i*4)-5,h-4);
-    });
-    ctx.fillText('24',px(24)-5,h-4);
-    if(fullGrid)ctx.fillText('28',px(28)-5,h-4);
-    else ctx.fillText('4',8,py(4)+4);
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(graph,0,0);
     ctx.fillStyle='#fff5d8';ctx.beginPath();ctx.arc(px(x),py(heightAt(x)),4,0,Math.PI*2);ctx.fill();
   }
   function sync() {
     const i=segmentAt(x),seg=segments[i],y=heightAt(x);
-    $('academic-step').textContent=pieceLabel(i);
-    $('academic-formula').textContent=seg.text;
-    $('academic-type').textContent=seg.type;
-    $('academic-domain').textContent='Domain: '+domainLabel(seg);
-    $('academic-detail').textContent=seg.detail;
-    $('academic-position').textContent=`(${format(x)}, ${format(y)})`;
-    $('academic-play').textContent=moving?'Pause':x===24?'Replay crossing':'Drive';
-    $('academic-finish').hidden=x!==24||recording;
-    $('academic').classList.toggle('recording',recording);
-    $('academic-record').textContent=recording&&x<24?'Stop recording':recording?'Replay recording':'Recording mode';
-    $('academic-record-finish').hidden=!recording||x!==24;
-    redraw();
+    if(shownPiece!==i) {
+      shownPiece=i;
+      $('academic-step').textContent=pieceLabel(i);
+      $('academic-formula').textContent=seg.text;
+      $('academic-type').textContent=seg.type;
+      $('academic-domain').textContent='Domain: '+domainLabel(seg);
+      $('academic-detail').textContent=seg.detail;
+    }
+    const controls=(recording?'recording':moving?'moving':'idle')+(x===24?'-finished':'');
+    if(shownControls!==controls) {
+      shownControls=controls;
+      $('academic-play').textContent=moving?'Pause':x===24?'Replay crossing':'Drive';
+      $('academic-finish').hidden=x!==24||recording;
+      $('academic').classList.toggle('recording',recording);
+      $('academic-record').textContent=recording&&x<24?'Stop recording':recording?'Replay recording':'Recording mode';
+      $('academic-record-finish').hidden=!recording||x!==24;
+    }
+    if(!recording) {
+      $('academic-position').textContent=`(${format(x)}, ${format(y)})`;
+      redraw();
+    }
   }
   return {
     start(vehicle, record=false) {
