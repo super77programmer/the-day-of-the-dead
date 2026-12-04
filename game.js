@@ -63,6 +63,10 @@
       paceUntil = clock + 2;
     }
   });
+  canvas.addEventListener('pointerdown', () => {
+    canvas.focus();
+    if (!started && run.mode === 'runner') reset('runner');
+  });
   window.addEventListener('keyup', event => keys.delete(event.code));
   window.addEventListener('blur', () => { keys.clear(); jumpQueued = false; slideQueued = false; });
   document.addEventListener('visibilitychange', () => { previous = null; accumulator = 0; });
@@ -449,6 +453,19 @@
       curve(map, 0, run.x, '#ffb76538', 11);
       curve(map, 0, run.x, '#ffca76', 5);
     }
+    if (run.mode === 'trace') {
+      for (const piece of M.pieces) {
+        const mid = (piece.min + piece.max) / 2;
+        const top = Math.max(piece.f(piece.min), piece.f(mid), piece.f(piece.max));
+        const lx = map.x(mid);
+        const ly = map.y(top) - 46;
+        const active = M.pieceAt(run.x) === piece;
+        ctx.globalAlpha = active ? 1 : run.x >= piece.max ? 0.8 : 0.6;
+        box(lx - 104, ly - 19, 208, 38, active ? '#2c1d38f2' : '#21172dee', colors[piece.number - 1], 9);
+        text(piece.equation, lx, ly + 1, active ? 19 : 16, active ? cream : soft, 750, 'center');
+        ctx.globalAlpha = 1;
+      }
+    }
     for (const x of [0, 4, 8, 12, 16, 20, 24]) {
       const y = map.y(M.f(x));
       ellipse(map.x(x), y, 4, 4, cream);
@@ -500,7 +517,7 @@
     flower(43, 52, 19);
     text('TASK SHEET 2  /  GROUP 2, 10E', 78, 26, 12, gold, 800);
     text('Path of Remembrance', 76, 59, 34, cream, 700, 'left', 'Georgia, serif');
-    text(run.mode === 'trace' ? 'TRACE MODE  /  OBSTACLE-FREE' : 'DAY OF THE DEAD  /  MEXICO', 531, 28, 12, soft, 750);
+    text(run.mode === 'trace' ? 'RECORDING MODE  /  INVINCIBLE' : 'DAY OF THE DEAD  /  MEXICO', 531, 28, 12, soft, 750);
     const progress = run.x / M.end;
     for (let i = 0; i < 6; i++) {
       const x = 531 + i * 49;
@@ -537,6 +554,12 @@
   function footer() {
     box(0, 655, W, 65, '#181326', null, 0);
     box(0, 655, W, 1, '#67455e', null, 0);
+    if (run.mode === 'trace') {
+      ellipse(44, 687, 7, 7, Math.floor(clock * 2) % 2 ? '#ff5d6c' : '#a8344a');
+      text('RECORDING  /  invincible auto-run from x = 0 to x = 24', 62, 688, 14, cream, 750);
+      text(`${run.time.toFixed(1)} s   /   T exit   /   R retake   /   G grid`, 1169, 688, 14, soft, 650, 'right');
+      return;
+    }
     const groups = [['SPACE / UP', 'Jump'], ['DOWN / S', 'Slide'], ['T', 'Trace'], ['G', 'Grid'], ['R', 'Restart'], ['− / +', 'Pace']];
     const widths = [168, 146, 103, 94, 119, 105];
     let x = 30;
@@ -552,8 +575,32 @@
     text(clock < paceUntil && started ? `Next runner restart: ${selected} x/s` : pace, 1169, 688, 14, soft, 650, 'right');
   }
 
+  function titleScreen() {
+    box(0, 105, W, 550, '#140e20e8', null, 0);
+    flower(600, 168, 26);
+    text('Path of Remembrance', 600, 232, 52, cream, 700, 'center', 'Georgia, serif');
+    text('A Day of the Dead runner along six connected functions', 600, 276, 18, soft, 500, 'center');
+    const rows = [['SPACE / UP / W', 'Jump (hold = higher, tap = hop)'], ['DOWN / S', 'Slide under papel picado banners'],
+      ['T', 'Recording mode: invincible 25-second trace'], ['G', 'Full assignment grid'], ['R', 'Restart'],
+      ['M', 'Mute sound'], ['K', 'Screen shake on / off'], ['− / +', 'Runner pace']];
+    rows.forEach(([key, label], i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 170 + col * 460;
+      const y = 330 + row * 44;
+      const w = Math.max(34, key.length * 9 + 16);
+      box(x, y - 14, w, 28, '#35273f', '#644961', 6);
+      text(key, x + w / 2, y, 12, gold, 800, 'center');
+      text(label, x + w + 12, y, 14, soft, 550);
+    });
+    box(600 - 150, 528, 300, 52, '#f5b865', null, 12);
+    text('START  /  ENTER', 600, 554, 19, ink, 850, 'center');
+    text('Collect marigolds, keep your three candles lit, reach the ofrenda at (24, 2).', 600, 612, 14, soft, 500, 'center');
+  }
+
   function modal() {
     if (started && !run.finished) return;
+    if (!started && !grid) { titleScreen(); return; }
     const center = grid ? 276 : 600;
     const y = grid ? 368 : 285;
     if (!grid) box(0, 270, W, 385, '#16102482', null, 0);
@@ -564,12 +611,12 @@
       text('On the Day of the Dead, follow six curves through', center, y + 105, 16, soft, 500, 'center');
       text('a Mexican town and bring marigolds to the ofrenda.', center, y + 129, 16, soft, 500, 'center');
     } else {
-      text(run.mode === 'trace' ? 'All six pieces traced from (0, 0) to (24, 2).' : `${run.collected.length} marigolds delivered to the altar.`,
+      text(run.mode === 'trace' ? `All six pieces traced from (0, 0) to (24, 2) in ${run.time.toFixed(1)} s.` : `${run.collected.length} / 23 marigolds delivered  /  ${run.hits} hits`,
         center, y + 107, 17, soft, 600, 'center');
       text('The candles shine for those we remember.', center, y + 133, 16, soft, 500, 'center');
     }
     box(center - 168, y + 166, 336, 44, '#f5b865', null, 9);
-    text(run.finished ? 'R  /  RUN AGAIN' : 'ENTER  /  START RUN', center, y + 188, 15, ink, 850, 'center');
+    text(run.finished ? (run.mode === 'trace' ? 'R  /  RECORD AGAIN' : 'R  /  RUN AGAIN') : 'ENTER  /  START RUN', center, y + 188, 15, ink, 850, 'center');
   }
 
   function draw() {
