@@ -58,6 +58,8 @@
   const PHASE_SEQUENCE = Object.freeze([0, 1, 2, 1]);  // bouncing offset, one lane step at a time
 
   // ------------------------------------------------------------------ tuning --
+  const INVULNERABLE = 1.0;
+
   const TUNING = Object.freeze({
     jumpApex: 1.45,
     jumpApexTime: 0.36,
@@ -69,6 +71,7 @@
     slideBarUnderside: 0.95,
     isolatedJumpBlock: 0.90,
     inputBuffer: 0.100,
+    invulnerable: INVULNERABLE,
     stepTime: 1 / 120,
     camera: Object.freeze({ back: 5.5, up: 3.0, fov: 60, roll: 0, bob: 0 }),
     train: Object.freeze({ warning: 1.2, minInputSpacing: 1.0 })
@@ -401,6 +404,7 @@
       coins: 0,
       hits: 0,
       firstHit: null,
+      invulnerableUntil: 0,
       finished: false,
       rowCursor: 0,
       barCursor: 0,
@@ -467,14 +471,20 @@
     while (rowCursor < level.rows.length && level.rows[rowCursor].forward + BLOCK_DEPTH / 2 < sPrev) rowCursor++;
     let hits = state.hits;
     let firstHit = state.firstHit;
+    let invulnerableUntil = state.invulnerableUntil || 0;
+    let canHit = t >= invulnerableUntil;
     for (let i = rowCursor; i < level.rows.length; i++) {
       const row = level.rows[i];
       if (row.forward - BLOCK_DEPTH / 2 > s) break;
       if (row.kind !== 'block') continue;
       if (Math.abs(lat - laneOffset(row.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
       if (offset + 1e-9 < row.height) {
-        hits++;
-        if (!firstHit) firstHit = { t, kind: 'block', row: row.index, forward: row.forward, lane: row.lane };
+        if (canHit) {
+          hits++;
+          canHit = false;
+          invulnerableUntil = t + INVULNERABLE;
+          if (!firstHit) firstHit = { t, kind: 'block', row: row.index, forward: row.forward, lane: row.lane };
+        }
       }
     }
 
@@ -486,8 +496,12 @@
       if (bar.forward - BLOCK_DEPTH / 2 > s) break;
       if (Math.abs(lat - laneOffset(bar.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
       if (offset + collider - 1e-9 > bar.underside) {
-        hits++;
-        if (!firstHit) firstHit = { t, kind: 'bar', row: i, forward: bar.forward, lane: bar.lane };
+        if (canHit) {
+          hits++;
+          canHit = false;
+          invulnerableUntil = t + INVULNERABLE;
+          if (!firstHit) firstHit = { t, kind: 'bar', row: i, forward: bar.forward, lane: bar.lane };
+        }
       }
     }
 
@@ -515,6 +529,7 @@
     next.coins = coins;
     next.hits = hits;
     next.firstHit = firstHit;
+    next.invulnerableUntil = invulnerableUntil;
     next.rowCursor = rowCursor;
     next.barCursor = barCursor;
     next.coinCursor = coinCursor;
