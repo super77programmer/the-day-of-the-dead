@@ -5,6 +5,9 @@
  * one musical pulse across the performance cycle.
  */
 
+/** No licensed recording is bundled; set to a cleared track's URL and re-align the cue bars. */
+export const OPERA_SCORE_TRACK = null;
+
 export const OPERA_BPM = 96;
 export const BEATS_PER_BAR = 4;
 /** One beat, in seconds. At 96 bpm that is 0.625 s. */
