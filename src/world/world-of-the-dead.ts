@@ -339,15 +339,14 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   mesh(exterior,archFrameGeo(4.4,3.5,.24,.18),theatreGold,0,0,front+.16);
   box(exterior,theatreStone,0,3.75,front+.27,.38,.48,.24);
 
-  // Marquee lantern above the door (point light lives in a drawn lantern body)
+  // Marquee lantern above the door
   const [mlX,mlY,mlZ]=operaExterior.marqueeLantern;
-  const lantern=box(exterior,p.iron,mlX,mlY,mlZ,.5,.5,.5);
+  const lantern=box(exterior,p.flame,mlX,mlY,mlZ,.42,.42,.42);
   lantern.name='Opera marquee lantern';
+  for(const dy of [-.23,.23])box(exterior,p.iron,mlX,mlY+dy,mlZ,.5,.06,.5);
   box(exterior,p.iron,mlX,mlY+.54,(mlZ+front)/2,.08,.08,mlZ-front+.06);
   box(exterior,p.iron,mlX,mlY+.38,mlZ,.06,.30,.06);
-  const lanternLight=new T.PointLight('#ffcf86',20,14,1.5);
-  lanternLight.position.set(mlX,mlY,mlZ);
-  exterior.add(lanternLight);
+  // The realm is budgeted for one PointLight (the shared practical), so the marquee glows from its own glass.
 
   // Gilded sign above the entrance
   sign(exterior,'TEATRO DE LOS RECUERDOS\nGran Teatro de los Recuerdos',0,8.2,front+.19,7.2,1.0);
