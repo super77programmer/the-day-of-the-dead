@@ -51,8 +51,11 @@ export function buildStreetFrontages(staticRoot:T.Group,p:Palette,plaster:T.Mesh
   sign(staticRoot,'CALLE DE LAS FLORES',-3.98,3,-6,2.2,.5,Math.PI/2);
   sign(staticRoot,'Panadería\nLa memoria',4.02,2.95,-12,1.9,.85,-Math.PI/2);
   // The welcome letters belong to a physical flower arch across the street.
-  arch(staticRoot,p,0,0,-16.15,6.1,4.35);
-  for(const x of [-3.05,3.05]){box(staticRoot,p.cream,x,1.62,-16.15,.25,3.25,.3).userData.solid='welcome arch';for(let y=.35;y<3.35;y+=.3)flower(staticRoot,p,x,y,-15.94,.18);}
-  for(let i=0;i<25;i++){const a=i/24*Math.PI;flower(staticRoot,p,Math.cos(a)*3.05,3.3+Math.sin(a)*1.04,-15.94,.21,i%5?p.orange:p.pink);}
+  const span=6.1,height=4.35,spring=height*.76;
+  const welcome=arch(staticRoot,p,0,0,-16.15,span,height);
+  welcome.name='Welcome flower arch';
+  for(const pillar of welcome.children.slice(0,2))pillar.userData.solid='welcome arch';
+  for(const x of [-span/2,span/2])for(let y=.35;y<spring-.1;y+=.3)flower(welcome,p,x,y,.17,.18);
+  for(let i=0;i<25;i++){const a=i/24*Math.PI;flower(welcome,p,Math.cos(a)*span/2,spring+Math.sin(a)*height*.24,.16,.21,i%5?p.orange:p.pink);}
   return {building,colors};
 }

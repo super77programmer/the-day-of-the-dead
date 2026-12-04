@@ -2,7 +2,7 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,batchRigid,box,cylinder,line,mesh,sign} from './objects';
 import {archFrameGeo,archWallGeo} from './architecture';
-import {operaStairFlights,operaUpperBridges,operaWallSolids} from './opera-layout.mjs';
+import {operaEntranceSurfaces,operaStairFlights,operaUpperBridges,operaWallSolids} from './opera-layout.mjs';
 
 export type TheatreSolid={x0:number;x1:number;z0:number;z1:number;bottom:number;top:number;name:string};
 type Seat={x:number;y:number;z:number;yaw:number;reserved?:boolean};
@@ -72,22 +72,25 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  const obstacle=(name:string,x:number,z:number,radius:number)=>{const g=new T.Group();g.name=name;g.position.set(x,0,z);group.add(g);spaces.push({g,radius});return g;};
 
  // ── 1. ROYAL ENTRANCE FOYER (x: -14..10.2, z: -36..11.5, h: 18 m) & TWIN EXTERIOR GRAND STAIRCASE WINGS ──
- const fxMin=-14,fxMax=10.2,fzMin=-36,fzMax=11.5,foyerW=fxMax-fxMin,foyerD=fzMax-fzMin,fCx=(fxMin+fxMax)/2,fCz=(fzMin+fzMax)/2,foyerH=18.0;
+ const fxMin=-14,fxMax=10.2,fzMin=-36,fzMax=11.5,foyerW=fxMax-fxMin,foyerD=fzMax-fzMin,fCx=(fxMin+fxMax)/2,fCz=(fzMin+fzMax)/2,foyerH=18.4;
  box(group,p.wood,fCx,-.015,fCz,foyerW,.16,foyerD).name='Opera royal foyer floor';
  // Foyer west & east walls (preserving stair-wing arches z=-26..-21.6, west court door z=5.4..7.8, east Spirit Street door z=5.4..7.8)
  solid('Opera foyer west wall far-north',-14.16,-13.84,-36,-26.0,0,foyerH,ivory);
- solid('Opera foyer west wall mid',-14.16,-13.84,-21.6,5.4,0,foyerH,ivory);
+ const tierTwoLanding=operaUpperBridges.find(br=>br.id==='bridge-2b')!;
+ solid('Opera foyer west wall mid',-14.16,-13.84,-21.6,5.4,0,tierTwoLanding.y,ivory);
+ solid('Opera west wall above tier two · north',-14.16,-13.84,-21.6,tierTwoLanding.z0,tierTwoLanding.y,foyerH,ivory);
+ solid('Opera west wall above tier two · south',-14.16,-13.84,tierTwoLanding.z1,5.4,tierTwoLanding.y,foyerH,ivory);
  solid('Opera foyer west wall south',-14.16,-13.84,7.8,11.5,0,foyerH,ivory);
- const westStairArch=mesh(group,archWallGeo(4.4,foyerH,4.4,3.8,.32),ivory,-14.0,0,-23.8);westStairArch.rotation.y=Math.PI/2;
+ const westStairArch=mesh(group,archWallGeo(4.4,foyerH,4.4,3.8,.32),ivory,-14.16,0,-23.8);westStairArch.rotation.y=Math.PI/2;
  solids.push({name:'Opera west stair-wing arch crown',x0:-14.16,x1:-13.84,z0:-26.0,z1:-21.6,bottom:3.8,top:foyerH});
  mesh(group,archFrameGeo(4.4,3.8,.18,.14),gilding,-13.82,0,-23.8).rotation.y=Math.PI/2;
- const sideDoor=mesh(group,archWallGeo(2.4,foyerH,2.4,3.3,.32),ivory,-14.0,0,6.6);sideDoor.rotation.y=Math.PI/2;sideDoor.name='Opera side exit arched crown';
+ const sideDoor=mesh(group,archWallGeo(2.4,foyerH,2.4,3.3,.32),ivory,-14.16,0,6.6);sideDoor.rotation.y=Math.PI/2;sideDoor.name='Opera side exit arched crown';
  solids.push({name:'Opera side exit crown',x0:-14.16,x1:-13.84,z0:5.4,z1:7.8,bottom:3.3,top:foyerH});
  const sideFrame=mesh(group,archFrameGeo(2.4,3.3,.16,.12),gilding,-14.18,0,6.6);sideFrame.rotation.y=-Math.PI/2;
 
  solid('Opera foyer east wall north',10.04,10.36,-36,5.4,0,foyerH,ivory);
  solid('Opera foyer east wall south',10.04,10.36,7.8,11.5,0,foyerH,ivory);
- const eastDoor=mesh(group,archWallGeo(2.4,foyerH,2.4,3.3,.32),ivory,10.2,0,6.6);eastDoor.rotation.y=-Math.PI/2;eastDoor.name='Opera east Spirit Street arched crown';
+ const eastDoor=mesh(group,archWallGeo(2.4,foyerH,2.4,3.3,.32),ivory,10.36,0,6.6);eastDoor.rotation.y=-Math.PI/2;eastDoor.name='Opera east Spirit Street arched crown';
  solids.push({name:'Opera east exit crown',x0:10.04,x1:10.36,z0:5.4,z1:7.8,bottom:3.3,top:foyerH});
  const eastFrame=mesh(group,archFrameGeo(2.4,3.3,.16,.12),gilding,10.38,0,6.6);eastFrame.rotation.y=Math.PI/2;
 
@@ -107,11 +110,15 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  }
 
  // Grand south entrance wall with centered doorway x = -2.2..+2.2
- const entrance=mesh(group,archWallGeo(8.0,foyerH,4.4,3.5,.32),ivory,0,0,11.18);entrance.name='Opera arched entrance wall';
+ const entrance=mesh(group,archWallGeo(4.4,foyerH,4.4,3.5,.32),ivory,0,0,11.18);entrance.name='Opera arched entrance wall';
  solid('Opera entrance west wing',-14,-2.2,11.18,11.5,0,foyerH,ivory);
  solid('Opera entrance east wing',2.2,10.2,11.18,11.5,0,foyerH,ivory);
  solids.push({name:'Opera entrance crown',x0:-2.2,x1:2.2,z0:11.18,z1:11.5,bottom:3.5,top:foyerH});
- box(group,p.stone,0,.075,11.05,4.4,.05,1).name='Opera entrance flush threshold';
+ for(const {name,x0,x1,z0,z1,y} of operaEntranceSurfaces){
+  const z=(z0+z1)/2,d=z1-z0,bottom=-.50;
+  box(group,p.stone,(x0+x1)/2,(y+bottom)/2,z,x1-x0,y-bottom,d).name=name;
+  box(group,carpet,0,y+.009,z,3.4,.018,d).name='Opera exterior red carpet';
+ }
  mesh(group,archFrameGeo(4.4,3.5,.24,.14),gilding,0,0,11.51);
  for(const x of [-1.9,-.95,0,.95,1.9])ball(group,gilding,x,4.05,11.55,.12,.12,.07);
  // Formal exterior grand marquee canopy, gilded ticket podium & velvet rope stanchions (clear of x = -2.2..+2.2 doorway)
@@ -122,23 +129,23 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  box(group,velvet,0,5.55,15.00,5.8,1.02,.18);
  box(group,gilding,0,5.55,14.96,6.0,1.12,.14);
  if(typeof document!=='undefined')sign(group,'TEATRO DE LOS RECUERDOS\nFunción de Gala',0,5.55,15.05,5.6,.95);
- for(const sx of [-4.05,4.05]){
-  cylinder(group,ivory,sx,2.2,14.75,.24,4.4);
-  box(group,gilding,sx,.28,14.75,.68,.56,.68);
-  box(group,gilding,sx,4.28,14.75,.68,.32,.68);
-  mesh(group,round,warmGlow,sx,2.95,15.06,.12,.18,.12);
- }
- // Crimson carpet apron & brass stanchion velvet ropes outside the entrance
- box(group,carpet,0,.076,13.6,3.4,.018,4.4).name='Opera exterior red carpet';
- for(const sx of [-2.45,2.45]){
-  for(const sz of [11.9,13.5,15.1]){
-   cylinder(group,gilding,sx,.48,sz,.045,.92);
-   ball(group,gilding,sx,.97,sz,.075);
-   cylinder(group,gilding,sx,.04,sz,.16,.06);
+  for(const sx of [-4.05,4.05]){
+   const y=operaEntranceSurfaces[0].y;
+   cylinder(group,ivory,sx,y+2.1,14.4,.24,4.2);
+   box(group,gilding,sx,y+.28,14.4,.68,.56,.68);
+   box(group,gilding,sx,4.19,14.4,.68,.22,.68);
+   mesh(group,round,warmGlow,sx,2.95,14.69,.12,.18,.12);
   }
-  box(group,crimsonSilk,sx,.76,12.7,.045,.055,1.56);
-  box(group,crimsonSilk,sx,.76,14.3,.045,.055,1.56);
- }
+  // Crimson carpet apron & brass stanchion velvet ropes outside the entrance
+  for(const sx of [-2.45,2.45]){
+   for(const sz of [11.9,13.15,14.4]){
+    const y=operaEntranceSurfaces[0].y;
+    cylinder(group,gilding,sx,y+.48,sz,.045,.92);
+    ball(group,gilding,sx,y+.97,sz,.075);
+    cylinder(group,gilding,sx,y+.03,sz,.16,.06);
+   }
+   for(const sz of [12.525,13.775])box(group,crimsonSilk,sx,.94,sz,.045,.055,1.25);
+  }
  // Gilded Usher & Ticket Podium inside the south foyer wing
  box(group,ebony,-4.0,.56,9.4,.95,1.08,.70).name='Opera foyer ticket podium';
  box(group,gilding,-4.0,1.12,9.4,1.04,.07,.78);
@@ -192,15 +199,41 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
 
  box(group,p.wood,cx,-.015,cz,hallW,.16,hallD).name='Opera house supported rectangular floor';
  // Grand Foyer-to-Auditorium partition at z = -36 with 18 m × 15 m triumphal arch + upper balcony wing portals
- solid('Opera south-hall west wall',-40,-9.0,-36.24,-35.76,0,wallH,ivory);
- solid('Opera south-hall east wall',9.0,40,-36.24,-35.76,0,wallH,ivory);
- const foyerArch=mesh(group,archWallGeo(18.2,wallH,18.0,15.0,.48),ivory,0,0,-36.0);foyerArch.name='Opera triumphal entry arch';
- solids.push({name:'Opera triumphal arch crown',x0:-9.0,x1:9.0,z0:-36.24,z1:-35.76,bottom:15.0,top:wallH});
- mesh(group,archFrameGeo(18.0,15.0,.42,.28),gilding,0,0,-36.28);
- // Framed balcony portal arches along the rear z=-36 wall leading into the Staircase Tower & Rear Stair Bays
- for(const [px,py] of [[-21.2,8.0],[-11.6,8.0],[-16.4,24.0],[7.5,24.0],[2.4,37.8]] as const){
-  mesh(group,archFrameGeo(4.6,3.4,.22,.16),gilding,px,py,-36.32);
- }
+  const partition=(name:string,x0:number,x1:number,bottom:number,top:number)=>solid(name,x0,x1,-36.24,-35.76,bottom,top,ivory);
+  {
+   const name='Opera south-hall west wall',x0=-40,x1=-9;
+   const portals=operaUpperBridges.filter(br=>['bridge-1','bridge-2a','bridge-3'].includes(br.id));
+   let bottom=0;
+   for(const y of new Set(portals.map(br=>br.y))){
+    partition(name,x0,x1,bottom,y);
+    let left:number=x0;
+    for(const {x0:portalLeft,x1:portalRight,id} of portals.filter(br=>br.y===y)){
+     if(portalLeft>left)partition(name,left,portalLeft,y,y+3.6);
+     const width=portalRight-portalLeft,x=(portalLeft+portalRight)/2;
+     mesh(group,archWallGeo(width,3.6,width,3.4,.48),ivory,x,y,-36.24).name=`Opera balcony portal ${id}`;
+     mesh(group,archFrameGeo(width,3.4,.22,.16),gilding,x,y,-36.4);
+     left=portalRight;
+    }
+    if(left<x1)partition(name,left,x1,y,y+3.6);
+    bottom=y+3.6;
+   }
+   partition(name,x0,x1,bottom,wallH);
+  }
+  const eastPortal=operaUpperBridges.find(br=>br.id==='bridge-4a')!;
+  const clerestoryPortal=operaUpperBridges.find(br=>br.id==='bridge-5')!;
+  const centralPortal=operaStairFlights.at(-1)!;
+  const eastJamb=eastPortal.x0,eastEdge=eastPortal.x1,portalY=eastPortal.y;
+  const clerestoryY=clerestoryPortal.y;
+  const foyerArch=mesh(group,archWallGeo(18,portalY,18,15,.48),ivory,0,0,-36.24);foyerArch.name='Opera triumphal entry arch';
+  solids.push({name:'Opera triumphal arch crown',x0:-9.0,x1:9.0,z0:-36.24,z1:-35.76,bottom:15.0,top:portalY});
+  mesh(group,archFrameGeo(18.0,15.0,.42,.28),gilding,0,0,-36.28);
+  partition('Opera south-hall east wall',9,40,0,portalY);
+  partition('Opera south-hall east wall',eastEdge,40,portalY,wallH);
+  partition('Opera triumphal arch upper wall',-9,eastJamb,portalY,clerestoryY);
+  mesh(group,archWallGeo(eastEdge-eastJamb,clerestoryY-portalY,eastEdge-eastJamb,3.4,.48),ivory,(eastJamb+eastEdge)/2,portalY,-36.24).name='Opera balcony portal bridge-4a';
+  mesh(group,archFrameGeo(eastEdge-eastJamb,3.4,.22,.16),gilding,(eastJamb+eastEdge)/2,portalY,-36.4);
+  partition('Opera clerestory portal west jamb',-9,centralPortal.x0,clerestoryY,wallH);
+  partition('Opera clerestory portal east jamb',clerestoryPortal.x1,9,clerestoryY,wallH);
  // Main auditorium exterior walls (x = ±40, z = -142)
  solid('Opera west exterior wall',-40.24,-39.76,-142,-36,0,wallH,ivory);
  solid('Opera east exterior wall',39.76,40.24,-142,-36,0,wallH,ivory);
@@ -213,7 +246,10 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  const domeX=0,domeZ=-78,domeR=26.0;
  // Cut the lantern opening into the roof so the audience can see the dome, plus the open roof vent shaft at z=-50.
  const roof=new T.Shape();
- roof.moveTo(xMin-.4,-zMax-.4);roof.lineTo(xMax+.4,-zMax-.4);
+  roof.moveTo(xMin-.4,-zMax-.4);
+  roof.lineTo(centralPortal.x0-.2,-zMax-.4);roof.lineTo(centralPortal.x0-.2,-centralPortal.z0);
+  roof.lineTo(centralPortal.x1+.2,-centralPortal.z0);roof.lineTo(centralPortal.x1+.2,-zMax-.4);
+  roof.lineTo(xMax+.4,-zMax-.4);
  roof.lineTo(xMax+.4,-zMin+.4);roof.lineTo(xMin-.4,-zMin+.4);roof.closePath();
  const oculus=new T.Path();oculus.absarc(domeX,-domeZ,domeR-.35,0,Math.PI*2,true);roof.holes.push(oculus);
  const ventHole=new T.Path();
@@ -402,14 +438,14 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  }
  for(const fl of operaStairFlights){
   const fx=(fl.x0+fl.x1)/2,fw=fl.x1-fl.x0,span=fl.z1-fl.z0,rise=fl.y1-fl.y0;
-  const steps=Math.max(10,Math.round(rise*2.2)),dz=span/steps;
-  for(let s=0;s<steps;s++){
-   const t=(s+.5)/steps;
-   const sz=fl.riseDir>0?fl.z0+t*span:fl.z1-t*span;
-   const sy=fl.y0+t*rise;
-   box(group,ivory,fx,sy-.12,sz,fw,.24,dz+.08);
-   box(group,carpet,fx,sy+.012,sz,fw-.55,.025,dz+.02);
-  }
+   const steps=Math.ceil(rise/.18),dz=span/steps;
+   for(let s=0;s<steps;s++){
+    const t=(s+.5)/steps;
+    const sz=fl.riseDir>0?fl.z0+t*span:fl.z1-t*span;
+    const sy=fl.y0+(s+1)*rise/steps;
+    box(group,ivory,fx,sy-.12,sz,fw,.24,dz).name=`Opera ${fl.id} tread ${s+1}`;
+    box(group,carpet,fx,sy+.012,sz,fw-.55,.024,dz-.02);
+   }
   const slope=Math.atan2(rise,span)*(fl.riseDir>0?-1:1);
   const railLen=Math.hypot(span,rise),midZ=(fl.z0+fl.z1)/2,midY=(fl.y0+fl.y1)/2;
   for(const sx of [fl.x0+.14,fl.x1-.14]){
@@ -442,8 +478,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
   box(group,ivory,sx,crownY+.42,-33.0,.22,.84,7.2);
   box(group,gilding,sx,crownY+.92,-33.0,.28,.16,7.2);
  }
- box(group,ivory,0,crownY+.42,-29.5,4.8,.84,.22);
- box(group,gilding,0,crownY+.92,-29.5,4.8,.16,.28);
+
  for(const ux of [-17.5,-9.5,9.5,17.5]){
   cylinder(group,gilding,ux,crownY+.65,-43.1,.42,1.3);
   mesh(group,round,warmGlow,ux,crownY+1.45,-43.1,.24,.30,.24);
@@ -463,73 +498,6 @@ for(const tx of [-13.5,13.5]){
   scope.rotation.x=Math.PI/2-0.18;
 }
 
-// 5c. Exterior Gallery Stair Flights (west stair wing, clear of the aisle and court)
-// Flight A: foyer floor (y=0) -> first gallery (y=3.5), 20 treads
-// Flight B: first gallery (y=3.5) -> second gallery (y=6.2), 16 treads
-const stairMat=ivory,stairCarpet=carpet,stairRail=gilding;
-const stairTreadD=.26,stairGoing=.24;
-const stairA={name:'Opera gallery stair, floor to first gallery',treads:20,y0:0.0,y1:3.5};
-const stairB={name:'Opera gallery stair, first gallery to second gallery',treads:16,y0:3.5,y1:6.2};
-
-function galleryStairFlight(s:{name:string;treads:number;y0:number;y1:number},deckName:string){
- const x0=GALLERY_STAIR.x0,x1=GALLERY_STAIR.x1,z0=GALLERY_STAIR.z0,z1=GALLERY_STAIR.z1;
- const cx=(x0+x1)/2,cz=(z0+z1)/2,fw=x1-x0,dz=z1-z0;
- const totalRise=s.y1-s.y0,treadW=fw/s.treads,stairRise=totalRise/s.treads;
- const flight=new T.Group();flight.name=s.name;group.add(flight);
- // Stringer runs up the high side of the flight.
- const str=box(flight,stairMat,cx,totalRise/2,cz,.22,totalRise,dz);
- str.name=`${s.name} stringer`;
- const handrail=box(flight,stairRail,cx,totalRise/2+1.0,cz-.08,.14,.14,dz);
- handrail.name=`${s.name} handrail`;
-// Newel posts at foot and head.
- for(const [ny,nx] of [[s.y0,x0],[s.y1,x1]]){
-  const newel=box(flight,stairMat,nx,ny+.35,cz,.4,.7,.4);
-  newel.name=`${s.name} newel`;
-  const cap=box(flight,stairRail,nx,ny+.75,cz,.52,.12,.52);
-  cap.name=`${s.name} newel`;
- }
- // Treads: each a separate named mesh so the audit can measure rise/going/pitch.
- // Treads march along X, rising in Y; each tread is `treadW` wide in X and `dz` deep in Z.
- for(let i=1;i<=s.treads;i++){
-  const t=(i-.5)/s.treads;
-  const sx=x0+t*fw,sy=s.y0+(i-1)*stairRise;
-  const tread=box(flight,stairMat,sx,sy-stairTreadD/2,cz,treadW,stairTreadD,dz);
-  tread.name=`${s.name} tread ${i}`;
-  box(flight,stairCarpet,sx,sy+stairTreadD*.02,cz,treadW*.8,.015,dz*.8);
-  // Riser below each tread (except the last, which meets the deck).
-  if(i<s.treads){
-   const riser=box(flight,stairMat,sx,sy-stairTreadD-stairRise/2,cz,treadW,stairRise,dz);
-   riser.name=`${s.name} riser ${i}`;
-  }
- }
- // Deck at the top: level with the top tread, just past the last tread in X.
- const deck=box(group,stairMat,x1+.4,s.y1+.15,cz,1.2,.3,dz);
- deck.name=deckName;
- box(group,stairCarpet,x1+.4,s.y1+.17,cz,1.15,.01,dz*.9);
- // Stair well at the head of the flight: balustrade on south & west, open east (landing side).
- const wellIdx=s.treads===20?1:2;
- const balustrade=new T.Group();balustrade.name=`Opera gallery ${wellIdx} stair well balustrade`;group.add(balustrade);
- // South fascia (z = z1 side).
- const southFascia=box(balustrade,stairMat,cx,s.y1+.5,z1-.3,fw,.12,.6);
- southFascia.name=`Opera gallery ${wellIdx} stair well south fascia`;
- const southRail=box(balustrade,stairRail,cx,s.y1+.72,z1-.3,fw+.3,.18,.6);
- southRail.name=`Opera gallery ${wellIdx} stair well south rail`;
- // West fascia (x = x0 side).
- const westFascia=box(balustrade,stairMat,x0-.14,s.y1+.5,cz,.14,.12,dz);
- westFascia.name=`Opera gallery ${wellIdx} stair well west fascia`;
- const westRail=box(balustrade,stairRail,x0-.14,s.y1+.72,cz,.14,.18,dz);
- westRail.name=`Opera gallery ${wellIdx} stair well west rail`;
- // East side is OPEN - the landing the flight arrives on.
- return {deck,stringer:str,handrail};
-}
-galleryStairFlight(stairA,'Opera 1 rear gallery walkway east');
-galleryStairFlight(stairB,'Opera 2 rear gallery walkway east');
-
-// Register the gallery stair footprint (world coordinates) in the static walkability solids.
-AFTERLIFE_STATIC_SOLIDS.push([
- GALLERY_STAIR.x0+58-.3,GALLERY_STAIR.x1+58+.3,
- GALLERY_STAIR.z0-126-.3,GALLERY_STAIR.z1-126+.3,
-]);
 
 // Monumental Gallery Support Columns behind the stalls & promenades
  for(const [side,colX] of [[-1,-31.8],[1,31.8]] as const)for(const z of [-106,-90,-74,-58,-44]){

@@ -231,8 +231,9 @@ export function furnishAfterlife(g:T.Group,p:Palette,id:string){
  if(id==='workshop'){
   const bench=name('Mask-making workshop · sculpted masks, pigments and drying line');
   const maskGeo=new T.SphereGeometry(1,6,5);
-  box(bench,p.wood,0,.85,-1.8,5.6,.16,1.65);
-  box(bench,p.gold,0,.94,-1.8,5.7,.04,1.72);
+   box(bench,p.wood,0,.385,-1.8,5.45,.77,1.48);
+   box(bench,p.wood,0,.85,-1.8,5.6,.16,1.65);
+   box(bench,p.gold,0,.94,-1.8,5.7,.04,1.72).name='Mask workshop worktop';
   for(let i=0;i<5;i++){
    const x=-2.0+i*1.0,faceMat=[p.rose,p.paperTeal,p.ochre,p.purple,p.gold][i];
    mesh(bench,maskGeo,faceMat,x,1.12,-1.68,.20,.26,.11);

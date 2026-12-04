@@ -475,7 +475,7 @@ export function createAfterlifeDistricts(
   box(shell,kit.wood,0,0.0125,0,s.w-0.4,0.025,s.d-0.4).name=`Shop timber floor ${s.id}`;
   box(shell,p.orange,0,0.035,1.2,2.8,0.02,s.d-3.2);
 
-  const wallMat=kit.plaster(s.color);
+  const wallMat=kit.plaster(s.color),florist=s.id==='flower-shop';
   const doorW=5.2,doorH=4.2,wingW=(s.w-doorW)/2;
   // Double-height 8.8 m perimeter walls (NO sealed dummy box on top — real open 2-storey hall!)
   box(shell,wallMat,0,hallH/2,-hd+0.15,s.w,hallH,0.30);
@@ -483,7 +483,7 @@ export function createAfterlifeDistricts(
   box(shell,wallMat,hw-0.15,hallH/2,0,0.30,hallH,s.d);
   box(shell,wallMat,-hw+wingW/2,hallH/2,hd-0.15,wingW,hallH,0.30);
   box(shell,wallMat,hw-wingW/2,hallH/2,hd-0.15,wingW,hallH,0.30);
-  const frontArch=mesh(shell,archWallGeo(doorW+0.4,hallH,doorW,doorH,0.32),wallMat,0,0,hd-0.15);
+  const frontArch=mesh(shell,archWallGeo(doorW,hallH,doorW,doorH,.30),wallMat,0,0,hd-.30);
   frontArch.name=`Shop entrance arch ${s.id}`;
   mesh(shell,archFrameGeo(doorW,doorH,0.22,0.16),kit.stone,0,0,hd+0.04);
   kit.wallLamp(shell,-doorW/2-0.7,3.1,hd+0.04,0.48);
@@ -520,7 +520,7 @@ export function createAfterlifeDistricts(
   }
 
   // Tall glowing upper-storey arched windows on front & side walls + lower facade colonnade portales
-  for(const wx of [-hw+2.2,0,hw-2.2])kit.window(shell,wx,5.9,hd+0.04,1.25,1.95,{balcony:true,shutters:wx!==0});
+  for(const wx of [-hw+2.2,0,hw-2.2])if(!florist||wx!==0)kit.window(shell,wx,5.9,hd+0.04,1.25,1.95,{balcony:true,shutters:wx!==0});
   for(const side of [-1,1]){
    for(const wz of [-hd*0.42,0,hd*0.42]){
     box(shell,kit.wood,side*(hw-0.32),2.45,wz,0.08,1.55,1.35);
@@ -531,24 +531,27 @@ export function createAfterlifeDistricts(
   }
   // Front colonnaded veranda & striped awning + flanking marigold urns
   const awningColor=idx%2===0?p.rose:p.teal;
-  const awning=box(shell,awningColor,0,3.85,hd+0.85,doorW+1.6,0.12,1.65);awning.rotation.x=0.22;
+  if(!florist){
+   const awning=box(shell,awningColor,0,3.85,hd+0.85,doorW+1.6,0.12,1.65);awning.rotation.x=0.22;
+  }
   for(const side of [-1,1]){
-   kit.column(shell,side*(doorW/2+0.6),0,hd+1.25,3.9,0.22,kit.stone);
+   if(!florist)kit.column(shell,side*(doorW/2+0.6),0,hd+1.25,3.9,0.22,kit.stone);
    cylinder(shell,stone,side*(doorW/2+1.45),0.36,hd+0.85,0.30,0.72);
    bouquet(shell,p,side*(doorW/2+1.45),0.82,hd+0.85,0.42);
   }
-  if(s.id==='flower-shop'){
+  if(florist){
    // A dedicated Florería portal: paired carved pilasters, flower-pot capitals and a high petal crest.
    for(const side of [-1,1]){
     box(shell,kit.stone,side*3.02,2.18,hd+0.23,.24,4.36,.24);
     box(shell,gold,side*3.02,.22,hd+0.23,.48,.22,.40);
     box(shell,gold,side*3.02,4.20,hd+0.23,.48,.20,.40);
     for(let k=0;k<4;k++)box(shell,k%2?p.orange:p.rose,side*3.02,1.05+k*.78,hd+.37,.34,.16,.035);
-    bouquet(shell,p,side*3.02,4.55,hd+.42,.30);
+     bouquet(shell,p,side*3.02,4.30,hd+.23,.30);
    }
    box(shell,kit.stone,0,4.50,hd+.23,5.9,.25,.32);
    box(shell,gold,0,4.68,hd+.25,5.55,.07,.34);
-   for(let k=-3;k<=3;k++)flower(shell,p,k*.43,6.52+Math.max(0,2-Math.abs(k))*.18,hd+.35,.18,k%2?p.pink:p.orange);
+    box(shell,kit.stone,0,6.71,hd+.13,2.9,.78,.32).name='Florería petal crest backing';
+    for(let k=-3;k<=3;k++)flower(shell,p,k*.43,6.52+Math.max(0,2-Math.abs(k))*.18,hd+.32,.18,k%2?p.pink:p.orange);
    box(shell,kit.stone,0,7.10,hd+.20,2.55,.26,.40);
    box(shell,p.rose,0,7.29,hd+.22,1.72,.12,.36);
   }
@@ -565,7 +568,7 @@ export function createAfterlifeDistricts(
   if(s.isCafe){
    box(shell,kit.wood,0,0.46,-3.65,7.2,0.92,0.88);
    for(const tx of [-2.4,2.4])for(const tz of [-0.4,2.0])cylinder(shell,kit.wood,tx,0.44,tz,0.52,0.88);
-  }else{
+  }else if(s.id!=='workshop'){
    box(shell,kit.wood,0,0.46,-1.7,6.8,0.92,0.96);
    box(shell,kit.stone,0,0.94,-1.7,6.9,0.06,1.02);
   }
@@ -577,14 +580,19 @@ export function createAfterlifeDistricts(
   addLocalSolid(s.cx,s.cz,s.rotY,hw-0.45,hw,-hd,hd,`${s.id} east wall`);
   addLocalSolid(s.cx,s.cz,s.rotY,-hw,-doorW/2,hd-0.45,hd+0.3,`${s.id} front left wing`);
   addLocalSolid(s.cx,s.cz,s.rotY,doorW/2,hw,hd-0.45,hd+0.3,`${s.id} front right wing`);
-  addLocalSolid(s.cx,s.cz,s.rotY,-doorW/2-1.85,-doorW/2-0.25,hd+0.4,hd+1.65,`${s.id} left veranda pier`);
-  addLocalSolid(s.cx,s.cz,s.rotY,doorW/2+0.25,doorW/2+1.85,hd+0.4,hd+1.65,`${s.id} right veranda pier`);
+   for(const side of [-1,1]){
+    const pier=side*(florist?3.02:doorW/2+.6),base=florist?hd+.23:hd+1.25,half=florist?.24:.297;
+    addLocalSolid(s.cx,s.cz,s.rotY,pier-half,pier+half,base-half,base+half,`${s.id} veranda pier`);
+    const urn=side*(doorW/2+1.45);
+    addLocalSolid(s.cx,s.cz,s.rotY,urn-.30,urn+.30,hd+.55,hd+1.15,`${s.id} veranda urn`);
+   }
   if(s.isCafe){
    addLocalSolid(s.cx,s.cz,s.rotY,-3.7,3.7,-4.2,-3.1,`${s.id} bar counter`);
    for(const tx of [-2.4,2.4])for(const tz of [-0.4,2.0])
     addLocalSolid(s.cx,s.cz,s.rotY,tx-0.95,tx+0.95,tz-0.95,tz+0.95,`${s.id} bistro table`);
   }else{
-   addLocalSolid(s.cx,s.cz,s.rotY,-3.5,3.5,-2.3,-1.15,`${s.id} counter`);
+    if(s.id==='workshop')addLocalSolid(s.cx,s.cz,s.rotY,-2.85,2.85,-2.66,-.94,`${s.id} counter`);
+    else addLocalSolid(s.cx,s.cz,s.rotY,-3.5,3.5,-2.3,-1.15,`${s.id} counter`);
    if(s.id==='bakery'){
     addLocalSolid(s.cx,s.cz,s.rotY,-5.3,-4.45,-4.0,2.2,`${s.id} bread shelves`);
     addLocalSolid(s.cx,s.cz,s.rotY,3.75,5.15,-0.9,2.1,`${s.id} dough table`);
@@ -600,7 +608,7 @@ export function createAfterlifeDistricts(
   }
 
   // Distinct role-equipped Calavera artisan/shopkeeper tending the workshop
-  const [kx,kz]=toWorld(s.cx,s.cz,s.rotY,0,s.isCafe?-2.65:-2.75);
+  const [kx,kz]=toWorld(s.cx,s.cz,s.rotY,0,s.isCafe?-2.65:s.id==='workshop'?-3.05:-2.75);
   const keeper=createSpiritNeighbor(p,s.keeperColor,s.keeperVariant);
   keeper.group.name=`Shopkeeper · ${s.id}`;
   keeper.group.position.set(kx,FLOOR_TOP,kz);

@@ -71,6 +71,38 @@ test('community additions keep the entire guided route clear and moving errands 
  quarter.update(35,false,new T.Vector3(-36,2,-44));assert.deepEqual(runner.position,position);assert.deepEqual(runner.matrix,snapshot);
 });
 
+test('town junctions keep a single road surface and retire kerbs from crossing traffic',()=>{
+ const road=[],kerbs=[];
+ fixed.traverse(o=>{
+  if(o.name==='Connected roadway')road.push(bounds(o));
+  if(o.name==='Connected kerb')kerbs.push(bounds(o));
+ });
+ const covers=(b,x,z)=>x>b.min.x+1e-6&&x<b.max.x-1e-6&&z>b.min.z+1e-6&&z<b.max.z-1e-6;
+ for(const x of [-2.6,-1.5,0,1.5,2.6])for(const z of [1.6,2.5,3.5,4.5,5.4]){
+  assert.equal(road.filter(b=>covers(b,x,z)).length,1,`road seam at ${x},${z}`);
+  assert.ok(!kerbs.some(b=>covers(b,x,z)),`kerb crosses the junction at ${x},${z}`);
+ }
+});
+
+test('hillside houses reach the drawn land at their foundation corners',()=>{
+ const skyline=fixed.getObjectByName('Far horizon city skyline');
+ const ground=fixed.getObjectByName('Continuous land and surrounding Michoacán-inspired hills');
+ const matrix=new T.Matrix4(),corner=new T.Vector3(),ray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+ let checked=0;
+ for(const batch of skyline.children.slice(0,3))for(let i=0;i<batch.count;i++){
+  batch.getMatrixAt(i,matrix);
+  if(new T.Vector3().setFromMatrixScale(matrix).y<5)continue;
+  for(const x of [-.5,.5])for(const z of [-.5,.5]){
+   corner.set(x,-.5,z).applyMatrix4(matrix).applyMatrix4(batch.matrixWorld);
+   ray.set(new T.Vector3(corner.x,150,corner.z),down);
+   const hit=ray.intersectObject(ground,false)[0];
+   assert.ok(hit&&hit.point.y>=corner.y-.02,`floating foundation at ${corner.toArray()}`);
+   checked++;
+  }
+ }
+ assert.equal(checked,960);
+});
+
 test('the basin stays level while two surrounding hill ranges produce a varied mountain silhouette',()=>{
  for(let x=-95;x<=110;x+=5)for(let z=-115;z<=55;z+=5)assert.ok(Math.abs(terrainHeight(x,z)+.22)<1e-6,`inhabited basin buckles at ${x},${z}`);
  const heights=Array.from({length:40},(_,i)=>{const a=i*Math.PI/20;return terrainHeight(12+Math.cos(a)*360,-34+Math.sin(a)*360);});

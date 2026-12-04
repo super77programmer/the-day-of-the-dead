@@ -12,7 +12,7 @@ export const LANE16_SHOP_ACTIVITY=[
  {id:'flower-shop',role:'florist',entranceWidth:5.2,door:[93.5,-130],approach:[92.8,-130],activity:[102.75,-130]},
  {id:'alebrije-gallery',role:'painter',entranceWidth:5.2,door:[93.5,-145],approach:[92.8,-145],activity:[102.75,-145]},
  {id:'cafe',role:'guitarist',entranceWidth:5.2,door:[79.5,-152.5],approach:[79.5,-152.0],activity:[79.5,-160.65]},
- {id:'workshop',role:'maskmaker',entranceWidth:5.2,door:[93.5,-157.8],approach:[92.8,-157.8],activity:[102.75,-157.8]},
+ {id:'workshop',role:'maskmaker',entranceWidth:5.2,door:[93.5,-157.8],approach:[92.8,-157.8],activity:[103.05,-157.8]},
 ];
 export const LANE16_COLLISION_METADATA={
  coordinateFrame:'afterlife world root, X/Z meters; rectangles are inclusive AABBs',

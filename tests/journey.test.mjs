@@ -80,18 +80,10 @@ test('camera turns remain smooth without interpolating targets through the lens'
   }
 });
 
-// Playroom same-floor camera recovery: the camera must keep the upper-floor eye
-// height (5.05) when walking anywhere on the Playroom floor, including areas
-// previously missing from upperRooms coverage. A drop to street level (1.75)
-// means resolveWalk / walkingEyeHeight failed to recognise the position as
-// upstairs, which then makes recoverFromWall snap the camera to the wrong floor.
-test('walkingEyeHeight keeps the Playroom at upper-floor eye height across the full floor', () => {
-  // previousEye > 4.7 simulates already being upstairs on the Playroom floor.
+test('walkingEyeHeight keeps the Playroom at upper-floor eye height within its walls', () => {
   const prevEye = 5.05;
-  // Every point on the Playroom floor must resolve to eye = 5.05, not 1.75.
-  // Floor extent: x -20.4..-15.2, z -12.225..-3.375 (upper=3.3, eye 3.3+1.75=5.05).
-  for (let x = -20.4; x <= -15.2; x += 0.4) {
-    for (let z = -12.225; z <= -3.375; z += 0.45) {
+  for (let x = -22.7; x <= -18.1; x += 0.4) {
+    for (let z = -16.35; z <= -8.15; z += 0.45) {
       assert.equal(walkingEyeHeight(x, z, prevEye), 5.05,
         `Playroom at (${x.toFixed(1)}, ${z.toFixed(2)}) must stay on upper floor`);
     }
@@ -100,11 +92,8 @@ test('walkingEyeHeight keeps the Playroom at upper-floor eye height across the f
 
 test('resolveWalk keeps the camera on the Playroom upper floor instead of snapping to street level', () => {
   const colliders = [];
-  // Start on the Playroom floor at eye height 5.05 and walk across the full extent.
-  // Previously, areas not covered by upperRooms caused walkingEyeHeight to return 1.75,
-  // dropping the camera from 5.05 to street level.
-  let pos = [-19, 5.05, -12];
-  for (let x = -19; x >= -15.6; x -= 0.2) {
+  let pos = [-22.6, 5.05, -12];
+  for (let x = -22.6; x <= -18.1; x += 0.2) {
     pos = resolveWalk([x, 5.05, -10], pos, colliders);
     assert.equal(pos[1], 5.05, `camera must not drop to street level at x=${x}`);
   }

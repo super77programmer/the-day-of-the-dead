@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
-import {operaParterreFloorAt,operaUpperWalkable,operaLocalFloorAt} from '../src/world/opera-layout.mjs';
+import {operaParterreFloorAt,operaUpperWalkable,operaLocalFloorAt,operaEntranceSurfaces,operaRowHouses} from '../src/world/opera-layout.mjs';
 import {afterlifePose} from '../src/world/afterlife-layout.mjs';
 import {UNDERWORLD_EYE_Y} from '../src/world/celebration-motion.mjs';
 import {afterlifeWalkable,afterlifeRegion} from './helpers/afterlife-walkable.mjs';
@@ -176,6 +176,41 @@ test('every upper Opera flight, gallery tier, 5th clerestory, and Sky Crown Belv
  }
  assert.ok(checked>80,`checked ${checked} upper Opera tour samples`);
  assert.equal(gaps.length,0,`Upper Opera tour samples missing drawn floor: ${gaps.slice(0,8).map(g=>`s=${g.s.toFixed(3)}(${g.px.toFixed(2)},${g.worldY.toFixed(2)},${g.pz.toFixed(2)})`).join(', ')}`);
+});
+
+test('the drawn opera façade has three open approaches, supported treads, and solid neighboring houses',async()=>{
+ const {createPalette}=await import(await sourceURL(new URL('../src/world/materials.ts',import.meta.url).pathname));
+ const {createWorldOfTheDead}=await import(await sourceURL(new URL('../src/world/world-of-the-dead.ts',import.meta.url).pathname));
+ const scene=new T.Scene(),world=createWorldOfTheDead(scene,createPalette());
+ scene.updateMatrixWorld(true);
+ const plaza=scene.getObjectByName('Grand Afterlife Plaza');
+ assert.ok(plaza.getObjectByName('Gran Teatro de los Recuerdos · exterior'));
+ const ray=new T.Raycaster();
+ const cast=(from,to)=>{
+  const start=new T.Vector3(...from),direction=new T.Vector3(...to).sub(start);
+  ray.far=direction.length();ray.set(start,direction.normalize());
+  return ray.intersectObject(plaza,true);
+ };
+ const blocked=(x,z)=>world.theatreSolids.some(([x0,x1,z0,z1])=>x>x0-.30&&x<x1+.30&&z>z0-.30&&z<z1+.30);
+ for(const y of [82.45,83.75]){
+  for(const [from,to] of [[[58,y,-109.8],[58,y,-121]],[[41,y,-119.4],[46,y,-119.4]],[[66,y,-119.4],[70,y,-119.4]]]){
+   const [hit]=cast(from,to);
+   assert.ok(!hit,hit&&`doorway blocked at ${hit.point.toArray()} by ${hit.object.name}`);
+  }
+ }
+ for(const [a,b,fixed,alongX] of [[-110,-120,58,false],[41,47,-119.4,true],[66,70,-119.4,true]]){
+  for(let i=0;i<=20;i++){
+   const axis=a+(b-a)*i/20;
+   assert.ok(!blocked(...(alongX?[axis,fixed]:[fixed,axis])));
+  }
+ }
+ for(const {name,z0,z1,y} of operaEntranceSurfaces){
+  const z=(z0+z1)/2-126;
+  const hits=cast([59.95,83,z],[59.95,81.5,z]);
+  assert.ok(hits.some(hit=>Math.abs(hit.point.y-82-y)<1e-6),name);
+  assert.equal(operaLocalFloorAt(58,z),y);
+ }
+ for(const {x,z,depth} of operaRowHouses)assert.ok(blocked(x+58,z-126-depth/2));
 });
 
 test('the clerestory bridge beside Flight 6 keeps its own floor height',()=>{

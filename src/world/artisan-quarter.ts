@@ -56,9 +56,9 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   };
 
   // Flush courtyard cobblestone slab (top at y = +0.02, seamlessly matching Lantern Market)
-  box(district,p.floor,58.6,-.12,-50.75,21.2,.28,26.5);
+  box(district,p.floor,59.1,-.12,-50.75,20.2,.28,26.5);
   // Decorative terracotta & cream walkway runners in the courtyard
-  box(district,p.terra,51.2,.028,-39.7,7.4,.016,3.4);
+  box(district,p.terra,51.95,.028,-39.7,5.9,.016,3.4);
   box(district,p.cream,55.5,.030,-48.2,2.2,.016,14.2);
   // Worn cobble fans laid over the plain slab: the setts are one merged template, so
   // eight patches of variation across the courtyard cost a single instanced draw.
@@ -75,10 +75,14 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Central Courtyard Talavera Fountain at (55.5, 0, -50.6)
   const fountain=new T.Group();fountain.name='Artisan courtyard Talavera fountain';fountain.position.set(55.5,0,-50.6);district.add(fountain);
   solid(cylinder(fountain,m.limestone,0,.22,0,1.45,.42),'artisan fountain basin');
-  box(fountain,domestic.talavera,0,.24,0,2.38,.36,2.38);
+  cylinder(fountain,domestic.talavera,0,.24,0,1.46,.30);
+  const bowlLip=(material:T.Material,outer:number,inner:number,bottom:number,top:number)=>
+    mesh(fountain,new T.LatheGeometry([[outer,bottom],[outer,top-.035],[outer-.035,top],[inner+.025,top],[inner,top-.025],[inner,bottom]].map(([r,y])=>new T.Vector2(r,y)),32),material,0,0,0);
+  bowlLip(m.limestone,1.47,1.15,.38,.56);
   cylinder(fountain,p.water,0,.44,0,1.18,.03);
   cylinder(fountain,m.limestone,0,.78,0,.19,.68);
   cylinder(fountain,p.terra,0,1.16,0,.58,.14);
+  bowlLip(p.terra,.58,.44,1.22,1.29);
   cylinder(fountain,p.water,0,1.24,0,.46,.02);
   ball(fountain,p.water,0,1.45,0,.07,.10,.07);
   for(let i=0;i<8;i++){const a=i*Math.PI/4;pot(fountain,Math.cos(a)*1.68,.02,Math.sin(a)*1.68,.19);}
@@ -139,11 +143,12 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   const portals:{group:T.Group;width:number}[]=[];
   function dressStudioPortal(parent:T.Group,x:number,z:number,angle:number,openWidth:number){
     const portal=new T.Group();portal.position.set(x,0,z);portal.rotation.y=angle;parent.add(portal);portals.push({group:portal,width:openWidth});
-    const threshold=box(portal,m.limestone,0,.014,0,openWidth+.48,.030,.64);threshold.userData.floorHeight=0;
+    const threshold=box(portal,m.limestone,0,.023,0,openWidth+.48,.042,.64);threshold.userData.floorHeight=0;
     for(const side of [-1,1]){
-      const doorX=side*(openWidth/2+.02);
-      const leaf=new T.Group();leaf.position.set(doorX,.02,-.14);leaf.rotation.y=side*1.44;portal.add(leaf);
+      const doorX=side*(openWidth/2+.03);
+      const leaf=new T.Group();leaf.position.set(doorX,.02,.24);leaf.rotation.y=side*Math.PI/2;portal.add(leaf);
       const leafW=Math.min(1.05,openWidth*.42);
+      solid(leaf,'artisan workshop open door leaf');
       box(leaf,m.wood,-side*(leafW*.5),1.42,0,leafW,2.80,.08);
       for(const yy of [.72,2.08])box(leaf,p.wood,-side*(leafW*.5),yy,.048,leafW*.68,.88,.025);
       for(const yy of [.36,1.40,2.45])box(leaf,m.iron,0,yy,.048,.07,.08,.025);
@@ -324,7 +329,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   // Floor 2 Slabs (y=3.60 m) split cleanly around stairwell (53.3..55.3, -43.2..-38.0) & central atrium lightwell (59.6..64.0, -41.9..-39.5)
   const pFloor2Y=3.60;
   for(const [name,fx0,fx1,fz0,fz1] of [
-    ['pottery floor2 north gallery',52.9,68.7,-44.3,-41.9],
+    ['pottery floor2 north landing',52.9,55.2,-44.3,-43.0],
+    ['pottery floor2 north gallery',55.2,68.7,-44.3,-41.9],
     ['pottery floor2 east gallery',64.0,68.7,-41.9,-37.1],
     ['pottery floor2 south gallery',55.3,64.0,-39.5,-37.1],
     ['pottery floor2 west bridge',55.3,59.6,-41.9,-39.5],

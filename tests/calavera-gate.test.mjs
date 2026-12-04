@@ -79,6 +79,24 @@ test('skull and flower motifs are two static instanced batches, not per-piece me
   assert.ok(skullSpots.some(v=>Math.abs(v.x)<.5&&v.y>CALAVERA_GATE.pedestalTop),'crown skull sits on the attic pedestal');
 });
 
+test('marigold stems mount face-out on both pillar and arch surfaces',()=>{
+ const blooms=scene.getObjectByName(`Detail lane ${GATE_BLOOM}`);
+ const matrix=new T.Matrix4(),spot=new T.Vector3(),axis=new T.Vector3();
+ let faces=0;
+ for(let i=0;i<blooms.count;i++){
+  blooms.getMatrixAt(i,matrix);spot.setFromMatrixPosition(matrix);
+  const dz=spot.z-CALAVERA_GATE.z;
+  if(Math.abs(spot.x)<CALAVERA_GATE.openingHalfWidth&&spot.y>CALAVERA_GATE.springY&&Math.abs(dz)>.4||
+     Math.abs(spot.x)>4.9&&spot.y<3.1){
+   axis.set(0,1,0).transformDirection(matrix);
+   assert.ok(axis.z*Math.sign(dz)>.99,`bloom ${i} faces away from its mounting normal`);
+   assert.ok(Math.abs(dz)<=Math.max(.6,CALAVERA_GATE.headDepth/2),`bloom ${i} floats off the stone`);
+   faces++;
+  }
+ }
+ assert.equal(faces,30);
+});
+
 test('pillar lanterns glow by emissive geometry and halo sprites, never new lights',()=>{
   let halos=0;
   scene.traverse(o=>{

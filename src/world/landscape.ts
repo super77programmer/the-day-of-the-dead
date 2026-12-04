@@ -1,9 +1,21 @@
 import * as T from 'three';
 import {terrainHeight} from './terrain.mjs';
 
+const span=1400,segments=96,centerX=12,centerZ=-34,step=span/segments;
+
+export function landscapeSurfaceHeight(x:number,z:number){
+ const gx=(x-centerX+span/2)/step,gz=(z-centerZ+span/2)/step;
+ const ix=Math.floor(gx),iz=Math.floor(gz),u=gx-ix,v=gz-iz;
+ const x0=centerX-span/2+ix*step,z0=centerZ-span/2+iz*step;
+ const h10=terrainHeight(x0+step,z0),h01=terrainHeight(x0,z0+step);
+ return u+v<=1
+  ? terrainHeight(x0,z0)*(1-u-v)+h10*u+h01*v
+  : terrainHeight(x0+step,z0+step)*(u+v-1)+h10*(1-v)+h01*(1-u);
+}
+
 /** Continuous land and rolling hills, rather than a paved plane against empty sky. */
 export function buildLandscape(parent:T.Group){
- const geometry=new T.PlaneGeometry(1400,1400,96,96);geometry.rotateX(-Math.PI/2);geometry.translate(12,0,-34);
+ const geometry=new T.PlaneGeometry(span,span,segments,segments);geometry.rotateX(-Math.PI/2);geometry.translate(centerX,0,centerZ);
  const positions=geometry.getAttribute('position'),colors=new Float32Array(positions.count*3),color=new T.Color();
  // The precisely cut central parcels own the basin and its canal banks. The
  // broad terrain only surrounds them, so no opaque sheet covers the water.
