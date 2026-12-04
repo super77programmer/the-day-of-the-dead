@@ -254,6 +254,7 @@ export function createRemembranceSkin():RemembranceSkin {
     new T.MeshStandardMaterial({color,map,roughness,...extra});
   const shadow=new T.MeshBasicMaterial({map:alpha,transparent:true,depthWrite:false,opacity:.55,toneMapped:false});
   shadow.name='contact shadow';
+  const shadowByStrength=new Map([[shadow.opacity,shadow]]);
 
   return {
     tileFloor:standard('#ffffff',tileFloorMap,.72),
@@ -275,8 +276,12 @@ export function createRemembranceSkin():RemembranceSkin {
     shadow,
     box(width,depth,strength=.55){return this.under(new T.Group(),0,0,0,width,depth,strength);},
     under(parent,x,y,z,width,depth,strength=.55){
-      const material=shadow.clone();
-      material.opacity=strength;
+      let material=shadowByStrength.get(strength);
+      if(!material){
+        material=shadow.clone();
+        material.opacity=strength;
+        shadowByStrength.set(strength,material);
+      }
       const m=new T.Mesh(shadowGeo,material);
       m.name='contact shadow';
       m.position.set(x,y+.012,z);

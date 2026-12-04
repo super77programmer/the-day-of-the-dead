@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {stepLegs} from './character-motion';
 import {petalCarpet,pomScatter} from './flora';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
 import {arch,ball,batchRigid,bouquet,box,calavera,candle,chair,cylinder,ensureIndexed,flower,frame,line,mesh,person,sign,cloneGeometry} from './objects';
@@ -577,7 +577,10 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
       const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>48.5&&z<=-37.5?'artisan-quarter':x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
-      const cell=spatialZones.has(zone)?zone+':'+Math.floor(x/32)+':'+Math.floor(z/32):zone;
+      // Center the cemetery cells on the grounds so the tomb apron and east wall
+      // do not split otherwise identical batches across grid boundaries.
+      const cell=zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
+        spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
@@ -613,7 +616,34 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     repeated.clear();
   }
   if(batchStatic)staticRoot.clear();const introGround:T.Mesh[]=[];
-  if(batchStatic)for(const [key,{material:mat,geos}] of batches){const merged=mergeGeometries(geos,false);if(merged){const m=new T.Mesh(merged,mat);m.name=key.slice(0,-mat.uuid.length);m.receiveShadow=true;m.castShadow=!noShadowZone.test(m.name)&&!noShadowMats.has(mat);staticRoot.add(m);if(m.name.startsWith('city-'))introGround.push(m);}geos.forEach(g=>g.dispose());}
+  if(batchStatic)for(const [key,{material:mat,geos}] of batches){
+    let merged=mergeGeometries(geos,false);
+    if(merged){
+      const name=key.slice(0,-mat.uuid.length);
+      if(name==='home'||name==='upper-home'||name==='stair-hall'){
+        const welded=mergeVertices(merged,1e-7);
+        merged.dispose();
+        merged=welded;
+        // The room is baked in world coordinates. Keep its positions and index exact,
+        // and pack surface normals and UVs without introducing extra material batches.
+        const normal=merged.getAttribute('normal'),uv=merged.getAttribute('uv');
+        if(normal){
+          const packed=new T.Int8BufferAttribute(new Int8Array(normal.count*3),3,true);
+          for(let i=0;i<normal.count;i++)packed.setXYZ(i,normal.getX(i),normal.getY(i),normal.getZ(i));
+          merged.setAttribute('normal',packed);
+        }
+        if(uv){
+          const packed=new T.Float16BufferAttribute(new Uint16Array(uv.count*2),2);
+          for(let i=0;i<uv.count;i++)packed.setXY(i,uv.getX(i),uv.getY(i));
+          merged.setAttribute('uv',packed);
+        }
+      }
+      const m=new T.Mesh(merged,mat);
+      m.name=name;m.receiveShadow=true;m.castShadow=!noShadowZone.test(name)&&!noShadowMats.has(mat);
+      staticRoot.add(m);if(name.startsWith('city-'))introGround.push(m);
+    }
+    geos.forEach(g=>g.dispose());
+  }
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);
