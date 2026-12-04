@@ -34,6 +34,43 @@ arches** placed along the track (the contract: "the last repeat has the full lab
 curve as a glowing arch", the last one at the ofrenda gate). The nine sample profile
 of the piece tiles the whole track.
 
+### The three repeat counts
+
+A level has three different repeat counts. They are never mixed up, and each one has
+its own field:
+
+| Field | L1 | Meaning |
+|---|---|---|
+| `level.archCount` (`level.repeats`) | 5 | the **labelled curve arches**, the binding table's "repeats" |
+| `level.profileRepeats` | 34.8 | the **12 m curve-profile repeats** that tile the track (the printed piece) |
+| `level.repeatCount` | 31 | the **13.5 m physical block-grid repeats** that carry the rows |
+
+`engine.repeatCounts(level)` returns the three of them side by side, and
+`engine.impliedDuration(level)` is the duration the binding numbers imply:
+
+```
+impliedDuration = profileRepeats * 12 m / average speed
+```
+
+For L1 that is `34.8 * 12 / 8.7 = 48.00 s`, the stated duration exactly.
+
+**Why the mapping exists.** The standalone acceptance table
+(`tests/r3d-levels.test.mjs`, branch `arena/f2ec230f-the-day-of-the-dead`) carries the
+binding table with a column called `repeats` (5, 6, 6, 7, 8, 9) and derives the
+implied duration as `repeats * 12 m / average speed`. With the **arch** count that is
+`5 * 12 / 8.7 = 6.90 s` for L1, which is outside the 40-90 s window the same file
+requires: five arches of 12 m cannot be a 48 s track at 8.7 m/s. With the **profile**
+count the same formula gives the stated duration. So the standalone table's column has
+to be read as the profile repeats - `level.profileRepeats` carries exactly that
+number. This is the only assertion in either acceptance file that this branch cannot
+pass as written, and it needs a coordinator decision, not an implementation change.
+See `reports/arena-agent/levels.md`.
+
+`level.repeatCount` rounds **up**, so the curve blocks reach the ofrenda gate:
+rounding down left up to 12.6 m of track with no curve blocks (L1 had 12.6 m of
+empty road before the gate). `level.runOut` is the margin **past** the gate line
+(0 .. 13.5 m).
+
 ## The binding geometry
 
 | Binding | Where it lives |
@@ -85,6 +122,13 @@ the jump and the slide:
 * odd waves: an **isolated jump block** at the rising part of the curve, never taller
   than 0.90 m, so a normal jump (apex 1.45 m) clears it.
 
+Those route lane obstacles are **not** curve rows: a bar hangs over the road and a
+jump block stands in the route lane, while the nine rows of a repeat are the nine
+samples of the printed piece. So `level.rows` holds exactly the nine curve rows of
+every repeat, 1.5 m apart, and the route lane obstacles live in their own lists,
+`level.slideBars` and `level.jumpBlocks`. The collision code reads all three lists;
+the "first hit" is the earliest of them.
+
 ## The physics (fixed step, no per frame allocation)
 
 `stepRun(state, level, action, dt)` is one 120 Hz step (`TUNING.stepTime = 1/120`).
@@ -134,7 +178,7 @@ build step.
 
 | Field | Meaning |
 |---|---|
-| `rows` | every obstacle: `forward`, `lane`, `height`, `kind` (`block`, `marker`, `slide-bar`, `jump-block`), `x`, `curve` |
+| `rows` | the curve rows: `forward`, `lane`, `height`, `kind` (`block`, `marker`), `x`, `curve`, `repeat`, `sample` |
 | `profileRows` | the nine block rows of every repeat (the curve shape) |
 | `coins` | the coin trail of the safe route: `forward`, `lane`, `x`, `y` (metres) |
 | `slideBars`, `jumpBlocks` | the obstacles in the route lane |
@@ -142,13 +186,33 @@ build step.
 | `routeLanes`, `startLane` | the safe route per repeat and the start lane |
 | `sign`, `title` | equation, domain, a / slope and the working, for the sign and the HUD |
 | `profile` | the nine printed samples with their block heights |
-| `trackLength`, `duration`, `speedStart`, `speedEnd`, `repeatCount`, `runOut` | the shape of the track |
+| `trackLength`, `duration`, `speedStart`, `speedEnd` | the shape of the track |
+| `archCount`, `profileRepeats`, `repeatCount`, `runOut` | the three repeat counts and the margin past the gate |
+
+## The runner core
+
+`src/core.js` (the repository root of `src/`) is the Runner Core logic: the lane
+state machine, the jump and slide physics, the forward progress mapped to x, the
+collision rules, the seeded spawn schedule, the coins on the curve, the score and the
+lives. It is pure logic - no THREE, no DOM, no timers - and it implements
+`tests/API.md`. Under Node it exports `module.exports = api`, in a browser it sets
+`window.R3D.Core = api`.
+
+It is on this branch because the standalone acceptance file
+(`tests/r3d-levels.test.mjs`) checks the core rules **when `src/core.js` exists**:
+the banner rule (slide passes, jump does not) and the seeded spawns (never all three
+lanes blocked). Without the file those checks are skipped; with it, they run.
 
 ## Tests
 
-`tests/arena-levels.test.mjs` proves the binding numbers, the exact geometry against
-`pathmodel.js`, that every obstacle row is passable, and that the timed route of
-every level has no hit, every coin and 1.0 s between the inputs.
+* `tests/arena-levels.test.mjs` proves the binding numbers, the exact geometry against
+  `pathmodel.js`, that every obstacle row is passable, that the timed route of
+  every level has no hit, every coin and 1.0 s between the inputs, and the three
+  repeat counts.
+* `tests/r3d-core.test.mjs` is the Runner Core acceptance file (from the Tests
+  branch, `tests/API.md`): 11 cases over the constants, the lane clamp, the speed
+  ramp, the jump and slide timing, the collision rules, the lives, the coins and the
+  determinism of the seeded rows.
 
 ```
 node --test tests/*.test.mjs

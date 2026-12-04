@@ -13,6 +13,7 @@
  * Run with: node --test tests/
  */
 import test from 'node:test';
+import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import model from '../pathmodel.js';
 import engine from '../src/levels/engine.js';
@@ -22,6 +23,7 @@ import level4 from '../src/levels/level4.js';
 import level5 from '../src/levels/level5.js';
 import level6 from '../src/levels/level6.js';
 
+const require = createRequire(import.meta.url);
 const { f, pieces } = model;
 const { buildLevel, simulate, solveRoute, TUNING, GEOMETRY } = engine;
 
@@ -148,7 +150,8 @@ test('the coins mark the safe neighbouring route, one per profile row', () => {
     for (const block of level.jumpBlocks) blocked.add(`${block.repeat}|${block.lane}|${block.forward}`);
     const expected = level.profileRows.filter(row => {
       const lane = level.routeLanes[row.repeat];
-      return !blocked.has(`${row.repeat}|${lane}|${row.forward}`);
+      if (blocked.has(`${row.repeat}|${lane}|${row.forward}`)) return false;
+      return row.forward <= level.trackLength - 0.6;        // past the gate a coin is unreachable
     }).length;
     assert.equal(level.coins.length, expected, `L${id} coin count`);
   }
@@ -156,23 +159,21 @@ test('the coins mark the safe neighbouring route, one per profile row', () => {
 
 test('every obstacle row of every level can be passed - no unfair spawn', () => {
   for (const { id, level } of built) {
-    const forwardOf = row => row.forward;
-    const rowsByForward = new Map();
-    for (const row of level.rows) {
-      const key = row.forward.toFixed(3);
-      if (!rowsByForward.has(key)) rowsByForward.set(key, []);
-      rowsByForward.get(key).push(row);
-    }
-    for (const row of level.rows) {
-      const near2 = level.rows.filter(other =>
-        Math.abs(forwardOf(other) - forwardOf(row)) <= GEOMETRY.BLOCK_DEPTH);
+    // The whole collision world: the curve blocks and the route lane obstacles.
+    const obstacles = [
+      ...level.rows.filter(row => row.kind !== 'marker'),
+      ...level.slideBars,
+      ...level.jumpBlocks
+    ];
+    for (const row of obstacles) {
+      const near2 = obstacles.filter(other =>
+        Math.abs(other.forward - row.forward) <= GEOMETRY.BLOCK_DEPTH);
       // the runner always has a lane to run in: never all three lanes are blocked
-      const blockedLanes = new Set(near2.filter(other => other.kind !== 'marker').map(other => other.lane));
+      const blockedLanes = new Set(near2.map(other => other.lane));
       assert.ok(blockedLanes.size <= 2,
         `L${id} row ${row.forward}: lanes ${[...blockedLanes].join(',')} are blocked, the runner has no lane`);
       // and every blocked lane can still be cleared with the allowed moves
       for (const other of near2) {
-        if (other.kind === 'marker') continue;
         if (other.kind === 'slide-bar') {
           assert.ok(TUNING.slideHeight < other.underside,
             `L${id} the bar at ${other.forward} can be slid under`);
@@ -288,4 +289,70 @@ test('the shared engine builds every level file, and the browser build exposes i
   assert.equal(typeof engine.buildLevel, 'function');
   assert.equal(typeof engine.solveRoute, 'function');
   assert.equal(typeof engine.simulate, 'function');
+});
+
+test('the three repeat counts of a level are explicit and never mixed up', () => {
+  const counts = engine.repeatCounts;
+  const implied = engine.impliedDuration;
+  for (const { id, duration, repeats, level } of built) {
+    const { arches, profile, blocks } = counts(level);
+    assert.equal(arches, repeats, `L${id} arch count is the binding repeat count`);
+    assert.equal(level.archCount, repeats, `L${id} arch count on the level`);
+    assert.ok(Math.abs(profile - level.trackLength / GEOMETRY.REPEAT_SPAN) < 1e-9,
+      `L${id} profile repeats are the 12 m repeats of the track`);
+    assert.equal(blocks, level.repeatCount, `L${id} block count is the 13.5 m repeat count`);
+    assert.ok(blocks < profile, `L${id} has more 12 m profile repeats than 13.5 m block repeats`);
+
+    // The implied-duration check of the standalone acceptance table, with its
+    // "repeats" column read as the PROFILE repeats: it must land in 40-90 s and
+    // it must be the stated duration.
+    const average = (level.speedStart + level.speedEnd) / 2;
+    const fromProfile = profile * GEOMETRY.REPEAT_SPAN / average;
+    assert.ok(fromProfile >= 40 && fromProfile <= 90, `L${id} implied ${fromProfile.toFixed(2)}s`);
+    near(fromProfile, duration, 1e-9);
+    near(implied(level), duration, 1e-9);
+
+    // The same formula with the ARCH count is the reading that fails: this is the
+    // conflict the mapping documents (L1 gives 6.90 s against a 48 s level).
+    const fromArches = arches * GEOMETRY.REPEAT_SPAN / average;
+    assert.ok(fromArches < 40, `L${id} the arch reading ${fromArches.toFixed(2)}s is outside 40-90s`);
+    assert.ok(fromProfile > fromArches, `L${id} the profile reading is the longer track`);
+  }
+  // The exact numbers of the reconciliation, so they cannot drift silently.
+  const l1 = built.find(entry => entry.id === 1);
+  const l1Average = (l1.level.speedStart + l1.level.speedEnd) / 2;
+  assert.equal(l1.level.archCount, 5);
+  assert.equal(l1.level.profileRepeats, 34.8);
+  assert.equal(l1.level.repeatCount, 31);
+  near(5 * 12 / l1Average, 6.8965517241379315, 1e-12);
+  near(l1.level.profileRepeats * 12 / l1Average, 48, 1e-12);
+});
+
+test('the core banner rule agrees with the level tuning (slide passes, jump does not)', () => {
+  const Core = require('../src/core.js');
+  const standing = { lane: 1, x: 2, offset: 0, sliding: false };
+  const sliding = { lane: 1, x: 2, offset: 0, sliding: true };
+  const jumping = { lane: 1, x: 2, offset: TUNING.jumpApex, sliding: false };
+  const banner = { lane: 1, x: 2, type: 'banner' };
+  assert.equal(Core.collides(standing, banner), true, 'standing must hit a banner');
+  assert.equal(Core.collides(sliding, banner), false, 'sliding must clear a banner');
+  assert.equal(Core.collides(jumping, banner), true, 'jumping must not clear a banner');
+  // The banner hangs above the slide bar and above the standing collider.
+  assert.ok(TUNING.slideHeight < TUNING.slideBarUnderside, 'the slide collider fits under the bar');
+  assert.ok(TUNING.standHeight > TUNING.slideBarUnderside, 'the standing runner hits the bar');
+  assert.ok(TUNING.jumpApex > TUNING.slideBarUnderside, 'jumping into a bar also hits');
+});
+
+test('the core spawn generator never blocks all three lanes', () => {
+  const Core = require('../src/core.js');
+  for (let seed = 0; seed < 50; seed++) {
+    const rows = Core.generateRows(seed, { startX: 1, endX: Core.END_X, minGap: 2, maxGap: 3 });
+    assert.ok(rows.length > 0, `seed ${seed} has rows`);
+    for (const row of rows) {
+      const lanes = row.obstacles.map(obstacle => obstacle.lane);
+      assert.equal(new Set(lanes).size, lanes.length, `seed ${seed} row ${row.id} uses distinct lanes`);
+      assert.ok(lanes.length <= 2, `seed ${seed} row ${row.id} leaves a free lane`);
+      assert.ok([0, 1, 2].filter(lane => !lanes.includes(lane)).length >= 1);
+    }
+  }
 });

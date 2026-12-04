@@ -40,6 +40,34 @@
  *   curve as a glowing arch") placed along the track, the last one at the ofrenda
  *   gate. The nine-sample curve profile itself tiles the whole track.
  *
+ *   A level therefore has THREE repeat counts, and they are never mixed up:
+ *     level.archCount      5, 6, 6, 7, 8, 9   the labelled curve arches (the
+ *                                            binding table's "repeats")
+ *     level.profileRepeats 34.8 .. 78.0       the 12 m curve-profile repeats that
+ *                                            tile the track (the printed piece)
+ *     level.repeatCount    31 .. 70           the 13.5 m physical block-grid
+ *                                            repeats that carry the rows
+ *
+ *   `level.repeatCount` rounds UP, so the curve blocks reach the ofrenda gate:
+ *   rounding down left up to 12.6 m of track with no curve blocks at all (L1 had
+ *   12.6 m of empty road before the gate). `level.runOut` is then the margin
+ *   PAST the gate line (0 .. 13.5 m).
+ *
+ *   RECONCILIATION of the two acceptance contracts (both are checked, see
+ *   reports/arena-agent/levels.md):
+ *     The standalone acceptance table (tests/r3d-levels.test.mjs on
+ *     arena/f2ec230f-the-day-of-the-dead) carries the binding table with a column
+ *     named "repeats" (5, 6, 6, 7, 8, 9) and derives the implied duration as
+ *     `repeats * 12 m / average speed`. With the arch count that gives 6.90 s
+ *     for L1, which is outside the 40-90 s window, because 5 arches of 12 m
+ *     cannot be a 48 s track at 8.7 m/s.
+ *     The implied duration is 40-90 s when "repeats" is read as the PROFILE
+ *     repeat count: L1 is 34.8 profile repeats of 12 m, and
+ *     34.8 * 12 / 8.7 = 48.00 s, the stated duration exactly.
+ *     So the standalone table's column has to be read as the profile repeats;
+ *     `level.profileRepeats` carries exactly that number, and
+ *     `impliedDuration(level)` computes it the same way.
+ *
  * LEVEL SHAPE (why the profile sits in one lane at a time)
  *   The contract keeps 1.0 s between the mandatory inputs of a route. A lane change
  *   lasts 0.22 s, so the safe route may only change lane about once per repeat at
@@ -186,7 +214,11 @@
     const x0 = piece.min;
     const duration = params.duration;
     const trackLength = (params.speedStart + params.speedEnd) / 2 * duration;
-    const repeatCount = Math.max(1, Math.floor(trackLength / REPEAT_PITCH));
+    // Round UP so the block rows reach the end of the track: the physical track
+    // (repeatCount * 13.5 m) is never shorter than the distance the speed ramp
+    // covers in the stated duration. Rounding down left up to 12.6 m with no
+    // curve blocks before the ofrenda gate (L1 had 12.6 m of empty track).
+    const repeatCount = Math.max(1, Math.ceil(trackLength / REPEAT_PITCH));
 
     // --- the curve profile rows -------------------------------------------------
     // One repeat lays its nine block profile in one lane. The lane rotates every
@@ -272,41 +304,20 @@
       }
     }
 
-    // --- the rows of the route lane obstacles ------------------------------------
-    // They are part of the collision world, so they join the row list with their
-    // own kind; the nine block profile of a repeat stays exactly nine rows.
+    // --- the route lane obstacles ------------------------------------------------
+    // They are NOT curve rows: a slide bar hangs over the road and a jump block
+    // stands in the route lane, while the nine rows of a repeat are the nine
+    // samples of the printed piece. They keep their own lists, so `rows` stays
+    // exactly nine curve rows per repeat, 1.5 m apart.
     for (const bar of slideBars) {
-      rows.push({
-        index: rows.length,
-        repeat: bar.repeat,
-        wave: bar.wave,
-        sample: -1,
-        x: bar.x,
-        forward: bar.forward,
-        curve: bar.curveHeight / VERTICAL_SCALE,
-        height: bar.curveHeight,
-        lane: bar.lane,
-        marker: false,
-        kind: 'slide-bar',
-        profile: false,
-        underside: bar.underside
-      });
+      bar.index = slideBars.indexOf(bar);
+      bar.profile = false;
+      bar.marker = false;
     }
     for (const block of jumpBlocks) {
-      rows.push({
-        index: rows.length,
-        repeat: block.repeat,
-        wave: block.wave,
-        sample: -1,
-        x: block.x,
-        forward: block.forward,
-        curve: block.curve,
-        height: block.height,
-        lane: block.lane,
-        marker: false,
-        kind: 'jump-block',
-        profile: false
-      });
+      block.index = jumpBlocks.indexOf(block);
+      block.profile = false;
+      block.marker = false;
     }
     rows.sort((a, b) => a.forward - b.forward || a.lane - b.lane);
     rows.forEach((row, index) => { row.index = index; });
@@ -339,11 +350,13 @@
       working: workingText(piece, info),
       duration,
       repeats: params.repeats,
+      archCount: params.repeats,                   // labelled curve arches
+      profileRepeats: trackLength / REPEAT_SPAN,   // 12 m curve-profile repeats
       speedStart: params.speedStart,
       speedEnd: params.speedEnd,
       trackLength,
-      runOut: trackLength - repeatCount * REPEAT_PITCH,
-      repeatCount,
+      runOut: repeatCount * REPEAT_PITCH - trackLength,   // metres past the gate line, 0..13.5
+      repeatCount,                                 // 13.5 m physical block repeats
       repeatPitch: REPEAT_PITCH,
       repeatSpan: REPEAT_SPAN,
       waveRepeats: WAVE_REPEATS,
@@ -376,6 +389,32 @@
 
     level.coins = placeCoins(level);
     return level;
+  }
+
+  /**
+   * The three repeat counts of a level, side by side, so that no reader has to
+   * guess which "repeats" a number means:
+   *   arches  the labelled curve arches (the binding table's "repeats")
+   *   profile the 12 m curve-profile repeats that tile the track
+   *   blocks  the 13.5 m physical block-grid repeats that carry the rows
+   */
+  function repeatCounts(level) {
+    return {
+      arches: level.archCount,
+      profile: level.profileRepeats,
+      blocks: level.repeatCount
+    };
+  }
+
+  /**
+   * The duration the binding numbers imply for a level, from the physical track:
+   * the profile repeats of 12 m at the average speed of the ramp. This is the
+   * check the standalone acceptance table makes with its "repeats" column, and
+   * it is the stated duration exactly.
+   */
+  function impliedDuration(level) {
+    const average = (level.speedStart + level.speedEnd) / 2;
+    return (level.profileRepeats * REPEAT_SPAN) / average;
   }
 
   /** The nine x samples of the printed piece and the block height they produce. */
@@ -416,6 +455,9 @@
    * Coins mark the safe neighbouring route: one coin per profile row, in the route
    * lane of that repeat, at exactly the curve height 0.30 * f(x), never inside a
    * block and never inside the bar of that row.
+   *
+   * A row that lies past the ofrenda gate gets no coin: the runner stops at the
+   * gate, so a coin beyond it could never be picked up.
    */
   function placeCoins(level) {
     const coins = [];
@@ -426,6 +468,7 @@
       const lane = routeLane(level, row.repeat);
       if (row.lane === lane) continue;                       // that row is a block in the route lane
       if (blocked.has(`${row.repeat}|${lane}|${row.forward}`)) continue;
+      if (row.forward > level.trackLength - COIN_REACH) continue;   // past the gate: unreachable
       coins.push({
         id: coins.length,
         repeat: row.repeat,
@@ -460,6 +503,8 @@
       firstHit: null,
       finished: false,
       rowCursor: 0,
+      barCursor: 0,
+      blockCursor: 0,
       coinCursor: 0,
       lastInput: -Infinity,
       actions: []
@@ -536,32 +581,56 @@
     const sliding = slideEnd > t && jumpStart === null;
     const collider = sliding ? TUNING.slideHeight : TUNING.standHeight;
 
-    // --- swept collision with the curve blocks --------------------------------
+    // --- swept collision -----------------------------------------------------
+    // Three sorted lists share the collision world: the curve blocks of `rows`
+    // and the route lane obstacles (the slide bars and the jump blocks).
     let rowCursor = state.rowCursor;
     while (rowCursor < level.rows.length && level.rows[rowCursor].forward + BLOCK_DEPTH / 2 < sPrev) rowCursor++;
+    let barCursor = state.barCursor;
+    while (barCursor < level.slideBars.length && level.slideBars[barCursor].forward + BLOCK_DEPTH / 2 < sPrev) barCursor++;
+    let blockCursor = state.blockCursor;
+    while (blockCursor < level.jumpBlocks.length && level.jumpBlocks[blockCursor].forward + BLOCK_DEPTH / 2 < sPrev) blockCursor++;
+
     let hits = state.hits;
     let firstHit = state.firstHit;
+    let earliest = null;                 // the first thing the runner touches
+    const record = hit => {
+      hits++;
+      if (!earliest || hit.forward < earliest.forward - 1e-9) earliest = hit;
+    };
+
+    // the curve blocks: the runner has to jump over them
     for (let i = rowCursor; i < level.rows.length; i++) {
       const row = level.rows[i];
       if (row.forward - BLOCK_DEPTH / 2 > s) break;
-      if (row.kind === 'slide-bar') {
-        if (Math.abs(lat - laneOffset(row.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
-        if (offset + collider - 1e-9 > row.underside) {
-          hits++;
-          if (!firstHit) firstHit = { t, kind: 'bar', row: row.index, forward: row.forward, lane: row.lane };
-        }
-        continue;
-      }
       if (row.kind === 'marker') continue;
       if (Math.abs(lat - laneOffset(row.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
       if (offset + 1e-9 < row.height) {
-        hits++;
-        if (!firstHit) firstHit = { t, kind: 'block', row: row.index, forward: row.forward, lane: row.lane };
+        record({ kind: 'block', row: row.index, forward: row.forward, lane: row.lane });
       }
     }
 
-    // The slide bars are part of the row list (kind 'slide-bar'), so the loop above
-    // has already tested them; there is no second bar pass here.
+    // the slide bars: the runner has to slide under them
+    for (let i = barCursor; i < level.slideBars.length; i++) {
+      const bar = level.slideBars[i];
+      if (bar.forward - BLOCK_DEPTH / 2 > s) break;
+      if (Math.abs(lat - laneOffset(bar.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
+      if (offset + collider - 1e-9 > bar.underside) {
+        record({ kind: 'bar', row: bar.index, forward: bar.forward, lane: bar.lane });
+      }
+    }
+
+    // the jump blocks of the route lane: the runner has to jump over them
+    for (let i = blockCursor; i < level.jumpBlocks.length; i++) {
+      const block = level.jumpBlocks[i];
+      if (block.forward - BLOCK_DEPTH / 2 > s) break;
+      if (Math.abs(lat - laneOffset(block.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
+      if (offset + 1e-9 < block.height) {
+        record({ kind: 'block', row: block.index, forward: block.forward, lane: block.lane });
+      }
+    }
+
+    if (earliest && !firstHit) firstHit = { t, ...earliest };
 
     // --- coins -----------------------------------------------------------------
     let coinCursor = state.coinCursor;
@@ -591,6 +660,8 @@
     next.hits = hits;
     next.firstHit = firstHit;
     next.rowCursor = rowCursor;
+    next.barCursor = barCursor;
+    next.blockCursor = blockCursor;
     next.coinCursor = coinCursor;
     next.finished = finished;
     return next;
@@ -744,6 +815,10 @@
         if (Math.abs(bar.forward - s) > BLOCK_DEPTH) continue;
         if (Math.abs(lat - laneOffset(bar.lane)) <= BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) return false;
       }
+      for (const block of level.jumpBlocks) {
+        if (Math.abs(block.forward - s) > BLOCK_DEPTH) continue;
+        if (Math.abs(lat - laneOffset(block.lane)) <= BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) return false;
+      }
     }
     return true;
   }
@@ -788,6 +863,8 @@
     forwardAt,
     timeAtForward,
     buildLevel,
+    repeatCounts,
+    impliedDuration,
     profileSamples,
     workingText,
     routeLane,
