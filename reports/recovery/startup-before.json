@@ -1,0 +1,753 @@
+{
+  "errors": [],
+  "warnings": [],
+  "http": [],
+  "rounds": [
+    {
+      "chooserMs": 5212.0999999940395,
+      "dataFilesMs": 491,
+      "framePaths": [
+        "/",
+        "/maths-rally.html?tour=academic"
+      ],
+      "chooserFrames": 1,
+      "requestCount": 47,
+      "encodedBytes": 6022294,
+      "waterfall": [
+        {
+          "path": "/",
+          "kind": "Document",
+          "encodedBytes": 2343
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/three-Bq4Sgypf.js",
+          "kind": "Script",
+          "encodedBytes": 550540
+        },
+        {
+          "path": "/assets/three-addons-DSXLMrhV.js",
+          "kind": "Script",
+          "encodedBytes": 28926
+        },
+        {
+          "path": "/assets/objects-BHDYt6Sc.js",
+          "kind": "Script",
+          "encodedBytes": 64916
+        },
+        {
+          "path": "/assets/guide-DeA3SvMf.js",
+          "kind": "Script",
+          "encodedBytes": 20064
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/city-audio-BivvA00P.js",
+          "kind": "Script",
+          "encodedBytes": 20681
+        },
+        {
+          "path": "/assets/afterlife-layout-GwT0fra4.js",
+          "kind": "Script",
+          "encodedBytes": 13820
+        },
+        {
+          "path": "/assets/concert-player-SdqsQL-K.js",
+          "kind": "Script",
+          "encodedBytes": 19271
+        },
+        {
+          "path": "/assets/story-pages-DmFgECkb.js",
+          "kind": "Script",
+          "encodedBytes": 6981
+        },
+        {
+          "path": "/assets/world-learning-data-BPHavoVi.js",
+          "kind": "Script",
+          "encodedBytes": 17589
+        },
+        {
+          "path": "/assets/gsap-t6-NgSc7.js",
+          "kind": "Script",
+          "encodedBytes": 117766
+        },
+        {
+          "path": "/assets/language-interviews-kzcp_8fd.js",
+          "kind": "Script",
+          "encodedBytes": 44268
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/main-DmaOK0v4.js",
+          "kind": "Script",
+          "encodedBytes": 346318
+        },
+        {
+          "path": "/assets/main.DAnJK0VP.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 238288
+        },
+        {
+          "path": "/assets/latin-600.jFbv_F-m.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 880
+        },
+        {
+          "path": "/assets/latin-600-italic.BQTRhGT5.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 393
+        },
+        {
+          "path": "/maths-rally.html?tour=academic",
+          "kind": "Document",
+          "encodedBytes": 5074
+        },
+        {
+          "path": "/academics/key-art.jpg",
+          "kind": "Image",
+          "encodedBytes": 279340
+        },
+        {
+          "path": "/assets/source-sans-3-latin-600-normal.DeckBYAU.woff2",
+          "kind": "Font",
+          "encodedBytes": 15838
+        },
+        {
+          "path": "/assets/source-sans-3-latin-400-normal.DQi5PRDE.woff2",
+          "kind": "Font",
+          "encodedBytes": 15866
+        },
+        {
+          "path": "/assets/fraunces-latin-500-normal.DnGCNyPD.woff2",
+          "kind": "Font",
+          "encodedBytes": 18170
+        },
+        {
+          "path": "/assets/traditions-triptych.webp",
+          "kind": "Image",
+          "encodedBytes": 260063
+        },
+        {
+          "path": "/academics/story-empty-frame.jpg",
+          "kind": "Image",
+          "encodedBytes": 345398
+        },
+        {
+          "path": "/academics/story-town-lantern.jpg",
+          "kind": "Image",
+          "encodedBytes": 376579
+        },
+        {
+          "path": "/academics/story-marigold-bridge.jpg",
+          "kind": "Image",
+          "encodedBytes": 396415
+        },
+        {
+          "path": "/academics/story-remembrance-acts.jpg",
+          "kind": "Image",
+          "encodedBytes": 417810
+        },
+        {
+          "path": "/academics/story-bicycle-home.jpg",
+          "kind": "Image",
+          "encodedBytes": 364907
+        },
+        {
+          "path": "/academics/pamphlet-page-1.jpg",
+          "kind": "Image",
+          "encodedBytes": 378746
+        },
+        {
+          "path": "/academics/pamphlet-page-2.jpg",
+          "kind": "Image",
+          "encodedBytes": 379019
+        },
+        {
+          "path": "/academics/german-comic.jpg",
+          "kind": "Image",
+          "encodedBytes": 539483
+        },
+        {
+          "path": "/project/interviews/fr.jpg",
+          "kind": "Image",
+          "encodedBytes": 76569
+        },
+        {
+          "path": "/assets/mathsrally-B2xXwvbD.js",
+          "kind": "Script",
+          "encodedBytes": 44078
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/three-Bq4Sgypf.js",
+          "kind": "Script",
+          "encodedBytes": 550540
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/cinematic-camera-DiMCo7gU.js",
+          "kind": "Script",
+          "encodedBytes": 10264
+        },
+        {
+          "path": "/assets/input-lifecycle-g7oZjYpp.js",
+          "kind": "Script",
+          "encodedBytes": 1259
+        },
+        {
+          "path": "/assets/webgl-recovery-DmYciKfj.js",
+          "kind": "Script",
+          "encodedBytes": 545
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/mathsrally.CJPhFEJW.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 17656
+        },
+        {
+          "path": "/favicon.ico",
+          "kind": "Other",
+          "encodedBytes": 1301
+        },
+        {
+          "path": "/favicon.svg",
+          "kind": "Other",
+          "encodedBytes": 778
+        }
+      ]
+    },
+    {
+      "chooserMs": 4006.9000000059605,
+      "dataFilesMs": 178,
+      "framePaths": [
+        "/",
+        "/maths-rally.html?tour=academic"
+      ],
+      "chooserFrames": 1,
+      "requestCount": 47,
+      "encodedBytes": 6022294,
+      "waterfall": [
+        {
+          "path": "/",
+          "kind": "Document",
+          "encodedBytes": 2343
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/three-Bq4Sgypf.js",
+          "kind": "Script",
+          "encodedBytes": 550540
+        },
+        {
+          "path": "/assets/three-addons-DSXLMrhV.js",
+          "kind": "Script",
+          "encodedBytes": 28926
+        },
+        {
+          "path": "/assets/objects-BHDYt6Sc.js",
+          "kind": "Script",
+          "encodedBytes": 64916
+        },
+        {
+          "path": "/assets/guide-DeA3SvMf.js",
+          "kind": "Script",
+          "encodedBytes": 20064
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/city-audio-BivvA00P.js",
+          "kind": "Script",
+          "encodedBytes": 20681
+        },
+        {
+          "path": "/assets/afterlife-layout-GwT0fra4.js",
+          "kind": "Script",
+          "encodedBytes": 13820
+        },
+        {
+          "path": "/assets/concert-player-SdqsQL-K.js",
+          "kind": "Script",
+          "encodedBytes": 19271
+        },
+        {
+          "path": "/assets/story-pages-DmFgECkb.js",
+          "kind": "Script",
+          "encodedBytes": 6981
+        },
+        {
+          "path": "/assets/world-learning-data-BPHavoVi.js",
+          "kind": "Script",
+          "encodedBytes": 17589
+        },
+        {
+          "path": "/assets/gsap-t6-NgSc7.js",
+          "kind": "Script",
+          "encodedBytes": 117766
+        },
+        {
+          "path": "/assets/language-interviews-kzcp_8fd.js",
+          "kind": "Script",
+          "encodedBytes": 44268
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/main-DmaOK0v4.js",
+          "kind": "Script",
+          "encodedBytes": 346318
+        },
+        {
+          "path": "/assets/main.DAnJK0VP.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 238288
+        },
+        {
+          "path": "/assets/latin-600.jFbv_F-m.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 880
+        },
+        {
+          "path": "/assets/latin-600-italic.BQTRhGT5.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 393
+        },
+        {
+          "path": "/maths-rally.html?tour=academic",
+          "kind": "Document",
+          "encodedBytes": 5074
+        },
+        {
+          "path": "/academics/key-art.jpg",
+          "kind": "Image",
+          "encodedBytes": 279340
+        },
+        {
+          "path": "/assets/source-sans-3-latin-600-normal.DeckBYAU.woff2",
+          "kind": "Font",
+          "encodedBytes": 15838
+        },
+        {
+          "path": "/assets/source-sans-3-latin-400-normal.DQi5PRDE.woff2",
+          "kind": "Font",
+          "encodedBytes": 15866
+        },
+        {
+          "path": "/assets/fraunces-latin-500-normal.DnGCNyPD.woff2",
+          "kind": "Font",
+          "encodedBytes": 18170
+        },
+        {
+          "path": "/assets/traditions-triptych.webp",
+          "kind": "Image",
+          "encodedBytes": 260063
+        },
+        {
+          "path": "/academics/story-empty-frame.jpg",
+          "kind": "Image",
+          "encodedBytes": 345398
+        },
+        {
+          "path": "/academics/story-town-lantern.jpg",
+          "kind": "Image",
+          "encodedBytes": 376579
+        },
+        {
+          "path": "/academics/story-marigold-bridge.jpg",
+          "kind": "Image",
+          "encodedBytes": 396415
+        },
+        {
+          "path": "/academics/story-remembrance-acts.jpg",
+          "kind": "Image",
+          "encodedBytes": 417810
+        },
+        {
+          "path": "/academics/story-bicycle-home.jpg",
+          "kind": "Image",
+          "encodedBytes": 364907
+        },
+        {
+          "path": "/academics/pamphlet-page-1.jpg",
+          "kind": "Image",
+          "encodedBytes": 378746
+        },
+        {
+          "path": "/academics/pamphlet-page-2.jpg",
+          "kind": "Image",
+          "encodedBytes": 379019
+        },
+        {
+          "path": "/academics/german-comic.jpg",
+          "kind": "Image",
+          "encodedBytes": 539483
+        },
+        {
+          "path": "/project/interviews/fr.jpg",
+          "kind": "Image",
+          "encodedBytes": 76569
+        },
+        {
+          "path": "/assets/mathsrally-B2xXwvbD.js",
+          "kind": "Script",
+          "encodedBytes": 44078
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/three-Bq4Sgypf.js",
+          "kind": "Script",
+          "encodedBytes": 550540
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/cinematic-camera-DiMCo7gU.js",
+          "kind": "Script",
+          "encodedBytes": 10264
+        },
+        {
+          "path": "/assets/input-lifecycle-g7oZjYpp.js",
+          "kind": "Script",
+          "encodedBytes": 1259
+        },
+        {
+          "path": "/assets/webgl-recovery-DmYciKfj.js",
+          "kind": "Script",
+          "encodedBytes": 545
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/mathsrally.CJPhFEJW.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 17656
+        },
+        {
+          "path": "/favicon.ico",
+          "kind": "Other",
+          "encodedBytes": 1301
+        },
+        {
+          "path": "/favicon.svg",
+          "kind": "Other",
+          "encodedBytes": 778
+        }
+      ]
+    },
+    {
+      "chooserMs": 7697.799999982119,
+      "dataFilesMs": 194,
+      "framePaths": [
+        "/",
+        "/maths-rally.html?tour=academic"
+      ],
+      "chooserFrames": 1,
+      "requestCount": 47,
+      "encodedBytes": 6022294,
+      "waterfall": [
+        {
+          "path": "/",
+          "kind": "Document",
+          "encodedBytes": 2343
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/three-Bq4Sgypf.js",
+          "kind": "Script",
+          "encodedBytes": 550540
+        },
+        {
+          "path": "/assets/three-addons-DSXLMrhV.js",
+          "kind": "Script",
+          "encodedBytes": 28926
+        },
+        {
+          "path": "/assets/objects-BHDYt6Sc.js",
+          "kind": "Script",
+          "encodedBytes": 64916
+        },
+        {
+          "path": "/assets/guide-DeA3SvMf.js",
+          "kind": "Script",
+          "encodedBytes": 20064
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/city-audio-BivvA00P.js",
+          "kind": "Script",
+          "encodedBytes": 20681
+        },
+        {
+          "path": "/assets/afterlife-layout-GwT0fra4.js",
+          "kind": "Script",
+          "encodedBytes": 13820
+        },
+        {
+          "path": "/assets/concert-player-SdqsQL-K.js",
+          "kind": "Script",
+          "encodedBytes": 19271
+        },
+        {
+          "path": "/assets/story-pages-DmFgECkb.js",
+          "kind": "Script",
+          "encodedBytes": 6981
+        },
+        {
+          "path": "/assets/world-learning-data-BPHavoVi.js",
+          "kind": "Script",
+          "encodedBytes": 17589
+        },
+        {
+          "path": "/assets/gsap-t6-NgSc7.js",
+          "kind": "Script",
+          "encodedBytes": 117766
+        },
+        {
+          "path": "/assets/language-interviews-kzcp_8fd.js",
+          "kind": "Script",
+          "encodedBytes": 44268
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/main-DmaOK0v4.js",
+          "kind": "Script",
+          "encodedBytes": 346318
+        },
+        {
+          "path": "/assets/main.DAnJK0VP.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 238288
+        },
+        {
+          "path": "/assets/latin-600.jFbv_F-m.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 880
+        },
+        {
+          "path": "/assets/latin-600-italic.BQTRhGT5.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 393
+        },
+        {
+          "path": "/maths-rally.html?tour=academic",
+          "kind": "Document",
+          "encodedBytes": 5074
+        },
+        {
+          "path": "/academics/key-art.jpg",
+          "kind": "Image",
+          "encodedBytes": 279340
+        },
+        {
+          "path": "/assets/source-sans-3-latin-600-normal.DeckBYAU.woff2",
+          "kind": "Font",
+          "encodedBytes": 15838
+        },
+        {
+          "path": "/assets/source-sans-3-latin-400-normal.DQi5PRDE.woff2",
+          "kind": "Font",
+          "encodedBytes": 15866
+        },
+        {
+          "path": "/assets/fraunces-latin-500-normal.DnGCNyPD.woff2",
+          "kind": "Font",
+          "encodedBytes": 18170
+        },
+        {
+          "path": "/assets/traditions-triptych.webp",
+          "kind": "Image",
+          "encodedBytes": 260063
+        },
+        {
+          "path": "/academics/story-empty-frame.jpg",
+          "kind": "Image",
+          "encodedBytes": 345398
+        },
+        {
+          "path": "/academics/story-town-lantern.jpg",
+          "kind": "Image",
+          "encodedBytes": 376579
+        },
+        {
+          "path": "/academics/story-marigold-bridge.jpg",
+          "kind": "Image",
+          "encodedBytes": 396415
+        },
+        {
+          "path": "/academics/story-remembrance-acts.jpg",
+          "kind": "Image",
+          "encodedBytes": 417810
+        },
+        {
+          "path": "/academics/story-bicycle-home.jpg",
+          "kind": "Image",
+          "encodedBytes": 364907
+        },
+        {
+          "path": "/academics/pamphlet-page-1.jpg",
+          "kind": "Image",
+          "encodedBytes": 378746
+        },
+        {
+          "path": "/academics/pamphlet-page-2.jpg",
+          "kind": "Image",
+          "encodedBytes": 379019
+        },
+        {
+          "path": "/academics/german-comic.jpg",
+          "kind": "Image",
+          "encodedBytes": 539483
+        },
+        {
+          "path": "/project/interviews/fr.jpg",
+          "kind": "Image",
+          "encodedBytes": 76569
+        },
+        {
+          "path": "/assets/mathsrally-B2xXwvbD.js",
+          "kind": "Script",
+          "encodedBytes": 44078
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/three-Bq4Sgypf.js",
+          "kind": "Script",
+          "encodedBytes": 550540
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/cinematic-camera-DiMCo7gU.js",
+          "kind": "Script",
+          "encodedBytes": 10264
+        },
+        {
+          "path": "/assets/input-lifecycle-g7oZjYpp.js",
+          "kind": "Script",
+          "encodedBytes": 1259
+        },
+        {
+          "path": "/assets/webgl-recovery-DmYciKfj.js",
+          "kind": "Script",
+          "encodedBytes": 545
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/mathsrally.CJPhFEJW.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 17656
+        },
+        {
+          "path": "/favicon.ico",
+          "kind": "Other",
+          "encodedBytes": 1301
+        },
+        {
+          "path": "/favicon.svg",
+          "kind": "Other",
+          "encodedBytes": 778
+        }
+      ]
+    }
+  ],
+  "readOnly": true,
+  "readingArtwork": "/assets/traditions-triptych.webp"
+}

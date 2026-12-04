@@ -1,0 +1,405 @@
+{
+  "errors": [],
+  "warnings": [],
+  "http": [],
+  "rounds": [
+    {
+      "chooserMs": 864.6999999880791,
+      "dataFilesMs": 148,
+      "framePaths": [
+        "/"
+      ],
+      "chooserFrames": 0,
+      "requestCount": 24,
+      "encodedBytes": 1201515,
+      "waterfall": [
+        {
+          "path": "/",
+          "kind": "Document",
+          "encodedBytes": 2200
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/preload-helper-BXl3LOEh.js",
+          "kind": "Script",
+          "encodedBytes": 1284
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/city-audio-BivvA00P.js",
+          "kind": "Script",
+          "encodedBytes": 20681
+        },
+        {
+          "path": "/assets/celebration-motion-BfVTeaTq.js",
+          "kind": "Script",
+          "encodedBytes": 22927
+        },
+        {
+          "path": "/assets/afterlife-layout-EV4mMY9z.js",
+          "kind": "Script",
+          "encodedBytes": 13823
+        },
+        {
+          "path": "/assets/concert-player-SdqsQL-K.js",
+          "kind": "Script",
+          "encodedBytes": 19271
+        },
+        {
+          "path": "/assets/story-pages-DmFgECkb.js",
+          "kind": "Script",
+          "encodedBytes": 6981
+        },
+        {
+          "path": "/assets/world-learning-data-BPHavoVi.js",
+          "kind": "Script",
+          "encodedBytes": 17589
+        },
+        {
+          "path": "/assets/gsap-t6-NgSc7.js",
+          "kind": "Script",
+          "encodedBytes": 117766
+        },
+        {
+          "path": "/assets/language-interviews-kzcp_8fd.js",
+          "kind": "Script",
+          "encodedBytes": 44268
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/main-D2kdkvQx.js",
+          "kind": "Script",
+          "encodedBytes": 347095
+        },
+        {
+          "path": "/assets/main.DAnJK0VP.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 238288
+        },
+        {
+          "path": "/assets/latin-600.jFbv_F-m.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 880
+        },
+        {
+          "path": "/assets/latin-600-italic.BQTRhGT5.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 393
+        },
+        {
+          "path": "/academics/key-art.jpg",
+          "kind": "Image",
+          "encodedBytes": 279340
+        },
+        {
+          "path": "/assets/source-sans-3-latin-600-normal.DeckBYAU.woff2",
+          "kind": "Font",
+          "encodedBytes": 15838
+        },
+        {
+          "path": "/assets/source-sans-3-latin-400-normal.DQi5PRDE.woff2",
+          "kind": "Font",
+          "encodedBytes": 15866
+        },
+        {
+          "path": "/assets/fraunces-latin-500-normal.DnGCNyPD.woff2",
+          "kind": "Font",
+          "encodedBytes": 18170
+        },
+        {
+          "path": "/favicon.ico",
+          "kind": "Other",
+          "encodedBytes": 1301
+        },
+        {
+          "path": "/favicon.svg",
+          "kind": "Other",
+          "encodedBytes": 778
+        }
+      ]
+    },
+    {
+      "chooserMs": 655.2000000178814,
+      "dataFilesMs": 94,
+      "framePaths": [
+        "/"
+      ],
+      "chooserFrames": 0,
+      "requestCount": 24,
+      "encodedBytes": 1201515,
+      "waterfall": [
+        {
+          "path": "/",
+          "kind": "Document",
+          "encodedBytes": 2200
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/preload-helper-BXl3LOEh.js",
+          "kind": "Script",
+          "encodedBytes": 1284
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/city-audio-BivvA00P.js",
+          "kind": "Script",
+          "encodedBytes": 20681
+        },
+        {
+          "path": "/assets/celebration-motion-BfVTeaTq.js",
+          "kind": "Script",
+          "encodedBytes": 22927
+        },
+        {
+          "path": "/assets/afterlife-layout-EV4mMY9z.js",
+          "kind": "Script",
+          "encodedBytes": 13823
+        },
+        {
+          "path": "/assets/concert-player-SdqsQL-K.js",
+          "kind": "Script",
+          "encodedBytes": 19271
+        },
+        {
+          "path": "/assets/story-pages-DmFgECkb.js",
+          "kind": "Script",
+          "encodedBytes": 6981
+        },
+        {
+          "path": "/assets/world-learning-data-BPHavoVi.js",
+          "kind": "Script",
+          "encodedBytes": 17589
+        },
+        {
+          "path": "/assets/gsap-t6-NgSc7.js",
+          "kind": "Script",
+          "encodedBytes": 117766
+        },
+        {
+          "path": "/assets/language-interviews-kzcp_8fd.js",
+          "kind": "Script",
+          "encodedBytes": 44268
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/main-D2kdkvQx.js",
+          "kind": "Script",
+          "encodedBytes": 347095
+        },
+        {
+          "path": "/assets/main.DAnJK0VP.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 238288
+        },
+        {
+          "path": "/assets/latin-600.jFbv_F-m.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 880
+        },
+        {
+          "path": "/assets/latin-600-italic.BQTRhGT5.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 393
+        },
+        {
+          "path": "/academics/key-art.jpg",
+          "kind": "Image",
+          "encodedBytes": 279340
+        },
+        {
+          "path": "/assets/source-sans-3-latin-600-normal.DeckBYAU.woff2",
+          "kind": "Font",
+          "encodedBytes": 15838
+        },
+        {
+          "path": "/assets/source-sans-3-latin-400-normal.DQi5PRDE.woff2",
+          "kind": "Font",
+          "encodedBytes": 15866
+        },
+        {
+          "path": "/assets/fraunces-latin-500-normal.DnGCNyPD.woff2",
+          "kind": "Font",
+          "encodedBytes": 18170
+        },
+        {
+          "path": "/favicon.ico",
+          "kind": "Other",
+          "encodedBytes": 1301
+        },
+        {
+          "path": "/favicon.svg",
+          "kind": "Other",
+          "encodedBytes": 778
+        }
+      ]
+    },
+    {
+      "chooserMs": 672.0999999940395,
+      "dataFilesMs": 130,
+      "framePaths": [
+        "/"
+      ],
+      "chooserFrames": 0,
+      "requestCount": 24,
+      "encodedBytes": 1201515,
+      "waterfall": [
+        {
+          "path": "/",
+          "kind": "Document",
+          "encodedBytes": 2200
+        },
+        {
+          "path": "/assets/modulepreload-polyfill-B5Qt9EMX.js",
+          "kind": "Script",
+          "encodedBytes": 885
+        },
+        {
+          "path": "/assets/preload-helper-BXl3LOEh.js",
+          "kind": "Script",
+          "encodedBytes": 1284
+        },
+        {
+          "path": "/assets/audio-manager-Bq9gPeop.js",
+          "kind": "Script",
+          "encodedBytes": 2799
+        },
+        {
+          "path": "/assets/city-audio-BivvA00P.js",
+          "kind": "Script",
+          "encodedBytes": 20681
+        },
+        {
+          "path": "/assets/celebration-motion-BfVTeaTq.js",
+          "kind": "Script",
+          "encodedBytes": 22927
+        },
+        {
+          "path": "/assets/afterlife-layout-EV4mMY9z.js",
+          "kind": "Script",
+          "encodedBytes": 13823
+        },
+        {
+          "path": "/assets/concert-player-SdqsQL-K.js",
+          "kind": "Script",
+          "encodedBytes": 19271
+        },
+        {
+          "path": "/assets/story-pages-DmFgECkb.js",
+          "kind": "Script",
+          "encodedBytes": 6981
+        },
+        {
+          "path": "/assets/world-learning-data-BPHavoVi.js",
+          "kind": "Script",
+          "encodedBytes": 17589
+        },
+        {
+          "path": "/assets/gsap-t6-NgSc7.js",
+          "kind": "Script",
+          "encodedBytes": 117766
+        },
+        {
+          "path": "/assets/language-interviews-kzcp_8fd.js",
+          "kind": "Script",
+          "encodedBytes": 44268
+        },
+        {
+          "path": "/assets/gamepad-bridge-BIMSXtly.js",
+          "kind": "Script",
+          "encodedBytes": 9206
+        },
+        {
+          "path": "/assets/learning-trail-BHO3H-dI.js",
+          "kind": "Script",
+          "encodedBytes": 3886
+        },
+        {
+          "path": "/assets/main-D2kdkvQx.js",
+          "kind": "Script",
+          "encodedBytes": 347095
+        },
+        {
+          "path": "/assets/main.DAnJK0VP.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 238288
+        },
+        {
+          "path": "/assets/latin-600.jFbv_F-m.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 880
+        },
+        {
+          "path": "/assets/latin-600-italic.BQTRhGT5.css",
+          "kind": "Stylesheet",
+          "encodedBytes": 393
+        },
+        {
+          "path": "/academics/key-art.jpg",
+          "kind": "Image",
+          "encodedBytes": 279340
+        },
+        {
+          "path": "/assets/source-sans-3-latin-600-normal.DeckBYAU.woff2",
+          "kind": "Font",
+          "encodedBytes": 15838
+        },
+        {
+          "path": "/assets/source-sans-3-latin-400-normal.DQi5PRDE.woff2",
+          "kind": "Font",
+          "encodedBytes": 15866
+        },
+        {
+          "path": "/assets/fraunces-latin-500-normal.DnGCNyPD.woff2",
+          "kind": "Font",
+          "encodedBytes": 18170
+        },
+        {
+          "path": "/favicon.ico",
+          "kind": "Other",
+          "encodedBytes": 1301
+        },
+        {
+          "path": "/favicon.svg",
+          "kind": "Other",
+          "encodedBytes": 778
+        }
+      ]
+    }
+  ],
+  "readOnly": true,
+  "readingArtwork": "/assets/traditions-triptych.webp"
+}

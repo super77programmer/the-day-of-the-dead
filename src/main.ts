@@ -55,10 +55,7 @@ import type {ClassroomStation} from './academics/classroom.lessons';
 import './academics/classroom.css';
 import {createReadingMotion} from './reading-motion';
 import {presentationTopics,presentationTopicFor} from './presentation-notes';
-import {createTour2Director} from './tour2/director';
-import {createTour2Guide} from './tour2/guide';
 import {tour2Stops,tour2StopById} from './tour2/stops';
-import {createPalette} from './world/materials';
 import {createInteractionSystem,createInteractionInput,createDriveModel} from './interact/system.mjs';
 import './immersive-controls.css';
 import './reading-editorial.css';
@@ -160,7 +157,7 @@ app.innerHTML=`
 <small id="build-id" aria-hidden="true" style="position:fixed;right:8px;bottom:8px;z-index:200;color:rgba(255,255,255,.45);font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none">Build ${__APP_BUILD__}</small>
 <div id="world-error" hidden role="status" aria-live="polite"><p></p><button id="error-read" type="button">Continue in the reading view</button><button id="reload" type="button">Reload 3D</button></div>
 <div id="render-error" hidden role="status" aria-live="polite"><p id="render-error-msg"></p><button id="render-error-retry" type="button">Retry 3D</button><button id="render-error-files" type="button">Open Data / Files</button><button id="render-error-read" type="button">Continue in the reading view</button></div>
-<main id="reading" class="culture-guide" hidden>${renderReadingGuide({documentedEventsHTML:documentedEventsHTML(),learningHTML:learningCollectionHTML()})}</main>
+<main id="reading" class="culture-guide" hidden></main>
 <dialog id="drawer" aria-labelledby="drawer-title"><button class="drawer-close round-button" aria-label="Close details">${icon('close')}</button><div id="drawer-content"></div></dialog>
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
@@ -168,7 +165,6 @@ app.innerHTML=`
 <dialog id="math-bridge-modal" aria-label="Maths rally six-function course (Task Sheet 2)">
  <button type="button" class="drawer-close round-button" id="math-bridge-close" aria-label="Return to the Academic Tour">✕</button>
  <div class="math-bridge-frame" style="width:min(980px,92vw);height:min(620px,75dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;">
-  <iframe src="/maths-rally.html?tour=academic" title="Maths rally six-function interactive course" style="width:100%;height:100%;border:0;display:block" allowfullscreen></iframe>
  </div>
  <p style="text-align:center;margin-top:8px;color:#c9b6a0;font-size:13px">Task Sheet 2 &middot; drive all six spans, park at each glowing marker, verify every join &middot; 3D maths rally with 2D bridge fallback</p>
  <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
@@ -184,12 +180,12 @@ app.innerHTML=`
   <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto">
    <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
     <strong style="color:#f4b353">French film (required viewing)</strong>
-    <video controls playsinline preload="none" poster="/project/interviews/fr.jpg" style="width:100%;height:auto;border-radius:8px;background:#000"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video>
+    <video controls playsinline preload="none" data-poster="/project/interviews/fr.jpg" style="width:100%;height:auto;border-radius:8px;background:#000"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video>
     <p style="font-size:12px;color:#c9b6a0">Journalist&ndash;tourist interview, captioned in French.</p>
    </div>
    <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
     <strong style="color:#f4b353">German comic &mdash; required</strong>
-    <img src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic" style="width:100%;height:auto;border-radius:8px;background:#000;border:1px solid rgba(244,179,83,.35)">
+    <img data-src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic" style="width:100%;height:auto;border-radius:8px;background:#000;border:1px solid rgba(244,179,83,.35)">
     <p style="font-size:12px;color:#c9b6a0">Malek Wessam &amp; Kareem Mokhless&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo; &mdash; read before continuing.</p>
     <button type="button" class="hub-btn" id="theater-german-film" style="margin-top:6px">German film (optional bonus)</button>
    </div>
@@ -229,14 +225,20 @@ function openCdModal(opener?:HTMLElement){
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
  cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{cdModal.close();if(tourMode==='academic-tour'){openAcademicRallyModal();}else openPs5Game();};
 }
-function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=m.querySelector<HTMLIFrameElement>('iframe')!;const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Maths rally unavailable — opened the 2D bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the maths rally first — this required stop can’t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Maths rally complete · proceed to the film room';hint.textContent='Maths rally finished — proceeding to the film room.';world?.setPaused(false);m.close();advanceAcademicTour();};
+function openAcademicRallyModal(){const m=$<HTMLDialogElement>('#math-bridge-modal')!;const iframe=document.createElement('iframe');iframe.title='Maths rally six-function interactive course';iframe.style.cssText='width:100%;height:100%;border:0;display:block';iframe.allowFullscreen=true;m.querySelector('.math-bridge-frame')!.replaceChildren(iframe);const closeBtn=m.querySelector<HTMLButtonElement>('#math-bridge-close')!;const doneBtn=m.querySelector<HTMLButtonElement>('#math-bridge-done')!;const remindBtn=m.querySelector<HTMLButtonElement>('#math-bridge-remind')!;const hint=$<HTMLParagraphElement>('#math-bridge-hint');let rallyLoaded=false;world?.setPaused(true);iframe.onload=()=>{rallyLoaded=true;};iframe.onerror=()=>{if(!rallyLoaded){iframe.src='/math-bridge.html?tour=academic';hint.textContent='Maths rally unavailable — opened the 2D bridge instead.';}};iframe.src='/maths-rally.html?tour=academic';closeBtn.onclick=()=>{if(!academicBridgeDone){remindBtn.hidden=false;hint.textContent='Complete the maths rally first — this required stop can’t be skipped.';return;}world?.setPaused(false);m.close();advanceAcademicTour();};doneBtn.onclick=()=>{academicBridgeDone=true;doneBtn.disabled=true;doneBtn.textContent='Maths rally complete · proceed to the film room';hint.textContent='Maths rally finished — proceeding to the film room.';world?.setPaused(false);m.close();advanceAcademicTour();};
 const enableDone=()=>{doneBtn.disabled=false;doneBtn.textContent='I have completed the maths rally — mark rally complete';hint.textContent='All spans and joins verified — mark the maths rally complete to continue.';};
-window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='math-bridge-complete')return;enableDone();world?.triggerRallyFireworks();});m.addEventListener('close',()=>{world?.setPaused(false);},{once:true});m.showModal();}
+const messages=new AbortController();
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==iframe.contentWindow||e.data?.type!=='math-bridge-complete')return;enableDone();world?.triggerRallyFireworks();},{signal:messages.signal});
+m.addEventListener('close',()=>{messages.abort();iframe.remove();world?.setPaused(false);},{once:true});m.showModal();}
 function advanceAcademicTour(){if(academicTourStage==='bridge'){academicTourStage='theater';openTheaterModal();}else if(academicTourStage==='theater'){academicTourStage='video';openGroupVideoPlaceholder();}else{announce('Academic Tour complete — thank you for joining the Class 10E journey.');}}
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
 function openTheaterModal(){
   const m=$<HTMLDialogElement>('#academic-theater-modal')!;
+  const frenchFilm=m.querySelector<HTMLVideoElement>('video[data-poster]')!;
+  frenchFilm.poster=frenchFilm.dataset.poster!;
+  const comic=m.querySelector<HTMLImageElement>('img[data-src]')!;
+  comic.src=comic.dataset.src!;
   const germanFilmBtn=m.querySelector<HTMLButtonElement>('#theater-german-film')!;
   const germanNote=m.querySelector<HTMLButtonElement>('#theater-german-film-note')!;
   const continueBtn=m.querySelector<HTMLButtonElement>('#theater-continue')!;
@@ -321,7 +323,6 @@ const visitControls=createVisitControls(experience,()=>{hotspotLayoutAt=0;clearT
 const readingMotion=createReadingMotion(reading);
 const touchPointers=new Map<number,string>();
 function clearTouch(){touchPointers.clear();world?.setTouch(0,0);}
-initializeReadingGuide(reading,{visit:(id:string)=>{void enterWorld(id);}});
 const checkpoint=$<HTMLDialogElement>('#checkpoint'),seenCheckpoints=new Set<string>();let checkpointDelay:gsap.core.Tween|undefined,wordMotion:gsap.core.Timeline|undefined;
 let siteMenu:ReturnType<typeof createSiteMenu>|undefined;
 let nightOfMemories:ReturnType<typeof createNightOfMemoriesApp>|undefined;
@@ -336,9 +337,9 @@ let worldReady:Promise<boolean>|undefined,worldAvailable=false,worldFailed=false
 let startupStage='Not started',startupFailure='';
 const presenterWindow=new URLSearchParams(location.search).has('presenter');if(presenterWindow)document.body.classList.add('presenter-window');
 const threeDisabled=presenterWindow||new URLSearchParams(location.search).has('no3d');
-const returnWorldLabel=$('#return-world').innerHTML;
-const retryWorldButton=createWorldRetryButton($<HTMLButtonElement>('#return-world'),()=>location.reload());
-function disableWorldEntries(message:string){const button=$<HTMLButtonElement>('#return-world');button.disabled=true;button.removeAttribute('aria-busy');button.textContent=message;reading.querySelectorAll<HTMLButtonElement>('[data-culture-visit],[data-study-visit]').forEach(b=>{b.disabled=true;b.title=message+'. The complete reading view is available.';});}
+let returnWorldLabel='';
+let retryWorldButton:HTMLButtonElement|undefined;
+function disableWorldEntries(message:string){mountReadingGuide();const button=$<HTMLButtonElement>('#return-world');button.disabled=true;button.removeAttribute('aria-busy');button.textContent=message;reading.querySelectorAll<HTMLButtonElement>('[data-culture-visit],[data-study-visit]').forEach(b=>{b.disabled=true;b.title=message+'. The complete reading view is available.';});}
 function cancelDirectVisit(){if(directVisitTimer!==undefined){clearTimeout(directVisitTimer);directVisitTimer=undefined;}$('#world').style.opacity='1';document.body.classList.remove('checkpoint-transition');}
 const heldTravel=new Set<string>();
 const route=createRouteMeasure(journeyPose);
@@ -498,10 +499,22 @@ dialog.addEventListener('close',()=>{if(courseRecordingURL){URL.revokeObjectURL(
 const backupUI=createJourneyBackupUI({storage,snapshot:()=>({application:'dia-de-muertos',version:1,data:{project:JSON.parse(project.model.export()),found:fieldQuestions.found,evidence:JSON.parse(project.exportTaskEvidence()),afterlife:readAfterlifeProgress(storage),visit:readVisit(storage),story:{version:1,completed:afterlifeStory.completed}}}),show:showDrawer,reload:()=>location.reload()});
 for(const [id,label,run] of [['journey-backup','Save & restore',backupUI.open],['project-requirements','Project tasks',project.coverage],['discoveries-button','Discoveries',fieldQuestions.notebook]] as const){const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=run;document.querySelector('#visit-tools .visit-meta-grid')!.append(b);}
 const mapButton=document.createElement('button');mapButton.textContent='Afterlife map';mapButton.onclick=openAfterlifeMap;document.querySelector('#visit-tools .visit-meta-grid')!.append(mapButton);
-const readingAcademic=document.createElement('button');
-readingAcademic.className='cg-start';readingAcademic.textContent='Academic journey';
-readingAcademic.onclick=()=>void startAcademicJourney();reading.querySelector('.cg-hero-actions')!.append(readingAcademic);
-const readingBackup=document.createElement('button');readingBackup.className='cg-start';readingBackup.textContent='Save & restore journey';readingBackup.onclick=backupUI.open;reading.querySelector('.cg-hero-actions')!.append(readingBackup);
+function mountReadingGuide(){
+ if(retryWorldButton)return;
+ reading.innerHTML=renderReadingGuide({documentedEventsHTML:documentedEventsHTML(),learningHTML:learningCollectionHTML()});
+ initializeReadingGuide(reading,{visit:(id:string)=>{void enterWorld(id);}});
+ const returnButton=$<HTMLButtonElement>('#return-world');
+ returnWorldLabel=returnButton.innerHTML;
+ retryWorldButton=createWorldRetryButton(returnButton,()=>location.reload());
+ returnButton.onclick=()=>void enterWorld();
+ $('#reading-music').onclick=()=>musicLibrary.open();
+ $('#reading-candle').onclick=()=>openDetail('remember');
+ $('#reading-sources').onclick=()=>openDetail('sources');
+ const readingAcademic=document.createElement('button');
+ readingAcademic.className='cg-start';readingAcademic.textContent='Academic journey';
+ readingAcademic.onclick=()=>void startAcademicJourney();reading.querySelector('.cg-hero-actions')!.append(readingAcademic);
+ const readingBackup=document.createElement('button');readingBackup.className='cg-start';readingBackup.textContent='Save & restore journey';readingBackup.onclick=backupUI.open;reading.querySelector('.cg-hero-actions')!.append(readingBackup);
+}
 function setStudyGameMode(value:boolean){
  studyGameMode=value;
  if(!value){fieldQuestions.close(false);fieldQuestions.update(null,true);}
@@ -1110,7 +1123,6 @@ function recommendedTrackForWorld(){
 }
 const musicLibrary=createMusicLibrary({content,show:showDrawer,play:id=>{manualTrackSelected=true;readingMusicConsent=readingMode;stopFilmMusic();stopConcertMusic();cityAudio.selectTrack(id);if(!sound)toggleSound();else refreshCityAudio();},stop:()=>{manualTrackSelected=false;stopFilmMusic();stopConcertMusic();if(sound)toggleSound();},selected:()=>cityAudio.selected,playing:()=>sound,volume:()=>cityAudio.volume,setVolume:value=>cityAudio.setVolume(value),playConcert:idx=>playConcertMusic(idx),stopConcert:stopConcertMusic,concertActive:()=>concertIndex!==null,concertIndex:()=>concertIndex,visitConcert:place=>{if(place==='afterlife')enterWorldOfDeadConcert(false);else if(place==='plaza')enterLivingTownConcert(false);else{dialog.close();if(readingMode)toggleRead(false,false);jumpTo(place,true,undefined,true);}}});
 $('#sound-library').onclick=()=>musicLibrary.open();
-$('#reading-music').onclick=()=>musicLibrary.open();
 function updateSoundButtons(){for(const id of ['music-button','sound-toggle']){const button=document.querySelector<HTMLButtonElement>('#'+id);if(button){button.setAttribute('aria-pressed',String(sound));if(id==='sound-toggle'){button.lastElementChild!.textContent=sound?'On':'Off';button.setAttribute('aria-label',`Original music: ${sound?'On':'Off'}`);}}}}
 let lastCityAudioAt=0;
 function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:false,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
@@ -1461,6 +1473,7 @@ function toggleRead(value:boolean,focus=true){
   stopTravel();clearTouch();world?.setPaused(true);
   readingMode=true;
   inputObserver?.disable();timeline?.scrollTrigger?.disable(false);
+  mountReadingGuide();
   reading.hidden=false;experience.hidden=true;rail.hidden=true;
   document.body.classList.add('reading-mode');
   const menu=document.getElementById('site-menu-button');
@@ -1587,9 +1600,9 @@ function openMenu(){
 }
 function toggleSound(){stopFilmMusic();stopConcertMusic();musicLibrary.stopExternal();sound=!sound;try{ storage?.setItem('dia-city-muted', sound?'0':'1'); }catch{};if(sound&&!manualTrackSelected)cityAudio.selectTrack(recommendedTrackForWorld());updateSoundButtons();refreshCityAudio();if(sound)void cityAudio.enable();else{manualTrackSelected=false;void cityAudio.setEnabled(false);}musicLibrary.sync();}
 $('#music-button').onclick=toggleSound;
-$('#read-button').onclick=()=>void siteMenu?.openPanel({view:'read'});$('#return-world').onclick=()=>{void enterWorld();};$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
+$('#read-button').onclick=()=>void siteMenu?.openPanel({view:'read'});$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
 $('#hear-host').onclick=()=>showHostStory(world?.exploringUnderworld?underworldStoryId():currentChapter);
-$('#menu-button').onclick=openMenu;$('#reading-sources').onclick=()=>openDetail('sources');$('#reading-candle').onclick=()=>openDetail('remember');$('#explore').onclick=()=>setExplore(!exploring);
+$('#menu-button').onclick=openMenu;$('#explore').onclick=()=>setExplore(!exploring);
 $('.world-header .wordmark').onclick=e=>{e.preventDefault();jumpTo('threshold',true,undefined,true);};
 $('#next').onclick=()=>{autoStartEntrySoundtrack();if(world?.exploringUnderworld){const idx=underworldOrder.indexOf(underworldDest);if(idx<underworldOrder.length-1)enterOtherWorld(underworldOrder[idx+1]);}else if(currentChapter==='garden')finishJourney();else jumpTo(adjacentStop(progress,1).id);};
 $('#previous').onclick=()=>{if(world?.exploringUnderworld){const idx=underworldOrder.indexOf(underworldDest);if(idx>0)enterOtherWorld(underworldOrder[idx-1]);else returnToLivingWorld();}else jumpTo(adjacentStop(progress,-1).id);};
@@ -1709,7 +1722,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-walk]').forEach(b=>{
 window.addEventListener('blur',clearTouch);
 
 $('#error-read').onclick=()=>toggleRead(true);$('#reload').onclick=()=>location.reload();$('#render-error-retry').onclick=()=>{$('#render-error').hidden=true;world?.recoverRender();world?.setPaused(false);};$('#render-error-files').onclick=()=>{$('#render-error').hidden=true;startDataFilesMode();};$('#render-error-read').onclick=()=>{$('#render-error').hidden=true;toggleRead(true);};
-function worldError(message:string){retryWorldButton.hidden=false;if(!startupFailure)startupFailure=message;worldFailed=true;worldAvailable=false;disableWorldEntries('3D unavailable for this visit');disableWorldDestinations(content,'3D is unavailable for this visit. The reading view is available.');$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
+function worldError(message:string){mountReadingGuide();if(retryWorldButton)retryWorldButton.hidden=false;if(!startupFailure)startupFailure=message;worldFailed=true;worldAvailable=false;disableWorldEntries('3D unavailable for this visit');disableWorldDestinations(content,'3D is unavailable for this visit. The reading view is available.');$('#loading').hidden=true;$('#world-error p').textContent=message;$('#world-error').hidden=false;}
 async function startFreeRoam(){
  if(!await readyForVisit())return;
  if(academicActive)leaveClassroom(false);
@@ -1802,18 +1815,20 @@ function prepareWorld(){
 }
 async function enterWorld(destination?:string){
  if(threeDisabled||worldFailed){announce('The complete reading view is available. 3D is unavailable for this visit.');return;}
- const request=++worldEntryRequest,button=$<HTMLButtonElement>('#return-world');
- button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Preparing the town…';
+ const request=++worldEntryRequest,button=document.querySelector<HTMLButtonElement>('#return-world');
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='Preparing the town…';}
  const ready=worldAvailable||await prepareWorld();
- button.removeAttribute('aria-busy');
- if(!worldFailed){button.disabled=false;button.innerHTML=returnWorldLabel;}
+ button?.removeAttribute('aria-busy');
+ if(button&&!worldFailed){button.disabled=false;button.innerHTML=returnWorldLabel;}
  if(ready&&request===worldEntryRequest&&!dialog.open){toggleRead(false);if(destination)jumpTo(destination,false,undefined,true);}
 }
 async function setLoadingStage(stage:string){startupStage=stage;const loading=$('#loading');const first=loading.querySelector('span:first-child');if(first)first.textContent=stage;else{const label=document.createElement('span');label.textContent=stage;loading.prepend(label);}}
 async function startWorld(){
  try{
   await setLoadingStage('Loading 3D code');
-  const {createWorld}=await import('./world/runtime');
+  const [{createWorld},{createTour2Director},{createTour2Guide},{createPalette}]=await Promise.all([
+   import('./world/runtime'),import('./tour2/director'),import('./tour2/guide'),import('./world/materials'),
+  ]);
   await setLoadingStage('Building the town');
   world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);});
   await setLoadingStage('Applying visit settings');
