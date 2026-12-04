@@ -1,4 +1,4 @@
-# ACK: Creative Boy (TOUR_BRIEF rev 2)
-- Understood: I own all EN/FR/DE/ES text, dialogue, captions and the section 5 subject audit for the 24-stop Academic Tour; I will audit where each required piece exists today (file:line, stop or UNKNOWN/MISSING) and draft missing text content as data files only, no Arabic, using the section 5b cast names for every speaker (Mokhless, Sara, Maya, Omar, Malek, Karim, Ahmad as tourist).
-- Files I will touch: reports/creative-boy/ACK.md, reports/creative-boy/AUDIT.md, reports/creative-boy/REPORT.md, new data files under src/academics/tour/ (French interview, German stall dialogue, Social Studies brochure, skeleton info cards, embalming steps, maths developer dialogue, ICT captions) without engine changes.
-- Files I will NOT touch: src/world/* 3D geometry/lighting/camera (Fixer/Builder/Designer), journey stop wiring (Tour Integrator), runner (Path Game Maker), tests, main/deploy.
+# ACK: Creative Boy (TOUR_BRIEF rev 3)
+- Understood: rev 3 overrides earlier briefs; I finish the 24-stop subject audit and write cast-based text data only (Mokhless #2 brochure, Sara FR #11 / DE #14, Maya #6/#18/#22, Omar #20 science, Malek #21-23, Karim #7 maths, ICT stop with no cast member), captions readable in 12 s, EN/FR/DE/ES only, no Arabic, no engine edits, budgets unchanged.
+- Files I will touch: reports/creative-boy/{ACK,AUDIT,REPORT}.md, src/academics/tour/*.mjs (data only), one new test tests/creative-tour-text.test.mjs.
+- Files I will NOT touch: src/world/* and any engine/3D/camera/lighting code, journey wiring, Playroom (Fixer), runner, existing tests, main/deploy, other branches.
