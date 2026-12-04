@@ -173,6 +173,7 @@
         <div class="r3d-stat"><span>DISTANCE</span><strong id="r3d-distance">0.0 m</strong></div>
         <div class="r3d-stat"><span>SPEED</span><strong id="r3d-speed">8.0 m/s</strong></div>
         <div class="r3d-stat"><span>COINS</span><strong id="r3d-coins">0</strong></div>
+        <div class="r3d-stat"><span>LIVES</span><strong id="r3d-lives">3</strong></div>
       </div>
       <div class="r3d-progress">
         <div id="r3d-progress-fill"></div>
@@ -217,6 +218,7 @@
     distance: element('distance'),
     speed: element('speed'),
     coins: element('coins'),
+    lives: element('lives'),
     progress: element('progress-fill'),
     equation: element('equation'),
     domain: element('domain'),
@@ -336,6 +338,7 @@
     hud.distance.textContent = state.s.toFixed(1) + ' m';
     hud.speed.textContent = E.speedAt(level, state.t).toFixed(1) + ' m/s';
     hud.coins.textContent = String(state.coins);
+    hud.lives.textContent = String(lives);
     hud.coordinate.textContent = 'x = ' + x.toFixed(2);
     hud.progress.style.transform =
       'scaleX(' + Math.min(1, state.s / level.trackLength) + ')';
@@ -353,7 +356,11 @@
     }
   }
 
+  const MAX_LIVES = 3;
+  let lives = MAX_LIVES;
+
   function reset(start) {
+    lives = MAX_LIVES;
     state = E.createRunState(level);
     clearInput();
 
@@ -588,8 +595,11 @@
     syncCoins();
 
     if (state.hits > hitsBefore && !practice) {
-      crash();
-      return;
+      lives -= 1;
+      if (lives <= 0) {
+        crash();
+        return;
+      }
     }
 
     if (state.s >= level.trackLength - EPS) {
