@@ -65,6 +65,7 @@ import './immersive-controls.css';
 import './reading-editorial.css';
 import './minimal-visit.css';
 import './video-mode.css';
+import './designer/visit-hud.css';
 import type {World} from './world/runtime';
 import type {createNightOfMemoriesApp} from './adventure/ui';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin,Observer);

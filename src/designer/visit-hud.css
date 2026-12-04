@@ -1,0 +1,46 @@
+:root{
+ --visit-hud-surface:rgba(18,14,24,.94);
+ --visit-hud-edge:rgba(255,230,189,.46);
+ --visit-hud-copy:#fff3df;
+ --visit-hud-active:#f4b353;
+ --visit-hud-focus:#ffe3a6;
+}
+#bottom-dock-shell #visit-dock{
+ opacity:1;
+ background:var(--visit-hud-surface);
+ border-color:var(--visit-hud-edge);
+ color:var(--visit-hud-copy);
+ box-shadow:0 8px 28px rgba(0,0,0,.46);
+}
+#bottom-dock-shell #visit-dock button,#bottom-dock-shell #dock-expand-toggle,#bottom-dock-shell #dock-more,#bottom-dock-shell #district-jump-toggle{
+ min-width:44px;
+ min-height:44px;
+}
+#bottom-dock-shell #visit-dock button{
+ padding-inline:12px;
+ color:var(--visit-hud-copy);
+ font-size:14px;
+}
+#bottom-dock-shell #visit-dock button[aria-pressed=true]{
+ background:var(--visit-hud-active);
+ border-color:var(--visit-hud-active);
+ color:#21151b;
+}
+#bottom-dock-shell #visit-dock :focus-visible,#bottom-dock-shell #dock-expand-toggle:focus-visible,#bottom-dock-shell #dock-more:focus-visible,#bottom-dock-shell #district-jump-toggle:focus-visible{
+ outline:3px solid var(--visit-hud-focus);
+ outline-offset:3px;
+ box-shadow:0 0 0 5px rgba(255,227,166,.2);
+}
+@media(max-width:380px){
+ #bottom-dock-shell #visit-dock{max-width:calc(100vw - 96px)}
+ #bottom-dock-shell #visit-dock button{padding-inline:9px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #bottom-dock-shell #visit-dock,#bottom-dock-shell #visit-dock button,#bottom-dock-shell #dock-expand-toggle,#bottom-dock-shell #dock-more,#bottom-dock-shell #district-jump-toggle{transition:none!important;animation:none!important}
+}
+@media(forced-colors:active){
+ #bottom-dock-shell #visit-dock{background:Canvas;border:1px solid ButtonText;color:CanvasText;box-shadow:none}
+ #bottom-dock-shell #visit-dock button{color:ButtonText}
+ #bottom-dock-shell #visit-dock button[aria-pressed=true]{background:Highlight;border-color:Highlight;color:HighlightText}
+ #bottom-dock-shell #visit-dock :focus-visible,#bottom-dock-shell #dock-expand-toggle:focus-visible,#bottom-dock-shell #dock-more:focus-visible,#bottom-dock-shell #district-jump-toggle:focus-visible{outline:2px solid Highlight;box-shadow:none}
+}
