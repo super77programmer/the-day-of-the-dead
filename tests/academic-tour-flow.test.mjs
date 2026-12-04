@@ -83,3 +83,12 @@ test('Academic CD requires a completed Teacher Mode drive before handing off to 
   assert.match(main, /if\(!completed\)\{[^\n]+return;\}/, 'closing an incomplete drive cannot advance');
   assert.match(build, /mathsrally:resolve\(__dirname,'maths-rally\.html'\)/, 'standalone Rally stays in the production build');
 });
+
+test('the Academic film hands off directly to the Playroom without reviving the entrance camera', async () => {
+  const main = await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
+  const runtime = await readFile(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
+  assert.match(main, /jumpTo\('playroom',false,\(\)=>\{setExplore\(true,\{glide:false\}\);syncContextAction\(true\)/);
+  assert.match(main, /world\?\.setMode\(value\?'explore':'guided',\{glide\}\)/);
+  assert.match(runtime, /const glideStart=glide\?currentPose\(\):undefined/);
+  assert.match(runtime, /if\(glideMove&&glideStart&&glideToAuthoredPose\(glideStart,glideMove\)\)/);
+});

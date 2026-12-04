@@ -1120,10 +1120,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     get textAge(){return lettering.age;},
     setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
     visitPlace(id:string){noteCameraReset(CAMERA_RESET_REASONS.NAVIGATE);clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);const place=nightPlaces.find(p=>p.id===id);if(!place)return false;stopEscortWalk();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;scheduleTick();return true;},
-    setMode(value:'guided'|'explore') {
+    setMode(value:'guided'|'explore',{glide=true}:{glide?:boolean}={}) {
       noteCameraReset(CAMERA_RESET_REASONS.MODE);
       // Sample where the visitor actually is before the mode change authors a new pose.
-      const glideStart=currentPose(),previousMode=mode;
+      const glideStart=glide?currentPose():undefined,previousMode=mode;
       clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopVistaFlyOver();stopVistaOrbit();
       stopSkyFlight(false);stopEscortWalk();if(value==='explore'&&mode==='guided'&&!underworldExplore&&!lanternFinale)applyPose();
       dirty=true;clearInput();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;lantern?.dispose();lantern=undefined;mode=value;host.dataset.mode=value;
@@ -1132,7 +1132,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       // Tour <-> free roam are the two mode changes worth a camera move: the camera
       // glides from the old view to the new one instead of cutting.
       const glideMove=value==='explore'&&previousMode==='guided'?'toFreeRoam':value==='guided'&&previousMode==='explore'?'toTour':'';
-      if(glideMove&&glideToAuthoredPose(glideStart,glideMove))host.dataset.modeGlide=glideMove;
+      if(glideMove&&glideStart&&glideToAuthoredPose(glideStart,glideMove))host.dataset.modeGlide=glideMove;
+      else delete host.dataset.modeGlide;
       scheduleTick();
     },
     setPaused(value:boolean){

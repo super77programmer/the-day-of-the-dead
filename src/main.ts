@@ -1450,12 +1450,12 @@ async function visitNightPlace(id:string){
  $('#chapter-title').textContent=place.title;$('#chapter-description').textContent=place.description;
  $('#chapter-action').hidden=true;$('#hear-host').hidden=true;persistVisit(true);announce(place.title+'. '+place.description);
 }
-function setExplore(value:boolean){
+function setExplore(value:boolean,{glide=true}:{glide?:boolean}={}){
  if(value){detachMusicTour();if(concertIndex!==null&&!userStoppedSoundtrack)concertPlayer.resume();}
  if(!value&&experience.dataset.nightPlace){delete experience.dataset.nightPlace;if(savedVisit?.directPlace)persistVisitCheckpoint(currentChapter,'living');syncChapter(true);}
  hotspotLayoutAt=0;clearTouch();pauseTour();heldTravel.clear();manualUntil=0;
  cancelHostStory();
- if(value&&progress<.215)jumpTo('street',false);stopTravel();exploring=value;experience.dataset.mode=value?'explore':'guided';world?.setMode(value?'explore':'guided');if(value)inputObserver?.disable();else if(!readingMode)inputObserver?.enable();
+ if(value&&progress<.215)jumpTo('street',false);stopTravel();exploring=value;experience.dataset.mode=value?'explore':'guided';world?.setMode(value?'explore':'guided',{glide});if(value)inputObserver?.disable();else if(!readingMode)inputObserver?.enable();
  $('#explore').innerHTML=`${icon(value?'arrow':'compass')}<span>${value?'Done':'Explore'}</span>`;$('#movement-hint').textContent=value?'WASD to walk · Shift to hurry · drag to look · Esc to return':'Scroll to keep walking';$('#touch-controls').hidden=!value;document.body.classList.toggle('exploring',value);if(value)announce('Walking mode. Use WASD or arrow keys to walk, drag to look, and Escape to return. Touch walking buttons are available on small screens.');
 }
 let railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter);
@@ -1545,7 +1545,7 @@ function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
  pauseTour(!resumeScoreTour);heldTravel.clear();manualUntil=0;
  cancelHostStory();
  if(ending)exitEnding();else if(world?.exploringUnderworld)exitUnderworldExplore();
- const stop=stops.find(s=>s.id===id)??stops[1];if(exploring)setExplore(false);stopTravel();
+ const stop=stops.find(s=>s.id===id)??stops[1];if(exploring)setExplore(false,{glide:false});stopTravel();
  const finishJump=()=>{
   if(wasScoreTour){
    pendingResumeDistance=route.distanceAt(stop.progress);
@@ -2104,7 +2104,7 @@ async function beginAcademicTour(){
  if(ready){
   if(exploring)setExplore(false);
   // The film plays alone; the playroom cut happens once it hands off, so the tour never races the camera.
-  const enterPlayroom=()=>jumpTo('playroom',false,()=>{setExplore(true);syncContextAction(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to open the DDE 6 Teacher Mode bridge.');});
+  const enterPlayroom=()=>jumpTo('playroom',false,()=>{setExplore(true,{glide:false});syncContextAction(true);announce('Playroom — first home. Pick up the Game CD from the media cabinet, then insert it in the PlayStation to open the DDE 6 Teacher Mode bridge.');});
   if(reduced.matches){tour2Director.dismiss();enterPlayroom();}
   else{pendingPlayroomEntry=()=>{if(tourMode==='academic-tour'&&academicTour.stage==='rally')enterPlayroom();};tour2Director.start({afterFilm:'hold'});}
  }else{
