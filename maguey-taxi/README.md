@@ -11,3 +11,5 @@ Open http://localhost:3000/ in a WebGL 2 browser with internet access for Three.
 - **Free Roam** explores the town and connected districts.
 - **Endless Highway** is an ongoing traffic and distance challenge.
 - **Academic Bridge** follows six functions with a close-up plot and the full assignment grid.
+
+Academic Bridge opens by default. Use **Exit to menu** to reach the other modes.

@@ -592,7 +592,7 @@ window.addEventListener('keydown',event=>{
   }
   if(screen==='title') {
     if(code==='Enter'&&!event.repeat&&!(event.target instanceof HTMLButtonElement||event.target instanceof HTMLSelectElement)) {
-      event.preventDefault(); action('start');
+      event.preventDefault(); action('academic');
     }
     return;
   }
@@ -797,5 +797,6 @@ function frame(now) {
 }
 setQuality(pref.quality==='auto'?defaultTier:TIERS.findIndex(t=>t.name.toLowerCase()===pref.quality));
 record();updateProfile();$('story-language').value=pref.storyLanguage;
-for(const id of ['start','highway','garage','routes','free-roam','academic-launch'])$(id).disabled=false;
+for(const id of ['start','highway','garage','routes','free-roam','taxi-shift'])$(id).disabled=false;
+action('academic');
 requestAnimationFrame(frame);
