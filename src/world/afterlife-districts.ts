@@ -753,6 +753,7 @@ function spawnCustomer(shopId:string,cx:number,cz:number,rotY:number){
  const hw=s.w/2,hd=s.d/2;
  const [wx,wz]=toWorld(s.cx,s.cz,s.rotY,-hw-3,0);
  const npc=createSpiritNeighbor(p,p.dark,2);
+ npc.group.name=`Spirit Street citizen shopping at ${shopId}`;
  npc.group.position.set(wx,FLOOR_TOP,wz);
  npc.group.rotation.y=rotY;
  dynamicGroup.add(npc.group);
