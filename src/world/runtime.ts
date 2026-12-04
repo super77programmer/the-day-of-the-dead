@@ -9,6 +9,8 @@ import {realmFrame} from './realm-state.mjs';
 import {createCinematicRig} from './cinematic-camera.mjs';
 import {createPetalStorm} from './petal-storm.mjs';
 import {createModeTransition,MODE_TRANSITIONS} from '../camera/mode-transition.mjs';
+import {CAMERA_RESET_REASONS,TOUR_CAMERA_OWNER,createTourCameraArbiter} from '../camera/tour-camera.mjs';
+import {captureStudyPose as captureCameraPose,restoreStudyPose as restoreCameraPose,yawPitchFromForward,forwardFromQuaternion} from '../camera/study-pose.mjs';
 import {FLY_OVER,flightKeyCancels,flyOverAllowed,flyOverFrame,nearbyVista,orbitFrame} from '../camera/vista-flight.mjs';
 
 import {createFarVista} from './far-vista';
@@ -169,7 +171,34 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const levels=createLevelMarkers(scene);
   const studyBackdrop=document.createElement('canvas');let studyBackdropTexture:T.CanvasTexture|undefined;const normalBackground=scene.background;
   function clearStudyBackdrop(){camera.layers.set(0);scene.background=normalBackground;studyBackdropTexture?.dispose();studyBackdropTexture=undefined;studyBackdrop.width=studyBackdrop.height=0;}
-  let studyReturnPose:{position:T.Vector3;rotation:T.Quaternion;fov:number}|undefined;
+  let studyReturnPose:{position:number[];quaternion:number[];fov:number}|undefined;
+  /**
+   * Remember where the visitor's camera is before the reading view takes it.
+   * An academic click must never move the camera: the study frames its own model
+   * and hands the world back exactly as it found it.
+   *
+   * The capture is the camera's *actual* pose, not the authored rail pose. The
+   * rail keeps re-authoring the camera every frame in guided mode, so restoring
+   * "the rail pose" would have snapped the camera somewhere the visitor was
+   * never looking — the study would move the camera even though the visitor
+   * only asked to read something.
+   */
+  const captureStudyPose=()=>{
+    studyReturnPose=captureCameraPose(camera);
+    return studyReturnPose;
+  };
+  /** Put the camera back where the visitor left it. No re-authoring, no reset. */
+  const restoreStudyPose=()=>{
+    if(!studyReturnPose)return false;
+    if(!restoreCameraPose(camera,studyReturnPose))return false;
+    // The heading is recovered from the restored orientation, so free roam
+    // continues from where the visitor was looking rather than from wherever
+    // the study happened to point the camera.
+    const heading=yawPitchFromForward(forwardFromQuaternion(studyReturnPose.quaternion));
+    yaw=heading.yaw;pitch=heading.pitch;
+    authoredPosition.copy(camera.position);
+    return true;
+  };
   let onActivityAnswer:((choice:number)=>void)|undefined;
   let onStudyRequest:((id:string)=>void)|undefined,onStudyPiece:((piece:number)=>void)|undefined,onStudyAnswer:((id:string,choice:number)=>string)|undefined;
   const studies=createLearningObjects(scene,host,renderer.domElement,{activityAnswer:choice=>onActivityAnswer?.(choice),request:id=>onStudyRequest?.(id),change:()=>{dirty=true;},piece:n=>onStudyPiece?.(n),answer:(id,choice)=>onStudyAnswer?.(id,choice)??'inactive'},createTownMaterials(world.p).limestone);
@@ -246,6 +275,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const authoredPosition=new T.Vector3(NaN,NaN,NaN);
   let worldMoved=true;
   let cinematicFov=0,cinematicWeight=0,cinematicStill=0,cinematicBase=53,arrivalTurn=1,pendingArrival=false;
+  /** How much of the arrival move the place allows (a parlour allows less). */
+  let arrivalScale=1;
   /** A scripted shot has chosen the time of day; its progress is used exactly, not floored. */
   let cinematicProgress=false;
   /**
@@ -284,6 +315,30 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // still authors the destination every frame; the glide only decides how the camera
   // travels there, so it can never fight walking, dragging or a rail.
   const modeGlide=createModeTransition();
+  /**
+   * Camera ownership. The arbiter is the single answer to "who owns the camera
+   * right now", and it keeps a ledger of every reset so an unintended one can be
+   * counted instead of guessed at.
+   */
+  const cameraArbiter=createTourCameraArbiter({reducedMotion:false,onChange:owner=>{host.dataset.cameraOwner=owner;}});
+  host.dataset.cameraOwner=TOUR_CAMERA_OWNER.RAIL;
+  /** Record a deliberate camera reset so the ledger can tell it from a stray one. */
+  const noteCameraReset=(reason:string)=>{cameraArbiter.reset(reason);};
+  /**
+   * Who owns the camera this frame, derived from what the world is actually doing.
+   * A scripted shot always wins; the reading view wins over the lane; the lane only
+   * ever decorates a pose somebody else authored.
+   */
+  const cameraOwnerOf=():string=>{
+    if(lanternFinale)return TOUR_CAMERA_OWNER.FINALE;
+    if(underworldExplore)return (escortFollowing||skyFlight)?TOUR_CAMERA_OWNER.ESCORT:TOUR_CAMERA_OWNER.RAIL;
+    if(studies.active)return TOUR_CAMERA_OWNER.STUDY;
+    if(vistaFlight!==null||vistaOrbit!==null)return TOUR_CAMERA_OWNER.VISTA;
+    if(modeGlide.active)return TOUR_CAMERA_OWNER.GLIDE;
+    if(cinematicWeight>0)return TOUR_CAMERA_OWNER.LANE;
+    if(mode==='explore')return TOUR_CAMERA_OWNER.FREE;
+    return TOUR_CAMERA_OWNER.RAIL;
+  };
   /** The camera's exact pose right now — the start of any glide begun this frame. */
   const currentPose=()=>({position:camera.position.toArray() as [number,number,number],target:target.toArray() as [number,number,number],fov:camera.fov});
   /** Glide from `start` to the pose the world has just authored. */
@@ -936,12 +991,15 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       // settled frame so it always decorates the destination, never the journey.
       if(pendingArrival&&!worldMoved){
         pendingArrival=false;
-        if(cinematic.arrive(arrivalTurn,{motion,tier:budget.tier}))arrivalTurn=-arrivalTurn;
+        if(cinematic.arrive(arrivalTurn,{motion,tier:budget.tier,scale:arrivalScale}))arrivalTurn=-arrivalTurn;
       }
       cinematicApplied=applyCinematic(cinematicRigUpdate(dt))===true;
       const laneState=cinematic.phase==='arrival'?'arrival':cinematic.phase==='off'?'off':'idle';
       if(host.dataset.cameraCinematic!==laneState)host.dataset.cameraCinematic=laneState;
     } else if(cinematicWeight>0)clearCinematic();
+    // One honest answer to "who owns the camera right now", published for QA and
+    // for the tour layer, so a stop can never be left without an owner.
+    cameraArbiter.force(cameraOwnerOf(),'frame');
     if(!dirty&&(!motion||studies.active)&&!changed){if(cinematicApplied)clearCinematic();drawGuard.sample(renderDt,0);return;}
     if(budget.sample(renderDt,{quality,active:motion&&!studies.active,fps:profile.fps}))resize();
     // WAVE 4 — the fine control under the tier system: nudge the pixel ratio a few
@@ -1036,8 +1094,14 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
     onActivityAnswer(callback:(choice:number)=>void){onActivityAnswer=callback;},
-    openStudy(id:string,firstPage=0){if(cinematicWeight>0)clearCinematic();clearInput();if(studies.active){studies.close();clearStudyBackdrop();applyPose();}if(mode==='guided')applyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);studyReturnPose={position:camera.position.clone(),rotation:camera.quaternion.clone(),fov:camera.fov};host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
-    closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();if(mode==='explore'&&studyReturnPose){camera.position.copy(studyReturnPose.position);camera.quaternion.copy(studyReturnPose.rotation);camera.fov=studyReturnPose.fov;camera.updateProjectionMatrix();}else applyPose();host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;scheduleTick();},
+    openStudy(id:string,firstPage=0){if(cinematicWeight>0)clearCinematic();clearInput();if(studies.active){studies.close();clearStudyBackdrop();restoreStudyPose();}else captureStudyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
+    closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();
+      // Hand the camera back exactly as it was found, in every mode. The guided
+      // rail re-authors the camera from the route, so re-authoring here would
+      // have snapped the view to wherever the route had moved to while the
+      // visitor was reading. The captured pose is the visitor's own.
+      restoreStudyPose();
+      host.dataset.studyRestored=JSON.stringify(camera.position.toArray());studyReturnPose=undefined;dirty=true;scheduleTick();},
     studyPause:studies.pauseWalk,studyPage:studies.pageBy,studyQuiz:studies.setQuiz,studyAnswer:studies.answer,studyWalk:studies.toggleWalk,studyRestart:studies.restartCourse,studyBone:studies.selectBone,studyJoint:studies.moveJoint,studyMaterialView:studies.setMaterialView,
     studyNearby(optional=false){return studies.nearby(camera,optional);},
     onStudy(request:(id:string)=>void,piece:(piece:number)=>void,answer:(id:string,choice:number)=>string){onStudyRequest=request;onStudyPiece=piece;onStudyAnswer=answer;},
@@ -1046,8 +1110,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     get exploringUnderworld(){return underworldExplore;},
     get textAge(){return lettering.age;},
     setProgress(value:number){progress=T.MathUtils.clamp(value,0,1);},
-    visitPlace(id:string){clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);const place=nightPlaces.find(p=>p.id===id);if(!place)return false;stopEscortWalk();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;scheduleTick();return true;},
+    visitPlace(id:string){noteCameraReset(CAMERA_RESET_REASONS.NAVIGATE);clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);const place=nightPlaces.find(p=>p.id===id);if(!place)return false;stopEscortWalk();underworldExplore=false;lanternFinale=false;worldOfTheDead.setVisible(false);(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;clearInput();camera.position.fromArray(place.position);camera.fov=60;camera.updateProjectionMatrix();target.fromArray(place.look);camera.lookAt(target);camera.getWorldDirection(forward);yaw=Math.atan2(-forward.x,-forward.z);pitch=Math.asin(forward.y);mode='explore';host.dataset.mode=mode;host.dataset.nightPlace=id;dirty=true;scheduleTick();return true;},
     setMode(value:'guided'|'explore') {
+      noteCameraReset(CAMERA_RESET_REASONS.MODE);
       // Sample where the visitor actually is before the mode change authors a new pose.
       const glideStart=currentPose(),previousMode=mode;
       clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopVistaFlyOver();stopVistaOrbit();
@@ -1134,9 +1199,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
      * The tour says when it has arrived at a district. The lane then plays a
      * 2.8 s dolly-and-orbit on the first settled frame — always on the
      * destination, never during the journey, and cancelled by any input.
+     * `scale` trims the move for tighter rooms (0..1).
      */
-    announceArrival(direction=1){
-      pendingArrival=true;arrivalTurn=direction<0?-1:1;
+    announceArrival(direction=1,{scale=1}={}){
+      pendingArrival=true;arrivalTurn=direction<0?-1:1;arrivalScale=Number.isFinite(scale)?Math.min(1,Math.max(0,scale)):1;
       dirty=true;scheduleTick();
       return true;
     },
@@ -1171,6 +1237,35 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     },
     get landmarkOrbits(){return landmarkOrbits;},
     get cameraLane(){return host.dataset.cameraCinematic??'off';},
+    /**
+     * Camera ownership and the reset ledger, for the recovery audit and for QA.
+     * `unintended` counts the resets that carried no known reason.
+     *
+     * The tour layer reads this rather than keeping its own opinion: the world
+     * is the only writer of the camera, so it is the only thing that can say
+     * who owns it.
+     */
+    cameraOwnership(){
+      return {owner:cameraArbiter.owner,resets:cameraArbiter.resets.length,unintended:cameraArbiter.unintendedResets};
+    },
+    /**
+     * Record a camera reset from the tour layer.
+     *
+     * A reset without a known reason is counted as unintended, which is exactly
+     * what the recovery audit asserts against: every reset the tour causes must
+     * be able to say why.
+     */
+    recordCameraReset(reason=''){
+      noteCameraReset(reason);
+      return cameraArbiter.resets.length;
+    },
+    /**
+     * The bilingual signage state: which place the sign belongs to, and which
+     * language it is currently speaking.
+     */
+    letteringState(){
+      return {chapter:lastSpatialText,language:lastTextLang||'en',age:lettering.age};
+    },
     /** Scripted camera shots for the hidden `?cinematic=1` mode; see `docs/cinematic-mode.md`. */
     cinema,
     setCustomCameraDriver(driver:((dt:number,elapsed:number,camera:T.PerspectiveCamera)=>boolean)|null){
@@ -1262,6 +1357,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       scheduleTick();
     },
     exploreUnderworld(active:boolean,destination:string='terrace'){
+      noteCameraReset(CAMERA_RESET_REASONS.REALM);
       const enteredFromLiving=active&&!underworldExplore;
       clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();
       stopSkyFlight(false);if(!active)stopEscortWalk();dirty=true;clearInput();underworldExplore=active;
@@ -1281,7 +1377,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       if(enteredFromLiving)startPetalStorm();
       scheduleTick();
     },
-    cancelFinale(){clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);stopEscortWalk();crossingClock=undefined;dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
+    cancelFinale(){noteCameraReset(CAMERA_RESET_REASONS.REALM);clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);stopEscortWalk();crossingClock=undefined;dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
     setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();drawGuard.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
     setTouch(forward:number,turn:number){if(forward||turn){escortFollowing=false;onExploreInput?.();}touch.forward=forward;touch.turn=turn;},
     setRunning(value:boolean){const wasRunning=padRunning;padRunning=Boolean(value);if(value&&!wasRunning){escortFollowing=false;onExploreInput?.();}},
@@ -1316,7 +1412,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       }
       project.copy(point).project(camera);return {x:(project.x*.5+.5)*host.clientWidth,y:(-.5*project.y+.5)*host.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.93&&Math.abs(project.y)<.87,distance:camera.position.distanceTo(point)};},
     /** Reset the camera to the current authored pose (checkpoint). */
-    resetCamera(){applyPose();authoredPosition.copy(camera.position);worldMoved=true;dirty=true;scheduleTick();},
+    resetCamera(){noteCameraReset(CAMERA_RESET_REASONS.REQUESTED);applyPose();authoredPosition.copy(camera.position);worldMoved=true;dirty=true;scheduleTick();},
     /** Retry the 3D render loop after a recoverable render error. */
     recoverRender(){recoverRender();},
     get renderFailed(){return renderFailed;},

@@ -43,6 +43,8 @@ import {nightPlaces} from './world/night-locations.mjs';
 import {createHostStoryUI} from './host-story-ui';
 import {documentedEventsHTML} from './documented-events';
 import {createTourPlayback} from './tour-playback.mjs';
+import {createTourSession,TOUR_PHASE} from './tour2/session.mjs';
+import {CELEBRATION,framingScale} from './tour2/choreography.mjs';
 import {touchMotion} from './explore-input.mjs';
 import {createVisitControls} from './visit-controls';
 import {exhibitById} from './world-learning-data.mjs';
@@ -372,7 +374,24 @@ const typedAfterlifeStops=afterlifeStops as AfterlifeStopItem[];
 const typedSpiritStops=afterlifeSpiritStops as AfterlifeStopItem[];
 const afterlifeAutoPlayback=createTourPlayback(typedSpiritStops.map(s=>({distance:afterlifeSpiritRoute.distanceAt(s.progress),dwellMs:s.dwellMs??1600})));
 let afterlifeTravel={distance:0,velocity:0},afterlifeDesiredDistance=0;
-let cursorHoldUntil=0,pointerIsDown=false,lastPointerX=-1,lastPointerY=-1,cursorPausedTour=false,userPausedTour=false;
+let cursorHoldUntil=0,pointerIsDown=false,cursorPausedTour=false,userPausedTour=false;
+/**
+ * The tour session: one place that knows what the tour is doing right now.
+ *
+ * It owns the pointer intent (the tracker always records the pointer sample,
+ * so the distance check is made against the *previous* sample instead of
+ * whatever position the pointer had before it entered a control — leaving the
+ * "Continue tour" button used to look like a large jump and raised a one-second
+ * hold, which paused the tour the visitor never asked to pause), and it tracks
+ * the tour's identity: which stop the tour is at, how far along it is, and what
+ * phase it is in. The world owns the camera; the session observes it.
+ */
+const tourSession=createTourSession({now:()=>performance.now(),onIdentity:identity=>{
+  experience.dataset.tourStop=identity.stopId;
+  experience.dataset.tourPhase=identity.phase;
+}});
+/** The pointer tracker inside the session, for the places that only need it. */
+const pointerIntent=tourSession.pointer;
 let afterlifeAutoTour=false,afterlifeAutoPaused=false,afterlifeAutoProgress=0,afterlifePausedCam:[number,number,number]|null=null;
 function nearestAfterlifeSpiritProgress(){
  if(!world)return afterlifeAutoProgress;
@@ -387,11 +406,69 @@ function nearestAfterlifeSpiritProgress(){
 }
 /** Camera lane: called when the tour settles on a district so the dolly-and-orbit
  * plays on the destination. Manual walking never calls it, so free-roam control is
- * never decorated with motion the visitor did not ask for. */
+ * never decorated with motion the visitor did not ask for.
+ *
+ * The framing decides how much the move may use: an interior stop gets a
+ * fraction of the exterior swing, because the same dolly that reads as a slow
+ * push on a street puts the lens through plaster in a three-metre parlour. */
 let districtArrivalSide=1;
-function announceDistrictArrival(){
+function announceDistrictArrival(stopId?:string){
  districtArrivalSide*=-1;
- world?.announceArrival(districtArrivalSide);
+ const scale=stopId?framingScale(stopId):1;
+ world?.announceArrival(districtArrivalSide,{scale});
+}
+/**
+ * The score tour's own arrival beat.
+ *
+ * The music tour holds at each station for a moment, and the camera lane
+ * decorates the destination on that settled frame. The station is found from
+ * the distance the tour is at, and each station is announced once — the tour
+ * holds long enough to arrive, and announcing again would replay the move.
+ *
+ * The threshold is skipped: the visitor begins there rather than arriving at
+ * it, and the entrance belongs to the opening.
+ */
+let musicTourArrivedAt='';
+/**
+ * When the tour reached the Share an Evening courtyard.
+ *
+ * The courtyard is the busiest place in the town and the tour passes through
+ * it twice. Its approach, hold and departure each have an authored duration, so
+ * the camera is never guessing how long to rest there.
+ */
+let celebrationArrivedAt=0;
+function announceMusicTourArrival(distance:number){
+ const station=stops.find(s=>Math.abs(route.distanceAt(s.progress)-distance)<.5);
+ if(!station)return;
+ if(station.id===musicTourArrivedAt)return;
+ musicTourArrivedAt=station.id;
+ if(station.id==='threshold')return;
+ announceDistrictArrival(station.id);
+ if(station.id===CELEBRATION.id)celebrationArrivedAt=performance.now();
+}
+/**
+ * Publish the tour's state for QA.
+ *
+ * A browser pass needs to be able to see, at any moment, who owns the camera
+ * and how many camera resets carried no known reason. The sign's language is
+ * published with it, so the bilingual handover can be checked against the
+ * clock the tour is running on.
+ */
+function publishTourState(){
+ const ownership=world?.cameraOwnership();
+ if(!ownership)return;
+ if(experience.dataset.cameraOwner!==ownership.owner)experience.dataset.cameraOwner=ownership.owner;
+ const resets=String(ownership.resets);
+ if(experience.dataset.cameraResets!==resets)experience.dataset.cameraResets=resets;
+ const unintended=String(ownership.unintended);
+ if(experience.dataset.cameraUnintended!==unintended)experience.dataset.cameraUnintended=unintended;
+ const lettering=world?.letteringState();
+ if(lettering&&experience.dataset.textLanguage!==lettering.language)experience.dataset.textLanguage=lettering.language;
+ if(lettering&&experience.dataset.spatialText!==lettering.chapter)experience.dataset.spatialText=lettering.chapter;
+ if(celebrationArrivedAt){
+  const celebration=tourSession.celebrationState((performance.now()-celebrationArrivedAt)/1000);
+  if(experience.dataset.celebration!==celebration.phase)experience.dataset.celebration=celebration.phase;
+ }
 }
 function renderFooterStops(realm:'living'|'afterlife'){
  const strip=$('.journey-stops');
@@ -454,7 +531,7 @@ function startAfterlifeAutoTour(restart=false){
  experience.dataset.touring='true';syncOtherWorldButton();
  announce('World of the Dead spirit tour started. Use Pause or move to walk freely.');
 }
-function pauseTour(byUser=true){userPausedTour=byUser;cursorPausedTour=false;stopAfterlifeAutoTour();if(scoreTourEnabled)concertPlayer.pause();autoTour.pause();tourPlaying=false;cursorHoldUntil=0;pointerIsDown=false;experience.dataset.touring='false';experience.dataset.cursorHold='false';$('#tour-play').setAttribute('aria-pressed','false');if(scoreTourEnabled)$('#tour-play').textContent='Resume tour';else syncOtherWorldButton();}
+function pauseTour(byUser=true){userPausedTour=byUser;cursorPausedTour=false;stopAfterlifeAutoTour();if(scoreTourEnabled)concertPlayer.pause();autoTour.pause();tourPlaying=false;cursorHoldUntil=0;pointerIsDown=false;experience.dataset.touring='false';experience.dataset.cursorHold='false';$('#tour-play').setAttribute('aria-pressed','false');tourSession.setPhase(TOUR_PHASE.PAUSED);if(scoreTourEnabled)$('#tour-play').textContent='Resume tour';else syncOtherWorldButton();}
 $('#tour-play').onclick=()=>{
  cursorHoldUntil=0;pointerIsDown=false;cursorPausedTour=false;userPausedTour=false;
  if(world?.exploringUnderworld){
@@ -1041,6 +1118,7 @@ function startMusicTour(restart=false){
  }
  scoreTourEnabled=true;tourPlaying=true;$('#tour-speed').parentElement!.hidden=true;autoTour.pause();heldTravel.clear();manualUntil=0;
  inputObserver?.disable();experience.dataset.touring='true';$('#tour-play').setAttribute('aria-pressed','true');$('#tour-play').textContent='Pause';if(!restarting)concertPlayer.resume();
+ tourSession.setPhase(TOUR_PHASE.TOUR);
 }
 /** Rejoin the authored route near the visitor, respecting upstairs/downstairs separation. */
 function nearestTourProgress(){
@@ -1053,7 +1131,7 @@ function nearestTourProgress(){
  }
  return closest;
 }
-function detachMusicTour(){pendingResumeDistance=null;cursorPausedTour=false;userPausedTour=false;bridgeCaption.hidden=true;if(scorePhase==='crossing')$('#skip-finale').hidden=true;scoreTourEnabled=false;$('#tour-speed').parentElement!.hidden=false;scorePhase='';tourPlaying=false;world?.releaseScore(concertIndex!==null);autoTour.pause();experience.dataset.touring='false';$('#tour-play').textContent='Tour';}
+function detachMusicTour(){pendingResumeDistance=null;cursorPausedTour=false;userPausedTour=false;bridgeCaption.hidden=true;if(scorePhase==='crossing')$('#skip-finale').hidden=true;scoreTourEnabled=false;$('#tour-speed').parentElement!.hidden=false;scorePhase='';tourPlaying=false;world?.releaseScore(concertIndex!==null);autoTour.pause();experience.dataset.touring='false';$('#tour-play').textContent='Tour';tourSession.setPhase(TOUR_PHASE.IDLE);}
 function advanceMusicTour(now:number){
  if(!world)return;const clock=concertPlayer.clock;
  if(concertIndex!==null&&clock.duration>0)world.setScoreTime(playbackTime(clock,now));
@@ -1086,6 +1164,10 @@ if(cursorActive){if(clock.state===1){cursorPausedTour=true;concertPlayer.pause()
  world.setProgress(progress);
  syncChapter();
  scorePhase='living';
+ // The score tour drives the route itself, so it says "we have arrived" for
+ // itself: the destination's own framing decides how much the camera may move
+ // when the dolly-and-orbit plays on the stop.
+ announceMusicTourArrival(frame.distance!);
 }
 function stopConcertMusic(){detachMusicTour();concertPlayer.stop();$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.add('minimized');const btn=$('#concert-player-toggle');btn.textContent='▴';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Expand player');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play local soundtrack (Track 1 → Track 2)');button.textContent='♪ Soundtrack';const status=content.querySelector('#concert-status');if(status)status.textContent='Soundtrack stopped. Your soundtrack files are kept.';syncConcertUI();musicLibrary.sync();hotspotLayoutAt=0;}
 function playConcertMusic(startIndex=0,minimized?:boolean){
@@ -1339,7 +1421,10 @@ function scheduleCheckpoint(){
  // Automatic blocking checkpoint popups disabled so guided/manual travel flows uninterrupted.
 }
 function syncChapter(force=false){
- const chapter=chapterAt(progress);if(chapter.id===currentChapter&&!force){syncCheckpointHud();return;}currentChapter=chapter.id;
+ const chapter=chapterAt(progress);if(chapter.id===currentChapter&&!force){syncCheckpointHud();tourSession.setProgress(progress);return;}currentChapter=chapter.id;
+ // The tour's identity is published from one place, so the chapter the visitor
+ // sees, the place the tour is at and the camera's owner can never disagree.
+ tourSession.setStop(chapter.id,progress,tourSession.phase);
  cancelHostStory();$('#hear-host').hidden=!hostStories[chapter.id];$('#hear-host').innerHTML='Read about this place '+icon('book');
  const copy=captions[chapter.id]??captions.cemetery;hotspotLayoutAt=0;experience.dataset.chapter=chapter.id;$('#chapter-title').textContent=copy.title;$('#chapter-description').textContent=copy.description;$('#chapter-action').textContent=copy.action??'';$('#chapter-action').hidden=!copy.action;$('#place-name').textContent=chapter.name;
  $('.world-header .wordmark').tabIndex=chapter.id==='threshold'?-1:0;
@@ -1446,7 +1531,7 @@ function advanceJourney(_time:number,deltaMS:number){
    const step=autoTour.update({distance:travel.distance,now,storyOpen:hostUI.open,cursorActive:false});
    if(step.closeStory)cancelHostStory();
    if(step.done){finishGuidedLivingTour();return;}
-   if(step.hold){if(step.snap!==undefined){placeAt(route.progressAt(step.snap));announceDistrictArrival();}else if(travel.velocity)stopTravel();return;}
+   if(step.hold){if(step.snap!==undefined){const stop=stops.find(s=>Math.abs(route.distanceAt(s.progress)-step.snap!)<.5);placeAt(route.progressAt(step.snap));announceDistrictArrival(stop?.id);}else if(travel.velocity)stopTravel();return;}
    desiredDistance=step.target!;
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
  else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
@@ -1785,15 +1870,17 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(heldTravel.delete(e.key)){e.preventDefault();if(!heldTravel.size)stopTravel();}});
 window.addEventListener('pointermove',e=>{
  if(!tourPlaying&&!cursorPausedTour)return;
- if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
- if(lastPointerX<0||Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>=1.5){lastPointerX=e.clientX;lastPointerY=e.clientY;cursorHoldUntil=performance.now()+1000;}
+ // The tour control is not a movement: the sample is still recorded so that leaving
+ // it cannot look like a gesture, but crossing its boundary never raises a hold.
+ const overControl=!!(e.target instanceof Element&&e.target.closest('#tour-play'));
+ if(pointerIntent.move(e.clientX,e.clientY,overControl))cursorHoldUntil=pointerIntent.holdUntil;
 },{passive:true});
 let playroomDownX=0,playroomDownY=0;
 window.addEventListener('pointerdown',e=>{
- lastPointerX=e.clientX;lastPointerY=e.clientY;
  playroomDownX=e.clientX;playroomDownY=e.clientY;
  if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
- pointerIsDown=true;if(tourPlaying||cursorPausedTour||afterlifeAutoTour)cursorHoldUntil=performance.now()+1000;
+ pointerIsDown=true;pointerIntent.press(true);
+ if(tourPlaying||cursorPausedTour||afterlifeAutoTour)cursorHoldUntil=pointerIntent.holdUntil;
 },{passive:true});
 let playroomHoverAt=0;
 $('#world').addEventListener('pointermove',e=>{
@@ -1809,7 +1896,7 @@ $('#world').addEventListener('click',e=>{
  if(act==='cd')openCdModal($('#playroom-cd-chip'));
  else if(act==='ps5')openPs5Game();
 });
-const clearPointerHold=()=>{pointerIsDown=false;};
+const clearPointerHold=()=>{pointerIsDown=false;pointerIntent.press(false);};
 window.addEventListener('pointerup',clearPointerHold,{passive:true});
 window.addEventListener('pointercancel',clearPointerHold,{passive:true});
 window.addEventListener('blur',()=>{clearPointerHold();pauseTour();heldTravel.clear();manualUntil=0;stopTravel();});
@@ -1851,6 +1938,10 @@ async function startWorld(){
   await setLoadingStage('Preparing the first frame');
   await world.ready;
   await setLoadingStage('Connecting visit controls');
+  // The session observes the world's camera rather than keeping a second
+  // opinion about who owns it: the world is the only writer of the camera.
+  const ownedWorld=world;
+  tourSession.bindCamera({ownership:()=>ownedWorld.cameraOwnership(),recordReset:(reason:string)=>ownedWorld.recordCameraReset(reason)});
   world.onStudy(openStudy,piece=>project.piece(piece),(id,choice)=>{const t=trailTasks.find(x=>x.id===id);return t&&t.correct===choice?'correct':'wrong';});world.onActivityAnswer(choice=>project.choose(choice));project.sync();$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';experience.setAttribute('aria-busy','false');document.querySelectorAll<HTMLButtonElement>('#tour-play').forEach(b=>b.disabled=false);$('#loading').hidden=true;$('#world').classList.remove('world-cover');syncAfterlifeActivities();if(new URLSearchParams(location.search).has('qa'))(window as unknown as {__world:unknown}).__world=world;
   // ── R35 tour2 hook wiring (integrator) ──
   const tour2Guide=createTour2Guide(world.qa.scene,createPalette());
@@ -1902,7 +1993,7 @@ async function startWorld(){
   (window as unknown as {__interact:unknown;__drive:unknown}).__interact=interactSystem;(window as unknown as {__interact:unknown;__drive:unknown}).__drive=driveModel;
   let lastLanternPlaying:boolean|null=null,lastHudFrame=-Infinity;
   const homeOfferingExtras=new Set(['water','flowers','candles','skull']);
-  world.onFrame(()=>{nightOfMemories?.captureRenderedFrame();const now=performance.now()/1000;if(world&&tour2Director){filmShadows.tick();tour2Director.update(now,world.camera.position);if(tour2Director.state==='tour')world.setProgress(tour2Director.tourProgress());}const hudNow=performance.now();if(hudNow-lastHudFrame<42&&hotspotLayoutAt!==0)return;lastHudFrame=hudNow;syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!!nightOfMemories?.isActive||!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();}
+  world.onFrame(()=>{nightOfMemories?.captureRenderedFrame();const now=performance.now()/1000;if(world&&tour2Director){filmShadows.tick();tour2Director.update(now,world.camera.position);if(tour2Director.state==='tour')world.setProgress(tour2Director.tourProgress());}const hudNow=performance.now();if(hudNow-lastHudFrame<42&&hotspotLayoutAt!==0)return;lastHudFrame=hudNow;publishTourState();syncSkyFlight();if(theatreArrivalPending){if(!world!.exploringUnderworld)theatreArrivalPending=false;else if(world!.escortStatus().arrived){theatreArrivalPending=false;enterOtherWorld('concert',true,true);announce('You have arrived at the Grand Opera Auditorium.');}else if(!world!.followingEscort)theatreArrivalPending=false;}bridgeCaption.hidden=!!nightOfMemories?.isActive||!(ending&&world!.isReleasing);if(!bridgeCaption.hidden){const phase=$('#world').dataset.worldOfTheDead,caption=phase==='crossing'?'Across the marigold bridge':phase==='escort'||phase==='concert'?'A remembered life welcomes you':phase==='received'?'The Land of the Dead · a city of remembered lives':'Carry a light for someone you remember';if(bridgeCaption.textContent!==caption)bridgeCaption.textContent=caption;}updateWalkedPlace();persistVisit();refreshCityAudio();syncEscortTracker();syncContextAction();if(studyGameMode){project.sync();studyUI.sync();}
     else if(world!.studying){studyUI.sync();studyUI.nearby(null,true);}
     else if(!nightOfMemories?.isActive&&!academicActive&&!classroomLessons?.open){
       studyUI.hideDetails();

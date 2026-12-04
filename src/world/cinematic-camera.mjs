@@ -40,16 +40,26 @@ const blankSample=()=>({x:0,y:0,z:0,yaw:0,pitch:0,roll:0,fov:0,weight:0,phase:'o
 
 export function createCinematicRig(){
   let phase='off',arrivalTime=0,side=1,idleTime=0,fade=0,arrivals=0,fading=false;
+  // How much of the arrival move this place allows. A parlour gets a fraction of
+  // the exterior swing: the same dolly that reads as a slow push on a street puts
+  // the lens through plaster in a three-metre room.
+  let amplitude=1;
   // The launch of the game page reuses the same module; keep the reset honest.
   const sample=blankSample();
-  const begin=()=>{phase='off';arrivalTime=0;idleTime=0;fade=0;fading=false;Object.assign(sample,blankSample());};
+  const begin=()=>{phase='off';arrivalTime=0;idleTime=0;fade=0;fading=false;amplitude=1;Object.assign(sample,blankSample());};
   return {
     get phase(){return phase;},
     get arrivals(){return arrivals;},
-    /** Begin a district arrival. `direction` picks which way the camera sweeps. */
-    arrive(direction=1,{motion=true,tier=0}={}){
+    /** The amplitude the current arrival is allowed to use. */
+    get amplitude(){return amplitude;},
+    /**
+     * Begin a district arrival. `direction` picks which way the camera sweeps and
+     * `scale` (0..1) trims the move for tighter rooms.
+     */
+    arrive(direction=1,{motion=true,tier=0,scale=1}={}){
       if(!motion||!Number.isFinite(tier)||tier>CINEMATIC.arrivalTier)return false;
       phase='arrival';arrivalTime=0;side=direction<0?-1:1;fade=0;fading=false;arrivals++;
+      amplitude=Math.min(1,Math.max(0,Number.isFinite(scale)?scale:1));
       return true;
     },
     /** Player input always wins: fade out quickly instead of jumping. */
@@ -78,13 +88,13 @@ export function createCinematicRig(){
         const arc=Math.sin(Math.PI*p);
         // The camera eases forward while it sweeps around the subject, then settles
         // back onto the exact rail pose. Envelope and arc both reach zero at the end.
-        x=side*.42*arc;
-        y=.09*arc;
-        z=-.52*arc;
-        yaw=side*.030*arc;
-        pitch=.006*Math.sin(2*Math.PI*p);
-        roll=side*.007*arc;
-        fov=-2.1*arc;
+        x=side*.42*arc*amplitude;
+        y=.09*arc*amplitude;
+        z=-.52*arc*amplitude;
+        yaw=side*.030*arc*amplitude;
+        pitch=.006*Math.sin(2*Math.PI*p)*amplitude;
+        roll=side*.007*arc*amplitude;
+        fov=-2.1*arc*amplitude;
         weight=envelope;
         if(p>=1){phase='off';arrivalTime=0;}
       }
