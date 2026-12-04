@@ -163,7 +163,10 @@
     const x0 = piece.min;
     const duration = params.duration;
     const trackLength = (params.speedStart + params.speedEnd) / 2 * duration;
-    const repeatCount = Math.max(1, Math.floor(trackLength / REPEAT_PITCH));
+    // Round UP so the block rows reach the end of the track: the physical track
+    // (repeatCount * 13.5 m) is never shorter than the distance the speed ramp covers
+    // in the stated duration. Rounding down left up to 12.6 m with no blocks.
+    const repeatCount = Math.max(1, Math.ceil(trackLength / REPEAT_PITCH));
 
     // The three lane windows of one repeat carry the three thirds of the curve.
     const windowHeight = [[], [], []];
@@ -233,7 +236,7 @@
       speedStart: params.speedStart,
       speedEnd: params.speedEnd,
       trackLength,
-      runOut: trackLength - repeatCount * REPEAT_PITCH,
+      runOut: repeatCount * REPEAT_PITCH - trackLength,   // metres of block-free margin past the gate line, 0..13.5
       repeatCount,
       repeatPitch: REPEAT_PITCH,
       repeatSpan: REPEAT_SPAN,
