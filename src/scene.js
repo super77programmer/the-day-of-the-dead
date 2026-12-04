@@ -137,6 +137,8 @@
     (typeof Art.makeRunner === 'function' ? Art.makeRunner() : null);
 
   if (!runner) throw new Error('Missing R3D.Art runner');
+
+  const runnerLimbs = (runner.userData && runner.userData.limbs) || null;
   if (!runner.parent) scene.add(runner);
 
   const camera = new THREE.PerspectiveCamera(
@@ -634,6 +636,15 @@
     camera.position.set(lat, T.camera.up, -s + T.camera.back);
     lookTarget.set(lat, 1.05, -s - 4);
     camera.lookAt(lookTarget);
+
+    if (runnerLimbs) {
+      const airborne = state.jumpStart !== null;
+      const swing = sliding ? 0.12 : airborne ? 0 : Math.sin(state.t * 9.4) * 0.72;
+      if (runnerLimbs.legL) runnerLimbs.legL.rotation.x = airborne ? -0.55 : swing;
+      if (runnerLimbs.legR) runnerLimbs.legR.rotation.x = airborne ? 0.35 : -swing;
+      if (runnerLimbs.armL) runnerLimbs.armL.rotation.x = airborne ? -1.05 : -swing * 0.8;
+      if (runnerLimbs.armR) runnerLimbs.armR.rotation.x = airborne ? -1.05 : swing * 0.8;
+    }
 
     if (typeof world.update === 'function') world.update(state, alpha);
 

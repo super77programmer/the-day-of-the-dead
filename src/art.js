@@ -643,7 +643,7 @@
       0.075
     );
 
-    const signY = 4.90;
+    const signY = 4.05;
 
     batch.box(palette.dark, 0, signY, z, 4.75, 1.18, 0.22);
     batch.box(palette.gold, 0, signY + 0.60, z, 4.95, 0.08, 0.29);
@@ -672,11 +672,11 @@
     );
 
     if (finish) {
-      lettering(batch, 'OFRENDA', 0, 5.67, z + 0.16, 0.39, palette.gold);
+      lettering(batch, 'OFRENDA', 0, 4.82, z + 0.16, 0.39, palette.gold);
     } else {
       lettering(
         batch, 'CURVE ' + (index + 1),
-        0, 5.60, z + 0.16, 0.25, palette.bone
+        0, 4.75, z + 0.16, 0.25, palette.bone
       );
     }
 
@@ -846,43 +846,63 @@
   }
 
   function makeRunner() {
-    const batch = new Batch();
+    /*
+     * Stylized calavera runner: 1.84 m tall, boxes and cones only.
+     * No real person and no likeness: a sugar skull with a flower crown.
+     * The four limb groups are pivoted at shoulder and hip so the scene can
+     * swing them; nothing else about the figure moves.
+     */
     const group = new T.Group();
+    const limbs = {};
 
-    // Abstract travelling festival lantern. No human figure or face.
-    // Bounding dimensions: 0.70 m wide and 1.60 m standing height.
-    batch.box(palette.dark, 0, 0.12, 0, 0.70, 0.24, 0.55);
-    batch.box(palette.teal, 0, 0.29, 0, 0.58, 0.10, 0.48);
-
-    batch.put(
-      'cylinder', palette.gold,
-      0, 0.82, 0,
-      0.45, 0.86, 0.43
-    );
-
-    batch.glow(palette.gold, 0, 0.83, 0.25, 0.30, 0.68, 0.035);
-
-    for (const x of [-0.27, 0.27]) {
-      for (const z of [-0.23, 0.23]) {
-        batch.box(palette.bone, x, 0.80, z, 0.055, 0.90, 0.055);
-      }
+    function limb(name, x, y) {
+      const g = new T.Group();
+      g.position.set(x, y, 0);
+      group.add(g);
+      limbs[name] = g;
+      return new Batch();
     }
 
-    batch.box(palette.teal, 0, 1.29, 0, 0.65, 0.14, 0.55);
+    const body = new Batch();
 
-    batch.put(
-      'cone', palette.magenta,
-      0, 1.45, 0,
-      0.55, 0.30, 0.50
-    );
+    body.box(palette.dark, 0, 0.88, 0, 0.46, 0.16, 0.30);
+    body.box(palette.teal, 0, 1.12, 0, 0.52, 0.42, 0.30);
+    body.box(palette.gold, 0, 1.30, 0, 0.54, 0.06, 0.32);
+    body.box(palette.teal, 0, 1.34, 0, 0.64, 0.12, 0.30);
+    body.box(palette.bone, 0, 1.42, 0, 0.12, 0.10, 0.12);
+    body.box(palette.bone, 0, 1.60, 0, 0.34, 0.32, 0.32);
+    body.box(palette.bone, 0, 1.44, 0.02, 0.26, 0.10, 0.26);
+    body.box(palette.dark, -0.09, 1.64, -0.17, 0.10, 0.11, 0.04);
+    body.box(palette.dark, 0.09, 1.64, -0.17, 0.10, 0.11, 0.04);
+    body.box(palette.gold, 0, 1.50, -0.16, 0.22, 0.05, 0.06);
+    body.put('cone', palette.magenta, 0, 1.80, 0, 0.30, 0.16, 0.30);
+    body.box(palette.gold, 0, 1.72, 0.17, 0.30, 0.04, 0.04);
 
-    batch.put(
-      'diamond', palette.bone,
-      0, 0.84, 0.286,
-      0.16, 0.22, 0.055
-    );
+    body.finish(group);
 
-    return batch.finish(group);
+    const legL = limb('legL', -0.13, 0.88);
+    legL.box(palette.bone, 0, -0.42, 0, 0.16, 0.84, 0.18);
+    legL.box(palette.dark, 0, -0.88, -0.05, 0.18, 0.10, 0.28);
+    legL.finish(limbs.legL);
+
+    const legR = limb('legR', 0.13, 0.88);
+    legR.box(palette.bone, 0, -0.42, 0, 0.16, 0.84, 0.18);
+    legR.box(palette.dark, 0, -0.88, -0.05, 0.18, 0.10, 0.28);
+    legR.finish(limbs.legR);
+
+    const armL = limb('armL', -0.33, 1.30);
+    armL.box(palette.teal, 0, -0.24, 0, 0.12, 0.48, 0.14);
+    armL.box(palette.bone, 0, -0.52, 0, 0.13, 0.12, 0.15);
+    armL.finish(limbs.armL);
+
+    const armR = limb('armR', 0.33, 1.30);
+    armR.box(palette.teal, 0, -0.24, 0, 0.12, 0.48, 0.14);
+    armR.box(palette.bone, 0, -0.52, 0, 0.13, 0.12, 0.15);
+    armR.finish(limbs.armR);
+
+    group.userData.limbs = limbs;
+    group.userData.height = 1.84;
+    return group;
   }
 
   const coinGeometry = new T.CylinderGeometry(0.20, 0.20, 0.075, 12, 1);
