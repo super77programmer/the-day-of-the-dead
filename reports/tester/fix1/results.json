@@ -1,8 +1,8 @@
 {
   "render": "SOFTWARE (SwiftShader/ANGLE, headless) - not representative of real-GPU frame rate",
-  "commit": "fcf7a3b6e73c9f0d8de42594a38e27cb0d5caffd",
+  "commit": "fd2e3b435adbd7fb9f668a8539c985492e4ad766",
   "gameCodeFrom": "origin/arena-api/fix1 9017fff3d845f2ec8af6b199eeb0b95413440198",
-  "ranAt": "2026-12-04T17:18:21.769Z",
+  "ranAt": "2026-12-04T17:21:28.461Z",
   "viewport": {
     "width": 800,
     "height": 450
@@ -43,6 +43,135 @@
       "graphicsBackend": "software",
       "qualityPreset": "adaptive",
       "screenshot": "entrance.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
+    },
+    "street": {
+      "location": "street",
+      "room": "street",
+      "url": "/?qa=1&room=street",
+      "render": "software",
+      "status": "PASS",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "consoleWarnings": 13,
+      "httpStatus": 200,
+      "loadEventMs": 1264,
+      "domContentLoadedMs": 1096,
+      "loadEventEndMs": 1247,
+      "readyMs": 105450,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "living-neighborhood",
+        "drawCalls": 1312,
+        "triangles": 1914108,
+        "meshCount": 1258,
+        "dominance": 0.0787037037037037,
+        "cameraPos": [
+          0,
+          1.75,
+          -9.5
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "living",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "street.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
+    },
+    "room-home": {
+      "location": "room-home",
+      "room": "home",
+      "url": "/?qa=1&room=home",
+      "render": "software",
+      "status": "PASS",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "consoleWarnings": 9,
+      "httpStatus": 200,
+      "loadEventMs": 1598,
+      "domContentLoadedMs": 1286,
+      "loadEventEndMs": 1573,
+      "readyMs": 162135,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "living-neighborhood",
+        "drawCalls": 1355,
+        "triangles": 1448286,
+        "meshCount": 1331,
+        "dominance": 0.044753086419753084,
+        "cameraPos": [
+          -7.1,
+          1.75,
+          -21
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "living",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "room-home.jpg",
+      "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
+    },
+    "room-music-salon": {
+      "location": "room-music-salon",
+      "room": "music-salon",
+      "url": "/?qa=1&room=music-salon",
+      "render": "software",
+      "status": "FAIL",
+      "consoleErrors": [],
+      "pageErrors": [
+        "Page crashed"
+      ],
+      "httpErrors": [],
+      "consoleWarnings": 4,
+      "httpStatus": 200,
+      "loadEventMs": 3839,
+      "domContentLoadedMs": 3371,
+      "loadEventEndMs": 3800,
+      "readyMs": null,
+      "error": "page.waitForFunction: Target crashed ",
+      "screenshot": null,
+      "screenshotError": "page.evaluate: Target crashed "
+    },
+    "room-hearth-parlor": {
+      "location": "room-hearth-parlor",
+      "room": "hearth-parlor",
+      "url": "/?qa=1&room=hearth-parlor",
+      "render": "software",
+      "status": "PASS",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "consoleWarnings": 13,
+      "httpStatus": 200,
+      "loadEventMs": 3609,
+      "domContentLoadedMs": 2792,
+      "loadEventEndMs": 3557,
+      "readyMs": 162001,
+      "qaOutcome": "ready",
+      "frame": {
+        "factoryId": "living-neighborhood",
+        "drawCalls": 813,
+        "triangles": 1211466,
+        "meshCount": 791,
+        "dominance": 0.06712962962962964,
+        "cameraPos": [
+          -15.2,
+          1.75,
+          -18.3
+        ],
+        "qaError": null
+      },
+      "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "realm": "living",
+      "graphicsBackend": "software",
+      "qualityPreset": "adaptive",
+      "screenshot": "room-hearth-parlor.jpg",
       "screenshotSource": "WebGL canvas frame captured by the site QA hook (software render)"
     }
   }
