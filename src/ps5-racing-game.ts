@@ -16,6 +16,13 @@ const LANES = raceRoad.laneCentres;
 
 type RacingOptions = { startMath?:boolean; completeAcademic?:()=>void };
 type PhonePadSample = { steer?:unknown; throttle?:unknown; buttons?:unknown };
+type BridgePhase = 'ready'|'driving'|'paused'|'question'|'finished'|'submitted';
+
+const bridgeQuestions = [
+  { stop:4, sample:2 },
+  { stop:12, sample:10 },
+  { stop:raceRoad.tileLength, sample:22 },
+];
 
 function bindBridgeDrive(pane:HTMLElement, completeAcademic:(()=>void)|undefined, showCar:(x:number,y:number)=>void) {
   const range=pane.querySelector<HTMLInputElement>('#ps5-t-slider')!;
@@ -24,8 +31,13 @@ function bindBridgeDrive(pane:HTMLElement, completeAcademic:(()=>void)|undefined
   const equation=pane.querySelector<HTMLElement>('#ps5-active-equation')!;
   const next=pane.querySelector<HTMLButtonElement>('#ps5-continue-academic');
   const status=pane.querySelector<HTMLElement>('#ps5-academic-status');
+  const restart=pane.querySelector<HTMLButtonElement>('#ps5-bridge-restart')!;
+  const form=pane.querySelector<HTMLFormElement>('#ps5-question');
+  const prompt=form?.querySelector<HTMLLabelElement>('label');
+  const answer=form?.querySelector<HTMLInputElement>('input');
+  const feedback=form?.querySelector<HTMLElement>('[role="status"]');
   const cards=Array.from(pane.querySelectorAll<HTMLElement>('[data-road-piece]'));
-  let position:number|null=null, running=false, complete=false, lastPiece=-1;
+  let phase:BridgePhase='ready', position=0, answered=0, lastPiece=-1, disposed=false;
   function show(distance:number) {
     const {x,height,piece}=measureBridge(distance);
     showCar(x,height);
@@ -36,42 +48,124 @@ function bindBridgeDrive(pane:HTMLElement, completeAcademic:(()=>void)|undefined
     equation.textContent=`${data.equation} · ${data.domain}`;
     cards.forEach((card,i)=>card.classList.toggle('is-active',i===piece.id-1));
   }
-  function pause() {
-    running=false;
-    button.textContent=position!==null&&position<raceRoad.tileLength?'Resume bridge drive':'Drive the bridge';
+  function move(distance:number) {
+    position=distance;
+    range.value=String(distance);
+    show(distance);
   }
-  range.oninput=()=>{position=null;pause();show(range.valueAsNumber);};
-  button.onclick=()=>{
-    if (running) { pause(); return; }
-    // Measuring with the slider never marks the classroom drive complete.
-    if (position===null||position>=raceRoad.tileLength) position=completeAcademic?0:
-      range.valueAsNumber>=raceRoad.tileLength?0:range.valueAsNumber;
-    running=true;
-    button.textContent='Pause bridge drive';
-    range.value=String(position);
-    show(position);
+  function setPhase(value:BridgePhase) {
+    phase=value;
+    range.disabled=value!=='ready'&&(value!=='finished'||!!completeAcademic);
+    button.disabled=value==='question'||value==='submitted'||(!!completeAcademic&&value==='finished');
+    button.textContent=value==='driving'?'Pause bridge drive':value==='paused'?'Resume bridge drive':
+      value==='question'?'Bridge checkpoint':value==='finished'&&completeAcademic?'Bridge complete':'Drive the bridge';
+    restart.disabled=value==='ready'||value==='submitted';
+    if (form) form.hidden=value!=='question';
+    if (next) { next.hidden=value!=='finished'&&value!=='submitted'; next.disabled=value==='submitted'; }
+  }
+  function showProgress() {
+    if (!status) return;
+    const progress=`${answered} / ${bridgeQuestions.length} maths questions answered`;
+    status.textContent=phase==='ready'?'Drive the six-function bridge and answer three maths questions to continue the Academic Tour.':
+      phase==='driving'?`${progress} · Driving to the next checkpoint`:`${progress} · ${position.toFixed(1)} m driven`;
+  }
+  function pause() {
+    if (phase==='driving') { setPhase('paused'); showProgress(); }
+  }
+  range.oninput=()=>{
+    if (range.disabled) return;
+    setPhase('ready');
+    show(range.valueAsNumber);
   };
-  if (next) next.onclick=()=>{if(complete)completeAcademic?.();};
+  button.onclick=()=>{
+    if (phase==='driving') { pause(); return; }
+    if (phase!=='ready'&&phase!=='paused'&&(phase!=='finished'||completeAcademic)) return;
+    if (phase!=='paused') move(completeAcademic||range.valueAsNumber>=raceRoad.tileLength?0:range.valueAsNumber);
+    setPhase('driving');
+    showProgress();
+  };
+  restart.onclick=()=>{
+    if (phase==='submitted') return;
+    answered=0;
+    move(0);
+    setPhase('ready');
+    showProgress();
+    button.focus();
+  };
+  if (form&&answer&&feedback) form.onsubmit=event=>{
+    event.preventDefault();
+    if (phase!=='question') return;
+    const expected=measureBridge(bridgeQuestions[answered].sample).height;
+    if (!Number.isFinite(answer.valueAsNumber)||Math.abs(answer.valueAsNumber-expected)>1e-6) {
+      feedback.textContent='Not quite. Substitute x into the active equation and try again.';
+      answer.focus();
+      return;
+    }
+    answered++;
+    if (answered===bridgeQuestions.length) {
+      setPhase('finished');
+      if (status) status.textContent=`Bridge complete: ${answered} / ${bridgeQuestions.length} correct · ${routeFunctions.length} / ${routeFunctions.length} functions driven · ${position.toFixed(1)} m.`;
+      next?.focus();
+    } else {
+      setPhase('paused');
+      showProgress();
+      if (status) status.textContent+= ' · Correct! Resume to reach the next checkpoint.';
+      button.focus();
+    }
+  };
+  if (next) next.onclick=()=>{
+    if (phase!=='finished') return;
+    setPhase('submitted');
+    completeAcademic?.();
+  };
   show(0);
+  setPhase('ready');
+  showProgress();
   return {
     pause,
     tick(seconds:number) {
-      if (!running||position===null||document.hidden) return;
-      position=Math.min(raceRoad.tileLength,position+2.4*seconds);
-      range.value=String(position);
-      show(position);
-      if (position<raceRoad.tileLength) return;
-      pause();
-      if (!next||!status||complete) return;
-      complete=true;
-      status.textContent='All six functions driven. You can continue the academic tour.';
-      next.hidden=false;
-      next.focus({preventScroll:true});
+      if (disposed||phase!=='driving'||document.hidden) return;
+      const checkpoint=completeAcademic?bridgeQuestions[answered]:undefined;
+      const stop=checkpoint?.stop??raceRoad.tileLength;
+      move(Math.min(stop,position+2.4*seconds));
+      if (position<stop) return;
+      if (checkpoint&&prompt&&answer&&feedback) {
+        prompt.textContent=`Checkpoint ${answered+1} of ${bridgeQuestions.length}: what is the height in metres at x = ${checkpoint.sample} m?`;
+        answer.value='';
+        feedback.textContent='';
+        setPhase('question');
+        showProgress();
+        answer.focus();
+      } else {
+        setPhase('finished');
+      }
+    },
+    dispose() {
+      disposed=true;
+      range.oninput=button.onclick=restart.onclick=null;
+      if (form) form.onsubmit=null;
+      if (next) next.onclick=null;
     },
   };
 }
 
+const activeSessions = new WeakMap<HTMLElement, Ps5RacingSession>();
+
 export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void, options:RacingOptions={}): Ps5RacingSession {
+  activeSessions.get(container)?.dispose();
+  const game = createRacingSession(container,onClose&&(()=>{
+    session.dispose();
+    onClose();
+  }),options);
+  const session = {dispose() {
+    game.dispose();
+    if (activeSessions.get(container)===session) activeSessions.delete(container);
+  }};
+  activeSessions.set(container,session);
+  return session;
+}
+
+function createRacingSession(container: HTMLElement, onClose: (() => void)|undefined, options:RacingOptions): Ps5RacingSession {
   container.innerHTML = '';
   container.className = 'ps5-arcade-shell';
 
@@ -107,6 +201,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
 
   const stage = document.createElement('div');
   stage.className = 'ps5-stage';
+  stage.tabIndex = -1;
 
   const teacherPane = document.createElement('div');
   teacherPane.className = 'ps5-teacher-pane';
@@ -123,7 +218,17 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       <output id="ps5-t-out" for="ps5-t-slider"></output>
       <p id="ps5-active-equation"></p>
       <button type="button" class="quiet-button" id="ps5-trace">Drive the bridge</button>
-      ${options.completeAcademic?`<div class="ps5-academic-gate"><p id="ps5-academic-status" role="status">Drive from start to finish to continue the academic tour.</p><button type="button" id="ps5-continue-academic" class="primary-button" hidden>Continue academic tour</button></div>`:''}
+      <button type="button" class="quiet-button" id="ps5-bridge-restart">Restart bridge drive</button>
+      ${options.completeAcademic?`<div class="ps5-academic-gate">
+        <p id="ps5-academic-status" role="status"></p>
+        <form id="ps5-question" hidden>
+          <label for="ps5-answer"></label>
+          <input id="ps5-answer" type="number" inputmode="decimal" step="any" required>
+          <button type="submit" class="quiet-button">Check answer</button>
+          <p role="status"></p>
+        </form>
+        <button type="button" id="ps5-continue-academic" class="primary-button" hidden>Continue academic tour</button>
+      </div>`:''}
       <div class="ps5-road-graph">${routeGraphSVG()}</div>
       ${mathEvidenceHTML()}
     </section>
@@ -172,6 +277,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       <h3 id="ps5-over-title">Race Complete</h3>
       <p id="ps5-over-stats">Score: 0</p>
       <div class="ps5-overlay-actions">
+        <button type="button" class="primary-button" id="ps5-resume" hidden>Resume race</button>
         <button type="button" class="primary-button" id="ps5-restart">Play Again</button>
         <button type="button" class="quiet-button" id="ps5-close-over">Back to Playroom</button>
       </div>
@@ -206,6 +312,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   const muteBtn = hud.querySelector('#ps5-mute') as HTMLButtonElement;
   const pauseBtn = hud.querySelector('#ps5-pause') as HTMLButtonElement;
   const exitBtn = hud.querySelector('#ps5-exit') as HTMLButtonElement;
+  const resumeBtn = overlay.querySelector('#ps5-resume') as HTMLButtonElement;
   const restartBtn = overlay.querySelector('#ps5-restart') as HTMLButtonElement;
   const closeOverBtn = overlay.querySelector('#ps5-close-over') as HTMLButtonElement;
   const overTitle = overlay.querySelector('#ps5-over-title')!;
@@ -240,11 +347,27 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       marker.setAttribute('cx',String(54+x/24*844));
       marker.setAttribute('cy',String(314-y/5*288));
     });
-    let frame=0, last=performance.now();
-    const tick=(now:number)=>{drive.tick(clampFrameDelta((now-last)/1000,{max:.1}));last=now;frame=requestAnimationFrame(tick);};
+    let frame=0, last=performance.now(), disposed=false;
+    const tick=(now:number)=>{
+      if (disposed) return;
+      drive.tick(clampFrameDelta((now-last)/1000,{max:.1}));
+      last=now;
+      frame=requestAnimationFrame(tick);
+    };
+    const onVisibility=()=>{if (document.hidden) drive.pause(); last=performance.now();};
+    window.addEventListener('blur',drive.pause);
+    document.addEventListener('visibilitychange',onVisibility);
     frame=requestAnimationFrame(tick);exitBtn.onclick=()=>onClose?.();
     teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
-    return {dispose(){cancelAnimationFrame(frame);}};
+    return {dispose(){
+      if (disposed) return;
+      disposed=true;
+      drive.dispose();
+      exitBtn.onclick=null;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('blur',drive.pause);
+      document.removeEventListener('visibilitychange',onVisibility);
+    }};
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(width, height);
@@ -475,6 +598,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   let rafId = 0;
   let contextLost = false;
   let lastNow = performance.now();
+  let swipeStartX: number | null = null;
+  const releaseHeld = () => {
+    boosting=false;heldKeys.releaseAll();swipeStartX=null;
+    padSteer=padThrottle=0;padGas=padBrake=padHandbrake=false;
+  };
   const publishPadState = (mode:'walk'|'rally', isPaused=paused):void => {
     try { padBus?.postMessage({kind:'mode',mode});padBus?.postMessage({kind:'pause-state',paused:isPaused}); } catch {}
   };
@@ -519,15 +647,13 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   });
 
   const setMode = (teacher: boolean) => {
-    if (teacherMode === teacher) return;
+    if (disposed||teacherMode===teacher||(!teacher&&options.completeAcademic)) return;
     teacherMode = teacher;
     teacherPane.hidden = !teacher;
     controlsBar.hidden = teacher;
-    pauseBtn.disabled = teacher;
-    boosting = false;
-    heldKeys.releaseAll();
-    padSteer = padThrottle = 0;
-    padGas = padBrake = padHandbrake = false;
+    overlay.inert = teacher;
+    pauseBtn.disabled = teacher||gameOver;
+    releaseHeld();
     padPauseHeld = false;
     if (teacher) {
       stage.classList.add('ps5-measuring');
@@ -550,13 +676,12 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   teacherModeBtn.onclick = () => setMode(true);
   backPlayBtn.onclick = () => setMode(false);
 
+  let savedBest=bestScore;
   const saveBest = (val: number) => {
-    const clean = Math.floor(val);
-    if (clean > bestScore) {
-      bestScore = clean;
-      bestEl.textContent = String(bestScore);
-      try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
-    }
+    bestScore=Math.max(bestScore,Math.floor(val));
+    if (bestScore<=savedBest) return;
+    bestEl.textContent=String(bestScore);
+    try { localStorage.setItem(BEST_KEY,String(bestScore)); savedBest=bestScore; } catch {}
   };
 
   const updateHud = (speedKmh: number) => {
@@ -573,12 +698,15 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
 
   const triggerJump = () => {
-    if (paused || gameOver || teacherMode || jumpT > 0) return;
+    if (disposed || contextLost || paused || gameOver || teacherMode || document.hidden || jumpT > 0) return;
     jumpT = 0.0001;
     beep(540, 0.14, 'sine', 0.07);
   };
 
   const resetGame = () => {
+    if (disposed||contextLost||teacherMode) return;
+    saveBest(score);
+    lastNow=performance.now();
     laneIndex = 1;
     playerX = LANES[1];
     score = 0;
@@ -587,29 +715,36 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     invuln = 0;
     paused = false;
     gameOver = false;
-    boosting = false;
-    heldKeys.releaseAll();
-    padSteer = padThrottle = 0;
-    padGas = padBrake = padHandbrake = padPauseHeld = false;
+    releaseHeld();
     jumpT = 0;
     player.visible = true;
     player.position.set(playerX, 0, 1.4);
     player.rotation.set(0, 0, 0);
+    camera.position.set(0,3.3,6.8);
     camera.fov = 62;
     camera.updateProjectionMatrix();
+    segments.forEach((segment,i)=>{segment.position.z=-i*SEG_LEN;});
+    boostFlames.forEach(flame=>{flame.visible=false;});
     overlay.hidden = true;
+    pauseBtn.disabled=false;
     pauseBtn.textContent = '⏸';
+    pauseBtn.title='Pause game';
     trafficPool.forEach(c => { c.active = false; c.group.visible = false; });
     coinPool.forEach(c => { c.active = false; c.mesh.visible = false; });
     spawnTimer = 0.5;
     coinTimer = 0.2;
     updateHud(110);
-    publishPadState(teacherMode ? 'walk' : 'rally', false);
+    stage.focus({preventScroll:true});
+    publishPadState('rally', false);
     beep(440, 0.12);
   };
 
   const endGame = () => {
     gameOver = true;
+    releaseHeld();
+    pauseBtn.disabled=true;
+    resumeBtn.hidden=true;
+    restartBtn.textContent='Play Again';
     const finalScore = Math.floor(score);
     const isRecord = finalScore >= bestScore && finalScore > 0;
     saveBest(finalScore);
@@ -617,11 +752,12 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
     overTitle.textContent = 'Run Finished!';
     overStats.textContent = `Score: ${finalScore} · Best: ${bestScore}`;
     overlay.hidden = false;
+    restartBtn.focus({preventScroll:true});
     beep(180, 0.3, 'sawtooth', 0.065);
   };
 
   const steer = (dir: -1 | 1) => {
-    if (paused || gameOver || teacherMode) return;
+    if (disposed || contextLost || paused || gameOver || teacherMode || document.hidden) return;
     const next = Math.max(0, Math.min(2, laneIndex + dir));
     if (next !== laneIndex) {
       laneIndex = next;
@@ -630,47 +766,46 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    // Any key is a user gesture: unlock shared audio so the first steer beep is audible.
-    resumeSharedAudio();
-    // While an overlay is open, Space/Enter on its focused button keeps native activation.
-    if (isTextEntryTarget(e.target) || (e.key === ' ' && !overlay.hidden && isActivatableTarget(e.target))) return;
+    if (disposed||contextLost||document.hidden||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented) return;
     if (teacherMode) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMode(false); }
+      if (!options.completeAcademic&&e.key==='Escape'&&!e.repeat) { e.preventDefault(); e.stopPropagation(); setMode(false); }
       return;
     }
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); e.stopPropagation(); steer(-1); }
-    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); e.stopPropagation(); steer(1); }
-    else if (controlForKey(e.key)==='gas' || controlForKey(e.key)==='brake') {
-      e.preventDefault(); e.stopPropagation();
-      if (!paused && !gameOver) heldKeys.set(keySourceId(e.key),controlForKey(e.key),true);
-    }
-    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); e.stopPropagation(); togglePause(); }
-    else if (e.key === ' ') {
-      e.preventDefault(); e.stopPropagation();
-      if (gameOver) resetGame();
-      else triggerJump();
-    }
+    if (isTextEntryTarget(e.target)||(e.key===' '&&!overlay.hidden&&isActivatableTarget(e.target))) return;
+    const control=controlForKey(e.key);
+    if (!control&&e.key!==' '&&e.key.toLowerCase()!=='p') return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    resumeSharedAudio();
+    if (control==='left'||control==='right') steer(control==='left'?-1:1);
+    else if (control==='gas'||control==='brake') {
+      if (!paused&&!gameOver) heldKeys.set(keySourceId(e.code||e.key),control,true);
+    } else if (e.key.toLowerCase()==='p') togglePause();
+    else if (gameOver) resetGame();
+    else if (paused) togglePause();
+    else triggerJump();
   };
   const onKeyUp = (e: KeyboardEvent) => {
-    const control=controlForKey(e.key);
-    if (control==='gas'||control==='brake') {
-      e.stopPropagation();heldKeys.set(keySourceId(e.key),control,false);
-    }
+    heldKeys.set(keySourceId(e.code||e.key),null,false);
   };
   const togglePause = () => {
-    if (gameOver) return;
+    if (disposed||gameOver||teacherMode) return;
     paused = !paused;
-    boosting = false;
-    heldKeys.releaseAll();
+    releaseHeld();
     pauseBtn.textContent = paused ? '▶' : '⏸';
+    pauseBtn.title=paused?'Resume game':'Pause game';
     if (paused) {
       saveBest(score);
       overKicker.textContent = 'PAUSED';
       overTitle.textContent = 'DDE 6 · Sunset Drive';
       overStats.textContent = `Current score: ${Math.floor(score)}`;
+      restartBtn.textContent='Restart race';
+      resumeBtn.hidden=false;
       overlay.hidden = false;
+      if (!document.hidden) resumeBtn.focus({preventScroll:true});
     } else {
       overlay.hidden = true;
+      stage.focus({preventScroll:true});
       lastNow = performance.now();
     }
     publishPadState(teacherMode ? 'walk' : 'rally', paused);
@@ -679,7 +814,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   if (padBus) {
     padBus.onmessage = (event: MessageEvent): void => {
       const data = event.data as { kind?: string; mode?: string; input?: PhonePadSample } | null;
-      if (!data || teacherMode || disposed) return;
+      if (!data || teacherMode || disposed || contextLost || document.hidden) return;
       if (data.kind !== 'input' || data.mode !== 'rally' || !data.input) {
         if (data.kind === 'mode' && data.mode === 'walk') {
           padSteer = padThrottle = 0;
@@ -707,29 +842,28 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   (controlsBar.querySelector('#ps5-right') as HTMLButtonElement).onclick = () => steer(1);
   (controlsBar.querySelector('#ps5-jump') as HTMLButtonElement).onclick = () => triggerJump();
   const boostBtn = controlsBar.querySelector('#ps5-boost') as HTMLButtonElement;
-  boostBtn.onpointerdown = () => { boosting = true; };
-  boostBtn.onpointerup = () => { boosting = false; };
-  boostBtn.onpointerleave = () => { boosting = false; };
-  boostBtn.onpointercancel = () => { boosting = false; };
-  let swipeStartX: number | null = null;
-  stage.addEventListener('pointerdown', e => {
+  boostBtn.onpointerdown = () => {
+    if (!disposed&&!contextLost&&!paused&&!teacherMode&&!gameOver&&!document.hidden) boosting=true;
+  };
+  boostBtn.onpointerup = boostBtn.onpointerleave = boostBtn.onpointercancel = boostBtn.onlostpointercapture = () => { boosting=false; };
+  stage.onpointerdown = e => {
     resumeSharedAudio();
-    if ((e.target as Element).closest('.ps5-overlay')) return;
+    if (disposed||contextLost||paused||teacherMode||gameOver||document.hidden) return;
     swipeStartX = e.clientX;
-  });
-  stage.addEventListener('pointerup', e => {
+  };
+  stage.onpointerup = e => {
     if (swipeStartX === null) return;
     const delta = e.clientX - swipeStartX;
     swipeStartX = null;
     if (Math.abs(delta) >= 28) steer(delta > 0 ? 1 : -1);
-  });
-  stage.addEventListener('pointercancel', () => { swipeStartX = null; });
+  };
+  stage.onpointercancel = stage.onpointerleave = () => { swipeStartX=null; };
   muteBtn.onclick = () => {
     muted = !muted;
     muteBtn.setAttribute('aria-pressed', String(muted));
     muteBtn.textContent = muted ? '🔇' : '🔊';
   };
-  pauseBtn.onclick = togglePause;
+  pauseBtn.onclick = resumeBtn.onclick = () => { if (!contextLost) togglePause(); };
   restartBtn.onclick = resetGame;
   const closeHandler = () => { saveBest(score); onClose?.(); };
   exitBtn.onclick = closeHandler;
@@ -750,23 +884,27 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
   window.addEventListener('resize', onResize);
 
-  // Held boost/brake must never outlive focus: a missed keyup would leave the car accelerating.
-  const releaseHeld = () => {
-    boosting=false;heldKeys.releaseAll();
-    padSteer=padThrottle=0;padGas=padBrake=padHandbrake=padPauseHeld=false;
-  };
+  const onBlur = () => { releaseHeld(); drive.pause(); };
   const onVisibility = () => {
-    if (!document.hidden) { lastNow = performance.now(); return; }
-    releaseHeld();
-    if (!paused && !gameOver && !teacherMode) togglePause();
+    lastNow=performance.now();
+    if (!document.hidden) return;
+    onBlur();
+    if (!paused&&!gameOver&&!teacherMode) togglePause();
   };
-  window.addEventListener('blur', releaseHeld);
+  window.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onVisibility);
   const detachRecovery = attachContextRecovery(renderer.domElement, {
-    onLost() { contextLost = true; cancelAnimationFrame(rafId); releaseHeld(); },
+    onLost() {
+      contextLost=true;
+      cancelAnimationFrame(rafId);
+      onBlur();
+      if (!paused&&!gameOver&&!teacherMode) togglePause();
+    },
     onRestored() {
       if (disposed) return;
-      contextLost = false; lastNow = performance.now();
+      contextLost=false;
+      bridgeDirty=true;
+      lastNow=performance.now();
       cancelAnimationFrame(rafId); rafId = requestAnimationFrame(tick);
     },
   });
@@ -814,7 +952,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       }
       return;
     }
-    if (!paused && !gameOver) {
+    if (!paused && !gameOver && !document.hidden) {
       const difficulty = Math.min(22, score * 0.0055);
       const isHandbraking = padHandbrake;
       const isBraking = heldKeys.active('brake') || padBrake || isHandbraking || padThrottle < -.15;
@@ -844,7 +982,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
         playerX = T.MathUtils.clamp(playerX + padSteer * dt * 6, LANES[0] - 1.1, LANES[2] + 1.1);
         laneIndex = LANES.reduce((nearest, lane, index) => Math.abs(lane - playerX) < Math.abs(LANES[nearest] - playerX) ? index : nearest, 0);
       } else {
-        playerX += (targetX - playerX) * Math.min(1, dt * 14);
+        playerX += (targetX - playerX) * (1 - Math.exp(-dt * 16));
       }
       const steeringVisual = Math.abs(padSteer) > 0.025 ? padSteer : T.MathUtils.clamp((targetX - playerX) / (LANES[1] - LANES[0]), -1, 1);
       player.position.x = playerX;
@@ -853,7 +991,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       player.rotation.x = jumpT > 0 ? Math.cos((jumpT / raceJump.duration) * Math.PI) * 0.22 : 0;
       camera.position.x = playerX * 0.35;
       camera.position.y = 3.3 + player.position.y * 0.45;
-      const nextFov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, dt * 6);
+      const nextFov = T.MathUtils.lerp(camera.fov, isBoosting ? 71 : 62, 1 - Math.exp(-dt * 6));
       if (Math.abs(nextFov - camera.fov) > 0.01) {
         camera.fov = nextFov;
         camera.updateProjectionMatrix();
@@ -916,6 +1054,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
 
       // Advance marigold coins & check pickup
       for (const coin of coinPool) {
+        if (gameOver) break;
         if (!coin.active) continue;
         coin.z += baseSpeed * dt;
         coin.mesh.position.z = coin.z;
@@ -941,7 +1080,11 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
   };
 
   updateHud(110);
-  if (options.startMath) {
+  if (options.completeAcademic) {
+    playModeBtn.disabled=true;
+    backPlayBtn.hidden=true;
+  }
+  if (options.startMath||options.completeAcademic) {
     setMode(true);
     teacherPane.querySelector<HTMLButtonElement>('#ps5-trace')?.focus({preventScroll:true});
   }
@@ -953,6 +1096,9 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       if (disposed) return;
       publishPadState('walk', false);
       disposed = true;
+      drive.dispose();
+      releaseHeld();
+      exitBtn.onclick=closeOverBtn.onclick=null;
       try { padBus?.close(); } catch {}
       padBus = null;
       saveBest(score);
@@ -960,7 +1106,7 @@ export function mountPs5RacingGame(container: HTMLElement, onClose?: () => void,
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('blur', releaseHeld);
+      window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
       detachRecovery();
       // Deliberately not closing the shared audio context: it outlives this drive (city music,
