@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Level 2 runner - Path of Remembrance - Group 2, 10E</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #191233; color: #ffe1a8; font-family: system-ui, sans-serif; }
+    body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    #runner-hud { padding: 10px 14px; font-size: 15px; letter-spacing: 0.2px; background: #241a4a; }
+    main { position: relative; min-height: 0; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    canvas:focus-visible { outline: 2px solid #ff8c3a; outline-offset: -2px; }
+    #hint { position: absolute; left: 14px; bottom: 12px; font-size: 14px; color: #ffb347; }
+  </style>
+</head>
+<body>
+  <div id="runner-hud">Level 2  y = -0.5(x - 14)² + 3  |  12 &lt;= x &lt;= 16  a = -0.5</div>
+  <main aria-label="Level 2 three-dimensional lane runner - Path of Remembrance - Group 2, 10E">
+    <canvas id="runner-canvas" tabindex="0" aria-label="Day of the Dead lane runner in three dimensions. Left and Right arrows or A and D change lane, Up, W or Space jump, swipe on touch screens."></canvas>
+    <div id="hint">Left / Right (or A / D) to change lane &middot; Up / W / Space to jump &middot; follow the marigold coins</div>
+  </main>
+  <script src="vendor/three.min.js"></script>
+  <script src="pathmodel.js"></script>
+  <script src="src/runner/level2.js"></script>
+  <script src="src/runner/state.js"></script>
+  <script src="src/runner/scene.js"></script>
+  <script>
+    (function () {
+      var app = window.R3D.RunnerScene.createRunnerScene(
+        document.getElementById('runner-canvas'),
+        { hudId: 'runner-hud', seed: 2 }
+      );
+      window.addEventListener('resize', app.resize);
+      app.resize();
+      app.start();
+    }());
+  </script>
+</body>
+</html>
