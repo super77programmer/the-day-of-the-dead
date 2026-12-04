@@ -1,8 +1,8 @@
 {
   "lane": "Lane 19",
   "generatedAt": "2026-12-03",
-  "headCommit": "9592c95349c77c0d6a33d9b8c6ffb46668ebc2cb",
-  "buildId": "9592c95349c7",
+  "headCommit": "41770b673abf36ec0918556ea0b16d240990d3f2",
+  "buildId": "41770b673abf",
   "deadline": "Sunday 2026-12-06",
   "sources": [
     "src/project-requirements.mjs",
@@ -12,18 +12,18 @@
   ],
   "limitation": "The official Classroom rubric and task sheets are not in this repository. Grading relevance is taken only from the repo's own requirement data; no mark weights are asserted.",
   "summary": {
-    "pass": 13,
+    "pass": 12,
     "fail": 0,
-    "flagged": 3,
-    "manual": 3,
-    "automatedChecks": 13
+    "flagged": 2,
+    "manual": 5,
+    "automatedChecks": 12
   },
   "checks": [
     {
       "id": "build-id-display",
       "area": "Build ID",
       "status": "pass",
-      "evidence": "#build-id renders \"Build ${__APP_BUILD__}\" (src/main.ts); vite.config.ts defines it from git HEAD. Current HEAD short id: 9592c95349c7. Value is the integrator's; this lane does not generate it.",
+      "evidence": "#build-id renders \"Build ${__APP_BUILD__}\" (src/main.ts); vite.config.ts defines it from git HEAD. Current HEAD short id: 41770b673abf. Value is the integrator's; this lane does not generate it.",
       "owner": "Integrator (build metadata)"
     },
     {
@@ -58,14 +58,14 @@
       "id": "arabic-sources",
       "area": "Arabic removal",
       "status": "pass",
-      "evidence": "730 text files scanned (src, public, docs, tools, scripts, tests, root HTML/MD); Arabic-script hits: 0.",
+      "evidence": "766 text files scanned (src, public, docs, tools, scripts, tests, root HTML/MD); Arabic-script hits: 0.",
       "owner": "Lane 19"
     },
     {
       "id": "arabic-documents",
       "area": "Arabic removal",
-      "status": "pass",
-      "evidence": "tools/audit-public-documents.py: 18 PDFs (55 pages), 2 OOXML files — Arabic pages 0, Arabic OOXML parts 0.",
+      "status": "manual",
+      "evidence": "tools/audit-public-documents.py could not run (needs python3 with pypdf). Install pypdf and re-run.",
       "owner": "Lane 19"
     },
     {
@@ -92,9 +92,9 @@
     {
       "id": "name-variants-pdf",
       "area": "Names & credits",
-      "status": "flagged",
-      "evidence": "Spellings differing from the roster (left unchanged, per \"preserve exact names\"): \"Ahmed Ramy\" in presentation.pdf ≈ \"Ahmad Rami\"; \"Ahmed Ramy\" in reflection.pdf ≈ \"Ahmad Rami\"; \"Kareem Mokhles\" in reflection.pdf ≈ \"Kareem Mokhless\"; \"Malek Wissam\" in reflection.pdf ≈ \"Malek Wessam\"; \"Sara Qadri\" in reflection.pdf ≈ \"Sara Kadry\"; \"Omar Hany\" in reflection.pdf ≈ \"Omar Hani\"; \"Ahmed Ramy\" in research.pdf ≈ \"Ahmad Rami\"; \"Kareem Mokhles\" in research.pdf ≈ \"Kareem Mokhless\"; \"Malek Wissam\" in research.pdf ≈ \"Malek Wessam\"; \"Sara Qadri\" in research.pdf ≈ \"Sara Kadry\"; \"Omar Hany\" in research.pdf ≈ \"Omar Hani\"; \"Ahmed Ramy\" in sources.pdf ≈ \"Ahmad Rami\"; \"Kareem Mokhles\" in sources.pdf ≈ \"Kareem Mokhless\"; \"Malek Wissam\" in sources.pdf ≈ \"Malek Wessam\"; \"Sara Qadri\" in sources.pdf ≈ \"Sara Kadry\"; \"Omar Hany\" in sources.pdf ≈ \"Omar Hani\".",
-      "owner": "Lane 12 (PDF rebuild) and the group to confirm official spelling"
+      "status": "manual",
+      "evidence": "PDF text could not be read (needs python3 + pypdf).",
+      "owner": "Lane 19"
     },
     {
       "id": "inventory-files-present",
@@ -114,7 +114,7 @@
       "id": "local-links",
       "area": "Links",
       "status": "flagged",
-      "evidence": "Local /project, /academics, /assets, /media and page links checked: 116 unique, 26 template links (resolved by data rows in inventory). Unresolved: 2 — pending: class-video.mp4 (English class video) (flagged-not-supplied, src/main.ts); pending: english-chapters.pdf (English chapter index) (flagged-not-supplied, src/main.ts).",
+      "evidence": "Local /project, /academics, /assets, /media and page links checked: 131 unique, 26 template links (resolved by data rows in inventory). Unresolved: 2 — pending: class-video.mp4 (English class video) (flagged-not-supplied, src/main.ts); pending: english-chapters.pdf (English chapter index) (flagged-not-supplied, src/main.ts).",
       "owner": "Lane 19 (Data/Files UI) ; Lane 12 (missing files)"
     },
     {
@@ -165,7 +165,7 @@
         "Cultural research woven into the story",
         "Editable Word document and PDF"
       ],
-      "existing_implementation": "In-world station \"story\" (Find this in the town) — 12 source files reference it; prepared files: Editable Word story; Read the story.",
+      "existing_implementation": "In-world station \"story\" (Find this in the town) — 13 source files reference it; prepared files: Editable Word story; Read the story.",
       "station": "story",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -177,6 +177,7 @@
         "src/mathsrally/flow.mjs",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world/learning-objects.ts",
         "src/world-learning-data.mjs",
         "src/world-study-ui.ts"
@@ -208,7 +209,7 @@
         "Milestones showing growing community participation",
         "A cause-and-effect diagram of cultural blending"
       ],
-      "existing_implementation": "In-world station \"culture\" (Find this in the town) — 8 source files reference it; prepared files: Illustrated two-sided brochure.",
+      "existing_implementation": "In-world station \"culture\" (Find this in the town) — 9 source files reference it; prepared files: Illustrated two-sided brochure.",
       "station": "culture",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -217,6 +218,7 @@
         "src/academics/subject-pages.ts",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world-learning-data.mjs",
         "src/world-study-ui.ts"
       ],
@@ -243,7 +245,7 @@
         "A graph made from the same six functions",
         "The teacher approves the plotted path before any recording"
       ],
-      "existing_implementation": "In-world station \"math\" (Find this in the town) — 17 source files reference it; prepared files: Calculations and domains; Printable route graph; Car and road measurements.",
+      "existing_implementation": "In-world station \"math\" (Find this in the town) — 18 source files reference it; prepared files: Calculations and domains; Printable route graph; Car and road measurements.",
       "station": "math",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -259,6 +261,7 @@
         "src/project-recording.ts",
         "src/project-requirements.mjs",
         "src/video-mode.ts",
+        "src/world/academic-display-assets.mjs",
         "src/world/exhibit-model.mjs",
         "src/world/learning-objects.ts",
         "src/world-learning-data.mjs",
@@ -297,7 +300,7 @@
         "Finish the cross-check lap from (0, 0) to (24, 2)",
         "Record the rally last, in one uncut take"
       ],
-      "existing_implementation": "In-world station \"math\" (Find this in the town) — 17 source files reference it; prepared files: Printable route graph; Archived course demonstration (old bridge game).",
+      "existing_implementation": "In-world station \"math\" (Find this in the town) — 18 source files reference it; prepared files: Printable route graph; Archived course demonstration (old bridge game).",
       "station": "math",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -313,6 +316,7 @@
         "src/project-recording.ts",
         "src/project-requirements.mjs",
         "src/video-mode.ts",
+        "src/world/academic-display-assets.mjs",
         "src/world/exhibit-model.mjs",
         "src/world/learning-objects.ts",
         "src/world-learning-data.mjs",
@@ -348,7 +352,7 @@
         "German captioned film (optional bonus)",
         "Record your own dialogue over the script or the film"
       ],
-      "existing_implementation": "In-world station \"production\" (Find this in the town) — 8 source files reference it; prepared files: French interview script; German comic and script; French captioned film; Bonus German captioned film (optional).",
+      "existing_implementation": "In-world station \"production\" (Find this in the town) — 9 source files reference it; prepared files: French interview script; German comic and script; French captioned film; Bonus German captioned film (optional).",
       "station": "production",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -357,6 +361,7 @@
         "src/academics/subject-pages.ts",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world-learning-data.mjs",
         "src/world-study-ui.ts"
       ],
@@ -399,7 +404,7 @@
         "Back-cover story summary",
         "Sponsor field, barcode, game logo and copyright"
       ],
-      "existing_implementation": "In-world station \"design\" (Find this in the town) — 9 source files reference it; prepared files: Editable front GIMP file; Editable back GIMP file; Front/back print proof; Finished disc PNG.",
+      "existing_implementation": "In-world station \"design\" (Find this in the town) — 10 source files reference it; prepared files: Editable front GIMP file; Editable back GIMP file; Front/back print proof; Finished disc PNG.",
       "station": "design",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -408,6 +413,7 @@
         "src/academics/subject-pages.ts",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world/exhibit-model.mjs",
         "src/world/learning-objects.ts",
         "src/world-learning-data.mjs"
@@ -450,7 +456,7 @@
         "Illustrated professional preservation stages",
         "Materials and their conceptual roles"
       ],
-      "existing_implementation": "In-world station \"anatomy\" (Find this in the town) — 9 source files reference it; prepared files: Illustrated biology and chemistry poster; Supporting research.",
+      "existing_implementation": "In-world station \"anatomy\" (Find this in the town) — 10 source files reference it; prepared files: Illustrated biology and chemistry poster; Supporting research.",
       "station": "anatomy",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -460,6 +466,7 @@
         "src/adventure/ui.ts",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world-learning-data.mjs",
         "src/world-study-ui.ts"
       ],
@@ -490,13 +497,14 @@
         "Use a rhetorical question, emotive language, evidence and inclusive repetition",
         "Give a counterclaim and a reasoned refutation, with actual DDE 6 footage"
       ],
-      "existing_implementation": "In-world station \"rhetoric\" (Find this in the town) — 5 source files reference it; prepared files: Seven-speaker script and shot list; Editable presentation.",
+      "existing_implementation": "In-world station \"rhetoric\" (Find this in the town) — 6 source files reference it; prepared files: Seven-speaker script and shot list; Editable presentation.",
       "station": "rhetoric",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
         "src/academics/guide-data.mjs",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world-learning-data.mjs"
       ],
       "evidence_files": [
@@ -526,7 +534,7 @@
         "Mention offerings, marigolds and decorated skulls",
         "Give your opinion and explain what you like most"
       ],
-      "existing_implementation": "In-world station \"production\" (Find this in the town) — 8 source files reference it; prepared files: French speaking prompts; German speaking prompts.",
+      "existing_implementation": "In-world station \"production\" (Find this in the town) — 9 source files reference it; prepared files: French speaking prompts; German speaking prompts.",
       "station": "production",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -535,6 +543,7 @@
         "src/academics/subject-pages.ts",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world-learning-data.mjs",
         "src/world-study-ui.ts"
       ],
@@ -565,7 +574,7 @@
         "Point to an example or change from the project",
         "Submit the reflection in the correct individual assignment"
       ],
-      "existing_implementation": "In-world station \"reflection\" (Find this in the town) — 6 source files reference it; prepared files: Reflection prompts.",
+      "existing_implementation": "In-world station \"reflection\" (Find this in the town) — 7 source files reference it; prepared files: Reflection prompts.",
       "station": "reflection",
       "implementation_files": [
         "src/academics/classroom-route.mjs",
@@ -573,6 +582,7 @@
         "src/academics/documents.ts",
         "src/project-games.mjs",
         "src/project-requirements.mjs",
+        "src/world/academic-display-assets.mjs",
         "src/world-learning-data.mjs"
       ],
       "evidence_files": [
@@ -1052,104 +1062,7 @@
       "status": "archive-optional"
     }
   ],
-  "nameVariants": [
-    {
-      "file": "public/project/presentation.pdf",
-      "seen": "Ahmed Ramy",
-      "closest": "Ahmad Rami",
-      "distance": 2
-    },
-    {
-      "file": "public/project/reflection.pdf",
-      "seen": "Ahmed Ramy",
-      "closest": "Ahmad Rami",
-      "distance": 2
-    },
-    {
-      "file": "public/project/reflection.pdf",
-      "seen": "Kareem Mokhles",
-      "closest": "Kareem Mokhless",
-      "distance": 1
-    },
-    {
-      "file": "public/project/reflection.pdf",
-      "seen": "Malek Wissam",
-      "closest": "Malek Wessam",
-      "distance": 1
-    },
-    {
-      "file": "public/project/reflection.pdf",
-      "seen": "Sara Qadri",
-      "closest": "Sara Kadry",
-      "distance": 2
-    },
-    {
-      "file": "public/project/reflection.pdf",
-      "seen": "Omar Hany",
-      "closest": "Omar Hani",
-      "distance": 1
-    },
-    {
-      "file": "public/project/research.pdf",
-      "seen": "Ahmed Ramy",
-      "closest": "Ahmad Rami",
-      "distance": 2
-    },
-    {
-      "file": "public/project/research.pdf",
-      "seen": "Kareem Mokhles",
-      "closest": "Kareem Mokhless",
-      "distance": 1
-    },
-    {
-      "file": "public/project/research.pdf",
-      "seen": "Malek Wissam",
-      "closest": "Malek Wessam",
-      "distance": 1
-    },
-    {
-      "file": "public/project/research.pdf",
-      "seen": "Sara Qadri",
-      "closest": "Sara Kadry",
-      "distance": 2
-    },
-    {
-      "file": "public/project/research.pdf",
-      "seen": "Omar Hany",
-      "closest": "Omar Hani",
-      "distance": 1
-    },
-    {
-      "file": "public/project/sources.pdf",
-      "seen": "Ahmed Ramy",
-      "closest": "Ahmad Rami",
-      "distance": 2
-    },
-    {
-      "file": "public/project/sources.pdf",
-      "seen": "Kareem Mokhles",
-      "closest": "Kareem Mokhless",
-      "distance": 1
-    },
-    {
-      "file": "public/project/sources.pdf",
-      "seen": "Malek Wissam",
-      "closest": "Malek Wessam",
-      "distance": 1
-    },
-    {
-      "file": "public/project/sources.pdf",
-      "seen": "Sara Qadri",
-      "closest": "Sara Kadry",
-      "distance": 2
-    },
-    {
-      "file": "public/project/sources.pdf",
-      "seen": "Omar Hany",
-      "closest": "Omar Hani",
-      "distance": 1
-    }
-  ],
+  "nameVariants": [],
   "brokenLinks": [
     {
       "file": "src/main.ts",
