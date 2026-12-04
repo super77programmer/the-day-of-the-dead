@@ -210,6 +210,75 @@ test('the timed route of every level: no hit, every coin, 1.0 s between the inpu
   }
 });
 
+test('the physics keep the binding tuning', () => {
+  const level = built[0].level;
+  const dt = 1 / 120;
+  const advance = (state, steps, action = null) => {
+    let next = state;
+    for (let i = 0; i < steps; i++) next = engine.stepRun(next, level, action, dt);
+    return next;
+  };
+
+  // jump: apex 1.45 m, 0.72 s in the air
+  let state = engine.createRunState(level);
+  let maxOffset = 0;
+  let airTime = 0;
+  for (let i = 0; i < 200; i++) {
+    state = engine.stepRun(state, level, i === 0 ? 'jump' : null, dt);
+    maxOffset = Math.max(maxOffset, state.offset);
+    if (state.offset > 0) airTime += dt;
+  }
+  near(maxOffset, TUNING.jumpApex, 0.01);
+  near(airTime, TUNING.jumpDuration, 0.02);
+
+  // lane change: 0.22 s from one lane centre to the next, never a teleport
+  const moveLeft = level.startLane > 0;
+  const start = engine.laneOffset(level.startLane);
+  const target = engine.laneOffset(moveLeft ? level.startLane - 1 : level.startLane + 1);
+  state = engine.createRunState(level);
+  state = engine.stepRun(state, level, moveLeft ? 'left' : 'right', dt);
+  const half = advance(state, 11);
+  assert.ok(half.lat > Math.min(start, target) && half.lat < Math.max(start, target),
+    'the runner moves over the lane change');
+  const done = advance(state, 26);
+  near(done.lat, target, 1e-9);
+  near(done.t - state.t, TUNING.laneChange, 0.02);
+
+  // slide: 0.70 s
+  state = engine.createRunState(level);
+  state = engine.stepRun(state, level, 'slide', dt);
+  near(state.slideEnd, TUNING.slideDuration, 1e-9);      // the slide ends 0.70 s after the press
+
+  // a combined action changes the lane and jumps in the same input
+  state = engine.createRunState(level);
+  state = engine.stepRun(state, level, moveLeft ? 'jumpLeft' : 'jumpRight', dt);
+  assert.equal(state.laneTarget, moveLeft ? level.startLane - 1 : level.startLane + 1);
+  assert.notEqual(state.jumpStart, null);
+});
+
+test('a hit is counted once, and the first hit says what it was', () => {
+  const level = built.find(entry => entry.id === 1).level;
+  const bar = level.slideBars[0];
+  const dt = 1 / 120;
+  let state = engine.createRunState(level);
+  state = {
+    ...state,
+    lat: engine.laneOffset(bar.lane),
+    laneTarget: bar.lane,
+    laneStartLat: engine.laneOffset(bar.lane)
+  };
+  let first = null;
+  while (!state.finished && state.t < 20) {
+    const before = state.hits;
+    state = engine.stepRun(state, level, null, dt);
+    if (state.hits > before && !first) first = { hits: state.hits, hit: state.firstHit };
+  }
+  assert.ok(first, 'the runner hits the bar');
+  assert.equal(first.hits, 1, 'the bar is counted once');
+  assert.equal(first.hit.kind, 'bar');
+  assert.equal(first.hit.forward, bar.forward);
+});
+
 test('the shared engine builds every level file, and the browser build exposes it', () => {
   for (const { id, params, level } of built) {
     const again = buildLevel(params, model);

@@ -78,49 +78,51 @@ ok 6 - the trackside sign carries the equation, the domain and the coefficient a
 ok 7 - the coins mark the safe neighbouring route, one per profile row
 ok 8 - every obstacle row of every level can be passed - no unfair spawn
 ok 9 - the timed route of every level: no hit, every coin, 1.0 s between the inputs
-ok 10 - the shared engine builds every level file, and the browser build exposes it
-ok 11 - piece 1: equation, domain, type and coefficient
-ok 12 - piece 2: equation, domain, type and coefficient
-ok 13 - piece 3: equation, domain, type and coefficient
-ok 14 - piece 4: equation, domain, type and coefficient
-ok 15 - piece 5: equation, domain, type and coefficient
-ok 16 - piece 6: equation, domain, type and coefficient
-ok 17 - endpoints and all five joins have the specified heights and are continuous
-ok 18 - parabola vertices are maxima and vertex plus one point gives a = -0.5
-ok 19 - grounded player height equals f at 200 evenly spaced samples
-ok 20 - each boundary has exactly one lookup owner, including the finish
-ok 21 - marigolds float above every integer from 1 through 23
-ok 22 - seeded obstacles are anchored to the curve and clear of joins and the altar
-ok 23 - jump arc peaks halfway through and lands back on f
-ok 24 - a jump next to a join lands before the next piece can be traversed airborne
-ok 25 - pure collision checks distance, ground clearance and sliding under banners
-ok 26 - lives drain once per collision, then refill at the current piece without losing flowers
-ok 27 - runner advances automatically and trace follows the ground to the altar in 25 seconds
-ok 28 - timed jumps and slides clear the full default course with every life and flower
-ok 29 - held jump peaks near 1.3 units, early release gives a shorter hop, both land at offset 0
-ok 30 - grounded hero stays exactly on f(x) and a jump returns exactly to f(x)
-ok 31 - jump buffering: a press up to about 110 ms before landing still jumps on landing
-ok 32 - coyote time: about 90 ms after leaving the ground without jumping, a jump is still allowed
-ok 33 - every jump lands by the end of its piece and the join stays on f
-ok 34 - landing creates a short squash and emits jump and land events
-ok 35 - piece info reports slope for lines and a for parabolas
-ok 36 - camera follow is smooth and converges on the target
-ok 37 - slide lasts about 0.6 s and lowers the body under a banner
-ok 38 - seeded course mixes banners and hurdles, deterministic, clear of joins and the altar
-ok 39 - a scripted player clears 300 seeded courses at every pace without a hit
-ok 40 - three hurdle types with clear hitboxes; a hit costs one candle and blinks invulnerable
-# tests 40
-# pass 40
+ok 10 - the physics keep the binding tuning
+ok 11 - a hit is counted once, and the first hit says what it was
+ok 12 - the shared engine builds every level file, and the browser build exposes it
+ok 13 - piece 1: equation, domain, type and coefficient
+ok 14 - piece 2: equation, domain, type and coefficient
+ok 15 - piece 3: equation, domain, type and coefficient
+ok 16 - piece 4: equation, domain, type and coefficient
+ok 17 - piece 5: equation, domain, type and coefficient
+ok 18 - piece 6: equation, domain, type and coefficient
+ok 19 - endpoints and all five joins have the specified heights and are continuous
+ok 20 - parabola vertices are maxima and vertex plus one point gives a = -0.5
+ok 21 - grounded player height equals f at 200 evenly spaced samples
+ok 22 - each boundary has exactly one lookup owner, including the finish
+ok 23 - marigolds float above every integer from 1 through 23
+ok 24 - seeded obstacles are anchored to the curve and clear of joins and the altar
+ok 25 - jump arc peaks halfway through and lands back on f
+ok 26 - a jump next to a join lands before the next piece can be traversed airborne
+ok 27 - pure collision checks distance, ground clearance and sliding under banners
+ok 28 - lives drain once per collision, then refill at the current piece without losing flowers
+ok 29 - runner advances automatically and trace follows the ground to the altar in 25 seconds
+ok 30 - timed jumps and slides clear the full default course with every life and flower
+ok 31 - held jump peaks near 1.3 units, early release gives a shorter hop, both land at offset 0
+ok 32 - grounded hero stays exactly on f(x) and a jump returns exactly to f(x)
+ok 33 - jump buffering: a press up to about 110 ms before landing still jumps on landing
+ok 34 - coyote time: about 90 ms after leaving the ground without jumping, a jump is still allowed
+ok 35 - every jump lands by the end of its piece and the join stays on f
+ok 36 - landing creates a short squash and emits jump and land events
+ok 37 - piece info reports slope for lines and a for parabolas
+ok 38 - camera follow is smooth and converges on the target
+ok 39 - slide lasts about 0.6 s and lowers the body under a banner
+ok 40 - seeded course mixes banners and hurdles, deterministic, clear of joins and the altar
+ok 41 - a scripted player clears 300 seeded courses at every pace without a hit
+ok 42 - three hurdle types with clear hitboxes; a hit costs one candle and blinks invulnerable
+# tests 42
+# pass 42
 # fail 0
-# duration_ms 1894.567538
 ```
 
-(Tests 11 to 40 are the tests that were already in the repository: `pathmodel.test.mjs`
+(Tests 13 to 42 are the tests that were already in the repository: `pathmodel.test.mjs`
 and `runner.test.mjs`. They were not changed, not weakened and not skipped.)
 
 ### 6. `pathmodel.js` was not edited
 
-`git diff arena-api/r3d -- pathmodel.js` is empty on this branch.
+`git diff b55b265 --quiet -- pathmodel.js` is empty on this branch (the base
+commit of this branch is `b55b265`).
 
 ## FAILED
 

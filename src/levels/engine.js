@@ -460,7 +460,6 @@
       firstHit: null,
       finished: false,
       rowCursor: 0,
-      barCursor: 0,
       coinCursor: 0,
       lastInput: -Infinity,
       actions: []
@@ -561,18 +560,8 @@
       }
     }
 
-    // --- swept collision with the slide bars -----------------------------------
-    let barCursor = state.barCursor;
-    while (barCursor < level.slideBars.length && level.slideBars[barCursor].forward + BLOCK_DEPTH / 2 < sPrev) barCursor++;
-    for (let i = barCursor; i < level.slideBars.length; i++) {
-      const bar = level.slideBars[i];
-      if (bar.forward - BLOCK_DEPTH / 2 > s) break;
-      if (Math.abs(lat - laneOffset(bar.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
-      if (offset + collider - 1e-9 > bar.underside) {
-        hits++;
-        if (!firstHit) firstHit = { t, kind: 'bar', row: i, forward: bar.forward, lane: bar.lane };
-      }
-    }
+    // The slide bars are part of the row list (kind 'slide-bar'), so the loop above
+    // has already tested them; there is no second bar pass here.
 
     // --- coins -----------------------------------------------------------------
     let coinCursor = state.coinCursor;
@@ -602,7 +591,6 @@
     next.hits = hits;
     next.firstHit = firstHit;
     next.rowCursor = rowCursor;
-    next.barCursor = barCursor;
     next.coinCursor = coinCursor;
     next.finished = finished;
     return next;
