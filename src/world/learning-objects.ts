@@ -99,14 +99,20 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   }else{
    const m=new T.MeshBasicMaterial({map:textTexture(ex.name),side:T.DoubleSide});materials.push(m);
    const asset=academicDisplayAssetById[ex.id];
+   face=new T.Mesh(plaqueGeometry,m);
    if(asset){
-    const image=new T.TextureLoader().load(asset.preview,loaded=>{
-     if(disposed){loaded.dispose();return;}
-     loaded.colorSpace=T.SRGBColorSpace;m.map=loaded;m.needsUpdate=true;changed();
-    });
-    image.colorSpace=T.SRGBColorSpace;textures.push(image);
-   }
-   face=new T.Mesh(plaqueGeometry,m);face.position.y=1.5;face.userData.exhibit=ex.id;face.userData.displayAsset=asset?.id;group.add(face);
+    // The preview photo loads the first time its plaque is drawn, not when the town is built.
+    const plaque=face;
+    plaque.onBeforeRender=()=>{
+     plaque.onBeforeRender=()=>{};
+     if(disposed)return;
+     const image=new T.TextureLoader().load(asset.preview,loaded=>{
+      if(disposed){loaded.dispose();return;}
+      loaded.colorSpace=T.SRGBColorSpace;m.map=loaded;m.needsUpdate=true;changed();
+     });
+     image.colorSpace=T.SRGBColorSpace;textures.push(image);
+    };
+   }face.position.y=1.5;face.userData.exhibit=ex.id;face.userData.displayAsset=asset?.id;group.add(face);
    box(group,0,1.5,-.035,.76,.935,.06,wood);box(group,0,.56,-.04,0.075,1.02,0.075,wood);box(group,0,.08,-.04,.38,.06,.26,stoneMid);box(group,0,.025,-.04,.52,.07,.36,stoneDark);
   }
   const missionRing=new T.Mesh(missionRingGeometry,gold);missionRing.rotation.x=Math.PI/2;missionRing.position.y=.03;missionRing.visible=false;group.add(missionRing);group.name=ex.name;group.visible=ex.id==='story';return {ex,group,face,missionRing,position:new T.Vector3(...loc.position)};
