@@ -24,7 +24,7 @@ for(const realm of ['living','afterlife'])test(`reading preserves the ${realm} w
   world,readingMode:false,readingMusicConsent:false,worldEntryRequest:0,checkpointDelay:null,ending:false,exploring:realm==='living',heldTravel:new Set(),manualUntil:0,
   travel:{distance:72},timeline:{scrollTrigger:{disable:noop,enable:noop,refresh:noop}},
   inputObserver:{disable:()=>calls.push('disable-scroll'),enable:()=>calls.push('enable-scroll')},
-  visitControls:{close:noop},musicLibrary:{stopExternal:noop},readingMotion:{enter:noop,leave:noop},
+  visitControls:{close:noop,attachNavElement:noop},mountReadingGuide:noop,musicLibrary:{stopExternal:noop},readingMotion:{enter:noop,leave:noop},
   persistVisit:force=>calls.push(['save',force]),stopFilmMusic:noop,stopConcertMusic:noop,pauseTour:noop,cancelHostStory:noop,
   dialog:{open:false},checkpoint:{open:false},stopTravel:noop,clearTouch:noop,syncCheckpointHud:noop,refreshCityAudio:noop,
   exitUnderworldExplore:()=>assert.fail('Reading must retain the realm'),setExplore:()=>assert.fail('Reading must retain walking mode'),
