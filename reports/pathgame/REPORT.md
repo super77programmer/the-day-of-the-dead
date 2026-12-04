@@ -66,3 +66,15 @@ ok 30 - three hurdle types with clear hitboxes; a hit costs one candle and blink
 # pass 30
 # fail 0
 ```
+
+# Round 3 — in-world 3D maths HUD (this branch)
+
+Scope on `arena/6b68737b-the-day-of-the-dead`: `src/mathshud.js` + `tests/mathshud.test.mjs` only. Full VERIFIED / FAILED / UNVERIFIED report with exact test output: [../arena-agent/hud.md](../arena-agent/hud.md).
+
+- `node --test tests/mathshud.test.mjs` → 21 tests, 21 pass, 0 fail.
+- `node --test tests/*.test.mjs` → 51 tests, 51 pass, 0 fail (the 30 round-2 tests above are unchanged and still pass).
+- The HUD is a pure state machine plus a lazy THREE builder: six `PlaneGeometry`/`CanvasTexture` panels (`MathsHud3D`) and a `THREE.Line` minimap (`MathsHudMinimap`) in the scene — no DOM overlay screens, English only, 0 Arabic offenders repo-wide with the binding `hasArabic` detector.
+- Level timers are the binding targets 48/56/56/64/72/80 s (all inside 40 s–1:30); equations/domains/a come straight from `pathmodel.js`.
+- Tour hook: listen-then-Continue unlocks on narration end or after 12 s and never auto-advances; assist after 3 fails or 4 minutes; `returnToTour` returns cleanly from any state.
+- HUD cost estimate 9 draws / 320 tris / ≈6.94 MiB textures, under every cap; no budget, contract or existing test was changed.
+- Unverified: real browser/GPU rendering (none available in this environment) and end-to-end wiring into `src/scene.js` — that module lives on other branches.
