@@ -136,7 +136,6 @@ function showBeat() {
   scene.duration=clamp(2.5+beat.text.length/15,4.2,10.7);
   $('cinema-title').textContent=lang[scene.kind];
   $('cinema-place').textContent=shift.district.name;
-  $('cinema-caption').dir=lang.direction;
   $('cinema-caption').lang=lang.tag;
   $('cinema-speaker').textContent=beat.speaker;
   $('cinema-line').textContent=beat.text;
@@ -176,7 +175,7 @@ function speak(who,line,meta) {
     return;
   }
   $('dialogue').hidden=false;$('speaker').textContent=who;$('line').textContent=text;
-  $('line').dir=lang.direction;$('line').lang=lang.tag;
+  $('line').lang=lang.tag;
   dialogueUntil=shift.time+clamp(2+text.length/15,4.7,9.5);
   status(who+' · '+text);
   playStoryVoice({speaker:who,text,role:'passenger'});
@@ -186,7 +185,7 @@ function displayQuiz(question) {
   if(!question)return;
   const lang=LANGUAGES[pref.storyLanguage];
   const text=shift?.job?fareQuestion(shift.job.data,question.phase,pref.storyLanguage):question.text;
-  $('quiz').dir=lang.direction;$('quiz').lang=lang.tag;
+  $('quiz').lang=lang.tag;
   $('quiz-stage').textContent='· '+lang.stages[question.phase];
   $('quiz-question').textContent=text;
   $('answers').replaceChildren(...question.options.map((option,i)=>{
@@ -386,7 +385,7 @@ function jobRows(run) {
     const captions={available:'Waiting',boarding:'Boarding',inTransit:'In transit',dropoffReady:'Dropoff ready',settled:'Settled'};
     const paid=run?.payouts[i];
     const marker=i>current?'UPCOMING':paid?'+'+(paid.fare+paid.tip+paid.bonus)+' MXN':captions[j.state].toUpperCase();
-    return '<div class="job-row"><div><strong dir="auto">'+fareTitle(j.data,pref.storyLanguage)+'</strong><em>'+j.data.pickup.name+' → '+j.data.drop.name+'</em></div><small>'+marker+'</small></div>';
+    return '<div class="job-row"><div><strong>'+fareTitle(j.data,pref.storyLanguage)+'</strong><em>'+j.data.pickup.name+' → '+j.data.drop.name+'</em></div><small>'+marker+'</small></div>';
   }).join('');
 }
 function summary(reason) {

@@ -112,7 +112,6 @@ h1{font:1000 clamp(87px,11.2vw,174px)/.795 var(--display);letter-spacing:-.093em
 .cinema-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-top: 10px; }
 .cinema-controls button { min-height: 36px; pointer-events: auto; }
 .cinema-controls .primary { min-width: 112px; justify-content: center; }
-[dir="rtl"] #cinema-line, #line[dir="rtl"], #quiz[dir="rtl"] { font-family: system-ui, Tahoma, Arial, sans-serif; line-height: 1.62; }
 @media (max-width: 540px) {
   .story-language > span { display: none; }
   .story-language select { padding-inline: 3px; }
