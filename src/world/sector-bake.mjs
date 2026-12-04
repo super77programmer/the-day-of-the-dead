@@ -83,7 +83,11 @@ export function sectorKeyOf(mesh){
  * by this key and only merges identical ones.
  */
 function layoutKey(geometry){
- const parts=Object.keys(geometry.attributes).sort().map(name=>`${name}:${geometry.attributes[name].itemSize}`);
+ const parts=Object.keys(geometry.attributes).sort().map(name=>{
+  const attribute=geometry.attributes[name];
+  const type=attribute.isFloat16BufferAttribute?'half':attribute.array.constructor.name;
+  return `${name}:${attribute.itemSize}:${type}:${attribute.normalized}:${attribute.gpuType}`;
+ });
  if(geometry.index)parts.push('indexed');
  return parts.join('|');
 }
@@ -127,9 +131,16 @@ export function bakeSector(meshes,{name='baked',colorOf=mesh=>mesh.material.colo
   const geometry=mergeGeometries(geos,false);
   geos.forEach(geo=>geo.dispose());
   if(!geometry)continue;
-  merged.push({geometry,layout,map:group[0].material.map??null,count:geos.length});
+  // Three's merge preserves the bytes but drops the half-float marker.
+  for(const [name,attribute] of Object.entries(group[0].geometry.attributes)){
+   if(!attribute.isFloat16BufferAttribute)continue;
+   const packed=geometry.getAttribute(name);
+   geometry.setAttribute(name,new T.Float16BufferAttribute(packed.array,packed.itemSize,packed.normalized));
+  }
+  merged.push({geometry,layout,map:group[0].material.map??null,sources:group});
  }
  if(!merged.length)return undefined;
+ const sourceVisibility=new Map(merged.flatMap(entry=>entry.sources.map(source=>[source,source.visible])));
  // One material per distinct texture: vertex colours carry the tint, so a whole sector's
  // timber still samples its grain while costing a single draw.
  const materials=new Map();
@@ -158,7 +169,7 @@ export function bakeSector(meshes,{name='baked',colorOf=mesh=>mesh.material.colo
     mesh.matrixAutoUpdate=false;mesh.updateMatrix();
     parent.add(mesh);created.push(mesh);
    }
-   for(const source of usable){
+   for(const source of sourceVisibility.keys()){
     // Hide, do not remove: the originals stay available for raycasts, colliders
     // and the geometry audit, and `restore` is then a visibility flag.
     source.visible=false;
@@ -166,11 +177,11 @@ export function bakeSector(meshes,{name='baked',colorOf=mesh=>mesh.material.colo
    return created;
   },
   restore(){
-   for(const source of usable)source.visible=true;
+   for(const [source,visible] of sourceVisibility)source.visible=visible;
   },
   get result(){
-   const before=usable.length,after=merged.reduce((sum,entry)=>sum+entry.count,0)/Math.max(1,merged.length);
-   return {baked:merged.reduce((sum,entry)=>sum+1,0),sources:before,removed:before-merged.length};
+   const before=sourceVisibility.size;
+   return {baked:merged.length,sources:before,removed:before-merged.length};
   },
  };
 }
@@ -202,8 +213,9 @@ export function bakeSectors(root,{minSectorSize=2,visibleOnly=false}={}){
   const baked=bakeSector(meshes,{name:key});
   if(!baked)continue;
   const created=baked.apply(root.parent??root);
-  applied.push({key,baked:created.length,sources:meshes.length});
-  sources+=meshes.length;drawnBefore+=meshes.length;
+  const folded=baked.result.sources;
+  applied.push({key,baked:created.length,sources:folded});
+  sources+=folded;drawnBefore+=folded;
  }
  return {applied,sources,drawsBefore:drawnBefore,drawsAfter:applied.reduce((sum,entry)=>sum+entry.baked,0),saved:drawnBefore-applied.reduce((sum,entry)=>sum+entry.baked,0)};
 }

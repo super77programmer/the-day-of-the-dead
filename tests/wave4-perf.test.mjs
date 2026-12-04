@@ -157,6 +157,28 @@ test('baking a sector folds many untextured meshes into one vertex-coloured draw
  assert.match(scene.children.find(o=>o!==root).name,/^street-north baked/);
 });
 
+test('sector baking preserves packed UVs and leaves unmatched layouts visible',()=>{
+ const scene=new T.Scene(),root=new T.Group();scene.add(root);
+ const material=new T.MeshStandardMaterial({map:new T.Texture()});
+ const meshes=Array.from({length:3},()=>{
+  const mesh=new T.Mesh(new T.BoxGeometry(),material);mesh.name='home';root.add(mesh);return mesh;
+ });
+ for(const mesh of meshes.slice(0,2)){
+  const uv=mesh.geometry.getAttribute('uv');
+  const packed=new T.Float16BufferAttribute(new Uint16Array(uv.count*2),2);
+  for(let i=0;i<uv.count;i++)packed.setXY(i,.25,1.5);
+  mesh.geometry.setAttribute('uv',packed);
+ }
+ const report=bakeSectors(root);
+ assert.equal(report.sources,2);
+ assert.equal(report.saved,1);
+ assert.deepEqual(meshes.map(mesh=>mesh.visible),[false,false,true]);
+ const uv=scene.children.find(object=>object!==root).geometry.getAttribute('uv');
+ assert.equal(uv.isFloat16BufferAttribute,true);
+ assert.equal(uv.getX(0),.25);
+ assert.equal(uv.getY(uv.count-1),1.5);
+});
+
 test('a sector with nothing mergeable is left exactly as it was',async()=>{
  const root=new T.Group();
  const a=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial({map:new T.Texture()}));
