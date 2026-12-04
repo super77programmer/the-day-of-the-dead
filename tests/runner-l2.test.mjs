@@ -335,12 +335,14 @@ test('train schedule: one lane each, never overlapping, 1.2 s warning, >= 1.0 s 
 });
 
 test('the timed route is solvable for several seeds: 64 s without a single hit', () => {
-  for (const seed of [2, 7, 99, 1234]) {
+  for (const seed of [2, 7, 99, 1234, 65535, 11]) {
     const result = L.validateRoute(seed);
     assert.equal(result.ok, true, `seed ${seed} timed route hits: ${JSON.stringify(result.hitRows.slice(0, 8))}`);
     assert.equal(result.hits, 0);
     near(result.endZ, L.LEVEL_LENGTH, 3, `seed ${seed} end z`);
     assert.ok(result.finishedTime >= 64 - 1e-9, 'runs the full 64 s');
+    assert.ok(result.jumps >= 2, `seed ${seed}: the timed route exercises the jump mechanic (${result.jumps} jumps)`);
+    assert.ok(result.laneChanges >= 5, `seed ${seed}: the timed route exercises lane changes (${result.laneChanges})`);
     assert.ok(result.laneChanges + result.jumps > 10, 'the route really plays the level');
   }
 });
