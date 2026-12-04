@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {bundleWorldFixture} from './helpers/bundle-world-fixture.mjs';
+import {sourceURL} from './helpers/source-loader.mjs';
 
 const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v=>({width:String(v).length*12})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 if(!globalThis.document)globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(_v){}}),defaultView:{}};
@@ -10,11 +10,8 @@ T.TextureLoader.prototype.load=function(){return new T.Texture();};
 const {measureScene,checkBudgets,geometryBytes,textureBytes,lightOwnerOf,SCENE_BUDGETS,LANE_PREFIXES,NESTED_LANES}=await import('../src/world/scene-budget.mjs');
 const {collectMaterials,materialKey,createShaderWarmup,warmInBackground}=await import('../src/world/shader-warmup.mjs');
 
-let neighborhoodFixture;
-let afterlifeFixture;
-
 const neighbourhood=async()=>{
- const {createNeighborhood}=await (neighborhoodFixture??=bundleWorldFixture("export {createNeighborhood} from './src/world/neighborhood.ts';"));
+ const {createNeighborhood}=await import(await sourceURL(new URL('../src/world/neighborhood.ts',import.meta.url).pathname));
  const scene=new T.Scene(),world=createNeighborhood(scene);
  world.setPrewarm(true);
  return {scene,world};
@@ -118,7 +115,7 @@ test('a lane that names its lights but parents them on the scene is still credit
 
 test('the Afterlife realm holds its own budgets',async()=>{
  const {world}=await neighbourhood();
- const {createWorldOfTheDead}=await (afterlifeFixture??=bundleWorldFixture("export {createWorldOfTheDead} from './src/world/world-of-the-dead.ts';"));
+ const {createWorldOfTheDead}=await import(await sourceURL(new URL('../src/world/world-of-the-dead.ts',import.meta.url).pathname));
  const scene=new T.Scene();
  const dead=createWorldOfTheDead(scene,world.p,{density:{crowd:1,particles:1,effects:1}});
  try{

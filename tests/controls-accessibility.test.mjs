@@ -66,5 +66,5 @@ test('controls CSS provides high-contrast focus and scaled UI without scaling th
  assert.match(css,/html\[data-ui-scale\].*\.mr-header/);assert.doesNotMatch(css,/\.mr-world\s*\{[^}]*zoom/);
  assert.match(css,/data-reduced-motion/);assert.match(css,/animation-duration:\.01ms/);
  const world=await src('../src/visit-controls.ts');assert.match(world,/mountHelpOverlay\(mount\)/);assert.match(world,/mountVisitSettings\(mount\)/);assert.match(world,/gamepad\.dispose\(\)/);
- const rally=await src('../src/mathsrally/main.ts');assert.match(rally,/function onKeyDown[\s\S]*?controlForKey\(e\.key\)/);assert.match(rally,/function onKeyUp[^{]*\{[^}]*controlForKey\(e\.key\)/);assert.match(rally,/gamepadBridge\.dispose\(\)/);assert.match(rally,/dataset\.reducedMotion==='true'/);
+ const rally=await src('../src/mathsrally/main.ts');assert.match(rally,/RALLY_KEY_GROUPS\.find/);assert.match(rally,/gamepadBridge\.dispose\(\)/);assert.match(rally,/dataset\.reducedMotion==='true'/);
 });

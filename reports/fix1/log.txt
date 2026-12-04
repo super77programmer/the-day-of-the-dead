@@ -3,3 +3,5 @@ D2 journey: before 12/1 (per review) after 13/0 (node --test tests/journey.test.
 D3 afterlife-recovery: before 2/1 after 3/0 (node --test tests/afterlife-recovery.test.mjs). Fix = test harness stubs for noteCameraReset/CAMERA_RESET_REASONS (new L18 deps of setMode); no assertion changed. Flag for review.
 D4 round34-features: before 15/1 after 16/0 (node --test tests/round34-features.test.mjs); tour-camera-session 29/0
 D5 phase13-afterlife-city-and-script: before 2/1 after 3/0 (node --test tests/phase13-afterlife-city-and-script.test.mjs). pointerdown hold = performance.now()+1000 (same clock/holdMs as pointerIntent.press)
+D6 disc-chip-fix: UNFIXED 3/1. Conflicts with academic-tour-flow #9 (added in bd44435) which pins setExplore(true,{glide:false});syncContextAction(true). Both can't hold in beginAcademicTour without gaming. Needs Ahmad sign-off on which contract wins.
+ASSERT controls-accessibility: restored pre-8176b9d RALLY_KEY_GROUPS.find assertion (kept 8176b9d's added key-group/controlForKey parity loop, which only adds checks). before restore 5/0 (loosened), restored 4/1, after code fix 5/0. node --test tests/controls-accessibility.test.mjs

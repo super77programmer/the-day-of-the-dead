@@ -18,6 +18,7 @@ import {mountHelpOverlay} from '../controls/help-overlay.ts';
 import {mountVisitSettings} from '../controls/settings.ts';
 import {mountGamepadBridge} from '../controls/gamepad-bridge.mjs';
 import {RALLY_KEY_GROUPS} from '../controls/key-map.mjs';
+const rallyControlForKey=(key:string)=>RALLY_KEY_GROUPS.find(group=>group.keys.includes(key))?.control??controlForKey(key);
 
 const isTourMode = location.search.includes('tour=academic');
 if (isTourMode) document.body.classList.add('mr-tour');
@@ -284,11 +285,11 @@ function resumeFromPause(){paused=false;autoPaused=false;hideOverlay();}
 function onKeyDown(e:KeyboardEvent){if(shouldPreventGameKey(e.key,e.target,{dialogOpen}))e.preventDefault();if(e.repeat)return;
  if(dialogOpen){if(paused&&(e.key==='Escape'||e.key==='p'||e.key==='P')){e.preventDefault();resumeFromPause();}return;}
  if(e.key==='p'||e.key==='P'||e.key==='Escape'){showPause();return;}
- const control=controlForKey(e.key);if(control)setControl(keySourceId(e.key),control,true);
+ const control=rallyControlForKey(e.key);if(control)setControl(keySourceId(e.key),control,true);
 }
 // The release must name the same source id the press registered, otherwise the
 // held-control tracker keeps steering/throttle/brake latched after the key is let go.
-function onKeyUp(e:KeyboardEvent){const control=controlForKey(e.key);if(control)setControl(keySourceId(e.key),control,false);}
+function onKeyUp(e:KeyboardEvent){const control=rallyControlForKey(e.key);if(control)setControl(keySourceId(e.key),control,false);}
 function restart(){sessionStorage.removeItem('rally-session-state');state.piece=0;state.phase='start-gate';state.completedPieces.length=0;state.answers.length=0;state.wrong=0;state.won=false;state.crosscheckStart=null;state.practiceIndex=0;rallySeconds=sectorSeconds=rallyPenalty=sectorPenalty=0;spanSplits.length=0;progress=0;velocity=lateral=lateralSpeed=0;rallyCar.remainder=0;obstacleHits.clear();dust?.reset();skids?.reset();gateBanners?.reset();cheerCrowd?.reset();dustClock=0;started=false;paused=false;notes.innerHTML='<li class="mr-empty">No coordinates collected yet.</li>';hideOverlay();intro();updateHud();}
 
 function tick(now:number){if(disposed||!visible||contextLost)return;raf=requestAnimationFrame(tick);const dt=clampFrameDelta((now-lastTime)/1000,{max:.04,min:.001});lastTime=now;if(!renderer)return;
