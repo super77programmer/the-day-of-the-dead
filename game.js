@@ -584,7 +584,7 @@
       text(`${run.time.toFixed(1)} s   /   T exit   /   R retake   /   G grid`, 1169, 688, 14, soft, 650, 'right');
       return;
     }
-    const groups = [['SPACE / UP', 'Jump'], ['DOWN / S', 'Slide'], ['T', 'Trace'], ['G', 'Grid'], ['R', 'Restart'], ['− / +', 'Pace']];
+    const groups = [['SPACE / UP', 'Jump'], ['DOWN / S', 'Slide'], ['T', 'Record'], ['G', 'Grid'], ['R', 'Restart'], ['− / +', 'Pace']];
     const widths = [168, 146, 103, 94, 119, 105];
     let x = 30;
     for (const [i, [key, label]] of groups.entries()) {
