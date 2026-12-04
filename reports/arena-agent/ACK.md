@@ -1,0 +1,3 @@
+Understood: I am the Runner Tests agent on arena/f2ec230f-the-day-of-the-dead (base b55b265 = arena-api/r3d). I write the acceptance suite for the 3D runner: no-Arabic, no-2D, 40-90s durations, distinct equations, solvability, determinism, budgets, no dead-ends. Binding: R3D_CONTRACT.md + AHMAD_SAID.md + TOUR_BRIEF.md.
+Files I touch: tests/r3d-levels.test.mjs, tests/no2d.test.mjs, tests/acceptance.test.mjs, tests/arabic-scan.test.mjs, tests/budgets.test.mjs, tests/tour-gate.test.mjs, reports/arena-agent/tests.md, reports/arena-agent/ACK.md.
+Files I will not touch: pathmodel.js, vendor/three.min.js, game.js, index.html, README.md, R3D_CONTRACT.md, tests/pathmodel.test.mjs, tests/runner.test.mjs, src/**, dist/**, main.
