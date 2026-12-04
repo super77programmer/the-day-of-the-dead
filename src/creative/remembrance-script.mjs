@@ -60,9 +60,9 @@ const living = [
     title: {en: 'Calle de las Flores', fr: 'Calle de las Flores', de: 'Calle de las Flores'},
     caption: {en: 'On 1 and 2 November, love finds the way home.', fr: 'Les 1er et 2 novembre, on accueille les siens.', de: 'Am 1. und 2. November findet Liebe heim.'},
     narration: {
-      en: 'Papel picado flutters overhead in pink, orange and violet, cut by hand from tissue paper. In many places 1 November remembers children and 2 November adults, though dates and customs vary. Neighbours carry armfuls of cempasúchil, the marigold whose Nahuatl name means “twenty flower”.',
-      fr: 'Le papel picado, découpé à la main dans du papier de soie, flotte en rose, orange et violet. Dans bien des régions, le 1er novembre est consacré aux enfants et le 2 aux adultes, mais les coutumes varient. Les voisins portent des brassées de cempasúchil, la rose d’Inde dont le nom nahuatl signifie « fleur vingt ».',
-      de: 'Über der Straße flattert Papel picado in Rosa, Orange und Violett, von Hand aus Seidenpapier geschnitten. Vielerorts gilt der 1. November verstorbenen Kindern und der 2. den Erwachsenen; die Bräuche unterscheiden sich. Nachbarn tragen Arme voll Cempasúchil, eine Studentenblume, deren Nahuatl-Name „Zwanzig-Blume“ bedeutet.',
+      en: 'Papel picado flutters overhead in pink, orange and violet, cut by hand from tissue paper. In many places 1 November remembers children and 2 November adults, though dates and customs vary. Neighbours carry armfuls of cempasúchil, the marigold whose Nahuatl name means “twenty flowers”.',
+      fr: 'Le papel picado, découpé à la main dans du papier de soie, flotte en rose, orange et violet. Dans bien des régions, le 1er novembre est consacré aux enfants et le 2 aux adultes, mais les coutumes varient. Les voisins portent des brassées de cempasúchil, la rose d’Inde dont le nom nahuatl signifie « vingt fleurs ».',
+      de: 'Über der Straße flattert Papel picado in Rosa, Orange und Violett, von Hand aus Seidenpapier geschnitten. Vielerorts gilt der 1. November verstorbenen Kindern und der 2. den Erwachsenen; die Bräuche unterscheiden sich. Nachbarn tragen Arme voll Cempasúchil, eine Studentenblume, deren Nahuatl-Name „zwanzig Blumen“ bedeutet.',
     },
     lookFor: {en: 'Spot a cut-paper pattern that lets the light through.', fr: 'Repérez un motif de papier découpé qui laisse passer la lumière.', de: 'Entdecken Sie ein Papiermuster, durch das Licht fällt.'},
   },
@@ -372,7 +372,7 @@ const afterlife = [
     caption: {en: 'Gather a bouquet and lay a path of petals.', fr: 'Composez un bouquet, semez un chemin de pétales.', de: 'Binden Sie einen Strauß, streuen Sie einen Blütenweg.'},
     narration: {
       en: 'Marisol, the flower seller, helped Lucía gather a bouquet and lay a path of petals. Cempasúchil blooms in autumn, just in time; farms in Puebla and Michoacán grow whole fields of it for the season. Its strong scent is part of the welcome.',
-      fr: 'Marisol, la fleuriste, aida Lucía à composer un bouquet et à semer un chemin de pétales. Le cempasúchil fleurit en automne, juste à temps ; au Puebla et au Michoacán, des champs entiers sont cultivés pour la fête. Son parfum puissant fait partie de l’accueil.',
+      fr: 'Marisol, la fleuriste, aida Lucía à composer un bouquet et à semer un chemin de pétales. Le cempasúchil fleurit en automne, juste à temps ; dans les États de Puebla et du Michoacán, des champs entiers sont cultivés pour la fête. Son parfum puissant fait partie de l’accueil.',
       de: 'Die Blumenverkäuferin Marisol half Lucía, einen Strauß zu binden und einen Blütenweg zu streuen. Cempasúchil blüht im Herbst, genau rechtzeitig; in Puebla und Michoacán werden ganze Felder für das Fest angebaut. Sein kräftiger Duft gehört zum Willkommen.',
     },
     lookFor: {en: 'Find a flower that is not orange.', fr: 'Trouvez une fleur qui n’est pas orange.', de: 'Finden Sie eine Blume, die nicht orange ist.'},
