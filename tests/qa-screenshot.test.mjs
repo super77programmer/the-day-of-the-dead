@@ -9,6 +9,7 @@ import ts from 'typescript';
 // ── Mock DOM ──
 const mockCtx = {
   fillRect: () => {},
+  strokeRect: () => {},
   roundRect: () => {},
   fillStyle: '',
   strokeStyle: '',
@@ -21,6 +22,8 @@ const mockCtx = {
   stroke: () => {},
   moveTo: () => {},
   lineTo: () => {},
+  bezierCurveTo: () => {},
+  quadraticCurveTo: () => {},
   closePath: () => {},
   save: () => {},
   restore: () => {},
@@ -30,6 +33,7 @@ const mockCtx = {
   rect: () => {},
   clip: () => {},
   measureText: () => ({width: 0}),
+  fillText: () => {},
   font: '',
   textAlign: '',
   textBaseline: '',
@@ -55,6 +59,7 @@ const mockCanvas = {
 const mockImg = {src: '', hidden: true, style: {}};
 const mockDiv = {style: {}, textContent: ''};
 globalThis.document = {
+  createElementNS: () => ({addEventListener(){},removeEventListener(){},setAttribute(){},style:{},set src(v){}}),
   createElement: (tag) => {
     if(tag === 'canvas') return mockCanvas;
     if(tag === 'img') return mockImg;
@@ -105,6 +110,12 @@ async function sourceURL(file) {
     const resolved = await import.meta.resolve(spec);
     code = code.replaceAll(`'${spec}'`, `'${resolved}'`).replaceAll(`"${spec}"`, `"${resolved}"`);
   }
+  // Transpiled modules are loaded from data: URLs, which cannot resolve package names.
+  for (const m of [...code.matchAll(/from\s+[\'\"]([^\'\"]+)[\'\"]/g)]) {
+    const spec=m[1];
+    if(spec.startsWith('.')||spec.startsWith('/')||spec.startsWith('three/'))continue;
+    try { const resolved=await import.meta.resolve(spec);code=code.replaceAll(`'${spec}'`,`'${resolved}'`).replaceAll(`"${spec}"`,`"${resolved}"`); } catch {}
+  }
   const relMatches = new Set([...code.matchAll(/from ['"](\.\.?\/[^'"]+)['"]/g)].map(m => m[1]));
   for (const specifier of relMatches) {
     const resolved = path.resolve(path.dirname(file), specifier);
@@ -123,8 +134,8 @@ test('resolveRoom handles names and indices', async () => {
   assert.equal(resolveRoom('0'), 'threshold');
   assert.equal(resolveRoom('1'), 'street');
   assert.equal(resolveRoom('23'), 'garden');
-  assert.equal(resolveRoom('bogus'), 'street');
-  assert.equal(resolveRoom('99'), 'street');
+  assert.throws(() => resolveRoom('bogus'), /Unknown Academic Tour stop/);
+  assert.throws(() => resolveRoom('99'), /Unknown Academic Tour stop/);
 });
 
 test('ROOM_STOPS has 24 entries', async () => {
@@ -132,9 +143,15 @@ test('ROOM_STOPS has 24 entries', async () => {
   assert.equal(ROOM_STOPS.length, 24);
 });
 
-test('defaultCamera returns valid poses for all stops', async () => {
-  const {defaultCamera, ROOM_STOPS} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
-  for (const stop of ROOM_STOPS) {
+test('all 24 Academic Tour stops resolve to the production factory and camera', async () => {
+  const {defaultCamera, resolveProductionStop, ROOM_STOPS} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
+  assert.equal(ROOM_STOPS.length,24);
+  for (const [index,stop] of ROOM_STOPS.entries()) {
+    const selection=resolveProductionStop(stop);
+    assert.equal(selection.stopId,stop);
+    assert.equal(selection.locationId,`living/${stop}`);
+    assert.equal(selection.factoryId,'living-neighborhood');
+    assert.equal(resolveProductionStop(index).stopId,stop);
     const cam = defaultCamera(stop);
     assert.ok(Array.isArray(cam.position) && cam.position.length === 3);
     assert.ok(Array.isArray(cam.look) && cam.look.length === 3);
@@ -153,8 +170,8 @@ test('cameraVariant returns valid variants', async () => {
   }
 });
 
-test('every room id loads under qa=1 and sets __qaReady', async () => {
-  const {runQA, ROOM_STOPS} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
+test('every room id loads under qa=1 and sets __qaReady with production-factory equivalence', async () => {
+  const {runQA, resolveProductionStop, ROOM_STOPS} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
   for (const roomId of ROOM_STOPS) {
     delete globalThis.window.__qaReady;
     delete globalThis.window.__qaInfo;
@@ -162,8 +179,20 @@ test('every room id loads under qa=1 and sets __qaReady', async () => {
     const result = runQA({room: roomId, rendererCtor: MockWebGLRenderer});
 
     assert.equal(result.ready, true, `runQA should return ready=true for ${roomId}`);
+    assert.equal(result.state, 'READY');
     assert.equal(globalThis.window.__qaReady, true, `__qaReady should be true for ${roomId}`);
-    assert.equal(globalThis.window.__qaInfo.room, roomId, `__qaInfo.room should be ${roomId}`);
+    assert.equal(globalThis.window.__qaInfo.stopId, roomId, `__qaInfo.stopId should be ${roomId}`);
+    assert.equal(globalThis.window.__qaInfo.factoryId, 'living-neighborhood');
+    // QA-hook/production factory equivalence: the hook must select exactly what production selects.
+    const selection = resolveProductionStop(roomId);
+    assert.equal(result.info.factoryId, selection.factoryId, `factoryId mismatch for ${roomId}`);
+    assert.equal(result.info.factorySource, selection.factorySource, `factorySource mismatch for ${roomId}`);
+    assert.equal(result.info.rootId, selection.rootId, `rootId mismatch for ${roomId}`);
+    assert.equal(result.info.locationId, selection.locationId, `locationId mismatch for ${roomId}`);
+    assert.deepEqual(result.info.cameraPos, selection.camera.position, `camera position mismatch for ${roomId}`);
+    assert.deepEqual(result.info.cameraTarget, selection.camera.target, `camera target mismatch for ${roomId}`);
+    assert.equal(globalThis.window.__qaInfo.completedRender, true);
+    assert.equal(globalThis.window.__qaInfo.constructionComplete, true);
     assert.ok(globalThis.window.__qaInfo.drawCalls > 0, `drawCalls should be >0 for ${roomId}`);
     assert.ok(Number.isFinite(globalThis.window.__qaInfo.triangles), `triangles should be finite for ${roomId}`);
     assert.ok(Number.isFinite(globalThis.window.__qaInfo.meshCount), `meshCount should be finite for ${roomId}`);
@@ -192,7 +221,7 @@ test('runQA returns info with expected fields', async () => {
   delete globalThis.window.__qaReady;
   delete globalThis.window.__qaInfo;
   const result = runQA({room: 'street', rendererCtor: MockWebGLRenderer});
-  assert.equal(result.info.room, 'street');
+  assert.equal(result.info.stopId, 'street');
   assert.ok(result.info.cameraPos.length === 3);
   assert.ok(result.info.drawCalls > 0);
   assert.ok(result.info.triangles >= 0);
@@ -215,15 +244,42 @@ test('runQA attaches canvas to document.body and produces non-blank data URL', a
   assert.ok(info.dataUrl && info.dataUrl !== 'data:,', 'data URL should be non-blank');
 });
 
-test('runQA reports meshBreakdown for budget diagnostics', async () => {
+test('runQA identifies the actual production factory and semantic content', async () => {
   const {runQA} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
-  delete globalThis.window.__qaReady;
-  delete globalThis.window.__qaInfo;
   const result = runQA({room: 'threshold', rendererCtor: MockWebGLRenderer});
-  const info = globalThis.window.__qaInfo;
-  assert.ok(Array.isArray(info.meshBreakdown), 'meshBreakdown should be an array');
-  if (info.meshBreakdown.length > 0) {
-    assert.ok('name' in info.meshBreakdown[0], 'breakdown entry should have name');
-    assert.ok('count' in info.meshBreakdown[0], 'breakdown entry should have count');
+  assert.equal(result.state, 'READY', result.info.error);
+  assert.equal(result.info.factorySource, 'src/world/neighborhood.ts');
+  assert.equal(result.info.rootId, 'Living World realm');
+  assert.ok(result.info.presentSemanticObjectIds.length>0);
+  assert.ok(result.info.visibleMeshCount>0);
+});
+
+test('Opera landmark metadata exposes production location, factory and camera anchors', async () => {
+  const {PRODUCTION_LANDMARKS} = await import(await sourceURL(path.join(root, 'src/world/production-scene.ts')));
+  assert.deepEqual(Object.keys(PRODUCTION_LANDMARKS), ['opera-exterior', 'opera-interior']);
+  for (const landmark of ['opera-exterior', 'opera-interior']) {
+    const spec = PRODUCTION_LANDMARKS[landmark];
+    assert.equal(spec.factoryId, 'world-of-the-dead');
+    assert.equal(spec.factorySource, 'src/world/world-of-the-dead.ts');
+    assert.equal(spec.rootId, 'World of the Dead');
+    assert.ok(spec.locationId.startsWith('afterlife/grand-opera/'));
+    assert.equal(spec.camera.position.length, 3);
+    assert.equal(spec.camera.target.length, 3);
+    assert.ok(Number.isFinite(spec.camera.fov) && spec.camera.fov > 0);
+  }
+});
+
+test('readiness contract reports FAILED and never a false PASS', async () => {
+  const {runQA} = await import(await sourceURL(path.join(root, 'src/qa-screenshot.mjs')));
+  for (const args of [{room: 'not-a-stop'}, {landmark: 'not-a-landmark'}]) {
+    delete globalThis.window.__qaReady;
+    delete globalThis.window.__qaInfo;
+    const result = runQA({...args, rendererCtor: MockWebGLRenderer});
+    assert.equal(result.ready, false);
+    assert.equal(result.state, 'FAILED');
+    assert.equal(globalThis.window.__qaReady, false);
+    assert.equal(globalThis.window.__qaInfo.state, 'FAILED');
+    assert.equal(globalThis.window.__qaInfo.completedRender, undefined);
+    assert.ok(globalThis.window.__qaInfo.error, 'FAILED must carry an error message');
   }
 });

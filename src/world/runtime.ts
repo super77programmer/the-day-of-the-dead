@@ -13,7 +13,6 @@ import {FLY_OVER,flightKeyCancels,flyOverAllowed,flyOverFrame,nearbyVista,orbitF
 
 import {createFarVista} from './far-vista';
 import {createSkylineLayer} from './skyline';
-import {createRealmThreshold} from './realm-threshold';
 import {createDeferredRealm} from './deferred-realm.mjs';
 import {afterlifePlaces} from './afterlife-places.mjs';
 import {afterlifeStopFov} from './afterlife-concert.mjs';
@@ -23,7 +22,8 @@ import {prepareFirstView} from '../startup-readiness.mjs';
 import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt,afterlifeSpiritPose,afterlifeSpiritChapterAt,operaSeatReveal,operaSeatRevealDuration} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {createNeighborhood,type WorldCull} from './neighborhood';
+import {type WorldCull} from './neighborhood';
+import {createProductionLivingScene,createProductionAfterlifeScene,createProductionLighting,createProductionAfterlifeLighting} from './production-scene';
 import {createRallyFireworks} from './rally-fireworks';
 import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
@@ -53,7 +53,7 @@ import {renderProfile,createFrameBudget,resolvePreset,drawCeiling} from '../rend
 import {renderWithFrameCounters} from '../frame-counters.mjs';
 import {createLevelMarkers,type LevelState} from './level-markers';
 import {createLearningObjects,type StudyChallenge} from './learning-objects';
-import {AFTERLIFE_HALO_STRENGTH,AFTERLIFE_LIGHT,applyAfterlifeMood,applyLivingMood,livingHaloStrength,LIVING_DUSK,WORLD_EXPOSURE} from './lighting';
+import {AFTERLIFE_HALO_STRENGTH,applyLivingMood,livingHaloStrength,WORLD_EXPOSURE} from './lighting';
 import {publishWorldNightMix} from './audio-cycle.mjs';
 import {setLivingMoodEffects} from './living-mood-effects';
 import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
@@ -99,10 +99,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   renderer.shadowMap.enabled=profile.shadows;renderer.shadowMap.type=graphicsBackend==='software'?T.BasicShadowMap:T.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','A three-dimensional town with a family home, procession, lantern market, family neighborhood, decorated cemetery and memorial garden');renderer.domElement.setAttribute('role','img');host.append(renderer.domElement);
   const freeze=document.createElement('canvas');freeze.className='world-freeze';freeze.hidden=true;freeze.setAttribute('aria-hidden','true');host.append(freeze);const realmVeil=document.createElement('div');realmVeil.className='realm-veil';realmVeil.setAttribute('aria-hidden','true');host.append(realmVeil);
-  const hemi=new T.HemisphereLight(LIVING_DUSK.hemiSky,LIVING_DUSK.hemiGround,LIVING_DUSK.hemiIntensity);scene.add(hemi);
-  const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
-  const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
-  const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  const {hemi,sun}=createProductionLighting(scene,{shadows:profile.shadows,shadowSize:profile.shadowSize});
+  const {livingRoot,world}=createProductionLivingScene(scene);
   // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
   // scene fog makes everything past `far` fade out, so the sector culler can stop
   // submitting it without anything popping.
@@ -139,12 +137,13 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     if(livingRoot.visible){livingHalos.resize(h,camera.fov);livingHalos.update(time,moving);}
     else{afterHalos?.resize(h,camera.fov);afterHalos?.update(time,moving);}
   }
-  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';afterlifeScene.background=new T.Color(AFTERLIFE_LIGHT.background);afterlifeScene.fog=new T.FogExp2(AFTERLIFE_LIGHT.fog,.0016);const afterSun=new T.DirectionalLight(AFTERLIFE_LIGHT.sun,AFTERLIFE_LIGHT.sunIntensity);afterSun.position.set(38,108,-90);afterSun.target.position.set(76,82,-119);afterSun.castShadow=false;const afterHemi=hemi.clone();applyAfterlifeMood(afterHemi,afterSun,afterlifeScene.fog as T.FogExp2);afterlifeScene.add(afterHemi,afterSun,afterSun.target);
+  const afterlifeScene=new T.Scene();afterlifeScene.name='World of the Dead realm';
+  const {sun:afterSun,hemi:afterHemi}=createProductionAfterlifeLighting(afterlifeScene,hemi);
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
   const skyline=createSkylineLayer(livingRoot);
   const afterSky=createNightSky(afterlifeScene,{offset:[46,62,-76],fireworks:false,moon:false});
-  const worldOfTheDead=createDeferredRealm(()=>createWorldOfTheDead(afterlifeScene,world.p,{density:profile.density}),{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
+  const worldOfTheDead=createDeferredRealm(()=>createProductionAfterlifeScene(afterlifeScene,world.p,profile.density),{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
   let realmPreparation:Promise<void>|undefined;
   function prepareOtherWorld(){return realmPreparation??=(async()=>{worldOfTheDead.prepare();worldOfTheDead.setVisible(true);const warmCamera=camera.clone();warmCamera.position.fromArray(afterlifePlaces[0].position);warmCamera.lookAt(...afterlifePlaces[0].look as [number,number,number]);warmCamera.updateMatrixWorld(true);worldOfTheDead.update(0,false,1,1,0,1,warmCamera.position,0);if(renderer.compileAsync){try{await renderer.compileAsync(afterlifeScene,warmCamera);host.dataset.realmPrewarm='ready';}catch{host.dataset.realmPrewarm='unavailable';}}})().catch(error=>{realmPreparation=undefined;throw error;});}
   const walkingColliders=[...world.colliders,...world.npcColliders];

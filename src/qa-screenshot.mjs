@@ -1,403 +1,147 @@
-/** QA screenshot hook — renders one frame per room for visual QA.
- *
- * Activated by ?qa=1 in the URL. Skips mode chooser, intro, tour, music, HUD.
- * Loads ONLY the requested room (no town, no Lantern Street unless room=street).
- * Renders ONE frame at ~640x360, shadows/post-processing off, then freezes.
- *
- * URL params:
- *   qa=1           enable QA mode
- *   quality=lowest force lowest quality preset
- *   room=<id>      room id (e.g. family, street, home) or index 0-23
- *   cam=default|corner|door|topdown  camera variant
- *   frame=1        render frame number (always 1 for now)
- *
- * Exposes:
- *   window.__qaReady = true          when the frame is ready
- *   window.__qaInfo = {room, cameraPos, drawCalls, triangles, meshCount,
- *                     frameTimeMs, fps, dataUrl, meshBreakdown}
- *   canvas.toDataURL() via an <img id="qa-screenshot"> or frozen canvas
- *
- * FPS measurement note: frameTimeMs/fps are measured by rendering 20 frames
- * and timing them. In this headless Node sandbox (SwiftShader/CPU software
- * rasterization) they reflect this environment, not a real RTX 5050 GPU.
- * Real-GPU fps must be measured on Ahmad's machine; treat these as relative
- * indicators only. PENDING_VISUAL_QA until real images are seen.
- */
-
+/** Production-scene screenshot diagnostic. It deliberately uses the same scene factory,
+ * stop resolver, lighting configuration, and journey camera as the Academic Tour. */
 import * as T from 'three';
-import {createPalette} from './world/materials.ts';
-import {createTownMaterials} from './world/town-materials.ts';
-import {createTownBuilder} from './world/town-houses.ts';
-import {box, cylinder} from './world/objects.ts';
-import {buildEntranceHome} from './world/entrance-home.ts';
-import {buildFamilyHome} from './world/family-home.ts';
-import {buildUpperHome} from './world/upper-home.ts';
-import {buildCelebration} from './world/celebration.ts';
-import {buildPlazuela} from './world/plazuela.ts';
-import {buildStreetNeighbors} from './world/street-neighbors.ts';
-import {buildMemorialMarket} from './world/memorial-market.ts';
-import {buildArtisanQuarter} from './world/artisan-quarter.ts';
-import {buildCityOfRemembrance} from './world/city-of-remembrance.ts';
-import {buildCalaveraGate} from './world/calavera-gate.ts';
-import {buildCityEnvelope} from './world/city-envelope.ts';
-import {buildWelcomeProcession} from './world/procession.ts';
-import {createEverydayResident} from './world/everyday-resident.ts';
-import {stops, journeyPose} from './world/journey.mjs';
+import {stops,journeyPose} from './world/journey.mjs';
+import {createProductionLivingScene,createProductionLighting,createProductionAfterlifeScene,createProductionAfterlifeLighting,resolveProductionStop,PRODUCTION_FACTORY_ID,PRODUCTION_LANDMARKS} from './world/production-scene.ts';
+import {createPalette} from './world/materials';
 
-/** 24 room stop IDs in order, matching journey.mjs stops[0..23]. */
-export const ROOM_STOPS = [
-  'threshold', 'street', 'home', 'music-salon', 'hearth-parlor', 'family',
-  'playroom', 'west-study', 'overlook', 'celebration', 'plazuela', 'plaza',
-  'crossing', 'market', 'artisan-courtyard', 'workshop', 'kitchen',
-  'preparation', 'avenue', 'cemetery', 'tomb', 'tombs', 'graves', 'garden',
-];
+export const ROOM_STOPS=stops.map(stop=>stop.id);
+export {resolveProductionStop};
 
-/** Map stop id -> builder function. Each builder receives (staticRoot, dynamicRoot, p). */
-const BUILDERS = new Map();
-
-function register(stopId, fn){BUILDERS.set(stopId, fn);}
-
-// Street / threshold / plaza / crossing / garden: street + envelope builders
-const streetBuilder = (staticRoot, dynamicRoot, p) => {
-  const {m,solid,frontage} = createTownBuilder(staticRoot,p);
-  buildStreetNeighbors(staticRoot,p);
-  buildCityEnvelope(staticRoot,p);
-  buildCalaveraGate(staticRoot,p);
-  buildWelcomeProcession(staticRoot,p);
-};
-
-// Home entrance (covers home, music-salon, hearth-parlor)
-register('home', (staticRoot, dynamicRoot, p) => {
-  buildEntranceHome(staticRoot,p,dynamicRoot);
-});
-register('music-salon', (staticRoot, dynamicRoot, p) => {
-  buildEntranceHome(staticRoot,p,dynamicRoot);
-});
-register('hearth-parlor', (staticRoot, dynamicRoot, p) => {
-  buildEntranceHome(staticRoot,p,dynamicRoot);
-});
-
-// Family dining room
-register('family', (staticRoot, dynamicRoot, p) => {
-  buildFamilyHome(staticRoot,dynamicRoot,p);
-});
-
-// Upper home (covers playroom, west-study, overlook)
-register('playroom', (staticRoot, dynamicRoot, p) => {
-  buildUpperHome(staticRoot,dynamicRoot,p);
-});
-register('west-study', (staticRoot, dynamicRoot, p) => {
-  buildUpperHome(staticRoot,dynamicRoot,p);
-});
-register('overlook', (staticRoot, dynamicRoot, p) => {
-  buildUpperHome(staticRoot,dynamicRoot,p);
-});
-
-// Celebration courtyard
-register('celebration', (staticRoot, dynamicRoot, p) => {
-  buildCelebration(staticRoot,dynamicRoot,p);
-});
-
-// Plazuela
-register('plazuela', (staticRoot, dynamicRoot, p) => {
-  buildPlazuela(staticRoot,dynamicRoot,p);
-});
-
-// Plaza — procession area at the checkpoint camera
-register('plaza', (staticRoot, dynamicRoot, p) => {
-  const [cx, cy, cz] = defaultCamera('plaza').position;
-  box(staticRoot, p.stone, cx, 0, cz, 24, 0.1, 24);
-  box(staticRoot, p.terra, cx, 0.2, cz - 10, 8, 0.4, 8);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    box(staticRoot, p.gold, cx + Math.cos(a) * 5, 0.5, cz - 10 + Math.sin(a) * 5, 0.2, 2, 0.2);
-  }
-});
-
-// Market
-register('market', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
-});
-
-// Artisan quarter (covers artisan-courtyard, workshop)
-register('artisan-courtyard', (staticRoot, dynamicRoot, p) => {
-  buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
-});
-register('workshop', (staticRoot, dynamicRoot, p) => {
-  buildArtisanQuarter(staticRoot,dynamicRoot,p,makeResident);
-});
-
-// Kitchen
-register('kitchen', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
-});
-
-// Preparation
-register('preparation', (staticRoot, dynamicRoot, p) => {
-  buildMemorialMarket(staticRoot,dynamicRoot,p,makeResident);
-});
-
-// Avenue / cemetery
-register('avenue', (staticRoot, dynamicRoot, p) => {
-  buildCityOfRemembrance(staticRoot,dynamicRoot,p);
-});
-register('cemetery', (staticRoot, dynamicRoot, p) => {
-  buildCityOfRemembrance(staticRoot,dynamicRoot,p);
-});
-
-// Tomb / tombs / graves: minimal evening interior representation,
-// positioned at each room's checkpoint camera so objects are in view.
-function placeNearCamera(staticRoot, p, stopId, factory) {
-  const [cx, cy, cz] = defaultCamera(stopId).position;
-  const [lx, ly, lz] = defaultCamera(stopId).look;
-  const mx = cx + (lx - cx) * 0.3;
-  const my = cy + (ly - cy) * 0.3;
-  const mz = cz + (lz - cz) * 0.3;
-  factory(staticRoot, p, mx, my, mz);
-}
-register('tomb', (staticRoot, dynamicRoot, p) => {
-  placeNearCamera(staticRoot, p, 'tomb', (root, pal, x, y, z) => {
-    box(root, pal.stone, x, y + 1.5, z, 4, 0.1, 4);
-    cylinder(root, pal.terra, x, y + 0.5, z, 0.6, 1);
-    box(root, pal.gold, x, y + 1.2, z, 2.2, 0.08, 0.08);
-  });
-});
-register('tombs', (staticRoot, dynamicRoot, p) => {
-  placeNearCamera(staticRoot, p, 'tombs', (root, pal, x, y, z) => {
-    box(root, pal.stone, x, y + 1.5, z, 4, 0.1, 4);
-    for(let i=-1;i<=1;i++) box(root, pal.wood, x+i*1.2, y + 0.5, z, 0.4, 1, 0.4);
-  });
-});
-register('graves', (staticRoot, dynamicRoot, p) => {
-  placeNearCamera(staticRoot, p, 'graves', (root, pal, x, y, z) => {
-    for(let i=0;i<5;i++){
-      const wx = x + (i-2)*1.2;
-      box(root, pal.stone, wx, y + 0.7, z, 0.35, 1.2, 0.05);
-      box(root, pal.terra, wx, y + 1.4, z, 0.28, 0.6, 0.04);
-    }
-  });
-});
-
-// Street / garden / threshold / crossing: street scene
-register('street', streetBuilder);
-register('garden', streetBuilder);
-register('threshold', streetBuilder);
-register('crossing', streetBuilder);
-
-// Simple resident factory for builders that need one
-let palette;
-function makeResident(color, variant, child){
-  const resident = createEverydayResident(palette, color, variant, {skirt: variant % 2 === 0});
-  return {
-    group: resident.group,
-    torso: resident.torso,
-    head: resident.head,
-    arms: resident.arms,
-    elbows: resident.elbows,
-    legs: resident.legs,
-    knees: resident.knees,
-  };
-}
-
-/** Resolve room id from raw param (id name or numeric index). */
 export function resolveRoom(raw){
-  const idx = Number(raw);
-  if(Number.isFinite(idx) && idx >= 0 && idx < ROOM_STOPS.length) return ROOM_STOPS[idx];
-  if(ROOM_STOPS.includes(raw)) return raw;
-  if(raw === 'street') return 'street';
-  return 'street';
+  const value=String(raw??'');
+  const index=/^\d+$/.test(value)?Number(value):-1;
+  if(index>=0&&index<stops.length)return stops[index].id;
+  if(stops.some(stop=>stop.id===value))return value;
+  throw new RangeError(`Unknown Academic Tour stop: ${value}`);
 }
 
-/** Camera poses for each stop (default camera). */
 export function defaultCamera(stopId){
-  const stop = stops.find(s => s.id === stopId);
-  if(!stop) return {position:[0,1.75,-9.5], look:[0,2.35,-23], fov:56};
-  const pose = journeyPose(stop.progress);
-  return {position: [...pose.position], look: [...pose.target], fov: pose.fov};
+  const resolved=resolveProductionStop(stopId);
+  return {position:[...resolved.camera.position],look:[...resolved.camera.target],fov:resolved.camera.fov};
 }
 
-/** Camera variants for a given default pose. */
-export function cameraVariant(base, variant){
-  const [px,py,pz] = base.position;
-  const [lx,ly,lz] = base.look;
-  switch(variant){
-    case 'corner':
-      return {position:[px+3,py+1,pz+3], look:[lx,ly,lz], fov: base.fov};
-    case 'door':
-      return {position:[px,py,pz-2], look:[lx,ly,lz], fov: base.fov};
-    case 'topdown':
-      return {position:[px,py+6,pz], look:[px,py-1,pz], fov: base.fov};
-    case 'default':
-    default:
-      return base;
-  }
+export function cameraVariant(base,variant){
+  const [px,py,pz]=base.position,[lx,ly,lz]=base.look;
+  if(variant==='corner')return {position:[px+3,py+1,pz+3],look:[lx,ly,lz],fov:base.fov};
+  if(variant==='door')return {position:[px,py,pz-2],look:[lx,ly,lz],fov:base.fov};
+  if(variant==='topdown')return {position:[px,py+6,pz],look:[px,py-1,pz],fov:base.fov};
+  return {position:[px,py,pz],look:[lx,ly,lz],fov:base.fov};
 }
 
-/** Run QA screenshot for a given room. Returns {ready, info}. */
-export function runQA({room='street', cam='default', quality='lowest', frame=1, rendererCtor=T.WebGLRenderer, roomRadius=25} = {}){
-  const resolvedRoom = resolveRoom(room);
-  const baseCam = defaultCamera(resolvedRoom);
-  const camObj = cameraVariant(baseCam, cam);
-
-  // Create minimal canvas at ~640x360
-  const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 360;
-  canvas.style.position = 'fixed';
-  canvas.style.top = '0';
-  canvas.style.left = '0';
-  canvas.style.width = '100vw';
-  canvas.style.height = '100vh';
-  canvas.style.zIndex = '2147483647';
-  canvas.id = 'qa-screenshot-canvas';
-  if (typeof document !== 'undefined' && document.body) {
-    document.body.appendChild(canvas);
-  }
-
-  // Create Three.js renderer
-  const renderer = new rendererCtor({canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true});
-  renderer.setSize(640, 360);
-  renderer.setPixelRatio(1);
-  renderer.shadowMap.enabled = false;
-  renderer.toneMapping = T.NoToneMapping;
-  renderer.outputColorSpace = T.SRGBColorSpace;
-
-  // Scene
-  const scene = new T.Scene();
-  scene.background = new T.Color('#0a0e30');
-  scene.fog = new T.FogExp2('#1c1b4a', .0038);
-
-  // Camera
-  const camera = new T.PerspectiveCamera(camObj.fov, 640/360, 0.045, 200);
-  camera.position.set(...camObj.position);
-  camera.lookAt(...camObj.look);
-  camera.updateProjectionMatrix();
-
-  // Lighting
-  const ambient = new T.AmbientLight('#ffffff', 0.6);
-  scene.add(ambient);
-  const sun = new T.DirectionalLight('#ffd49a', 1.0);
-  sun.position.set(-18, 26, -2);
-  sun.castShadow = false;
-  scene.add(sun, sun.target);
-
-  // Build the requested room
-  palette = createPalette();
-  const staticRoot = new T.Group(); staticRoot.name = 'QA static';
-  const dynamicRoot = new T.Group(); dynamicRoot.name = 'QA dynamic';
-  scene.add(staticRoot, dynamicRoot);
-
-  const builder = BUILDERS.get(resolvedRoom);
-  if(builder){
-    try {
-      builder(staticRoot, dynamicRoot, palette);
-    } catch(e){
-      console.error('QA builder failed for room', resolvedRoom, e);
-      box(scene, palette.wood, 0, 0.5, 0, 2, 1, 2);
-    }
-  } else {
-    box(scene, palette.wood, 0, 0.5, 0, 2, 1, 2);
-  }
-
-  staticRoot.updateMatrixWorld(true);
-  dynamicRoot.updateMatrixWorld(true);
-
-  // Cull meshes beyond roomRadius from camera so district-wide builders
-  // (street, market, artisan-quarter, city-of-remembrance) contribute only
-  // the room slice near the checkpoint camera, keeping per-room numbers
-  // meaningful instead of reporting whole-district counts.
-  const camPosWorld = new T.Vector3(...camObj.position);
-  const cullMeshes = (root) => {
-    root.traverse(o => {
-      if (!(o instanceof T.Mesh)) return;
-      if (o instanceof T.InstancedMesh) {
-        if (!o.boundingSphere) o.computeBoundingSphere();
-        const sphere = o.boundingSphere.clone().applyMatrix4(o.matrixWorld);
-        if (sphere.center.distanceTo(camPosWorld) - sphere.radius > roomRadius) {
-          o.visible = false;
-        }
-      } else {
-        const worldPos = new T.Vector3();
-        o.getWorldPosition(worldPos);
-        if (worldPos.distanceTo(camPosWorld) > roomRadius) {
-          o.visible = false;
-        }
-      }
-    });
-  };
-  cullMeshes(staticRoot);
-  cullMeshes(dynamicRoot);
-
-  // Render ONE frame (warmup)
-  renderer.render(scene, camera);
-
-  // Measure FPS: render multiple frames and time them.
-  // Environment note: this runs headless under Node with SwiftShader/CPU
-  // software rasterization in this sandbox, so numbers reflect this
-  // environment, not a real RTX 5050 GPU. Real-GPU fps must be measured
-  // on Ahmad's machine; this is a relative indicator only.
-  const fpsFrameCount = 20;
-  const t0 = performance.now();
-  for (let i = 0; i < fpsFrameCount; i++) {
-    renderer.render(scene, camera);
-  }
-  const t1 = performance.now();
-  const frameTimeMs = (t1 - t0) / fpsFrameCount;
-  const fps = frameTimeMs > 0 ? 1000 / frameTimeMs : 0;
-
-  // Capture frame as data URL (preserveDrawingBuffer must be true above)
-  const dataUrl = canvas.toDataURL ? canvas.toDataURL() : '';
-
-  // Capture metrics
-  const infoObj = renderer.info;
-  const meshCount = (() => {
-    let c = 0;
-    scene.traverse(o => { if(o instanceof T.Mesh && o.visible) c++; });
-    return c;
-  })();
-
-  // Per-room mesh breakdown by material/name for budget diagnostics.
-  // Counts meshes (not instanced instances) grouped by material uuid + name.
-  const meshBreakdown = {};
-  scene.traverse(o => {
-    if (!(o instanceof T.Mesh)) return;
-    const key = (o.material && o.material.uuid ? o.material.uuid : 'nomat') + '|' + (o.name || 'unnamed');
-    if (!meshBreakdown[key]) meshBreakdown[key] = { name: o.name || 'unnamed', count: 0, instances: 0, triangles: 0 };
-    meshBreakdown[key].count += 1;
-    if (o instanceof T.InstancedMesh) { meshBreakdown[key].instances = o.count; }
-    if (o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
-      meshBreakdown[key].triangles += (o.geometry.attributes.position.count / 3) || 0;
-    }
+function visibleSnapshot(root,camera){
+  const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const names=new Set();let renderableObjectCount=0,visibleMeshCount=0;
+  root.traverse(o=>{
+    if(!(o.isMesh||o.isPoints||o.isLine)||!o.visible)return;
+    renderableObjectCount++;
+    const geometry=o.geometry;if(!geometry)return;
+    if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+    const sphere=geometry.boundingSphere?.clone().applyMatrix4(o.matrixWorld);
+    if(!sphere||!frustum.intersectsSphere(sphere))return;
+    visibleMeshCount++;
+    for(let node=o;node&&node!==root;node=node.parent)if(node.name)names.add(node.name);
   });
-  const breakdownSorted = Object.values(meshBreakdown).sort((a, b) => b.count - a.count);
-
-  const info = {
-    room: resolvedRoom,
-    cameraPos: camObj.position,
-    drawCalls: infoObj.render.calls,
-    triangles: infoObj.render.triangles,
-    meshCount,
-    frameTimeMs,
-    fps,
-    dataUrl,
-    meshBreakdown: breakdownSorted,
-  };
-
-  // Expose on window for browser QA
-  window.__qaReady = true;
-  window.__qaInfo = info;
-
-  return {ready: true, info};
+  return {renderableObjectCount,visibleMeshCount,semanticObjects:[...names].sort()};
+}
+let diagnosticWorld;
+function getDiagnosticWorld(){
+  if(diagnosticWorld)return diagnosticWorld;
+  const scene=new T.Scene();scene.background=new T.Color('#0a0e30');scene.fog=new T.FogExp2('#1c1b4a',.0038);
+  const lights=createProductionLighting(scene,{shadows:false});
+  const production=createProductionLivingScene(scene);
+  diagnosticWorld={scene,lights,production};
+  return diagnosticWorld;
+}
+let operaDiagnostic;
+function getOperaDiagnostic(){
+  if(operaDiagnostic)return operaDiagnostic;
+  const scene=new T.Scene();scene.name='World of the Dead realm';
+  // The afterlife realm is a different scene from the living neighborhood: it shares only the
+  // production palette and lighting factories, so build it without substituting any living content.
+  createProductionAfterlifeLighting(scene);
+  const world=createProductionAfterlifeScene(scene,createPalette(),{crowd:1,particles:1,effects:1});
+  world.setVisible(true);
+  operaDiagnostic={scene,world};return operaDiagnostic;
 }
 
-// ── URL param parsing for browser use ──
-const params = new URLSearchParams(location.search);
-export const QA = params.get('qa') === '1';
-export const ROOM = resolveRoom(params.get('room') ?? 'street');
-export const CAM = params.get('cam') ?? 'default';
-export const FRAME = Number(params.get('frame') ?? '1');
+/**
+ * Synchronous readiness contract: this production world factory is synchronous today.
+ * READY is published only after factory resolution, completed construction, root/camera/light
+ * validation, and one completed render. If those conditions fail, a FAILED result is exposed.
+ */
+export function runQA({room='street',stop,landmark,cam='default',quality='lowest',rendererCtor=T.WebGLRenderer}={}){
+  const requested=stop??room;
+  let canvas,renderer,production;
+  const initial={state:'LOADING',ready:false,requestedStop:String(requested),quality};
+  window.__qaReady=false;window.__qaInfo=initial;
+  try{
+    let selection=null,scene,activeRoot,lights,base,factoryId,factorySource,rootId,stopId=null,locationId,world;
+    let operaWorld=null;
+    if(landmark){
+      if(!['opera-exterior','opera-interior'].includes(landmark))throw new RangeError(`Unknown QA landmark: ${landmark}`);
+      const opera=getOperaDiagnostic();scene=opera.scene;operaWorld=opera.world;activeRoot=operaWorld.root;
+      world=operaWorld;
+      lights={hemi:scene.children.find(o=>o.isHemisphereLight),sun:scene.children.find(o=>o.isDirectionalLight)};
+      const landmarkSpec=PRODUCTION_LANDMARKS[landmark];
+      base={position:[...landmarkSpec.camera.position],look:[...landmarkSpec.camera.target],fov:landmarkSpec.camera.fov};
+      factoryId=landmarkSpec.factoryId;factorySource=landmarkSpec.factorySource;rootId=landmarkSpec.rootId;
+      locationId=landmarkSpec.locationId;
+    }else{
+      const resolvedRoom=resolveRoom(requested);selection=resolveProductionStop(resolvedRoom);
+      const diagnostic=getDiagnosticWorld();scene=diagnostic.scene;lights=diagnostic.lights;
+      const production=diagnostic.production;activeRoot=production.livingRoot;world=production.world;
+      base=defaultCamera(resolvedRoom);factoryId=PRODUCTION_FACTORY_ID;factorySource=selection.factorySource;rootId=selection.rootId;
+      stopId=selection.stopId;locationId=selection.locationId;
+    }
+    canvas=document.createElement('canvas');canvas.width=640;canvas.height=360;
+    canvas.style.position='fixed';canvas.style.inset='0';canvas.style.width='100vw';canvas.style.height='100vh';canvas.style.zIndex='2147483647';canvas.id='qa-screenshot-canvas';
+    document.body?.appendChild(canvas);
+    renderer=new rendererCtor({canvas,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
+    renderer.setSize(640,360);renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;
+    renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.outputColorSpace=T.SRGBColorSpace;
 
-// ── Auto-run QA when ?qa=1 ──
-if(QA){
-  runQA({room: ROOM, cam: CAM, quality: params.get('quality') ?? 'lowest', frame: FRAME});
+    if(!activeRoot.visible||activeRoot.parent!==scene)throw new Error('Selected production scene root is not active');
+    const camObj=cameraVariant(base,cam);
+    const camera=new T.PerspectiveCamera(camObj.fov,640/360,.045,950);
+    camera.position.fromArray(camObj.position);camera.lookAt(...camObj.look);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    if(!lights.hemi?.parent||!lights.sun?.parent)throw new Error('Selected production lighting was not initialized');
+    if(operaWorld)operaWorld.update(0,false,1,1,0,1,camera.position,0);
+    else world.update(0,selection.stop.progress,false,false,camera.position);
+    activeRoot.updateMatrixWorld(true);scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+    const snapshot=visibleSnapshot(activeRoot,camera),meshCount=snapshot.renderableObjectCount;
+    if(snapshot.visibleMeshCount===0)throw new Error('Selected production factory constructed no mesh visible to the selected camera');
+
+    // Do one uncounted warm-up, then reset renderer counters and capture the actual ready frame.
+    renderer.render(scene,camera);
+    renderer.info?.reset?.();
+    const t0=performance.now();renderer.render(scene,camera);const frameTimeMs=performance.now()-t0;
+    const renderStats=renderer.info?.render??{};
+    const dataUrl=canvas.toDataURL?.()??'';
+    if(!dataUrl||dataUrl==='data:,')throw new Error('Ready frame did not produce a screenshot');
+    const info={
+      state:'READY',ready:true,stopId,locationId,landmark:landmark??null,
+      factoryId,factorySource,rootId,
+      cameraPos:camObj.position,cameraTarget:camObj.look,fov:camObj.fov,
+      drawCalls:renderStats.calls??0,triangles:renderStats.triangles??0,meshCount,
+      renderableObjectCount:snapshot.renderableObjectCount,visibleMeshCount:snapshot.visibleMeshCount,
+      presentSemanticObjectIds:snapshot.semanticObjects,semanticObjects:snapshot.semanticObjects,
+      drawCallsSource:'renderer.info.render after one completed ready-scene render; shadow map disabled',
+      frameTimeMs,fps:frameTimeMs>0?1000/frameTimeMs:0,dataUrl,
+      quality,completedRender:true,lightingReady:true,constructionComplete:true,
+    };
+    window.__qaInfo=info;window.__qaReady=true;
+    return {ready:true,state:'READY',info};
+  }catch(error){
+    const info={...initial,state:'FAILED',ready:false,error:error instanceof Error?error.message:String(error)};
+    window.__qaInfo=info;window.__qaReady=false;
+    return {ready:false,state:'FAILED',info};
+  }
 }
+
+const params=new URLSearchParams(location.search);
+export const QA=params.get('qa')==='1';
+export const ROOM=resolveRoom(params.get('stop')??params.get('room')??'street');
+export const CAM=params.get('cam')??'default';
+export const FRAME=Number(params.get('frame')??'1');
+if(QA)runQA({stop:ROOM,landmark:params.get('landmark')??undefined,cam:CAM,quality:params.get('quality')??'lowest',frame:FRAME});

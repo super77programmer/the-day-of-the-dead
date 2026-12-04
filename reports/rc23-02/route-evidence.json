@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-12-04T00:33:23.158Z",
+  "tour2": {
+    "route": "tour2.html (R35 guided tour preview over production createNeighborhood)",
+    "stops": [
+      {
+        "step": 0,
+        "status": "arrival complete — the guided tour takes over",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-00.png"
+      },
+      {
+        "step": 1,
+        "status": "state: tour · stop: bridge · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-01.png"
+      },
+      {
+        "step": 2,
+        "status": "state: tour · stop: street · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-02.png"
+      },
+      {
+        "step": 3,
+        "status": "state: tour · stop: home · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-03.png"
+      },
+      {
+        "step": 4,
+        "status": "state: tour · stop: family · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-04.png"
+      },
+      {
+        "step": 5,
+        "status": "state: tour · stop: celebration · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-05.png"
+      },
+      {
+        "step": 6,
+        "status": "state: tour · stop: plazuela · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-06.png"
+      },
+      {
+        "step": 7,
+        "status": "state: tour · stop: plaza · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-07.png"
+      },
+      {
+        "step": 8,
+        "status": "state: tour · stop: market · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-08.png"
+      },
+      {
+        "step": 9,
+        "status": "state: tour · stop: artisan-courtyard · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-09.png"
+      },
+      {
+        "step": 10,
+        "status": "state: tour · stop: cemetery · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-10.png"
+      },
+      {
+        "step": 11,
+        "status": "state: tour · stop: garden · objective: pending",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-11.png"
+      },
+      {
+        "step": 12,
+        "status": "tour complete",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-12.png"
+      },
+      {
+        "step": 13,
+        "status": "tour complete",
+        "screenshotPath": "reports/rc23-02/screenshots/tour2-stop-13.png"
+      }
+    ],
+    "pageProblems": []
+  },
+  "routeSmoke": []
+}
