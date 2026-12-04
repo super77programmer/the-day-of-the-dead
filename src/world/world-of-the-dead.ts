@@ -117,10 +117,16 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   // Papel picado is cut paper: the same punched pattern as the living town, in the Afterlife's brighter colours.
   const cutPaperMap=own(paperTexture()),paperMats=['#ff5fa8','#ffab35','#3fe0d2','#b06cff'].map(color=>own(new T.MeshBasicMaterial({color,map:cutPaperMap,alphaTest:.45,side:T.DoubleSide,toneMapped:false})));
   const flagGeo=own(new T.PlaneGeometry(.86,1.06));
-  const pathRings:T.Mesh[]=[];const pathGates:T.Group[]=[];
-  for(const u of [.18,.38,.58,.78,.96]){
+  const pathRings:T.Mesh[]=[];const pathGateSections:T.Group[]=[];
+  for(const [index,u] of [.18,.38,.58,.78,.96].entries()){
+    // Neighbouring arches share geometry batches, with separate lower and
+    // upper bounds so the far end of the crossing can still be culled.
+    if(index===0||index===2){
+      const section=new T.Group();section.name='Marigold crossing arch section';
+      pathGateSections.push(section);root.add(section);
+    }
     const pt=underworldBridgePoint(u);
-    const gate=new T.Group();gate.position.set(pt.x,pt.y-1.35,pt.z);root.add(gate);pathGates.push(gate);
+    const gate=new T.Group();gate.position.set(pt.x,pt.y-1.35,pt.z);pathGateSections.at(-1)!.add(gate);
     arch(gate,p,0,-.35,0,5.8,6.2);
     pathRings.push(mesh(gate,own(new T.TorusGeometry(2.15,.055,8,40)),u<.5?petalGlowMat:tealGlowMat,0,1.85,0));
     for(let k=-3;k<=3;k++)mesh(gate,planeGeo,paperMats[(Math.abs(k)+Math.round(u*10))%paperMats.length],k*.62,4.25-(1-Math.abs(k)/4)*.45,0);
@@ -753,7 +759,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...escortAlebrijes.map(e=>e.sculpt.group),
     ...skyTrolleys.map(s=>s.car),cascadeGondola,ventHalo,ventVortex,
     ...pathRings,...wfRipples.map(r=>r.mesh),
-    terrace,grandPlaza,portalGate,...pathGates,districts.dynamicGroup,
+    terrace,grandPlaza,portalGate,...pathGateSections,districts.dynamicGroup,
   ]);
   const skyCrownNode=theatre.group.getObjectByName('Opera Sky Crown Belvedere');
   if(skyCrownNode)skipStatic.add(skyCrownNode);
@@ -784,7 +790,10 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
       const m=new T.Mesh(own(merged),material);m.castShadow=false;m.receiveShadow=false;container.add(m);
     }
   };
-  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGates,districts.staticGroup])mergeStaticContainer(c);
+  for(const c of [terrace,grandPlaza,metropolis,portalGate,...pathGateSections,districts.staticGroup])mergeStaticContainer(c);
+  // Keep the belvedere as its own culling group and preserve its named
+  // walkable surfaces. Its fixed pergolas, benches and telescope parts share materials.
+  if(skyCrownNode)mergeStaticContainer(skyCrownNode,new Set(skyCrownNode.children.filter(child=>!!child.name)));
   for(const st of [afterlifeCrooner,leadGuitarist]){
     mergeStaticContainer(st.g,new Set<T.Object3D>([st.torso]));
     mergeStaticContainer(st.torso,new Set<T.Object3D>([st.head,...st.arms]));

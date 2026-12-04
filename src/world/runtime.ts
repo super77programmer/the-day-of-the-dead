@@ -380,13 +380,38 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const scheduleTick=()=>{if(!disposed&&!paused&&visible&&warmed&&request===0)request=requestAnimationFrame(tick);};
   const cancelTick=()=>{if(request!==0){cancelAnimationFrame(request);request=0;}last=0;lastRendered=0;statsTime=statsFrames=0;};
   let lastRenderTime=0;
-  const renderFrame=()=>renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);
+  let frameCapture:((frame:ReturnType<typeof readQaFrame>)=>void)|undefined;
+  function readQaFrame(activeScene:T.Scene,frameTimeMs:number){
+    const renderList=renderer.renderLists.get(activeScene,0);
+    const meshes=new Set([...renderList.opaque,...renderList.transmissive,...renderList.transparent]
+      .map(item=>item.object).filter(object=>(object as T.Mesh).isMesh));
+    const counts=new Map<string,number>();
+    for(const mesh of meshes){
+      const label=mesh.name||mesh.parent?.name||mesh.type;
+      counts.set(label,(counts.get(label)??0)+1);
+    }
+    const canvas=document.createElement('canvas');
+    canvas.width=renderer.domElement.width;canvas.height=renderer.domElement.height;
+    canvas.getContext('2d')!.drawImage(renderer.domElement,0,0);
+    return {canvas,...currentPose(),near:camera.near,far:camera.far,
+      drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
+      meshCount:meshes.size,meshBreakdown:[...counts].map(([name,count])=>({name,count})),
+      lights:host.dataset.pooledLights,frameTimeMs};
+  }
+  const renderFrame=()=>{const started=performance.now();const result=renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);
     // The petal veil rides on the realm veil, never replaces its timing.
     realmVeil.style.opacity=String(Math.max(frame.veil,petalVeil));
     if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);
     const now=performance.now(),dt=lastRenderTime?(now-lastRenderTime)/1000:0;lastRenderTime=now;
     diagnostics.sample(dt);
   });
+    if(frameCapture){
+      const capture=frameCapture;
+      frameCapture=undefined;
+      capture(readQaFrame(host.dataset.realm==='afterlife'?afterlifeScene:scene,performance.now()-started));
+    }
+    return result;
+  };
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   let surfaceState:{width:number;height:number;ratio:number}|undefined;
@@ -1100,7 +1125,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     },
     underworldPlaces:worldOfTheDead.places,
     /** Renderer internals for QA scripts (`?qa`); the visit never reads them. */
-    qa:{renderer,scene,afterlifeScene},
+    qa:{renderer,scene,afterlifeScene,captureFrame:()=>new Promise<ReturnType<typeof readQaFrame>>((resolve,reject)=>{
+      const timeout=window.setTimeout(()=>{frameCapture=undefined;reject(new Error('Production renderer did not submit a frame'));},20000);
+      frameCapture=frame=>{clearTimeout(timeout);resolve(frame);};dirty=true;scheduleTick();
+    })},
     rendererDom:renderer.domElement,
     /**
      * The tour says when it has arrived at a district. The lane then plays a

@@ -66,18 +66,7 @@ import './video-mode.css';
 import type {World} from './world/runtime';
 import type {createNightOfMemoriesApp} from './adventure/ui';
 gsap.registerPlugin(ScrollTrigger,ScrollToPlugin,Observer);
-// ── QA screenshot hook ──
-// When ?qa=1, delegate to src/qa-screenshot.mjs and skip normal UI/tour/init.
-const QA_PARAMS = new URLSearchParams(location.search);
-const qaMode = QA_PARAMS.get('qa') === '1';
-if(qaMode){
-  import('./qa-screenshot.mjs').then(()=>{
-    // QA module runs at import time; normal main.ts body is skipped below.
-  });
-  document.body.innerHTML = '';
-  document.body.style.margin = '0';
-}
-if(!qaMode){
+const qaParams=new URLSearchParams(location.search);
 const icon=(name:string)=>{
   const paths:Record<string,string>={arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',back:'<path d="M19 12H5m6-6-6 6 6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',book:'<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',flower:'<path d="M12 9c-5-8-11-1-5 3-9 3-3 11 2 5 1 9 10 6 7 0 8 1 9-8 1-8 3-8-5-11-5 0Z"/><circle cx="12" cy="13" r="2"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/>'};
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]??paths.flower}</svg>`;
@@ -2114,4 +2103,20 @@ const dfClose=$('#dfiles-close');if(dfClose)dfClose.onclick=()=>{
     crossFade([dataFilesEl],[chooserEl]);
   }
 };
-} // if(!qaMode)
+if(qaParams.get('qa')==='1'){
+ void import('./qa-screenshot.mjs').then(({captureProductionStop})=>captureProductionStop(qaParams,{
+  async open(){
+   if(threeDisabled||worldFailed)return false;
+   showWorldShell();
+   const ready=worldAvailable||await prepareWorld();
+   if(ready&&readingMode)toggleRead(false,false);
+   return ready;
+  },
+  visit(id:string){
+   if(id==='opera')return enterOtherWorld('concert');
+   return jumpTo(id,false);
+  },
+  state:()=>({chapter:currentChapter,realm:$('#world').dataset.realm}),
+  frame:()=>world!.qa.captureFrame(),
+ })).catch(error=>Object.assign(window,{__qaReady:false,__qaError:String(error)}));
+}
