@@ -1,4 +1,4 @@
-# TOUR BRIEF: Path of Remembrance / Day of the Dead (Dec 4 2026, rev 3)
+# TOUR BRIEF: Path of Remembrance / Day of the Dead (Dec 4 2026, rev 4)
 Read this fully before you touch anything. It is the single source of truth for every agent. Owner: Ahmad Ramy. Due Tue Dec 8 2026 8:30 AM. Ahmad sees everything before any merge.
 
 ## 1. Goal
@@ -13,13 +13,15 @@ The Academic Tour (24 stops) must carry ALL six subjects inside the 3D world, no
 - Reports: VERIFIED, FAILED, UNVERIFIED listed separately, exact test output, no invented percentages, estimates labelled as guesses. Sandboxes have no real browser, so visuals are UNVERIFIED unless you have screenshots.
 - Unique role name in every commit message and report. Report to reports/<role>/REPORT.md. First file you push: reports/<role>/ACK.md with 3 lines: what you understood, which files you will touch, what you will NOT touch.
 
+- NO 2D (Ahmad, Dec 4 8:14 PM, standing rule: "I NEVER WANT ANYTHING 2D"): games, exhibits, brochure, skeleton, CD case and viewers must be 3D (three.js or the site's 3D engine), not flat canvases, SVG diagrams or DOM panels, as the primary experience. DOM text for captions, HUD numbers and buttons is fine. A 2D fallback is allowed ONLY as a crash fail-safe, kept hidden, and each one must be listed in your REPORT so Ahmad is asked first. This overrides the earlier advisor suggestion to ship an SVG viewer first.
+
 ## 3. Tour behaviour
 - Manual stops: at the stops listed below the visitor stops and listens (captions at once), Continue enables when narration ends or after 12 s, whichever first (Space/Enter also). Never auto-advances past a manual stop. Audio failure never blocks.
 - Maths gate: the visitor must PLAY the maths game to continue (not a bonus). Reaching the finish unlocks Continue. After 3 failed attempts or 4 minutes: "Watch the solution run" (assisted, one interaction), which also unlocks. Game fails to load: keyboard-accessible text/2D version. Nothing can dead-end.
 - Manual stops (Dot's list, Ahmad to confirm): #1 Threshold, #6 Family table, #7 Playroom, #10 Celebration courtyard, #13 Marigold crossing, #20 Cemetery, #24 Final light; Finish Tour button at the opera finale. Subject stops below are manual too.
 
 ## 4. Game choice
-Main maths game = the Subway-Surfers-style runner (Path Game Maker, branch arena-api/pathgame). The 3D car rally "The Night the Bridge Forgot" and Maguey Taxi v2 (codex/maguey-taxi-v2) are bonuses. Epic Game Maker / mobile app plan is dropped by Ahmad. Graded maths work (hand-in, recording, submission) stays Ahmad's.
+Main maths game = a 3D Subway-Surfers-style LANE RUNNER with Day of the Dead surroundings (Ahmad 8:12 and 8:16 PM; the 2D runner on arena-api/pathgame is superseded). Spec and level table: R3D_CONTRACT.md on branch arena-api/r3d. Agents: Runner Core (arena-api/r3d-core), Runner Art (arena-api/r3d-art), Runner Tests (arena-api/r3d-tests), Path Game Maker now builds the maths HUD (arena-api/r3d-hud). The 3D car rally "The Night the Bridge Forgot" and Maguey Taxi v2 (codex/maguey-taxi-v2) are bonuses. Epic Game Maker / mobile app plan is dropped by Ahmad. Graded maths work (hand-in, recording, submission) stays Ahmad's.
 
 ## 5. Subject plan (PROPOSAL, not yet approved by Ahmad). Stop numbers are from src/world/journey.mjs.
 Existing content to REUSE, do not rewrite from scratch: src/academics/data.mjs, guide-data.mjs, subject-pages.ts, skeleton-svg.mjs, panels.ts, print-page.ts, world-study-ui.ts, npc-conversations.mjs, world-learning-data.mjs. Placement of each in the 24 stops is UNVERIFIED until Creative Boy's audit.
