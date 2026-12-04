@@ -2,27 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import ts from 'typescript';
+import {fileURLToPath} from 'node:url';
+import {bundleWorldFixture} from './helpers/bundle-world-fixture.mjs';
 import * as THREE from 'three';
 
-const root=fileURLToPath(new URL('../',import.meta.url)),urls=new Map();
-async function sourceURL(file){
-  if(urls.has(file))return urls.get(file);
-  let code=ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-  for(const specifier of new Set([...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map(match=>match[1]))){
-    let target;
-    if(specifier.startsWith('.')){const resolved=path.resolve(path.dirname(file),specifier);target=path.extname(resolved)==='.mjs'?pathToFileURL(resolved).href:await sourceURL(path.extname(resolved)?resolved:resolved+'.ts');}
-    else target=import.meta.resolve(specifier);
-    code=code.replaceAll(`'${specifier}'`,`'${target}'`).replaceAll(`"${specifier}"`,`"${target}"`);
-  }
-  const url='data:text/javascript;base64,'+Buffer.from(code).toString('base64');urls.set(file,url);return url;
-}
+const root=fileURLToPath(new URL('../',import.meta.url));
 const context=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:value=>({width:String(value).length*12})},{get:(object,key)=>object[key]??(()=>{}),set:(object,key,value)=>(object[key]=value,true)});
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>context}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(value){}})};
 THREE.TextureLoader.prototype.load=function(){return new THREE.Texture();};
 
-const {createNeighborhood}=await import(await sourceURL(path.join(root,'src/world/neighborhood.ts')));
+const {createNeighborhood}=await bundleWorldFixture(`
+  export {createNeighborhood} from './src/world/neighborhood.ts';
+`);
 
 const scene=new THREE.Scene();
 const world=createNeighborhood(scene);
