@@ -1880,7 +1880,7 @@ window.addEventListener('pointerdown',e=>{
  playroomDownX=e.clientX;playroomDownY=e.clientY;
  if(e.target instanceof Element&&e.target.closest('#tour-play'))return;
  pointerIsDown=true;pointerIntent.press(true);
- if(tourPlaying||cursorPausedTour||afterlifeAutoTour)cursorHoldUntil=pointerIntent.holdUntil;
+ if(tourPlaying||cursorPausedTour||afterlifeAutoTour)cursorHoldUntil=performance.now()+1000;
 },{passive:true});
 let playroomHoverAt=0;
 $('#world').addEventListener('pointermove',e=>{
