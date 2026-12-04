@@ -164,3 +164,27 @@ test('a scripted player clears 300 seeded courses at every pace without a hit', 
   const idle = run(createGame(), 3000, {}, course);
   assert.ok(idle.hits > 0, 'doing nothing gets hit');
 });
+
+test('three hurdle types with clear hitboxes; a hit costs one candle and blinks invulnerable', () => {
+  assert.deepEqual(Object.keys(courseTypes).filter(k => courseTypes[k].ground), ['candles', 'sugarSkull', 'crate']);
+  const seen = new Set();
+  for (let seed = 0; seed < 50; seed++) for (const o of buildCourse(seed)) seen.add(o.type);
+  assert.deepEqual([...seen].sort(), ['banner', 'candles', 'crate', 'sugarSkull']);
+  const crate = { id: 0, type: 'crate', x: 2, y: f(2), ...courseTypes.crate };
+  assert.equal(obstacleCollision(2, 0, false, crate), true);
+  assert.equal(obstacleCollision(2, crate.height + 0.01, false, crate), false);
+  assert.equal(obstacleCollision(2 + crate.width / 2 + 0.09, 0, false, crate), false);
+  let s = { ...createGame(), x: 1.5 };
+  let hits = 0;
+  for (let i = 0; i < Math.round(feel.invulnerable / stepTime) - 2; i++) {
+    s = step(s, {}, stepTime, [crate]);
+    hits += s.events.filter(e => e === 'hit').length;
+    if (hits) assert.ok(s.invulnerable > 0 || s.x > 2.3);
+  }
+  assert.equal(hits, 1);
+  assert.equal(s.lives, 2);
+  const last = step({ ...createGame(), x: 1.9, lives: 1, collected: [1] }, {}, stepTime, [crate]);
+  assert.deepEqual([last.lives, last.x, last.restarts, last.offset], [3, 0, 1, 0]);
+  assert.deepEqual(last.collected, [1]);
+  assert.ok(last.events.includes('restart') && last.invulnerable > 0);
+});

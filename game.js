@@ -292,12 +292,21 @@
     const w = item.width * u;
     const h = item.height * u;
     ctx.save();
-        if (item.type === 'crate') {
-      box(x - w / 2, y - h, w, h, '#753253', '#ffae7b', 3);
-      box(x - w / 2, y - h, w, h * 0.28, '#ee8c60', null, 3);
-      shape([[x - w * 0.30, y - h * 0.2], [x + w * 0.28, y - h * 0.67]], null, '#ffc383', 2);
-    } else if (item.type === 'sugarSkull') skull(x, y, h / 28);
-    else if (item.type === 'candles') candle(x, y, h);
+        if (item.type !== 'banner') ellipse(x, y + 1, w * 0.62, 3.5, '#120c1a99');
+    if (item.type === 'crate') {
+      box(x - w / 2, y - h, w, h, '#8a5a34', '#f1b26a', 3);
+      for (const k of [0.33, 0.66]) shape([[x - w / 2, y - h * k], [x + w / 2, y - h * k]], null, '#5e3a22', 2);
+      shape([[x - w / 2 + 3, y - 3], [x + w / 2 - 3, y - h + 3]], null, '#5e3a22', 2);
+      for (const dx of [-0.3, 0, 0.3]) flower(x + dx * w, y - h - 3, 5.5);
+    } else if (item.type === 'sugarSkull') {
+      skull(x, y, h / 28);
+      for (const sign of [-1, 1]) ellipse(x + sign * h * 0.33, y - h * 0.32, 2.4, 2.4, colors[(item.id + 2) % 6]);
+      ellipse(x, y - h * 0.85, 3, 3, '#ef8db3');
+    } else if (item.type === 'candles') {
+      candle(x - w * 0.3, y, h * 0.78);
+      candle(x + w * 0.32, y, h * 0.9);
+      candle(x, y, h);
+    }
     else {
       const bottom = y - item.bottom * u;
       const top = y - 1.25 * u;
