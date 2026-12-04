@@ -12,13 +12,13 @@ function build(p:Palette){
  const domestic=createDomesticSurfaces(p),plaster=domestic.plaster.clone(),dado=p.terra.clone(),limestone=p.wall.clone(),roof=p.terra.clone(),wood=domestic.timber,iron=p.iron.clone(),leaf=p.leaf.clone();
  plaster.color.set('#f0e8d7');plaster.roughness=.97;dado.color.set('#8c3d32');dado.roughness=.95;
  limestone.color.set('#b5a58c');limestone.roughness=.96;roof.color.set('#9e5339');roof.roughness=.92;
- const paving=p.stone.clone();paving.color.set('#c4baaa');paving.roughness=.96;
- const window=new T.MeshStandardMaterial({color:'#caa06a',roughness:.5,metalness:.05,emissive:'#f7a94e',emissiveIntensity:.65});
+ const paving=p.stone.clone();paving.color.set('#c7bba8');paving.roughness=.98;
+ const window=new T.MeshStandardMaterial({color:'#caa06a',roughness:.62,metalness:.02,emissive:'#f0a85a',emissiveIntensity:.56});
  iron.color.set('#292c28');iron.roughness=.64;leaf.color.set('#536748');leaf.roughness=.95;
  if(typeof document!=='undefined'){
   const plasterColor=surface('plaster-color.webp',true,3,2),plasterNormal=surface('plaster-normal.webp',false,3,2),plasterRoughness=surface('plaster-roughness.webp',false,3,2);
   for(const material of [dado,limestone]){material.map=plasterColor;material.normalMap=plasterNormal;material.roughnessMap=plasterRoughness;material.normalScale.set(.4,.4);}
-  paving.map=surface('paving-color.webp',true,18,18);paving.normalMap=surface('paving-normal.webp',false,18,18);paving.roughnessMap=surface('paving-roughness.webp',false,18,18);paving.normalScale.set(.65,.65);
+  paving.map=surface('paving-color.webp',true,18,18);paving.normalMap=surface('paving-normal.webp',false,18,18);paving.roughnessMap=surface('paving-roughness.webp',false,18,18);paving.normalScale.set(.5,.5);
   // Reuse authored timber grain as a very shallow relief, not a flat painted panel.
   wood.bumpMap=wood.map;wood.bumpScale=.006;
  }

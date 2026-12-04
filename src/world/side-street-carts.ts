@@ -18,8 +18,8 @@ function prepare(){
     p.push(propPiece(box,'#67422e',0,.35,-.30,.12,.43,.10));
     p.push(propPiece(box,'#67422e',0,.35,.30,.12,.43,.10));
     for(const x of [-.39,.39]){
-      p.push(propPiece(cylinder(.20),'#342d29',x,.27,0,.045,.40,.40,0,0,Math.PI/2));
-      p.push(propPiece(cylinder(.07),'#b99865',x,.27,0,.05,.13,.13,0,0,Math.PI/2));
+      p.push(propPiece(cylinder(.20),'#342d29',x,.21,0,.40,.045,.40,0,0,Math.PI/2));
+      p.push(propPiece(cylinder(.07),'#b99865',x,.21,0,.40,.05,.40,0,0,Math.PI/2));
     }
     p.push(propPiece(box,'#7e492b',0,1.00,-.04,.60,.28,.42));
     p.push(propPiece(box,'#c88b4b',0,1.15,-.04,.64,.04,.46));
@@ -45,11 +45,11 @@ export function addSideStreetCarts(props:InstancedProps){
   // Carts sit at opposite alley edges, leaving a clear central pedestrian lane.
   const carts=[{x:34.2,z:-54.2,ry:Math.PI/2},{x:36.5,z:-42.5,ry:-Math.PI/2}];
   for(const cart of carts){
-    props.addWorld(CART,{...cart,y:0,s:1});
+    props.addWorld(CART,{...cart,y:-.13,s:1});
     // Pan dulce tray: baked loaves on the near end; the copper pan reads as a tamal steamer.
-    props.addWorld(GOOD.breadTray,{x:cart.x,y:1.41,z:cart.z+.02,ry:cart.ry,s:.82});
+    props.addWorld(GOOD.breadTray,{x:cart.x,y:1.28,z:cart.z+.02,ry:cart.ry,s:.82});
     // Three fixed wisps make warm steam visible without a particle system or per-frame updates.
-    for(let i=0;i<3;i++)props.addWorld(STEAM,{x:cart.x+Math.sin(i*2)*.09,y:1.52+i*.16,z:cart.z-.04,ry:i*.8,s:1-i*.12});
+    for(let i=0;i<3;i++)props.addWorld(STEAM,{x:cart.x+Math.sin(i*2)*.09,y:1.39+i*.16,z:cart.z-.04,ry:i*.8,s:1-i*.12});
     // Vendor spot: a small crate/stool tucked at the handle side, not in the walkway.
     props.addWorld(GOOD.fruitCrate,{x:cart.x+.58,y:0,z:cart.z,ry:cart.ry,s:.48});
   }
