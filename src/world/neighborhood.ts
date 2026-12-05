@@ -192,7 +192,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   // Warm volumetric stage spotlight cone illuminating the Living Singer without an extra PointLight.
   const livingSpotBeam=new T.Mesh(new T.ConeGeometry(1.55,3.8,24,1,true),new T.MeshBasicMaterial({color:'#ffd382',transparent:true,opacity:.09,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   livingSpotBeam.name='Living stage spotlight beam';livingSpotBeam.position.set(0,2.3,-46.75);livingSpotBeam.rotation.x=-.12;plazaDyn.add(livingSpotBeam);
-  addHotspot('concert',[2.35,2.25,-45.2],'plaza','Plaza Concert · Live Singer');
+  addHotspot('concert',[2.35,2.25,-43.5],'plaza','Plaza Concert · Live Singer');
   addHotspot('concert-market',[35,2.05,-55.2],'market','Lantern Market Serenata Concert');
   addHotspot('concert-plazuela',[-41.5,1.85,-29.2],'plazuela','Plazuela Courtyard Serenata');
   addHotspot('concert-afterlife',[58,84.8,-234.0],'any','Grand Afterlife Concert Stage');

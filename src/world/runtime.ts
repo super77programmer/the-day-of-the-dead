@@ -106,7 +106,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   lifecycle.register('living realm',{activate:()=>{},deactivate:()=>{}});
   lifecycle.register('afterlife realm',{activate:()=>{},deactivate:()=>{}});
   lifecycle.register('light pool',{
-    update:(_now:number,dt?:number)=>{if(!livingRoot.visible)return;lightPool.update(camera.position,{despawn:profile.fog.far,dt:motion&&!studies.active?dt:undefined});host.dataset.pooledLights=String(lightPool.active);},
+    update:(_now:number,dt?:number)=>syncLivingPracticalLights(motion&&!studies.active?dt:undefined),
   });
   lifecycle.register('flame halos',{update:()=>updateHalos(elapsed,motion&&!paused)});
   lifecycle.register('night sky',{
@@ -143,6 +143,11 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const anchorPoints=world.lightLane.reflectAnchors.map((a:any)=>({position:new T.Vector3(a.x,a.y,a.z),intensity:12,distance:14,decay:2}));
   const lightPool=createLightPool({size:lightBudget(preset),anchors:anchorPoints,range:22});
   lightPool.lights.forEach(light=>livingRoot.add(light));
+  function syncLivingPracticalLights(dt?:number){
+    if(!livingRoot.visible)return;
+    lightPool.update(camera.position,{despawn:profile.fog.far,dt});
+    host.dataset.pooledLights=String(lightPool.active);
+  }
   // WAVE 4 — sector culling with the preset's fog distance and draw ceiling.
   const sectorCuller=createSectorCuller(collectSectors(livingRoot),{despawn:profile.fog.far,ceiling:profile.maxDraws});
   world.lightLane.setQuality(profile.detail,preset);
@@ -594,7 +599,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
-    updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
+    updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();
   },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
   // First-use hitches: three.js compiles a material the first time it is drawn, so the
   // cemetery's variants, the Afterlife realm, bloom and the wave-1 lanes would each hitch
@@ -1111,7 +1116,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
     onActivityAnswer(callback:(choice:number)=>void){onActivityAnswer=callback;},
-    openStudy(id:string,firstPage=0){if(cinematicWeight>0)clearCinematic();clearInput();if(studies.active){studies.close();clearStudyBackdrop();restoreStudyPose();}else captureStudyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();studies.update(camera,0);host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
+    openStudy(id:string,firstPage=0){if(cinematicWeight>0)clearCinematic();clearInput();if(studies.active){studies.close();clearStudyBackdrop();restoreStudyPose();}else captureStudyPose();updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();studies.update(camera,0);host.dataset.studyOrigin=JSON.stringify(camera.position.toArray());renderFrame();studyBackdrop.width=renderer.domElement.width;studyBackdrop.height=renderer.domElement.height;studyBackdrop.getContext('2d')!.drawImage(renderer.domElement,0,0);studyBackdropTexture=new T.CanvasTexture(studyBackdrop);studyBackdropTexture.colorSpace=T.SRGBColorSpace;const opened=studies.open(id,motion,firstPage);escortClock?.setRunning(escortRunning(),performance.now());if(opened){scene.background=studyBackdropTexture;camera.layers.set(1);studies.applyCamera(camera);}else clearStudyBackdrop();dirty=true;scheduleTick();return opened;},
     closeStudy(){studies.close();escortClock?.setRunning(escortRunning(),performance.now());clearStudyBackdrop();
       // Hand the camera back exactly as it was found, in every mode. The guided
       // rail re-authors the camera from the route, so re-authoring here would
@@ -1148,7 +1153,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
       paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
-      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();}renderFrame();
+      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();}renderFrame();
       if(value){
         cancelTick();
         const {width,height}=renderer.domElement;

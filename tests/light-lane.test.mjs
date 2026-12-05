@@ -150,3 +150,32 @@ test('the runtime feeds the pool and quality tier, and culls the lane with the l
   assert.ok(hoodSrc.includes('lightLane.group.visible=false'),'out-of-frustum frames hide the lane');
   assert.ok(hoodSrc.includes('lightLane.prewarm()'),'prewarmed screenshots see steady state');
 });
+
+test('fixed lanterns exist before motion and near-camera practicals are seated on the first still frame and after a cut',()=>{
+  const scene=new THREE.Scene();
+  const fresh=createNeighborhood(scene);
+  const lane=fresh.lightLane;
+  const lanterns=scene.getObjectByName('Light lane doorway farolitos');
+  const candles=scene.getObjectByName('Light lane windowsill veladoras');
+  const m=new THREE.Matrix4(),position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3();
+  lanterns.getMatrixAt(0,m);m.decompose(position,rotation,scale);
+  assert.ok(scale.x>.1&&lane.group.visible,'the fixed lantern is already in place before update');
+  candles.getMatrixAt(0,m);m.decompose(position,rotation,scale);
+  assert.ok(scale.x>.05,'the fixed candle is already in place before update');
+  for(const cam of [new THREE.Vector3(0,2,-42),new THREE.Vector3(-12,2,-11),new THREE.Vector3(54,2,-28)]){
+    fresh.update(0,.5,false,false,cam);
+    assert.ok(lane.lights.some(l=>l.intensity>.1&&l.position.distanceTo(cam)<22),'usable light on the first non-animated frame at '+cam.toArray());
+  }
+  assert.equal(lane.lights.length,4,'uses the same fixed slots');
+});
+
+test('the runtime seeds practical lighting before startup, pause and study renders',async()=>{
+  const runtime=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
+  for(const anchor of ['const ready=prepareFirstView','    openStudy(id:','    setPaused(value:boolean)']){
+    const start=runtime.indexOf(anchor);
+    assert.ok(start>=0,anchor);
+    const chunk=runtime.slice(start,start+2000);
+    assert.ok(chunk.includes('syncLivingPracticalLights();'),anchor+' has immediate camera-based light state');
+    assert.ok(chunk.indexOf('syncLivingPracticalLights();')<chunk.indexOf('renderFrame()'),anchor+' syncs before rendering');
+  }
+});

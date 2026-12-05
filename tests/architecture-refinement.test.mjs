@@ -31,5 +31,5 @@ test('the complete Living parade arc preserves stage clearance and leaves the ca
    for(const v of performanceMarks)assert.ok(bounds.distanceToPoint(v)>.26,'a parade figure enters an audience or dancer position: '+v.toArray());
   }
  }
- assert.ok(closest>.6,'no actual body or held parade prop fills the immediate camera space: '+closest);
+ assert.ok(closest>2,'the Plaza checkpoint keeps two metres clear of actual parade bodies and held props: '+closest);
 });

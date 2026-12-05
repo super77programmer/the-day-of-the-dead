@@ -219,3 +219,20 @@ body[data-classroom] #bottom-dock-shell { visibility: hidden; }
   #classroom-progress, #classroom-lesson[open] { animation: none !important; }
   #classroom-progress button:hover, #classroom-progress button:active, .class-actions button:hover, .class-actions button:active, .class-language-card:hover, .class-language-card:active, .class-secondary:hover, .class-secondary:active, .class-exit:active, .ps5-academic-gate button:active, .class-actions .class-primary:hover { transform: none !important; }
 }
+
+/* Academic brochure navigation stays visible at phone height; only the page scrolls. */
+#classroom-lesson.classroom-brochure{overflow:hidden}
+.classroom-brochure .class-shell{
+  display:flex;flex-direction:column;
+  max-height:calc(100dvh - 34px);
+  overflow:hidden;
+}
+.classroom-brochure .class-header,.classroom-brochure .class-credit,.classroom-brochure .class-actions{flex:none}
+.classroom-brochure .class-content{min-height:0;overflow:auto;overscroll-behavior:contain}
+.classroom-brochure .class-actions{position:static}
+.class-brochure-step{margin:.4rem 0 0;font-size:.875rem;line-height:1.3;color:#59303f}
+@media(max-width:640px){
+  .classroom-brochure .class-shell{max-height:calc(100dvh - 18px);padding:12px}
+  .classroom-brochure .class-header{gap:8px;padding-bottom:10px}
+  .classroom-brochure .class-credit{margin-bottom:4px}
+}

@@ -13,8 +13,8 @@ import {softDot} from './glow';
  *     cap, so the shader light count stays fixed and adaptive-DPR safe.
  *  3. One additive sprite cloud that fakes glow for every anchor at any distance.
  *
- * The dusk light-up moment replays the town's journey order: on first load each
- * district's lights come on in a wave, then hold steady state forever after.
+ * Fixed fixtures are lit at construction. Motion animates flicker and airborne
+ * lanterns; it never switches the district lights on.
  * Sparse farolito lanterns rise over the rooftops on an endless gentle loop.
  */
 
@@ -213,6 +213,7 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
   const poolPos=poolAnchors.map(({a,y})=>new T.Vector3(a.x,y,a.z));
   poolAnchors.forEach((_,i)=>{const key=cellKey(poolPos[i].x,poolPos[i].z,14);const list=poolGrid.get(key)??[];list.push(i);poolGrid.set(key,list);});
   let poolSize=4,frame=0;
+  const lastPracticalCamera=new T.Vector3(NaN,0,0);
   const targets:(number|null)[]=[null,null,null,null];
   const chooseTargets=(camera:T.Vector3)=>{
     const cx=Math.floor(camera.x/14),cz=Math.floor(camera.z/14),cands:number[]=[];
@@ -242,10 +243,9 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     fragmentShader:'varying float vFade;void main(){vec2 p=gl_PointCoord-.5;float r=dot(p,p)*4.0;float a=(exp(-r*30.0)+exp(-r*4.0)*.4)*vFade;if(a<.004)discard;gl_FragColor=vec4(vec3(1.0,.72,.32)*a,a);}'});
   const farHalos=new T.Points(farHaloGeo,farHaloMat);farHalos.name='Light lane farolito halos';farHalos.frustumCulled=false;farHalos.renderOrder=6;group.add(farHalos);
 
-  // --- Dusk light-up clock: starts on the first live frame, waves through the districts ---
-  // Lights are ON 24/7: lightUp starts at 1 so every district is lit from the first frame,
-  // independent of motion or tour progress. Black areas are eliminated.
-  let started=false,lastTime=0,animTime=0,lightUp=1,staticBaked=false,lastPoseTime=-1,disposed=false;
+  // District gates are permanent. Only the decorative animation clock can stop.
+  const lightUp=1;
+  let started=false,lastTime=0,animTime=0,lastPoseTime=-1,disposed=false;
   const gates=new Float32Array(DISTRICTS.length);
   const wave=(d:number)=>{const at=DISTRICTS[d]?.at??.9;return T.MathUtils.smoothstep(lightUp,at,at+.1);};
   const dummy=new T.Object3D(),m4=new T.Matrix4();
@@ -282,7 +282,16 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     for(let i=0;i<all.length;i++)spriteGate[i]=gates[all[i].a.district];
     (spriteGeo.attributes.gate as T.BufferAttribute).needsUpdate=true;
   };
-  applyGates();
+  function prewarm(){
+    applyGates();
+    poseStatic();
+    poseFlicker(candleIM,sills,.085);
+    poseFlicker(votiveIM,votives,.05);
+    poseFlicker(clusterIM,clusters,.09);
+    lastPoseTime=animTime;
+    group.visible=true;
+  }
+  prewarm();
   const sphere=new T.Sphere(new T.Vector3(10,6,-40),150);
   return {
     group,lights,
@@ -292,19 +301,16 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
     get reflectAnchors(){return[...votives,...clusters,...lanterns.filter(a=>a.y<3.4),...sills.filter(a=>a.y<3.4)].map(a=>({x:a.x,y:a.y,z:a.z,district:a.district}));},
     /** Adaptive DPR hook: the pool shrinks and flicker strides ease on lower detail tiers. */
     setQuality(detail:number,preset?:string){poolSize=preset==='low'?1:detail>=.88?4:detail>=.72?3:2;},
-    prewarm(){lightUp=1;applyGates();poseStatic();staticBaked=true;group.visible=true;},
+    prewarm,
     update(time:number,motion:boolean,camera:T.Vector3,cull:Cull|undefined,progress:number,breath=1){
       if(disposed)return;
       if(!started){started=true;lastTime=time;}
       const dt=Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
       if(motion){animTime+=dt;}
-      // Whole layer culls with the living world; the light-up keeps it dark until the first wave.
+      // Visibility culling is independent of whether the town is moving.
       const citySeen=!cull||(sphere.center.distanceToSquared(camera)<(cull.far+sphere.radius)**2&&cull.frustum.intersectsSphere(sphere));
-      group.visible=lightUp>0&&citySeen;
+      group.visible=citySeen;
       if(!group.visible)return;
-      const steady=lightUp>=1;
-      if(!steady)applyGates();
-      if(!steady||!staticBaked){poseStatic();if(steady)staticBaked=true;}
       if(animTime!==lastPoseTime){
         lastPoseTime=animTime;
         collapse(candleIM,sills);collapse(votiveIM,votives);collapse(clusterIM,clusters); // start from the hidden state each pass
@@ -317,14 +323,18 @@ export function createLightLane(staticRoot:T.Object3D,flames:{pos:T.Vector3}[]) 
       spriteMat.uniforms.scale.value=(typeof innerHeight==='number'?innerHeight:720)*.82;
       // Practical light pool glides along the nearest glow clusters, distance-faded to zero.
       frame++;
-      if(frame%5===0)chooseTargets(camera);
+      const cameraCut=!Number.isFinite(lastPracticalCamera.x)||lastPracticalCamera.distanceToSquared(camera)>64;
+      const settle=cameraCut||!motion;
+      if(settle||frame%5===0)chooseTargets(camera);
+      lastPracticalCamera.copy(camera);
       for(let i=0;i<lights.length;i++){
         const l=lights[i],t=targets[i];
-        if(i>=poolSize||t===null){l.intensity*=.86;continue;}
+        if(i>=poolSize||t===null){l.intensity=settle?0:l.intensity*.86;continue;}
         const pos=poolPos[t],a=poolAnchors[t].a,g=wave(a.district);
-        l.position.lerp(new T.Vector3(pos.x,poolAnchors[t].y,pos.z),.1);
+        if(settle||l.intensity<.01)l.position.copy(pos);
+        else l.position.lerp(pos,.1);
         const near=1-T.MathUtils.smoothstep(camera.distanceTo(l.position),22,34);
-        l.intensity=POOL[i][1]*(.94+.06*Math.sin(animTime*7.3+a.phase))*g*near*breath;
+        l.intensity=POOL[i][1]*(motion ? .94+.06*Math.sin(animTime*7.3+a.phase) : 1)*g*near*breath;
       }
       // Farolitos: sparse paper lanterns rising gently over the rooftops, forever.
       const farGate=T.MathUtils.smoothstep(lightUp,.55,.85)*(cull&&(cull.inRoom||camera.y>38)?0:1);

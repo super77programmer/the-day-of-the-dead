@@ -23,14 +23,14 @@ export function letterShapes(text:string,size:number){
   contours.forEach((c,i)=>{if(c.depth%2===1){const owner=containers[i].find(o=>o.depth===c.depth-1);const hole=new T.Path();hole.curves=c.path.curves;hole.currentPoint.copy(c.path.currentPoint);owner?.shape?.holes.push(hole);}});
   return shapes;
 }
-type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean};
+type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean;portraitScale?:number;maxHeight?:number;plaque?:boolean};
 const specs:LetterSpec[]=[
   {id:'street',...LETTERING_COPY['street'],position:[0,3.12,-16],rotation:0,width:5.2},
   {id:'home',...LETTERING_COPY['home'],position:[-12.1,2.95,-21],rotation:Math.PI/2,width:4.1},
   {id:'family',...LETTERING_COPY['family'],position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
   {id:'playroom',...LETTERING_COPY['playroom'],position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
   {id:'celebration',...LETTERING_COPY['celebration'],position:[-21.35,3.2,-28.4],rotation:Math.PI/2,width:5},
-  {id:'plazuela',...LETTERING_COPY['plazuela'],position:[-45.6,3.9,-28],rotation:Math.PI/2,width:6.4},
+  {id:'plazuela',...LETTERING_COPY['plazuela'],position:[-45.6,4.48,-26.65],rotation:Math.PI/2,width:5.8,portraitScale:.58,plaque:true},
   {id:'everyday-street',...LETTERING_COPY['everyday-street'],position:[-39.45,2.75,-44.65],rotation:1.48,width:2.5},
   {id:'plaza',...LETTERING_COPY['plaza'],position:[0,3.08,-47.15],rotation:0,width:3.5},
   {id:'garden',...LETTERING_COPY['garden'],position:[56.6,2.45,-3.76],rotation:MEMORIAL.facing,width:2.7},
@@ -41,7 +41,7 @@ const specs:LetterSpec[]=[
   {id:'graves',...LETTERING_COPY['graves'],position:[61,2.4,-10],rotation:-Math.PI/2,width:2.4},
   {id:'workshop',...LETTERING_COPY['workshop'],position:[HOME_LAYOUT.textX,2.6,-28.1],rotation:Math.PI/2,width:3.6},
   {id:'kitchen',...LETTERING_COPY['kitchen'],position:[HOME_LAYOUT.textX,2.6,-21.4],rotation:Math.PI/2,width:3.6},
-  {id:'preparation',...LETTERING_COPY['preparation'],position:[HOME_LAYOUT.textX,2.6,-13.9],rotation:Math.PI/2,width:3.6},
+  {id:'preparation',...LETTERING_COPY['preparation'],position:[HOME_LAYOUT.textX,2.93,-13.9],rotation:Math.PI/2,width:3.6,maxHeight:.22,portraitScale:.78,plaque:true},
   {id:'farewell',...LETTERING_COPY['farewell'],position:[57.8,58,-56],rotation:0,width:7.4},
   {id:'underworld',...LETTERING_COPY['underworld'],position:[58,90.2,-112.0],rotation:0,width:7.2},
   {id:'welcome-home',...LETTERING_COPY['welcome-home'],position:[-3.4,3.85,-21],rotation:Math.PI/2,width:3.1,marker:true},
@@ -56,12 +56,22 @@ export function createLettering(scene:T.Scene){
     const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;scene.add(group);
     const make=(text:string)=>{
       const geometry=new T.ExtrudeGeometry(letterShapes(text,.45),{depth:.078,curveSegments:2,bevelEnabled:true,bevelSegments:1,bevelThickness:.008,bevelSize:.006});mergeGroups(geometry);geometry.computeBoundingBox();const size=new T.Vector3();geometry.boundingBox!.getSize(size);geometry.center();
-      const front=new T.MeshStandardMaterial({color:'#fff0c8',emissive:'#b46a30',emissiveIntensity:.22,roughness:.48,transparent:true,opacity:0,depthWrite:false});
+      const front=spec.plaque?new T.MeshBasicMaterial({color:'#fff0c8',transparent:true,opacity:0,depthWrite:false,toneMapped:false}):new T.MeshStandardMaterial({color:'#fff0c8',emissive:'#b46a30',emissiveIntensity:.22,roughness:.48,transparent:true,opacity:0,depthWrite:false});
       const edge=new T.MeshStandardMaterial({color:'#a6602d',roughness:.4,metalness:.25,transparent:true,opacity:0,depthWrite:false});
-      const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x};
+      const mesh=new T.Mesh(geometry,[front,edge]);group.add(mesh);return {mesh,materials:[front,edge],width:size.x,height:size.y};
     };
-    const english=make(spec.english),spanish=make(spec.spanish);const scale=spec.width/Math.max(english.width,spanish.width);group.scale.setScalar(scale);
-    return {spec,group,english,spanish,scale};
+    const english=make(spec.english),spanish=make(spec.spanish);
+    const w=Math.max(english.width,spanish.width),h=Math.max(english.height,spanish.height);
+    const scale=Math.min(spec.width/w,(spec.maxHeight??Infinity)/h);
+    group.scale.setScalar(scale);
+    // A local matte ground behind just these two titles, never a screen overlay.
+    // Keep the plate behind the whole glyph sweep during the bilingual crossfade.
+    const plaque=spec.plaque?new T.Mesh(
+      new T.PlaneGeometry(w+.20/scale,h+.055/scale),
+      new T.MeshBasicMaterial({color:'#211923',transparent:true,opacity:0,depthWrite:false,toneMapped:false}),
+    ):undefined;
+    if(plaque){plaque.name=`Lettering contrast plate · ${spec.id}`;plaque.position.z=-(w*.025+.13);group.add(plaque);group.visible=false;}
+    return {spec,group,english,spanish,scale,plaque};
   });
   let active='',age=0,entryAge=0,lastCamera=new T.Vector3(Infinity,Infinity,Infinity);
   // The chapter clock (when the sign changes language) and the entry clock (when
@@ -99,7 +109,8 @@ export function createLettering(scene:T.Scene){
         const frame=letteringFrame(age,!motion);
         e.group.visible=true;
         // A responsive, fixed world anchor; only its physical size adapts to a narrow view.
-        e.group.scale.setScalar(e.scale*(aspect<.8?(e.spec.id==='family'?.5:.6):1));
+        e.group.scale.setScalar(e.scale*(aspect<.8?(e.spec.portraitScale??(e.spec.id==='family'?.5:.6)):1));
+        if(e.plaque)e.plaque.material.opacity=entry;
         e.english.materials.forEach(m=>m.opacity=frame.english*entry);e.spanish.materials.forEach(m=>m.opacity=frame.spanish*entry);
         e.english.mesh.visible=frame.english*entry>.001;e.spanish.mesh.visible=frame.spanish*entry>.001;
         e.english.mesh.position.z=frame.offset;e.spanish.mesh.position.z=-frame.offset;

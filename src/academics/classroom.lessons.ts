@@ -29,6 +29,7 @@ type ViewOptions = {
   book?:boolean;
   media?:boolean;
   focus?:string;
+  brochureStep?:number;
 };
 
 const countries = [
@@ -89,9 +90,11 @@ export function createClassroomLessons() {
       const action=(id:string, value?:Action)=>value?`<button type="button" data-lesson-action="${id}" class="${id==='next'?'class-primary':''}"${value.disabled?' disabled':''}>${value.label}</button>`:'';
       panel.classList.toggle('classroom-book',!!controls.book);
       panel.classList.toggle('classroom-media',!!controls.media);
+      panel.classList.toggle('classroom-brochure',controls.brochureStep!==undefined);
+      const brochureCue=controls.brochureStep===undefined?'':`<p class="class-brochure-step" aria-live="polite">Brochure page ${controls.brochureStep} of 3. ${controls.brochureStep<3?'Use the button below to turn the page.':'Choose Continue tour to move to the next stop.'}</p>`;
       panel.innerHTML=`<div class="class-shell">
         <header class="class-header">
-          <div><p class="class-subject">${station.subject} ${counter}</p><h2 id="classroom-title" tabindex="-1">${title}</h2></div>
+          <div><p class="class-subject">${station.subject} ${counter}</p><h2 id="classroom-title" tabindex="-1">${title}</h2>${brochureCue}</div>
           <button type="button" class="class-exit" data-lesson-action="exit">${exitLabel}</button>
         </header>
         <div class="class-content">${content}</div>
@@ -105,6 +108,7 @@ export function createClassroomLessons() {
       }
       if (!panel.open) panel.showModal();
       panel.scrollTop=0;
+      if(controls.brochureStep!==undefined)panel.querySelector('.class-content')?.scrollTo?.(0,0);
       (panel.querySelector<HTMLElement>(controls.focus??'#classroom-title')??panel.querySelector<HTMLElement>('#classroom-title'))?.focus({preventScroll:true});
     }
 
@@ -239,7 +243,7 @@ export function createClassroomLessons() {
           :side===1?`<p>Families had observed the tradition for generations. The dates below trace documented public events and wider participation.</p><ol class="class-timeline">${history.map(event=>`<li><b>${event.year}</b><div><h3>${event.title}</h3><p>${event.place} · ${event.text}</p>${event.source?`<a href="${sources[event.source as keyof typeof sources].url}" target="_blank" rel="noopener">Source</a>`:''}</div></li>`).join('')}</ol>${resources}`
           :`<div class="class-causes" role="group" aria-label="How cultures blended in the United States">${cards('Causes',causeEffect.causes)}${cards('Traditions meet',causeEffect.blend)}${cards('Effects',causeEffect.effects)}</div>${folio('/academics/pamphlet-page-2.jpg','Inside brochure spread showing the timeline and cause-and-effect diagram')}${resources}`;
         view(['An invitation to remember','US timeline through 2021','How cultures blended'][side],content,
-          {previous:side?{label:'Previous',run:()=>{side--;renderBrochure();}}:undefined,
+          {brochureStep:options.guided?side+1:undefined,previous:side?{label:'Previous',run:()=>{side--;renderBrochure();}}:undefined,
             next:side===2?finish:{label:side?'See causes and effects':'Open the brochure',run:()=>{side++;renderBrochure();}}});
       }
       renderBrochure();
