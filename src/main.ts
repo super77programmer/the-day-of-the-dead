@@ -80,32 +80,27 @@ app.innerHTML=`
 <a class="skip-link" href="#reading-title">Skip to the reading view</a>
 <div id="mode-chooser" class="mode-chooser" role="dialog" aria-modal="true" aria-label="Choose how to explore the project">
  <div class="chooser-card">
-  <div class="chooser-theme" aria-hidden="true">
-   <div class="papel-picado"></div>
-   <div class="marigold"></div>
-   <div class="marigold"></div>
-   <div class="candle"></div>
-  </div>
-  <h1>Paths of<br>Remembrance</h1>
-  <p class="chooser-lead">Class 10E Group 2 &middot; Día de Muertos integrated project</p>
-  <div class="chooser-students" aria-label="Class 10E Group 2 students">
-   <h3 class="visually-hidden">Student names</h3>
-   <ul class="student-list">${groupRoster.map(s=>`<li>${escHtml(s.name)}</li>`).join('')}</ul>
-  </div>
+  <p class="chooser-kicker">Día de Muertos</p>
+  <h1><span>Paths of</span><em>Remembrance</em></h1>
+  <p class="chooser-lead">On Día de Muertos, families remember loved ones with photos, flowers, food and stories. Follow Lucía from an empty frame to the lantern-lit Grand Opera.</p>
   <nav class="mode-list" aria-label="Choose a mode">
    <button type="button" data-mode="academic-tour" class="mode-btn" aria-pressed="true">
-    <strong>Start Academic Tour</strong><span class="mode-desc">Walk the town, open the exhibits and play DDE 6.</span>
+    <strong>Scenic tour</strong><span class="mode-desc">The complete guided story, school exhibits and DDE 6 experience.</span>
    </button>
    <button type="button" data-mode="free-roam" class="mode-btn">
     <strong>Free Roam</strong>
    </button>
    <button type="button" data-mode="data-files" class="mode-btn">
-    <strong>Subjects &amp; Downloads</strong>
+    <strong>Classroom &amp; destinations</strong>
    </button>
   </nav>
   <div class="chooser-options">
    <button type="button" id="chooser-cinema" class="quiet-button">Watch videos</button>
    <label><input type="checkbox" id="chooser-lighter"> Lighter graphics</label>
+  </div>
+  <div class="chooser-students" aria-label="Class 10E Group 2 students">
+   <p>Made by Class 10E Group 2</p>
+   <ul class="student-list">${groupRoster.map(s=>`<li>${escHtml(s.name)}</li>`).join('')}</ul>
   </div>
  </div>
 </div>

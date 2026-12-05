@@ -764,3 +764,180 @@ body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experienc
 .academic-cinema-footer{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 
 #group-film-player{width:100%;max-height:58vh;border-radius:8px;background:#080609}
+
+/* Arrival cover: match the lantern-lit town key art instead of presenting a chooser card. */
+#mode-chooser{
+  place-items:center start;
+  padding:clamp(30px,8vh,88px) clamp(22px,6.9vw,112px) max(28px,env(safe-area-inset-bottom));
+  background-color:#120e1c;
+  background-image:
+    linear-gradient(90deg,rgba(18,14,28,.98) 0%,rgba(18,14,28,.94) 29%,rgba(18,14,28,.69) 48%,rgba(18,14,28,.15) 75%,rgba(18,14,28,.06) 100%),
+    linear-gradient(0deg,rgba(18,14,28,.68) 0%,transparent 38%),
+    url('/assets/arrival-key-art.webp');
+  background-position:center,center,center 52%;
+  background-size:cover;
+  background-repeat:no-repeat;
+  color:#fff3df;
+}
+#mode-chooser .chooser-card{
+  width:min(720px,100%);
+  max-height:calc(100dvh - 60px);
+  overflow-y:auto;
+  padding:0;
+  text-align:left;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  isolation:auto;
+}
+#mode-chooser .chooser-card::before{content:none}
+#mode-chooser .chooser-kicker{
+  margin:0 0 16px;
+  color:#ffd08a;
+  font-size:.85rem;
+  font-weight:700;
+  letter-spacing:.22em;
+  line-height:1.2;
+  text-transform:uppercase;
+}
+#mode-chooser .chooser-card h1{
+  margin:0 0 24px;
+  color:#fff2df;
+  font:500 clamp(2.45rem,8vw + 1rem,6.4rem)/.91 Fraunces,Georgia,serif;
+  letter-spacing:-.045em;
+  text-wrap:pretty;
+}
+#mode-chooser .chooser-card h1 span,#mode-chooser .chooser-card h1 em{display:block}
+#mode-chooser .chooser-card h1 em{color:#ffd08a;font-style:normal}
+#mode-chooser .chooser-lead{
+  max-width:47ch;
+  margin:0 0 27px;
+  color:#f1e4d5;
+  font-size:clamp(1rem,1.25vw,1.28rem);
+  line-height:1.58;
+  text-wrap:pretty;
+  text-shadow:0 1px 12px rgba(10,8,16,.45);
+}
+#mode-chooser .mode-list{
+  display:flex;
+  flex-flow:row wrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px 24px;
+  margin:0 0 10px;
+  padding:0;
+}
+#mode-chooser .mode-btn{
+  display:inline-flex;
+  width:auto;
+  min-height:44px;
+  justify-content:center;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#fff1dc;
+  text-align:left;
+  text-decoration:underline;
+  text-decoration-color:rgba(255,208,138,.72);
+  text-decoration-thickness:1px;
+  text-underline-offset:5px;
+  box-shadow:none;
+  white-space:normal;
+}
+#mode-chooser .mode-btn:hover{color:#ffd08a;text-decoration-color:#ffd08a;background:transparent}
+#mode-chooser .mode-btn:focus-visible,#mode-chooser .chooser-options :focus-visible{outline:3px solid #ffe4b4;outline-offset:5px}
+#mode-chooser .mode-btn[data-mode="academic-tour"]{
+  display:inline-flex;
+  flex:0 0 auto;
+  min-height:60px;
+  padding:0 29px;
+  border:1px solid #ffda9b;
+  border-radius:10px;
+  background:#ffd08a;
+  color:#241728;
+  text-decoration:none;
+  box-shadow:0 9px 28px rgba(6,5,12,.22);
+}
+#mode-chooser .mode-btn[data-mode="academic-tour"]:hover{background:#ffe0ad;border-color:#fff0d5;color:#241728}
+#mode-chooser .mode-btn[data-mode="academic-tour"] strong{font-size:1rem}
+#mode-chooser .mode-btn[data-mode="academic-tour"] .mode-desc{display:none}
+#mode-chooser .mode-btn[data-mode="free-roam"],#mode-chooser .mode-btn[data-mode="data-files"]{flex:0 1 auto}
+#mode-chooser .mode-btn strong{font-size:.98rem;font-weight:650}
+#mode-chooser .chooser-options{
+  display:flex;
+  flex-flow:row wrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:4px 22px;
+  margin:0;
+  color:#e8d9c9;
+  font-size:.93rem;
+}
+#mode-chooser .chooser-options #chooser-cinema{
+  min-height:44px;
+  padding:0;
+  color:#fff1dc;
+  text-decoration:underline;
+  text-decoration-color:rgba(255,208,138,.65);
+  text-underline-offset:4px;
+}
+#mode-chooser .chooser-options #chooser-cinema:hover{color:#ffd08a}
+#mode-chooser .chooser-options label{white-space:normal}
+#mode-chooser .chooser-options input[type="checkbox"]{width:16px;height:16px;min-width:16px;flex:0 0 16px;margin:0;accent-color:#ffd08a}
+#mode-chooser .chooser-students{margin:22px 0 0;color:rgba(245,231,215,.86)}
+#mode-chooser .chooser-students>p{margin:0 0 4px;font-size:.76rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+#mode-chooser .student-list{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;padding:0;list-style:none;color:rgba(245,231,215,.79);font-size:.78rem;line-height:1.55}
+#mode-chooser .student-list li{padding:0;border:0;border-radius:0;background:transparent}
+#mode-chooser .student-list li:not(:last-child)::after{content:' · ';padding-inline:5px;color:#ffd08a}
+body:has(#mode-chooser:not([hidden])) #site-menu-button{display:none!important}
+.world.world-cover{
+  background-image:
+    linear-gradient(90deg,rgba(18,14,28,.93),rgba(18,14,28,.28) 62%,rgba(18,14,28,.18)),
+    url('/assets/arrival-key-art.webp');
+  background-position:center,center 52%;
+  background-size:cover;
+  background-color:#120e1c;
+}
+@media(max-width:700px){
+  #mode-chooser{
+    place-items:center start;
+    padding:clamp(28px,6vh,52px) 22px max(26px,env(safe-area-inset-bottom));
+    background-image:
+      linear-gradient(90deg,rgba(18,14,28,.94) 0%,rgba(18,14,28,.83) 45%,rgba(18,14,28,.26) 100%),
+      linear-gradient(0deg,rgba(18,14,28,.64) 0%,transparent 45%),
+      url('/assets/arrival-key-art-mobile.webp');
+    background-position:center,center,center center;
+  }
+  #mode-chooser .chooser-card{width:100%;max-height:calc(100dvh - 54px)}
+  #mode-chooser .chooser-kicker{margin-bottom:13px;font-size:.76rem}
+  #mode-chooser .chooser-card h1{margin-bottom:17px;font-size:clamp(2.35rem,8vw + 1rem,3.45rem);line-height:.94}
+  #mode-chooser .chooser-lead{max-width:36ch;margin-bottom:19px;font-size:1rem;line-height:1.48}
+  #mode-chooser .mode-list{gap:3px 17px;margin-bottom:6px}
+  #mode-chooser .mode-btn[data-mode="academic-tour"]{min-height:54px;padding:0 21px}
+  #mode-chooser .mode-btn strong{font-size:.9rem}
+  #mode-chooser .chooser-options{gap:0 16px;font-size:.84rem}
+  #mode-chooser .chooser-students{margin-top:14px}
+  #mode-chooser .student-list{font-size:.7rem}
+  .world.world-cover{background-image:linear-gradient(90deg,rgba(18,14,28,.78),rgba(18,14,28,.2) 70%),url('/assets/arrival-key-art-mobile.webp');background-position:center,center;background-size:cover}
+}
+@media(max-width:360px){
+  #mode-chooser{padding-inline:18px}
+  #mode-chooser .chooser-card h1{font-size:clamp(2.1rem,10vw + 1rem,2.65rem)}
+  #mode-chooser .mode-list{column-gap:12px}
+  #mode-chooser .chooser-options{column-gap:10px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #mode-chooser{place-items:start; padding-block:18px}
+  #mode-chooser .chooser-card{max-height:calc(100dvh - 36px)}
+  #mode-chooser .chooser-kicker{margin-bottom:5px}
+  #mode-chooser .chooser-card h1{margin-bottom:5px;font-size:clamp(1.85rem,6vw,3.2rem)}
+  #mode-chooser .chooser-lead{margin-bottom:8px;font-size:.9rem;line-height:1.35}
+  #mode-chooser .mode-list{margin-bottom:2px}
+  #mode-chooser .mode-btn[data-mode="academic-tour"]{min-height:44px}
+  #mode-chooser .chooser-students{margin-top:7px}
+}
+@media(prefers-reduced-motion:reduce){#mode-chooser .mode-btn,#mode-chooser .chooser-options>*{transition:none!important}}
