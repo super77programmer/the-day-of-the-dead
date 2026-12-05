@@ -106,7 +106,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   lifecycle.register('living realm',{activate:()=>{},deactivate:()=>{}});
   lifecycle.register('afterlife realm',{activate:()=>{},deactivate:()=>{}});
   lifecycle.register('light pool',{
-    update:()=>{if(!livingRoot.visible)return;lightPool.update(camera.position,{despawn:profile.fog.far});host.dataset.pooledLights=String(lightPool.active);},
+    update:(_now:number,dt?:number)=>{if(!livingRoot.visible)return;lightPool.update(camera.position,{despawn:profile.fog.far,dt:motion&&!studies.active?dt:undefined});host.dataset.pooledLights=String(lightPool.active);},
   });
   lifecycle.register('flame halos',{update:()=>updateHalos(elapsed,motion&&!paused)});
   lifecycle.register('night sky',{
@@ -1038,7 +1038,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     lifecycle.setActive('flame halos',livingRoot.visible);
     lifecycle.setActive('light pool',livingRoot.visible);
     lifecycle.setActive('night sky',!livingRoot.visible&&worldOfTheDead.loaded);
-    lifecycle.updateActive(elapsed);
+    lifecycle.updateActive(elapsed,renderDt);
     updateCharacterLife(elapsed,motion&&!paused&&!studies.active,livingRoot.visible?scene:afterlifeScene);
     if(livingRoot.visible)farVista.update(elapsed,renderer.domElement.height);
     if(livingRoot.visible){skyline.setFreeRoam(mode==='explore');skyline.update(elapsed);}

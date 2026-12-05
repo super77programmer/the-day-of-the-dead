@@ -53,7 +53,7 @@ import {trailTasks} from './learning-trail.mjs';
 import {createWorldStudyUI,learningCollectionHTML} from './world-study-ui';
 import {createProjectController} from './project-adventure';
 import type {Ps5RacingSession} from './ps5-racing-game';
-import {classroomRoute,createClassroomProgress} from './academics/classroom-route.mjs';
+import {classroomRoute,requiredClassroomRoute,createClassroomProgress} from './academics/classroom-route.mjs';
 import type {ClassroomStation} from './academics/classroom.lessons';
 import './academics/classroom.css';
 import {createReadingMotion} from './reading-motion';
@@ -695,7 +695,7 @@ async function visitStudy(id:string){
  jumpTo(ex.stop,false,()=>{if(station)void openOptionalClassroomLesson(station);else openStudy(id);},true);
 }
 
-const academicProgress=createClassroomProgress(storage);
+const academicProgress=createClassroomProgress(storage,{requiredOnly:true});
 let academicActive=false,academicStarting=false,academicTarget:{distance:number;deadline:number}|undefined,academicVisit=0,academicCut=0;
 let classroomLessons:ReturnType<typeof import('./academics/classroom.lessons').createClassroomLessons>|undefined;
 let classroomLessonLoad:Promise<NonNullable<typeof classroomLessons>>|undefined;
@@ -708,9 +708,9 @@ function loadClassroom(){
 function updateAcademicHud(){
  const next=academicProgress.next;
  $('#classroom-progress').hidden=!academicActive;
- $('#classroom-progress-label').textContent=next?`${academicProgress.completed+1} of ${classroomRoute.length} · ${next.subject}`:'Academic journey complete';
+ $('#classroom-progress-label').textContent=next?`${academicProgress.completed+1} of ${requiredClassroomRoute.length} · ${next.subject}`:'Academic journey complete';
  const meter=$<HTMLProgressElement>('#classroom-progress-meter');
- meter.max=classroomRoute.length;meter.value=academicProgress.completed;
+ meter.max=requiredClassroomRoute.length;meter.value=academicProgress.completed;
 }
 function clearClassroomScene(){
  classroomLessons?.close(false);
@@ -767,7 +767,7 @@ function beginAcademicStation(direct=false){
  const station=academicProgress.next;
  if(!station){
   world?.setPaused(true);
-  classroomLessons?.summary(classroomRoute.length,{
+  classroomLessons?.summary(requiredClassroomRoute.length,{
    restart:()=>{academicProgress.restart();beginAcademicStation(true);},
    leave:()=>leaveClassroom(),
    presentation:()=>{leaveClassroom(false);void siteMenu?.openPanel({view:'guide'});},
@@ -815,7 +815,7 @@ async function showAcademicStation(station:ClassroomStation, gameClosed=false){
  if(physicalBook)experience.dataset.study='story';
  else world?.setPaused(true);
  classroomLessons!.show(station,{
-  guided:{number:academicProgress.completed+1,total:classroomRoute.length},
+  guided:{number:academicProgress.completed+1,total:requiredClassroomRoute.length},
   physicalBook:physicalBook?{turn:delta=>world?.studyPage(delta)}:undefined,
   done:()=>finishAcademicStation(station.id),
   leave:()=>leaveClassroom(),
@@ -2221,8 +2221,8 @@ function presentGuidedStop(id:string){
   world.triggerInteraction('candle');
   cityAudio.playInteractionChime('candle');
  }
- if(id!=='threshold'&&id!=='home'&&id!=='kitchen'&&id!=='graves'&&id!=='garden')return false;
- const stationId={threshold:'culture',home:'story',kitchen:'rhetoric',graves:'anatomy',garden:'reflection'}[id]!;
+ if(id!=='threshold'&&id!=='graves'&&id!=='garden')return false;
+ const stationId={threshold:'culture',graves:'anatomy',garden:'reflection'}[id]!;
  const station=classroomRoute.find(item=>item.id===stationId)!;
  pauseTour(false);
  const run=academicTour.runs;
@@ -2241,7 +2241,7 @@ function presentGuidedStop(id:string){
  const next=id==='graves'
   ?()=>void openLesson(classroomRoute.find(item=>item.id==='chemistry')!)
   :resume;
- if(id==='threshold'||id==='home'||id==='graves'){
+ if(id==='threshold'||id==='graves'){
   announce(station.speaker+' presents '+station.title+'. Use the exhibit controls and choose Continue tour when ready.');
   openLegacyStudy(stationId,false);
   if(world.studying){guidedStudyDone=next;$('#study-close').textContent='Continue tour';studyUI.sync();return true;}

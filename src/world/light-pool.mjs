@@ -1,118 +1,135 @@
 /**
- * A four-light pool of real point lights.
- *
- * Every extra real-time point light costs every fragment in the scene, whether
- * or not it is anywhere near the camera. The checklist's rule is therefore
- * "at most 4 pooled lights near the camera; everything else emissive" — glow that
- * is far away is drawn by emissive materials and flat additive sprites, which are
- * free per light, while the expensive per-fragment lights follow the camera.
- *
- * The pool never creates or destroys lights at runtime (that reallocates shader
- * programs and stalls on some drivers). It creates exactly `size` lights up front,
- * keeps only the nearest `size` anchors lit, and re-targets them with a hysteresis
- * band so a light does not flicker between two nearly-equal anchors.
- *
- * Lane 09 — persistent lighting state: the lights are also never hidden inside a
- * realm. Toggling `visible` changes three.js' lights-state version and recompiles
- * every lit material at the moment of the flip, which reads as "lights switch on
- * only after the player arrives". Presence is constant; assignment rides on
- * intensity (a released light fades to 0 and stays resident in the shader).
+ * A fixed pool of shadowless point lights. Distant scene details retain their
+ * emissive glow; the pool adds nearby illumination without changing the light
+ * count seen by Three.js shaders.
  */
 import * as T from 'three';
 
-/**
- * @param {object} options
- * @param {number} [options.size] hard maximum number of real lights (checklist: 4)
- * @param {number} [options.range] distance at which a light is useful at all
- * @param {Array<{position:T.Vector3,color?:any,intensity?:number,distance?:number,decay?:number}>} [options.anchors]
- * @param {number} [options.intensity] default intensity for anchors that do not set one
- * @param {number} [options.distance] default falloff distance
- * @param {number} [options.decay] default physical falloff exponent
- */
+const SWITCH_MARGIN=1; // world metres
+const RANGE_FADE=1.25;
+const FADE_SECONDS=.16;
+const finiteOr=(value,fallback)=>Number.isFinite(value)?value:fallback;
+const clamp01=value=>Math.min(1,Math.max(0,value));
+
+/** @typedef {{position:T.Vector3,color?:T.ColorRepresentation,intensity?:number,distance?:number,decay?:number}} LightAnchor */
+/** @param {{size?:number,anchors?:LightAnchor[],range?:number,color?:T.ColorRepresentation,intensity?:number,distance?:number,decay?:number}} [options] */
 export function createLightPool({size=4,anchors=[],range=20,color='#ffd9a0',intensity=14,distance=13,decay=2}={}){
- const capacity=Math.max(0,Math.min(4,Math.floor(size)));
- const lights=[];
+ const capacity=Math.max(0,Math.min(4,Math.floor(finiteOr(size,4))));
+ const lights=[],slots=[];
  for(let i=0;i<capacity;i++){
-  const light=new T.PointLight(color,intensity,distance,decay);
+  const light=new T.PointLight(color,0,distance,decay);
   light.name=`Pooled practical ${i+1}`;
-  // Lane 09 — resident in the shader from the first frame; an unassigned pool
-  // slot is intensity 0, never `visible=false` (visibility flips recompile every
-  // lit material and make light appear to arrive after the player does).
-  light.visible=true;
-  light.intensity=0;
-  // Pooled lights never cast shadows: a shadow map per light is the single most
-  // expensive thing a school machine could be asked to do.
+  light.visible=true; // Keep the light resident even while its intensity is zero.
   light.castShadow=false;
   lights.push(light);
+  slots.push({current:null,wanted:null,gain:0,peak:0});
  }
- let assigned=new Array(capacity).fill(null);
- let lastCamera=null;
- const claimed=new Set();
-
- /** Pick the nearest anchors, with a hysteresis band so assignments are stable. */
- const select=(camera)=>{
-  const scored=[];
-  for(const anchor of anchors){
-   if(!anchor?.position)continue;
-   const d=anchor.position.distanceToSquared(camera);
-   if(d>range*range)continue;
-   scored.push({anchor,d});
-  }
-  scored.sort((a,b)=>a.d-b.d);
-  return scored.slice(0,capacity).map(entry=>entry.anchor);
+ const scores=[],inRange=new Map(),claimed=new Set(),occupied=new Set();
+ let warm=false,active=0;
+ const release=(slot,light)=>{
+  light.intensity=0;
+  slot.current=null;
+  slot.gain=0;
+ };
+ const bind=(slot,light,anchor)=>{
+  slot.current=anchor;
+  light.position.copy(anchor.position); // Only while the light is dark.
+  light.color.set(anchor.color??color);
+  light.distance=finiteOr(anchor.distance,distance);
+  light.decay=finiteOr(anchor.decay,decay);
+  slot.peak=finiteOr(anchor.intensity,intensity);
  };
 
  return {
-  /** The real lights; add these to the scene once, at build time. */
   lights,
   get size(){return capacity;},
-  get active(){return assigned.filter(Boolean).length;},
-  /** Anchors currently driving a real light (for tests and the perf overlay). */
-  get assigned(){return assigned.slice();},
+  get active(){return active;},
+  get assigned(){return slots.map(slot=>slot.current);},
   set_anchors(next){anchors=next??[];},
   /**
-   * Aim the pool at the camera. `fog` despawn applies too: an anchor past the fog
-   * is pointless to light.
+   * Keep previous slots in place until a challenger beats the farthest retained
+   * anchor by one metre. Fade down before moving and up at the new position.
+   * Omit dt for a deterministic immediate update (e.g. still frames and tests).
+   * @param {T.Vector3} camera
+   * @param {{despawn?:number,dt?:number}} [options]
    */
-  update(camera,{despawn=Infinity}={}){
-   if(!camera)return 0;
-   lastCamera=camera;
-   const candidates=select(camera).filter(anchor=>anchor.position.distanceTo(camera)<=despawn);
-   claimed.clear();
-   let active=0;
-  for(let i=0;i<capacity;i++){
-   const anchor=candidates[i];
-   // Lane 09 — a released slot fades to intensity 0 and stays resident; the
-   // light's presence never changes, so no shader recompiles on assignment.
-   if(!anchor){if(assigned[i])assigned[i]=null;lights[i].intensity=0;continue;}
-   claimed.add(anchor);
-   // Stable targeting: move the light only when the anchor actually changed.
-   if(assigned[i]!==anchor){
-    assigned[i]=anchor;
-    lights[i].position.copy(anchor.position);
-    if(anchor.color!==undefined&&anchor.color!==null)lights[i].color.set(anchor.color);
-    if(Number.isFinite(anchor.intensity))lights[i].intensity=anchor.intensity;
-    if(Number.isFinite(anchor.distance))lights[i].distance=anchor.distance;
-    if(Number.isFinite(anchor.decay))lights[i].decay=anchor.decay;
+  update(camera,{despawn=Infinity,dt}={}){
+   if(!camera||capacity===0)return 0;
+   const cutoff=Math.max(0,Math.min(range,despawn)),cutoffSquared=cutoff*cutoff;
+   scores.length=0;inRange.clear();claimed.clear();occupied.clear();
+   for(const anchor of anchors){
+    if(!anchor?.position||inRange.has(anchor))continue;
+    const d=anchor.position.distanceToSquared(camera);
+    if(!Number.isFinite(d)||d>=cutoffSquared)continue;
+    scores.push({anchor,d});inRange.set(anchor,d);
    }
-   active++;
-  }
+   scores.sort((a,b)=>a.d-b.d);
+   for(const slot of slots){
+    if(!inRange.has(slot.wanted))slot.wanted=null;
+    else claimed.add(slot.wanted);
+   }
+   for(const {anchor,d} of scores){
+    if(claimed.has(anchor))continue;
+    let slot=slots.find(slot=>!slot.wanted);
+    if(!slot){
+     let farthest=-1;
+     for(const candidate of slots){
+      const old=inRange.get(candidate.wanted);
+      if(old>farthest){farthest=old;slot=candidate;}
+     }
+     if(Math.sqrt(d)+SWITCH_MARGIN>=Math.sqrt(farthest))break;
+     claimed.delete(slot.wanted);
+    }
+    slot.wanted=anchor;claimed.add(anchor);
+   }
+
+   const immediate=!warm||!Number.isFinite(dt);
+   const step=immediate?1:Math.min(.05,Math.max(0,dt))/FADE_SECONDS;
+   warm=true;
+   // Vacate first, so a handoff between slots never doubles one anchor.
+   for(let i=0;i<capacity;i++){
+    const slot=slots[i],light=lights[i],anchor=slot.current;
+    if(!anchor)continue;
+    const d=anchor.position.distanceToSquared(camera);
+    if(!Number.isFinite(d)||d>=cutoffSquared){release(slot,light);continue;}
+    if(anchor!==slot.wanted){
+     slot.gain=Math.max(0,slot.gain-step);
+     if(slot.gain<=0){release(slot,light);continue;}
+     light.intensity=slot.peak*slot.gain;
+    }
+    occupied.add(anchor);
+   }
+
+   active=0;
+   for(let i=0;i<capacity;i++){
+    const slot=slots[i],light=lights[i];
+    if(!slot.current&&slot.wanted&&!occupied.has(slot.wanted)){
+     bind(slot,light,slot.wanted);
+     occupied.add(slot.current);
+     // At the bind itself the position changes at zero intensity. With a time
+     // step, the new light starts rising on the next frame.
+     if(!immediate){active++;continue;}
+    }
+    if(!slot.current)continue;
+    active++;
+    if(slot.current!==slot.wanted)continue;
+    const d=inRange.get(slot.current);
+    const desired=clamp01((cutoff-Math.sqrt(d))/RANGE_FADE);
+    slot.gain+=Math.max(-step,Math.min(step,desired-slot.gain));
+    light.intensity=slot.peak*slot.gain;
+   }
    return active;
   },
   dispose(){
-   for(const light of lights){light.visible=false;light.parent?.remove(light);}
-   assigned=new Array(capacity).fill(null);
+   for(let i=0;i<capacity;i++){
+    const light=lights[i],slot=slots[i];
+    release(slot,light);slot.wanted=null;
+    light.visible=false;light.parent?.remove(light);
+   }
+   active=0;
   },
  };
 }
 
-/**
- * How many real point lights a scene may carry under a preset.
- * Everything past this must be emissive: an emissive material or an additive
- * sprite costs nothing per light, which is why the numbers are this small.
- */
-export function lightBudget(preset){
- if(preset==='school')return 4;
- if(preset==='laptop')return 4;
- return 4; // adaptive and high share the checklist ceiling
-}
+/** The pool is deliberately the same size across all quality presets. */
+export function lightBudget(_preset){return 4;}
