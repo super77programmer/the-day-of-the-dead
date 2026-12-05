@@ -1481,6 +1481,108 @@
     );
   }
 
+  // Six static team figures stand at the roadside, one per subject, each with
+  // its own prop and a name label. They are deliberately not animated: six
+  // moving characters is the largest frame-rate cost this build could add.
+  const teamCast = Object.freeze([
+    { name: 'MALEK', side: -1, coat: palette.teal },
+    { name: 'KARIM', side: 1, coat: palette.gold },
+    { name: 'SARA', side: -1, coat: palette.magenta },
+    { name: 'OMAR', side: 1, coat: palette.jade },
+    { name: 'MAYA', side: -1, coat: palette.marigold },
+    { name: 'MOKHLESS', side: 1, coat: palette.violet }
+  ]);
+
+  function addTeamFigure(batch, person, x, z, face) {
+    const coat = person.coat;
+    const px = x + face * 0.64;
+
+    // Legs, boots and arms held clear of the body.
+    batch.box(palette.dark, x - 0.11, 0.34, z, 0.15, 0.68, 0.17);
+    batch.box(palette.dark, x + 0.11, 0.34, z, 0.15, 0.68, 0.17);
+    batch.box(palette.dark, x - 0.11, 0.04, z + face * 0.03, 0.17, 0.08, 0.24);
+    batch.box(palette.dark, x + 0.11, 0.04, z + face * 0.03, 0.17, 0.08, 0.24);
+
+    batch.box(coat, x, 1.02, z, 0.42, 0.62, 0.26);
+    batch.box(coat, x, 1.34, z, 0.47, 0.12, 0.28);
+    batch.box(coat, x - 0.27, 1.02, z, 0.12, 0.56, 0.14);
+    batch.box(coat, x + 0.27, 1.02, z, 0.12, 0.56, 0.14);
+    batch.box(palette.bone, x - 0.27, 0.71, z + face * 0.02, 0.11, 0.11, 0.13);
+    batch.box(palette.bone, x + 0.27, 0.71, z + face * 0.02, 0.11, 0.11, 0.13);
+
+    // Neck, skull and a dark cap so the head still reads at distance.
+    batch.box(palette.bone, x, 1.45, z, 0.12, 0.10, 0.12);
+    batch.put('sphere', palette.bone, x, 1.60, z, 0.26, 0.29, 0.26);
+    batch.box(palette.dark, x, 1.73, z, 0.25, 0.07, 0.25);
+
+    lettering(batch, person.name, x, 2.06, z, 0.21, palette.cream);
+
+    if (person.name === 'MALEK') {
+      // German: signpost with a black, red and gold band.
+      batch.box(palette.dark, px, 0.62, z, 0.07, 1.24, 0.07);
+      batch.box(palette.cream, px, 1.34, z, 0.54, 0.34, 0.05);
+      batch.box(palette.dark, px, 1.44, z + 0.035, 0.50, 0.09, 0.02);
+      batch.box(palette.red, px, 1.34, z + 0.035, 0.50, 0.09, 0.02);
+      batch.box(palette.gold, px, 1.24, z + 0.035, 0.50, 0.09, 0.02);
+    } else if (person.name === 'KARIM') {
+      // Maths: blackboard on two legs with a plus and an equals in gold.
+      batch.box(palette.dark, px - 0.28, 0.45, z, 0.06, 0.90, 0.06);
+      batch.box(palette.dark, px + 0.28, 0.45, z, 0.06, 0.90, 0.06);
+      batch.box(palette.dark, px, 1.12, z, 0.72, 0.52, 0.05);
+      batch.box(palette.gold, px - 0.14, 1.12, z + 0.035, 0.20, 0.03, 0.02);
+      batch.box(palette.gold, px - 0.14, 1.12, z + 0.035, 0.03, 0.20, 0.02);
+      batch.box(palette.gold, px + 0.16, 1.20, z + 0.035, 0.20, 0.03, 0.02);
+      batch.box(palette.gold, px + 0.16, 1.04, z + 0.035, 0.20, 0.03, 0.02);
+    } else if (person.name === 'SARA') {
+      // French: tricolour banner on a pole.
+      batch.box(palette.dark, px, 0.70, z, 0.06, 1.40, 0.06);
+      batch.box(0x2a3f8f, px - 0.17, 1.36, z + 0.035, 0.17, 0.36, 0.02);
+      batch.box(palette.cream, px, 1.36, z + 0.035, 0.17, 0.36, 0.02);
+      batch.box(palette.red, px + 0.17, 1.36, z + 0.035, 0.17, 0.36, 0.02);
+    } else if (person.name === 'OMAR') {
+      // Biology and chemistry: bench, microscope and a leaf.
+      batch.box(palette.dark, px, 0.86, z, 0.64, 0.06, 0.36);
+      batch.box(palette.dark, px - 0.26, 0.43, z, 0.06, 0.86, 0.06);
+      batch.box(palette.dark, px + 0.26, 0.43, z, 0.06, 0.86, 0.06);
+      batch.box(palette.jade, px - 0.12, 0.92, z, 0.18, 0.06, 0.14);
+      batch.put('cylinder', palette.jade, px - 0.12, 1.06, z, 0.10, 0.24, 0.10);
+      batch.put('cylinder', palette.cream, px - 0.12, 1.24, z, 0.07, 0.16, 0.07);
+      batch.put('diamond', palette.jade, px + 0.17, 1.02, z, 0.16, 0.22, 0.05);
+    } else if (person.name === 'MAYA') {
+      // Ofrendas: a small altar with candles and marigolds.
+      batch.box(palette.wood, px, 0.72, z, 0.62, 0.06, 0.34);
+      batch.box(palette.wood, px - 0.25, 0.36, z, 0.06, 0.72, 0.06);
+      batch.box(palette.wood, px + 0.25, 0.36, z, 0.06, 0.72, 0.06);
+      for (let i = 0; i < 3; i++) {
+        const cx = px - 0.18 + i * 0.18;
+        batch.box(palette.cream, cx, 0.84, z + 0.06 - i * 0.06, 0.05, 0.18, 0.05);
+        batch.box(palette.marigold, cx, 0.95, z + 0.06 - i * 0.06, 0.05, 0.04, 0.05);
+      }
+      batch.put('diamond', palette.marigold, px, 1.00, z - 0.06, 0.16, 0.16, 0.16);
+    } else {
+      // Social studies: a map board with a small pyramid marker.
+      batch.box(palette.dark, px - 0.30, 0.48, z, 0.06, 0.96, 0.06);
+      batch.box(palette.dark, px + 0.30, 0.48, z, 0.06, 0.96, 0.06);
+      batch.box(palette.cream, px, 1.18, z, 0.78, 0.56, 0.05);
+      batch.box(palette.jade, px - 0.10, 1.18, z + 0.035, 0.34, 0.26, 0.02);
+      batch.box(palette.jade, px + 0.24, 1.08, z + 0.035, 0.18, 0.14, 0.02);
+      batch.put('diamond', palette.gold, px + 0.18, 1.34, z + 0.04, 0.11, 0.13, 0.04);
+    }
+  }
+
+  function addTeam(batch, level) {
+    // The team lines the first stretch of the track, one figure every 12 m, so
+    // a player meets all six inside the first 12 seconds of the run.
+    for (let i = 0; i < teamCast.length; i++) {
+      const person = teamCast[i];
+      const forward = 18 + i * 12;
+
+      addTeamFigure(batch, person, person.side * 3.30, -forward, -person.side);
+    }
+
+    return level;
+  }
+
   function build(level) {
     if (!level || !Array.isArray(level.rows)) {
       throw new Error('R3D.Art.build requires an engine level');
@@ -1507,6 +1609,18 @@
 
     const scenery = batch.finish(new T.Group());
     scene.add(scenery);
+
+    // The team stands at the roadside in its own batch, so the six figures stay
+    // out of the shadow pass and cost three extra draw calls at most.
+    const teamBatch = new Batch();
+    addTeam(teamBatch, level);
+    const teamGroup = teamBatch.finish(new T.Group());
+
+    for (let i = 0; i < teamGroup.children.length; i++) {
+      teamGroup.children[i].castShadow = false;
+    }
+
+    scene.add(teamGroup);
 
     const coins = buildCoins(level, scene);
 
