@@ -1343,33 +1343,33 @@
 
       // Upper arm.
       arm.box(ink,
-        side * 0.035, -0.155, 0,
-        0.165, 0.29, 0.175);
+        side * 0.035, -0.175, 0,
+        0.165, 0.34, 0.175);
 
       // Elbow.
       arm.put('sphere', palette.dark,
-        side * 0.065, -0.295, -0.015,
+        side * 0.065, -0.345, -0.015,
         0.15, 0.16, 0.16);
 
       // Slightly forward-set forearm.
       arm.box(ink,
-        side * 0.085, -0.395, -0.045,
-        0.145, 0.225, 0.155);
+        side * 0.085, -0.465, -0.045,
+        0.145, 0.26, 0.155);
 
       // Thin decorative cuff.
       arm.box(palette.gold,
-        side * 0.085, -0.505, -0.045,
+        side * 0.085, -0.600, -0.045,
         0.15, 0.028, 0.16);
 
       // Dark glove with small bone knuckle accents.
       arm.put('sphere', palette.dark,
-        side * 0.085, -0.565, -0.055,
+        side * 0.085, -0.665, -0.055,
         0.15, 0.145, 0.16);
 
       for (let i = 0; i < 3; i++) {
         arm.box(palette.bone,
           side * 0.085 - 0.038 + i * 0.038,
-          -0.585, 0.019,
+          -0.685, 0.019,
           0.022, 0.035, 0.015);
       }
 

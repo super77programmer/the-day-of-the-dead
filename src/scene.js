@@ -872,8 +872,8 @@
       const swing = sliding ? 0.12 : airborne ? 0 : Math.sin(state.t * 9.4) * 0.72;
       if (runnerLimbs.legL) runnerLimbs.legL.rotation.x = airborne ? -0.55 : swing;
       if (runnerLimbs.legR) runnerLimbs.legR.rotation.x = airborne ? 0.35 : -swing;
-      if (runnerLimbs.armL) runnerLimbs.armL.rotation.x = airborne ? -1.05 : -swing * 0.8;
-      if (runnerLimbs.armR) runnerLimbs.armR.rotation.x = airborne ? -1.05 : swing * 0.8;
+      if (runnerLimbs.armL) runnerLimbs.armL.rotation.x = airborne ? -1.45 : -swing * 1.3;
+      if (runnerLimbs.armR) runnerLimbs.armR.rotation.x = airborne ? -1.45 : swing * 1.3;
     }
 
     if (state.lastAward && state.lastAward.seq !== lastAwardSeq) {
