@@ -205,6 +205,13 @@
   // Geometric lettering constructed entirely from solid rectangular strokes.
   // No font files, canvas textures, images or external resources are used.
   const glyphs = {
+    'B': [[0,0,0,1],[0,1,0.65,1],[0.65,1,0.65,0.55],[0.65,0.55,0,0.55],[0,0.55,0.80,0.55],[0.80,0.55,0.80,0],[0.80,0,0,0]],
+    'C': [[1,1,0,1],[0,1,0,0],[0,0,1,0]],
+    'H': [[0,0,0,1],[1,0,1,1],[0,0.5,1,0.5]],
+    'J': [[1,1,1,0],[1,0,0,0],[0,0,0,0.35]],
+    'K': [[0,0,0,1],[1,1,0,0.5],[0,0.5,1,0]],
+    'Q': [[0,0,1,0],[1,0,1,1],[1,1,0,1],[0,1,0,0],[0.6,0.35,1,0]],
+    'Z': [[0,1,1,1],[1,1,0,0],[0,0,1,0]],
     '0': [[0,0,1,0],[1,0,1,1],[1,1,0,1],[0,1,0,0]],
     '1': [[0.5,0,0.5,1],[0.2,0.75,0.5,1],[0.15,0,0.85,0]],
     '2': [[0,1,1,1],[1,1,1,0.5],[1,0.5,0,0.5],[0,0.5,0,0],[0,0,1,0]],
@@ -1487,86 +1494,101 @@
   const teamCast = Object.freeze([
     { name: 'MALEK', side: -1, coat: palette.teal },
     { name: 'KARIM', side: 1, coat: palette.gold },
-    { name: 'SARA', side: -1, coat: palette.magenta },
-    { name: 'OMAR', side: 1, coat: palette.jade },
+    { name: 'SARA', side: -1, coat: 0xe84f8a },
+    { name: 'OMAR', side: 1, coat: 0x2fae95 },
     { name: 'MAYA', side: -1, coat: palette.marigold },
-    { name: 'MOKHLESS', side: 1, coat: palette.violet }
+    { name: 'MOKHLESS', side: 1, coat: 0x8a6bc4 }
   ]);
 
   function addTeamFigure(batch, person, x, z, face) {
     const coat = person.coat;
-    const px = x + face * 0.64;
+    const px = x + face * 0.74;
+    const H = 1.15;
+
+    function box(color, dx, dy, dz, sx, sy, sz) {
+      batch.box(color, x + dx, dy * H, z + dz, sx * H, sy * H, sz * H);
+    }
+
+    function put(kind, color, dx, dy, dz, sx, sy, sz) {
+      batch.put(kind, color, x + dx, dy * H, z + dz, sx * H, sy * H, sz * H);
+    }
 
     // Legs, boots and arms held clear of the body.
-    batch.box(palette.dark, x - 0.11, 0.34, z, 0.15, 0.68, 0.17);
-    batch.box(palette.dark, x + 0.11, 0.34, z, 0.15, 0.68, 0.17);
-    batch.box(palette.dark, x - 0.11, 0.04, z + face * 0.03, 0.17, 0.08, 0.24);
-    batch.box(palette.dark, x + 0.11, 0.04, z + face * 0.03, 0.17, 0.08, 0.24);
+    box(palette.dark, -0.11, 0.34, 0, 0.15, 0.68, 0.17);
+    box(palette.dark, 0.11, 0.34, 0, 0.15, 0.68, 0.17);
+    box(palette.dark, -0.11, 0.04, face * 0.03, 0.17, 0.08, 0.24);
+    box(palette.dark, 0.11, 0.04, face * 0.03, 0.17, 0.08, 0.24);
 
-    batch.box(coat, x, 1.02, z, 0.42, 0.62, 0.26);
-    batch.box(coat, x, 1.34, z, 0.47, 0.12, 0.28);
-    batch.box(coat, x - 0.27, 1.02, z, 0.12, 0.56, 0.14);
-    batch.box(coat, x + 0.27, 1.02, z, 0.12, 0.56, 0.14);
-    batch.box(palette.bone, x - 0.27, 0.71, z + face * 0.02, 0.11, 0.11, 0.13);
-    batch.box(palette.bone, x + 0.27, 0.71, z + face * 0.02, 0.11, 0.11, 0.13);
+    // Torso, a pale collar band and arms clear of the body.
+    box(coat, 0, 1.02, 0, 0.42, 0.62, 0.26);
+    box(palette.bone, 0, 1.34, 0, 0.47, 0.10, 0.28);
+    box(coat, -0.27, 1.02, 0, 0.12, 0.56, 0.14);
+    box(coat, 0.27, 1.02, 0, 0.12, 0.56, 0.14);
+    box(palette.bone, -0.27, 0.71, face * 0.02, 0.11, 0.11, 0.13);
+    box(palette.bone, 0.27, 0.71, face * 0.02, 0.11, 0.11, 0.13);
 
     // Neck, skull and a dark cap so the head still reads at distance.
-    batch.box(palette.bone, x, 1.45, z, 0.12, 0.10, 0.12);
-    batch.put('sphere', palette.bone, x, 1.60, z, 0.26, 0.29, 0.26);
-    batch.box(palette.dark, x, 1.73, z, 0.25, 0.07, 0.25);
+    box(palette.bone, 0, 1.45, 0, 0.12, 0.10, 0.12);
+    put('sphere', palette.bone, 0, 1.60, 0, 0.26, 0.29, 0.26);
+    box(palette.dark, 0, 1.73, 0, 0.25, 0.07, 0.25);
 
-    lettering(batch, person.name, x, 2.06, z, 0.21, palette.cream);
+    // Name plate: a dark backing plate so the letters hold against the bright
+    // skyline and the shopfronts, sized to the name and facing the camera.
+    const size = 0.40;
+    const wide = size * 0.83 * (person.name.length - 1) + size * 0.62 + 0.22;
+
+    batch.box(palette.night, x, 2.34, z - 0.06, wide, 0.54, 0.06);
+    lettering(batch, person.name, x, 2.34, z, size, palette.cream);
 
     if (person.name === 'MALEK') {
       // German: signpost with a black, red and gold band.
-      batch.box(palette.dark, px, 0.62, z, 0.07, 1.24, 0.07);
-      batch.box(palette.cream, px, 1.34, z, 0.54, 0.34, 0.05);
-      batch.box(palette.dark, px, 1.44, z + 0.035, 0.50, 0.09, 0.02);
-      batch.box(palette.red, px, 1.34, z + 0.035, 0.50, 0.09, 0.02);
-      batch.box(palette.gold, px, 1.24, z + 0.035, 0.50, 0.09, 0.02);
+      box(palette.dark, face * 0.74, 0.62, 0, 0.07, 1.24, 0.07);
+      box(palette.cream, face * 0.74, 1.34, 0, 0.54, 0.34, 0.05);
+      box(palette.dark, face * 0.74, 1.44, 0.035, 0.50, 0.09, 0.02);
+      box(palette.red, face * 0.74, 1.34, 0.035, 0.50, 0.09, 0.02);
+      box(palette.gold, face * 0.74, 1.24, 0.035, 0.50, 0.09, 0.02);
     } else if (person.name === 'KARIM') {
       // Maths: blackboard on two legs with a plus and an equals in gold.
-      batch.box(palette.dark, px - 0.28, 0.45, z, 0.06, 0.90, 0.06);
-      batch.box(palette.dark, px + 0.28, 0.45, z, 0.06, 0.90, 0.06);
-      batch.box(palette.dark, px, 1.12, z, 0.72, 0.52, 0.05);
-      batch.box(palette.gold, px - 0.14, 1.12, z + 0.035, 0.20, 0.03, 0.02);
-      batch.box(palette.gold, px - 0.14, 1.12, z + 0.035, 0.03, 0.20, 0.02);
-      batch.box(palette.gold, px + 0.16, 1.20, z + 0.035, 0.20, 0.03, 0.02);
-      batch.box(palette.gold, px + 0.16, 1.04, z + 0.035, 0.20, 0.03, 0.02);
+      box(palette.dark, face * 0.74 - 0.28, 0.45, 0, 0.06, 0.90, 0.06);
+      box(palette.dark, face * 0.74 + 0.28, 0.45, 0, 0.06, 0.90, 0.06);
+      box(palette.dark, face * 0.74, 1.12, 0, 0.72, 0.52, 0.05);
+      box(palette.gold, face * 0.74 - 0.14, 1.12, 0.035, 0.20, 0.03, 0.02);
+      box(palette.gold, face * 0.74 - 0.14, 1.12, 0.035, 0.03, 0.20, 0.02);
+      box(palette.gold, face * 0.74 + 0.16, 1.20, 0.035, 0.20, 0.03, 0.02);
+      box(palette.gold, face * 0.74 + 0.16, 1.04, 0.035, 0.20, 0.03, 0.02);
     } else if (person.name === 'SARA') {
       // French: tricolour banner on a pole.
-      batch.box(palette.dark, px, 0.70, z, 0.06, 1.40, 0.06);
-      batch.box(0x2a3f8f, px - 0.17, 1.36, z + 0.035, 0.17, 0.36, 0.02);
-      batch.box(palette.cream, px, 1.36, z + 0.035, 0.17, 0.36, 0.02);
-      batch.box(palette.red, px + 0.17, 1.36, z + 0.035, 0.17, 0.36, 0.02);
+      box(palette.dark, face * 0.74, 0.70, 0, 0.06, 1.40, 0.06);
+      box(0x2a3f8f, face * 0.74 - 0.17, 1.36, 0.035, 0.17, 0.36, 0.02);
+      box(palette.cream, face * 0.74, 1.36, 0.035, 0.17, 0.36, 0.02);
+      box(palette.red, face * 0.74 + 0.17, 1.36, 0.035, 0.17, 0.36, 0.02);
     } else if (person.name === 'OMAR') {
       // Biology and chemistry: bench, microscope and a leaf.
-      batch.box(palette.dark, px, 0.86, z, 0.64, 0.06, 0.36);
-      batch.box(palette.dark, px - 0.26, 0.43, z, 0.06, 0.86, 0.06);
-      batch.box(palette.dark, px + 0.26, 0.43, z, 0.06, 0.86, 0.06);
-      batch.box(palette.jade, px - 0.12, 0.92, z, 0.18, 0.06, 0.14);
-      batch.put('cylinder', palette.jade, px - 0.12, 1.06, z, 0.10, 0.24, 0.10);
-      batch.put('cylinder', palette.cream, px - 0.12, 1.24, z, 0.07, 0.16, 0.07);
-      batch.put('diamond', palette.jade, px + 0.17, 1.02, z, 0.16, 0.22, 0.05);
+      box(palette.dark, face * 0.74, 0.86, 0, 0.64, 0.06, 0.36);
+      box(palette.dark, face * 0.74 - 0.26, 0.43, 0, 0.06, 0.86, 0.06);
+      box(palette.dark, face * 0.74 + 0.26, 0.43, 0, 0.06, 0.86, 0.06);
+      box(palette.jade, face * 0.74 - 0.12, 0.92, 0, 0.18, 0.06, 0.14);
+      put('cylinder', palette.jade, face * 0.74 - 0.12, 1.06, 0, 0.10, 0.24, 0.10);
+      put('cylinder', palette.cream, face * 0.74 - 0.12, 1.24, 0, 0.07, 0.16, 0.07);
+      put('diamond', palette.jade, face * 0.74 + 0.17, 1.02, 0, 0.16, 0.22, 0.05);
     } else if (person.name === 'MAYA') {
       // Ofrendas: a small altar with candles and marigolds.
-      batch.box(palette.wood, px, 0.72, z, 0.62, 0.06, 0.34);
-      batch.box(palette.wood, px - 0.25, 0.36, z, 0.06, 0.72, 0.06);
-      batch.box(palette.wood, px + 0.25, 0.36, z, 0.06, 0.72, 0.06);
+      box(palette.wood, face * 0.74, 0.72, 0, 0.62, 0.06, 0.34);
+      box(palette.wood, face * 0.74 - 0.25, 0.36, 0, 0.06, 0.72, 0.06);
+      box(palette.wood, face * 0.74 + 0.25, 0.36, 0, 0.06, 0.72, 0.06);
       for (let i = 0; i < 3; i++) {
-        const cx = px - 0.18 + i * 0.18;
-        batch.box(palette.cream, cx, 0.84, z + 0.06 - i * 0.06, 0.05, 0.18, 0.05);
-        batch.box(palette.marigold, cx, 0.95, z + 0.06 - i * 0.06, 0.05, 0.04, 0.05);
+        box(palette.cream, face * 0.74 - 0.18 + i * 0.18, 0.84, 0.06 - i * 0.06, 0.05, 0.18, 0.05);
+        box(palette.marigold, face * 0.74 - 0.18 + i * 0.18, 0.95, 0.06 - i * 0.06, 0.05, 0.04, 0.05);
       }
-      batch.put('diamond', palette.marigold, px, 1.00, z - 0.06, 0.16, 0.16, 0.16);
+      put('diamond', palette.marigold, face * 0.74, 1.00, -0.06, 0.16, 0.16, 0.16);
     } else {
       // Social studies: a map board with a small pyramid marker.
-      batch.box(palette.dark, px - 0.30, 0.48, z, 0.06, 0.96, 0.06);
-      batch.box(palette.dark, px + 0.30, 0.48, z, 0.06, 0.96, 0.06);
-      batch.box(palette.cream, px, 1.18, z, 0.78, 0.56, 0.05);
-      batch.box(palette.jade, px - 0.10, 1.18, z + 0.035, 0.34, 0.26, 0.02);
-      batch.box(palette.jade, px + 0.24, 1.08, z + 0.035, 0.18, 0.14, 0.02);
-      batch.put('diamond', palette.gold, px + 0.18, 1.34, z + 0.04, 0.11, 0.13, 0.04);
+      box(palette.dark, face * 0.74 - 0.30, 0.48, 0, 0.06, 0.96, 0.06);
+      box(palette.dark, face * 0.74 + 0.30, 0.48, 0, 0.06, 0.96, 0.06);
+      box(palette.cream, face * 0.74, 1.18, 0, 0.78, 0.56, 0.05);
+      box(palette.jade, face * 0.74 - 0.10, 1.18, 0.035, 0.34, 0.26, 0.02);
+      box(palette.jade, face * 0.74 + 0.24, 1.08, 0.035, 0.18, 0.14, 0.02);
+      put('diamond', palette.gold, face * 0.74 + 0.18, 1.34, 0.04, 0.11, 0.13, 0.04);
     }
   }
 
