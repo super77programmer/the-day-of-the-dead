@@ -43,6 +43,12 @@ export function createAcademicTourFlow(options = {}) {
       stage = 'rally';
       return stage;
     },
+    /** The host may skip the legacy Playroom game. This does not grant maths credit. */
+    skipLegacyGame() {
+      if (stage !== 'rally') return false;
+      stage = 'theater';
+      return true;
+    },
     /**
      * A stop was closed. Returns `{next, reason?}`: `next` is the stage to open
      * ('theater' | 'video' | 'finale') or null when the visitor must stay on the current stop.

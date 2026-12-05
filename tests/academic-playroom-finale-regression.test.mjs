@@ -16,7 +16,7 @@ function setup(names, env){
   return context;
 }
 test('closing an unfinished Playroom never records it visited; completing opens the next stage',()=>{
-  const state={tourMode:'academic-tour',world:{},guidedStopsSeen:new Set(),academicTour:{stage:'rally'},
+  const state={tourMode:'academic-tour',world:{},experience:{dataset:{}},guidedStopsSeen:new Set(),academicTour:{stage:'rally'},
     openCdModal(){opened++;}, resumeGuidedAcademic(){resumed++;}, $:()=>null};
   let opened=0,resumed=0;
   state.academicTour.advance=()=>{state.academicTour.stage='theater';return {next:'theater'};};

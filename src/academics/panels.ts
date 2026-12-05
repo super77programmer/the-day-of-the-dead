@@ -81,7 +81,7 @@ const exhibitIntro:Record<string,string>={
  social:'When entering the world, collect the Class 10E Group 2 invitation brochure and explore the US timeline and cultural blending.',
  languages:'Watch both captioned journalist–tourist interviews. The German comic is available separately.',
  french:'A journalist is interviewing a visitor by the stage. Watch, then read along.',
- german:'Malek Wessam & Kareem Mokhless’s 8-panel comic “Eine Zitrone für Oma” pairs with the German report and Task Sheet 1.',
+ german:'Malek Wesam & Karim Mokhles’s 8-panel comic “Eine Zitrone für Oma” pairs with the German report and Task Sheet 1.',
  ict:'The 3D game CD & PS5 box live upstairs in the Playroom beside the console. Inspect the cover front and back.',
  science:'Beside the calaveras, a pavilion shows what a skeleton really is and how it moves.',
 };
@@ -103,7 +103,7 @@ function renderExhibit(root:HTMLElement,api:HubApi,id:string){
 
 /* ───────── Project documents ───────── */
 function renderDocuments(root:HTMLElement,api:HubApi){
- const rosterHTML=`<section class="doc-roster"><h2>Group 2 · Class 10E &amp; Language Tracks</h2><p>Foreign language split: <b>Malek Wessam</b> and <b>Kareem Mokhless</b> are in <b>German</b>; <b>Ahmad Rami</b>, <b>Kareem Hazem</b>, <b>Omar Hani</b>, <b>Maya Tamer</b>, and <b>Sara Kadry</b> are in <b>French</b>.</p><ul>${groupRoster.map((m:{name:string;language:string;role:string})=>`<li><b>${esc(m.name)}</b><span class="doc-lang-tag is-${m.language.toLowerCase()}">${esc(m.language)}</span><small>${esc(m.role)}</small></li>`).join('')}</ul></section>`;
+ const rosterHTML=`<section class="doc-roster"><h2>Group 2 · Class 10E &amp; Language Tracks</h2><p>Foreign language split: <b>Malek Wesam</b> and <b>Karim Mokhles</b> are in <b>German</b>; <b>Ahmed Ramy</b>, <b>Karim Hazem</b>, <b>Omar Hani</b>, <b>Maya Tamer</b>, and <b>Sara Kadry</b> are in <b>French</b>.</p><ul>${groupRoster.map((m:{name:string;language:string;role:string})=>`<li><b>${esc(m.name)}</b><span class="doc-lang-tag is-${m.language.toLowerCase()}">${esc(m.language)}</span><small>${esc(m.role)}</small></li>`).join('')}</ul></section>`;
  root.innerHTML=chrome('Project Documents','Downloads and printable copies',`<div class="doc-layout"><p class="doc-lead">Every finished piece of work can be downloaded on its own. “Print view” opens a clean page sized for paper.</p>${rosterHTML}<div class="doc-grid">${documents.map(d=>`<article class="doc-card s-${d.subject}"><p class="hp-kicker">${d.subjectName}</p><h3>${d.title}</h3><p>${d.note}</p><div class="doc-actions">${d.files.map(([label,f])=>`<a class="hub-btn is-primary" href="/project/${f}" download>${label} ↓</a>`).join('')}${d.print?`<a class="hub-btn" href="/documents.html?doc=${d.print}" target="_blank" rel="noreferrer">Print view</a>`:''}${d.id==='promo'||d.id==='video-script'?'<button class="hub-btn" data-open-studio>▸ Open Studio</button>':''}${d.read?`<button class="hub-btn is-quiet" data-read-subject="${d.subject}">Read</button>`:''}</div></article>`).join('')}</div><section class="doc-todo"><h2>School hand-in checklist</h2><p>Use this list to check your group and individual submissions in Google Classroom. These belong to the group itself and are never marked complete automatically.</p><ul>${groupTasks.map(t=>`<li><span aria-hidden="true">☐</span><div><b>${t[0]}</b><span>${t[1]}</span></div></li>`).join('')}</ul></section></div>`,'is-documents');
  common(root,api);
 }

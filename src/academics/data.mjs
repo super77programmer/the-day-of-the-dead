@@ -89,10 +89,10 @@ export const literaryDevices=[
 ];
 
 export const groupRoster=[
- {name:'Malek Wessam',language:'German',role:'Journalist (Malek) · Comic & German Track'},
- {name:'Kareem Mokhless',language:'German',role:'Tourist (Karim) · Comic & German Track'},
- {name:'Ahmad Rami',language:'French',role:'French Track · Group 2'},
- {name:'Kareem Hazem',language:'French',role:'French Track · Group 2'},
+ {name:'Malek Wesam',language:'German',role:'Journalist (Malek) · Comic & German Track'},
+ {name:'Karim Mokhles',language:'German',role:'Tourist (Karim) · Comic & German Track'},
+ {name:'Ahmed Ramy',language:'French',role:'French Track · Group 2'},
+ {name:'Karim Hazem',language:'French',role:'French Track · Group 2'},
  {name:'Omar Hani',language:'French',role:'French Track · Group 2'},
  {name:'Maya Tamer',language:'French',role:'French Track · Group 2'},
  {name:'Sara Kadry',language:'French',role:'French Track · Group 2'},
@@ -184,7 +184,7 @@ export const frenchTask1=[
  ['Que penses-tu de cette fête ?','Je trouve cette fête très touchante et respectueuse, parce qu’elle garde la mémoire des grands-parents vivante à travers les histoires et la musique.','I find this celebration deeply moving and respectful because it keeps grandparents’ memories alive through stories and music.'],
 ];
 export const frenchIndividualPrompts=[
- {members:'Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer & Sara Kadry (French Track · Step 9)',
+ {members:'Ahmed Ramy, Karim Hazem, Omar Hani, Maya Tamer & Sara Kadry (French Track · Step 9)',
   script:'Bonjour ! Le Día de los Muertos est une fête mexicaine célébrée les 1er et 2 novembre pour se souvenir des proches disparus. Les familles préparent des offrandes avec des photos, des bougies, des fleurs de souci orange, du pan de muerto et des têtes de mort en sucre. Ce que je préfère dans cette fête, c’est qu’elle célèbre la vie, la famille et le partage plutôt que la peur.',
   translation:'Hello! Día de los Muertos is a Mexican holiday celebrated on 1 and 2 November to remember loved ones who have passed away. Families prepare offerings with photos, candles, orange marigolds, pan de muerto, and sugar skull decorations. What I like most about this celebration is that it celebrates life, family, and sharing rather than fear.'},
 ];
@@ -221,7 +221,7 @@ export const germanGrammar=[
 export const germanComic={
  title:'Eine Zitrone für Oma',
  subtitle:'Comic Book & Journalistischer Bericht (Task Sheet 3 · Step 5)',
- authors:'Malek Wessam (Journalist) & Kareem Mokhless (Tourist) · Group 2 German Track',
+ authors:'Malek Wesam (Journalist) & Karim Mokhles (Tourist) · Group 2 German Track',
  image:'/academics/german-comic.jpg',
  panels:[
   {panel:1,lines:[
@@ -266,12 +266,12 @@ export const germanComic={
   ['Wie findest du diesen Feiertag? Beschreibe deine Meinung!','Ich finde den Tag der Toten wunderschön, weil er nicht traurig oder gruselig wie Halloween ist, sondern das Leben, die Musik und die Liebe zur Familie feiert.','I find the Day of the Dead wonderful because it is not sad or scary like Halloween; instead it celebrates life, music, and family love.'],
  ],
  individualPrompts:[
-  {student:'Malek Wessam',role:'Journalist · Step 9 Individual German Video',
-   de:'Hallo, ich bin Malek Wessam. Der Tag der Toten – Día de los Muertos – ist ein fröhliches mexikanisches Fest am ersten und zweiten November. Familien bauen bunte Altäre mit Fotos, Kerzen, Ringelblumen, Pan de Muerto und Zuckerschädeln, um an geliebte Menschen zu erinnern. Mir gefällt besonders, dass man mit Liedern, Essen und schönen Geschichten gemeinsam feiert.',
-   en:'Hello, I am Malek Wessam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colorful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
-  {student:'Kareem Mokhless',role:'Tourist · Step 9 Individual German Video',
-   de:'Hallo, ich bin Kareem Mokhless. Am Tag der Toten erinnern mexikanische Familien liebevoll an verstorbene Angehörige. Wichtige Traditionen sind die geschmückten Ofrendas, orangefarbene Ringelblumen, Kerzen und bunte Zuckerschädel sowie Lieblingsspeisen wie Tee mit Zitrone oder Pan de Muerto. Am besten gefällt mir, wie das Fest Erinnerung, Respekt und Lebensfreude verbindet.',
-   en:'Hello, I am Kareem Mokhless. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colorful sugar skulls, and favorite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
+  {student:'Malek Wesam',role:'Journalist · Step 9 Individual German Video',
+   de:'Hallo, ich bin Malek Wesam. Der Tag der Toten – Día de los Muertos – ist ein fröhliches mexikanisches Fest am ersten und zweiten November. Familien bauen bunte Altäre mit Fotos, Kerzen, Ringelblumen, Pan de Muerto und Zuckerschädeln, um an geliebte Menschen zu erinnern. Mir gefällt besonders, dass man mit Liedern, Essen und schönen Geschichten gemeinsam feiert.',
+   en:'Hello, I am Malek Wesam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colorful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
+  {student:'Karim Mokhles',role:'Tourist · Step 9 Individual German Video',
+   de:'Hallo, ich bin Karim Mokhles. Am Tag der Toten erinnern mexikanische Familien liebevoll an verstorbene Angehörige. Wichtige Traditionen sind die geschmückten Ofrendas, orangefarbene Ringelblumen, Kerzen und bunte Zuckerschädel sowie Lieblingsspeisen wie Tee mit Zitrone oder Pan de Muerto. Am besten gefällt mir, wie das Fest Erinnerung, Respekt und Lebensfreude verbindet.',
+   en:'Hello, I am Karim Mokhles. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colorful sugar skulls, and favorite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
  ],
 };
 export const storyboard=[
