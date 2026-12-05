@@ -389,6 +389,9 @@
   }
 
   // ------------------------------------------------------------- run physics --
+  const JUMP_XP = 25;
+  const SLIDE_XP = 20;
+
   function createRunState(level) {
     return {
       t: 0,
@@ -402,6 +405,11 @@
       slideEnd: -1,
       offset: 0,
       coins: 0,
+      xp: 0,
+      jumpClears: 0,
+      slideClears: 0,
+      awardSeq: 0,
+      lastAward: null,
       hits: 0,
       firstHit: null,
       invulnerableUntil: 0,
@@ -505,6 +513,45 @@
       }
     }
 
+    // --- XP for clean clears -------------------------------------------------
+    let xp = state.xp || 0;
+    let jumpClears = state.jumpClears || 0;
+    let slideClears = state.slideClears || 0;
+    let awardSeq = state.awardSeq || 0;
+    let lastAward = state.lastAward || null;
+
+    for (let i = rowCursor; i < level.rows.length; i++) {
+      const row = level.rows[i];
+      const back = row.forward + BLOCK_DEPTH / 2;
+
+      if (back > s) break;
+      if (back < sPrev || row.kind !== 'block') continue;
+      if (Math.abs(lat - laneOffset(row.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
+
+      if (offset > row.height + 1e-6) {
+        xp += JUMP_XP;
+        jumpClears++;
+        awardSeq++;
+        lastAward = { seq: awardSeq, kind: 'jump', amount: JUMP_XP, t: t + dt };
+      }
+    }
+
+    for (let i = barCursor; i < level.slideBars.length; i++) {
+      const bar = level.slideBars[i];
+      const back = bar.forward + BLOCK_DEPTH / 2;
+
+      if (back > s) break;
+      if (back < sPrev) continue;
+      if (Math.abs(lat - laneOffset(bar.lane)) > BLOCK_WIDTH / 2 + PLAYER_HALF_WIDTH) continue;
+
+      if (sliding && offset + collider <= bar.underside + 1e-9) {
+        xp += SLIDE_XP;
+        slideClears++;
+        awardSeq++;
+        lastAward = { seq: awardSeq, kind: 'slide', amount: SLIDE_XP, t: t + dt };
+      }
+    }
+
     // --- coins ---------------------------------------------------------------
     let coinCursor = state.coinCursor;
     while (coinCursor < level.coins.length && level.coins[coinCursor].forward + 0.6 < sPrev) coinCursor++;
@@ -527,6 +574,11 @@
     next.jumpBuffer = jumpBuffer;
     next.offset = offset;
     next.coins = coins;
+    next.xp = xp;
+    next.jumpClears = jumpClears;
+    next.slideClears = slideClears;
+    next.awardSeq = awardSeq;
+    next.lastAward = lastAward;
     next.hits = hits;
     next.firstHit = firstHit;
     next.invulnerableUntil = invulnerableUntil;

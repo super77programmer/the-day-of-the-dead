@@ -150,10 +150,28 @@
 
   let world = buildWorld.call(Art, level);
   let scene = world.scene || (world.isScene ? world : null);
+  let keyLight = null;
+  let skyGroup = null;
+
+  const heroLight = new THREE.PointLight(0xffd7a1, 1.25, 14, 2);
+  heroLight.position.set(0, 3, 2);
+  scene.add(heroLight);
+
+  function bindWorldLights() {
+    const data = (scene && scene.userData) || {};
+    keyLight = data.keyLight || null;
+    skyGroup = data.sky || null;
+
+    if (scene && heroLight && heroLight.parent !== scene) {
+      scene.add(heroLight);
+    }
+  }
 
   if (!scene || !scene.isScene) {
     throw new Error('R3D.Art must supply a THREE.Scene');
   }
+
+  bindWorldLights();
 
   let runner = world.runner ||
     (typeof Art.makeRunner === 'function' ? Art.makeRunner() : null);
@@ -174,8 +192,11 @@
   });
 
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.shadowMap.enabled = false;
-  renderer.setClearColor(0x17172b);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0x0b0a1d);
 
   app.classList.add('r3d-app');
   app.appendChild(renderer.domElement);
@@ -198,6 +219,7 @@
         <div class="r3d-stat"><span>SPEED</span><strong id="r3d-speed">8.0 m/s</strong></div>
         <div class="r3d-stat"><span>COINS</span><strong id="r3d-coins">0</strong></div>
         <div class="r3d-stat"><span>LIVES</span><strong id="r3d-lives">3</strong></div>
+        <div class="r3d-stat r3d-stat--xp"><span>XP</span><strong id="r3d-xp">0</strong></div>
       </div>
       <div class="r3d-progress">
         <div id="r3d-progress-fill"></div>
@@ -211,6 +233,7 @@
       <span id="r3d-value"></span>
       <span class="r3d-scale">1 x-unit = 3 m / 1 y-unit = 0.30 m</span>
     </aside>
+    <div class="r3d-popups" id="r3d-popups"></div>
     <div class="r3d-controls">
       <span><kbd>A</kbd><kbd>D</kbd> Move</span>
       <span><kbd>SPACE</kbd> Jump</span>
@@ -257,7 +280,9 @@
     button: element('button'),
     hint: element('hint'),
     kicker: element('kicker'),
-    mode: element('mode')
+    mode: element('mode'),
+    xp: element('xp'),
+    popups: element('popups')
   };
 
   hud.equation.textContent = level.sign.equation;
@@ -366,6 +391,7 @@
     hud.speed.textContent = E.speedAt(level, state.t).toFixed(1) + ' m/s';
     hud.coins.textContent = String(state.coins);
     hud.lives.textContent = String(lives);
+    hud.xp.textContent = String(state.xp || 0);
     hud.coordinate.textContent = 'x = ' + x.toFixed(2);
     hud.progress.style.transform =
       'scaleX(' + Math.min(1, state.s / level.trackLength) + ')';
@@ -420,6 +446,8 @@
       throw new Error('R3D.Art must supply a THREE.Scene');
     }
 
+    bindWorldLights();
+
     if (previousRunner && previousRunner.parent) {
       previousRunner.parent.remove(previousRunner);
     }
@@ -448,6 +476,22 @@
     redraw = true;
   }
 
+  let lastAwardSeq = 0;
+
+  function spawnAward(award) {
+    if (!hud.popups) return;
+
+    const el = document.createElement('div');
+    el.className = 'r3d-popup r3d-popup--' + award.kind;
+    el.textContent = '+' + award.amount + ' XP ' + (award.kind === 'jump' ? 'JUMP' : 'SLIDE');
+    el.style.setProperty('--drift', ((award.seq % 5) * 16 - 32) + 'px');
+    hud.popups.appendChild(el);
+
+    W.setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 1100);
+  }
+
   function reset(start) {
     lives = MAX_LIVES;
     state = E.createRunState(level);
@@ -462,6 +506,9 @@
     previousOffset = 0;
     lastCoinCursor = -1;
     practiceIndex = 0;
+    lastAwardSeq = 0;
+
+    if (hud.popups) hud.popups.textContent = '';
 
     if (typeof world.resetCoins === 'function') world.resetCoins();
     syncCoins();
@@ -758,9 +805,21 @@
       world.shadow.position.set(lat, 0.012, -s);
     }
 
-    camera.position.set(lat, T.camera.up, -s + T.camera.back);
-    lookTarget.set(lat, 1.05, -s - 4);
+    camera.position.set(lat, T.camera.up * 0.78, -s + T.camera.back * 0.78);
+    lookTarget.set(lat, 1.12, -s - 4.5);
     camera.lookAt(lookTarget);
+
+    if (keyLight) {
+      keyLight.position.set(lat + 10, 18, -s + 8);
+      keyLight.target.position.set(lat, 0, -s - 6);
+      keyLight.target.updateMatrixWorld();
+    }
+
+    if (skyGroup) {
+      skyGroup.position.set(lat, 0, -s);
+    }
+
+    heroLight.position.set(lat, 2.9, -s + 1.6);
 
     if (runnerLimbs) {
       const airborne = state.jumpStart !== null;
@@ -769,6 +828,11 @@
       if (runnerLimbs.legR) runnerLimbs.legR.rotation.x = airborne ? 0.35 : -swing;
       if (runnerLimbs.armL) runnerLimbs.armL.rotation.x = airborne ? -1.05 : -swing * 0.8;
       if (runnerLimbs.armR) runnerLimbs.armR.rotation.x = airborne ? -1.05 : swing * 0.8;
+    }
+
+    if (state.lastAward && state.lastAward.seq !== lastAwardSeq) {
+      lastAwardSeq = state.lastAward.seq;
+      spawnAward(state.lastAward);
     }
 
     if (typeof world.update === 'function') world.update(state, alpha);

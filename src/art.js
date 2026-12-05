@@ -12,20 +12,31 @@
   window.R3D = window.R3D || {};
 
   const palette = Object.freeze({
-    night: 0x14152b,
-    fog: 0x222039,
-    road: 0x29283c,
-    lane: 0x343348,
-    gold: 0xf4b942,
-    orange: 0xe68a29,
-    magenta: 0xd94a89,
-    teal: 0x39c9bb,
-    bone: 0xffefd2,
-    violet: 0x654578,
-    wood: 0x704653,
-    dark: 0x191827,
-    red: 0xcc4955,
-    copper: 0xa76442
+    night: 0x07080f,
+    fog: 0x1b1630,
+    horizon: 0x5a2b46,
+    skyTop: 0x070713,
+    skyMid: 0x1e1536,
+    road: 0x0f0c19,
+    lane: 0x171324,
+    stone: 0x272034,
+    stoneLight: 0x352c44,
+    plaster: 0x6a4640,
+    gold: 0xffae3c,
+    marigold: 0xf59320,
+    orange: 0xe2602f,
+    magenta: 0xd93a72,
+    teal: 0x22b3a6,
+    bone: 0xf0e0c2,
+    violet: 0x5f3f8c,
+    plum: 0x2e1b3c,
+    wood: 0x5a3a28,
+    dark: 0x0d0b15,
+    red: 0xc03048,
+    copper: 0xb06a3c,
+    jade: 0x17806f,
+    cream: 0xf0dcb8,
+    shadow: 0x08060f
   });
 
   const DEPTH = 0.60;
@@ -42,9 +53,18 @@
   };
 
   const materials = {
-    solid: new T.MeshLambertMaterial({ color: 0xffffff }),
-    glow: new T.MeshBasicMaterial({ color: 0xffffff }),
-    coin: new T.MeshLambertMaterial({ color: palette.gold })
+    solid: new T.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.74,
+      metalness: 0.06
+    }),
+    glow: new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    coin: new T.MeshStandardMaterial({
+      color: palette.gold,
+      roughness: 0.32,
+      metalness: 0.55,
+      emissive: 0x2a1700
+    })
   };
 
   class Batch {
@@ -105,8 +125,8 @@
 
         // Static corridor-wide batches avoid per-instance culling overhead.
         mesh.frustumCulled = false;
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
+        mesh.castShadow = kind !== 'glow';
+        mesh.receiveShadow = kind !== 'glow';
 
         parent.add(mesh);
       }
@@ -257,23 +277,25 @@
     }
   }
 
-  function addFlower(batch, x, y, z, radius, color = palette.gold) {
-    batch.put('sphere', color, x, y, z, radius, radius, radius);
+  function addFlower(batch, x, y, z, radius, color = palette.marigold) {
+    batch.put('sphere', color, x, y, z, radius * 1.1, radius * 0.72, radius * 1.1);
 
-    for (let i = 0; i < 5; i++) {
-      const angle = i * Math.PI * 2 / 5;
+    for (let i = 0; i < 6; i++) {
+      const angle = i * Math.PI * 2 / 6;
 
       batch.put(
         'sphere',
         color,
-        x + Math.cos(angle) * radius * 0.38,
-        y + radius * 0.12,
-        z + Math.sin(angle) * radius * 0.38,
-        radius * 0.65,
-        radius * 0.65,
-        radius * 0.65
+        x + Math.cos(angle) * radius * 0.55,
+        y + radius * 0.05,
+        z + Math.sin(angle) * radius * 0.55,
+        radius * 0.62,
+        radius * 0.42,
+        radius * 0.62
       );
     }
+
+    batch.put('sphere', palette.copper, x, y + radius * 0.30, z, radius * 0.30, radius * 0.22, radius * 0.30);
   }
 
   function addCandle(batch, x, y, z, height = 0.30) {
@@ -308,65 +330,108 @@
       return;
     }
 
-    const color = sample < 3
-      ? palette.teal
-      : sample < 6
-        ? palette.gold
-        : palette.orange;
+    const baseH = Math.min(0.14, height * 0.22);
+    const bodyH = Math.max(0.06, height - baseH);
+    const face = z + DEPTH * 0.5 + 0.012;
+    const accent = [0x1f7a6e, 0xb5651d, 0xa8324a][sample % 3];
 
-    // The solid block has exactly the engine's width, depth and top height.
-    batch.box(color, x, height * 0.5, z, WIDTH, height, DEPTH);
+    // Dark stone plinth, still inside the engine's collision footprint.
+    batch.box(palette.stone, x, baseH * 0.5, z, WIDTH, baseH, DEPTH);
 
-    const cap = Math.min(height * 0.22, 0.035);
+    // Stone body with one painted band across it.
+    batch.box(palette.stoneLight, x, baseH + bodyH * 0.5, z, WIDTH * 0.99, bodyH, DEPTH * 0.96);
+    batch.box(accent, x, baseH + bodyH * 0.52, z, WIDTH * 0.99, bodyH * 0.44, DEPTH * 0.98);
 
-    batch.glow(
-      palette.bone,
-      x,
-      height - cap * 0.5,
-      z + DEPTH * 0.48,
-      WIDTH * 0.82,
-      cap,
-      0.012
-    );
+    batch.glow(palette.gold, x, baseH + bodyH * 0.76, z, WIDTH * 0.92, 0.018, DEPTH * 0.99);
+    batch.glow(palette.gold, x, baseH + bodyH * 0.28, z, WIDTH * 0.92, 0.018, DEPTH * 0.99);
+
+    // Papel picado skirt on the face that the runner sees.
+    for (let i = 0; i < 7; i++) {
+      const sx = x - WIDTH * 0.42 + i * (WIDTH * 0.84) / 6;
+
+      batch.box(i % 2 === 0 ? palette.magenta : palette.teal, sx, baseH + bodyH * 0.14, face, 0.26, 0.15, 0.02);
+      batch.put('diamond', palette.cream, sx, baseH + bodyH * 0.14, face + 0.014, 0.045, 0.045, 0.02);
+    }
+
+    // Cap, candle row and marigolds on top of the altar.
+    batch.box(palette.dark, x, height - 0.028, z, WIDTH, 0.056, DEPTH);
+
+    const candle = Math.min(0.24, Math.max(0.12, height * 0.42));
+
+    for (let i = -1; i <= 1; i++) {
+      addCandle(batch, x + i * 0.58, height, z - 0.03, candle);
+    }
+
+    addFlower(batch, x - 0.94, height + 0.03, z + 0.12, Math.min(0.17, height * 0.34));
+    addFlower(batch, x + 0.94, height + 0.03, z + 0.12, Math.min(0.17, height * 0.34));
+
+    // Side warning chevrons so the block reads at speed.
+    for (const side of [-1, 1]) {
+      batch.box(
+        palette.cream,
+        x + side * (WIDTH * 0.5 + 0.008), baseH + bodyH * 0.55, z,
+        0.02, bodyH * 0.46, DEPTH * 0.46,
+        side * 0.42
+      );
+    }
   }
 
   function addBanner(batch, x, z, underside = 0.95) {
     const thickness = 0.27;
 
     for (const side of [-1, 1]) {
-      batch.box(
-        palette.wood,
-        x + side * 1.16,
-        underside * 0.5,
-        z,
-        0.08,
-        underside,
-        DEPTH
-      );
+      const poleX = x + side * 1.16;
+
+      batch.box(0x3a2418, poleX, underside * 0.5, z, 0.09, underside, DEPTH * 0.9);
+      batch.box(palette.stoneLight, poleX, 0.05, z, 0.24, 0.1, DEPTH);
+      batch.put('sphere', palette.copper, poleX, underside + 0.06, z, 0.13, 0.13, 0.13);
     }
 
-    // Collision surface starts at the exact slide-bar underside.
+    // Cloth band: its underside is exactly the slide-bar collision height.
     batch.box(
       palette.magenta,
       x, underside + thickness * 0.5, z,
       WIDTH, thickness, DEPTH
     );
 
-    batch.glow(
-      palette.bone,
+    batch.box(
+      palette.plum,
       x, underside + thickness * 0.5, z + DEPTH * 0.5,
-      WIDTH * 0.88, 0.035, 0.014
+      WIDTH * 0.98, thickness * 0.9, 0.02
     );
 
-    for (let i = -2; i <= 2; i++) {
-      batch.put(
-        'diamond',
-        i % 2 === 0 ? palette.gold : palette.bone,
-        x + i * 0.37,
-        underside + 0.15,
-        z + DEPTH * 0.51,
-        0.13, 0.13, 0.035
-      );
+    batch.glow(
+      palette.bone,
+      x, underside + 0.045, z + DEPTH * 0.52,
+      WIDTH * 0.9, 0.035, 0.014
+    );
+
+    batch.glow(
+      palette.gold,
+      x, underside + thickness - 0.03, z + DEPTH * 0.52,
+      WIDTH * 0.9, 0.022, 0.014
+    );
+
+    lettering(batch, 'SLIDE', x, underside + thickness * 0.5, z + DEPTH * 0.53, 0.13, palette.cream);
+
+    // Papel picado flags on a rope above the band, clear of the slide gap.
+    const ropeY = underside + thickness + 0.30;
+    const flags = 7;
+
+    batch.box(palette.cream, x, ropeY, z, WIDTH * 1.02, 0.022, 0.022);
+
+    for (let i = 0; i < flags; i++) {
+      const fx = x - WIDTH * 0.45 + i * (WIDTH * 0.9) / (flags - 1);
+      const color = i % 3 === 0 ? palette.teal : i % 3 === 1 ? palette.gold : palette.magenta;
+
+      batch.box(color, fx, ropeY - 0.16, z + 0.01, 0.26, 0.26, 0.016, i % 2 === 0 ? 0.06 : -0.06);
+      batch.put('diamond', palette.plum, fx, ropeY - 0.16, z + 0.022, 0.08, 0.08, 0.02);
+    }
+
+    // Tassels hanging from the band corners.
+    for (const side of [-1, 1]) {
+      batch.box(palette.gold, x + side * (WIDTH * 0.44), underside - 0.09, z + DEPTH * 0.5, 0.05, 0.18, 0.05);
+      batch.put('sphere', palette.gold, x + side * (WIDTH * 0.44), underside - 0.19, z + DEPTH * 0.5, 0.09, 0.09, 0.09);
     }
   }
 
@@ -477,33 +542,80 @@
   }
 
   function addRoad(batch, level) {
-    const start = -12;
-    const end = level.trackLength + 14;
+    const start = -14;
+    const end = level.trackLength + 16;
     const length = end - start;
     const z = -(start + end) * 0.5;
+    const random = randomGenerator(9173);
 
-    batch.box(palette.dark, 0, -0.24, z, 30, 0.35, length);
-    batch.box(palette.road, 0, -0.055, z, 7.52, 0.11, length);
+    // Earth bed under everything, so the horizon never shows a floating road.
+    batch.box(palette.dark, 0, -0.34, z, 40, 0.52, length);
+
+    // Plaza stone that carries the three lanes.
+    batch.box(palette.road, 0, -0.10, z, 8.8, 0.16, length);
 
     for (const lane of level.laneOffsets) {
-      batch.box(palette.lane, lane, -0.018, z, 2.34, 0.036, length);
+      batch.box(palette.lane, lane, -0.062, z, 2.38, 0.05, length);
     }
 
-    for (const x of [-3.64, 3.64]) {
-      batch.box(palette.teal, x, 0.014, z, 0.11, 0.028, length);
-      batch.box(palette.wood, x * 1.20, -0.055, z, 1.30, 0.11, length);
-    }
+    // Paving: warm stone tiles with a deterministic mix of two shades.
+    for (let s = start; s < end; s += 1.2) {
+      for (let i = 0; i < 6; i++) {
+        const x = -3.0 + i * 1.2;
+        const shade = random();
+        const color = shade > 0.74 ? palette.stoneLight : palette.stone;
 
-    for (let s = -9; s < end; s += 3) {
-      for (const x of [-1.2, 1.2]) {
-        batch.glow(palette.bone, x, 0.008, -s, 0.045, 0.016, 1.05);
-      }
-
-      for (const x of [-3.8, 3.8]) {
         batch.box(
-          s % 6 === 0 ? palette.gold : palette.magenta,
-          x, 0.027, -s,
-          0.16, 0.054, 1.25
+          color,
+          x, -0.008, -(s + 0.6),
+          1.14, 0.022, 1.14
+        );
+      }
+    }
+
+    // Painted lane dashes.
+    for (let s = -9; s < end; s += 3.6) {
+      for (const x of [-1.2, 1.2]) {
+        batch.glow(palette.gold, x, 0.006, -s, 0.10, 0.014, 1.35);
+      }
+    }
+
+    // Crosswalks, one every 72 m, so the street reads as a city block.
+    for (let s = 40; s < level.trackLength; s += 72) {
+      for (let i = 0; i < 7; i++) {
+        batch.glow(palette.cream, -3.0 + i * 1.0, 0.008, -s, 0.44, 0.012, 2.1);
+      }
+    }
+
+    // Curbs and the two sidewalks, with a teal light strip along the edge.
+    for (const side of [-1, 1]) {
+      const curbX = side * 3.80;
+
+      batch.box(palette.stoneLight, curbX, 0.055, z, 0.36, 0.20, length);
+      batch.glow(palette.teal, side * 3.62, 0.155, z, 0.045, 0.035, length);
+
+      batch.box(palette.stone, side * 5.75, 0.10, z, 3.60, 0.22, length);
+
+      for (let s = start; s < end; s += 1.7) {
+        for (let i = 0; i < 2; i++) {
+          const x = side * (4.45 + i * 1.95);
+          const tone = random() > 0.62 ? palette.stoneLight : palette.stone;
+
+          batch.box(tone, x, 0.215, -(s + 0.85), 1.78, 0.02, 1.6);
+        }
+      }
+    }
+
+    // Fallen marigold petals, the small thing that makes the street feel lived in.
+    for (let s = -8; s < end; s += 4.5) {
+      for (let i = 0; i < 3; i++) {
+        const x = (random() - 0.5) * 6.9;
+        const petal = random() > 0.45 ? palette.marigold : palette.gold;
+
+        batch.put(
+          'diamond', petal,
+          x, 0.008, -(s + random() * 4),
+          0.13, 0.02, 0.13
         );
       }
     }
@@ -717,138 +829,318 @@
 
   function addScenery(batch, level, seed = 7531) {
     const random = randomGenerator(seed);
-    const walls = [
-      0x71495e,
-      0x435b76,
-      0x6e526f,
-      0x82554d,
-      0x37676c
-    ];
+    const walls = [0x6b3f3a, 0x4a3357, 0x2f4f57, 0x5c3a2e, 0x3d3a5c, 0x6a4a35];
+    const trims = [palette.cream, palette.gold, palette.teal, palette.magenta];
+    const pick = list => list[Math.floor(random() * list.length) % list.length];
+    const end = level.trackLength + 12;
 
-    for (let s = -6; s <= level.trackLength + 12; s += 12) {
+    for (let s = -6; s <= end; s += 12) {
       const z = -s;
 
       for (const side of [-1, 1]) {
-        const x = side * (7.5 + random() * 0.5);
-        const h = 3.0 + random() * 2.1;
-        const w = 3.45 + random() * 0.45;
-        const d = 7.8 + random() * 1.5;
-        const wall = walls[Math.floor(random() * walls.length)];
+        const bx = side * (7.4 + random() * 0.8);
+        const h = 3.4 + random() * 2.6;
+        const w = 3.8 + random() * 0.6;
+        const d = 8.4 + random() * 1.6;
+        const wall = pick(walls);
+        const trim = pick(trims);
+        const facade = bx - side * (w * 0.5 + 0.012);
 
-        batch.box(wall, x, h * 0.5, z, w, h, d);
-        batch.box(palette.dark, x, h + 0.16, z, w + 0.34, 0.32, d + 0.34);
-        batch.box(palette.copper, x, h + 0.44, z, w * 0.72, 0.28, d * 0.72);
+        // Body, plinth and cornice.
+        batch.box(palette.dark, bx, 0.22, z, w + 0.14, 0.44, d + 0.14);
+        batch.box(wall, bx, 0.44 + (h - 0.44) * 0.5, z, w, h - 0.44, d);
+        batch.box(palette.dark, bx, h + 0.10, z, w + 0.32, 0.20, d + 0.32);
+        batch.box(wall, bx, h + 0.26, z, w + 0.14, 0.14, d + 0.14);
+        batch.box(trim, facade, h + 0.02, z, 0.10, 0.10, d * 0.9);
 
-        const facade = x - side * (w * 0.5 + 0.018);
-
-        batch.box(
-          palette.dark,
-          facade, 0.95, z + 1.7,
-          0.04, 1.90, 0.94
-        );
-
-        batch.box(
-          palette.violet,
-          facade - side * 0.025, 2.05, z + 1.7,
-          0.07, 0.18, 1.15
-        );
-
-        for (const dz of [-2.5, 0.2, 2.9]) {
-          batch.box(palette.dark, facade, 2.15, z + dz, 0.045, 0.82, 0.85);
-
-          batch.glow(
-            random() > 0.35 ? palette.gold : palette.magenta,
-            facade - side * 0.035,
-            2.15, z + dz,
-            0.038, 0.57, 0.63
-          );
-
-          batch.box(
-            palette.wood,
-            facade - side * 0.06,
-            2.15, z + dz,
-            0.06, 0.57, 0.055
-          );
+        // Pilasters at the facade edges and a floor band above the shopfront.
+        for (const dz of [-d * 0.47, d * 0.47]) {
+          batch.box(palette.stoneLight, facade - side * 0.02, (h - 0.44) * 0.5 + 0.44, z + dz, 0.10, h - 0.44, 0.30);
         }
 
-        const lampX = side * 4.55;
+        batch.box(palette.stoneLight, facade - side * 0.02, 1.52, z, 0.08, 0.16, d * 0.98);
+        batch.box(palette.dark, facade - side * 0.04, 0.44, z, 0.08, 0.10, d * 0.98);
 
-        batch.box(palette.wood, lampX, 1.32, z - 3, 0.095, 2.64, 0.095);
-        addLantern(batch, lampX, 2.48, z - 3);
+        // Rooftop clutter: water tank and aerial.
+        if (random() > 0.35) {
+          batch.put('cylinder', palette.copper, bx + side * 0.6, h + 0.72, z - 1.2, 0.9, 0.8, 0.9);
+          batch.box(palette.dark, bx + side * 0.6, h + 1.14, z - 1.2, 0.96, 0.06, 0.96);
+        }
 
-        batch.box(palette.dark, side * 4.65, 0.19, z + 3, 0.85, 0.38, 1.10);
+        if (random() > 0.5) {
+          batch.box(palette.dark, bx - side * 0.8, h + 1.0, z + 1.6, 0.05, 1.6, 0.05);
+          batch.box(palette.dark, bx - side * 0.8, h + 1.7, z + 1.6, 0.5, 0.04, 0.04);
+        }
 
+        // Window grid with warm glass, sills and shutters.
+        const rows = h > 4.6 ? 3 : 2;
+
+        for (let r = 0; r < rows; r++) {
+          const wy = 1.85 + r * 1.35;
+
+          if (wy > h - 0.5) break;
+
+          for (const dz of [-2.6, 0, 2.6]) {
+            const lit = random() > 0.55;
+            const glass = random() > 0.78 ? 0xbf3f74 : 0xd9a63e;
+
+            // Recessed frame, then glass, then mullions.
+            batch.box(palette.dark, facade, wy, z + dz, 0.07, 0.72, 0.56);
+            batch.box(palette.wood, facade - side * 0.03, wy, z + dz, 0.05, 0.62, 0.46);
+
+            if (lit) {
+              batch.glow(glass, facade - side * 0.045, wy, z + dz, 0.02, 0.54, 0.40);
+            } else {
+              batch.box(0x1a1526, facade - side * 0.045, wy, z + dz, 0.02, 0.54, 0.40);
+            }
+
+            batch.box(palette.dark, facade - side * 0.055, wy, z + dz, 0.03, 0.60, 0.035);
+            batch.box(palette.dark, facade - side * 0.055, wy, z + dz, 0.03, 0.035, 0.44);
+            batch.box(palette.cream, facade - side * 0.06, wy - 0.40, z + dz, 0.12, 0.06, 0.62);
+          }
+        }
+
+        // Balcony on the middle bay of taller houses.
+        if (h > 4.2 && random() > 0.4) {
+          const by = 2.55;
+
+          batch.box(palette.stoneLight, facade - side * 0.34, by, z, 0.72, 0.10, 2.2);
+          batch.box(trim, facade - side * 0.70, by + 0.34, z, 0.07, 0.07, 2.2);
+
+          for (const dz of [-1.0, -0.34, 0.34, 1.0]) {
+            batch.box(palette.dark, facade - side * 0.70, by + 0.17, z + dz, 0.05, 0.34, 0.05);
+          }
+
+          for (let i = 0; i < 3; i++) {
+            addFlower(batch, facade - side * 0.55, by + 0.14, z - 0.7 + i * 0.7, 0.10, palette.magenta);
+          }
+        }
+
+        // Doorway, awning and lantern at street level.
+        batch.box(palette.dark, facade, 0.95, z + 1.9, 0.10, 1.90, 1.20);
+        batch.box(palette.wood, facade - side * 0.03, 0.92, z + 1.9, 0.06, 1.74, 1.04);
+
+        for (const dz of [-0.34, 0.34]) {
+          batch.box(palette.copper, facade - side * 0.06, 0.92, z + 1.9 + dz, 0.03, 1.66, 0.26);
+        }
+
+        batch.glow(palette.gold, facade - side * 0.07, 1.02, z + 1.9, 0.02, 0.10, 0.10);
+
+        batch.box(trim, facade - side * 0.30, 2.00, z + 1.9, 0.70, 0.10, 1.40, side * 0.10);
+        batch.box(palette.dark, facade - side * 0.62, 1.93, z + 1.9, 0.06, 0.16, 1.40);
+
+        addLantern(batch, facade - side * 0.26, 2.30, z + 0.55, palette.gold);
+
+        // Planters and candles along the wall.
         for (let i = 0; i < 3; i++) {
-          addFlower(
-            batch,
-            side * 4.65,
-            0.45,
-            z + 2.68 + i * 0.32,
-            0.28
-          );
+          addFlower(batch, facade - side * 0.30, 0.30, z - 2.4 + i * 0.42, 0.20);
         }
 
-        if (Math.round((s + 6) / 12) % 2 === 0) {
-          addCandle(batch, side * 4.17, 0.05, z + 1.0, 0.24);
-          addCandle(batch, side * 4.42, 0.05, z + 1.1, 0.32);
+        addCandle(batch, facade - side * 0.30, 0.12, z + 0.2, 0.26);
+        addCandle(batch, facade - side * 0.44, 0.12, z + 0.32, 0.18);
+
+        // Street lamp with a pool of light on the pavement.
+        const lampX = side * 4.45;
+
+        batch.box(palette.dark, lampX, 1.35, z - 3, 0.10, 2.70, 0.10);
+        batch.box(palette.dark, lampX - side * 0.18, 2.66, z - 3, 0.44, 0.08, 0.08);
+        addLantern(batch, lampX - side * 0.36, 2.42, z - 3, palette.gold);
+        batch.glow(palette.gold, lampX, 0.238, z - 3, 1.5, 0.01, 1.5);
+
+        // Marigold bed by the kerb.
+        batch.box(palette.dark, side * 4.55, 0.20, z + 3, 0.9, 0.18, 1.4);
+
+        for (let i = 0; i < 4; i++) {
+          addFlower(batch, side * 4.55, 0.36, z + 2.5 + i * 0.34, 0.24);
         }
       }
 
-      // Elevated papel picado decorations never intersect the runner.
+      // Papel picado strung across the street.
       if (Math.round((s + 6) / 12) % 2 === 0) {
         const colors = [palette.magenta, palette.teal, palette.gold, palette.violet];
 
-        for (let i = 0; i < 10; i++) {
-          const x = -4.5 + i;
-          const y = 4.30 + Math.abs(x) * 0.045;
+        batch.box(palette.cream, 0, 4.9, z, 15.0, 0.03, 0.03);
 
-          batch.box(
-            colors[i % colors.length],
-            x, y, z,
-            0.63, 0.33, 0.035,
-            i % 2 === 0 ? 0.055 : -0.055
-          );
+        for (let i = 0; i < 14; i++) {
+          const x = -6.5 + i;
+          const y = 4.78 + Math.abs(x) * 0.012;
 
-          batch.put(
-            'diamond', palette.bone,
-            x, y - 0.03, z + 0.026,
-            0.10, 0.10, 0.035
+          batch.box(colors[i % colors.length], x, y, z, 0.62, 0.34, 0.035);
+          batch.put('diamond', palette.cream, x, y - 0.03, z + 0.026, 0.10, 0.10, 0.03);
+          batch.box(colors[(i + 2) % colors.length], x, y - 0.20, z, 0.16, 0.10, 0.03);
+        }
+      }
+
+      // Distant skyline: dark silhouettes with a scatter of lit windows.
+      for (const side of [-1, 1]) {
+        const far = side * (22 + random() * 16);
+        const fh = 7 + random() * 12;
+        const fw = 6 + random() * 6;
+        const fz = z + random() * 6 - 3;
+
+        batch.box(palette.dark, far, fh * 0.5, fz, fw, fh, 8 + random() * 6);
+
+        for (let i = 0; i < 5; i++) {
+          batch.glow(
+            random() > 0.5 ? palette.gold : palette.marigold,
+            far + (random() - 0.5) * fw * 0.7,
+            1.6 + random() * (fh - 2),
+            fz + (random() - 0.5) * 5,
+            0.6, 0.5, 0.1
           );
         }
       }
 
-      for (let i = 0; i < 3; i++) {
+      // Fireflies and stars above the street.
+      for (let i = 0; i < 2; i++) {
         batch.glow(
-          palette.bone,
-          (random() - 0.5) * 38,
-          11 + random() * 8,
+          palette.marigold,
+          (random() - 0.5) * 26,
+          2.5 + random() * 3.5,
           z + random() * 8,
-          0.05, 0.05, 0.05
+          0.07, 0.07, 0.07
         );
       }
     }
   }
 
   function makeSky(scene = new T.Scene()) {
-    scene.background = new T.Color(palette.fog);
-    scene.fog = new T.Fog(palette.fog, 28, 86);
+    scene.background = new T.Color(palette.skyTop);
+    scene.fog = new T.Fog(palette.fog, 22, 96);
 
-    const hemisphere = new T.HemisphereLight(0xe6cde9, 0x524056, 1.42);
-    const moon = new T.DirectionalLight(0xb9d7ff, 0.95);
-    const warmth = new T.DirectionalLight(0xffbf7b, 0.58);
+    const sky = new T.Group();
+    sky.name = 'sky';
 
-    moon.position.set(-8, 18, 9);
-    warmth.position.set(9, 6, -5);
+    // Gradient dome: vertex colours, no texture, follows the camera.
+    const radius = 260;
+    const domeGeometry = new T.SphereGeometry(radius, 28, 18);
+    const position = domeGeometry.attributes.position;
+    const colors = new Float32Array(position.count * 3);
+    const top = new T.Color(palette.skyTop);
+    const mid = new T.Color(palette.skyMid);
+    const horizon = new T.Color(palette.horizon);
+    const mixed = new T.Color();
 
-    scene.add(hemisphere, moon, warmth);
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i) / radius;
+
+      if (y >= 0) {
+        mixed.copy(mid).lerp(top, Math.min(1, y / 0.62));
+      } else {
+        mixed.copy(horizon).lerp(mid, Math.min(1, -y / 0.42));
+      }
+
+      colors[i * 3] = mixed.r;
+      colors[i * 3 + 1] = mixed.g;
+      colors[i * 3 + 2] = mixed.b;
+    }
+
+    domeGeometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+
+    const dome = new T.Mesh(
+      domeGeometry,
+      new T.MeshBasicMaterial({
+        vertexColors: true,
+        side: T.BackSide,
+        fog: false,
+        depthWrite: false,
+        toneMapped: false
+      })
+    );
+
+    dome.position.y = 12;
+    sky.add(dome);
+
+    // Stars.
+    const starCount = 260;
+    const starPositions = new Float32Array(starCount * 3);
+    const random = randomGenerator(4471);
+
+    for (let i = 0; i < starCount; i++) {
+      const angle = random() * Math.PI * 2;
+      const height = 0.16 + random() * 0.8;
+      const ring = Math.sqrt(1 - height * height) * radius * 0.94;
+
+      starPositions[i * 3] = Math.cos(angle) * ring;
+      starPositions[i * 3 + 1] = height * radius + 8;
+      starPositions[i * 3 + 2] = Math.sin(angle) * ring;
+    }
+
+    const starGeometry = new T.BufferGeometry();
+    starGeometry.setAttribute('position', new T.BufferAttribute(starPositions, 3));
+
+    sky.add(new T.Points(
+      starGeometry,
+      new T.PointsMaterial({
+        color: 0xfff4d8,
+        size: 1.5,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.85,
+        fog: false,
+        toneMapped: false
+      })
+    ));
+
+    // Low moon with a soft halo.
+    const moon = new T.Group();
+
+    moon.add(new T.Mesh(
+      new T.SphereGeometry(11, 20, 14),
+      new T.MeshBasicMaterial({ color: 0xfff0cf, fog: false, toneMapped: false })
+    ));
+
+    moon.add(new T.Mesh(
+      new T.SphereGeometry(17, 20, 14),
+      new T.MeshBasicMaterial({
+        color: 0xffd9a0,
+        transparent: true,
+        opacity: 0.16,
+        fog: false,
+        depthWrite: false,
+        toneMapped: false
+      })
+    ));
+
+    moon.position.set(-96, 74, -150);
+    sky.add(moon);
+
+    scene.add(sky);
+
+    const hemisphere = new T.HemisphereLight(0x93a4dd, 0x2b1d2c, 0.18);
+    const key = new T.DirectionalLight(0xffc487, 1.0);
+    const rim = new T.DirectionalLight(0x7f9cff, 0.38);
+    const fill = new T.DirectionalLight(0xff8a52, 0.14);
+
+    key.position.set(10, 18, 8);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -18;
+    key.shadow.camera.right = 18;
+    key.shadow.camera.top = 22;
+    key.shadow.camera.bottom = -18;
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 70;
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.03;
+
+    rim.position.set(-14, 11, -18);
+    fill.position.set(4, 5, -12);
+
+    scene.add(hemisphere, key, key.target, rim, rim.target, fill);
+
+    scene.userData = scene.userData || {};
+    scene.userData.sky = sky;
+    scene.userData.keyLight = key;
 
     return scene;
   }
 
   function makeRunner() {
     /*
-     * Stylized calavera runner: 1.84 m tall, boxes and cones only.
-     * No real person and no likeness: a sugar skull with a flower crown.
+     * Stylized calavera runner, 1.86 m tall, built from primitives only.
+     * No real person and no likeness: a sugar skull under a marigold-trimmed
+     * sombrero, a striped serape over a jacket, bone forearms and shins.
      * The four limb groups are pivoted at shoulder and hip so the scene can
      * swing them; nothing else about the figure moves.
      */
@@ -864,44 +1156,122 @@
     }
 
     const body = new Batch();
+    const front = -0.14;
 
-    body.box(palette.dark, 0, 0.88, 0, 0.46, 0.16, 0.30);
-    body.box(palette.teal, 0, 1.12, 0, 0.52, 0.42, 0.30);
-    body.box(palette.gold, 0, 1.30, 0, 0.54, 0.06, 0.32);
-    body.box(palette.teal, 0, 1.34, 0, 0.64, 0.12, 0.30);
-    body.box(palette.bone, 0, 1.42, 0, 0.12, 0.10, 0.12);
-    body.box(palette.bone, 0, 1.60, 0, 0.34, 0.32, 0.32);
-    body.box(palette.bone, 0, 1.44, 0.02, 0.26, 0.10, 0.26);
-    body.box(palette.dark, -0.09, 1.64, -0.17, 0.10, 0.11, 0.04);
-    body.box(palette.dark, 0.09, 1.64, -0.17, 0.10, 0.11, 0.04);
-    body.box(palette.gold, 0, 1.50, -0.16, 0.22, 0.05, 0.06);
-    body.put('cone', palette.magenta, 0, 1.80, 0, 0.30, 0.16, 0.30);
-    body.box(palette.gold, 0, 1.72, 0.17, 0.30, 0.04, 0.04);
+    // Boots stay on the limb groups; this is the body from hips up.
+
+    // Trousers, belt and buckle.
+    body.box(palette.plum, 0, 0.99, 0, 0.40, 0.20, 0.26);
+    body.box(palette.dark, 0, 1.06, 0, 0.42, 0.07, 0.28);
+    body.box(palette.gold, 0, 1.06, front, 0.12, 0.09, 0.03);
+    body.put('diamond', palette.cream, 0, 1.06, front - 0.02, 0.05, 0.05, 0.02);
+
+    // Jacket, tapering from waist to shoulders.
+    body.box(palette.teal, 0, 1.22, 0, 0.44, 0.34, 0.27);
+    body.box(palette.teal, 0, 1.40, 0, 0.48, 0.10, 0.28);
+    body.box(palette.jade, 0, 1.22, 0, 0.45, 0.30, 0.23);
+
+    // Lapels and shirt front.
+    for (const side of [-1, 1]) {
+      body.box(palette.cream, side * 0.07, 1.30, front, 0.09, 0.30, 0.02, side * 0.16);
+    }
+
+    body.box(palette.cream, 0, 1.30, front + 0.01, 0.07, 0.28, 0.02);
+
+    for (let i = 0; i < 3; i++) {
+      body.put('sphere', palette.gold, 0, 1.15 + i * 0.09, front - 0.015, 0.032, 0.032, 0.02);
+    }
+
+    // Serape over the shoulders: magenta cloth with gold stripes, front and back.
+    for (const side of [-1, 1]) {
+      body.box(palette.magenta, side * 0.30, 1.28, 0, 0.10, 0.42, 0.30);
+      body.box(palette.gold, side * 0.30, 1.14, 0, 0.105, 0.04, 0.305);
+      body.box(palette.teal, side * 0.30, 1.22, 0, 0.105, 0.03, 0.305);
+    }
+
+    body.box(palette.magenta, 0, 1.32, 0.16, 0.52, 0.36, 0.03);
+    body.box(palette.gold, 0, 1.19, 0.162, 0.52, 0.045, 0.032);
+    body.box(palette.teal, 0, 1.26, 0.162, 0.52, 0.03, 0.032);
+    body.box(palette.gold, 0, 1.45, 0.16, 0.52, 0.03, 0.032);
+
+    // Neck.
+    body.box(palette.bone, 0, 1.50, 0, 0.09, 0.08, 0.09);
+
+    // Skull: cranium, brow, jaw.
+    body.put('sphere', palette.bone, 0, 1.66, 0, 0.28, 0.30, 0.27);
+    body.box(palette.bone, 0, 1.55, -0.01, 0.22, 0.09, 0.21);
+    body.box(palette.cream, 0, 1.74, 0, 0.24, 0.06, 0.22);
+
+    // Painted face: sockets, pupils, nose, grin.
+    for (const side of [-1, 1]) {
+      body.put('sphere', palette.magenta, side * 0.075, 1.67, -0.115, 0.10, 0.11, 0.05);
+      body.put('sphere', palette.dark, side * 0.075, 1.67, -0.135, 0.07, 0.08, 0.045);
+      body.glow(palette.gold, side * 0.075, 1.67, -0.152, 0.035, 0.04, 0.015);
+      body.put('diamond', palette.teal, side * 0.125, 1.61, -0.12, 0.045, 0.045, 0.025);
+    }
+
+    body.put('diamond', palette.dark, 0, 1.585, -0.135, 0.055, 0.07, 0.035);
+    body.box(palette.dark, 0, 1.545, -0.12, 0.15, 0.045, 0.035);
+
+    for (let i = 0; i < 4; i++) {
+      body.box(palette.cream, -0.052 + i * 0.035, 1.545, -0.14, 0.02, 0.04, 0.012);
+    }
+
+    // Sombrero: wide brim, crown, gold band, marigolds around the brim.
+    body.put('cylinder', palette.wood, 0, 1.80, 0, 0.86, 0.045, 0.86);
+    body.put('cylinder', palette.wood, 0, 1.795, 0, 0.88, 0.02, 0.88);
+    body.put('cylinder', palette.copper, 0, 1.86, 0, 0.34, 0.16, 0.34);
+    body.put('cylinder', palette.gold, 0, 1.82, 0, 0.36, 0.035, 0.36);
+    body.put('sphere', palette.gold, 0, 1.945, 0, 0.06, 0.05, 0.06);
+
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      const cx = Math.cos(angle) * 0.33;
+      const cz = Math.sin(angle) * 0.33;
+
+      addFlower(body, cx, 1.83, cz, 0.062, i % 3 === 0 ? palette.magenta : palette.marigold);
+    }
 
     body.finish(group);
 
-    const legL = limb('legL', -0.13, 0.88);
-    legL.box(palette.bone, 0, -0.42, 0, 0.16, 0.84, 0.18);
-    legL.box(palette.dark, 0, -0.88, -0.05, 0.18, 0.10, 0.28);
-    legL.finish(limbs.legL);
+    // Legs: plum trousers, bone shins, leather boots with cream soles.
+    for (const side of [-1, 1]) {
+      const name = side < 0 ? 'legL' : 'legR';
+      const leg = limb(name, side * 0.11, 0.98);
 
-    const legR = limb('legR', 0.13, 0.88);
-    legR.box(palette.bone, 0, -0.42, 0, 0.16, 0.84, 0.18);
-    legR.box(palette.dark, 0, -0.88, -0.05, 0.18, 0.10, 0.28);
-    legR.finish(limbs.legR);
+      leg.box(palette.plum, 0, -0.20, 0, 0.17, 0.40, 0.19);
+      leg.box(palette.dark, 0, -0.41, 0, 0.18, 0.04, 0.20);
+      leg.put('sphere', palette.bone, 0, -0.45, 0, 0.13, 0.13, 0.13);
+      leg.box(palette.bone, 0, -0.64, 0, 0.115, 0.36, 0.13);
+      leg.box(palette.dark, 0, -0.84, -0.02, 0.155, 0.12, 0.22);
+      leg.box(palette.dark, 0, -0.88, -0.09, 0.165, 0.09, 0.16);
+      leg.box(palette.cream, 0, -0.925, -0.02, 0.175, 0.03, 0.26);
+      leg.box(palette.gold, 0, -0.76, -0.10, 0.05, 0.04, 0.03);
 
-    const armL = limb('armL', -0.33, 1.30);
-    armL.box(palette.teal, 0, -0.24, 0, 0.12, 0.48, 0.14);
-    armL.box(palette.bone, 0, -0.52, 0, 0.13, 0.12, 0.15);
-    armL.finish(limbs.armL);
+      leg.finish(limbs[name]);
+    }
 
-    const armR = limb('armR', 0.33, 1.30);
-    armR.box(palette.teal, 0, -0.24, 0, 0.12, 0.48, 0.14);
-    armR.box(palette.bone, 0, -0.52, 0, 0.13, 0.12, 0.15);
-    armR.finish(limbs.armR);
+    // Arms: jacket sleeves, cream cuffs, bone hands with fingers.
+    for (const side of [-1, 1]) {
+      const name = side < 0 ? 'armL' : 'armR';
+      const arm = limb(name, side * 0.26, 1.38);
+
+      arm.put('sphere', palette.teal, 0, 0, 0, 0.17, 0.16, 0.17);
+      arm.box(palette.teal, 0, -0.18, 0, 0.12, 0.34, 0.14);
+      arm.box(palette.gold, 0, -0.34, 0, 0.13, 0.03, 0.15);
+      arm.box(palette.cream, 0, -0.38, 0, 0.115, 0.05, 0.135);
+      arm.box(palette.bone, 0, -0.49, 0, 0.095, 0.18, 0.11);
+      arm.box(palette.bone, 0, -0.59, -0.02, 0.105, 0.06, 0.13);
+
+      for (let i = 0; i < 3; i++) {
+        arm.box(palette.bone, -0.028 + i * 0.028, -0.635, -0.03, 0.019, 0.05, 0.028);
+      }
+
+      arm.finish(limbs[name]);
+    }
 
     group.userData.limbs = limbs;
-    group.userData.height = 1.84;
+    group.userData.height = 1.98;
     return group;
   }
 
