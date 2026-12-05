@@ -758,6 +758,7 @@ async function startAcademicJourney(){
  stopConcertMusic();stopFilmMusic();
  academicStarting=true;
  const request=++academicVisit;
+ if(navigator.userActivation?.isActive)startGuidedMusic();
  try{
   await loadClassroom();
   if(request!==academicVisit)return;
@@ -771,6 +772,7 @@ async function startAcademicJourney(){
   academicActive=true;updateAcademicHud();siteMenu?.syncMode();
   // Open the lesson while WebGL prepares, or keep reading if WebGL is unavailable.
   beginAcademicStation(true);
+  refreshCityAudio(true);
   if(!worldAvailable&&!threeDisabled&&!worldFailed){
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(!academicActive||request!==academicVisit)return;
@@ -1253,7 +1255,7 @@ if(cursorActive){if(clock.state===1){cursorPausedTour=true;concertPlayer.pause()
 function stopConcertMusic(){detachMusicTour();concertPlayer.stop();$('#concert-frame').replaceChildren();const player=$('#concert-player');player.hidden=true;player.classList.add('minimized');const btn=$('#concert-player-toggle');btn.textContent='▴';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label','Expand player');concertIndex=null;const button=$('#concert-music');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Play local soundtrack (Track 1 → Track 2)');button.textContent='♪ Soundtrack';const status=content.querySelector('#concert-status');if(status)status.textContent='Soundtrack stopped. Your soundtrack files are kept.';syncConcertUI();musicLibrary.sync();hotspotLayoutAt=0;}
 function playConcertMusic(startIndex=0,minimized?:boolean){
  userStoppedSoundtrack=false;
- if(sound)toggleSound();
+ if(sound)suspendOriginalMusic();
  stopFilmMusic();
  musicLibrary.stopExternal();
  const player=$('#concert-player');
@@ -1281,18 +1283,22 @@ function playConcertMusic(startIndex=0,minimized?:boolean){
 $('#concert-music').setAttribute('aria-pressed','false');$('#concert-music').setAttribute('aria-label','Play local Song 1 followed by Song 2');
 $('#concert-music').onclick=()=>{if(concertIndex!==null){userStoppedSoundtrack=true;stopConcertMusic();return;}playConcertMusic(0);};
 $('#film-music').setAttribute('aria-pressed','false');$('#film-music').setAttribute('aria-label','Play The Godfather in the background');
-$('#film-music').onclick=()=>{if(!$('#film-player').hidden){stopFilmMusic();return;}stopConcertMusic();if(sound)toggleSound();musicLibrary.stopExternal();const frame=document.createElement('iframe');frame.title='The Godfather background soundtrack';frame.src='https://www.youtube.com/embed/AJgE_dLWsuQ?autoplay=1&loop=1&playlist=AJgE_dLWsuQ&rel=0&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);frame.allow='autoplay; encrypted-media';frame.tabIndex=-1;frame.referrerPolicy='strict-origin-when-cross-origin';$('#film-frame').replaceChildren(frame);$('#film-player').hidden=false;$('#film-music').setAttribute('aria-pressed','true');$('#film-music').setAttribute('aria-label','Stop The Godfather background music');$('#film-music').textContent='♫ Stop Godfather';visitControls.close();};
+$('#film-music').onclick=()=>{if(!$('#film-player').hidden){stopFilmMusic();return;}stopConcertMusic();if(sound)suspendOriginalMusic();musicLibrary.stopExternal();const frame=document.createElement('iframe');frame.title='The Godfather background soundtrack';frame.src='https://www.youtube.com/embed/AJgE_dLWsuQ?autoplay=1&loop=1&playlist=AJgE_dLWsuQ&rel=0&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);frame.allow='autoplay; encrypted-media';frame.tabIndex=-1;frame.referrerPolicy='strict-origin-when-cross-origin';$('#film-frame').replaceChildren(frame);$('#film-player').hidden=false;$('#film-music').setAttribute('aria-pressed','true');$('#film-music').setAttribute('aria-label','Stop The Godfather background music');$('#film-music').textContent='♫ Stop Godfather';visitControls.close();};
 const cityAudio=createCityAudio({onState:(state:string)=>{$('#world').dataset.music=state;if(state==='unavailable'){sound=false;updateSoundButtons();musicLibrary.sync();announce('The music could not load. You can continue the full journey.');}}});
 function storedMusicMuted(){
  try{return storage?.getItem('dia-city-muted')==='1';}catch{return false;}
 }
 function startGuidedMusic(){
- if(!sound&&!storedMusicMuted())toggleSound();
+ if(storedMusicMuted())return;
+ if(readingMode)readingMusicConsent=true;
+ if(!sound)toggleSound();
+ else refreshCityAudio(true);
 }
 let manualTrackSelected=false;
 function recommendedTrackForWorld(){
  // World of the Dead music: warm marigold lantern feel — Ofrenda de Luz (guitarrón, marimba, warm strings, light percussion), 66 BPM, calm
  if(world?.exploringUnderworld)return 'lantern-overture';
+ if(tourMode==='academic-tour'||academicStarting||academicActive)return 'courtyard';
  if(currentChapter==='market'||currentChapter==='crossing'||currentChapter==='plaza')return 'marigold';
  if(currentChapter==='celebration'||currentChapter==='plazuela')return 'courtyard';
  if(['home','family','playroom','overlook','cemetery','tomb','tombs','graves','garden'].includes(currentChapter))return 'candlelight';
@@ -1302,7 +1308,7 @@ const musicLibrary=createMusicLibrary({content,show:showDrawer,play:id=>{manualT
 $('#sound-library').onclick=()=>musicLibrary.open();
 function updateSoundButtons(){for(const id of ['music-button','sound-toggle']){const button=document.querySelector<HTMLButtonElement>('#'+id);if(button){button.setAttribute('aria-pressed',String(sound));if(id==='sound-toggle'){button.lastElementChild!.textContent=sound?'On':'Off';button.setAttribute('aria-label',`Original music: ${sound?'On':'Off'}`);}}}}
 let lastCityAudioAt=0;
-function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:!$('#mode-chooser').hidden||tourMode==='data-files'||$('#academic-theater-modal').hasAttribute('open')||$('#academic-video-placeholder-modal').hasAttribute('open')||(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:false,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
+function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:!$('#mode-chooser').hidden||tourMode==='data-files'||$('#academic-theater-modal').hasAttribute('open')||$('#academic-video-placeholder-modal').hasAttribute('open')||(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:hostUI.open||!!classroomLessons?.open,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
 const hostUI=createHostStoryUI({mount:experience,prepare:()=>{stopTravel();checkpointDelay?.kill();seenCheckpoints.add(currentChapter);},closed:()=>{document.body.classList.remove('host-story-open');hotspotLayoutAt=0;restoreDrawerFocus($('#hear-host').hidden?$('#menu-button'):$('#hear-host'),document);}});
 function cancelHostStory(){hostUI.cancel();document.body.classList.remove('host-story-open');hotspotLayoutAt=0;}
 function showHostStory(id:string){if(scoreTourEnabled)pauseTour();if(checkpoint.open)checkpoint.close();hostUI.show(id);document.body.classList.add('host-story-open');hotspotLayoutAt=0;}
@@ -1806,6 +1812,8 @@ function openMenu(){
  $<HTMLSelectElement>('#quality').value=quality;
  const qualityStatus=document.createElement('p');qualityStatus.id='quality-status';qualityStatus.className='source-note';qualityStatus.setAttribute('role','status');qualityStatus.hidden=true;$('#quality').closest('label')!.after(qualityStatus);
 }
+// Choosing another recording changes the active source, not the user's saved mute preference.
+function suspendOriginalMusic(){sound=false;manualTrackSelected=false;updateSoundButtons();void cityAudio.setEnabled(false,{remember:false});}
 function toggleSound(){stopFilmMusic();stopConcertMusic();musicLibrary.stopExternal();sound=!sound;try{ storage?.setItem('dia-city-muted', sound?'0':'1'); }catch{};if(sound&&!manualTrackSelected)cityAudio.selectTrack(recommendedTrackForWorld());updateSoundButtons();refreshCityAudio();if(sound)void cityAudio.enable();else{manualTrackSelected=false;void cityAudio.setEnabled(false);}musicLibrary.sync();}
 $('#music-button').onclick=toggleSound;
 $('#read-button').onclick=()=>void siteMenu?.openPanel({view:'read'});$('.skip-link').onclick=e=>{e.preventDefault();toggleRead(true);};
@@ -2189,7 +2197,7 @@ function showWorldShell(){
   if(dataFilesEl)dataFilesEl.hidden=true;
   worldEl.hidden=false;
   experienceEl.hidden=false;
-  crossFade([chooserEl],[worldEl,experienceEl]);
+  crossFade([chooserEl],[worldEl,experienceEl],()=>refreshCityAudio(true));
 }
 function hideWorldShell(){
   worldEl.removeAttribute('aria-hidden');
@@ -2277,7 +2285,7 @@ async function beginAcademicTour(){
  pauseTour(false);
  const ready=!threeDisabled&&!worldFailed&&(worldAvailable||await prepareWorld());
  if(tourMode!=='academic-tour'||academicTour.runs!==run)return;
- if(!ready){toggleRead(true);void startAcademicJourney();return;}
+ if(!ready){toggleRead(true);readingMusicConsent=sound;void startAcademicJourney();return;}
  if(readingMode)toggleRead(false,false);
  if(exploring)setExplore(false,{glide:false});
  if(ending)exitEnding();else if(world?.exploringUnderworld)exitUnderworldExplore(false);

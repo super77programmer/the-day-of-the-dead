@@ -1,4 +1,4 @@
-import {createSoundSession,cityMusicMix,AMBIENT_ZONES,ambientZoneMix,plazaBandDuck} from './city-audio-model.mjs';
+import {createSoundSession,cityMusicMix,AMBIENT_ZONES,ambientZoneMix,plazaBandDuck,pausedScoreOffset,resumedScoreOrigin} from './city-audio-model.mjs';
 import {getSharedAudioContext,getSharedMasterDestination} from './audio-manager.ts';
 import {siteMusicClock} from './site-music-clock.ts';
 import {getPlazaBandSettings} from './world/plaza-band-settings.ts';
@@ -91,7 +91,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   };
   // Publish the beat grid so visuals and the plaza band can lock to the score (see site-music-clock.ts).
   const publishTiming=(origin:number,playing:boolean)=>{const track=(musicTracks as {id:string;bpm:number;chords:number[][];harmony:number[]}[]).find(t=>t.id===selected)??musicTracks[0] as {id:string;bpm:number;chords:number[][];harmony:number[]};publishSiteMusicClock({playing,origin,bpm:track.bpm,trackId:track.id,chords:track.chords,harmony:track.harmony,clockTime:()=>ctx.currentTime});};
-  const sources=new Set<AudioScheduledSourceNode>();let timer:ReturnType<typeof setTimeout>|undefined,index=0,cycle=0,start=0,paused=true,stopped=false,lastGain=-1,lastPan=-2;
+  const sources=new Set<AudioScheduledSourceNode>();let timer:ReturnType<typeof setTimeout>|undefined,index=0,cycle=0,start=0,pausedOffset=0,transportRevision=0,paused=true,stopped=false,lastGain=-1,lastPan=-2;
   function register(source:AudioScheduledSourceNode,gain:GainNode){sources.add(source);source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};}
   function note(event:Event,when:number){
    if(event.kind==='bell'||event.kind==='choir'||event.kind==='horn'){
@@ -123,8 +123,8 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    // dip gain briefly, swap score, then restore target gain smoothly so stationary listeners don't stay muted.
    const now=ctx.currentTime;
    try{ master.gain.setTargetAtTime(0, now, 0.06); }catch{}
-   clearSources();
-   ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;start=now+.22;
+   transportRevision++;clearSources();
+   ({score,period}=buildMusicScore(selected) as {score:Event[];period:number});index=cycle=0;pausedOffset=0;start=now+.22;
    lastGain=-1;
    musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=!paused&&!stopped;publishTiming(start,!paused&&!stopped);
    if(!paused&&!stopped){
@@ -138,8 +138,8 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
     updateSoundscape(state);
     publishSiteMusicClock({level:nextPaused||getAudioMixSettings().muted?0:mix.gain*volume});
     if(Math.abs(lastGain-target)>.001){master.gain.setTargetAtTime(target,ctx.currentTime,.18);lastGain=target;}if(Math.abs(lastPan-mix.pan)>.005){pan.pan.setTargetAtTime(mix.pan,ctx.currentTime,.3);lastPan=mix.pan;}
-    if(paused!==nextPaused){paused=nextPaused;if(paused){publishSiteMusicClock({playing:false});clearSources();musicBeatClock.playing=false;publishTiming(start,false);}else{void ctx.resume().then(()=>{if(stopped||paused)return;start=ctx.currentTime+.035;index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;publishTiming(start,true);schedule();}).catch(()=>{});}}
-   },stop(){if(stopped)return;stopped=true;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;musicBeatClock.playing=false;publishTiming(start,false);master.gain.setTargetAtTime(0,ctx.currentTime,.04);ambientBus.gain.setTargetAtTime(0,ctx.currentTime,.05);clearSources();try{noiseSource.stop(ctx.currentTime+.06);cricket.stop(ctx.currentTime+.06);}catch{}setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambientBus.disconnect();for(const voice of ambience){voice.filter.disconnect();voice.pan.disconnect();voice.gain.disconnect();}}catch{}},220);}};
+    if(paused!==nextPaused){paused=nextPaused;const transport=++transportRevision;if(paused){pausedOffset=pausedScoreOffset(ctx.currentTime,start);publishSiteMusicClock({playing:false});clearSources();musicBeatClock.playing=false;publishTiming(start,false);}else{void ctx.resume().then(()=>{if(stopped||paused||transport!==transportRevision)return;start=resumedScoreOrigin(ctx.currentTime,pausedOffset);index=cycle=0;musicBeatClock.bpm=musicTracks.find(t=>t.id===selected)?.bpm??92;musicBeatClock.origin=start;musicBeatClock.playing=true;publishTiming(start,true);schedule();}).catch(()=>{});}}
+   },stop(){if(stopped)return;stopped=true;transportRevision++;publishSiteMusicClock({playing:false,level:0,clockTime:null});if(changeTrack===change)changeTrack=undefined;musicBeatClock.playing=false;publishTiming(start,false);master.gain.setTargetAtTime(0,ctx.currentTime,.04);ambientBus.gain.setTargetAtTime(0,ctx.currentTime,.05);clearSources();try{noiseSource.stop(ctx.currentTime+.06);cricket.stop(ctx.currentTime+.06);}catch{}setTimeout(()=>{try{bus.disconnect();pan.disconnect();master.disconnect();reverb.disconnect();wet.disconnect();ambientBus.disconnect();for(const voice of ambience){voice.filter.disconnect();voice.pan.disconnect();voice.gain.disconnect();}}catch{}},220);}};
  }
  const session=createSoundSession({onState:options.onState,load:async()=>{
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
@@ -158,9 +158,9 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
     }
    }catch{}
    if(disposed)return false;const token=++enableRevision;try{await getContext().resume();if(disposed||token!==enableRevision)return false;try{ localStorage.setItem(STORAGE_MUTED,'0'); }catch{};return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
-  setEnabled(value:boolean){
+  setEnabled(value:boolean,{remember=true}={}){
    try{
-    if(!value) localStorage.setItem(STORAGE_MUTED,'1'); else localStorage.setItem(STORAGE_MUTED,'0');
+    if(remember){if(!value) localStorage.setItem(STORAGE_MUTED,'1'); else localStorage.setItem(STORAGE_MUTED,'0');}
    }catch{}
    if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
   playInteractionChime(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){

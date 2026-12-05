@@ -58,3 +58,7 @@ export function cityMusicMix({position=[0,1.75,0],paused=false,ducked=false,quie
  const base=paused?0:(quiet?.010:.027)+presence*.145;
  return {gain:ducked?base*.22:base,pan:Math.max(-.55,Math.min(.55,(best.x-position[0])/15)),distance,stage:best.id};
 }
+
+/** Preserve play time when a full-screen stop temporarily suspends the score. */
+export function pausedScoreOffset(now,origin){return Math.max(0,now-origin);}
+export function resumedScoreOrigin(now,offset){return now+.035-Math.max(0,offset);}
