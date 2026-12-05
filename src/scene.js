@@ -975,55 +975,6 @@
     held.delete(event.code);
   });
 
-  // Touch: swipe up to jump, down to slide, sideways to change lane, tap to start.
-  const swipe = { x: 0, y: 0, id: -1 };
-  const SWIPE_MIN = 24;
-
-  function onTouchStart(event) {
-    const touch = event.changedTouches && event.changedTouches[0];
-
-    if (!touch) return;
-
-    swipe.x = touch.clientX;
-    swipe.y = touch.clientY;
-    swipe.id = touch.identifier;
-  }
-
-  function onTouchEnd(event) {
-    if (swipe.id < 0) return;
-
-    const list = event.changedTouches || [];
-    let touch = null;
-
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].identifier === swipe.id) touch = list[i];
-    }
-
-    swipe.id = -1;
-
-    if (!touch) return;
-
-    const dx = touch.clientX - swipe.x;
-    const dy = touch.clientY - swipe.y;
-
-    if (mode !== 'running') {
-      activate();
-      return;
-    }
-
-    if (Math.abs(dx) < SWIPE_MIN && Math.abs(dy) < SWIPE_MIN) return;
-
-    if (Math.abs(dx) > Math.abs(dy)) pending |= dx > 0 ? RIGHT : LEFT;
-    else pending |= dy < 0 ? JUMP : SLIDE;
-
-    event.preventDefault();
-  }
-
-  const touchSurface = renderer.domElement;
-
-  touchSurface.addEventListener('touchstart', onTouchStart, { passive: true });
-  touchSurface.addEventListener('touchend', onTouchEnd, { passive: false });
-
   W.addEventListener('blur', function () {
     clearInput();
     pause();
@@ -1037,10 +988,14 @@
     }
   });
 
+  // One pointer stream for touch and pen: browsers can emit both legacy
+  // touch events and pointer events for the same physical swipe.
   const canvas = renderer.domElement;
+  const SWIPE_MIN = 24;
+  canvas.style.touchAction = 'none';
 
   canvas.addEventListener('pointerdown', function (event) {
-    if (event.pointerType === 'mouse' || mode !== 'running') return;
+    if (event.pointerType === 'mouse' || touchId !== -1 || event.isPrimary === false) return;
     touchId = event.pointerId;
     touchX = event.clientX;
     touchY = event.clientY;
@@ -1051,23 +1006,23 @@
     if (event.pointerId !== touchId) return;
     touchId = -1;
 
-    if (mode !== 'running') return;
-
     const dx = event.clientX - touchX;
     const dy = event.clientY - touchY;
-
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-
-    if (Math.abs(dx) > Math.abs(dy)) {
-      pending |= dx < 0 ? LEFT : RIGHT;
-    } else {
-      pending |= dy < 0 ? JUMP : SLIDE;
+    const isSwipe = Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_MIN;
+    if (mode !== 'running') {
+      if (!isSwipe) activate();
+      return;
     }
+    if (!isSwipe) return;
+    if (Math.abs(dx) > Math.abs(dy)) pending |= dx > 0 ? RIGHT : LEFT;
+    else pending |= dy < 0 ? JUMP : SLIDE;
   });
 
-  canvas.addEventListener('pointercancel', function () {
-    touchId = -1;
-  });
+  function cancelSwipe(event) {
+    if (event.pointerId === touchId) touchId = -1;
+  }
+  canvas.addEventListener('pointercancel', cancelSwipe);
+  canvas.addEventListener('lostpointercapture', cancelSwipe);
 
   hud.button.addEventListener('click', activate);
   W.addEventListener('resize', resize);
