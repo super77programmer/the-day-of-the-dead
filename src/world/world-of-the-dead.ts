@@ -5,7 +5,7 @@ import {theatreDancePose,beatAngle} from './theatre-performance.mjs';
 import {operaScoreAt,arrivalCurtain} from './opera-score.mjs';
 import {createRememberedElder} from './remembered-elder';
 import {afterlifePlaces} from './afterlife-places.mjs';
-import {galleryPendant,guardianFlightStart,concertPosition,concertLook,concertParadePose} from './afterlife-concert.mjs';
+import {galleryPendant,guardianFlightStart,concertPosition,concertLook,concertParadePose,operaRoofVortexVisible} from './afterlife-concert.mjs';
 import {afterlifePose} from './afterlife-layout.mjs';
 import {nightLightPulse} from './living-plaza.mjs';
 import {AFTERLIFE_PRACTICAL_FLOOR} from './lighting';
@@ -715,6 +715,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   const ventPetalGeo=own(new T.BufferGeometry());ventPetalGeo.setAttribute('position',new T.BufferAttribute(ventPetalPos,3).setUsage(T.DynamicDrawUsage));
   const ventVortex=new T.Points(ventPetalGeo,own(new T.PointsMaterial({map:softDot(),alphaTest:.01,color:'#ffcc5c',size:.46,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})));
   ventVortex.name='Opera roof vent rising petal vortex';ventVortex.frustumCulled=false;metropolis.add(ventVortex);
+  const ventVortexSphere=new T.Sphere(new T.Vector3(58,122,-176),28);
 
   const afterlifeFireworks=[[-36,148,-305],[12,162,-325],[58,168,-318],[104,160,-322],[152,148,-305],[58,156,-360]].map((anchor,idx)=>{
     const dirs=Array.from({length:40},()=>{const az=rng()*Math.PI*2,z=rng()*2-1,s=Math.sqrt(1-z*z);return new T.Vector3(Math.cos(az)*s,z,Math.sin(az)*s);}); // school-PC particle cap
@@ -1008,6 +1009,9 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
       // forever, so any backwards step re-anchors to now.
       if(escortProgress>=1){if(showArrival===undefined||time<showArrival)showArrival=time;}else showArrival=undefined;
       theatre.openCurtain(motion?Math.max(operaScoreAt(time).curtain,arrivalCurtain(time,showArrival)):1);
+      const showRoofVortex=!!cameraPos&&operaRoofVortexVisible(cameraPos.y,!frustum||frustum.intersectsSphere(ventVortexSphere));
+      ventVortex.visible=showRoofVortex;
+      if(showRoofVortex&&motion){ventHalo.rotation.z=time*.35;fillVentPetals(time);ventPetalGeo.attributes.position.needsUpdate=true;}
       if(!motion)return;
       if(!cameraPos||cameraPos.y>UNDERWORLD_Y-18){
         for(const {draw,entries} of fittingBatches){
@@ -1100,8 +1104,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
       afterSpotBeam.rotation.z=Math.sin(time*.65)*(.08+musicEnergy*.08);
       sideSpotBeams.forEach((b,bi)=>{b.rotation.z=(bi===0?.12:-.12)+Math.cos(time*.8+bi)*(.07+musicEnergy*.06);});
       theatre.update(time,motion,musicEnergy);
-      ventHalo.rotation.z=time*.35;
-      fillVentPetals(time);ventPetalGeo.attributes.position.needsUpdate=true;
       cascadeGondola.position.set(14.5+Math.sin(time*.25)*.45,UNDERWORLD_Y-1.0+Math.sin(time*1.4)*.03,-146.5+Math.sin(time*.18)*4.5);
       cascadeGondola.rotation.z=Math.sin(time*1.1)*.03;
       skyTrolleys.forEach(({car,cfg})=>{

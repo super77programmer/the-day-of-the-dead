@@ -1060,7 +1060,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     }
     // Step the storm with the final camera pose so the petals wrap the lens,
     // not the authored pose the lane may have just offset.
-    const petalFrame=petalStorm.active?petalStorm.step(dt,camera):undefined;
+    // The world simulation caps `dt` to keep movement stable after a stall.
+    // The brief transition veil must still follow wall time, or a slow renderer
+    // can stretch a one-second crossing into many seconds of obscured scenery.
+    const petalFrame=petalStorm.active?petalStorm.step(Math.max(0,rawDt),camera):undefined;
     petalVeil=petalFrame?petalFrame.opacity*.72:0;
     const petalState=petalStorm.active?'swirling':'off';
     if(lastPetalState!==petalState){lastPetalState=petalState;host.dataset.petalStorm=petalState;}

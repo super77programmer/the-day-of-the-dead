@@ -902,6 +902,9 @@ body:has(#mode-chooser:not([hidden])) #site-menu-button{display:none!important}
   background-size:cover;
   background-color:#120e1c;
 }
+#world[data-realm="afterlife"] + .world-shade{
+  background:linear-gradient(180deg,rgba(11,14,24,.18),transparent 23%,transparent 65%,rgba(13,14,22,.40));
+}
 @media(max-width:700px){
   #mode-chooser{
     place-items:center start;
@@ -923,6 +926,7 @@ body:has(#mode-chooser:not([hidden])) #site-menu-button{display:none!important}
   #mode-chooser .chooser-students{margin-top:14px}
   #mode-chooser .student-list{font-size:.7rem}
   .world.world-cover{background-image:linear-gradient(90deg,rgba(18,14,28,.78),rgba(18,14,28,.2) 70%),url('/assets/arrival-key-art-mobile.webp');background-position:center,center;background-size:cover}
+  #world[data-realm="afterlife"] + .world-shade{background:linear-gradient(180deg,rgba(11,14,24,.16),transparent 20%,transparent 50%,rgba(13,14,22,.48))}
 }
 @media(max-width:360px){
   #mode-chooser{padding-inline:18px}

@@ -18,6 +18,11 @@ export function afterlifeStopFov(id,width,height){
  return id==='sky-overlook'?58:62;
 }
 
+/** Keep the roof's rising petal vortex out of the seated opera sightline. */
+export function operaRoofVortexVisible(cameraY,intersectsView=true){
+ return Number.isFinite(cameraY)&&cameraY>=108&&intersectsView;
+}
+
 export const skyCrownPosition = [42.8,124.25,-155.65];
 export const skyCrownLook = [18,135,-174];
 export const skyCrownFov = 72;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {sourceURL} from './helpers/source-loader.mjs';
 import {afterlifePlaces} from '../src/world/afterlife-places.mjs';
-import {afterlifeStopFov,concertParadePose} from '../src/world/afterlife-concert.mjs';
+import {afterlifeStopFov,concertParadePose,concertPosition,skyCrownPosition,operaRoofVortexVisible} from '../src/world/afterlife-concert.mjs';
 import {operaLocalFloorAt,operaCourtWorld} from '../src/world/opera-layout.mjs';
 
 test('Afterlife scenery follows the view even while motion is disabled', async()=>{
@@ -19,6 +19,14 @@ test('Afterlife scenery follows the view even while motion is disabled', async()
  const waterfalls=world.root.getObjectByName('Afterlife marigold waterfalls');
  const visible={intersectsSphere:()=>true,intersectsObject:()=>true};
  const hidden={intersectsSphere:()=>false,intersectsObject:()=>true};
+ const vortex=world.root.getObjectByName('Opera roof vent rising petal vortex');
+ world.update(2,false,1,1,0,1,new T.Vector3(...concertPosition),1,visible);
+ assert.equal(vortex.visible,false,'roof petals cannot cross the seated stage sightline');
+ world.update(2,false,1,1,0,1,new T.Vector3(...skyCrownPosition),1,visible);
+ assert.equal(vortex.visible,true,'the roof vortex remains visible from the elevated Sky Crown');
+ assert.equal(operaRoofVortexVisible(concertPosition[1],true),false);
+ assert.equal(operaRoofVortexVisible(skyCrownPosition[1],true),true);
+ assert.equal(operaRoofVortexVisible(skyCrownPosition[1],false),false,'off-screen roof petals are culled');
  const eye=new T.Vector3(58,83.75,-115.5);
  world.update(2,true,1,1,0,1,eye,1,hidden);
  assert.equal(giant.visible,false);assert.equal(waterfalls.visible,false);
