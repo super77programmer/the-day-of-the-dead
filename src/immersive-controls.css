@@ -945,3 +945,11 @@ body:has(#mode-chooser:not([hidden])) #site-menu-button{display:none!important}
   #mode-chooser .chooser-students{margin-top:7px}
 }
 @media(prefers-reduced-motion:reduce){#mode-chooser .mode-btn,#mode-chooser .chooser-options>*{transition:none!important}}
+
+/* The runner is fetched only after the Academic Playroom disc is inserted. */
+#ps5-modal.academic-runner-open{width:min(920px,calc(100vw - 12px));max-height:calc(100dvh - 12px);overflow:auto}
+.academic-runner-controls{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.5rem .65rem}
+.academic-runner-controls p{flex:1 1 180px;margin:0;font-size:.9rem}
+.academic-runner-controls button[hidden]{display:none}
+.academic-runner-frame{display:block;width:100%;height:min(72dvh,690px);min-height:215px;border:0;background:#10091b}
+@media(max-width:600px){.academic-runner-frame{height:70dvh}.academic-runner-controls .hub-btn{min-height:44px}}

@@ -54,6 +54,7 @@ import {createWorldStudyUI,learningCollectionHTML} from './world-study-ui';
 import {createProjectController} from './project-adventure';
 import type {Ps5RacingSession} from './ps5-racing-game';
 import {classroomRoute,requiredClassroomRoute,createClassroomProgress} from './academics/classroom-route.mjs';
+import {resolveAcademicRunnerURL} from './runner-tour-gate.mjs';
 import type {ClassroomStation} from './academics/classroom.lessons';
 import './academics/classroom.css';
 import {createReadingMotion} from './reading-motion';
@@ -193,9 +194,12 @@ const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
 const ps5Modal=$<HTMLDialogElement>('#ps5-modal'),ps5Mount=$('#ps5-mount');
 const cdModal=$<HTMLDialogElement>('#cd-inspect-modal'),cdMount=$('#cd-inspect-mount');
-let ps5Session:Ps5RacingSession|null=null,ps5ClosingAt=0,ps5ReturnFocus:HTMLElement|null=null;
+let ps5Session:Pick<Ps5RacingSession,'dispose'>|null=null,ps5ClosingAt=0,ps5ReturnFocus:HTMLElement|null=null;
 let ps5OnClosed:(()=>void)|undefined;
 let ps5Load=0;
+// Only enable the new 3D route when a bridge-equipped build is supplied.
+// Never auto-select the standalone Canvas prototype.
+const configuredAcademicRunner=resolveAcademicRunnerURL(import.meta.env.VITE_ACADEMIC_RUNNER_URL,location.href);
 let cdReturnFocus:HTMLElement|null=null;
 function academicPlayroomPending(){return tourMode==='academic-tour'&&academicTour.stage==='rally';}
 function openCdModal(opener?:HTMLElement){
@@ -205,6 +209,7 @@ function openCdModal(opener?:HTMLElement){
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
  cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><img class="cd-modal-disc" src="/project/game-disc.png" alt="Finished Paths of Remembrance game disc"><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 150 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; open DDE 6 🎮</button></div></div>`;
+ if(academicPlayroomPending()&&configuredAcademicRunner)cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.textContent='Insert CD & play the 3D maths runner';
  if(academicPlayroomPending()){
   const exit=document.createElement('button');
   exit.type='button';exit.className='hub-btn';exit.textContent='Leave Academic Tour for Free Roam';
@@ -237,6 +242,7 @@ function openAcademicTourDde6(opener?:HTMLElement|null){
  const run=academicTour.runs;
  let completed=false;
  void openPs5Game(opener,true,{
+  runner:true,
   complete:()=>{if(completed||academicTour.runs!==run||academicTour.stage!=='rally')return;completed=true;academicBridgeDone=true;world?.triggerRallyFireworks();closePs5Game();},
   closed:()=>{
    if(tourMode!=='academic-tour'||academicTour.runs!==run||academicTour.stage!=='rally')return;
@@ -346,6 +352,8 @@ function cleanupPs5Game(){
  ps5Session?.dispose();ps5Session=null;
  ps5Mount.replaceChildren();
  document.body.classList.remove('ps5-open');
+ ps5Modal.classList.remove('academic-runner-open');
+ ps5Modal.setAttribute('aria-label','PS5 Sunset Drive 3D Racing Mini-Game');
  world?.setPaused(readingMode||dialog.open||checkpoint.open||cdModal.open||classroomReadingPaused());
  if(!readingMode&&!academicActive&&!dialog.open&&!checkpoint.open&&!exploring&&!world?.exploringUnderworld&&!ending)inputObserver?.enable();
  refreshCityAudio();
@@ -357,7 +365,7 @@ function cleanupPs5Game(){
 function closePs5Game(){
  if(ps5Modal.open)ps5Modal.close();
 }
-async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{complete:()=>void;closed:()=>void}){
+async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{complete:()=>void;closed:()=>void;runner?:boolean}){
  if(ps5Modal.open)return;
  if(academicPlayroomPending()&&!academic){openCdModal(opener??undefined);return;}
  ps5ReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
@@ -366,12 +374,24 @@ async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
  document.body.classList.add('ps5-open');
- ps5Mount.innerHTML='<div class="class-shell"><p role="status">Opening DDE 6…</p><button type="button" class="quiet-button" data-close-race>Return</button></div>';
+ const runnerURL=academic?.runner?configuredAcademicRunner:null;
+ const name=runnerURL?'the 3D maths runner':'DDE 6';
+ if(runnerURL){
+  ps5Modal.classList.add('academic-runner-open');
+  ps5Modal.setAttribute('aria-label','Path of Remembrance 3D maths runner');
+ }
+ ps5Mount.innerHTML='<div class="class-shell"><p role="status">Opening '+name+'…</p><button type="button" class="quiet-button" data-close-race>Return</button></div>';
  ps5Mount.querySelector<HTMLButtonElement>('[data-close-race]')!.onclick=closePs5Game;
  ps5Modal.showModal();
  refreshCityAudio();
  const request=++ps5Load;
  try{
+  if(runnerURL&&academic){
+   const {mountAcademicRunnerFrame}=await import('./academic-runner-frame');
+   if(request!==ps5Load||!ps5Modal.open)return;
+   ps5Session=mountAcademicRunnerFrame(ps5Mount,runnerURL,{complete:academic.complete,close:closePs5Game});
+   return;
+  }
   const {mountPs5RacingGame}=await import('./ps5-racing-game');
   if(request!==ps5Load||!ps5Modal.open)return;
   ps5Session=mountPs5RacingGame(ps5Mount,closePs5Game,{startMath,completeAcademic:academic?.complete});
@@ -380,7 +400,7 @@ async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{
   announce(startMath||playButton?.disabled?'DDE 6 bridge activity is open. Drive the six-function bridge.':'DDE 6 Sunset Drive started. Use A / D or ← / → to steer, W / ↑ for nitro boost, S / ↓ to brake and Space to jump.');
  }catch{
   if(request!==ps5Load||!ps5Modal.open)return;
-  ps5Mount.innerHTML='<div class="class-shell"><p role="status">DDE 6 could not open in this browser.</p><button type="button" class="quiet-button" data-close-race>Return</button></div>';
+  ps5Mount.innerHTML='<div class="class-shell"><p role="status">'+name+' could not open in this browser.</p><button type="button" class="quiet-button" data-close-race>Return</button></div>';
   const back=ps5Mount.querySelector<HTMLButtonElement>('[data-close-race]')!;
   back.onclick=closePs5Game;back.focus();
  }
@@ -826,6 +846,7 @@ function launchAcademicGame(){
  if(!academicActive)return;
  let passed=false;
  return openPs5Game($('#leave-classroom'),true,{
+  runner:true,
   complete:()=>{passed=true;closePs5Game();},
   closed:()=>{
    if(!academicActive||academicProgress.next?.id!=='math')return;
