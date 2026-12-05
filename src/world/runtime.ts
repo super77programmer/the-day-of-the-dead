@@ -1,5 +1,5 @@
 import {createRendererWithDiagnostics,configureShaderDiagnostics} from './renderer-diagnostics.mjs';
-import {applySurfaceResize,createSurfaceSizer} from './surface-size.mjs';
+import {applySurfaceResize} from './surface-size.mjs';
 import {probeGraphicsBackend,probeGraphicsInfo,contextAntialias,shaderDiagnostics} from './graphics-capability.mjs';
 import {createTheatreViewBounds} from './theatre-view.mjs';
 import {createCrossingClock} from '../crossing-clock.mjs';
@@ -92,7 +92,8 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   const drawGuard=createDrawGuard({limit:preset==='high'?1600:1400,ceiling:drawCeiling(preset)});
   // A frame-time monitor under the tier system: it nudges the pixel ratio by a few
   // percent instead of stepping a whole quality tier.
-  const pixelMonitor=createPixelMonitor({targetFps:profile.fps,min:.5,max:Math.max(.5,Math.min(1.5,profile.ratio))});
+  let basePixelRatio=profile.ratio;
+  const pixelMonitor=createPixelMonitor({targetFps:profile.fps,min:hints.coarse||preset!=='adaptive'?1:.92,max:1});
   host.dataset.qualityPreset=preset;
   const renderer=createRendererWithDiagnostics(document.createElement('canvas'),(canvas:HTMLCanvasElement)=>new T.WebGLRenderer({canvas,antialias,powerPreference:'high-performance'}));
 const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBackend);
@@ -220,7 +221,6 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const guide=createTourGuide(scene,world.p,world.colliders);
   let scenePass:{scene:T.Scene}|undefined;let composer:EffectComposer|undefined,loadingComposer=false,bloomDisabled=false;
   // Reallocating the WebGL drawing buffer stalls the main thread; only touch it on a real change.
-  const surfaces=createSurfaceSizer();
   async function ensureComposer(){
     if(composer||loadingComposer||bloomDisabled||!profile.bloom||host.clientWidth<=700)return;loadingComposer=true;
     try{
@@ -483,16 +483,17 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     const w=host.clientWidth,h=host.clientHeight;
     // The reading view hides this canvas. Retain its buffers until it has a real viewport again.
     if(!w||!h)return;
-    profile=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier});
+    const next=renderProfile({width:w,height:h,dpr:devicePixelRatio,...hints,quality,tier:budget.tier,preset});
+    if(next.ratio!==basePixelRatio||next.fps!==profile.fps)pixelMonitor.reset(1);
+    basePixelRatio=next.ratio;profile=next;
+    if(quality==='auto')profile.ratio=basePixelRatio*pixelMonitor.ratio;
     const restoreShadows=!renderer.shadowMap.enabled&&profile.shadows;renderer.shadowMap.enabled=profile.shadows;
     if(sun.shadow.mapSize.x!==profile.shadowSize){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.needsUpdate=true;}
     if(restoreShadows){sun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}
-    camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);surfaces.sync(renderer,composer,w,h,profile.ratio);dirty=true;
-    worldCull.detail=profile.detail;worldOfTheDead.setDetail(profile.detail);
-    host.dataset.renderProfile=quality;host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.frameLimit=String(profile.fps);host.dataset.adaptiveTier=String(budget.tier);
     if((w<=700||!profile.bloom)&&composer){composer.dispose();composer=undefined;}else if(profile.bloom&&!bloomDisabled&&!composer&&!loadingComposer)void ensureComposer();
     const surfacePlan=applySurfaceResize(surfaceState,{width:w,height:h,ratio:profile.ratio},{renderer,composer});
     surfaceState=surfacePlan.state;
+    host.dataset.canvasBuffer=renderer.domElement.width+'x'+renderer.domElement.height;
     if(surfacePlan.sizeChanged){camera.aspect=w/h;camera.updateProjectionMatrix();if(studies.active)studies.applyCamera(camera);}
     if(surfacePlan.changed||restoreShadows)dirty=true;
     worldCull.detail=profile.detail;applyCrowdScale();worldCull.particles=profile.density.particles;worldOfTheDead.setDetail(profile.detail);
@@ -1019,9 +1020,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     if(quality==='auto'&&!studies.active&&!cinematicWeight){
       const pixel=pixelMonitor.sample(renderDt,{active:motion,fps:profile.fps});
       if(pixel.changed){
-        profile.ratio=pixel.ratio;renderer.setPixelRatio(profile.ratio);
-        composer?.setPixelRatio(profile.ratio);
-        applySurfaceResize(surfaceState,{width:host.clientWidth,height:host.clientHeight,ratio:profile.ratio},{renderer,composer});
+        profile.ratio=basePixelRatio*pixel.ratio;
+        surfaceState=applySurfaceResize(surfaceState,{width:host.clientWidth,height:host.clientHeight,ratio:profile.ratio},{renderer,composer}).state;
+        host.dataset.canvasBuffer=renderer.domElement.width+'x'+renderer.domElement.height;
         host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.pixelMonitor=String(Math.round(pixel.ratio*1000)/1000);
       }
     }
@@ -1395,7 +1396,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       scheduleTick();
     },
     cancelFinale(){noteCameraReset(CAMERA_RESET_REASONS.REALM);clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();stopSkyFlight(false);stopEscortWalk();crossingClock=undefined;dirty=true;underworldExplore=false;escortProgress=0;escortAnimating=false;worldOfTheDead.setVisible(false);lantern?.dispose();lantern=undefined;lanternFinale=false;finaleNotified=false;onFinaleComplete=undefined;(scene.fog as T.FogExp2).density=.0038;(scene.fog as T.FogExp2).color.copy(streetFogColor);delete host.dataset.finale;delete host.dataset.worldOfTheDead;applyPose();scheduleTick();},
-    setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();drawGuard.reset();resize();if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
+    setQuality(value:string){quality=['auto','balanced','high','low'].includes(value)?value:'auto';bloomDisabled=false;budget.reset();drawGuard.reset();resize();dirty=true;if(profile.bloom&&!composer)void ensureComposer();scheduleTick();},
     setTouch(forward:number,turn:number){if(forward||turn){escortFollowing=false;onExploreInput?.();}touch.forward=forward;touch.turn=turn;},
     setRunning(value:boolean){const wasRunning=padRunning;padRunning=Boolean(value);if(value&&!wasRunning){escortFollowing=false;onExploreInput?.();}},
     onExploreInput(this:{setTouch(forward:number,turn:number):void;setRunning(value:boolean):void;setPaused(value:boolean):void;isPaused():boolean;look(x:number,y:number):void},callback:()=>void){

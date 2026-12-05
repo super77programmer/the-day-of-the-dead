@@ -43,6 +43,19 @@ export function buildMusicScore(id){
  });
  return {score:score.sort((a,b)=>a.time-b.time),period:track.bars.length*3*beat};
 }
+// A stalled tab resumes on the current beat, not on every elapsed note.
+export function scheduleScoreWindow({score,period,start,index,cycle,now},play){
+  const oldest=now-.05, latest=now+.17;
+  const currentCycle=Math.max(0,Math.floor((oldest-start)/period));
+  if(currentCycle>cycle){cycle=currentCycle;index=0;}
+  while(start+cycle*period+score[index].time<latest){
+    const event=score[index], at=start+cycle*period+event.time;
+    if(at>=oldest)play(event,Math.max(now+.006,at));
+    if(++index===score.length){index=0;cycle++;}
+  }
+  return {index,cycle};
+}
+
 /** User order: S2eXKEOw1BU first, then OnFEO6_OrYc. */
 export const concertSongs=[
  {id:'S2eXKEOw1BU',title:'Quiéreme mucho · Mariachi Reyna de Los Ángeles',url:'https://youtu.be/S2eXKEOw1BU'},

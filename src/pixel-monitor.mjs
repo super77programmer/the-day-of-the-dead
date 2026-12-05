@@ -31,7 +31,8 @@ export function createPixelMonitor(options={}){
  const {targetFps=60,min=.5,max=Math.max(.5,Math.min(1.5,options.max??1.5)),window=45,warmup=20}=options;
  const samples=[];
  let ratio=1,settled=0,frames=0,dropped=0,raised=0,lastTarget=0;
- const target=1/Math.max(15,Math.min(144,targetFps));
+ let activeTargetFps=targetFps;
+ let target=1/Math.max(15,Math.min(144,activeTargetFps));
  const reset=(next=ratio)=>{samples.length=0;ratio=clamp(next,min,max);settled=0;frames=0;};
  return {
   get ratio(){return ratio;},
@@ -47,9 +48,10 @@ export function createPixelMonitor(options={}){
    * @param {{active?:boolean,fps?:number,targetFps?:number}} [options]
    */
   sample(dt,options={}){
+   if(min===max)return {ratio:min,changed:false};
    const {active=true}=options;
    const nextTarget=options.targetFps??options.fps;
-   if(Number.isFinite(nextTarget)&&nextTarget!==lastTarget){lastTarget=nextTarget;reset();}
+   if(Number.isFinite(nextTarget)&&nextTarget!==lastTarget){lastTarget=nextTarget;activeTargetFps=nextTarget;target=1/Math.max(15,Math.min(144,activeTargetFps));reset();}
    if(!active||!Number.isFinite(dt)||dt<=0)return {ratio,changed:false};
    frames++;
    if(frames<=warmup)return {ratio,changed:false};
@@ -72,7 +74,7 @@ export function createPixelMonitor(options={}){
    }else settled=0;
    const changed=Math.abs(ratio-previous)>1e-3;
    if(changed)samples.length=0;
-   return {ratio,changed,target:targetFps??Math.round(1/target)};
+   return {ratio,changed,target:activeTargetFps};
   },
  };
 }

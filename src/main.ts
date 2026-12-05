@@ -197,17 +197,22 @@ let ps5Session:Ps5RacingSession|null=null,ps5ClosingAt=0,ps5ReturnFocus:HTMLElem
 let ps5OnClosed:(()=>void)|undefined;
 let ps5Load=0;
 let cdReturnFocus:HTMLElement|null=null;
+function academicPlayroomPending(){return tourMode==='academic-tour'&&academicTour.stage==='rally';}
 function openCdModal(opener?:HTMLElement){
+ if(cdModal.open||ps5Modal.open)return;
  cdReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
  world?.setPaused(true);
  cdMount.innerHTML=`<div class="cd-modal-shell"><header class="cd-modal-head"><div><p style="margin:0;font:700 11px 'Source Sans 3',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a64d09">ICT · GIMP Cover &amp; Playroom 3D Disc</p><h2>Paths of Remembrance · Game CD</h2></div><button type="button" class="hub-btn" id="cd-close" aria-label="Close CD inspection">✕ Close</button></header><img class="cd-modal-disc" src="/project/game-disc.png" alt="Finished Paths of Remembrance game disc"><div class="cd-modal-stage"><figure class="cd-modal-card"><img src="/project/cd-front.png" alt="Front cover of Paths of Remembrance Game CD"><figcaption>Front Cover · 120 × 120 mm (300 ppi)</figcaption></figure><figure class="cd-modal-card"><img src="/project/cd-back.png" alt="Back inlay of Paths of Remembrance Game CD"><figcaption>Back Inlay &amp; Spines · 150 × 118 mm</figcaption></figure></div><div class="cd-modal-actions"><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hub-btn" href="/project/cd-proof.pdf" download>Download CD Proof PDF ↓</a><button type="button" class="hub-btn" id="cd-read-ict">Open Full ICT Notes</button></div><button type="button" class="hub-btn is-primary" id="cd-insert-ps5">Insert CD &amp; open DDE 6 🎮</button></div></div>`;
- if(tourMode==='academic-tour'&&academicTour.stage==='rally'){
-  const skip=document.createElement('button');
-  skip.type='button';skip.className='hub-btn';skip.textContent='Continue tour without driving';
-  skip.onclick=()=>{cdModal.close();finishGuidedPlayroom(true);};
-  cdMount.querySelector('.cd-modal-actions')!.append(skip);
+ if(academicPlayroomPending()){
+  const exit=document.createElement('button');
+  exit.type='button';exit.className='hub-btn';exit.textContent='Leave Academic Tour for Free Roam';
+  exit.onclick=()=>{
+   setTourMode('free-roam');cdModal.close();world?.setPaused(false);setExplore(true);
+   announce('You left the Academic Tour; the maths activity was not marked complete.');
+  };
+  cdMount.querySelector('.cd-modal-actions')!.append(exit);
  }
  if(!cdModal.open)cdModal.showModal();
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
@@ -236,7 +241,7 @@ function openAcademicTourDde6(opener?:HTMLElement|null){
   closed:()=>{
    if(tourMode!=='academic-tour'||academicTour.runs!==run||academicTour.stage!=='rally')return;
    if(!completed){world?.resetPlayroomDisc();openCdModal($('#playroom-cd-chip'));return;}
-   finishGuidedPlayroom(false);
+   finishGuidedPlayroom();
   },
  });
 }
@@ -259,7 +264,7 @@ async function showAcademicTourFinale(afterlifeOnly=false){
   film:()=>{classroomLessons?.close(false);openGroupVideoPlaceholder(true,afterlifeOnly);},
   leave:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);if(!world?.exploringUnderworld)setExplore(true);announce('Back to walking. The Academic Tour is complete; you can start it again from the menu.');},
   exit:()=>{classroomLessons?.close(false);academicTour.exit();world?.setPaused(false);leaveClassroom(false);setTourMode(null);hideWorldShell();announce('Thank you for walking the Academic Tour. Choose a visit to continue.');},
- },{intro:afterlifeOnly?'You’ve reached the end of the World of the Dead tour.':academicBridgeSkipped?'You visited the town exhibits and chose to skip the DDE 6 drive.':'You visited the town exhibits and completed the DDE 6 bridge drive.'});
+ },{intro:afterlifeOnly?'You’ve reached the end of the World of the Dead tour.':'You visited the town exhibits and completed the DDE 6 bridge drive.'});
 }
 
 cdModal.addEventListener('click',e=>{if(e.target===cdModal)cdModal.close();});
@@ -301,7 +306,7 @@ function openTheaterModal(onContinue:()=>void = advanceAcademicTour){
    m.querySelectorAll('video').forEach(video=>video.pause());m.close();
    openGroupVideoPlaceholder(true,false,()=>openTheaterModal(onContinue));
   };
-  m.oncancel=event=>{event.preventDefault();finish();};
+  m.oncancel=event=>{event.preventDefault();if(tourMode!=='academic-tour')finish();};
   m.showModal();
   refreshCityAudio(true);
 }
@@ -325,7 +330,7 @@ function openGroupVideoPlaceholder(standalone=false,afterlifeOnly=false,onClose?
   };
   closeBtn.onclick=finish;
   doneBtn.onclick=finish;
-  m.oncancel=event=>{event.preventDefault();finish();};
+  m.oncancel=event=>{event.preventDefault();if(tourMode!=='academic-tour')finish();};
   m.showModal();refreshCityAudio(true);
 }
 cdModal.addEventListener('close',()=>{
@@ -354,6 +359,7 @@ function closePs5Game(){
 }
 async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{complete:()=>void;closed:()=>void}){
  if(ps5Modal.open)return;
+ if(academicPlayroomPending()&&!academic){openCdModal(opener??undefined);return;}
  ps5ReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
  ps5OnClosed=academic?.closed;
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
@@ -1067,6 +1073,7 @@ function syncOtherWorldButton(){const inDead=!!world?.exploringUnderworld&&!endi
 function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,_keepStory=false){
  fieldQuestions.close(false);
  if(!world)return;
+ if(academicPlayroomPending()){jumpTo('playroom',false);return;}
  const arrivedFromCrossing=ending&&focus==='terrace'&&!(typeof theatreArrivalPending!=='undefined'&&theatreArrivalPending);
  detachMusicTour();
 
@@ -1447,7 +1454,7 @@ const captions:Record<string,{title:string;description:string;action?:string}>={
  preparation:{title:'Room for our memories.',description:'A family arranges a portrait, flowers, and a garland. Every home has its own way of making space for remembrance.',action:'Look around this home'},
  avenue:{title:'A neighborhood, alive.',description:'Neighbors greet each other along the sidewalks, check lantern stalls, and stroll beneath glowing arches toward the cemetery.',action:'Walk with the neighbors'},
  cemetery:{title:'A light for every memory.',description:'Families decorate graves with marigolds, candles, and family altars—and ahead down the central walk stands the open doorway of the guitarist’s tomb.',action:'Walk among the graves'},
- tomb:{title:'Inside the guitarist’s tomb\n& altar.',description:'Candlelight fills Panteón del Cantor around the carved coffin, inlaid ivory guitar, sombreros, and towering tiered ofrenda inside.',action:'Inspect the guitarist’s tomb'},
+ tomb:{title:'Inside the guitarist’s tomb\n& altar.',description:'Look for the ivory-and-gold guitar beside the ofrenda. After the crossing, listen for its owner leading the band.',action:'Inspect the guitarist’s tomb'},
  tombs:{title:'Tombs & Tomb 4\nside altars.',description:'Marigold arches and matching side altars flank Tomb 4 along the quiet cemetery lane, lit by veladoras and surrounded by family offerings.',action:'Inspect Tomb 4 side altars'},
  graves:{title:'Love stays with us.',description:'Flowers, food, and candlelight can make remembrance personal. Walk beside the graves or cross straight into the World of the Dead beyond the bridge.',action:'Explore the cemetery'},
  plaza:{title:'Life fills\nthe streets.',description:'A singer, mariachis, and the Living Town Parade celebrate around the bandstand. A mariachi band plays on the west side, and couples dance on the south apron. Listen to Song 1 or cross anytime to Concert 2 in the World of the Dead.',action:'Concert 1 & Living Parade'},
@@ -1477,7 +1484,7 @@ const guidedChapterLines:Record<string,[string,string]>={
  playroom:[groupRoster[3].name,'This is DDE 6. Insert our disc, then try driving the six pieces of the bridge.'],
  'west-study':[groupRoster[5].name,'I’m putting together the frames and paper decorations you’ll see around town.'],
  celebration:[groupRoster[6].name,'The cinema has our French and German interviews and the German comic.'],
- tomb:[groupRoster[4].name,'This fictional tomb honours a musician. The guitar and the portrait help his family remember him.'],
+ tomb:[groupRoster[4].name,'That ivory guitar belonged to the band’s guitarist. Look for it again on the other side of the bridge.'],
  graves:[groupRoster[4].name,'Tap a bone on the skeleton. Next we’ll look at the science behind bones and preservation.'],
 };
 function syncChapter(force=false){
@@ -1551,7 +1558,7 @@ function advanceJourney(_time:number,deltaMS:number){
   if(step.closeStory)cancelHostStory();
   if(step.done){
    stopAfterlifeAutoTour();
-   if(tourMode==='academic-tour'&&academicTour.stage==='video'){academicTour.advance();void showAcademicTourFinale();}
+   if(tourMode==='academic-tour'&&academicTour.stage==='video'){if(!$<HTMLDialogElement>('#academic-video-placeholder-modal').open)openGroupVideoPlaceholder();}
    else void showAcademicTourFinale(true);
    return;
   }
@@ -1601,12 +1608,26 @@ function advanceJourney(_time:number,deltaMS:number){
    desiredDistance=step.target!;
  }else if(heldTravel.size){desiredDistance=Math.max(0,Math.min(route.length,travel.distance+(heldTravel.has('ArrowUp')||heldTravel.has('PageUp')?-6:6)));}
  else if(manualUntil&&now>manualUntil){manualUntil=0;stopTravel();return;}
+ if(academicPlayroomPending()){
+  const gate=stops.find(s=>s.id==='playroom');
+  if(gate){
+   const gateDistance=route.distanceAt(gate.progress);
+   if(desiredDistance>=gateDistance&&travel.distance>=gateDistance-.02){placeAt(gate.progress);openCdModal($('#playroom-cd-chip'));return;}
+   desiredDistance=Math.min(desiredDistance,gateDistance);
+  }
+ }
  const previous=travel.distance;travel=(heldTravel.size||manualUntil?advanceManualTravel(travel,desiredDistance,deltaMS/1000,tourSpeed,true):advanceTravel(travel,desiredDistance,deltaMS/1000,tourSpeed));
  if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);if(progress>.04)autoStartEntrySoundtrack();if(tourPlaying||heldTravel.size){if(now-lastTourScrollAt>=150){lastTourScrollAt=now;scrollWindowTo(scrollForDistance(travel.distance));}timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;}world.setProgress(progress);syncChapter();scheduleCheckpoint();const td=travel.distance.toFixed(2),ts=Math.abs(travel.velocity).toFixed(2);if(lastTravelDist!==td){lastTravelDist=td;$('#world').dataset.travelDistance=td;}if(lastTravelSpd!==ts){lastTravelSpd=ts;$('#world').dataset.travelSpeed=ts;}}
  if(arrival&&Math.abs(travel.distance-desiredDistance)<.002&&Math.abs(travel.velocity)<.02){const complete=arrival;arrival=undefined;complete();}
 }
 function jumpTo(id:string,animate=true,onComplete?:()=>void,direct=false){
  if(!world||experience.getAttribute('aria-busy')==='true'){announce('The town is still preparing. You can open the reading view while you wait.');return;}
+ const gateIndex=stops.findIndex(s=>s.id==='playroom');
+ const requestedIndex=stops.findIndex(s=>s.id===id);
+ if(academicPlayroomPending()&&gateIndex>=0&&requestedIndex>=gateIndex){
+  id='playroom';
+  onComplete=()=>openCdModal($('#playroom-cd-chip'));
+ }
  const wasScoreTour=scoreTourEnabled,resumeScoreTour=scoreTourEnabled&&(tourPlaying||cursorPausedTour)&&!userPausedTour;
  pauseTour(!resumeScoreTour);heldTravel.clear();manualUntil=0;
  cancelHostStory();
@@ -1703,9 +1724,9 @@ function openDetail(id:string){
  if(id==='cemetery-copal'){showDrawer(heading('Copal Incense & Candle Vigil',`<p class="detail-lead">Panteón Municipal</p><p>Fragrant white <span lang="es">copal</span> resin burns in clay censers (<span lang="es">copaleros</span>) beside marigold-draped graves and earthen <span lang="es">tumbas de tierra</span>, purifying the night air and guiding loved ones home.</p>`));return;}
  if(id==='underworld-overlook'){showDrawer(heading('El Mirador · Living World Below',`<p class="detail-lead">Arrival Terrace Memory Balcony</p><p>Peer through the sweeping brass spyglass beside the rising golden memory threads to glimpse the family ofrenda and candlelit cemetery vigil below.</p><div style="margin:12px 0"><button class="primary-button" data-underworld-place="sky-overlook">Stand at Balcony</button></div>`));return;}
  if(id==='underworld-lantern-court'){enterOtherWorld('lantern-court',false,true);return;}
- if(id==='underworld-concert'){showDrawer(heading('Plaza de los Ancestros · Band & Gala',`<p class="detail-lead">Afterlife Concert Stage</p><p>Your lantern arrives beside the featured guitarist, Diva singer, and full Calavera mariachi band.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="primary-button" data-concert-play="1">Play Track 2</button><button class="quiet-button" data-follow-escort="true">Follow Loved One</button></div>`));return;}
+ if(id==='underworld-concert'){showDrawer(heading('Plaza de los Ancestros · Band & Gala',`<p class="detail-lead">Afterlife Concert Stage</p><p>The guitarist from Panteón del Cantor is playing the same ivory-and-gold guitar. Find him beside the singer at the front of the band.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"><button class="primary-button" data-concert-play="1">Play Track 2</button><button class="quiet-button" data-follow-escort="true">Follow Loved One</button></div>`));return;}
  if(id==='burial-vigil'){showDrawer(heading('Traditional Graveside Burial Vigil',`<p class="detail-lead">Fresh Tumba de Tierra</p><p>Before permanent masonry headstones are built, a freshly mounded earthen grave (<span lang="es">tumba de tierra</span>) is swept clean, adorned with a cross of fresh marigold blossoms, wooden <span lang="es">coronas</span> wreaths on easels, glowing veladoras, a smoking copal censer, and a woven <span lang="es">petate</span> mat where grieving loved ones kneel side by side through the night.</p><p class="source-note">Rooted in living cemetery customs across Oaxaca, Michoacán, and central Mexico.</p>`));return;}
- if(id==='tomb-shrine'){showDrawer(heading('The guitarist’s tomb & altar',`<p class="detail-lead">Inside Panteón del Cantor</p><p>Inspired by cinema’s candlelit musician shrines—including the iconic grave altar scene in <em>Coco</em>—this fictional mausoleum places the carved wooden coffin, an inlaid ivory-and-gold guitar, a framed portrait, a charro sombrero, pan de muerto, and glowing tiers of marigolds at the heart of one quiet room.</p><p>Walk all the way around the sarcophagus bier or look up into the vaulted dome and hanging paper banners. Music carries memory across generations: a song remembered keeps someone’s story present in the family.</p><p class="source-note">Original imagined architecture for this site; real family mausoleums and cemetery vigils belong to the families who care for them.</p>`));return;}
+ if(id==='tomb-shrine'){showDrawer(heading('The guitarist’s tomb & altar',`<p class="detail-lead">Inside Panteón del Cantor</p><p>Inspired by cinema’s candlelit musician shrines—including the iconic grave altar scene in <em>Coco</em>—this fictional mausoleum places the carved wooden coffin, an inlaid ivory-and-gold guitar, a framed portrait, a charro sombrero, pan de muerto, and glowing tiers of marigolds at the heart of one quiet room.</p><p>Walk all the way around the sarcophagus bier or look up into the vaulted dome and hanging paper banners. Look for this guitar again when the band takes the stage in the World of the Dead. In this story, its player is the same musician honoured here.</p><p class="source-note">Original imagined architecture for this site; real family mausoleums and cemetery vigils belong to the families who care for them.</p>`));return;}
  if(id==='mother-portrait'){showDrawer(heading('In quiet remembrance of Mama',`<p class="detail-lead">Upstairs family bedroom</p><p>Even amid a neighborhood alive with marigolds, music, and street arches, grief stays deeply personal behind closed doors. Upstairs in the quiet bedroom, a daughter sits by candlelight before the framed portrait of her late mother—silver braids, embroidered blouse, and orange shawl—holding a single marigold over her heart as tears fall.</p><p>Día de Muertos makes room for sorrow as honestly as celebration: weeping for someone we miss is part of loving and remembering them.</p>`));return;}
  if(id==='cemetery-altar'){showDrawer(heading('Community cemetery altars',`<p class="detail-lead">Light, marigolds, and shared vigils</p><p>Alongside decorated family graves, outdoor cemetery ofrendas bring together marigold arches, copal incense, sugar skulls, pan de muerto, water, and framed portraits. In places such as Lake Pátzcuaro and Mixquic, families gather beside candlelight and music through the night.</p><a href="https://ich.unesco.org/en/RL/the-indigenous-festivity-dedicated-to-the-dead-00054" target="_blank" rel="noreferrer">Read about cemetery vigil traditions ${icon('arrow')}</a>`));return;}
  if(id==='alebrije'){showDrawer(heading('Spirit guides & alebrijes',`<p class="detail-lead">Guardians along the marigold path</p><p>Beside the cemetery gate sits a friendly Xoloitzcuintli—an ancient Mexican hairless dog associated in Mesoamerican tradition with guiding souls safely on their journey. Above the mausoleum arch perches a bright winged alebrije, a colorful chimeric folk-art creature first dreamed up by Mexico City artisan Pedro Linares and celebrated in Oaxacan woodcarving and animated storytelling.</p><p class="source-note">Inspired by Mexican folk art traditions and animated storytelling; this sculpture is an original 3D creation.</p>`));return;}
@@ -1819,12 +1840,13 @@ function persistVisitCheckpoint(id:string,realm:'living'|'afterlife'){
 }
 function finishGuidedLivingTour(){
  if(!world||ending||world.exploringUnderworld)return;
+ if(academicPlayroomPending()){jumpTo('playroom',false);return;}
  placeAt(1);
  theatreCrossingPending=true;
  finishJourney();
 }
 function finishJourney(){
- if(!world||ending)return;detachMusicTour();concertPlayer.pause();visitControls.close();cancelHostStory();stopTravel();showMemory(true);
+ if(!world||ending)return;if(academicPlayroomPending()){jumpTo('playroom',false);return;}detachMusicTour();concertPlayer.pause();visitControls.close();cancelHostStory();stopTravel();showMemory(true);
 }
 function beginCrossing(){
  const goToTheatre=typeof theatreCrossingPending!=='undefined'&&theatreCrossingPending;if(typeof theatreCrossingPending!=='undefined')theatreCrossingPending=false;
@@ -2104,10 +2126,10 @@ document.addEventListener('change',e=>{if(['quality','dock-quality'].includes((e
 document.addEventListener('click',e=>{if(['dock-motion','motion-toggle'].includes((e.target as HTMLElement).closest('button')?.id||''))persistVisitSettings();});
 
 /* ─── Three-mode controller ─── */
-let academicBridgeDone=false,academicBridgeSkipped=false;
+let academicBridgeDone=false;
 let guidedStudyDone:(()=>void)|undefined;
 const guidedStopsSeen=new Set<string>();
-const academicTour=createAcademicTourFlow({rallyDone:()=>academicBridgeDone||academicBridgeSkipped});
+const academicTour=createAcademicTourFlow({rallyDone:()=>academicBridgeDone});
 const chooserEl=$('#mode-chooser')!;
 const dataFilesEl=$('#data-files');
 const worldEl=$('#world')!;
@@ -2179,18 +2201,17 @@ function resumeGuidedAcademic(){
  tourSession.setPhase(TOUR_PHASE.TOUR);
  experience.dataset.touring='true';syncOtherWorldButton();
 }
-function finishGuidedPlayroom(skipped:boolean){
+function finishGuidedPlayroom(){
  if(academicTour.stage!=='rally')return;
- academicBridgeSkipped=skipped;
- if(academicTour.advance().next==='theater')resumeGuidedAcademic();
+ if(academicTour.advance().next==='theater'){guidedStopsSeen.add('playroom');resumeGuidedAcademic();}
 }
 function presentGuidedStop(id:string){
  if(!world||guidedStopsSeen.has(id))return false;
- guidedStopsSeen.add(id);
- if(id==='playroom'){
+ if(id==='playroom'&&academicPlayroomPending()){
   openCdModal($('#playroom-cd-chip'));
   return true;
  }
+ guidedStopsSeen.add(id);
  if(id==='celebration'&&academicTour.stage==='theater'){
   pauseTour(false);
   openTheaterModal(()=>{academicTour.advance();resumeGuidedAcademic();});
@@ -2230,7 +2251,7 @@ function presentGuidedStop(id:string){
 }
 async function beginAcademicTour(){
  pendingAcademicEntry=undefined;guidedStudyDone=undefined;guidedStopsSeen.clear();
- academicBridgeDone=false;academicBridgeSkipped=false;academicTour.begin();
+ academicBridgeDone=false;academicTour.begin();
  const run=academicTour.runs;
  pauseTour(false);
  const ready=!threeDisabled&&!worldFailed&&(worldAvailable||await prepareWorld());

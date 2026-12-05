@@ -8,7 +8,7 @@ import {playOfrendaChime} from './audio-cues.ts';
 
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
-import {buildMusicScore,musicTracks} from './music-scores.mjs';
+import {buildMusicScore,musicTracks,scheduleScoreWindow} from './music-scores.mjs';
 import {publishSiteMusicClock} from './site-music-clock.ts';
 type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'strings'|'bell'|'choir'|'horn';level:number};
 
@@ -116,7 +116,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
    gain.gain.setValueAtTime(0,when);gain.gain.linearRampToValueAtTime(event.level,when+(event.kind==='violin'?.055:.008));gain.gain.setValueAtTime(event.level,when+Math.max(.07,duration-.14));gain.gain.linearRampToValueAtTime(0,when+duration+.04);
    source.connect(gain).connect(bus);register(source,gain);source.start(when);source.stop(when+duration+.06);
   }
-  function schedule(){if(stopped||paused)return;while(start+cycle*period+score[index].time<ctx.currentTime+.17){note(score[index],Math.max(ctx.currentTime+.006,start+cycle*period+score[index].time));if(++index===score.length){index=0;cycle++;}}timer=setTimeout(schedule,60);}
+  function schedule(){if(stopped||paused)return;({index,cycle}=scheduleScoreWindow({score,period,start,index,cycle,now:ctx.currentTime},note));timer=setTimeout(schedule,60);}
   function clearSources(){if(timer)clearTimeout(timer);timer=undefined;for(const source of sources){try{source.stop(ctx.currentTime+.04);}catch{}}}
   const change=()=>{
    // Smooth crossfade when entering/leaving World of the Dead or switching tracks:
