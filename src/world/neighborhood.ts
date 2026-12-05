@@ -742,7 +742,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   // instead of teleporting the instant a region box is entered, so illumination
   // never "changes on arrival" and neighbouring areas cross-fade during traversal.
   let lastPracticalTime=-1;const lastPracticalCam=new T.Vector3(NaN,NaN,NaN);
-  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,traffic,marketInteriors,
+  return {p,hotspots,colliders,npcColliders,householdNeighbors,npcAgents:pedestrianAgents,skull,thresholdMask,key,rim,memoryLight,memoryFlame,prepareNavigation:doors.update,setHostSpeech:city.setHostSpeech,lightLane,hero,catrinaCourtyard,festoons,streetLife,traffic,marketInteriors,insertPlayroomDisc:upperHome.insertDisc,resetPlayroomDisc:upperHome.resetDisc,
     /** Music beat breathing (0..~1.12) from the runtime's shared beat follower. */
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
@@ -838,6 +838,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       const inSupperCourt=camera.x>-49&&camera.x<-26&&camera.z<-46.5&&camera.z>-59;
       const inPlazuela=camera.x<-24&&camera.z<-20&&camera.z>-50;
       const inMarket=camera.x>14&&camera.x<=44&&camera.z<-36&&camera.z>-64;
+      const workroomCenter=[-28.1,-21.4,-13.9].find(z=>Math.abs(camera.z-z)<3.5&&camera.x>18.8&&camera.x<31.5);
       const inAvenue=camera.x>=18&&camera.x<=42&&camera.z>=-36&&camera.z<-4;
       const marketShop=marketInteriorAt(camera);
       // Lane 09 — snapshot before the region chain writes its targets; the pair
@@ -943,6 +944,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       }else if(inEastHomes){
         chancelLight.position.set(camera.x,2.45,camera.z);courtLight.position.set(32,2.5,2);
         chancelLight.intensity=18+interactionBoost*.4+(motion?Math.sin(time*3.0)*1.0:0);courtLight.intensity=12;
+      }else if(workroomCenter!==undefined){
+        chancelLight.position.set(22.6,2.55,workroomCenter-1.25);
+        courtLight.position.set(27.8,2.55,workroomCenter+1.25);
+        chancelLight.intensity=24;courtLight.intensity=19;
+        chancelLight.distance=courtLight.distance=13;
+        chancelLight.decay=courtLight.decay=1.5;
       }else if(inAvenue){
         chancelLight.position.copy(avenuePorchPosition);courtLight.position.copy(avenueSquarePosition);
         chancelLight.intensity=15;courtLight.intensity=16;

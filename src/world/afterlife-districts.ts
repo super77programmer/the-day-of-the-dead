@@ -292,11 +292,23 @@ export function createAfterlifeDistricts(
   ball(cliff,emberGlow,lx,ly+0.55,lz,0.18);
  }
  const fallsGroup=new T.Group();fallsGroup.name='Animated close-up marigold falls';dynamicGroup.add(fallsGroup);
+ const flowWidth=32,flowHeight=64,flowPixels=new Uint8Array(flowWidth*flowHeight*4);
+ for(let y=0;y<flowHeight;y++)for(let x=0;x<flowWidth;x++){
+  const u=x/(flowWidth-1),v=y/flowHeight,index=(y*flowWidth+x)*4;
+  const edge=Math.sin(Math.PI*u);
+  const ribbon=.65+.2*Math.sin(u*41+Math.sin(v*2*Math.PI)*.8)+.15*Math.cos(v*6*Math.PI+u*24);
+  flowPixels.set([255,192+Math.round(ribbon*46),83+Math.round(ribbon*76),Math.round(218*edge*ribbon)],index);
+ }
+ const flowMap=new T.DataTexture(flowPixels,flowWidth,flowHeight);
+ flowMap.colorSpace=T.SRGBColorSpace;flowMap.wrapT=T.RepeatWrapping;
+ flowMap.magFilter=flowMap.minFilter=T.LinearFilter;flowMap.repeat.y=2;flowMap.needsUpdate=true;
+ const flowMaterial=own(new T.MeshBasicMaterial({map:flowMap,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
+ const flowGeometry=own(new T.PlaneGeometry(1.4,8.6));
  for(let i=0;i<6;i++){
   const fz=-154.0+i*2.6;
-  const stream=box(fallsGroup,marigoldGlow,13.6,UNDERWORLD_Y+6.2,fz,0.75,15.0,1.45);
-  stream.userData.fallIdx=i;
-  const splash=ball(fallsGroup,emberGlow,14.5,UNDERWORLD_Y-0.8,fz,1.0,0.45,1.0);
+  const stream=mesh(fallsGroup,flowGeometry,flowMaterial,16.45,UNDERWORLD_Y+3.15,fz,1,1,1);
+  stream.rotation.y=Math.PI/2;
+  const splash=ball(fallsGroup,emberGlow,16.5,UNDERWORLD_Y-0.87,fz,.8,.10,.72);
   splash.userData.splashIdx=i;
  }
  for(let k=0;k<12;k++){
@@ -734,92 +746,68 @@ export function createAfterlifeDistricts(
  }
  for(const r of residents)compactResident(r,own);
 
-// ── Lightweight customer activity: enter → approach counter → receive item → leave carrying it ──
-type CustomerState='outside'|'entering'|'at-counter'|'leaving'|'done';
-type CustomerNPC={npc:ReturnType<typeof createSpiritNeighbor>;shopId:string;state:CustomerState;phase:number;timer:number;item?:T.Mesh};
-const customerActivity:CustomerNPC[]=[];
-
-const shopItems:{id:string;color:T.Material;make:(parent:T.Group)=>void}[]=[
- {id:'bakery',color:p.ochre,make:(parent)=>{box(parent,p.ochre,0,0,0,.18,.06,.18);ball(parent,p.gold,0,.07,0,.04);}},
- {id:'flower-shop',color:p.pink,make:(parent)=>{bouquet(parent,p,0,0,0,.25);}},
- {id:'alebrije-gallery',color:p.teal,make:(parent)=>{ball(parent,p.teal,0,0,0,.11,.08,.11);box(parent,p.gold,.03,.06,.01,.02,.03,.01);}},
- {id:'cafe',color:p.rose,make:(parent)=>{cylinder(parent,p.cream,0,0,0,.07,.14);ball(parent,p.woodLight,0,.15,0,.03);}},
- {id:'customs',color:p.purple,make:(parent)=>{box(parent,p.cream,0,0,0,.14,.09,.02);box(parent,p.gold,.02,.04,.01,.01,.02,.01);}},
- {id:'workshop',color:p.teal,make:(parent)=>{ball(parent,p.rose,0,0,0,.08,.05,.08);box(parent,p.gold,-.02,.03,.01,.02,.02,.01);}},
-];
-
-function spawnCustomer(shopId:string,cx:number,cz:number,rotY:number){
- const s=shops.find(x=>x.id===shopId);if(!s)return;
- const hw=s.w/2,hd=s.d/2;
- const [wx,wz]=toWorld(s.cx,s.cz,s.rotY,-hw-3,0);
- const npc=createSpiritNeighbor(p,p.dark,2);
- npc.group.name=`Spirit Street citizen shopping at ${shopId}`;
- npc.group.position.set(wx,FLOOR_TOP,wz);
- npc.group.rotation.y=rotY;
+// Each customer goes through the front opening in both directions and stops to collect an item.
+const shopItems:Record<string,(parent:T.Group)=>void>={
+ bakery:parent=>{box(parent,p.ochre,0,0,0,.18,.06,.18);ball(parent,p.gold,0,.07,0,.04);},
+ 'flower-shop':parent=>{bouquet(parent,p,0,0,0,.19);},
+ 'alebrije-gallery':parent=>{ball(parent,p.teal,0,0,0,.11,.08,.11);box(parent,p.gold,.03,.06,.01,.02,.03,.01);},
+ cafe:parent=>{cylinder(parent,p.cream,0,0,0,.07,.14);ball(parent,p.woodLight,0,.15,0,.03);},
+ customs:parent=>{box(parent,p.cream,0,0,0,.14,.09,.02);box(parent,p.gold,.02,.04,.01,.01,.02,.01);},
+ workshop:parent=>{ball(parent,p.rose,0,0,0,.08,.05,.08);box(parent,p.gold,-.02,.03,.01,.02,.02,.01);},
+};
+const customers=shops.map((shop,index)=>{
+ const outside=toWorld(shop.cx,shop.cz,shop.rotY,0,shop.d/2+2.2);
+ const door=toWorld(shop.cx,shop.cz,shop.rotY,0,shop.d/2);
+ const counter=toWorld(shop.cx,shop.cz,shop.rotY,0,shop.isCafe?-2.35:0);
+ const npc=createSpiritNeighbor(p,index%2?p.rose:p.teal,index%4);
+ npc.group.name=`Spirit Street citizen shopping at ${shop.id}`;
+ npc.group.position.set(outside[0],FLOOR_TOP,outside[1]);
+ npc.group.rotation.y=shop.rotY+Math.PI;
  dynamicGroup.add(npc.group);
- customerActivity.push({npc,shopId,state:'outside' as CustomerState,phase:customerActivity.length*1.3,timer:0});
-}
-
+ const item=new T.Group();
+ item.position.set(0,-.25,.065);
+ shopItems[shop.id](item);
+ item.visible=false;npc.elbows[1].add(item);
+ return {npc,item,phase:index*.6,wait:.45+index*.6,leg:0,route:[door,counter,door,outside]};
+});
+let lastCustomerTime:number|undefined;
 function updateCustomers(time:number,motion:number){
- if(!motion)return;
- for(const c of customerActivity){
-  c.timer+=time*0.05*motion;
-  const s=shops.find(x=>x.id===c.shopId)!;
-  const hw=s.w/2,hd=s.d/2;
-  const [cw,cz]=toWorld(s.cx,s.cz,s.rotY,0,0);
-  const [entX,entZ]=toWorld(s.cx,s.cz,s.rotY,0,hd+1.2);
-  const [cntX,cntZ]=toWorld(s.cx,s.cz,s.rotY,-3.5,-1.7);
-  const [exitX,exitZ]=toWorld(s.cx,s.cz,s.rotY,0,-hd-3);
-  const {npc,state}=c;
-  const speed=1.6*motion;
-  let targetX=npc.group.position.x,targetZ=npc.group.position.z,targetYaw=npc.group.rotation.y;
-  if(state==='outside'){
-   if(c.timer>3+c.phase){c.state='entering';c.timer=0;}
-  }else if(state==='entering'){
-   const dx=entX-npc.group.position.x,dz=entZ-npc.group.position.z;
-   const d=Math.hypot(dx,dz);
-   if(d<.4){c.state='at-counter';c.timer=0;const item=shopItems.find(x=>x.id===c.shopId)!;const attach=npc.elbows[1];item.make(attach);c.item=attach.children[attach.children.length-1] as T.Mesh;}
-   else{targetX=npc.group.position.x+dx/d*speed*0.05;targetZ=npc.group.position.z+dz/d*speed*0.05;targetYaw=Math.atan2(dx,dz);}
-  }else if(state==='at-counter'){
-   const dx=cntX-npc.group.position.x,dz=cntZ-npc.group.position.z;
-   const d=Math.hypot(dx,dz);
-   if(d<.4){c.state='leaving';c.timer=0;}
-   else{targetX=npc.group.position.x+dx/d*speed*0.05;targetZ=npc.group.position.z+dz/d*speed*0.05;targetYaw=Math.atan2(dx,dz);}
-  }else if(state==='leaving'){
-   const dx=exitX-npc.group.position.x,dz=exitZ-npc.group.position.z;
-   const d=Math.hypot(dx,dz);
-   if(d<.4){c.state='done';}
-   else{targetX=npc.group.position.x+dx/d*speed*0.05;targetZ=npc.group.position.z+dz/d*speed*0.05;targetYaw=Math.atan2(dx,dz);}
+ const dt=lastCustomerTime===undefined?0:Math.min(.075,Math.max(0,time-lastCustomerTime));
+ lastCustomerTime=time;
+ if(!motion||!dt)return;
+ for(const customer of customers){
+  const {npc,item,route}=customer;
+  if(customer.wait>0){customer.wait-=dt;continue;}
+  const [x,z]=route[customer.leg],position=npc.group.position;
+  const dx=x-position.x,dz=z-position.z,distance=Math.hypot(dx,dz),step=1.45*dt*motion;
+  if(distance<=step){
+   position.set(x,FLOOR_TOP,z);
+   customer.leg=(customer.leg+1)%route.length;
+   if(customer.leg===2){item.visible=true;customer.wait=1.45;}
+   else if(customer.leg===0){item.visible=false;customer.wait=2.8+customer.phase;}
+   npc.legs.forEach(leg=>{leg.rotation.x=0;});
+   npc.knees.forEach(knee=>{knee.rotation.x=0;});
+  }else{
+   position.x+=dx/distance*step;position.z+=dz/distance*step;
+   npc.group.rotation.y=Math.atan2(dx,dz);
+   const stride=Math.sin(time*7+customer.phase)*.27*motion;
+   npc.legs[0].rotation.x=stride;npc.legs[1].rotation.x=-stride;
+   npc.knees[0].rotation.x=Math.max(0,-stride*.6);npc.knees[1].rotation.x=Math.max(0,stride*.6);
   }
-  npc.group.position.set(targetX,FLOOR_TOP,targetZ);
-  npc.group.rotation.y=targetYaw;
-  // Walking leg animation
-  const stride=Math.sin(time*3.1+c.phase)*0.28*motion;
-  npc.legs[0].rotation.x=stride;npc.legs[1].rotation.x=-stride;
-  npc.knees[0].rotation.x=Math.max(0,-stride*0.6);npc.knees[1].rotation.x=Math.max(0,stride*0.6);
-  // Remove done customers (respawn later)
-  if(c.state==='done'){npc.group.removeFromParent();c.state='outside';c.timer=-5+c.phase;npc.group.position.set(exitX,FLOOR_TOP,exitZ);dynamicGroup.add(npc.group);c.timer=0;c.state='entering';}
+  npc.arms[1].rotation.x=item.visible?-.8:0;
+  npc.elbows[1].rotation.x=item.visible?-.85:0;
  }
-}
-
-// Spawn one customer per shop
-for(const s of shops){
- const hw=s.w/2,hd=s.d/2;
- const [entX,entZ]=toWorld(s.cx,s.cz,s.rotY,0,hd+3);
- spawnCustomer(s.id,entX,entZ,s.rotY);
 }
 
  function update(time:number,motion:number,cameraPos?:T.Vector3,frustum?:any){
   updateCustomers(time,motion);
   if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
+  if(motion>0)flowMap.offset.y=(time*.48)%1;
   for(const ch of fallsGroup.children){
-   if(typeof ch.userData.fallIdx==='number'){
-    const f=ch.userData.fallIdx;
-    ch.position.y=UNDERWORLD_Y+6.2-Math.sin(time*1.6+f*0.9)*0.35*motion;
-   }else if(typeof ch.userData.splashIdx==='number'){
+   if(typeof ch.userData.splashIdx==='number'){
     const s=ch.userData.splashIdx;
     const pulse=1+Math.sin(time*3.2+s*1.1)*0.16*motion;
-    ch.scale.set(pulse,1+0.2*Math.cos(time*3.2+s),pulse);
+    ch.scale.set(.8*pulse,.1*(1+.2*Math.cos(time*3.2+s)*motion),.72*pulse);
    }
   }
   for(const r of residents){

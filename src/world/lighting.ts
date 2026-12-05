@@ -30,7 +30,7 @@ export const LIVING_DUSK:LightMood={
 export const LIVING_NIGHT:LightMood={
   hemiSky:'#7384d8',
   hemiGround:'#6b4658',
-  hemiIntensity:1.06,
+  hemiIntensity:1.16,
   sun:'#aec4ff',
   sunIntensity:1.18,
   fog:'#171642',

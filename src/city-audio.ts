@@ -25,7 +25,8 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  const STORAGE_VOLUME='dia-city-volume', STORAGE_MUTED='dia-city-muted';
  let volume=.8,lastState:Mix={position:[0,1.75,0]},selected='courtyard',changeTrack:(()=>void)|undefined,hasSavedMix=false;
  try{
-  const saved=Number(localStorage.getItem(STORAGE_VOLUME));
+  const storedVolume=localStorage.getItem(STORAGE_VOLUME);
+  const saved=storedVolume===null?NaN:Number(storedVolume);
   if(Number.isFinite(saved)) volume=Math.max(0,Math.min(1,saved));
   const storedMix=localStorage.getItem(AUDIO_MIX_KEY);
   if(storedMix){volume=getAudioMixSettings().music;hasSavedMix=true;}

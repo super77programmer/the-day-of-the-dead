@@ -297,7 +297,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   }
   box(console,p.dark,0,.02,0,.34,.035,.36);
   box(console,p.paperTeal,.106,.39,.148,.014,.48,.008);
-  box(console,p.iron,-.017,.11,.15,.072,.014,.008);
+  box(console,p.dark,-.025,.28,.151,.017,.25,.008).name='Vertical game disc slot';
   // Game boxes (including THE DAY OF THE DEAD PS5 edition) & gaming headset stand on left side of media cabinet
   box(media,p.cream,-.78,.835,0,.55,.065,.34);box(media,p.rose,-.78,.88,0,.51,.025,.32);
   box(media,p.paperTeal,-.75,.91,0,.47,.022,.30);
@@ -317,10 +317,27 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   mesh(cdCase,new T.PlaneGeometry(.26,.23),new T.MeshBasicMaterial({map:cdFrontTex}),0,0,.013);
   const cdBack=mesh(cdCase,new T.PlaneGeometry(.26,.23),new T.MeshBasicMaterial({map:cdBackTex}),0,0,-.013);
   cdBack.rotation.y=Math.PI;
-  const cdDisc=new T.Group();cdDisc.position.set(.13,.13,.04);cdDisc.rotation.x=.22;cdStand.add(cdDisc);
-  const discRing=mesh(cdDisc,new T.RingGeometry(.032,.115,32),new T.MeshStandardMaterial({color:'#e8f4ff',metalness:.85,roughness:.18,side:T.DoubleSide}),0,0,0);
-  const discLabel=mesh(cdDisc,new T.RingGeometry(.032,.072,32),new T.MeshBasicMaterial({map:cdFrontTex,side:T.DoubleSide}),0,0,.002);
+  const discRig=new T.Group();discRig.name='Playroom disc animation';dynamic.add(discRig);
+  media.updateWorldMatrix(true,false);dynamic.updateWorldMatrix(true,false);
+  discRig.applyMatrix4(dynamic.matrixWorld.clone().invert().multiply(media.matrixWorld));
+  const cdDisc=new T.Group();discRig.add(cdDisc);
+  const discRest=new T.Vector3(.03,.93,.18),discLift=new T.Vector3(.18,1.14,.43);
+  const slotApproach=new T.Vector3(.755,1.08,.34),discInserted=new T.Vector3(.755,1.08,.025);
+  cdDisc.position.copy(discRest);cdDisc.rotation.x=.22;
+  const discArtwork=new T.TextureLoader().load('/project/game-disc.png');discArtwork.colorSpace=T.SRGBColorSpace;
+  const discRing=mesh(cdDisc,new T.RingGeometry(.014,.115,32),new T.MeshStandardMaterial({color:'#e8f4ff',metalness:.85,roughness:.18,side:T.DoubleSide}),0,0,0);
+  const discLabel=mesh(cdDisc,new T.RingGeometry(.014,.115,32),new T.MeshBasicMaterial({map:discArtwork,side:T.DoubleSide}),0,0,.002);
   discRing.name='3D Optical Game Disc';discLabel.name='3D Optical Game Disc Artwork';
+  let insertStarted:number|undefined;
+  function poseDisc(now:number){
+    if(insertStarted===undefined)return;
+    const t=T.MathUtils.clamp((now-insertStarted)/950,0,1);
+    const smooth=(value:number)=>T.MathUtils.smoothstep(value,0,1);
+    if(t<.4){cdDisc.position.lerpVectors(discRest,discLift,smooth(t/.4));cdDisc.rotation.set(.22*(1-t/.4),0,0);}
+    else if(t<.75){const u=smooth((t-.4)/.35);cdDisc.position.lerpVectors(discLift,slotApproach,u);cdDisc.rotation.set(0,u*Math.PI/2,0);}
+    else{cdDisc.position.lerpVectors(slotApproach,discInserted,smooth((t-.75)/.25));cdDisc.rotation.set(0,Math.PI/2,0);}
+    if(t>=1){cdDisc.visible=false;insertStarted=undefined;}
+  }
   cdStand.traverse(o=>{o.userData.playroomAction='cd';});
 
   // Original stylized driving demo on the household television
@@ -662,6 +679,11 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const crafter=createEverydayResident(p,p.paperTeal,5,{skirt:false});
   crafter.group.name='Family member working at the study craft table';crafter.group.userData.householdGreetingRole='conversation';crafter.group.userData.floorHeight=upper;
   crafter.group.position.set(-25.10,upper,-12.2);crafter.group.rotation.y=-Math.PI/2;living.add(crafter.group);
+  const craftFrame=new T.Group();craftFrame.name='Wooden frame being decorated';craftFrame.position.set(0,-.24,.045);crafter.elbows[0].add(craftFrame);
+  box(craftFrame,p.woodLight,0,.015,0,.21,.035,.31);
+  box(craftFrame,p.cream,0,.035,0,.165,.012,.26);
+  const brush=box(crafter.elbows[1],p.woodLight,.035,-.27,.04,.014,.13,.014);
+  brush.rotation.z=-.55;
   crafter.arms.forEach(arm=>{arm.rotation.x=-.8;});crafter.elbows.forEach(elbow=>{elbow.rotation.x=-.65;});
   const studyPartner=createEverydayResident(p,p.teal,15,{skirt:true});labelHouseholdContacts(studyPartner,p);
   studyPartner.group.name='Study companion arranging marigolds and keepsake notes';
@@ -752,10 +774,16 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   const upstairsCenter=new T.Vector3(-16.5,4.8,-12.5);
   return {
+    insertDisc(animate:boolean){
+      cdDisc.visible=animate;
+      insertStarted=animate?performance.now():undefined;
+      if(animate)poseDisc(insertStarted!);
+    },
+    resetDisc(){insertStarted=undefined;cdDisc.visible=true;cdDisc.position.copy(discRest);cdDisc.rotation.set(.22,0,0);},
     update(time:number,motion:boolean,camera?:T.Vector3) {
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
-      cdDisc.rotation.z=t*.65;
+      if(insertStarted!==undefined)poseDisc(performance.now());
       household.update(t,motion,camera);
       poseChildren(t);
       crafter.torso.rotation.x=.06+Math.sin(t*1.2)*.025;

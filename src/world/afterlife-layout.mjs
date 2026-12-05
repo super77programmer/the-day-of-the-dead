@@ -1,5 +1,5 @@
 import {underworldEscortFrame,underworldRecipientWalk,UNDERWORLD_EYE_Y,UNDERWORLD_Y} from './celebration-motion.mjs';
-import {concertPosition,concertLook} from './afterlife-concert.mjs';
+import {concertPosition,concertLook,cascadesPosition,cascadesLook,skyCrownPosition,skyCrownLook,clerestoryPosition,clerestoryLook} from './afterlife-concert.mjs';
 import {operaLocalFloorAt,operaParterreFloorAt} from './opera-layout.mjs';
 
 export const afterlifeDistricts=[
@@ -56,7 +56,7 @@ function compileCameraPath(rawFrames,stopIndices){
  return {frames,angles,stops};
 }
 
-function samplePath(compiled,progress,snapStairs=true){
+function samplePath(compiled,progress,snapStairs=true,walk=false){
  const {frames,angles}=compiled;
  const p=clamp(Number.isFinite(progress)?progress:0,0,1);
  let i=frames.findIndex((f,j)=>j<frames.length-1&&p>=f[0]&&p<=frames[j+1][0]);
@@ -64,6 +64,7 @@ function samplePath(compiled,progress,snapStairs=true){
  const a=frames[i],b=frames[i+1],span=Math.max(1e-8,b[0]-a[0]),u=(p-a[0])/span;
  const position=a[1].map((_,axis)=>{
   const p0=frames[Math.max(0,i-1)][1][axis],p1=a[1][axis],p2=b[1][axis],p3=frames[Math.min(frames.length-1,i+2)][1][axis];
+  if(walk)return p1+(p2-p1)*u;
   const d0=p1-p0,d1=p2-p1,d2=p3-p2;
   const m1=d0*d1<=0?0:2*d0*d1/(d0+d1),m2=d1*d2<=0?0:2*d1*d2/(d1+d2);
   return (2*u*u*u-3*u*u+1)*p1+(u*u*u-2*u*u+u)*m1+(-2*u*u*u+3*u*u)*p2+(u*u*u-u*u)*m2;
@@ -118,14 +119,14 @@ const operaAscentFrames=[
  [[60.4,121.55,-160.2],[60.4,121.5,-164.4],58],
  // 5th Highest Clerestory Sky Gallery (y = 37.8 m)
  [[60.4,121.55,-164.4],[58.0,108.0,-226.0],62],
- [[58.0,121.55,-164.4],[58.0,104.0,-226.0],62], // stop: upper-galleries
+ [clerestoryPosition,clerestoryLook,58], // stop: upper-galleries
  // Flight 6 (37.8 -> 40.5 m) -> Sky Crown Belvedere (z = -170..-154)
  [[58.0,121.55,-162.5],[58.0,124.2,-155.5],58],
  [[58.0,122.90,-159.0],[58.0,124.4,-154.5],58],
  [[58.0,124.25,-155.0],[53.0,124.4,-155.0],58],
- [[53.0,124.25,-155.0],[53.0,124.5,-166.5],58],
- [[53.0,124.25,-166.5],[58.0,124.5,-210.0],62],
- [[58.0,124.25,-166.5],[58.0,124.5,-215.0],62], // stop: sky-crown
+ [[53.0,124.25,-155.0],[46.0,126.5,-155.65],58],
+ [[46.0,124.25,-155.65],skyCrownLook,62],
+ [skyCrownPosition,skyCrownLook,72], // stop: sky-crown
 ];
 
 const walkRawFrames=[
@@ -164,9 +165,9 @@ const walkRawFrames=[
  [[79.5,83.805,-150.5],[79.5,84.2,-156.5],58],
  [[79.5,83.805,-155.5],[79.5,84.5,-161.0],56], // stop 25: cafe
  // 26..30: cafe -> foyer
- [[79.5,83.805,-149.0],[76.0,84.2,-124.0],58],
- [[76.0,83.805,-124.0],[72.0,84.2,-119.4],58],
- [[72.0,83.805,-119.4],[66.0,84.5,-119.4],58],
+ [[79.5,83.805,-149.0],[88.0,84.2,-136.0],58],
+ [[88.0,83.805,-136.0],[88.0,84.2,-119.4],58],
+ [[88.0,83.805,-119.4],[68.2,84.5,-119.4],58],
  [[68.2,83.75,-119.4],[58.0,84.5,-119.4],58],
  [[58.0,83.75,-119.4],[58.0,86.2,-162.0],60], // stop 30: foyer
  // 31..33: foyer -> court
@@ -174,10 +175,10 @@ const walkRawFrames=[
  [[44.0,83.75,-119.4],[31.5,84.5,-124.0],58],
  [[31.5,83.75,-126.0],[52.0,92.0,-196.0],60], // stop 33: court
  // 34..35: court -> waterfalls
- [[27.0,83.75,-133.5],[26.5,84.5,-146.5],58],
- [[26.5,83.805,-146.5],[12.0,86.5,-154.0],60], // stop 35: waterfalls
+ [[28.4,83.75,-133.5],[29.1,84.5,-146.7],58],
+ [cascadesPosition,cascadesLook,68], // stop 35: waterfalls
  // 36..42: waterfalls -> foyer -> central aisle -> concert
- [[27.0,83.75,-133.5],[31.5,84.0,-124.0],58],
+ [[28.4,83.75,-133.5],[31.5,84.0,-124.0],58],
  [[32.0,83.75,-121.0],[44.0,84.2,-119.4],58],
  [[44.0,83.75,-119.4],[58.0,84.2,-124.0],58],
  [[58.0,83.75,-121.0],[58.0,86.2,-172.0],58],
@@ -207,7 +208,7 @@ const walkCompiled=compileCameraPath(walkRawFrames,[
 export const afterlifeStops=walkCompiled.stops;
 
 export function afterlifePose(progress){
- return samplePath(walkCompiled,progress);
+ return samplePath(walkCompiled,progress,true,true);
 }
 
 export function afterlifeChapterAt(progress){

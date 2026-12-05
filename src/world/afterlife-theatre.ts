@@ -328,6 +328,9 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
  // 5. Grand Tiered Parterre Stalls (756 seats) + 4 Unobstructed Horseshoe Balcony Tiers (520 seats) = 1,276 Seats!
  const seats:Seat[]=[];
  const tierStep=0.045;
+ const rowEdges=new T.InstancedMesh(cube,gilding,40);
+ rowEdges.name='Opera parterre gold step edges';group.add(rowEdges);
+ const edgeMatrix=new T.Matrix4();
  for(let r=0;r<12;r++){
   const seg=14.4/12,zc=-38.0-(r+.5)*seg,h=((r+.5)/12)*(26*tierStep);
   if(h>.01)box(group,carpet,0,.08+h/2,zc,2.6,h,seg+.04).name='Opera central aisle ramp';
@@ -339,7 +342,8 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
    box(group,carpet,0,.08+stepH/2,z,2.6,stepH,1.6).name='Opera tiered central aisle';
    for(const side of [-1,1] as const){
     box(group,ebony,side*11.9,.08+stepH/2,z,21.0,stepH,1.6).name='Opera tiered parterre riser';
-    box(group,gilding,side*1.42,.08+stepH,z,.12,.04,1.58);
+    edgeMatrix.makeScale(21,.028,.028).setPosition(side*11.9,rowY-.014,z-.795);
+    rowEdges.setMatrixAt((row-1)*2+(side===1?1:0),edgeMatrix);
    }
   }
   for(const side of [-1,1] as const)for(let column=0;column<18;column++){
@@ -348,6 +352,7 @@ export function createAfterlifeTheatre(plaza:T.Group,p:Palette){
    if(!reserved)obstacle(`Theatre stalls chair ${side}:${row}:${column}`,x,z,.58);
   }
  }
+ rowEdges.instanceMatrix.needsUpdate=true;rowEdges.computeBoundingSphere();
  const reservedSeat={position:[-1.8,0.98,-62.0] as [number,number,number],look:[0,4.5,-108.0] as [number,number,number]};
 
  const splitSegments=(min:number,max:number,gaps:[number,number][]):[number,number][]=>{
@@ -676,6 +681,7 @@ for(const tx of [-13.5,13.5]){
   for(let i=0;i<applauseBatches.length;i++){
    applauseBatches[i].position.y=clapLift;
    applauseBatches[i].rotation.x=Math.sin(time*(6.8+musicEnergy*5))*.015;
+   applauseBatches[i].position.x=(i===0?1:-1)*clapLift*.65;
   }
   chandelier.rotation.y=time*.045;
   chandelier.rotation.z=Math.sin(time*.55)*.012;

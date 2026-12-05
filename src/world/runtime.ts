@@ -594,7 +594,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);updateLettering();
-  },compile:()=>renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
+  },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
   // First-use hitches: three.js compiles a material the first time it is drawn, so the
   // cemetery's variants, the Afterlife realm, bloom and the wave-1 lanes would each hitch
   // on first visit. Queue every distinct variant after the entry view is up and warm it in
@@ -604,6 +604,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   let cancelWarmup:(()=>void)|undefined;
   async function warmFirstUseShaders(){
    if(disposed)return;
+   // On CPU rendering, compiling the rest of the world competes with the arrival.
+   if(graphicsBackend==='software'){host.dataset.shaderWarm='deferred';return;}
    try{
     shaderWarmup.add(scene);shaderWarmup.add(afterlifeScene);
     host.dataset.shaderWarmQueue=String(shaderWarmup.total);
@@ -1098,6 +1100,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     get studying(){return studies.active;},
     get studyMode(){return studies.enabled;},
     setStudyMode(value:boolean){studies.setEnabled(value);escortClock?.setRunning(escortRunning(),performance.now());dirty=true;scheduleTick();},
+    insertPlayroomDisc(animate:boolean){world.insertPlayroomDisc(animate);dirty=true;scheduleTick();},
+    resetPlayroomDisc(){world.resetPlayroomDisc();dirty=true;scheduleTick();},
     setTourExhibits(value:boolean){studies.setTourExhibits(value);dirty=true;scheduleTick();},
     studyState:studies.state,
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},

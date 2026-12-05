@@ -465,6 +465,8 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
     {x:3.8,z:-105.4,col:p.paperTeal,hat:false,phase:1.6},
     {x:-5.5,z:-104.7,col:p.ochre,hat:true,phase:3.1},
     {x:5.5,z:-104.7,col:p.purple,hat:false,phase:4.7},
+    {x:-7.4,z:-106.4,col:p.rose,hat:false,phase:2.4},
+    {x:7.4,z:-106.4,col:p.teal,hat:true,phase:5.5},
   ].map(d=>{
     const c=calaveraActor(d.col,p.gold,d.hat);c.g.name='Afterlife plaza dancer';c.g.position.set(d.x,stageY,d.z);grandPlaza.add(c.g);
     return {c,baseX:d.x,baseZ:d.z,phase:d.phase};

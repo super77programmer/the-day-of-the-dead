@@ -2,13 +2,13 @@
  * ACADEMIC TOUR FLOW — the ordered required stops of the chooser's Academic Tour, and the
  * single point where its normal completion is decided.
  *
- * Order: the maths rally (required, cannot be skipped) → the film room (theater) → the group
+ * Order: the Playroom disc and maths rally → the film room (theater) → the group
  * video → finale. The finale is reached only by advancing past the video, never earlier, so the
  * thank-you screen cannot appear before the final required stop.
  *
  * This module owns no DOM and no game launch. `src/main.ts` opens the dialogs and calls
  * `advance()` when a stop is closed. The rally's own completion (Game CD → maths rally) stays in
- * its existing code; this flow only reads it through the injected `rallyDone` predicate, so the
+ * its existing code; the host resolves the stop through the injected `rallyDone` predicate, so the
  * CD / rally implementation is not duplicated or overridden here. See
  * docs/qa/game-cd-integration-contract.md.
  */
