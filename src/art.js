@@ -39,6 +39,13 @@
     shadow: 0x08060f
   });
 
+  // Shadow detail is picked by the scene: phones cast from gameplay pieces only.
+  let shadowQuality = 'high';
+
+  function setShadowQuality(level) {
+    shadowQuality = level === 'low' ? 'low' : 'high';
+  }
+
   const DEPTH = 0.60;
   const WIDTH = 2.40;
 
@@ -125,7 +132,7 @@
 
         // Static corridor-wide batches avoid per-instance culling overhead.
         mesh.frustumCulled = false;
-        mesh.castShadow = kind !== 'glow';
+        mesh.castShadow = kind !== 'glow' && (shadowQuality === 'high' || mesh.count <= 160);
         mesh.receiveShadow = kind !== 'glow';
 
         parent.add(mesh);
@@ -353,8 +360,13 @@
       batch.put('diamond', palette.cream, sx, baseH + bodyH * 0.14, face + 0.014, 0.045, 0.045, 0.02);
     }
 
-    // Cap, candle row and marigolds on top of the altar.
-    batch.box(palette.dark, x, height - 0.028, z, WIDTH, 0.056, DEPTH);
+    // Cap: dark side band under a bright top plane and a gold inlay, so the
+    // block reads as a solid jump target with depth from the chase camera.
+    batch.box(palette.stoneLight, x, height - 0.145, z, WIDTH * 0.995, 0.06, DEPTH * 0.995);
+    batch.box(palette.dark, x, height - 0.085, z, WIDTH, 0.05, DEPTH);
+    batch.box(palette.cream, x, height - 0.028, z, WIDTH * 0.995, 0.056, DEPTH * 0.995);
+    batch.glow(palette.gold, x, height + 0.004, z, WIDTH * 0.90, 0.012, DEPTH * 0.90);
+    batch.box(palette.cream, x, height - 0.055, face, WIDTH * 0.985, 0.05, 0.02);
 
     const candle = Math.min(0.24, Math.max(0.12, height * 0.42));
 
@@ -1138,11 +1150,12 @@
 
   function makeRunner() {
     /*
-     * Stylized calavera runner, 1.86 m tall, built from primitives only.
-     * No real person and no likeness: a sugar skull under a marigold-trimmed
-     * sombrero, a striped serape over a jacket, bone forearms and shins.
-     * The four limb groups are pivoted at shoulder and hip so the scene can
-     * swing them; nothing else about the figure moves.
+     * Calavera runner, 1.98 m tall, built from primitives only.
+     * No real person and no likeness. The figure is designed to read from
+     * behind at gameplay scale: a wide straw sombrero, a flared magenta
+     * serape, bright bone hands and cream boot soles that swing clear of a
+     * dark jacket and trousers. Value contrast is deliberate, the figure is
+     * dark with pale bone and gold, the street under it is pale.
      */
     const group = new T.Group();
     const limbs = {};
@@ -1156,24 +1169,22 @@
     }
 
     const body = new Batch();
-    const front = -0.14;
+    const front = -0.15;
+    const back = 0.15;
 
-    // Boots stay on the limb groups; this is the body from hips up.
+    // Hips and belt: near-black trousers, gold belt, cream buckle.
+    body.box(palette.dark, 0, 0.98, 0, 0.42, 0.24, 0.28);
+    body.box(palette.gold, 0, 1.08, 0, 0.44, 0.065, 0.30);
+    body.put('diamond', palette.cream, 0, 1.08, front - 0.02, 0.08, 0.08, 0.03);
 
-    // Trousers, belt and buckle.
-    body.box(palette.plum, 0, 0.99, 0, 0.40, 0.20, 0.26);
-    body.box(palette.dark, 0, 1.06, 0, 0.42, 0.07, 0.28);
-    body.box(palette.gold, 0, 1.06, front, 0.12, 0.09, 0.03);
-    body.put('diamond', palette.cream, 0, 1.06, front - 0.02, 0.05, 0.05, 0.02);
+    // Jacket: deep plum, dark enough to hold its edge against pale paving.
+    body.box(palette.plum, 0, 1.24, 0, 0.46, 0.34, 0.29);
+    body.box(palette.plum, 0, 1.42, 0, 0.50, 0.10, 0.30);
+    body.box(palette.dark, 0, 1.42, 0, 0.52, 0.03, 0.31);
 
-    // Jacket, tapering from waist to shoulders.
-    body.box(palette.teal, 0, 1.22, 0, 0.44, 0.34, 0.27);
-    body.box(palette.teal, 0, 1.40, 0, 0.48, 0.10, 0.28);
-    body.box(palette.jade, 0, 1.22, 0, 0.45, 0.30, 0.23);
-
-    // Lapels and shirt front.
+    // Lapels, shirt front and buttons for the front views.
     for (const side of [-1, 1]) {
-      body.box(palette.cream, side * 0.07, 1.30, front, 0.09, 0.30, 0.02, side * 0.16);
+      body.box(palette.cream, side * 0.075, 1.30, front, 0.09, 0.30, 0.02, side * 0.16);
     }
 
     body.box(palette.cream, 0, 1.30, front + 0.01, 0.07, 0.28, 0.02);
@@ -1182,89 +1193,106 @@
       body.put('sphere', palette.gold, 0, 1.15 + i * 0.09, front - 0.015, 0.032, 0.032, 0.02);
     }
 
-    // Serape over the shoulders: magenta cloth with gold stripes, front and back.
-    for (const side of [-1, 1]) {
-      body.box(palette.magenta, side * 0.30, 1.28, 0, 0.10, 0.42, 0.30);
-      body.box(palette.gold, side * 0.30, 1.14, 0, 0.105, 0.04, 0.305);
-      body.box(palette.teal, side * 0.30, 1.22, 0, 0.105, 0.03, 0.305);
+    // Serape: a cape that widens toward the hem, front and back, with bands.
+    const cape = [[1.46, 0.46], [1.35, 0.54], [1.23, 0.60], [1.10, 0.64]];
+
+    for (let i = 0; i < cape.length; i++) {
+      const cy = cape[i][0];
+      const cw = cape[i][1];
+
+      body.box(palette.magenta, 0, cy, back, cw, 0.125, 0.10);
+      body.box(palette.magenta, 0, cy, front, cw, 0.125, 0.08);
     }
 
-    body.box(palette.magenta, 0, 1.32, 0.16, 0.52, 0.36, 0.03);
-    body.box(palette.gold, 0, 1.19, 0.162, 0.52, 0.045, 0.032);
-    body.box(palette.teal, 0, 1.26, 0.162, 0.52, 0.03, 0.032);
-    body.box(palette.gold, 0, 1.45, 0.16, 0.52, 0.03, 0.032);
+    body.box(palette.gold, 0, 1.40, back + 0.006, 0.50, 0.035, 0.105);
+    body.box(palette.teal, 0, 1.175, back + 0.006, 0.62, 0.035, 0.105);
+    body.box(palette.gold, 0, 1.055, back + 0.006, 0.66, 0.05, 0.115);
+    body.box(palette.cream, 0, 1.055, front - 0.006, 0.64, 0.05, 0.09);
 
-    // Neck.
-    body.box(palette.bone, 0, 1.50, 0, 0.09, 0.08, 0.09);
+    // Collar ring so the shoulders read as a separate mass from the cape.
+    body.put('cylinder', palette.cream, 0, 1.50, 0, 0.30, 0.05, 0.30);
 
-    // Skull: cranium, brow, jaw.
-    body.put('sphere', palette.bone, 0, 1.66, 0, 0.28, 0.30, 0.27);
-    body.box(palette.bone, 0, 1.55, -0.01, 0.22, 0.09, 0.21);
-    body.box(palette.cream, 0, 1.74, 0, 0.24, 0.06, 0.22);
+    // Neck and skull.
+    body.box(palette.bone, 0, 1.53, 0, 0.11, 0.10, 0.11);
+    body.put('sphere', palette.bone, 0, 1.68, 0, 0.30, 0.32, 0.29);
+    body.box(palette.bone, 0, 1.565, -0.01, 0.23, 0.09, 0.22);
+    body.box(palette.cream, 0, 1.775, 0, 0.25, 0.06, 0.23);
 
-    // Painted face: sockets, pupils, nose, grin.
+    // Painted face: sockets, glowing pupils, nose, grin with teeth.
     for (const side of [-1, 1]) {
-      body.put('sphere', palette.magenta, side * 0.075, 1.67, -0.115, 0.10, 0.11, 0.05);
-      body.put('sphere', palette.dark, side * 0.075, 1.67, -0.135, 0.07, 0.08, 0.045);
-      body.glow(palette.gold, side * 0.075, 1.67, -0.152, 0.035, 0.04, 0.015);
-      body.put('diamond', palette.teal, side * 0.125, 1.61, -0.12, 0.045, 0.045, 0.025);
+      body.put('sphere', palette.magenta, side * 0.08, 1.69, -0.12, 0.11, 0.12, 0.05);
+      body.put('sphere', palette.dark, side * 0.08, 1.69, -0.14, 0.075, 0.085, 0.045);
+      body.glow(palette.gold, side * 0.08, 1.69, -0.158, 0.038, 0.042, 0.016);
+      body.put('diamond', palette.teal, side * 0.13, 1.63, -0.125, 0.05, 0.05, 0.026);
     }
 
-    body.put('diamond', palette.dark, 0, 1.585, -0.135, 0.055, 0.07, 0.035);
-    body.box(palette.dark, 0, 1.545, -0.12, 0.15, 0.045, 0.035);
+    body.put('diamond', palette.dark, 0, 1.60, -0.14, 0.058, 0.075, 0.035);
+    body.box(palette.dark, 0, 1.56, -0.125, 0.16, 0.045, 0.035);
 
     for (let i = 0; i < 4; i++) {
-      body.box(palette.cream, -0.052 + i * 0.035, 1.545, -0.14, 0.02, 0.04, 0.012);
+      body.box(palette.cream, -0.055 + i * 0.037, 1.56, -0.145, 0.021, 0.042, 0.012);
     }
 
-    // Sombrero: wide brim, crown, gold band, marigolds around the brim.
-    body.put('cylinder', palette.wood, 0, 1.80, 0, 0.86, 0.045, 0.86);
-    body.put('cylinder', palette.wood, 0, 1.795, 0, 0.88, 0.02, 0.88);
-    body.put('cylinder', palette.copper, 0, 1.86, 0, 0.34, 0.16, 0.34);
-    body.put('cylinder', palette.gold, 0, 1.82, 0, 0.36, 0.035, 0.36);
-    body.put('sphere', palette.gold, 0, 1.945, 0, 0.06, 0.05, 0.06);
+    // Sugar skull rosette on the back of the head, visible from the chase view.
+    body.put('cylinder', palette.magenta, 0, 1.63, 0.145, 0.19, 0.03, 0.19);
+    body.put('sphere', palette.gold, 0, 1.63, 0.165, 0.07, 0.07, 0.03);
 
-    for (let i = 0; i < 10; i++) {
-      const angle = (i / 10) * Math.PI * 2;
-      const cx = Math.cos(angle) * 0.33;
-      const cz = Math.sin(angle) * 0.33;
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
 
-      addFlower(body, cx, 1.83, cz, 0.062, i % 3 === 0 ? palette.magenta : palette.marigold);
+      body.put('diamond', palette.cream, Math.cos(angle) * 0.10, 1.63 + Math.sin(angle) * 0.10, 0.16, 0.05, 0.05, 0.02);
+    }
+
+    // Sombrero: wide straw brim with a gold edge, tall crown, marigold trim.
+    body.put('cylinder', palette.wood, 0, 1.795, 0, 1.00, 0.035, 1.00);
+    body.put('cylinder', palette.cream, 0, 1.815, 0, 0.94, 0.03, 0.94);
+    body.put('cylinder', palette.gold, 0, 1.815, 0, 0.99, 0.022, 0.99);
+    body.put('cylinder', palette.copper, 0, 1.92, 0, 0.40, 0.20, 0.40);
+    body.put('cylinder', palette.magenta, 0, 1.845, 0, 0.44, 0.05, 0.44);
+    body.put('sphere', palette.gold, 0, 2.03, 0, 0.08, 0.06, 0.08);
+
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const cx = Math.cos(angle) * 0.40;
+      const cz = Math.sin(angle) * 0.40;
+
+      addFlower(body, cx, 1.83, cz, 0.07, i % 3 === 0 ? palette.magenta : palette.marigold);
     }
 
     body.finish(group);
 
-    // Legs: plum trousers, bone shins, leather boots with cream soles.
+    // Legs: black trousers, bone shins, wide boots with cream soles.
     for (const side of [-1, 1]) {
       const name = side < 0 ? 'legL' : 'legR';
-      const leg = limb(name, side * 0.11, 0.98);
+      const leg = limb(name, side * 0.12, 0.98);
 
-      leg.box(palette.plum, 0, -0.20, 0, 0.17, 0.40, 0.19);
-      leg.box(palette.dark, 0, -0.41, 0, 0.18, 0.04, 0.20);
-      leg.put('sphere', palette.bone, 0, -0.45, 0, 0.13, 0.13, 0.13);
-      leg.box(palette.bone, 0, -0.64, 0, 0.115, 0.36, 0.13);
-      leg.box(palette.dark, 0, -0.84, -0.02, 0.155, 0.12, 0.22);
-      leg.box(palette.dark, 0, -0.88, -0.09, 0.165, 0.09, 0.16);
-      leg.box(palette.cream, 0, -0.925, -0.02, 0.175, 0.03, 0.26);
-      leg.box(palette.gold, 0, -0.76, -0.10, 0.05, 0.04, 0.03);
+      leg.box(palette.dark, 0, -0.20, 0, 0.18, 0.42, 0.20);
+      leg.box(palette.gold, 0, -0.40, 0, 0.185, 0.035, 0.205);
+      leg.put('sphere', palette.bone, 0, -0.45, 0, 0.14, 0.14, 0.14);
+      leg.box(palette.bone, 0, -0.64, 0, 0.125, 0.36, 0.14);
+      leg.box(palette.cream, 0, -0.80, 0, 0.145, 0.05, 0.16);
+      leg.box(palette.dark, 0, -0.86, -0.03, 0.185, 0.14, 0.26);
+      leg.box(palette.dark, 0, -0.90, -0.11, 0.195, 0.10, 0.18);
+      leg.box(palette.cream, 0, -0.945, -0.03, 0.205, 0.035, 0.30);
+      leg.box(palette.gold, 0, -0.775, -0.12, 0.06, 0.045, 0.035);
 
       leg.finish(limbs[name]);
     }
 
-    // Arms: jacket sleeves, cream cuffs, bone hands with fingers.
+    // Arms: dark sleeves, gold cuffs, bright bone hands that swing wide.
     for (const side of [-1, 1]) {
       const name = side < 0 ? 'armL' : 'armR';
-      const arm = limb(name, side * 0.26, 1.38);
+      const arm = limb(name, side * 0.44, 1.40);
 
-      arm.put('sphere', palette.teal, 0, 0, 0, 0.17, 0.16, 0.17);
-      arm.box(palette.teal, 0, -0.18, 0, 0.12, 0.34, 0.14);
-      arm.box(palette.gold, 0, -0.34, 0, 0.13, 0.03, 0.15);
-      arm.box(palette.cream, 0, -0.38, 0, 0.115, 0.05, 0.135);
-      arm.box(palette.bone, 0, -0.49, 0, 0.095, 0.18, 0.11);
-      arm.box(palette.bone, 0, -0.59, -0.02, 0.105, 0.06, 0.13);
+      arm.put('sphere', palette.teal, 0, 0, 0, 0.21, 0.20, 0.21);
+      arm.box(palette.teal, 0, -0.19, 0, 0.16, 0.36, 0.17);
+      arm.box(palette.gold, 0, -0.37, 0, 0.16, 0.035, 0.17);
+      arm.box(palette.cream, 0, -0.41, 0, 0.145, 0.055, 0.155);
+      arm.box(palette.bone, 0, -0.52, 0, 0.125, 0.19, 0.13);
+      arm.box(palette.bone, 0, -0.63, -0.02, 0.135, 0.07, 0.16);
 
       for (let i = 0; i < 3; i++) {
-        arm.box(palette.bone, -0.028 + i * 0.028, -0.635, -0.03, 0.019, 0.05, 0.028);
+        arm.box(palette.bone, -0.036 + i * 0.036, -0.675, -0.035, 0.024, 0.055, 0.032);
       }
 
       arm.finish(limbs[name]);
@@ -1441,6 +1469,7 @@
   window.R3D.Art = Object.freeze({
     palette,
     build,
+    setShadowQuality,
     makeRunner,
     makeCoin,
     makeSky,

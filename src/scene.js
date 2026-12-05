@@ -153,6 +153,13 @@
   let keyLight = null;
   let skyGroup = null;
 
+  // Phones are the primary target: coarser shadows and a lower pixel ratio there.
+  const coarsePointer = !!((W.matchMedia && W.matchMedia('(pointer: coarse)').matches) ||
+    (W.innerWidth > 0 && W.innerWidth <= 820));
+  const devicePixelCap = coarsePointer ? 1.25 : 1.5;
+
+  if (Art.setShadowQuality) Art.setShadowQuality(coarsePointer ? 'low' : 'high');
+
   const heroLight = new THREE.PointLight(0xffd7a1, 1.25, 14, 2);
   heroLight.position.set(0, 3, 2);
   scene.add(heroLight);
@@ -164,6 +171,15 @@
 
     if (scene && heroLight && heroLight.parent !== scene) {
       scene.add(heroLight);
+    }
+
+    if (coarsePointer && keyLight && keyLight.shadow) {
+      keyLight.shadow.mapSize.set(1024, 1024);
+
+      if (keyLight.shadow.map) {
+        keyLight.shadow.map.dispose();
+        keyLight.shadow.map = null;
+      }
     }
   }
 
@@ -234,6 +250,7 @@
       <span class="r3d-scale">1 x-unit = 3 m / 1 y-unit = 0.30 m</span>
     </aside>
     <div class="r3d-popups" id="r3d-popups"></div>
+    <div class="r3d-touch" id="r3d-touch">Swipe up to jump, down to slide, sideways to change lane</div>
     <div class="r3d-controls">
       <span><kbd>A</kbd><kbd>D</kbd> Move</span>
       <span><kbd>SPACE</kbd> Jump</span>
@@ -304,6 +321,10 @@
 
   const held = new Set();
   const lookTarget = new THREE.Vector3();
+  const frameWatch = { t: 0, n: 0, done: false };
+  // Portrait phones are the primary frame: pull the chase camera back so the
+  // runner keeps a readable share of a tall screen without blocking the track.
+  const portraitCamera = { back: 1, up: 1 };
   const runnerScale = runner.scale.clone();
 
   let state = E.createRunState(level);
@@ -784,6 +805,27 @@
   }
 
   function render(alpha) {
+    if (!frameWatch.done) {
+      const nowMs = (W.performance && W.performance.now) ? W.performance.now() : Date.now();
+
+      if (!frameWatch.t) {
+        frameWatch.t = nowMs;
+      } else {
+        frameWatch.n++;
+
+        if (nowMs - frameWatch.t > 2500) {
+          const fps = (frameWatch.n * 1000) / (nowMs - frameWatch.t);
+
+          if (fps < 42 && renderer.shadowMap.enabled) {
+            renderer.shadowMap.enabled = false;
+            console.warn('[runner] shadows off to hold frame rate at ' + fps.toFixed(0) + ' fps');
+          }
+
+          frameWatch.done = true;
+        }
+      }
+    }
+
     const active = mode === 'running';
     const k = active ? alpha : 1;
 
@@ -805,8 +847,12 @@
       world.shadow.position.set(lat, 0.012, -s);
     }
 
-    camera.position.set(lat, T.camera.up * 0.78, -s + T.camera.back * 0.78);
-    lookTarget.set(lat, 1.12, -s - 4.5);
+    camera.position.set(
+      lat,
+      T.camera.up * 0.95 * portraitCamera.up,
+      -s + T.camera.back * 0.75 * portraitCamera.back
+    );
+    lookTarget.set(lat, portraitCamera.back > 1 ? 1.15 : 1.00, -s - 5.0);
     camera.lookAt(lookTarget);
 
     if (keyLight) {
@@ -819,7 +865,7 @@
       skyGroup.position.set(lat, 0, -s);
     }
 
-    heroLight.position.set(lat, 2.9, -s + 1.6);
+    heroLight.position.set(lat, 3.05, -s + 2.2);
 
     if (runnerLimbs) {
       const airborne = state.jumpStart !== null;
@@ -875,11 +921,16 @@
     const width = Math.max(1, app.clientWidth || W.innerWidth);
     const height = Math.max(1, app.clientHeight || W.innerHeight);
 
-    renderer.setPixelRatio(Math.min(W.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(W.devicePixelRatio || 1, devicePixelCap));
     renderer.setSize(width, height, false);
 
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+
+    const portrait = camera.aspect < 0.85;
+
+    portraitCamera.back = portrait ? 1.45 : 1;
+    portraitCamera.up = portrait ? 1.05 : 1;
     redraw = true;
   }
 
@@ -923,6 +974,55 @@
   W.addEventListener('keyup', function (event) {
     held.delete(event.code);
   });
+
+  // Touch: swipe up to jump, down to slide, sideways to change lane, tap to start.
+  const swipe = { x: 0, y: 0, id: -1 };
+  const SWIPE_MIN = 24;
+
+  function onTouchStart(event) {
+    const touch = event.changedTouches && event.changedTouches[0];
+
+    if (!touch) return;
+
+    swipe.x = touch.clientX;
+    swipe.y = touch.clientY;
+    swipe.id = touch.identifier;
+  }
+
+  function onTouchEnd(event) {
+    if (swipe.id < 0) return;
+
+    const list = event.changedTouches || [];
+    let touch = null;
+
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].identifier === swipe.id) touch = list[i];
+    }
+
+    swipe.id = -1;
+
+    if (!touch) return;
+
+    const dx = touch.clientX - swipe.x;
+    const dy = touch.clientY - swipe.y;
+
+    if (mode !== 'running') {
+      activate();
+      return;
+    }
+
+    if (Math.abs(dx) < SWIPE_MIN && Math.abs(dy) < SWIPE_MIN) return;
+
+    if (Math.abs(dx) > Math.abs(dy)) pending |= dx > 0 ? RIGHT : LEFT;
+    else pending |= dy < 0 ? JUMP : SLIDE;
+
+    event.preventDefault();
+  }
+
+  const touchSurface = renderer.domElement;
+
+  touchSurface.addEventListener('touchstart', onTouchStart, { passive: true });
+  touchSurface.addEventListener('touchend', onTouchEnd, { passive: false });
 
   W.addEventListener('blur', function () {
     clearInput();

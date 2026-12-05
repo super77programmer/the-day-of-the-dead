@@ -486,3 +486,117 @@ kbd {
   border: 1px solid rgba(255, 243, 219, 0.12);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
 }
+
+/* ---- Phone portrait: the primary orientation ---------------------------- */
+.r3d-touch {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(17, 16, 29, 0.86);
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .r3d-touch {
+    display: block;
+  }
+}
+
+@media (max-aspect-ratio: 3/4) {
+  .r3d-hud {
+    padding: 10px 12px 12px;
+    gap: 8px;
+  }
+
+  .r3d-heading {
+    display: none;
+  }
+
+  .r3d-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px 8px;
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .r3d-stat {
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .r3d-stat > span {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .r3d-stat > strong {
+    font-size: 15px;
+  }
+
+  .r3d-maths {
+    top: 88px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    padding: 7px 10px;
+    gap: 2px 10px;
+  }
+
+  .r3d-maths .r3d-eyebrow {
+    flex-basis: 100%;
+  }
+
+  .r3d-maths > strong {
+    font-size: 16px;
+  }
+
+  .r3d-maths > span:not(.r3d-eyebrow) {
+    font-size: 9px;
+  }
+
+  .r3d-maths .r3d-scale {
+    display: none;
+  }
+
+  .r3d-mode {
+    top: 92px;
+    right: 10px;
+    font-size: 9px;
+  }
+
+  .r3d-controls {
+    display: none;
+  }
+
+  .r3d-touch {
+    bottom: 10px;
+    padding: 6px 10px;
+    font-size: 9px;
+  }
+
+  .r3d-panel {
+    padding: 18px 16px;
+  }
+
+  .r3d-panel h1 {
+    font-size: 26px;
+    margin: 6px 0 10px;
+  }
+
+  .r3d-panel p {
+    font-size: 11px;
+  }
+}
