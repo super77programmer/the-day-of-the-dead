@@ -2185,6 +2185,7 @@ function resumeGuidedAcademic(){
  experience.dataset.touring='true';syncOtherWorldButton();
 }
 function finishGuidedPlayroom(skipped:boolean){
+ if(academicTour.stage!=='rally')return;
  academicBridgeSkipped=skipped;
  if(academicTour.advance().next==='theater')resumeGuidedAcademic();
 }

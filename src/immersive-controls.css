@@ -747,12 +747,14 @@ body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experienc
 #mode-chooser .chooser-theme{height:54px;margin-bottom:12px}
 #mode-chooser .chooser-lead{margin-bottom:12px}
 #mode-chooser .mode-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 8px}
-#mode-chooser .mode-btn{justify-content:center;min-height:44px;text-align:center;padding:8px}
+#mode-chooser .mode-btn{display:flex;justify-content:center;min-height:44px;text-align:center;padding:8px}
 #mode-chooser .mode-btn[data-mode="academic-tour"]{display:flex;flex-direction:column;gap:3px;grid-column:1/-1;background:#f4b353;color:#231502;border-color:#ffd485}
 #mode-chooser .mode-btn[data-mode="academic-tour"] :is(strong,.mode-desc){color:inherit}
 #mode-chooser .mode-btn:not([data-mode="academic-tour"]){background:transparent}
+#mode-chooser .mode-btn::before,#mode-chooser .mode-btn::after{content:none}
+#mode-chooser .student-list{justify-content:center}
 .chooser-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;align-items:center;font-size:.92rem}
-.chooser-options label{display:inline-flex;min-height:44px;align-items:center;gap:6px}
+.chooser-options label{display:inline-flex;white-space:nowrap;min-height:44px;align-items:center;gap:6px}
 .chooser-options #chooser-cinema{min-height:44px;text-decoration:underline;text-underline-offset:4px}
 .cd-modal-disc{display:block;width:clamp(72px,15vh,135px);height:auto;margin:8px auto}
 #academic-guide-line{font-size:clamp(.85rem,1.3vw,1.05rem);color:#ffe2a3}
