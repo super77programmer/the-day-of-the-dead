@@ -1,7 +1,15 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
-let buildId='unavailable';try{buildId=execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{}
+// A verified review SHA can label a download built from its identical local tree.
+const requestedBuild=process.env.APP_BUILD_SHA;
+let buildId='unavailable';
+if(requestedBuild){
+  if(!/^[0-9a-f]{40}$/.test(requestedBuild))throw new Error('APP_BUILD_SHA must be a full Git commit SHA');
+  buildId=requestedBuild.slice(0,12);
+}else{
+  try{buildId=execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{}
+}
 
 // Exclude GIMP .ora source files from the dist build (not used at runtime, ~13.8 MB combined).
 const excludeOra = {

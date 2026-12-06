@@ -5,6 +5,8 @@ import {classroomArrival} from './academics/arrival.mjs';
 import {advanceAfterlifeTour,rejoinAfterlifeTour} from './world/afterlife-layout.mjs';
 import {disableWorldDestinations,restoreDrawerFocus,createWorldRetryButton} from './world-entry-ui.mjs';
 declare const __APP_BUILD__:string;
+const buildStamp='Build '+__APP_BUILD__;
+import {bindCinemaFilm} from './cinema-film';
 import {placeHotspots,hotspotInViewingArea} from './hotspot-layout.mjs';
 import {createCrossingAudioPause} from './crossing-audio-pause.mjs';
 import {createAfterlifeJourney,afterlifeStopOrder} from './afterlife-journey.mjs';
@@ -107,11 +109,15 @@ app.innerHTML=`
  </div>
 </div>
 <div id="data-files" role="region" aria-label="Data / Files" hidden>
- <button id="dfiles-close" class="dfiles-close" aria-label="Close Data / Files">✕</button>
- <h1 class="dfiles-title">Data / Files</h1>
- <p class="dfiles-lead">Project files, PDFs and videos by subject · downloads · no 3D needed</p>
- <div class="dfiles-jump"><a href="#df-math">Maths</a><a href="#df-english">English</a><a href="#df-social">Social Studies</a><a href="#df-french">French</a><a href="#df-german">German</a><a href="#df-ict">ICT</a><a href="#df-bio-chem">Biology &amp; Chemistry</a></div>
- <div class="dfiles-shell"></div>
+ <div class="dfiles-frame">
+  <header class="dfiles-header">
+   <h1 class="dfiles-title">Data / Files</h1>
+   <button id="dfiles-close" class="dfiles-close" aria-label="Close Data / Files">✕</button>
+   <p class="dfiles-lead">Project files, PDFs and videos by subject · downloads · no 3D needed</p>
+   <div class="dfiles-jump"><a href="#df-math">Maths</a><a href="#df-english">English</a><a href="#df-social">Social Studies</a><a href="#df-french">French</a><a href="#df-german">German</a><a href="#df-ict">ICT</a><a href="#df-bio-chem">Biology &amp; Chemistry</a></div>
+  </header>
+  <div class="dfiles-shell"></div>
+ </div>
 </div>
 <div id="world" class="world world-cover" aria-hidden="true"></div><div class="world-shade" aria-hidden="true"></div>
 <div id="tour2-hud"></div>
@@ -148,7 +154,7 @@ app.innerHTML=`
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
 <div id="concert-player" class="concert-dock-player minimized" hidden role="region" aria-label="Local soundtrack player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-quick-play" type="button" aria-label="Pause soundtrack" aria-pressed="true">Pause</button><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/S2eXKEOw1BU" target="_blank" rel="noopener" aria-label="Open the artist’s original page">↗</a><button id="concert-player-toggle" type="button" aria-expanded="false" aria-label="Expand player">▴</button><button id="concert-player-close" type="button" aria-label="Stop soundtrack">×</button></div></div><div id="concert-frame"></div></div>
 <div id="loading" role="status" aria-live="polite" hidden><span>Preparing the town…</span><span class="loading-detail"></span></div>
-<small id="build-id" aria-hidden="true" style="position:fixed;right:8px;bottom:8px;z-index:200;color:rgba(255,255,255,.45);font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none">Build ${__APP_BUILD__}</small>
+<small id="build-id" aria-hidden="true" style="position:fixed;right:8px;bottom:8px;z-index:200;color:rgba(255,255,255,.45);font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none">${buildStamp}</small>
 <div id="world-error" hidden role="status" aria-live="polite"><p></p><button id="error-read" type="button">Continue in the reading view</button><button id="reload" type="button">Reload 3D</button></div>
 <div id="render-error" hidden role="status" aria-live="polite"><p id="render-error-msg"></p><button id="render-error-retry" type="button">Retry 3D</button><button id="render-error-files" type="button">Open Data / Files</button><button id="render-error-read" type="button">Continue in the reading view</button></div>
 <main id="reading" class="culture-guide" hidden></main>
@@ -158,20 +164,30 @@ app.innerHTML=`
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
  <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Continue to project video">✕</button>
- <div style="width:min(980px,92vw);height:min(560px,70dvh);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;overflow:hidden;display:block;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px">
-  <p style="color:#c9b6a0;font-size:13px;text-align:center">Watch the captioned French and German interviews, or read the German comic.</p>
-  <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto">
-   <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
-    <strong style="color:#f4b353">French interview</strong>
-    <video controls playsinline preload="none" data-poster="/project/interviews/fr.jpg" style="width:100%;height:auto;border-radius:8px;background:#000"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video>
-    <p style="font-size:12px;color:#c9b6a0">Journalist&ndash;tourist interview, captioned in French.</p>
-   </div>
-   <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
-    <strong style="color:#f4b353">German comic &amp; interview</strong>
-    <img data-src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic" style="width:100%;height:auto;border-radius:8px;background:#000;border:1px solid rgba(244,179,83,.35)">
-    <p style="font-size:12px;color:#c9b6a0">${CAST.malek} &amp; ${CAST.karimMokhless}&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo;.</p>
-    <button type="button" class="hub-btn" id="theater-german-film" style="margin-top:6px">Watch the German interview</button>
-   </div>
+ <div class="academic-cinema">
+  <p class="academic-cinema-intro">Watch the captioned French and German interviews, or read the German comic.</p>
+  <div class="academic-cinema-grid">
+   <section class="academic-cinema-card" aria-labelledby="cinema-french-title">
+    <strong id="cinema-french-title">French interview</strong>
+    <div class="academic-cinema-player" id="cinema-french-player">
+     <video controls playsinline preload="none" data-poster="/project/interviews/fr.jpg" aria-label="French interview with captions"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video>
+     <div class="academic-cinema-controls" data-film-controls hidden>
+      <button type="button" data-film-play>Play</button>
+      <input type="range" min="0" max="0" step="any" data-film-seek aria-label="Seek in the French interview" disabled>
+      <output data-film-clock>0:00 / 0:00</output>
+      <button type="button" data-film-mute>Mute</button>
+      <button type="button" data-film-fullscreen>Full screen</button>
+     </div>
+     <p data-film-status role="status" hidden></p>
+    </div>
+    <p>Journalist&ndash;tourist interview, captioned in French.</p>
+   </section>
+   <section class="academic-cinema-card" aria-labelledby="cinema-german-title">
+    <strong id="cinema-german-title">German comic &amp; interview</strong>
+    <a class="academic-cinema-comic" href="/academics/german-comic.jpg" target="_blank" rel="noopener" aria-label="Open the full-size German comic"><img data-src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic"></a>
+    <p>${CAST.malek} &amp; ${CAST.karimMokhless}&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo;.</p>
+    <button type="button" class="hub-btn" id="theater-german-film">Watch the German interview</button>
+   </section>
   </div>
   <div class="academic-cinema-footer">
    <button class="hub-btn" id="theater-group-film" type="button">Group film</button>
@@ -182,7 +198,7 @@ app.innerHTML=`
 </dialog>
 <dialog id="academic-video-placeholder-modal" aria-label="Academic Tour closing — group video">
  <button type="button" class="drawer-close round-button" id="video-placeholder-close" aria-label="End Academic Tour">✕</button>
- <div style="width:min(700px,92vw);background:#0b0712;border:1px solid rgba(244,179,83,.35);border-radius:12px;padding:26px;text-align:center;margin:0 auto">
+ <div class="group-film-card">
   <h2 id="group-film-title">Class 10E group film</h2>
   <p id="group-film-pending">The final group film is awaiting upload.</p>
   <video id="group-film-player" controls playsinline preload="none" hidden></video>
@@ -328,6 +344,7 @@ function openTheaterModal(onContinue:()=>void = advanceAcademicTour){
   m.showModal();
   refreshCityAudio(true);
 }
+bindCinemaFilm($('#cinema-french-player'));
 $('#chooser-cinema').onclick=()=>openTheaterModal(()=>undefined);
 function openGroupVideoPlaceholder(standalone=false,afterlifeOnly=false,onClose?:()=>void){
   const m=$<HTMLDialogElement>('#academic-video-placeholder-modal')!;
@@ -1820,7 +1837,7 @@ function openMenu(){
   <button id="menu-sources" class="text-link">Sources &amp; artwork ${icon('arrow')}</button>
  </div>`));
  bindAtlas(content);
- const build=document.createElement('p');build.className='source-note';build.textContent='Build '+__APP_BUILD__;content.append(build);
+ const build=document.createElement('p');build.className='source-note';build.textContent=buildStamp;content.append(build);
  if(worldFailed||threeDisabled){
   const note=document.createElement('p');note.setAttribute('role','status');note.textContent='3D places are unavailable for this visit. Reading, documents and music remain available. Reload 3D to try again.';content.prepend(note);
   disableWorldDestinations(content,note.textContent);
