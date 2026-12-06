@@ -77,3 +77,28 @@ test('the city entrance removes only the giant threshold mask and sends Mokhles 
  assert.ok(Math.abs(classGuideApproach(.223).stride)>0.01);
  assert.match(source,/progress>=\.268/,'his conversation label does not show before the meet');
 });
+
+test('Mokhles shows an anchored progressive caption without changing screen reader copy or the tour gate',async()=>{
+ const dom=new JSDOM(html),root=dom.window.document.querySelector('dialog');
+ root.showModal=()=>root.setAttribute('open','');root.close=()=>root.removeAttribute('open');
+ root.querySelector('audio').pause=()=>{};
+ const scene=createClassEncounter(root,{shot:()=>{},anchor:()=>({x:100,y:212}),restore:()=>{},canPlayVoice:()=>true,changed:()=>{}});
+ let continued=0;
+ try{
+  scene.show('street',()=>continued++);
+  const next=root.querySelector('[data-cast-next]'), bubble=root.querySelector('[data-cast-bubble]'),line=root.querySelector('[data-cast-bubble-text]');
+  next.click();
+  assert.equal(root.dataset.castLayout,'bubble');
+  assert.equal(line.textContent,'Welcome!');
+  assert.match(root.querySelector('[data-cast-caption]').textContent,/offerings for the people they miss/);
+  assert.equal(bubble.getAttribute('aria-hidden'),'true');
+  assert.equal(bubble.style.getPropertyValue('--cast-bottom'),'198px');
+  next.click();
+  assert.equal(line.textContent,'Here’s','starting a new line replaces the previous timer');
+  await new Promise(r=>setTimeout(r,190));
+  assert.equal(line.textContent,'Here’s our');
+  const full=root.querySelector('[data-cast-full]');full.click();
+  assert.match(line.textContent,/what you’ll see on the walk/);
+  next.click();assert.equal(continued,1);assert.equal(bubble.hidden,true);
+ }finally{scene.cancel();dom.window.close();}
+});

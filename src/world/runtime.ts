@@ -238,6 +238,10 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     host.dataset.routeClear=String(routeCollisions.length===0);host.dataset.routeCollisions=JSON.stringify(routeCollisions);host.dataset.routeCheckMs=(performance.now()-started).toFixed(0);
   }
   const guide=createTourGuide(scene,world.p,world.colliders);
+  let guideRequested=false,academicCastActive=false;
+  // Academic narration and exhibit captions still follow the Guide preference.
+  // The physical guide for that route is the cast, not a second foreground host.
+  const syncGuideModel=()=>guide.setEnabled(guideRequested&&!academicCastActive);
   let scenePass:{scene:T.Scene}|undefined;let composer:EffectComposer|undefined,loadingComposer=false,bloomDisabled=false;
   // Reallocating the WebGL drawing buffer stalls the main thread; only touch it on a real change.
   async function ensureComposer(){
@@ -1144,7 +1148,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     setStudyMode(value:boolean){studies.setEnabled(value);escortClock?.setRunning(escortRunning(),performance.now());dirty=true;scheduleTick();},
     insertPlayroomDisc(animate:boolean){world.insertPlayroomDisc(animate);dirty=true;scheduleTick();},
     resetPlayroomDisc(){world.resetPlayroomDisc();dirty=true;scheduleTick();},
-    setTourExhibits(value:boolean){studies.setTourExhibits(value);world.setCityEntrance(value);dirty=true;scheduleTick();},
+    setTourExhibits(value:boolean){studies.setTourExhibits(value);world.setCityEntrance(value);if(academicCastActive!==value){academicCastActive=value;syncGuideModel();}dirty=true;scheduleTick();},
     studyState:studies.state,
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
@@ -1186,6 +1190,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     // far-plane expansion; only framing is different during the conversation.
     frameClassEncounter(focus:[number,number,number],zoom=1){
       if(!warmed||!paused||studies.active)return;
+      resize();
       if(!classEncounterFrame)classEncounterFrame={quaternion:camera.quaternion.clone(),fov:camera.fov};
       const before=classEncounterFrame;
       camera.quaternion.copy(before.quaternion);camera.fov=before.fov;
@@ -1223,7 +1228,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     setMemory(value:boolean){dirty=true;memory=value;worldOfTheDead.setConnection(Math.max(remembranceProgress,value?1:0));scheduleTick();},
     setHostSpeech(id:string,active:boolean){dirty=true;world.setHostSpeech(id,active);guide.setSpeaking(active);scheduleTick();},
     triggerInteraction(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){dirty=true;world.triggerInteraction(kind,underworldExplore?new T.Vector3(...MEMORIAL.camera):camera.position);if(kind==='candle'||kind==='shop')worldOfTheDead.setConnection(1);scheduleTick();},
-    setGuide(value:boolean){dirty=true;guide.setEnabled(value);scheduleTick();},
+    setGuide(value:boolean){dirty=true;guideRequested=value;syncGuideModel();scheduleTick();},
     setLevelProgress(active:boolean,states:LevelState[]){if(active)levels??=createLevelMarkers(scene);levels?.set(active,states);host.dataset.activeLevel=active?(states.find(s=>s.state==='active')?.id??'complete'):'none';dirty=true;scheduleTick();},
     levelCue(){return levels?.cue(camera)??null;},
     releaseLantern(name:string,crossToUnderworld=false){if(cinematicWeight>0)clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();

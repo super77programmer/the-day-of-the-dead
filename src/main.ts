@@ -171,8 +171,9 @@ app.innerHTML=`
 <dialog id="class-encounter" aria-labelledby="class-encounter-title">
  <div class="class-encounter-top"><p data-cast-speaker></p><span data-cast-step aria-label="Lines in this scene"></span></div>
  <h2 id="class-encounter-title" data-cast-title></h2>
- <div aria-live="polite"><p data-cast-caption></p><p data-cast-translation hidden></p></div>
- <div class="class-encounter-actions"><button type="button" class="hub-btn is-primary" data-cast-next>Continue tour</button><button type="button" class="hub-btn" data-cast-skip>Skip scene</button><button type="button" class="hub-btn" data-cast-voice hidden>Replay voice</button></div>
+ <div class="cast-accessible-line" aria-live="polite" aria-atomic="true"><p data-cast-caption></p><p data-cast-translation hidden></p></div>
+ <aside class="cast-speech-bubble" data-cast-bubble aria-hidden="true" hidden><span class="cast-bubble-name">Karim Mokhles</span><p data-cast-bubble-text></p></aside>
+ <div class="class-encounter-actions"><button type="button" class="hub-btn is-primary" data-cast-next>Continue tour</button><button type="button" class="hub-btn" data-cast-skip>Skip scene</button><button type="button" class="hub-btn" data-cast-full hidden>Read full line</button><button type="button" class="hub-btn" data-cast-voice hidden>Replay voice</button></div>
  <audio preload="none"></audio>
 </dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
@@ -235,6 +236,12 @@ app.innerHTML=`
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
 const classEncounter=createClassEncounter($<HTMLDialogElement>('#class-encounter'),{
  shot:(position,zoom)=>world?.frameClassEncounter(position,zoom),
+ anchor:point=>{
+  if(!world)return null;
+  const p=world.project(world.camera.position.clone().fromArray(point));
+  const bounds=$('#world').getBoundingClientRect();
+  return p.visible?{x:bounds.left+p.x,y:bounds.top+p.y}:null;
+ },
  restore:()=>world?.clearClassEncounterFrame(),
  canPlayVoice:()=>!storedMusicMuted(),
  changed:()=>{experience.classList.toggle('class-encounter-open',classEncounter.active);refreshCityAudio(true);},

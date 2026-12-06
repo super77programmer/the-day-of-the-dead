@@ -1014,3 +1014,34 @@ body[data-mode="academic-tour"] #experience[data-chapter="threshold"] #class-pla
 #class-encounter button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
 .class-encounter-open :is(.chapter-caption,#hotspots,.journey-footer,#bottom-dock-shell,#touch-controls){visibility:hidden}
 @media(prefers-reduced-motion:reduce){#class-encounter[open]{animation:none}}
+
+/* Keep the welcome scene in the world: the caption follows Mokhles, not the bottom card. */
+#class-encounter[data-cast-layout="bubble"]{
+ inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ border:0;border-radius:0;padding:0;background:transparent;overflow:visible;animation:none;
+}
+#class-encounter[data-cast-layout="bubble"]::backdrop{background:transparent}
+#class-encounter[data-cast-layout="bubble"] :is(.class-encounter-top,h2,.cast-accessible-line){
+ position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+ clip-path:inset(50%);white-space:nowrap;border:0;
+}
+.cast-speech-bubble{
+ --cast-x:50vw;--cast-bottom:35vh;--cast-tail:50%;
+ position:absolute;left:var(--cast-x);top:var(--cast-bottom);transform:translate(-50%,-100%);
+ box-sizing:border-box;width:min(330px,calc(100vw - 24px));padding:10px 14px;
+ color:#fff3de;background:#21182b;border:1px solid #dbab65;border-radius:15px;
+ box-shadow:0 4px 16px #110b19a8;line-height:1.28;
+}
+.cast-speech-bubble[hidden]{display:none}
+.cast-speech-bubble::after{
+ content:"";position:absolute;left:var(--cast-tail);top:100%;width:10px;height:10px;
+ background:#21182b;border-right:1px solid #dbab65;border-bottom:1px solid #dbab65;
+ transform:translate(-50%,-5px) rotate(45deg);
+}
+.cast-bubble-name{display:block;color:#ffd38b;font-size:.75rem;font-weight:700;margin-bottom:4px}
+.cast-speech-bubble p{font-size:clamp(.97rem,3.4vw,1.16rem);min-height:2.56em}
+#class-encounter[data-cast-layout="bubble"] .class-encounter-actions{
+ position:absolute;inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ justify-content:center;pointer-events:none;
+}
+#class-encounter[data-cast-layout="bubble"] .class-encounter-actions button{pointer-events:auto}
