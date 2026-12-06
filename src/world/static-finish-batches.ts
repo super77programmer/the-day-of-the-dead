@@ -57,11 +57,13 @@ export function staticFinishMaterial(materials:T.MeshStandardMaterial[],finishEn
  * Per-face finish slots preserve their original colour, roughness and glow. */
 export function combineStaticFinishes(
   batches:Map<string,Batch>,casts:(name:string,material:T.Material)=>boolean,
+  extraTownFinishes=false,
 ){
   const bins=new Map<string,{key:string;name:string;material:T.MeshStandardMaterial;shadow:boolean;geos:T.BufferGeometry[]}[]>();
   for(const [key,batch] of batches){
     const name=key.slice(0,-batch.material.uuid.length);
-    if(!/^(home|upper-home|crossing)(:|$)/.test(name))continue;
+    if(!/^(home|upper-home|crossing)(:|$)/.test(name)&&
+      !(extraTownFinishes&&/^(?:street-(?:north|south)|plaza|plazuela|family-avenue|lantern-quarter|city-(?:street-blocks|distant-blocks|backlots))(?::|$)/.test(name)))continue;
     const state=finishKey(batch.material);if(!state)continue;
     if(batch.geos.some(g=>Object.keys(g.morphAttributes).length||Object.keys(g.attributes).sort().join(',')!=='normal,position,uv'))continue;
     const shadow=casts(name,batch.material);

@@ -27,8 +27,8 @@ const LOW={dprCap:0.85,pixels:800000,detail:0.5,crowd:0.7,particles:0.6,effects:
  * half resolution and soft shadows at 1024, caps DPR at 1.5, holds a 260-draw
  * ceiling.
  *
- * Neither is reachable without `?quality=school` / `?quality=laptop`: the cloud
- * default stays adaptive.
+ * Software rendering also starts on School unless the visitor chose a preset.
+ * The normal hardware default stays Adaptive.
  */
 export const SCHOOL={dprCap:1,pixels:700000,detail:.55,crowd:.45,particles:.4,effects:.35,msaa:0,bloomStrength:0,shadowSize:0,fps:30,maxDraws:150,fogFar:52,fogNear:26,textureMB:96,halfResBloom:false,shadows:false};
 export const LAPTOP={dprCap:1.5,pixels:2000000,detail:.9,crowd:.8,particles:.75,effects:.7,msaa:0,bloomStrength:.24,shadowSize:1024,fps:60,maxDraws:260,fogFar:74,fogNear:38,textureMB:180,halfResBloom:true,shadows:true};
@@ -64,7 +64,7 @@ export function renderProfile({width=1280,height=800,dpr=1,coarse=false,cores=8,
  // balanced bases, so adaptive downshift tiers still reduce work on a slow laptop.
  let cap=low?LOW.dprCap:(mode==='high'?2.0:mode==='balanced'?1.6:mode==='low'?.85:high?HIGH.dprCap:1.25);
  let pixels=low?LOW.pixels:(mode==='high'?3600000:mode==='low'?800000:mode==='balanced'?2300000:high?HIGH.pixels:(constrained?800000:1200000));
- if(mode==='auto'&&!low){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited&&!high)cap=Math.min(cap,1.1);}
+ if(mode==='auto'&&!low){cap*=tier===2?.72:tier===1?.86:1;pixels*=tier===2?.62:tier===1?.8:1;if(limited&&!high)cap=Math.min(cap,1.1);if(tier===2&&!high){cap=Math.min(cap,.85);pixels=Math.min(pixels,SCHOOL.pixels);}}
  // Scales the distances at which crowds and small decorations simplify (1 = default).
  const tierDetail=low?LOW.detail:(mode==='high'?1.5:mode==='balanced'?1.15:mode==='low'?.6:(constrained?.68:1)*(tier===2?.7:tier===1?.85:1));
  const detail=low?tierDetail:(mode==='low'?tierDetail:tierDetail*(high?HIGH.detail:1));
@@ -113,19 +113,21 @@ export function normalisePreset(value){
 /**
  * Resolve the preset for this page load. Precedence:
  *   1. `?quality=high` / `?quality=adaptive` (what the local run scripts pass)
- *   2. `?quality=detect`, which consults the GPU string via gpuTierPreset
+ *   2. A positively identified software backend starts on School
+ *   3. `?quality=detect`, which consults the GPU string via gpuTierPreset
  *   3. the adaptive default used by the cloud site
  *
  * The GPU name is only read when `detect` is requested: pass a function and it
  * is called once, so the extra capability probe costs nothing on the cloud site.
- * @param {{search?:string,gpu?:string|(()=>string),cores?:number,memory?:number}} [options]
- * @returns {'adaptive'|'high'|'school'|'laptop'}
+ * @param {{search?:string,gpu?:string|(()=>string),cores?:number,memory?:number,backend?:string}} [options]
+ * @returns {string}
  */
-export function resolvePreset({search='',gpu='',cores=8,memory=8}={}){
+export function resolvePreset({search='',gpu='',cores=8,memory=8,backend='unknown'}={}){
  let value='';
  try{value=new URLSearchParams(search||'').get('quality')??'';}catch{value='';}
  const key=value.trim().toLowerCase();
  if(QUALITY_PRESETS.includes(key))return key;
+ if(backend==='software')return 'school';
  if(key==='detect'||key==='gpu'||key==='auto-high'){
   // `gpu` may be a getter so the extra probe only runs when detection is asked for.
   return gpuTierPreset(typeof gpu==='function'?gpu():gpu,{cores,memory});

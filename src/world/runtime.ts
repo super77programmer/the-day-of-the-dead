@@ -80,9 +80,10 @@ export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQu
   // edge sampling on real or unidentified GPUs, and skip it only for a positively identified
   // software backend. This is a throwaway 1×1 capability probe, separate from the world canvas.
   const graphicsBackend=probeGraphicsBackend(),antialias=contextAntialias(graphicsBackend);
-  // 'adaptive' (the cloud default) unless the local run scripts or ?quality= ask for 'high'.
-  // The GPU name is read lazily, and only for the explicit local `?quality=detect` option.
-  const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name,cores:hints.cores,memory:hints.memory});
+  // Hardware uses the same default as before. Software starts in School mode.
+  // Explicit URL presets (including Adaptive) remain usable for comparisons.
+  const preset=resolvePreset({search:location.search,gpu:()=>probeGraphicsInfo().name,cores:hints.cores,memory:hints.memory,backend:graphicsBackend});
+  const automaticSchool=graphicsBackend==='software'&&preset==='school'&&resolvePreset({search:location.search})!=='school';
   let profile=renderProfile({width:host.clientWidth,height:host.clientHeight,dpr:devicePixelRatio,...hints,preset});
   // Submission cost is not covered by the pixel or frame budget: the high preset
   // raises the crowd LOD distance, which can triple draw calls at busy stops.
@@ -124,7 +125,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const hemi=new T.HemisphereLight(LIVING_DUSK.hemiSky,LIVING_DUSK.hemiGround,LIVING_DUSK.hemiIntensity);scene.add(hemi);
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
-  const world=createNeighborhood(livingRoot);createRealmThreshold(livingRoot);
+  const world=createNeighborhood(livingRoot,{extraStaticFinishes:automaticSchool});createRealmThreshold(livingRoot);
   // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
   // scene fog makes everything past `far` fade out, so the sector culler can stop
   // submitting it without anything popping.
@@ -132,7 +133,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // WAVE 4 — merge every untextured mesh in a sector into one vertex-coloured draw.
   // This is the school preset's main win: the static town goes from ~1 000 draws to
   // ~250 before any culling. Left out on the high preset, where draw count is free.
-  const bakeReport=preset==='school'||preset==='laptop'?bakeSectors(livingRoot,{minSectorSize:2}):undefined;
+  // The auto path batches before the neighborhood captures its visibility table;
+  // never run the legacy world-space bake over runtime-driven actors on that path.
+  const bakeReport=!automaticSchool&&(preset==='school'||preset==='laptop')?bakeSectors(livingRoot,{minSectorSize:2}):undefined;
   // LIGHT LANE: the capped practical-light pool rides with the living realm so it hides and
   // fades with it, and its size follows the adaptive-DPR profile from render-policy.
   // The Light lane's own practicals are only used on presets without the pool

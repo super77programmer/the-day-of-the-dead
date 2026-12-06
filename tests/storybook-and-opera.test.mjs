@@ -29,12 +29,13 @@ async function loadTs(filePath){
 
 test('the English exhibit builds a 3D ancient book on a pedestal with opening & page-turn animations',async()=>{
  const canvasDraws=[];
+ const canvases=[];
  const makeCtx=()=>new Proxy({
   createLinearGradient:()=>({addColorStop(){}}),
   measureText:v=>({width:String(v).length*18}),
   fillText:(...args)=>canvasDraws.push(args),
  },{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>((o[k]=v),true)});
- globalThis.document={createElement:()=>({width:1024,height:1280,getContext:makeCtx})};
+ globalThis.document={createElement:()=>{const canvas={width:1024,height:1280,getContext:makeCtx};canvases.push(canvas);return canvas;}};
  const {createLearningObjects}=await loadTs('src/world/learning-objects.ts');
  const scene=new T.Scene();
  const host={clientWidth:1280,clientHeight:720,dataset:{}};
@@ -44,11 +45,15 @@ test('the English exhibit builds a 3D ancient book on a pedestal with opening & 
  const collection=scene.getObjectByName('Town learning collection');
  const storyBoard=collection.children.find(c=>c.name==='The story room');
  assert.ok(storyBoard && storyBoard.children.length>6,'in-world story board builds the carved pedestal + open book');
+ assert.equal(scene.getObjectByName('Ancient story book on pedestal'),undefined,'opening the town does not build the close-up rig');
+ const closeupCanvases=()=>canvases.filter(c=>c.width===1024&&c.height===1280||c.width===512&&c.height===640);
+ assert.equal(closeupCanvases().length,1,'only the shared exhibit canvas is allocated at startup');
 
  const cam=new T.PerspectiveCamera(50,16/9,0.05,200);
  assert.equal(studies.open('story'),true);
  const bookDetail=scene.getObjectByName('Ancient story book on pedestal');
  assert.ok(bookDetail && bookDetail.visible,'opening story shows the 3D ancient book pedestal');
+ assert.equal(closeupCanvases().length,4,'first inspection allocates both spreads and the cover');
  assert.ok(canvasDraws.some(a=>String(a[0]).includes('THE LANTERN ON THE MARIGOLD BRIDGE')),'left spread draws the storybook plate header');
  assert.ok(canvasDraws.some(a=>String(a[0])==='T'),'right spread draws the large colored drop-cap initial');
 
@@ -67,6 +72,10 @@ test('the English exhibit builds a 3D ancient book on a pedestal with opening & 
  // Opening another exhibit hides the pedestal book and restores standard board
  studies.open('math');
  assert.equal(bookDetail.visible,false);
+ const canvasesBeforeReopen=closeupCanvases().length;
+ studies.open('story');
+ assert.equal(scene.getObjectByName('Ancient story book on pedestal'),bookDetail,'reopening reuses the same rig');
+ assert.equal(closeupCanvases().length,canvasesBeforeReopen,'reopening reuses the spread canvases');
  studies.dispose();
 });
 

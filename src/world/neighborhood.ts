@@ -62,7 +62,7 @@ export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:numb
  * no longer knows which prop it came from. The remaster audit builds with
  * `batch:false` so it can judge individual graves, walls and mourners.
  */
-export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={}) {
+export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extraStaticFinishes?:boolean}={}) {
   const batchStatic=options.batch!==false;
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const homeInteriorLoader=createHomeInteriorLoader(staticRoot);
@@ -648,7 +648,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     clearSeanceApron(scene);
     repeated.clear();
   }
-  if(batchStatic){combineStaticFinishes(batches,(name,mat)=>!noShadowZone.test(name)&&!noShadowMats.has(mat));staticRoot.clear();}
+  if(batchStatic){combineStaticFinishes(batches,(name,mat)=>!noShadowZone.test(name)&&!noShadowMats.has(mat),options.extraStaticFinishes);staticRoot.clear();}
   const introGround:T.Mesh[]=[];
   if(batchStatic)for(const [key,{material:mat,geos,shadow}] of batches){
     let merged=mergeGeometries(geos,false);

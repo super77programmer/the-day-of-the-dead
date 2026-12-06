@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Palette} from './materials';
 import {ball,box,candle,cylinder,flower,mesh} from './objects';
 import {createDomesticSurfaces} from './domestic-surfaces';
+import {mergePlayroomPropPaint} from './playroom-prop-batch.mjs';
 import {createTownBuilder} from './town-houses';
 import {buildHomeRoof} from './entrance-home';
 import {createEverydayResident} from './everyday-resident';
@@ -672,6 +673,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     for(const [j,mat] of [p.rose,p.paperTeal,p.ochre,p.blue].entries()){
       const a=j*Math.PI/2;ball(controller,mat,.145+Math.cos(a)*.024,.044,-.020+Math.sin(a)*.024,.009,.006,.009);
     }
+    mergePlayroomPropPaint(controller);
     const grips=[-1,1].map((side,index)=>{const grip=new T.Object3D();grip.name=(index===0?'Left':'Right')+' controller grip contact';grip.position.set(side*.205,.015,.022);controller.add(grip);return grip;});
     return {actor,controller,grips};
   });

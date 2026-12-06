@@ -89,6 +89,18 @@ test('preset resolution: URL wins, detect consults the GPU string, everything el
  assert.equal(normalisePreset(' High '),'high');assert.equal(normalisePreset('ultra'),'adaptive');
 });
 
+test('confirmed software gets the School profile without affecting hardware or explicit settings',()=>{
+ assert.equal(resolvePreset({backend:'software'}),'school');
+ assert.equal(resolvePreset({backend:'software',search:'?quality=detect',gpu:()=>{throw Error('Software must not probe twice');}}),'school');
+ for(const preset of QUALITY_PRESETS)assert.equal(resolvePreset({backend:'software',search:'?quality='+preset}),preset);
+ for(const backend of ['hardware','unknown'])assert.equal(resolvePreset({backend}),'adaptive');
+ const input={width:1366,height:768,dpr:1,quality:'auto'};
+ assert.equal(renderProfile(input).shadows,true);
+ const fallback=renderProfile({...input,tier:2});
+ assert.equal(fallback.shadows,false);
+ assert.ok(input.width*input.height*fallback.ratio**2<=700000.001);
+});
+
 test('GPU tier detection is cheap, conservative and keeps software rasterisers adaptive',()=>{
  assert.equal(gpuTierPreset('ANGLE (NVIDIA, NVIDIA GeForce RTX 5050 Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)'),'high');
  assert.equal(gpuTierPreset('ANGLE (NVIDIA GeForce GTX 1650/PCIe/SSE2)'),'high');
