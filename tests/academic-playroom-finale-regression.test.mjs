@@ -79,3 +79,13 @@ test('Escape cannot count the cinema or group video as completed in Academic Tou
     assert.match(declaration(name),/m\.oncancel=event=>\{event\.preventDefault\(\);if\(tourMode!=='academic-tour'\)finish\(\);\}/);
   }
 });
+test('an Academic disc insertion suppresses route-driven reopening until the game owns the modal',()=>{
+  const setupState={tourMode:'academic-tour',academicTour:{stage:'rally',runs:4},cdModal:{open:false},ps5Modal:{open:false},pendingDiscInsertion:{tourRun:4}};
+  const ctx=setup(['openCdModal'],setupState);
+  assert.doesNotThrow(()=>ctx.openCdModal());
+  const open=declaration('openCdModal');
+  assert.ok(open.indexOf('pendingDiscInsertion=ticket;')<open.indexOf('cdModal.close();\n  const start='));
+  assert.match(open,/if\(pendingDiscInsertion!==ticket\)return;\s*pendingDiscInsertion=undefined/);
+  assert.match(declaration('advanceJourney'),/if\(pendingDiscInsertion\?\.tourRun===academicTour\.runs\)return/);
+  assert.match(declaration('openPs5Game'),/if\(cdModal.open\)cdModal.close\(\)/);
+});

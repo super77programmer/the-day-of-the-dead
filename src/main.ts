@@ -256,9 +256,10 @@ let ps5Load=0;
 // Never auto-select the standalone Canvas prototype.
 const configuredAcademicRunner=resolveAcademicRunnerURL(import.meta.env.VITE_ACADEMIC_RUNNER_URL,location.href);
 let cdReturnFocus:HTMLElement|null=null;
+let pendingDiscInsertion:{tourRun:number}|undefined;
 function academicPlayroomPending(){return tourMode==='academic-tour'&&academicTour.stage==='rally';}
 function openCdModal(opener?:HTMLElement){
- if(cdModal.open||ps5Modal.open)return;
+ if(cdModal.open||ps5Modal.open||(tourMode==='academic-tour'&&pendingDiscInsertion?.tourRun===academicTour.runs))return;
  cdReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
  checkpointDelay?.kill();pauseTour();stopTravel();clearTouch();heldTravel.clear();world?.clearInput();inputObserver?.disable();
@@ -289,11 +290,15 @@ function openCdModal(opener?:HTMLElement){
  cdMount.querySelector<HTMLButtonElement>('#cd-close')!.onclick=()=>cdModal.close();
  cdMount.querySelector<HTMLButtonElement>('#cd-read-ict')!.onclick=()=>{cdModal.close();void siteMenu?.openPanel({view:'read',subject:'ict'});};
  cdMount.querySelector<HTMLButtonElement>('#cd-insert-ps5')!.onclick=()=>{
+  if(tourMode!=='academic-tour'){cdModal.close();openPs5Game();return;}
+  if(pendingDiscInsertion?.tourRun===academicTour.runs)return;
+  const ticket={tourRun:academicTour.runs};
+  pendingDiscInsertion=ticket;
   cdModal.close();
-  if(tourMode!=='academic-tour'){openPs5Game();return;}
-  const run=academicTour.runs;
   const start=()=>{
-   if(tourMode==='academic-tour'&&academicTour.runs===run&&academicTour.stage==='rally')openAcademicTourDde6($('#playroom-cd-chip'));
+   if(pendingDiscInsertion!==ticket)return;
+   pendingDiscInsertion=undefined;
+   if(tourMode==='academic-tour'&&academicTour.runs===ticket.tourRun&&academicTour.stage==='rally')openAcademicTourDde6($('#playroom-cd-chip'));
   };
   const animate=!!world&&ambient&&!reduced.matches;
   world?.insertPlayroomDisc(animate);
@@ -433,6 +438,8 @@ function closePs5Game(){
 async function openPs5Game(opener?:HTMLElement|null,startMath=false, academic?:{complete:()=>void;closed:()=>void;runner?:boolean}){
  if(ps5Modal.open)return;
  if(academicPlayroomPending()&&!academic){openCdModal(opener??undefined);return;}
+ // The tracked console exclusively owns the dialog once it begins.
+ if(cdModal.open)cdModal.close();
  ps5ReturnFocus=opener??(document.activeElement instanceof HTMLElement?document.activeElement:null);
  ps5OnClosed=academic?.closed;
  if(dialog.open)dialog.close();if(checkpoint.open)checkpoint.close();
@@ -1728,6 +1735,8 @@ function advanceJourney(_time:number,deltaMS:number){
  // Guided travel records the real arrival before opening the modal. The distance cap
  // only guards manual input, so the two paths cannot race within the last 2 cm.
  if(academicPlayroomPending()&&!tourPlaying){
+  // Closing the case starts the disc animation; the stationary rail must not reopen it.
+  if(pendingDiscInsertion?.tourRun===academicTour.runs)return;
   const gate=stops.find(s=>s.id==='playroom');
   if(gate){
    const gateDistance=route.distanceAt(gate.progress);
