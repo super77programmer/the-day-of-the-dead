@@ -148,3 +148,21 @@ The particles geometry stays under budget at 395.8 KiB of 400.
 Living total: 10,010 draws, 85,361 instances and 40.84 MiB geometry.
 Afterlife is unchanged. The full audit still exits 1 with three draw
 breaches: Home 99 of 78, Upper Home 80 of 70, Crossing 27 of 25.
+
+## Draw gate closed
+
+Compatible static room and crossing surfaces share a draw. They retain
+their original textures, shadow class, triangle order and finish values.
+Contiguous vertex ranges select colour, roughness, metalness and glow
+without adding a per-vertex buffer. Incompatible materials stay separate.
+
+Home: 77 / 78 draws. Upper Home: 63 / 70. Crossing: 20 / 25.
+Living: 9,964 draws, 85,361 instances, 40.50 MiB geometry.
+Afterlife: 1,828 draws, 33,986 instances, 46.43 MiB geometry.
+Both realms hold every original row. The audit exits 0.
+
+35 focused tests, typecheck and production build pass. The school-PC
+model is under its limits (street: 1,156 / 1,200 draws). A software GLES 3
+fixture compiled the finish hooks and rendered two indexed materials with
+the expected pixel values. This is not a full hardware-browser visual or
+FPS test. None of these results deploy or sign off the release.

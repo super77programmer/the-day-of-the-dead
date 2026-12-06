@@ -268,3 +268,36 @@ test('static scatter bakes the exact coloured tail with no loss or duplicate pla
   assert.equal(tint.getHexString(),['aabb11','ffaaff'][i]);
  }
 });
+
+test('static finish tables keep original material values and assign whole vertex ranges',async()=>{
+ const {combineStaticFinishes}=await src('static-finish-batches.ts');
+ const srcA=new T.MeshStandardMaterial({color:'#be5924',roughness:.24,metalness:.32});
+ const srcB=new T.MeshStandardMaterial({color:'#41abac',roughness:.71,metalness:.04,emissive:'#19402a',emissiveIntensity:.22});
+ const a=new T.BoxGeometry(),b=new T.BoxGeometry().translate(.45,.1,0);
+ const shadow=new T.MeshStandardMaterial({color:'#aaaaaa'});
+ const separateMap=new T.MeshStandardMaterial({color:'#bbbbbb',map:new T.Texture()});
+ const items=new Map([
+  ['home'+srcA.uuid,{material:srcA,geos:[a]}],
+  ['home'+srcB.uuid,{material:srcB,geos:[b]}],
+  ['home'+shadow.uuid,{material:shadow,geos:[new T.BoxGeometry()]}],
+  ['home'+separateMap.uuid,{material:separateMap,geos:[new T.BoxGeometry()]}],
+ ]);
+ combineStaticFinishes(items,(_,m)=>m!==shadow);
+ assert.equal(items.size,3,'do not merge separate textures or shadow classes');
+ const combined=[...items.values()].find(r=>r.material.name==='Static finish palette');
+ assert.ok(combined?.shadow);
+ assert.equal(combined.geos.length,2);
+ const counts=combined.geos.map(g=>g.attributes.position.count);
+ assert.equal(combined.geos[0].index.count,a.index.count);
+ assert.equal(combined.geos[1].index.count,b.index.count);
+ const shader={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};
+ combined.material.onBeforeCompile(shader,{});
+ assert.deepEqual(shader.uniforms.uFinishEnds.value,[counts[0],counts[0]+counts[1]]);
+ assert.deepEqual(shader.uniforms.uFinishColor.value.map(x=>x.getHexString()),['be5924','41abac']);
+ assert.deepEqual(shader.uniforms.uFinishSurface.value.map(x=>x.toArray()),[[.24,.32],[.71,.04]]);
+ assert.deepEqual(shader.uniforms.uFinishGlow.value[1].toArray(),srcB.emissive.clone().multiplyScalar(.22).toArray());
+ assert.match(shader.vertexShader,/gl_VertexID<uFinishEnds/);
+ assert.match(shader.fragmentShader,/int finishIndex=.*;\s*vec3 totalEmissiveRadiance=uFinishGlow\[finishIndex\];/);
+ assert.match(shader.fragmentShader,/float roughnessFactor = uFinishSurface\[finishIndex\]\.x/);
+ assert.match(shader.fragmentShader,/float metalnessFactor = uFinishSurface\[finishIndex\]\.y/);
+});

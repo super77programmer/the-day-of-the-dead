@@ -1,3 +1,4 @@
+import {combineStaticFinishes} from './static-finish-batches';
 import {combineResidentDraws} from './resident-draw-batches';
 import {packStaticPositions,packSmallIndex} from './pack-static-positions';
 import {consolidateDetailProps,consolidateHomeFurniture} from './prop-instancing';
@@ -545,7 +546,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     }
   };
   poseFlames(0);
-  const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
+  const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[];shadow?:boolean}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
   const tm=createTownMaterials(p);
   const spatialZones=new Set(['plaza','garden','lantern-quarter','artisan-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
@@ -637,16 +638,19 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     clearSeanceApron(scene);
     repeated.clear();
   }
-  if(batchStatic)staticRoot.clear();const introGround:T.Mesh[]=[];
-  if(batchStatic)for(const [key,{material:mat,geos}] of batches){
+  if(batchStatic){combineStaticFinishes(batches,(name,mat)=>!noShadowZone.test(name)&&!noShadowMats.has(mat));staticRoot.clear();}
+  const introGround:T.Mesh[]=[];
+  if(batchStatic)for(const [key,{material:mat,geos,shadow}] of batches){
     let merged=mergeGeometries(geos,false);
     if(merged){
       const name=key.slice(0,-mat.uuid.length);
       const compact=/^(home|upper-home|stair-hall|street-north|street-south|artisan-quarter|family-avenue|crossing|north-neighborhood)(:|$)/.test(name);
       if(compact){
-        const welded=mergeVertices(merged,1e-7);
-        merged.dispose();
-        merged=welded;
+        if(shadow===undefined){
+          const welded=mergeVertices(merged,1e-7);
+          merged.dispose();
+          merged=welded;
+        }
         // These surfaces are baked in world coordinates. Keep positions and triangle order,
         // and pack surface normals and UVs without introducing extra material batches.
         packStaticSurfaceAttributes(merged);
@@ -654,12 +658,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       }
       const m=new T.Mesh(merged,mat);
       if(mat instanceof T.MeshStandardMaterial&&!mat.displacementMap&&
-        mat.onBeforeCompile===T.Material.prototype.onBeforeCompile&&
-        /^(upper-home|street-north|street-south|family-avenue|crossing)(:|$)/.test(name)){
+        (shadow!==undefined||mat.onBeforeCompile===T.Material.prototype.onBeforeCompile)&&
+        /^(home|upper-home|street-north|street-south|family-avenue|crossing)(:|$)/.test(name)){
         const packed=packStaticPositions(merged,name.startsWith('crossing:')?.00075:.0005);
         if(packed){m.position.copy(packed.center);m.scale.setScalar(packed.scale);}
       }
-      m.name=name;m.receiveShadow=true;m.castShadow=!noShadowZone.test(name)&&!noShadowMats.has(mat);
+      m.name=name;m.receiveShadow=true;m.castShadow=shadow??(!noShadowZone.test(name)&&!noShadowMats.has(mat));
       staticRoot.add(m);if(name.startsWith('city-'))introGround.push(m);
     }
     geos.forEach(g=>g.dispose());
