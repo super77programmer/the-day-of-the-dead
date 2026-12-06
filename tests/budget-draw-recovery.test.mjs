@@ -127,3 +127,69 @@ test('room furniture batches do not mix separate rooms or drop instance colors',
   assert.equal(color.getHexString(),['ff0000','00ff00'][i]);
  }
 });
+
+test('rigid skin retains every original vertex through a changed pose and leaves held props alone',async()=>{
+ const {combineResidentDraws,rememberResidentParts}=await src('resident-draw-batches.ts');
+ const world=new T.Group(),root=new T.Group(),torso=new T.Group(),arm=new T.Group(),leg=new T.Group();
+ world.add(root);root.add(torso,leg);torso.add(arm);
+ torso.position.y=.95;arm.position.set(.24,.28,0);leg.position.set(-.12,.85,.04);
+ root.position.set(10,0,-3);root.rotation.y=.3;root.scale.setScalar(.84);
+ const material=new T.MeshStandardMaterial();
+ const joints=[torso,arm,leg];
+ const originals=joints.map((joint,i)=>{
+  const body=new T.Mesh(new T.BoxGeometry(.13,.29,.08),material);
+  body.position.set(.03,-.12,.1*i);body.rotation.x=.2*i;
+  body.scale.set(1+i*.15,1,.94);
+  joint.add(body);body.updateMatrix();return body;
+ });
+ rememberResidentParts(root,joints);
+ const prop=new T.Mesh(new T.SphereGeometry(.08),material);arm.add(prop);
+ const cleanup=combineResidentDraws(root);
+ const skin=root.children.find(o=>o.isSkinnedMesh);
+ assert.ok(skin);assert.equal(skin.material,material);assert.equal(prop.parent,arm);
+ assert.ok(originals.every(o=>o.parent===null));
+ const worldVertex=new T.Vector3(),skinVertex=new T.Vector3();
+ const read=()=>{
+  world.updateMatrixWorld(true);
+  let offset=0;
+  for(let k=0;k<originals.length;k++){
+   const source=originals[k],joint=joints[k],p=source.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){
+    worldVertex.fromBufferAttribute(p,i).applyMatrix4(source.matrix).applyMatrix4(joint.matrixWorld);
+    skin.getVertexPosition(offset+i,skinVertex).applyMatrix4(skin.matrixWorld);
+    assert.ok(skinVertex.distanceTo(worldVertex)<.00001);
+   }
+   offset+=p.count;
+  }
+  assert.equal(offset,skin.geometry.attributes.position.count);
+ };
+ read();
+ root.position.set(-5,1.4,6);root.scale.setScalar(.68);root.rotateY(.43);
+ arm.rotation.set(-.6,.1,.3);leg.rotation.set(.22,0,-.14);torso.rotation.y=.25;
+ read();
+ cleanup();
+});
+
+test('articulated near clothing follows the original crowd distance switch',async()=>{
+ const {combineResidentDraws,rememberResidentParts}=await src('resident-draw-batches.ts');
+ const {createCrowdLod}=await src('crowd-lod.ts');
+ const scene=new T.Group(),resident=new T.Group(),bones=[];
+ const shape=new T.BoxGeometry(.13,.22,.18),mat=new T.MeshStandardMaterial();
+ scene.add(resident);
+ for(let i=0;i<8;i++){
+  const bone=new T.Group();bone.position.set((i%2)*.19,Math.floor(i/2)*.3,0);
+  const part=new T.Mesh(shape,mat);bone.add(part);resident.add(bone);bones.push(bone);
+ }
+ rememberResidentParts(resident,bones);
+ const crowd=createCrowdLod(scene,undefined,combineResidentDraws);
+ const near=resident.children.find(o=>o.isSkinnedMesh);
+ const far=resident.children.find(o=>o.userData.crowdProxy);
+ assert.ok(near);assert.ok(far);assert.equal(crowd.count,1);
+ assert.equal(near.geometry.attributes.position.count,8*shape.attributes.position.count);
+ assert.equal(near.visible,true);assert.equal(far.visible,false);
+ crowd.update(new T.Vector3(100,1,0));
+ assert.equal(near.visible,false);assert.equal(far.visible,true);
+ crowd.update(new T.Vector3(1,1,0));
+ assert.equal(near.visible,true);assert.equal(far.visible,false);
+ crowd.dispose();
+});

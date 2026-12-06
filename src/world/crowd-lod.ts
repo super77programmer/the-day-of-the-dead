@@ -95,11 +95,12 @@ function bake(root:T.Object3D,parts:T.Mesh[]){
   return out;
 }
 
-export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>boolean=()=>false){
+export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>boolean=()=>false,foldNear?:(root:T.Object3D)=>(()=>void)|undefined){
   container.updateMatrixWorld(true);
   const infos=new Map<T.Object3D,Info>(),entries:Entry[]=[];
   measure(container,infos);
   let parts=0;
+  const cleanups:(()=>void)[]=[];
   const visit=(o:T.Object3D)=>{
     if(o instanceof T.Mesh||exclude(o))return;
     const info=infos.get(o)!;
@@ -113,6 +114,8 @@ export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>bool
       const proxies=bake(o,meshes);
       if(!proxies.length)return;
       // The figure's own children keep their order and parent, so code that addresses limbs by position still works.
+      const cleanup=foldNear?.(o);
+      if(cleanup)cleanups.push(cleanup);
       const own=[...o.children];
       o.add(...proxies);
       entries.push({root:o,parts:own,shown:own.map(c=>c.visible),proxies,far:false,near:false});parts+=info.meshes;
@@ -144,6 +147,6 @@ export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>bool
         if(far!==e.far||force)apply(e,far);
       }
     },
-    dispose(){for(const e of entries)for(const p of e.proxies)p.geometry.dispose();},
+    dispose(){for(const e of entries)for(const p of e.proxies)p.geometry.dispose();for(const cleanup of cleanups)cleanup();},
   };
 }

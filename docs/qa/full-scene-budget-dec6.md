@@ -77,3 +77,20 @@ Whole-scene Living: 10,369 → 10,359 draws, 87,079 instances unchanged,
 38.19 → 37.73 MiB geometry. Afterlife unchanged. The audit still exits 1
 with 14 Living breaches, no stale or unbudgeted owners. Total Living draws
 are 59 over the original limit. All existing limits remain in force.
+
+## Actor draw pass: artisan checkout queues
+
+Only the checkout-queue customers opt in. Opaque clothing and limb pieces
+with the same material and render state now share vertex buffers per
+character, with a single joint influence per vertex. This is an actual draw
+batch, not a change to the audit. Their head and blink rig, hands' pose
+controls, carried purchases, route occupancy and distant proxy stay in
+place. The distance proxy is baked from the original model before near
+pieces are assembled. Runtime shutdown releases the shared bone textures.
+
+Living actors: 7,623 to 7,276 draws (limit 7,400). Living total: 10,359
+to 10,012 draws (limit 10,300). Living instance counts are unchanged;
+geometry is 39.93 MiB versus 37.73 MiB before. Afterlife totals are
+unchanged. Twelve full-scene breaches remain; the audit still exits 1.
+No scene limit changed. The actor tests compare original and batched
+vertices under different poses and exercise near/far visibility.

@@ -1,3 +1,4 @@
+import {combineResidentDraws} from './resident-draw-batches';
 import {packStaticPositions} from './pack-static-positions';
 import {consolidateDetailProps,consolidateHomeFurniture} from './prop-instancing';
 import * as T from 'three';
@@ -739,7 +740,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   copalWisps.name='Cemetery copal incense wisps';copalWisps.frustumCulled=false;dynamic.add(copalWisps);
   const ambientMotion=createAmbientMotion(dynamic);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
-  const crowdLod=createCrowdLod(dynamic);
+  const crowdLod=createCrowdLod(dynamic,undefined,combineResidentDraws);
   let interactionBoost=0,interactionPos=new T.Vector3();
   // Lane 09 — shared practical glide state: the pair converges on its new post
   // instead of teleporting the instant a region box is entered, so illumination

@@ -1,3 +1,4 @@
+import {rememberResidentParts} from './resident-draw-batches';
 import * as T from 'three';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
@@ -977,6 +978,8 @@ export function buildArtisanQuarter(staticRoot:T.Group,dynamic:T.Group,p:Palette
   function addArtisan(x:number,z:number,angle:number,color:T.Material,variant:number,role:'potter'|'painter'|'luthier'|'musician'|'child'|'decorator'|'shopkeeper'|'visitor'|'queued'|'vendor',y=.02,seated=false,queueFront=false){
     const rig=makeResident(color,variant,role==='child');
     rig.group.name=`Artisan quarter ${role}`;
+    // Queue customers share the standard body rig and keep their held goods separate.
+    if(role==='queued')rememberResidentParts(rig.group,[rig.torso,...rig.arms,...rig.elbows,...rig.legs,...rig.knees]);
     rig.group.position.set(x,seated?-.32:y,z);rig.group.rotation.y=angle;living.add(rig.group);
     if(seated){rig.legs.forEach(l=>l.rotation.x=-1.45);rig.knees.forEach(k=>k.rotation.x=1.45);}
     actors.push({rig,role,phase:variant*1.6,baseY:rig.group.position.y,baseRot:angle,queueFront});
