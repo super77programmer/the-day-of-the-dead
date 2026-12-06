@@ -6,7 +6,7 @@
 #experience .intro-actions #enter-guided{background:linear-gradient(135deg,#f4b353,#e0922b);color:#20140a;font-weight:700;box-shadow:0 4px 16px rgba(244,179,83,.32)}
 #experience .intro-actions #enter-guided:hover:not(:disabled){background:linear-gradient(135deg,#ffc773,#eba03a);color:#1b1007;border-color:transparent}
 #experience .intro-actions button:focus-visible,.entry-soundcheck:focus-visible{outline:3px solid #ffd57e;outline-offset:2px}.entry-soundcheck{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;color:#e2c595;font-size:13px;text-decoration:none}
-#loading{font-size:13px;padding:10px 18px;border:1px solid rgba(244,179,83,.28);box-shadow:0 10px 30px rgba(0,0,0,.45);background:rgba(18,14,24,.88);bottom:100px;pointer-events:none}#loading span{width:12px;height:12px}
+#loading{font-size:13px;padding:10px 18px;border:1px solid rgba(244,179,83,.28);box-shadow:0 10px 30px rgba(0,0,0,.45);background:rgba(18,14,24,.88);pointer-events:none}#loading .loading-spin{width:12px;height:12px}
 #field-discovery{min-height:44px;padding:6px 12px;font-size:13px;border-color:#e6c99344;box-shadow:none}
 #field-question{top:auto;bottom:92px;width:min(340px,calc(100vw - 24px));max-height:min(460px,calc(100dvh - 180px));padding:16px;border-radius:12px;box-shadow:0 8px 28px #0004}
 #field-question h2{font-size:22px;margin:8px 0 12px}#field-question p,.field-answers button{font-size:14px;line-height:1.4}.field-answers{margin:12px 0;gap:6px}.field-answers button{min-height:44px;padding:8px 10px}.field-kicker{margin:4px 0;font-size:11px}.field-heading{font-size:12px}.field-footer{gap:10px;margin-top:12px}.field-footer button{min-height:44px;font-size:13px}

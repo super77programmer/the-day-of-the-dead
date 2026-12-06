@@ -29,7 +29,7 @@
 @media(hover:none){#visit-dock{opacity:.92}#checkpoint-hud{max-width:240px}}
 
 /* Bottom-right ⋮ trigger & popover */
-#dock-more{position:fixed;z-index:8;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;border:1px solid rgba(244,179,83,.34);background:rgba(20,14,27,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f9edda;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.46);pointer-events:auto;transition:background .16s ease,border-color .16s ease}
+#dock-more{position:fixed;z-index:8;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;border:1px solid rgba(244,179,83,.34);background:rgba(20,14,27,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f9edda;font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.46);pointer-events:auto;transition:background .16s ease,border-color .16s ease}
 #dock-more:hover,#dock-more[aria-expanded=true]{background:#f4b353;color:#251829;border-color:#f4b353}
 #visit-tools{position:fixed;z-index:9;right:14px;bottom:calc(62px + env(safe-area-inset-bottom));width:min(336px,calc(100vw - 28px));max-height:calc(100dvh - 135px);overflow:auto;background:rgba(24,17,32,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#f8e9d4;border:1px solid rgba(244,179,83,.30);border-radius:16px;padding:15px 16px;box-shadow:0 16px 48px rgba(0,0,0,.58);pointer-events:auto}
 #visit-tools[hidden]{display:none}
@@ -52,7 +52,7 @@
 .visit-rec-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 .visit-rec-actions button{font-size:12.5px;min-height:32px;padding:4px 9px;border-radius:8px;background:#ffffff10}
 
-body.concert-bar-open #loading{bottom:calc(130px + env(safe-area-inset-bottom))}
+body.concert-bar-open #loading{top:calc(50% - 16px)}
 #experience #finish-journey{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));right:14px;left:auto;z-index:7;font-size:13px;padding:9px 15px;min-height:38px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #experience.ending #visit-dock,#experience.ending #dock-more,#experience.ending #visit-tools,#experience.ending #checkpoint-hud{display:none}
 #experience #touch-controls{bottom:calc(64px + env(safe-area-inset-bottom));right:14px;z-index:7}
@@ -149,13 +149,13 @@ body.underworld-exploring #interact-chip{bottom:calc(102px + env(safe-area-inset
  #visit-dock button{padding:0 7px;font-size:12px;min-height:32px;min-width:28px}
  #checkpoint-hud{max-width:130px}
  #checkpoint-hud #cp-label{max-width:118px;font-size:11.5px}
- #dock-more{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:38px;height:38px}
+ #dock-more{right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:38px;height:38px}
  #visit-tools{right:10px;bottom:calc(54px + env(safe-area-inset-bottom));width:calc(100vw - 20px)}
  #concert-player.concert-dock-player{left:50%;right:auto;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:220px}
  #experience:not([data-chapter=threshold]) ~ #concert-player.concert-dock-player,
  #experience[data-touring=true] ~ #concert-player.concert-dock-player{left:auto;right:10px;transform:none;bottom:calc(56px + env(safe-area-inset-bottom))}
  #concert-player.concert-dock-player.minimized{width:max-content;min-width:186px}
- body.concert-bar-open #experience[data-chapter=threshold]:not([data-touring=true]) ~ #loading{bottom:calc(176px + env(safe-area-inset-bottom))}
+ body.concert-bar-open #experience[data-chapter=threshold]:not([data-touring=true]) ~ #loading{top:calc(50% - 32px)}
  #escort-tracker{left:10px;bottom:calc(52px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);font-size:11px}
  #experience #finish-journey{bottom:calc(102px + env(safe-area-inset-bottom));right:10px}
  #experience #touch-controls{right:10px;bottom:calc(102px + env(safe-area-inset-bottom))}
@@ -245,7 +245,7 @@ body:has(#visit-tools:not([hidden])) #concert-player,body:has(#afterlife-journey
 
 /* ── Unified Bottom-Center Minimized-Expanding Dock ── */
 .world-header{display:none!important}
-#bottom-dock-shell{position:fixed;z-index:42;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100vw - 24px);pointer-events:none}
+#bottom-dock-shell{position:fixed;z-index:42;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));margin-inline:auto;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 #bottom-dock-shell>*{pointer-events:auto}
 #dock-peek{display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 6px;border-radius:999px;border:1px solid rgba(255,241,215,.22);background:rgba(16,12,24,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.38);opacity:.90;transition:opacity .22s ease,background .22s ease,border-color .22s ease,transform .22s ease}
 #bottom-dock-shell:hover #dock-peek,#bottom-dock-shell:focus-within #dock-peek,#bottom-dock-shell.is-expanded #dock-peek{opacity:1;background:rgba(20,14,30,.94);border-color:rgba(244,179,83,.48)}
@@ -567,7 +567,7 @@ body[data-mode="data-files"] :is(#world,#experience,#site-menu-button),body:has(
 @keyframes ui-fade{from{opacity:0}}
 #loading{overflow:hidden}
 #loading:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 24%,rgba(255,214,140,.16) 44%,rgba(255,238,205,.30) 50%,rgba(255,214,140,.16) 56%,transparent 76%);animation:ui-sheen 1.55s cubic-bezier(.4,0,.6,1) infinite}
-#loading span{transition:border-color .2s ease}
+#loading .loading-spin{transition:border-color .2s ease}
 #ps5-modal[open]{animation:ui-fade .18s ease-out}
 #academic-theater-modal[open],#academic-video-placeholder-modal[open],#cd-inspect-modal[open]{animation:ui-rise .22s var(--ui-lift)}
 #academic-theater-modal[open] .drawer-close,#academic-video-placeholder-modal[open] .drawer-close{animation:ui-fade .3s ease-out .06s backwards}
@@ -576,7 +576,7 @@ body[data-mode="data-files"] :is(#world,#experience,#site-menu-button),body:has(
 /* ── Reduced motion: no entrance cascades, no lifts, no sheen; colour + focus stay ── */
 @media(prefers-reduced-motion:reduce){
  :root{--ui-lift:linear;--ui-press:linear}
- #mode-chooser .mode-btn,.chooser-card:before,.dfiles-item,.dfiles-subject,.dfiles-close,#dock-peek,#dock-more,#dock-expand-toggle,#visit-dock button,.world-hotspot,.hotspot-dot,.hotspot-dot:after,#interact-chip,#altar-objects,#playroom-cd-chip,#exit-underworld,#escort-tracker,.escort-actions button,#sky-flight-controls button,.presenter-tabs button,.presenter-head button,.presenter-qa details,#concert-player .concert-player-bar button,.score-controls button,.ps5-mini-btn,.ps5-pad-btn,.ps5-mode-btn,.cd-modal-actions .hub-btn,.visit-tools-heading button,.drawer-close,#visit-tools select,#visit-tools .visit-meta-grid button,#visit-tools .visit-context button,#visit-tools .visit-sound button,#visit-tools .visit-rec-actions button,#visit-tools .visit-recording summary,#loading span{transition:none!important}
+ #mode-chooser .mode-btn,.chooser-card:before,.dfiles-item,.dfiles-subject,.dfiles-close,#dock-peek,#dock-more,#dock-expand-toggle,#visit-dock button,.world-hotspot,.hotspot-dot,.hotspot-dot:after,#interact-chip,#altar-objects,#playroom-cd-chip,#exit-underworld,#escort-tracker,.escort-actions button,#sky-flight-controls button,.presenter-tabs button,.presenter-head button,.presenter-qa details,#concert-player .concert-player-bar button,.score-controls button,.ps5-mini-btn,.ps5-pad-btn,.ps5-mode-btn,.cd-modal-actions .hub-btn,.visit-tools-heading button,.drawer-close,#visit-tools select,#visit-tools .visit-meta-grid button,#visit-tools .visit-context button,#visit-tools .visit-sound button,#visit-tools .visit-rec-actions button,#visit-tools .visit-recording summary,#loading .loading-spin{animation:none!important;transition:none!important}
  #loading:after{animation:none!important}
  .mode-btn,.mode-btn:hover,.mode-num,.mode-btn .mode-num,.mode-btn:active,.mode-btn[aria-pressed=true]:hover,.dfiles-item:hover,.dfiles-subject:hover,.dfiles-close:hover,.dfiles-close:active,.world-hotspot:hover,.world-hotspot:active,#interact-chip:hover,#altar-objects:hover,#playroom-cd-chip:hover,#exit-underworld:hover,#dock-more:active,#visit-dock button:active,#district-jump-toggle:active,#district-jump-bar button:active,#dock-nav-strip .quiet-button:active,.visit-context button:active,.visit-sound button:active,.visit-meta-grid button:active,.visit-rec-actions button:active,.presenter-tabs button:hover,.presenter-tabs button:active,.ps5-mini-btn:active,.ps5-pad-btn:active,.ps5-mode-btn:active,.drawer-close:hover,.escort-actions button:hover,#sky-flight-controls button:hover,#mode-chooser .mode-btn{animation:none!important;transform:none!important}
  #mode-chooser .mode-btn,.chooser-hint,.mode-btn:after{animation:none!important}
@@ -922,7 +922,13 @@ body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experienc
 #mode-chooser .student-list{display:flex;flex-wrap:wrap;gap:2px 0;margin:0;padding:0;list-style:none;color:rgba(245,231,215,.79);font-size:.78rem;line-height:1.55}
 #mode-chooser .student-list li{padding:0;border:0;border-radius:0;background:transparent}
 #mode-chooser .student-list li:not(:last-child)::after{content:' · ';padding-inline:5px;color:#ffd08a}
-body:has(#mode-chooser:not([hidden])) #site-menu-button{display:none!important}
+body:has(:is(#mode-chooser,#data-files):not([hidden])) :is(#site-menu-button,#bottom-dock-shell,#dock-more){display:none!important}
+#mode-chooser:focus{outline:none}
+#mode-chooser .mode-btn:focus:not(:focus-visible){outline:none}
+#mode-chooser .mode-btn[data-mode="academic-tour"]:focus-visible{outline-color:#3e251a;outline-offset:-5px}
+#build-id{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:200;color:rgba(255,255,255,.6);font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none}
+body:has(#data-files:not([hidden])) #build-id{display:none}
+@media(max-width:700px){#build-id{display:none}}
 .world.world-cover{
   background-image:
     linear-gradient(90deg,rgba(18,14,28,.93),rgba(18,14,28,.28) 62%,rgba(18,14,28,.18)),

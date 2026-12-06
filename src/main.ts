@@ -83,7 +83,7 @@ const escHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const app=document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML=`
 <a class="skip-link" href="#reading-title">Skip to the reading view</a>
-<div id="mode-chooser" class="mode-chooser" role="dialog" aria-modal="true" aria-label="Choose how to explore the project">
+<div id="mode-chooser" class="mode-chooser" tabindex="-1" role="dialog" aria-modal="true" aria-label="Choose how to explore the project">
  <div class="chooser-card">
   <p class="chooser-kicker">Día de Muertos</p>
   <h1><span>Paths of</span><em>Remembrance</em></h1>
@@ -154,8 +154,8 @@ app.innerHTML=`
 </div>
 <div id="film-player" class="background-soundtrack" hidden aria-hidden="true"><div id="film-frame"></div></div>
 <div id="concert-player" class="concert-dock-player minimized" hidden role="region" aria-label="Local soundtrack player"><div class="concert-player-bar"><span id="concert-player-title">♫ Track 1</span><div><button id="concert-quick-play" type="button" aria-label="Pause soundtrack" aria-pressed="true">Pause</button><button id="concert-next" type="button" title="Switch Track 1 / Track 2" aria-label="Next track">⏭</button><a id="concert-youtube-link" href="https://youtu.be/S2eXKEOw1BU" target="_blank" rel="noopener" aria-label="Open the artist’s original page">↗</a><button id="concert-player-toggle" type="button" aria-expanded="false" aria-label="Expand player">▴</button><button id="concert-player-close" type="button" aria-label="Stop soundtrack">×</button></div></div><div id="concert-frame"></div></div>
-<div id="loading" role="status" aria-live="polite" hidden><span>Preparing the town…</span><span class="loading-detail"></span></div>
-<small id="build-id" aria-hidden="true" style="position:fixed;right:8px;bottom:8px;z-index:200;color:rgba(255,255,255,.45);font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none">${buildStamp}</small>
+<div id="loading" role="status" aria-live="polite" hidden><span class="loading-spin" aria-hidden="true"></span><span class="loading-label">Preparing the town…</span><span class="loading-detail"></span></div>
+<small id="build-id" aria-hidden="true">${buildStamp}</small>
 <div id="world-error" hidden role="status" aria-live="polite"><p></p><button id="error-read" type="button">Continue in the reading view</button><button id="reload" type="button">Reload 3D</button></div>
 <div id="render-error" hidden role="status" aria-live="polite"><p id="render-error-msg"></p><button id="render-error-retry" type="button">Retry 3D</button><button id="render-error-files" type="button">Open Data / Files</button><button id="render-error-read" type="button">Continue in the reading view</button></div>
 <main id="reading" class="culture-guide" hidden></main>
@@ -2092,7 +2092,7 @@ async function enterWorld(destination?:string){
  if(button&&!worldFailed){button.disabled=false;button.innerHTML=returnWorldLabel;}
  if(ready&&request===worldEntryRequest&&!dialog.open){toggleRead(false);if(destination)jumpTo(destination,false,undefined,true);}
 }
-async function setLoadingStage(stage:string){startupStage=stage;const loading=$('#loading');const first=loading.querySelector('span:first-child');if(first)first.textContent=stage;else{const label=document.createElement('span');label.textContent=stage;loading.prepend(label);}}
+async function setLoadingStage(stage:string){startupStage=stage;$('#loading .loading-label').textContent=stage;}
 async function startWorld(){
  try{
   await setLoadingStage('Loading 3D code');
@@ -2383,7 +2383,7 @@ document.addEventListener('keydown',e=>{
  else if(!e.shiftKey&&(document.activeElement===last||!items.includes(document.activeElement as HTMLElement))){e.preventDefault();first.focus();}
 });
 // Deep links
-if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();void startFreeRoam();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserBtns[0]?.focus({preventScroll:true}));}
+if(location.search.includes('mode=data-files')){queueMicrotask(()=>startDataFilesMode());}else if(location.search.includes('mode=free-roam')){queueMicrotask(()=>{setTourMode('free-roam');showWorldShell();void startFreeRoam();});}else if(location.search.includes('mode=academic-tour')){queueMicrotask(()=>startAcademicTour());}else{chooserEl.hidden=false;setTourMode(null);queueMicrotask(()=>chooserEl.focus({preventScroll:true}));}
 
 /* ─── Data / Files mode: catalogue every project asset, no WebGL ─── */
 type DFile={subject:string;label:string;type:'pdf'|'video'|'image'}&
