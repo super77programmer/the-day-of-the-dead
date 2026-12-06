@@ -568,7 +568,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[]}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
   const tm=createTownMaterials(p);
-  const spatialZones=new Set(['street-north','street-south','plaza','garden','lantern-quarter','artisan-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
+  const spatialZones=new Set(['plaza','garden','lantern-quarter','artisan-quarter','crossing','skyline','family-avenue','north-neighborhood','cemetery','plazuela','plazuela-street','evening-interiors','evening-residents','city-boundary']);
   const noShadowZone=/^(city-|skyline|cemetery|artisan-quarter|lantern-quarter)/;
   const noShadowMats=new Set<T.Material>([p.stone,p.floor,p.flame,p.orange,p.yellow,p.pink,p.leaf,p.water,p.wax,p.bread,p.icing,tm.paving,tm.leaf,tm.window]);
   const geoSizeVec=new T.Vector3();
@@ -579,7 +579,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>48.5&&z<=-37.5?'artisan-quarter':x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
       // A 32 m cemetery grid split material batches and increased visible draws
       // at the cemetery and inside the tomb, so keep the measured 40 m grid.
-      const cell=zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
+      // The narrow first street is normally seen lengthwise. Share its material batches
+      // across the centreline and north/south seam instead of submitting each cell twice.
+      // Keep blended surfaces in their original cells so their depth ordering does not change.
+      // All original transforms/materials stay intact; other districts keep their culling cells.
+      const streetZone=(zone==='street-north'||zone==='street-south')&&!o.material.transparent;
+      const cell=streetZone?`street-north:spine`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
         spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
