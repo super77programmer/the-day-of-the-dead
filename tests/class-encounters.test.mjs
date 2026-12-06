@@ -117,3 +117,19 @@ test('automatic academic narration comes from scripted cast stops rather than a 
  assert.ok(updates.every(call=>call.includes("blocked:tourMode==='academic-tour'||")));
  assert.match(source,/\$\('#hear-host'\)\.onclick=\(\)=>showHostStory/,'the optional story is still available by choice');
 });
+
+test('the brochure stays optional and the street action reports the explicit choice',()=>{
+ const dom=new JSDOM(html),root=dom.window.document.querySelector('dialog');
+ root.showModal=()=>root.setAttribute('open','');root.close=()=>root.removeAttribute('open');
+ root.querySelector('audio').pause=()=>{};
+ const scene=createClassEncounter(root,{shot:()=>{},restore:()=>{},canPlayVoice:()=>true,changed:()=>{}});
+ const choices=[],button=root.querySelector('[data-cast-brochure]'),next=root.querySelector('[data-cast-next]');
+ for(const useBrochure of [false,true]){
+  scene.reset();scene.show('street',choice=>choices.push(choice));
+  assert.equal(button.hidden,true);
+  next.click();assert.equal(button.hidden,true);
+  next.click();assert.equal(button.hidden,false);
+  (useBrochure?button:next).click();assert.equal(scene.active,false);
+ }
+ assert.deepEqual(choices,[false,true]);dom.window.close();
+});

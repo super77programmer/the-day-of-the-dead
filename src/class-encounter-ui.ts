@@ -21,6 +21,7 @@ export function createClassEncounter(root:HTMLDialogElement,options:Options){
  const audio=root.querySelector<HTMLAudioElement>('audio')!;
  const bubble=root.querySelector<HTMLElement>('[data-cast-bubble]')!;
  const bubbleText=root.querySelector<HTMLElement>('[data-cast-bubble-text]')!;
+ const brochure=root.querySelector<HTMLButtonElement>('[data-cast-brochure]')!;
  const full=root.querySelector<HTMLButtonElement>('[data-cast-full]')!;
  const view=root.ownerDocument.defaultView!;
  let captionTimer:number|undefined;
@@ -70,20 +71,20 @@ export function createClassEncounter(root:HTMLDialogElement,options:Options){
  }
  const seen=new Set<string>();
  let current:typeof classEncounters[keyof typeof classEncounters]|null=null;
- let done:(()=>void)|null=null,index=0,serial=0;
+ let done:((openBrochure?:boolean)=>void)|null=null,index=0,serial=0;
 
  function stopAudio(){
   audio.pause();
   if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load();}
  }
- function finish(proceed:boolean){
+ function finish(proceed:boolean,openBrochure=false){
   if(!current)return;
   serial++;
   const callback=done;
   current=null;done=null;stopReveal();head=null;stopAudio();root.close();
   bubble.hidden=true;full.hidden=true;delete root.dataset.castLayout;
   options.restore();options.changed();
-  if(proceed)callback?.();
+  if(proceed)callback?.(openBrochure);
  }
  function play(){
   if(!current||!audio.hasAttribute('src')||!options.canPlayVoice())return;
@@ -97,6 +98,7 @@ export function createClassEncounter(root:HTMLDialogElement,options:Options){
   const beat=encounterBeat(current.beats[index]);
   if(!beat?.speaker){finish(true);return;}
   const {speaker:person}=beat;
+  brochure.hidden=beat.id!=='mokhles-brochure';
   title.textContent=current.title;
   speaker.textContent=(beat.player?'You · ':'')+person.name+' · '+person.role;
   caption.lang='lang' in beat?String(beat.lang):'en';
@@ -123,6 +125,7 @@ export function createClassEncounter(root:HTMLDialogElement,options:Options){
  }
  next.onclick=()=>{if(!current)return;if(index+1>=current.beats.length)finish(true);else{index++;paint();}};
  skip.onclick=()=>finish(true);
+ brochure.onclick=()=>finish(true,true);
  full.onclick=()=>{
   if(!current||!head)return;
   if(full.getAttribute('aria-pressed')==='true'){
@@ -146,7 +149,7 @@ export function createClassEncounter(root:HTMLDialogElement,options:Options){
  root.oncancel=event=>{event.preventDefault();finish(true);};
  return {
   get active(){return current!==null;},
-  show(id:string,after:()=>void){
+  show(id:string,after:(openBrochure?:boolean)=>void){
    const encounter=(classEncounters as Record<string,typeof classEncounters[keyof typeof classEncounters]>)[id];
    if(!encounter||seen.has(id)||current)return false;
    seen.add(id);current=encounter;done=after;index=0;paint();

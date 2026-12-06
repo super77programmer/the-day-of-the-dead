@@ -136,3 +136,16 @@ test('School initially builds near signs only and prepares direct-entry captions
  lettering.update(0,'preparation',false,1,new T.Vector3(-20,4.5,-14));
  assert.ok(sign(scene,'preparation'),'direct entry never has to wait for an idle build');
 });
+
+test('the welcome lettering stays in frame when Mokhles is speaking on a phone',()=>{
+ for(const [width,height] of [[360,800],[390,844],[430,932]])for(const [focus,zoom] of [[1.56,.92],[1.07,.70]]){
+  const scene=new T.Scene(),lettering=createLettering(scene);
+  const camera=cameraFor('street',width,height),original=camera.quaternion.clone();
+  camera.lookAt(-.73,focus,-13.65);
+  camera.quaternion.rotateTowards(original,Math.max(0,camera.quaternion.angleTo(original)-.27));
+  camera.fov=Math.max(26,camera.fov*zoom);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  lettering.update(0,'street',false,camera.aspect,camera.position,camera);
+  const bound=projection(new T.Box3().setFromObject(sign(scene,'street')),camera);
+  assert.ok(bound.left>-.93&&bound.right<.93,JSON.stringify({width,zoom,bound}));
+ }
+});

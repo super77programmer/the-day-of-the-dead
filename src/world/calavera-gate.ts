@@ -161,7 +161,7 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
       const template=Math.min(i,voussoirs-1-i);
       let geo=stoneTemplates.get(template);
       if(!geo){geo=bevelSlab(radial,crown?1.15:1.06,depth,.03);stoneTemplates.set(template,geo);}
-      const stone=put(details,geo,crown?p.gold:i%2?p.terra:p.cream,px+nxn*.01,py+nyn*.01,face*(g.headDepth/2+depth/2-.05),Math.atan2(nyn,nxn));
+      const stone=put(details,geo,crown?p.gold:i%2?p.terra:p.cream,px+nxn*.01,g.springY+py+nyn*.01,face*(g.headDepth/2+depth/2-.05),Math.atan2(nyn,nxn));
       stone.userData.reuseDenseStatic=true;
     }
   }

@@ -167,10 +167,10 @@ test('the wiring in main.ts shows the HUD host, dismisses for free roam and does
   assert.ok(!main.includes('<div id="tour2-hud" hidden>'),'HUD host must not be hidden');
   assert.ok(main.includes('tour2Director.dismiss();'),'free roam hands the camera back with dismiss()');
   const begin=main.slice(main.indexOf('async function beginAcademicTour'),main.indexOf('const chooserBtns'));
-  assert.ok(begin.includes("tour2Director.start({afterFilm:'hold'})"),'academic tour plays the film and holds the camera for the host');
-  assert.ok(begin.includes("pendingPlayroomEntry=()=>{if(tourMode==='academic-tour'&&academicTour.stage==='rally')enterPlayroom();}"),'the playroom cut waits for the current Academic run and the film handoff');
-  assert.ok(!/tour2Director\.start\(\)/.test(begin),'no bare start() that would hand the camera to the stop tour');
-  assert.ok(main.includes("const enter=pendingPlayroomEntry;pendingPlayroomEntry=undefined;enter?.();"),'arrival-end performs the single cut');
+  assert.match(begin,/await prepareWorld\(\)/,'only enter after the town is available');
+  assert.match(begin,/placeAt\(0\);[\s\S]*presentGuidedStop\('threshold'\)[\s\S]*resumeGuidedAcademic\(\)/,'the city hands off to the first normal academic stop');
+  assert.doesNotMatch(begin,/tour2Director\.start\(/,'no second film blocks entry or takes the camera');
+  assert.match(main,/filmShadows\.end\(\)/,'scenic film still releases its shadow budget');
   assert.ok(main.includes('createShadowPacer(world.qa.renderer)'),'film shadow budget is wired');
   assert.ok(main.includes('onExit:()=>{'),'exit callback is wired');
 });

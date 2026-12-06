@@ -176,3 +176,17 @@ test('gate motif templates merge into vertex-coloured, indexed, uv-free geometry
     assert.ok(Number.isFinite(geo.boundingBox.min.x+geo.boundingBox.max.y),'finite template bounds');
   }
 });
+
+test('arch-facing stones stay in the arch band, not at visitor height',()=>{
+  const local=new T.Scene();
+  const root=buildCalaveraGate(local,world.p);
+  const stones=root.getObjectByName('Matching arch stones');
+  assert.ok(stones);
+  assert.equal(stones.children.length,18);
+  root.updateMatrixWorld(true);
+  for(const stone of stones.children){
+    const bounds=new T.Box3().setFromObject(stone);
+    assert.ok(bounds.min.y>3.5,'arch stone protrudes into pedestrian view: '+bounds.min.y);
+    assert.ok(bounds.max.y<7.3,'arch stone floats above the arch: '+bounds.max.y);
+  }
+});

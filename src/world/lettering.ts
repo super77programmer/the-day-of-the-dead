@@ -23,9 +23,9 @@ export function letterShapes(text:string,size:number){
   contours.forEach((c,i)=>{if(c.depth%2===1){const owner=containers[i].find(o=>o.depth===c.depth-1);const hole=new T.Path();hole.curves=c.path.curves;hole.currentPoint.copy(c.path.currentPoint);owner?.shape?.holes.push(hole);}});
   return shapes;
 }
-type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean;portraitScale?:number;maxHeight?:number;plaque?:boolean};
+type LetterSpec={id:string;english:string;spanish:string;position:number[];rotation:number;width:number;marker?:boolean;portraitScale?:number;portraitX?:number;maxHeight?:number;plaque?:boolean};
 const specs:LetterSpec[]=[
-  {id:'street',...LETTERING_COPY['street'],position:[0,3.12,-16],rotation:0,width:5.2},
+  {id:'street',...LETTERING_COPY['street'],position:[0,3.12,-16],rotation:0,width:5.2,portraitScale:.34,portraitX:-1.0},
   {id:'home',...LETTERING_COPY['home'],position:[-12.1,2.95,-21],rotation:Math.PI/2,width:4.1},
   {id:'family',...LETTERING_COPY['family'],position:[-10.5,2.35,-11.2],rotation:Math.PI,width:2.2},
   {id:'playroom',...LETTERING_COPY['playroom'],position:[-22.55,5.98,-12.35],rotation:Math.PI/2,width:2.5},
@@ -122,6 +122,7 @@ export function createLettering(scene:T.Scene,{prepareNearby=false}={}){
         if(spec.id===chapter||(spec.marker&&byDistance(spec,camera)<324))prepare(spec);
       }
       for(const e of entries.values()){
+        if(e.spec.portraitX!==undefined)e.group.position.x=aspect<.8?e.spec.portraitX:e.spec.position[0];
         const dx=camera.x-e.group.position.x,dz=camera.z-e.group.position.z;
         if(e.spec.marker){
           const distSq=dx*dx+dz*dz;

@@ -173,7 +173,7 @@ app.innerHTML=`
  <h2 id="class-encounter-title" data-cast-title></h2>
  <div class="cast-accessible-line" aria-live="polite" aria-atomic="true"><p data-cast-caption></p><p data-cast-translation hidden></p></div>
  <aside class="cast-speech-bubble" data-cast-bubble aria-hidden="true" hidden><span class="cast-bubble-name">Karim Mokhles</span><p data-cast-bubble-text></p></aside>
- <div class="class-encounter-actions"><button type="button" class="hub-btn is-primary" data-cast-next>Continue tour</button><button type="button" class="hub-btn" data-cast-skip>Skip scene</button><button type="button" class="hub-btn" data-cast-full hidden>Read full line</button><button type="button" class="hub-btn" data-cast-voice hidden>Replay voice</button></div>
+ <div class="class-encounter-actions"><button type="button" class="hub-btn is-primary" data-cast-next>Continue tour</button><button type="button" class="hub-btn" data-cast-skip>Skip scene</button><button type="button" class="hub-btn" data-cast-full hidden>Read full line</button><button type="button" class="hub-btn" data-cast-brochure hidden>Open brochure</button><button type="button" class="hub-btn" data-cast-voice hidden>Replay voice</button></div>
  <audio preload="none"></audio>
 </dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
@@ -487,7 +487,6 @@ function clearTouch(){touchPointers.clear();world?.setTouch(0,0);}
 const checkpoint=$<HTMLDialogElement>('#checkpoint'),seenCheckpoints=new Set<string>();let checkpointDelay:gsap.core.Tween|undefined,wordMotion:gsap.core.Timeline|undefined;
 let siteMenu:ReturnType<typeof createSiteMenu>|undefined;
 let nightOfMemories:ReturnType<typeof createNightOfMemoriesApp>|undefined;
-let pendingAcademicEntry:(()=>void)|undefined;
 type ModeId='academic-tour'|'free-roam'|'data-files';
 let tourMode:ModeId|null=null;
 let world:World|undefined,progress=0,currentChapter='threshold',exploring=false,readingMode=false,ambient=true,quality='auto',returnFocus:HTMLElement|null=null,tour2Director:any;
@@ -2199,7 +2198,6 @@ async function startWorld(){
       if(event.type==='arrival-start')filmShadows.begin();
       else if(event.type==='arrival-end'){
         filmShadows.end();
-        const enter=pendingAcademicEntry;pendingAcademicEntry=undefined;enter?.();
       }
       else if(event.type==='tour-dismiss'){if(tourMode!=='academic-tour'&&!exploring)setExplore(true);}
     },
@@ -2292,7 +2290,7 @@ const experienceEl=$('#experience')!;
 function setTourMode(m:ModeId|null){
  if(m!==tourMode&&classEncounter.active){classEncounter.cancel();world?.setPaused(false);}
  if(m!=='academic-tour'&&m!=='data-files'&&tourMode==='academic-tour'){
-  pendingAcademicEntry=undefined;guidedStudyDone=undefined;academicPlayback.pause();delete experience.dataset.academicArrival;academicTour.exit();
+  guidedStudyDone=undefined;academicPlayback.pause();delete experience.dataset.academicArrival;academicTour.exit();
  }
  document.body.dataset.mode=m??'';tourMode=m;world?.setTourExhibits(m==='academic-tour');
 }
@@ -2354,7 +2352,7 @@ function continueAcademicTown(){
  if(classEncounter.active)return true;
  if(tourMode!=='academic-tour'||!world||world.exploringUnderworld||readingMode||ending)return false;
  if(academicPlayroomPending()&&currentChapter==='playroom'){openCdModal($('#playroom-cd-chip'));return true;}
- if(pendingAcademicEntry||guidedStudyDone||classroomLessons?.open||cdModal.open||ps5Modal.open||$<HTMLDialogElement>('#academic-theater-modal').open)return true;
+ if(guidedStudyDone||classroomLessons?.open||cdModal.open||ps5Modal.open||$<HTMLDialogElement>('#academic-theater-modal').open)return true;
  cancelHostStory();
  if(!tourPlaying)resumeGuidedAcademic();
  academicPlayback.continue();
@@ -2371,22 +2369,23 @@ function finishGuidedPlayroom(){
  if(academicTour.stage!=='rally')return;
  if(academicTour.advance().next==='theater'){guidedStopsSeen.add('playroom');resumeGuidedAcademic();}
 }
-function presentClassEncounter(id:string,after:()=>void){
+function presentClassEncounter(id:string,after:(openBrochure?:boolean)=>void){
  if(!world||!Object.hasOwn(classEncounters,id)||classEncounter.active)return false;
  const run=academicTour.runs;
  const scene=world;
  const wasPaused=scene.isPaused();
  scene.setPaused(true,false);
- const opened=classEncounter.show(id,()=>{
+ const opened=classEncounter.show(id,openBrochure=>{
   scene.setPaused(false);
-  if(tourMode==='academic-tour'&&academicTour.runs===run&&world===scene)after();
+  if(tourMode==='academic-tour'&&academicTour.runs===run&&world===scene)after(openBrochure);
  });
  if(!opened&&!wasPaused)scene.setPaused(false);
  return opened;
 }
-function presentGuidedStop(id:string,afterCast=false){
+function presentGuidedStop(id:string,afterCast=false,openBrochure=false){
  if(!world||guidedStopsSeen.has(id))return false;
- if(!afterCast&&Object.hasOwn(classEncounters,id)&&presentClassEncounter(id,()=>{
+ if(!afterCast&&Object.hasOwn(classEncounters,id)&&presentClassEncounter(id,openBrochure=>{
+  if(id==='street'&&openBrochure){if(!presentGuidedStop(id,true,true))resumeGuidedAcademic();return;}
   if(!presentGuidedStop(id,true))resumeGuidedAcademic();
  })){pauseTour(false);return true;}
  experience.dataset.academicArrival=id;
@@ -2404,6 +2403,7 @@ function presentGuidedStop(id:string,afterCast=false){
   world.triggerInteraction('candle');
   cityAudio.playInteractionChime('candle');
  }
+ if(id==='street'&&!openBrochure)return false;
  if(id!=='street'&&id!=='graves'&&id!=='garden')return false;
  const stationId={street:'culture',graves:'anatomy',garden:'reflection'}[id]!;
  const station=classroomRoute.find(item=>item.id===stationId)!;
@@ -2433,7 +2433,7 @@ function presentGuidedStop(id:string,afterCast=false){
  return true;
 }
 async function beginAcademicTour(){
- pendingAcademicEntry=undefined;guidedStudyDone=undefined;classEncounter.reset();guidedStopsSeen.clear();delete experience.dataset.academicArrival;
+ guidedStudyDone=undefined;classEncounter.reset();guidedStopsSeen.clear();delete experience.dataset.academicArrival;
  academicBridgeDone=false;academicTour.begin();academicPlayback.reset(1);
  const run=academicTour.runs;
  pauseTour(false);
@@ -2446,8 +2446,7 @@ async function beginAcademicTour(){
  world?.resetPlayroomDisc();
  placeAt(0);
  const begin=()=>{if(tourMode==='academic-tour'&&academicTour.runs===run&&!presentGuidedStop('threshold'))resumeGuidedAcademic();};
- if(reduced.matches)begin();
- else{pendingAcademicEntry=begin;tour2Director.start({afterFilm:'hold'});}
+ begin();
 }
 const chooserBtns=Array.from(chooserEl.querySelectorAll<HTMLButtonElement>('.mode-btn'));
 const chooserLighter=$<HTMLInputElement>('#chooser-lighter');
