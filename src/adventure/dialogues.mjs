@@ -390,7 +390,7 @@ export function resolveNpcDialogue(npcId, state) {
         speaker: 'Mokhles',
         role: 'Historical Guide & Brochure Curator',
         pages: [
-          'Ahmed! You made it up the illuminated terrace steps just in time — I just attached our Paths of Remembrance invitation poster to this white angled arch.',
+          'Ahmad! You made it up the illuminated terrace steps just in time — I just attached our Paths of Remembrance invitation poster to this white angled arch.',
           'Día de los Muertos blends Indigenous Mesoamerican remembrance traditions with Catholic All Saints and All Souls observances. From early Chicano public art vigils in 1972 to UNESCO recognition in 2008 and USPS stamps in 2021, families kept memory joyful and community-centered.',
           'Take a copy of our Class 10E two-sided tri-fold brochure! Flip through the historical timeline here, then walk with me toward the Celebration Courtyard where Maya and Abuela Elena are preparing the ofrenda.',
         ],
@@ -416,8 +416,8 @@ export function resolveNpcDialogue(npcId, state) {
         role: 'Festival Organizer & Ofrenda Expert',
         pages: [
           placedCount >= 6
-            ? 'Ahmed, look how radiant our completed Courtyard Ofrenda is! Every portrait, marigold garland, pan de muerto, sugar calaverita, poem letter, and guitar keepsake tells one living family story.'
-            : `Welcome to the Celebration Courtyard, Ahmed! Beside Abuela Elena stands our three-tier ofrenda (${placedCount}/6 offerings placed, ${readiness}% town readiness).`,
+            ? 'Ahmad, look how radiant our completed Courtyard Ofrenda is! Every portrait, marigold garland, pan de muerto, sugar calaverita, poem letter, and guitar keepsake tells one living family story.'
+            : `Welcome to the Celebration Courtyard, Ahmad! Beside Abuela Elena stands our three-tier ofrenda (${placedCount}/6 offerings placed, ${readiness}% town readiness).`,
           'An ofrenda is an altar of welcome, never worship or sorrow: marigolds guide with color and scent, candles light the path, pan de muerto shares the family table, and framed portraits keep memories personal.',
           placedCount < 6
             ? 'Help Rosa, Diego, Sofia, and Mateo gather festival supplies around the plaza, collect the six family offerings, and place each one onto this altar!'
@@ -447,7 +447,7 @@ export function resolveNpcDialogue(npcId, state) {
         speaker: 'Omar',
         role: 'Scientist · Anatomy & Chemistry Host',
         pages: [
-          'Hey Ahmed! Because joyful calaveras are an iconic symbol of Día de los Muertos, we studied the real human skeleton and preservation chemistry on our A3 Science Poster right beside me.',
+          'Hey Ahmad! Because joyful calaveras are an iconic symbol of Día de los Muertos, we studied the real human skeleton and preservation chemistry on our A3 Science Poster right beside me.',
           'An adult skeleton has 206 bones — our diagram labels 16 key skeletal parts and demonstrates how antagonistic muscle pairs like the biceps and triceps pull across hinge, ball-and-socket, and pivot joints.',
           'For Chemistry, we compare living bone composite (calcium hydroxyapatite + collagen) with museum/medical preservation where formaldehyde cross-links proteins — noting clearly that embalming is studied as science, not as a Día de los Muertos custom.',
         ],
@@ -474,7 +474,7 @@ export function resolveNpcDialogue(npcId, state) {
         speaker: 'Hazem',
         role: 'Mathematical Bridge Engineer',
         pages: [
-          'Ahmed, welcome to the Bridge of Destiny! Look at our Mathematics Poster and bridge road model: the entire 24-unit span is engineered from six connected piecewise functions — three straight lines and three downward quadratic parabolas.',
+          'Ahmad, welcome to the Bridge of Destiny! Look at our Mathematics Poster and bridge road model: the entire 24-unit span is engineered from six connected piecewise functions — three straight lines and three downward quadratic parabolas.',
           'Every parabola uses vertex form y = a(x − h)² + k with negative curvature a = −0.5 so it forms a smooth arch you can drive over — like f₂: y = −0.5(x − 6)² + 4 on [4, 8], f₄: y = −0.5(x − 14)² + 3 on [12, 16], and f₆: y = −0.5(x − 22)² + 4 on [20, 24]. At x = 4, 8, 12, 16, and 20, neighboring equations meet at exact heights 2, 2, 1, 1, and 2 with zero gaps!',
           ready
             ? 'You completed the Six-Function Bridge drive and verified Task Sheet 2! Guardian Malek is ready right across the threshold to open the Sky Portal.'
@@ -504,7 +504,7 @@ export function resolveNpcDialogue(npcId, state) {
         speaker: 'Sara',
         role: 'International Festival Host (Français / Deutsch)',
         pages: [
-          'Bonsoir, Ahmed ! In our international festival pavilion, a French journalist and visitor share a voiced eight-turn cultural conversation about how families honor loved ones.',
+          'Bonsoir, Ahmad ! In our international festival pavilion, a French journalist and visitor share a voiced eight-turn cultural conversation about how families honor loved ones.',
           'Listen for polite French register — « vous », « je voudrais », « des roses d’Inde » (Mexican marigolds), and « demander la permission » before taking photographs. Our voiced German reportage and 8-panel comic (« Eine Zitrone für Oma ») are right in the companion tab!',
         ],
         choices: [
@@ -532,8 +532,8 @@ export function resolveNpcDialogue(npcId, state) {
         role: 'Guardian of the Portal',
         pages: [
           readyToCross
-            ? 'Ahmed, look above the Memorial Garden — Hazem’s six-function bridge is locked in golden resonance, and the Calavera Sky Portal is wide open!'
-            : 'Welcome to the threshold, Ahmed! I guard the Calavera Sky Portal that links our candlelit town to the luminous City of Memories.',
+            ? 'Ahmad, look above the Memorial Garden — Hazem’s six-function bridge is locked in golden resonance, and the Calavera Sky Portal is wide open!'
+            : 'Welcome to the threshold, Ahmad! I guard the Calavera Sky Portal that links our candlelit town to the luminous City of Memories.',
           'In real Mexican tradition, families scatter cempasúchil petals from the street to the home altar so loved ones find their way by color and scent. Our glowing sky-bridge is an artistic tribute to that tradition — step forward whenever you are ready to cross into the Afterlife!',
         ],
         choices: [

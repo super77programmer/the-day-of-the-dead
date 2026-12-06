@@ -1,3 +1,4 @@
+import {CAST} from '../academics/cast.mjs';
 /**
  * Structured content, coordinates, quests, dialogues, math equations, rhythm charts,
  * academic integrations, and cinematic camera presets for:
@@ -19,8 +20,8 @@ export const CULTURAL_NOTE =
 
 export const PROTAGONIST_PROFILE = {
   id: 'ahmed',
-  name: 'Ahmed',
-  fullName: 'Ahmed Ramy',
+  name: CAST.ahmad.split(' ')[0],
+  fullName: CAST.ahmad,
   role: 'Curious Protagonist & Explorer',
   wardrobe: 'Beige jacket, crisp white shirt, and dark trousers with a warm brass remembrance lantern',
   jacketColor: '#d6bfa2',
@@ -32,13 +33,13 @@ export const PROTAGONIST_PROFILE = {
  * Source-of-Truth Film-to-Game Continuity Matrix (4:49 Live-Action Film + 3D Afterlife Continuation).
  */
 export const FILM_GAME_CONTINUITY_SCENES = [
-  { timestamp: '00:02', title: 'Illuminated Stairs & Arrival', host: 'Ahmed', chapter: 'ch1', shotId: 'shot_01', location: 'MV Hyde Park Stone Steps & Calle de las Flores Threshold', gameplay: 'Arrive at the warm step-lit promenade and begin the Night of Memories.' },
-  { timestamp: '00:12', title: 'Nighttime Pedestrian Pathway', host: 'Ahmed', chapter: 'ch1', shotId: 'shot_01', location: 'Curved Stone Garden Walls, Glazed Doors & Lantern Path', gameplay: 'Walk the nighttime pathway framed by white stone walls, warm bollards, and marigolds.' },
+  { timestamp: '00:02', title: 'Illuminated Stairs & Arrival', host: 'Ahmad', chapter: 'ch1', shotId: 'shot_01', location: 'MV Hyde Park Stone Steps & Calle de las Flores Threshold', gameplay: 'Arrive at the warm step-lit promenade and begin the Night of Memories.' },
+  { timestamp: '00:12', title: 'Nighttime Pedestrian Pathway', host: 'Ahmad', chapter: 'ch1', shotId: 'shot_01', location: 'Curved Stone Garden Walls, Glazed Doors & Lantern Path', gameplay: 'Walk the nighttime pathway framed by white stone walls, warm bollards, and marigolds.' },
   { timestamp: '00:22', title: 'Invitation Poster on Angled Arch', host: 'Mokhles', chapter: 'ch1', shotId: 'shot_02', location: 'MV Hyde Park White Angled Arch [2.05, 0, -10.4]', gameplay: 'Discover the invitation poster attached to the angled arch and meet Mokhles.' },
   { timestamp: '00:32', title: 'Historical Explanation', host: 'Mokhles', chapter: 'ch1', shotId: 'shot_03', location: 'Angled Arch & Pedestrian Promenade', gameplay: 'Explore Indigenous Mesoamerican + Catholic synthesis and the 1848–2021 timeline.' },
   { timestamp: '00:55', title: 'Interactive Brochure', host: 'Mokhles', chapter: 'ch1', shotId: 'shot_03', location: 'Interactive Tri-Fold Pamphlet Station', gameplay: 'Receive and flip through the Class 10E Group 2 two-sided brochure & cause-effect diagram.' },
   { timestamp: '01:23', title: 'Maya Introduces the Ofrenda', host: 'Maya', chapter: 'ch2–ch4', shotId: 'shot_04', location: 'Celebration Courtyard Ofrenda [-13.5, 0, -27.5]', gameplay: 'Learn the meaning of each offering, gather festival supplies, and complete the 6-item ofrenda.' },
-  { timestamp: '01:43', title: 'Ahmed & Mokhles Walk Together', host: 'Ahmed & Mokhles', chapter: 'ch3', shotId: 'shot_02', location: 'Curved Stone Colonnade & Festival Plaza', gameplay: 'Traverse the illuminated garden arches linking the courtyard to the science & math stations.' },
+  { timestamp: '01:43', title: 'Ahmad & Mokhles Walk Together', host: 'Ahmad & Mokhles', chapter: 'ch3', shotId: 'shot_02', location: 'Curved Stone Colonnade & Festival Plaza', gameplay: 'Traverse the illuminated garden arches linking the courtyard to the science & math stations.' },
   { timestamp: '02:19', title: 'Omar’s Science Explanation', host: 'Omar', chapter: 'ch3', shotId: 'shot_05', location: 'Science Pavilion & A3 Poster Stand [38.2, 0, -40.2]', gameplay: 'Inspect the actual science poster, 16-part/206-bone skeleton, 3 joints, and preservation chemistry.' },
   { timestamp: '03:04', title: 'Hazem Introduces Mathematics', host: 'Hazem', chapter: 'ch5', shotId: 'shot_06', location: 'Bridge of Destiny Engineering Station [53.5, 0, -6.5]', gameplay: 'Meet Hazem at the white bridge arches to model the continuous 24-unit piecewise span.' },
   { timestamp: '03:42', title: 'Quadratic Examples', host: 'Hazem', chapter: 'ch5', shotId: 'shot_06', location: 'Bridge Coordinate Frame & Vertex Arch Display', gameplay: 'Verify vertex-form parabolas (a = -0.5) and parabolic car jump height h(t) peaking at 2.8 m.' },
@@ -415,7 +416,7 @@ export const ADVENTURE_NPCS = [
     defaultAnim: 'wave',
     portraitColor: '#475569',
     wardrobe: 'Dark jacket and dark trousers',
-    bio: 'Attaches the festival invitation poster to the angled stone arch, hands Ahmed the interactive tri-fold brochure, and explains the historical timeline.',
+    bio: 'Attaches the festival invitation poster to the angled stone arch, hands Ahmad the interactive tri-fold brochure, and explains the historical timeline.',
   },
   {
     id: 'maya',
@@ -495,7 +496,7 @@ export const ADVENTURE_NPCS = [
     defaultAnim: 'idle',
     portraitColor: '#eab308',
     wardrobe: 'Deep midnight guardian coat with marigold sash',
-    bio: 'Stands watch beside the Memorial Garden threshold, introduces the final Calavera Sky Portal, and triggers Ahmed’s cinematic crossing into the Afterlife.',
+    bio: 'Stands watch beside the Memorial Garden threshold, introduces the final Calavera Sky Portal, and triggers Ahmad’s cinematic crossing into the Afterlife.',
   },
 ];
 
@@ -1593,7 +1594,7 @@ export const CINEMATIC_SHOTS = [
     code: 'Shot 01',
     filmTimestamp: '00:02–00:12',
     title: 'Opening Bridge & Illuminated Stairs',
-    note: 'MV Hyde Park illuminated stone stairs & nighttime pedestrian pathway as Ahmed arrives in beige jacket.',
+    note: 'MV Hyde Park illuminated stone stairs & nighttime pedestrian pathway as Ahmad arrives in beige jacket.',
     world: 'living',
     choreography: 'opening_stairs_walk',
     duration: 7.0,
@@ -1610,7 +1611,7 @@ export const CINEMATIC_SHOTS = [
     code: 'Shot 02',
     filmTimestamp: '00:22',
     title: 'Poster Placement at Angled Arch',
-    note: 'Mokhles in dark clothing attaches the invitation poster to the white angled arch as Ahmed approaches.',
+    note: 'Mokhles in dark clothing attaches the invitation poster to the white angled arch as Ahmad approaches.',
     world: 'living',
     choreography: 'poster_placement',
     duration: 7.0,
@@ -1627,7 +1628,7 @@ export const CINEMATIC_SHOTS = [
     code: 'Shot 03',
     filmTimestamp: '00:32–00:55',
     title: 'Brochure & Historical Timeline Inspection',
-    note: 'Ahmed & Mokhles inspect the interactive Class 10E tri-fold brochure and 1848–2021 cultural timeline.',
+    note: 'Ahmad & Mokhles inspect the interactive Class 10E tri-fold brochure and 1848–2021 cultural timeline.',
     world: 'living',
     choreography: 'brochure_inspect',
     overlayDemo: 'brochure',
@@ -1698,7 +1699,7 @@ export const CINEMATIC_SHOTS = [
     code: 'Shot 07',
     filmTimestamp: '04:34 → Crossing',
     title: 'Portal Crossing with Malek',
-    note: 'Guardian Malek activates the glowing Marigold Bridge & Calavera Sky Portal as Ahmed steps onto the span.',
+    note: 'Guardian Malek activates the glowing Marigold Bridge & Calavera Sky Portal as Ahmad steps onto the span.',
     world: 'living',
     choreography: 'portal_activation',
     duration: 7.5,
@@ -1715,7 +1716,7 @@ export const CINEMATIC_SHOTS = [
     code: 'Shot 08',
     filmTimestamp: 'Afterlife · I',
     title: 'Afterlife Arrival · City of Memories',
-    note: 'Sweeping crane reveal past the Arrival Terrace marigold arch as Camila welcomes Ahmed to Spirit Street.',
+    note: 'Sweeping crane reveal past the Arrival Terrace marigold arch as Camila welcomes Ahmad to Spirit Street.',
     world: 'afterlife',
     choreography: 'skyline_reveal',
     duration: 8.0,
@@ -1784,7 +1785,7 @@ export const CINEMATIC_SHOTS = [
     code: 'Shot 12',
     filmTimestamp: 'Finale',
     title: 'Final Celebration · Courtyard Reunion',
-    note: 'Warm celebratory crane pull-back as Ahmed, Mokhles, Maya, Omar, Hazem, Sara, Malek & Abuela rejoice together.',
+    note: 'Warm celebratory crane pull-back as Ahmad, Mokhles, Maya, Omar, Hazem, Sara, Malek & Abuela rejoice together.',
     world: 'living',
     choreography: 'festival_finale',
     duration: 8.5,

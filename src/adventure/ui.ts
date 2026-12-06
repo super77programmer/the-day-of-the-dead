@@ -922,7 +922,7 @@ export function createNightOfMemoriesApp(hooks: NightOfMemoriesHostHooks) {
                 <div style="font-size:11px;color:#fcd34d;text-transform:uppercase;font-weight:700">MV Hyde Park Angled Stone Arch · 00:22</div>
                 <h3 style="margin:4px 0 8px;color:#fffbeb">Night of Memories — Día de los Muertos Cultural Showcase</h3>
                 <p style="font-size:13px;color:#e2e8f0;margin:0 0 8px">
-                  Mokhles placed this invitation poster on the illuminated white stone arch to welcome Ahmed into our town-wide celebration of remembrance, science, mathematics, languages, and music.
+                  Mokhles placed this invitation poster on the illuminated white stone arch to welcome Ahmad into our town-wide celebration of remembrance, science, mathematics, languages, and music.
                 </p>
                 <p style="font-size:12.5px;color:#cbd5e1;margin:0">${escapeHtml(CULTURAL_NOTE)}</p>
               </div>`

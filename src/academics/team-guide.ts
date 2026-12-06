@@ -1,3 +1,4 @@
+import {canonicalCastName,refreshCastCopy} from './cast.mjs';
 import type {HubApi} from './site-menu';
 import {guideSections,speakerSlots,paces,totalSeconds,filmingScriptShots} from './guide-data.mjs';
 import {groupRoster} from './data.mjs';
@@ -8,7 +9,7 @@ type Saved={names:string[];slots:Record<string,number>;done:string[];lines:Recor
 const KEY='dia-team-guide-v1';
 const defaultGroup2Names=groupRoster.map((person:{name:string})=>person.name);
 const blank=(withRoster=false):Saved=>({names:Array.from({length:speakerSlots},(_,i)=>withRoster?defaultGroup2Names[i]??'':''),slots:{},done:[],lines:{},pace:'standard',current:0});
-function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.names))return {...blank(),...raw,names:blank().names.map((_,i)=>String(raw.names[i]||'').slice(0,40))};}catch{/* start fresh */}return blank(true);}
+function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.names))return {...blank(),...raw,names:blank().names.map((_,i)=>canonicalCastName(String(raw.names[i]||'').slice(0,40)))};}catch{/* start fresh */}return blank(true);}
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const clock=(s:number)=>`${s<0?'−':''}${Math.floor(Math.abs(s)/60)}:${String(Math.floor(Math.abs(s))%60).padStart(2,'0')}`;
 

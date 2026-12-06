@@ -10,35 +10,35 @@ Record each introduction and foreign-language passage with the speaker in frame.
 
 ## Spoken script and shots
 
-### 1. Ahmad Rami · Opening and story · 0:00–0:38 · French
+### 1. Ahmad Ramy · Opening and story · 0:00–0:38 · French
 
 **On camera, then show the empty frame and first page of the story.**
 
-Can six equations help carry a memory home? I’m Ahmad Rami, and we’re Class 10E Group 2. In *Paths of Remembrance*, Lucía has to choose a photograph of Abuela Rosa for the family ofrenda. That empty frame is where the story begins. We built a town you can walk through and a bridge you can test for yourself.
+Can six equations help carry a memory home? I’m Ahmad Ramy, and we’re Class 10E Group 2. In *Paths of Remembrance*, Lucía has to choose a photograph of Abuela Rosa for the family ofrenda. That empty frame is where the story begins. We built a town you can walk through and a bridge you can test for yourself.
 
 Notre jeu s’appelle *Paths of Remembrance*. Pour le Jour des morts, Lucía cherche une photo de sa grand-mère pour l’autel familial. J’aime le début de l’histoire parce qu’un cadre vide peut raconter beaucoup de choses.
 
-### 2. Kareem Hazem · Celebration and brochure · 0:38–1:15 · French
+### 2. Karim Hazem · Celebration and brochure · 0:38–1:15 · French
 
 **Show the ofrenda, then hold on the brochure’s timeline and cause-and-effect diagram.**
 
-I’m Kareem Hazem. On a family ofrenda, photographs and favourite foods help people remember loved ones. Our brochure follows public celebrations in the United States through 2021. The arrows show how migration, family ties, and community arts shaped the ways people celebrate together. Traditions vary from family to family.
+I’m Karim Hazem. On a family ofrenda, photographs and favourite foods help people remember loved ones. Our brochure follows public celebrations in the United States through 2021. The arrows show how migration, family ties, and community arts shaped the ways people celebrate together. Traditions vary from family to family.
 
 Dans le jeu, on voit des offrandes sur les autels. Les familles les décorent avec des fleurs de cempasúchil, qu’on appelle aussi roses d’Inde. Je trouve ces gestes touchants parce qu’ils donnent une place aux souvenirs.
 
-### 3. Kareem Mokhless · Maths rally · 1:15–1:53 · German
+### 3. Karim Mokhless · Maths rally · 1:15–1:53 · German
 
 **Show the Maths Rally (Academic Journey → Mathematics → Driving Maths Game). Hold on span 2: the numbered gate, the equation panel, the parked function value, and the join check. The old bridge-builder is an archive, not the game you show.**
 
-I’m Kareem Mokhless. The rally road is the graph. Six spans carry us from zero, zero to twenty-four, two: three straight and three curved. On span two the road reaches that span’s highest point at x equals six. I drive through the numbered gates, because each gate is a domain endpoint, then park on the glowing marker so the game asks me for the function value. At the end of the curve, the next piece starts at the same height. Watch the distance and equation change together. The full route finishes at x equals twenty-four and y equals two.
+I’m Karim Mokhless. The rally road is the graph. Six spans carry us from zero, zero to twenty-four, two: three straight and three curved. On span two the road reaches that span’s highest point at x equals six. I drive through the numbered gates, because each gate is a domain endpoint, then park on the glowing marker so the game asks me for the function value. At the end of the curve, the next piece starts at the same height. Watch the distance and equation change together. The full route finishes at x equals twenty-four and y equals two.
 
 Die Brücke besteht aus sechs Abschnitten. Am Tag der Toten überquert Lucía die Brücke, um ihre Großmutter wiederzusehen. Mir gefällt diese Aufgabe, weil man sehen kann, wozu Gleichungen dienen.
 
-### 4. Malek Wessam · Case and GIMP layers · 1:53–2:28 · German
+### 4. Malek Wassam · Case and GIMP layers · 1:53–2:28 · German
 
 **Show the front, back, and disc, then open the real file in GIMP and toggle one layer. Hold on the summary and barcode.**
 
-I’m Malek Wessam. The front cover introduces the title, the lantern, and the town. On the back you can read the story premise and find the logo, credits, and classroom barcode. In GIMP, the artwork and lettering sit on separate layers, so we can change the image without rebuilding the whole cover.
+I’m Malek Wassam. The front cover introduces the title, the lantern, and the town. On the back you can read the story premise and find the logo, credits, and classroom barcode. In GIMP, the artwork and lettering sit on separate layers, so we can change the image without rebuilding the whole cover.
 
 Auf dem Cover sieht man unser Spiel zum Tag der Toten. Die orangefarbenen Blumen haben die Farben auf dem Cover inspiriert. Mir gefällt die Vorderseite, weil das Orange vor dem dunklen Blau leuchtet.
 
@@ -50,11 +50,11 @@ I’m Maya Tamer. Try bending your elbow. The biceps pulls as the triceps relaxe
 
 Notre affiche montre les os et les articulations de l’avatar du jeu. Dans une scène du Jour des morts, le personnage plie le coude pour porter une lanterne. J’aime cet exemple parce que je peux observer le mouvement sur mon propre bras.
 
-### 6. Sara Kadry · Counterclaim and response · 3:04–3:43 · French
+### 6. Sara Khadri · Counterclaim and response · 3:04–3:43 · French
 
 **Show a short walking clip, then the cultural explanation beside an in-world offering.**
 
-I’m Sara Kadry. Could a game turn someone’s tradition into decoration? That’s a fair concern. We explain what the offerings mean and where the game uses fiction. The lantern journey belongs to our story. Our French and German interviews show how a visitor can ask about the celebration respectfully.
+I’m Sara Khadri. Could a game turn someone’s tradition into decoration? That’s a fair concern. We explain what the offerings mean and where the game uses fiction. The lantern journey belongs to our story. Our French and German interviews show how a visitor can ask about the celebration respectfully.
 
 Notre jeu se déroule dans une ville imaginaire. Le guide explique les traditions du Jour des morts. Je trouve ces explications importantes parce que cette fête compte pour beaucoup de familles.
 

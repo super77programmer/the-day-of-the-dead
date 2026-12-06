@@ -1,3 +1,4 @@
+import {CAST} from './academics/cast.mjs';
 import '@fontsource/fraunces/latin-500.css';
 import '@fontsource/fraunces/latin-600-italic.css';
 import '@fontsource/source-sans-3/latin-400.css';
@@ -215,12 +216,12 @@ app.innerHTML=`
         <h2>Steps 5 &amp; 8 · Multilingual TV Dialogue &amp; Group Video</h2>
         <p style="color:var(--muted)">Captioned French and German animated interviews with AI voices. The studio has separate student recording tools, persuasive techniques, and three-minute presentation tips.</p>
         <div class="cause-box" style="margin-bottom:10px">
-          <h4>French animated interview (Step 5 · Ahmed Ramy, Karim Hazem, Omar Hani, Maya Tamer &amp; Sara Kadry)</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video><a class="file-chip" href="./?no3d&studio=fr">Open French scripts &amp; voiceover studio →</a>
+          <h4>French animated interview (Step 5 · ${CAST.ahmad}, ${CAST.karimHazem}, ${CAST.omar}, ${CAST.maya} &amp; ${CAST.sara})</h4><video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/fr.jpg"><source src="/project/interviews/fr.mp4" type="video/mp4"><track kind="captions" srclang="fr" label="Français" src="/project/interviews/fr.vtt"></video><a class="file-chip" href="./?no3d&studio=fr">Open French scripts &amp; voiceover studio →</a>
           <p><strong>Journaliste :</strong> Bonjour ! Pourquoi décore-t-on les rues avec des roses d’Inde ?<br><strong>Touriste :</strong> Bonjour ! Leur couleur et leur parfum guident les proches vers l’autel familial avec joie.</p>
         </div>
         <div class="cause-box" style="margin-bottom:10px">
-          <h4>German comic &amp; interview (Step 5 · Malek Wesam &amp; Karim Mokhles)</h4>
-          <img src="./academics/german-comic.jpg" alt="Eine Zitrone für Oma — 8-panel German comic book by Malek Wesam and Karim Mokhles" loading="lazy" style="width:100%;max-width:460px;display:block;margin:8px auto 10px;border-radius:10px;border:1px solid rgba(244,179,83,.45)">
+          <h4>German comic &amp; interview (Step 5 · ${CAST.malek} &amp; ${CAST.karimMokhless})</h4>
+          <img src="./academics/german-comic.jpg" alt="Eine Zitrone für Oma — 8-panel German comic book by ${CAST.malek} and ${CAST.karimMokhless}" loading="lazy" style="width:100%;max-width:460px;display:block;margin:8px auto 10px;border-radius:10px;border:1px solid rgba(244,179,83,.45)">
           <video class="gp-interview" controls playsinline preload="none" poster="/project/interviews/de.jpg"><source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt"></video>
           <div class="file-row" style="margin-top:8px"><a class="file-chip" href="./?no3d&studio=de">Open German scripts &amp; voiceover studio →</a><a class="file-chip" href="./project/german-interview.pdf" target="_blank" rel="noopener">German Comic &amp; Script PDF ↗</a></div>
           <p><strong>Malek (Journalist):</strong> Willkommen zurück zur Feier! Sag mal, Karim … warum hast du eine Zitrone mitgebracht?<br><strong>Karim (Tourist):</strong> Meine Oma hat Zitronentee geliebt. Auf Spanisch heißt es: Sie war meine ‚Media Naranja‘!</p>

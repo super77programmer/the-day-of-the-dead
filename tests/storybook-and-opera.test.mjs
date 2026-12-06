@@ -112,8 +112,8 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
 
  // Group 2 exact roster & language tracks
  assert.equal(groupRoster.length,7);
- assert.deepEqual(groupRoster.filter(m=>m.language==='German').map(m=>m.name).sort(),['Karim Mokhles','Malek Wesam']);
- assert.deepEqual(groupRoster.filter(m=>m.language==='French').map(m=>m.name).sort(),['Ahmed Ramy','Karim Hazem','Maya Tamer','Omar Hani','Sara Kadry']);
+ assert.deepEqual(groupRoster.filter(m=>m.language==='German').map(m=>m.name).sort(),['Karim Mokhless','Malek Wassam']);
+ assert.deepEqual(groupRoster.filter(m=>m.language==='French').map(m=>m.name).sort(),['Ahmad Ramy','Karim Hazem','Maya Tamer','Omar Hani','Sara Khadri']);
 
  // German comic + corrected vocabulary + exhibit registration
  await access(path.join(root,'public/academics/german-comic.jpg'));
@@ -123,7 +123,7 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
  assert.ok(deHtml.indexOf('interviews/de.mp4')<deHtml.indexOf('/academics/german-comic.jpg'),'the interview is visible before the companion comic');
  assert.ok(deHtml.includes('Karim legt die Zitrone neben ein Foto auf dem Altar.'));
  assert.ok(deHtml.includes('Malek schaltet das Mikrofon aus und singt kurz.'));
- assert.ok(deHtml.includes('Malek Wesam')&&deHtml.includes('Karim Mokhles'));
+ assert.ok(deHtml.includes('Malek Wassam')&&deHtml.includes('Karim Mokhless'));
  assert.equal(germanComic.taskSheet1.length,4);
  assert.doesNotMatch(JSON.stringify(germanVocabulary),/das Altaar|der Studierende|das Zuckerfest/);
  assert.match(panelsTs,/german:\['german-video','german-comic','german-script','german-task1'\]/);
@@ -140,7 +140,7 @@ test('German comic Eine Zitrone für Oma, Group 2 roster, and Task Sheet 1 deliv
  const ictHtml=subjectBodyHTML('ict');
  assert.ok(ictHtml.includes('GNU Image Manipulation Program')&&ictHtml.includes('RGB vs. CMYK vs. Grayscale'));
  const frHtml=subjectBodyHTML('french');
- assert.ok(frHtml.includes('Ahmed Ramy')&&frHtml.includes('Sara Kadry')&&frHtml.includes('Step 9'));
+ assert.ok(frHtml.includes('Ahmad Ramy')&&frHtml.includes('Sara Khadri')&&frHtml.includes('Step 9'));
 
  // Class 10E Group 2 invitation pamphlet spreads + PDF
  await access(path.join(root,'public/academics/pamphlet-page-1.jpg'));

@@ -1,3 +1,4 @@
+import {CAST} from './academics/cast.mjs';
 import {storyPages} from './story-pages.mjs';
 /** Learning objects in the fictional town. External references are source pointers. */
 const source={culture:'https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054',anatomy:'https://openstax.org/details/books/anatomy-and-physiology-2e',gimp:'https://docs.gimp.org/3.0/en/',flowers:'https://edis.ifas.ufl.edu/publication/NG045'};
@@ -55,8 +56,8 @@ export const exhibits=[
  page('A video made by your team','Introduce the game and your group members. A 3–5 minute promotional showcase pairs live team speaking with gameplay footage of the six-function course.','book'),
  page('Hook · explain · persuade','Plan a 3–5 minute group video: introduce the team, hook the audience, walk through the playable maths rally and its equations, use persuasive techniques, and address a counterclaim cleanly.','book'),
  page('French & German interviews','Open the cinema for two captioned journalist–tourist interviews with AI voices. Use the scripts for your separate student recordings.'),
- page('German comic · Eine Zitrone für Oma','Group 2 German members Malek Wesam (Journalist) and Karim Mokhles (Tourist) created the 8-panel comic “Eine Zitrone für Oma”, telling the story of a lemon brought for Diego’s grandmother’s ofrenda and shared Pan de Muerto.','comic'),
- page('Multilingual communication','Group 2 splits cleanly across tracks: Malek Wesam & Karim Mokhles present in German, while Ahmed Ramy, Karim Hazem, Omar Hani, Maya Tamer & Sara Kadry present in French.','book'),
+ page('German comic · Eine Zitrone für Oma',`Group 2 German members ${CAST.malek} (Journalist) and ${CAST.karimMokhless} (Tourist) created the 8-panel comic “Eine Zitrone für Oma”, telling the story of a lemon brought for Diego’s grandmother’s ofrenda and shared Pan de Muerto.`,'comic'),
+ page('Multilingual communication',`Group 2 splits cleanly across tracks: ${CAST.malek} & ${CAST.karimMokhless} present in German, while ${CAST.ahmad}, ${CAST.karimHazem}, ${CAST.omar}, ${CAST.maya} & ${CAST.sara} present in French.`,'book'),
  page('Share the work','Group roles keep production smooth: trouble shooter, task tracker, coordinator, resource monitor, and facilitator. In class, summarize all project stages and share your best highlight within three minutes.','book'),
  page('Team collaboration','Every group member prepares their own section so the class sees balanced participation, confident eye contact, and clear answers during live Q&A.','book'),
  page('Roles and grading','Trouble shooter solves technical hurdles; task tracker monitors milestones; coordinator balances tasks; resource monitor organizes media; facilitator guides communication across the project stages.','book') ]},

@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import {CAST} from './academics/cast.mjs';
 import {atlasHTML,bindAtlas} from './world-atlas';
 import {classroomArrival} from './academics/arrival.mjs';
 import {advanceAfterlifeTour,rejoinAfterlifeTour} from './world/afterlife-layout.mjs';
@@ -168,7 +169,7 @@ app.innerHTML=`
    <div style="background:#0a070f;border:1px solid rgba(244,179,83,.3);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px">
     <strong style="color:#f4b353">German comic &amp; interview</strong>
     <img data-src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic" style="width:100%;height:auto;border-radius:8px;background:#000;border:1px solid rgba(244,179,83,.35)">
-    <p style="font-size:12px;color:#c9b6a0">Malek Wesam &amp; Karim Mokhles&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo;.</p>
+    <p style="font-size:12px;color:#c9b6a0">${CAST.malek} &amp; ${CAST.karimMokhless}&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo;.</p>
     <button type="button" class="hub-btn" id="theater-german-film" style="margin-top:6px">Watch the German interview</button>
    </div>
   </div>
