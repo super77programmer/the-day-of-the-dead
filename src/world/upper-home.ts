@@ -309,9 +309,10 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   cylinder(media,p.iron,-.36,.96,0,.02,.32);box(media,p.dark,-.36,1.12,0,.18,.04,.06);
 
   // Interactive 3D CD Jewel Case & Optical Disc (Front + Back GIMP artwork) on the Playroom media cabinet
+  // Identical-resolution lossless textures; the original PNGs remain the downloadable print artwork.
   const cdStand=new T.Group();cdStand.name='Playroom 3D Game CD Case & Disc';cdStand.position.set(-.10,.80,.14);media.add(cdStand);
-  const cdFrontTex=new T.TextureLoader().load('/project/cd-front.png');cdFrontTex.colorSpace=T.SRGBColorSpace;
-  const cdBackTex=new T.TextureLoader().load('/project/cd-back.png');cdBackTex.colorSpace=T.SRGBColorSpace;
+  const cdFrontTex=new T.TextureLoader().load('/textures/playroom/cd-front.webp');cdFrontTex.colorSpace=T.SRGBColorSpace;
+  const cdBackTex=new T.TextureLoader().load('/textures/playroom/cd-back.webp');cdBackTex.colorSpace=T.SRGBColorSpace;
   const cdCase=new T.Group();cdCase.position.set(-.12,.14,0);cdCase.rotation.x=-.22;cdStand.add(cdCase);
   box(cdCase,p.dark,0,0,0,.28,.25,.022);
   mesh(cdCase,new T.PlaneGeometry(.26,.23),new T.MeshBasicMaterial({map:cdFrontTex}),0,0,.013);
@@ -324,7 +325,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const discRest=new T.Vector3(.03,.93,.18),discLift=new T.Vector3(.18,1.14,.43);
   const slotApproach=new T.Vector3(.755,1.08,.34),discInserted=new T.Vector3(.755,1.08,.025);
   cdDisc.position.copy(discRest);cdDisc.rotation.x=.22;
-  const discArtwork=new T.TextureLoader().load('/project/game-disc.png');discArtwork.colorSpace=T.SRGBColorSpace;
+  const discArtwork=new T.TextureLoader().load('/textures/playroom/game-disc.webp');discArtwork.colorSpace=T.SRGBColorSpace;
   const discRing=mesh(cdDisc,new T.RingGeometry(.014,.115,32),new T.MeshStandardMaterial({color:'#e8f4ff',metalness:.85,roughness:.18,side:T.DoubleSide}),0,0,0);
   const discLabel=mesh(cdDisc,new T.RingGeometry(.014,.115,32),new T.MeshBasicMaterial({map:discArtwork,side:T.DoubleSide}),0,0,.002);
   discRing.name='3D Optical Game Disc';discLabel.name='3D Optical Game Disc Artwork';

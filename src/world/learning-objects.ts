@@ -39,8 +39,8 @@ const STORY_FOLIO_CAPTIONS=[
  'Chapter VIII · Filling the empty wooden frame at dawn',
 ];
 const BOARD_IMAGES:Record<string,string>={
- 'cover-front':'/project/cd-front.png',
- 'cover-back':'/project/cd-back.png',
+ 'cover-front':'/textures/playroom/cd-front.webp',
+ 'cover-back':'/textures/playroom/cd-back.webp',
  'comic':'/academics/german-comic.jpg',
  'pamphlet-outside':'/academics/pamphlet-page-1.jpg',
  'pamphlet-inside':'/academics/pamphlet-page-2.jpg',
