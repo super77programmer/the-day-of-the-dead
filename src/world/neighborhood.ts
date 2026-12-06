@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {stepLegs} from './character-motion';
 import {petalCarpet,pomScatter,farPomGeometry} from './flora';
+import {buildTownFlagBatches} from './town-flag-batches';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
@@ -352,31 +353,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     line(staticRoot,p.wood,[new T.Vector3(-12.3,3.18,z),new T.Vector3(-8,2.94,z),new T.Vector3(-3.8,3.18,z)],.016);
     for(let i=0;i<10;i++){const flag=mesh(dynamic,new T.PlaneGeometry(.56,.65),paperMaterials[i%5],-12+i*.87,2.58+Math.abs(4.5-i)*.06,z);flags.push(flag);}
   }
-  const flagBatches:{batch:T.InstancedMesh;source:T.Mesh[];sphere:T.Sphere}[]=[];
-  const paperSwayUniforms:{value:number}[]=[];
-  for(const material of paperMaterials){
-    const sway={value:0};paperSwayUniforms.push(sway);
-    material.onBeforeCompile=shader=>{
-      shader.uniforms.uPaperTime=sway;
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uPaperTime;');
-      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x += sin(uPaperTime * 1.35 + position.y * 2.4 + position.x * 1.7) * max(0.0, position.y + 0.5) * 0.075;\ntransformed.z += cos(uPaperTime * 0.9 + position.x * 2.1) * max(0.0, position.y + 0.5) * 0.035;');
-    };
-    material.customProgramCacheKey=()=>`papel-picado-sway-${paperColors[paperMaterials.indexOf(material)]}`;
-  }
-  for(const material of paperMaterials){
-    const allForMat=flags.filter(f=>f.material===material);
-    for(const zone of ['S','N','H'] as const){
-      const source=allForMat.filter(f=>(f.position.x<-4.2?'H':f.position.z<-26?'N':'S')===zone);
-      if(!source.length)continue;
-      const batch=new T.InstancedMesh(new T.PlaneGeometry(1,1,3,6),material,source.length);
-      batch.name=`Town papel picado ${zone}`;
-      const box3=new T.Box3();
-      source.forEach((f,i)=>{const dimensions=(f.geometry as T.PlaneGeometry).parameters;f.scale.set(dimensions.width,dimensions.height,1);f.updateMatrix();batch.setMatrixAt(i,f.matrix);box3.expandByPoint(f.position);dynamic.remove(f);f.geometry.dispose();});
-      const sphere=box3.getBoundingSphere(new T.Sphere());sphere.radius+=1.5;
-      batch.boundingSphere=sphere;batch.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.frustumCulled=true;dynamic.add(batch);
-      flagBatches.push({batch,source,sphere});
-    }
-  }
+  const {batches:flagBatches,sway:paperSway}=buildTownFlagBatches(dynamic,flags,paperMaterials[0]);
   // Strings of warm bulbs add depth without a point light per lamp.
   for(const z of [-5.5,-15.5,-29.5,-39.5,-46.5]){
     line(staticRoot,p.iron,[new T.Vector3(-4,4.8,z),new T.Vector3(0,3.8,z),new T.Vector3(4,4.8,z)],.012);
@@ -788,7 +765,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       }
       staticRoot.visible=true;dynamic.visible=true;
       marketInteriors.update(camera,time,motion);
-      if(motion){paperSwayUniforms.forEach(u=>u.value=time);ambientMotion.update(time,true);}
+      if(motion){paperSway.value=time;ambientMotion.update(time,true);}
       catrinaCourtyard.update(time,motion?1:0,camera,cull?.frustum);
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
       const detail=cull?.detail??1;

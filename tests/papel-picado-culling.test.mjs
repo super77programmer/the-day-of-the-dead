@@ -11,12 +11,12 @@ const {createNeighborhood}=await import(await sourceURL(new URL('../src/world/ne
 test('every flag batch follows current visibility and only visible batches upload poses',()=>{
   const scene=new T.Scene(),world=createNeighborhood(scene),batches=[];
   scene.traverse(o=>{if(o instanceof T.InstancedMesh&&o.name.startsWith('Town papel picado '))batches.push(o);});
-  assert.ok(batches.length>2,'the test must cover several zones and colours');
+  assert.deepEqual(batches.map(o=>o.name).sort(),['Town papel picado H','Town papel picado N','Town papel picado S'],'all three culling zones remain, with one batch each');
   const camera=batches[0].boundingSphere.center.clone();camera.y=1.75;
   // A controlled visibility mask isolates batch visitation order from camera geometry.
   // The large living-world envelope remains visible so the normal update path runs.
   const selected=new Set([batches[0].boundingSphere]);
-  const frustum={intersectsSphere:sphere=>sphere.radius>100||selected.has(sphere)};
+  const frustum={intersectsBox:()=>true,intersectsSphere:sphere=>sphere.radius>100||selected.has(sphere)};
   const cull={frustum,far:950,inRoom:false};
   const versions=()=>batches.map(b=>b.instanceMatrix.version);
   const update=(time)=>world.update(time,.27,true,false,camera,cull);
@@ -26,7 +26,7 @@ test('every flag batch follows current visibility and only visible batches uploa
   });
 
   let before=versions();update(1);assertUploads(before,selected);
-  // Change which batch is seen: a previously hidden colour must become visible,
+  // Change which batch is seen: a previously hidden zone must become visible,
   // while every previously visible/offscreen batch must be reconsidered.
   selected.clear();selected.add(batches[1].boundingSphere);
   before=versions();update(2);assertUploads(before,selected);
