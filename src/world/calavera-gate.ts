@@ -97,12 +97,23 @@ function pillarLantern(parent:T.Object3D,m:ReturnType<typeof createTownMaterials
   const tip=put(parent,new T.ConeGeometry(.07,.12,4),iron,0,-.67,.46);tip.rotation.x=Math.PI;
 }
 
+function sameGeometryData(a:T.BufferGeometry,b:T.BufferGeometry){
+  const same=(x:T.TypedArray,y:T.TypedArray)=>x.constructor===y.constructor&&x.length===y.length&&x.every((v,i)=>v===y[i]);
+  if(!!a.index!==!!b.index||a.index&&b.index&&!same(a.index.array,b.index.array))return false;
+  const attrs=Object.keys(a.attributes);
+  return attrs.length===Object.keys(b.attributes).length&&attrs.every(key=>{
+    const x=a.attributes[key],y=b.attributes[key];
+    return !!y&&x.itemSize===y.itemSize&&x.normalized===y.normalized&&same(x.array,y.array);
+  });
+}
+
 export function buildCalaveraGate(parent:T.Object3D,p:Palette){
   const g=CALAVERA_GATE,m=createTownMaterials(p);
   const gate=new T.Group();gate.name='Calavera town gate';gate.position.set(g.x,0,g.z);parent.add(gate);
 
   // ---- Pillars: stacked beveled masonry, merged per material, then made solid.
   const pillars=new T.Group();pillars.name='Gate pillars';gate.add(pillars);
+  const pillarTemplates=new Map<T.Material,T.BufferGeometry>();
   for(const side of [-1,1]){
     const pillar=new T.Group();pillar.name=(side<0?'West':'East')+' gate pillar';pillar.position.x=side*g.pillarX;pillars.add(pillar);
     put(pillar,bevelBlock(1.74,1.34,.52),m.limestone,0,.26,0);
@@ -113,7 +124,19 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
     put(pillar,bevelBlock(1.72,1.36,.32),p.terra,0,3.92,0);
     put(pillar,bevelBlock(1.86,1.50,.24),m.limestone,0,4.20,0);
     batchRigid(pillar);
-    pillar.traverse(o=>{if(o instanceof T.Mesh)o.userData.solid='calavera gate pillar';});
+    pillar.traverse(o=>{
+      if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;
+      o.userData.solid='calavera gate pillar';
+      o.userData.reuseDenseStatic=true;
+      const shared=pillarTemplates.get(o.material);
+      if(side<0){pillarTemplates.set(o.material,o.geometry);return;}
+      // Compare the baked data before sharing, so a future asymmetric edit
+      // to just one pillar cannot replace its geometry with the other side.
+      if(!shared||!sameGeometryData(shared,o.geometry)){delete o.userData.reuseDenseStatic;return;}
+      const previous=o.geometry;
+      o.geometry=shared;
+      if(previous!==shared)previous.dispose();
+    });
   }
 
   // ---- Arch head: one beveled extrusion (spandrels + elliptical opening in a single contour).
@@ -121,6 +144,8 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
   mesh(head,archHeadGeometry(g),p.cream,0,g.springY,0);
   // Radiating beveled voussoirs dress the band; the crown stone is gold.
   const voussoirs=9;
+  const details=new T.Group();details.name='Matching arch stones';head.add(details);
+  const stoneTemplates=new Map<number,T.BufferGeometry>();
   for(const face of [1,-1]){
     const midRx=(g.openingHalfWidth+g.headHalfWidth)/2,midRy=(g.headRise+g.headHeight)/2;
     for(let i=0;i<voussoirs;i++){
@@ -131,7 +156,13 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
       const toTop=nyn>.05?(g.headHeight-py)/nyn:Infinity,toSide=Math.abs(nxn)>.05?(g.headHalfWidth-px)/Math.abs(nxn):Infinity;
       const radial=Math.min(toTop,toSide)-(crown?.02:.10);
       const depth=crown?.16:.12;
-      put(head,bevelSlab(radial,crown?1.15:1.06,depth,.03),crown?p.gold:i%2?p.terra:p.cream,px+nxn*.01,py+nyn*.01,face*(g.headDepth/2+depth/2-.05),Math.atan2(nyn,nxn));
+      // The visible front and back really use the same stone. Bind both
+      // placements to one unchanged shape instead of storing two baked copies.
+      const template=Math.min(i,voussoirs-1-i);
+      let geo=stoneTemplates.get(template);
+      if(!geo){geo=bevelSlab(radial,crown?1.15:1.06,depth,.03);stoneTemplates.set(template,geo);}
+      const stone=put(details,geo,crown?p.gold:i%2?p.terra:p.cream,px+nxn*.01,py+nyn*.01,face*(g.headDepth/2+depth/2-.05),Math.atan2(nyn,nxn));
+      stone.userData.reuseDenseStatic=true;
     }
   }
   put(head,bevelBlock(12.0,1.66,.28),m.limestone,0,6.64,0);           // cornice
@@ -142,7 +173,7 @@ export function buildCalaveraGate(parent:T.Object3D,p:Palette){
     put(head,bevelBlock(.32,.32,.44,.03),m.limestone,side*5.5,7.00,face*.55);
     const cap=put(head,new T.ConeGeometry(.20,.26,4),p.gold,side*5.5,7.35,face*.55);cap.rotation.y=Math.PI/4;
   }
-  batchRigid(head);
+  batchRigid(head,new Set([details]));
 
   // ---- Lanterns: one per pillar on the approach face. Emissive only.
   for(const side of [-1,1]){

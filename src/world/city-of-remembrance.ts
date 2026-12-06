@@ -274,7 +274,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const catrinaEffigy=new T.Group();catrinaEffigy.name='Generic Catrina courtyard effigy';catrinaEffigy.position.set(2.45,.12,1.72);catrinaEffigy.rotation.y=-.42;catrinaEffigy.scale.setScalar(.48);catrinaCourt.add(catrinaEffigy);
   mesh(catrinaEffigy,new T.ConeGeometry(.66,.72,10),p.purple,0,.45,0,1,1,1);
   mesh(catrinaEffigy,new T.CylinderGeometry(.18,.13,.34,8),p.cream,0,.98,0,1,1,1);
-  const catrinaHead=calavera(p,true);catrinaHead.position.set(0,1.36,.08);catrinaHead.scale.setScalar(.28);catrinaEffigy.add(catrinaHead);
+  const shareAvenueSkull=(skull:T.Group)=>skull.traverse(o=>{
+    if(o instanceof T.Mesh)o.userData.reuseAvenueSkull=true;
+  });
+  const catrinaHead=calavera(p,true);shareAvenueSkull(catrinaHead);catrinaHead.position.set(0,1.36,.08);catrinaHead.scale.setScalar(.28);catrinaEffigy.add(catrinaHead);
   for(const side of [-1,1]){
     const sleeve=mesh(catrinaEffigy,new T.CylinderGeometry(.09,.13,.46,6),p.rose,side*.36,.79,0,1,1,1);sleeve.rotation.z=side*.55;
     blossom(catrinaEffigy,side*.56,.83,.04,.14,side>0?p.yellow:p.orange);
@@ -292,7 +295,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   for(const x of [-2.35,2.35]){
     solid(box(catrinaGate,p.terra,x,1.45,0,.42,2.9,.48),'calavera town gate pier');
     box(catrinaGate,p.cream,x,2.95,0,.62,.18,.68);
-    const skull=calavera(p,true);skull.position.set(x,2.92,.28);skull.scale.setScalar(.3);catrinaGate.add(skull);
+    const skull=calavera(p,true);shareAvenueSkull(skull);skull.position.set(x,2.92,.28);skull.scale.setScalar(.3);catrinaGate.add(skull);
   }
   const townGateArch=arch(catrinaGate,p,0,0,0,4.7,3.65);townGateArch.position.z=.03;
   box(catrinaGate,p.purple,0,3.42,0,4.7,.18,.36);

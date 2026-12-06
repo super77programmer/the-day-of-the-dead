@@ -94,3 +94,21 @@ geometry is 39.93 MiB versus 37.73 MiB before. Afterlife totals are
 unchanged. Twelve full-scene breaches remain; the audit still exits 1.
 No scene limit changed. The actor tests compare original and batched
 vertices under different poses and exercise near/far visibility.
+
+## Geometry pass: gate masonry and family avenue
+
+The front and back arch stones and the identical pillar pieces reuse packed
+geometry. Their world transforms, triangle order and authored collision
+footprints are retained. Street north: 1,052.8 to 741.5 KiB (limit 830);
+draws 40 to 49 (limit 65), instances 1,471 to 1,499 (limit 1,550).
+
+Two identical decorative skulls already in Family Avenue share geometry.
+The crossing-side skull remains owned by Crossing. The avenue shares opaque
+batches across the width of each street segment while blended surfaces
+keep their original cells. Family Avenue: 550.1 to 361.7 KiB (limit 380),
+62 to 47 draws (limit 55).
+
+Living total: 10,012 to 10,006 draws; 87,079 to 87,146 instances; 39.93
+to 39.44 MiB geometry. Afterlife remains unchanged. Nine full-scene
+breaches remain. Crossing (214.5 KiB versus 120; 28 draws versus 25)
+is the remaining geometry limit. No ceiling or audit rule changed.

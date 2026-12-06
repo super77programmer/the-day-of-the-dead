@@ -564,26 +564,48 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       // Keep blended surfaces in their original cells so their depth ordering does not change.
       // All original transforms/materials stay intact; other districts keep their culling cells.
       const streetZone=(zone==='street-north'||zone==='street-south')&&!o.material.transparent;
-      // The connected artisan storefronts are seen together from cemetery to
-      // crossing. Group opaque prop materials across their width, not between
-      // successive blocks down the street. Blended props keep the original cells.
-      const courtStrip=zone==='artisan-quarter'&&!o.material.transparent;
-      const cell=streetZone?`${zone}:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
+      // Both sides of the artisan storefronts and family avenue are visible
+      // down their corridors. Group opaque materials across their width, not
+      // between successive blocks. Blended props keep their existing cells.
+      const courtStrip=(zone==='artisan-quarter'||zone==='family-avenue')&&!o.material.transparent;
+      const reusable=zone==='family-avenue'&&o.userData.reuseAvenueSkull;
+      if(reusable)o.userData.reuseDenseStatic=true;
+      const cell=reusable?`family-avenue:calavera-court`:streetZone?`${zone}:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
         spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
     }
   });
   if(!batchStatic)for(const entry of repeated.values())for(const m of entry.meshes)if(!m.parent)m.parent=staticRoot;
+  function packStaticSurfaceAttributes(geometry:T.BufferGeometry){
+    const normal=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv');
+    if(normal){
+      const packed=new T.Int8BufferAttribute(new Int8Array(normal.count*3),3,true);
+      for(let i=0;i<normal.count;i++)packed.setXYZ(i,normal.getX(i),normal.getY(i),normal.getZ(i));
+      geometry.setAttribute('normal',packed);
+    }
+    if(uv){
+      const packed=new T.Float16BufferAttribute(new Uint16Array(uv.count*2),2);
+      for(let i=0;i<uv.count;i++)packed.setXY(i,uv.getX(i),uv.getY(i));
+      geometry.setAttribute('uv',packed);
+    }
+  }
   for(const {key,material,geometry,meshes} of repeated.values()){
-    if(meshes.length>=12){
-      const batch=new T.InstancedMesh(geometry,material,meshes.length);
+    if(meshes.length>=12||(batchStatic&&meshes.length>=2&&meshes.every(m=>m.userData.reuseDenseStatic))){
+      // Shared architectural templates retain their full topology. Quantize
+      // in template space, then decode in each existing world transform.
+      const reuse=meshes.every(m=>m.userData.reuseDenseStatic);
+      const instanceGeometry=reuse?mergeVertices(geometry,1e-7):geometry;
+      const packing=reuse?packStaticPositions(instanceGeometry):null;
+      const decode=packing?new T.Matrix4().makeScale(packing.scale,packing.scale,packing.scale).setPosition(packing.center):null;
+      if(reuse)packStaticSurfaceAttributes(instanceGeometry);
+      const batch=new T.InstancedMesh(instanceGeometry,material,meshes.length);
       batch.name=key.slice(0,-material.uuid.length);
       let maxWorldDim=0;
       const gMax=geoMaxDim(geometry);
       for(let i=0;i<meshes.length;i++){
         const m=meshes[i];
-        batch.setMatrixAt(i,m.matrixWorld);
+        batch.setMatrixAt(i,decode?m.matrixWorld.clone().multiply(decode):m.matrixWorld);
         if(maxWorldDim<.42){
           const ms=Math.max(Math.abs(m.scale.x),Math.abs(m.scale.y),Math.abs(m.scale.z))*gMax;
           if(ms>maxWorldDim)maxWorldDim=ms;
@@ -616,17 +638,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
         merged=welded;
         // These surfaces are baked in world coordinates. Keep positions and triangle order,
         // and pack surface normals and UVs without introducing extra material batches.
-        const normal=merged.getAttribute('normal'),uv=merged.getAttribute('uv');
-        if(normal){
-          const packed=new T.Int8BufferAttribute(new Int8Array(normal.count*3),3,true);
-          for(let i=0;i<normal.count;i++)packed.setXYZ(i,normal.getX(i),normal.getY(i),normal.getZ(i));
-          merged.setAttribute('normal',packed);
-        }
-        if(uv){
-          const packed=new T.Float16BufferAttribute(new Uint16Array(uv.count*2),2);
-          for(let i=0;i<uv.count;i++)packed.setXY(i,uv.getX(i),uv.getY(i));
-          merged.setAttribute('uv',packed);
-        }
+        packStaticSurfaceAttributes(merged);
       }
       const m=new T.Mesh(merged,mat);
       if(mat instanceof T.MeshStandardMaterial&&!mat.displacementMap&&
