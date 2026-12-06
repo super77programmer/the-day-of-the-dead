@@ -3,7 +3,7 @@ import {packStaticPositions,packSmallIndex} from './pack-static-positions';
 import {consolidateDetailProps,consolidateHomeFurniture} from './prop-instancing';
 import * as T from 'three';
 import {stepLegs} from './character-motion';
-import {petalCarpet,pomScatter,farPomGeometry} from './flora';
+import {petalCarpet,pomScatter,farPomGeometry,bakeStaticPetalTail} from './flora';
 import {buildTownFlagBatches} from './town-flag-batches';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hiddenByThreshold} from './threshold-occlusion.mjs';
@@ -330,13 +330,13 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   // Petal paths follow the street, turn into the home, then return toward the garden.
   const petalGeo=new T.SphereGeometry(1,5,3),matrix=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),sc=new T.Vector3();
   // A glowing carpet down the street, as in the key art: dense at the centre, thinning to the kerbs, then into the home and on to the garden.
-  petalCarpet(staticRoot,p.orange,5200,(r,i)=>{
+  const orangeCarpet=petalCarpet(staticRoot,p.orange,5200,(r,i)=>{
     const across=(r()+r()+r()-1.5)*1.25;let x=across,z=-r()*57;
     if(i<900){x=-3-r()*8.3;z=-21+across*.75;}
     if(i>4500){x=56+across;z=-10+r()*5;}
     return [x,.034+r()*.03,z];
   });
-  petalCarpet(staticRoot,p.yellow,1100,(r,i)=>{const across=(r()+r()-1)*1.5;return i<200?[-3-r()*8.3,.04+r()*.03,-21+across*.7]:[across,.04+r()*.03,-r()*57];},207);
+  const yellowCarpet=petalCarpet(staticRoot,p.yellow,1100,(r,i)=>{const across=(r()+r()-1)*1.5;return i<200?[-3-r()*8.3,.04+r()*.03,-21+across*.7]:[across,.04+r()*.03,-r()*57];},207);
   {
     // Blooms and low candles mark both edges of the path.
     const blooms:[number,number,number][]=[],lights=new T.Group();lights.name='Petal path candles';staticRoot.add(lights);
@@ -669,6 +669,23 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     staticRoot.updateMatrixWorld(true);
     consolidateDetailProps(staticRoot);
     consolidateHomeFurniture(staticRoot);
+    // Keep exactly the old seeded path. Only the static representation of the
+    // doorstep and garden scatter changes; airborne petals still animate.
+    bakeStaticPetalTail(orangeCarpet,340);
+    bakeStaticPetalTail(yellowCarpet,1100);
+    bakeStaticPetalTail(garden.pathMesh,280);
+    const fixedScatter=staticRoot.children.filter((o):o is T.InstancedMesh=>
+      o instanceof T.InstancedMesh&&o.material===p.orange&&!o.castShadow&&
+      o.geometry.getAttribute('position').count===24);
+    const market=fixedScatter.find(o=>o.userData.cityZone==='artisan-quarter'&&o.name==='Marigold petal carpet');
+    const house=fixedScatter.find(o=>o.name==='home'&&o.count>=16);
+    const southern=fixedScatter.find(o=>o.name==='street-south:spine'&&o.count>=16);
+    if(market)bakeStaticPetalTail(market,60);
+    if(house){
+      const baked=bakeStaticPetalTail(house,16);
+      if(baked)baked.userData.cityZone='home';
+    }
+    if(southern)bakeStaticPetalTail(southern,16);
   }
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);

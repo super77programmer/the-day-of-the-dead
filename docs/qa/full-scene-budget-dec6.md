@@ -127,3 +127,24 @@ still open. Street north and Family Avenue geometry continue to pass:
 741.5 of 830 KiB and 361.7 of 380 KiB respectively. Living total:
 10,005 draws, 87,173 instances, 39.35 MiB geometry. Afterlife is unchanged.
 Eight breaches remain; the full audit still exits 1.
+
+## Instance pass: fixed petal scatter
+
+Selected ground-only petals now use fixed vertex buffers instead of
+individual GPU transforms. This does not reduce the petal population:
+the test checks the same triangle vertices and colours. Airborne and
+animated petals are unchanged, and every district retains its instances'
+original audit owner. A small geometry and draw trade-off is explicit.
+
+| Owner | Instances before | Instances after | Original ceiling |
+|---|---:|---:|---:|
+| Actors | 11,020 | 9,580 | 9,600 |
+| Particles | 1,264 | 984 | 1,000 |
+| Artisan quarter | 6,655 | 6,595 | 6,600 |
+| Home | 3,415 | 3,399 | 3,400 |
+| Street south | 793 | 777 | 780 |
+
+The particles geometry stays under budget at 395.8 KiB of 400.
+Living total: 10,010 draws, 85,361 instances and 40.84 MiB geometry.
+Afterlife is unchanged. The full audit still exits 1 with three draw
+breaches: Home 99 of 78, Upper Home 80 of 70, Crossing 27 of 25.

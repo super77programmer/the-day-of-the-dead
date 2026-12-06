@@ -238,3 +238,33 @@ test('byte indices preserve every original triangle index, including 255',async(
  assert.ok(large.index.array instanceof Uint16Array);
  assert.equal(large.index.getX(2),256);
 });
+
+test('static scatter bakes the exact coloured tail with no loss or duplicate placement',async()=>{
+ const {bakeStaticPetalTail}=await src('flora.ts');
+ const geometry=new T.BoxGeometry(),material=new T.MeshStandardMaterial({color:'#cc8222'});
+ const group=new T.Group(),scatter=new T.InstancedMesh(geometry,material,3),matrix=new T.Matrix4();
+ scatter.name='petal test';scatter.position.x=6;group.add(scatter);scatter.updateMatrix();
+ for(let i=0;i<3;i++){
+  matrix.makeRotationY(i*.3).scale(new T.Vector3(.13,.07,.09)).setPosition(i,0,-i);
+  scatter.setMatrixAt(i,matrix);
+  scatter.setColorAt(i,new T.Color(['#ff0022','#aabb11','#ffaaff'][i]));
+ }
+ const transforms=[1,2].map(i=>{const m=new T.Matrix4();scatter.getMatrixAt(i,m);return m.premultiply(scatter.matrix);});
+ const baked=bakeStaticPetalTail(scatter,2);
+ assert.equal(scatter.count,1);
+ assert.equal(scatter.instanceMatrix.array.length,16);
+ assert.equal(baked.geometry.index.count,geometry.index.count*2);
+ assert.equal(baked.name,'petal test fixed scatter');
+ assert.ok(baked.material.vertexColors);
+ assert.equal(baked.material.color.getHexString(),material.color.getHexString());
+ const p=geometry.attributes.position,b=baked.geometry.attributes.position;
+ const expected=new T.Vector3(),dest=new T.Vector3(),tint=new T.Color();
+ baked.updateMatrix();
+ for(let i=0;i<2;i++)for(let j=0;j<p.count;j++){
+  expected.fromBufferAttribute(p,j).applyMatrix4(transforms[i]);
+  dest.fromBufferAttribute(b,i*p.count+j).applyMatrix4(baked.matrix);
+  assert.ok(expected.distanceTo(dest)<=.0005);
+  tint.fromBufferAttribute(baked.geometry.attributes.color,i*p.count+j);
+  assert.equal(tint.getHexString(),['aabb11','ffaaff'][i]);
+ }
+});

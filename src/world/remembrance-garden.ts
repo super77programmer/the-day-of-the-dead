@@ -282,7 +282,7 @@ export function buildRemembranceGarden(staticRoot:T.Object3D,dynamic:T.Object3D,
   const wash=new T.PointLight('#5b6bd6',.7,10,2);wash.position.set(CX,2.35,WALL_Z+.6);wash.name='remembrance indigo wash';
   const warm=new T.PointLight('#ffb765',1.7,9,2);warm.position.set(CX,1.95,CZ+1.5);warm.name='remembrance candle key';
 
-  return {memoryGroup,memoryFlame,lights:[wash,warm],rigs,skin};
+  return {memoryGroup,memoryFlame,pathMesh,lights:[wash,warm],rigs,skin};
 }
 
 /** The candle light that belongs to the "remember" hotspot. */
