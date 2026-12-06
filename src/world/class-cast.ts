@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {classCast, classCastPlacements, closestAfterlifeCastMark, classGuideApproach} from '../class-cast.mjs';
+import {classCast, classCastPlacements, classGuideApproach, sampleMalekWalk} from '../class-cast.mjs';
 import {addHead, releaseCharacterLife, torsoGeo, neckGeo, pelvisGeo, sleeveGeo, forearmGeo, handGeo, trouserThighGeo, trouserShinGeo, shoeGeo, skirtGeo, shawlGeo, cuffSleeveGeo} from './anatomy';
 import {ball,box,cylinder,mesh} from './objects';
 
@@ -113,7 +113,7 @@ function bake(look:Look){
   const values=new Float32Array(pos.count*3);
   for(let i=0;i<pos.count;i++){values[i*3]=color.r*(old?old.getX(i):1);values[i*3+1]=color.g*(old?old.getY(i):1);values[i*3+2]=color.b*(old?old.getZ(i):1);}
   g.setAttribute('color',new T.BufferAttribute(values,3));g.applyMatrix4(o.matrixWorld);
-  if(look==='brochure'){
+  if(look==='brochure'||look==='lantern'){
    let sign=0;for(let p:T.Object3D|null=o;p;p=p.parent){if(p.userData.castLeg){sign=p.userData.castLeg;break;}}
    const positions=g.getAttribute('position'),weights=new Float32Array(positions.count);
    for(let i=0;i<positions.count;i++)weights[i]=sign*Math.max(0,1-positions.getY(i)/.86);
@@ -133,40 +133,44 @@ export function createClassCast(parent:T.Object3D,realm:'living'|'dead'){
  const owned:T.BufferGeometry[]=[],group=new T.Group(),dummy=new T.Object3D(),point=new T.Vector3();
  const entries:{mesh:T.InstancedMesh;placements:typeof classCastPlacements;angle:number}[]=[];
  group.name='Class 10E group 2 cast';parent.add(group);
- const guideStride={value:0},walkingFinish=realm==='living'?finish.clone():null;
- if(walkingFinish)walkingFinish.onBeforeCompile=shader=>{
-  shader.uniforms.classGuideStride=guideStride;
+ const guideStride={value:0},guideLift={value:realm==='dead'?.29:0},walkingFinish=finish.clone();
+ const initialMalek=realm==='dead'?sampleMalekWalk(0):null;
+ walkingFinish.onBeforeCompile=shader=>{
+  shader.uniforms.classGuideStride=guideStride;shader.uniforms.classGuideLift=guideLift;
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>\nattribute float castStep; uniform float classGuideStride;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z += castStep * classGuideStride;');
+   .replace('#include <common>','#include <common>\nattribute float castStep; uniform float classGuideStride; uniform float classGuideLift;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z += castStep * classGuideStride;\ntransformed.y += abs(castStep) * max(0.0, sign(castStep) * classGuideStride) * classGuideLift;');
  };
  for(const actor of classCast){
-  const placements=classCastPlacements.filter(s=>s.realm===realm&&s.actor===actor.id);if(!placements.length)continue;
-  const geometry=bake(actor.look),model=new T.InstancedMesh(geometry,actor.id==='class-guide'&&walkingFinish?walkingFinish:finish,placements.length);
+  const placements=classCastPlacements.filter(s=>s.realm===realm&&s.actor===actor.id&&s.id!=='class-afterlife:promenade');if(!placements.length)continue;
+  const geometry=bake(actor.look),model=new T.InstancedMesh(geometry,actor.look==='brochure'||actor.look==='lantern'?walkingFinish:finish,placements.length);
   model.name=actor.name;
   model.userData.role=actor.role;
-  model.userData.classCast=actor.id;model.frustumCulled=false;
+  model.userData.classCast=actor.id;model.frustumCulled=realm==='dead';
   entries.push({mesh:model,placements,angle:actor.look==='microphone'?0:.012});
   group.add(model);owned.push(geometry);
  }
- function update(time:number,motion:boolean,camera?:T.Vector3,progress?:number){
+ function update(time:number,motion:boolean,camera?:T.Vector3,progress?:number,malekPose?:ReturnType<typeof sampleMalekWalk>){
   const guide=typeof progress==='number'?classGuideApproach(progress,motion):null;
-  guideStride.value=guide?.stride??0;
+  const malek=malekPose??initialMalek;
+  guideStride.value=(realm==='dead'?malek?.stride:guide?.stride)??0;
   for(const entry of entries){
    let cursor=0;
-   const post=camera&&realm==='dead'?closestAfterlifeCastMark(camera):undefined;
    for(const placement of entry.placements){
-    if(post&&placement!==post)continue;
     const arriving=placement.id==='class-guide:gate'&&guide?guide:null;
-    point.fromArray(arriving?.position??placement.position);
+    const pose=placement.id==='class-afterlife:terrace'?malek:arriving;
+    point.fromArray(pose?.position??placement.position);
     const range=arriving?42:20;
-    if(camera&&camera.distanceToSquared(point)>range**2)continue;
-    dummy.position.copy(point);dummy.rotation.set(0,arriving?.yaw??placement.yaw,motion?Math.sin(time*1.9+placement.position[0])*entry.angle:0);
+    // The walking actor can leave the frustum naturally instead of vanishing
+    // when the visitor crosses a distance threshold.
+    if(realm!=='dead'&&camera&&camera.distanceToSquared(point)>range**2)continue;
+    dummy.position.copy(point);dummy.rotation.set(0,pose?.yaw??placement.yaw,motion?Math.sin(time*1.9+placement.position[0])*entry.angle:0);
     dummy.updateMatrix();entry.mesh.setMatrixAt(cursor++,dummy.matrix);
    }
    entry.mesh.count=cursor;entry.mesh.visible=cursor>0;entry.mesh.instanceMatrix.needsUpdate=cursor>0;
+   if(realm==='dead')entry.mesh.computeBoundingSphere();
   }
  }
  update(0,false);
- return {group,update,dispose(){owned.forEach(g=>g.dispose());walkingFinish?.dispose();group.removeFromParent();}};
+ return {group,update,dispose(){owned.forEach(g=>g.dispose());walkingFinish.dispose();group.removeFromParent();}};
 }

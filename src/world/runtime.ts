@@ -1531,7 +1531,11 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       }
       return null;
     },
+    startMalekWalk(){
+      if(worldOfTheDead.loaded){worldOfTheDead.startMalekWalk();dirty=true;scheduleTick();}
+    },
     project(point:T.Vector3,id?:string){
+      if(id==='class-afterlife:terrace'&&worldOfTheDead.loaded&&underworldExplore)point=worldOfTheDead.malekNameplate();
       if(id==='afterlife-alebrije'){
         const guardian=underworldExplore&&worldOfTheDead.loaded&&camera.position.y>120?worldOfTheDead.guardianPosition():undefined;
         if(!guardian)return {x:0,y:0,visible:false,distance:Infinity};

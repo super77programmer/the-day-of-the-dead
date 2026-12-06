@@ -56,7 +56,7 @@ test('captions work without audio and one Continue or Skip returns to the origin
 });
 test('cast is a prelude to existing game, cinema and afterlife rather than a second completion gate',()=>{
  assert.match(source,/if\(!presentGuidedStop\(id,true\)\)resumeGuidedAcademic\(\)/);
- assert.match(source,/presentClassEncounter\('arrival-terrace',\(\)=>startAfterlifeAutoTour\(true\)\)/);
+ assert.match(source,/presentClassEncounter\('arrival-terrace',\(\)=>\{world\?\.startMalekWalk\(\);startAfterlifeAutoTour\(true\);\}\)/);
  assert.match(source,/stationId=\{street:'culture',graves:'anatomy'/);
  assert.match(source,/if\(id==='playroom'&&academicPlayroomPending\(\)\)/);
  assert.match(source,/if\(id==='celebration'&&academicTour\.stage==='theater'\)/);

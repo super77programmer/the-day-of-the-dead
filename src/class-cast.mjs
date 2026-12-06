@@ -42,15 +42,15 @@ export const classCastPlacements=[
  {id:'class-science:workshop',actor:'class-science',realm:'living',chapter:'workshop',position:[22.60,0,-27.55],yaw:1.80},
  {id:'class-science:cemetery',actor:'class-science',realm:'living',chapter:'cemetery',position:[53.50,0,-20.10],yaw:-1.80},
  {id:'class-journalist:cinema',actor:'class-journalist',realm:'living',chapter:'celebration',position:[-17.16,0,-28.02],yaw:1.78},
- {id:'class-afterlife:terrace',actor:'class-afterlife',realm:'dead',chapter:'underworld',position:[59.03,82,-104.10],yaw:-.23},
- {id:'class-afterlife:promenade',actor:'class-afterlife',realm:'dead',chapter:'underworld',position:[59.18,82,-118.30],yaw:-.23},
+ {id:'class-afterlife:terrace',actor:'class-afterlife',realm:'dead',chapter:'underworld',position:[59.03,82.095,-104.10],yaw:-.23},
+ {id:'class-afterlife:promenade',actor:'class-afterlife',realm:'dead',chapter:'underworld',position:[59.18,82.088,-118.30],yaw:-.23},
 ];
 
 export function classCastById(id){return classCast.find(actor=>actor.id===id);}
 export function classCastAt(id){return classCastPlacements.find(placement=>placement.id===id);}
 
-// The afterlife actor waits at the closest authored mark, so no two Maleks
-// are visible simultaneously. Model visibility and nameplate use this rule.
+// Authored mark query for fixtures and staging; the rendered actor does not
+// follow the camera. The promenade mark is the end of one continuous walk.
 export function closestAfterlifeCastMark(camera){
  let nearest, distance=Infinity;
  for(const post of classCastPlacements){
@@ -71,4 +71,60 @@ export function classGuideApproach(progress,motion=true){
  const phase=u*Math.PI*6,envelope=Math.sin(u*Math.PI);
  return {position:[-2.35+(end.position[0]+2.35)*ease,.024*Math.abs(Math.sin(phase))*envelope,-14.53+(end.position[2]+14.53)*ease],
   yaw:.73+(end.yaw-.73)*ease,stride:Math.sin(phase)*envelope*.14};
+}
+
+const malekStart=classCastAt('class-afterlife:terrace');
+const malekEnd=classCastAt('class-afterlife:promenade');
+const malekLength=Math.hypot(malekEnd.position[0]-malekStart.position[0],malekEnd.position[2]-malekStart.position[2]);
+const malekSpeed=1.30,malekRamp=.8;
+export const MALEK_WALK_SECONDS=malekLength/malekSpeed+malekRamp;
+const clamp01=u=>Math.max(0,Math.min(1,u));
+const ease=u=>{const t=clamp01(u);return t*t*(3-2*t);};
+const gaitTurn=Math.atan2(malekStart.position[0]-malekEnd.position[0],malekStart.position[2]-malekEnd.position[2]);
+
+/** The shoe plane follows the visible terrace trim and the Opera entrance treads. */
+function malekFootHeight(z){
+ const depth=-z;
+ // Rising tread transitions lead the foot to the stair; falling ones keep
+ // the shoe above the edge until it clears. All offsets are relative to y=82.
+ return 82+.095+
+  .043*ease((depth-110.62)/.18)+.06*ease((depth-111.07)/.18)-
+  .08*ease((depth-114.5)/.24)-.03*ease((depth-115.4)/.25);
+}
+
+/** One pose is used for both the instance and its live nameplate anchor. */
+export function sampleMalekWalk(seconds){
+ const t=Math.max(0,Math.min(Number.isFinite(seconds)?seconds:0,MALEK_WALK_SECONDS));
+ const remaining=MALEK_WALK_SECONDS-t;
+ const length=t<malekRamp?malekSpeed*t*t/(2*malekRamp):
+  remaining<malekRamp?malekLength-malekSpeed*remaining*remaining/(2*malekRamp):malekSpeed*(t-malekRamp/2);
+ const u=length/malekLength;
+ const [ax,,az]=malekStart.position,[bx,,bz]=malekEnd.position;
+ const x=ax+(bx-ax)*u,z=az+(bz-az)*u;
+ const turn=Math.min(ease(t/.46),ease(remaining/.54));
+ // Face -Z while walking; return to the original, slightly off-centre greeting yaw at rest.
+ const travelYaw=gaitTurn-Math.PI;
+ const yaw=malekStart.yaw+(travelYaw-malekStart.yaw)*turn;
+ const stride=Math.sin(length*Math.PI/.66)*.155*Math.min(ease(t/.6),ease(remaining/.6));
+ const y=malekFootHeight(z);
+ return {position:[x,y,z],nameplate:[x,y+1.98,z],yaw,stride};
+}
+
+/** Advances only while visible motion is running; a clock reset or tab stall cannot teleport the actor. */
+export function createMalekWalk(){
+ let elapsed=0,lastTime,started=false,pose=sampleMalekWalk(0);
+ return {
+  get pose(){return pose;},
+  start(){if(!started){started=true;lastTime=undefined;}},
+  reset(){started=false;elapsed=0;lastTime=undefined;pose=sampleMalekWalk(0);},
+  update(time,motion){
+   if(!started||elapsed>=MALEK_WALK_SECONDS||!Number.isFinite(time))return pose;
+   const dt=lastTime===undefined?0:Math.max(0,time-lastTime);
+   lastTime=time;
+   if(!motion||dt===0)return pose;
+   elapsed=Math.min(MALEK_WALK_SECONDS,elapsed+Math.min(.10,dt));
+   pose=sampleMalekWalk(elapsed);
+   return pose;
+  },
+ };
 }
