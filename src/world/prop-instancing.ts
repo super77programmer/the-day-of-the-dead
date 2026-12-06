@@ -145,14 +145,15 @@ export class InstancedProps{
 
 /** Consolidate baked, opaque props with the same geometry and material. Keep
  * different render state separate and carry across every authored placement. */
-export function consolidateDetailProps(root:T.Object3D){
+function consolidateOpaqueInstances(root:T.Object3D,ownerOf:(mesh:T.InstancedMesh)=>string|undefined){
   const sets=new Map<string,T.InstancedMesh[]>(),matrix=new T.Matrix4();
   for(const mesh of root.children){
-    if(!(mesh instanceof T.InstancedMesh)||!mesh.name.startsWith('Detail lane ')||
-      mesh.material!==propColourMaterial||mesh.instanceColor||mesh.morphTexture||
-      !mesh.visible||!mesh.count)continue;
+    if(!(mesh instanceof T.InstancedMesh)||Array.isArray(mesh.material)||mesh.material.transparent||
+      mesh.morphTexture||!mesh.visible||!mesh.count)continue;
+    const owner=ownerOf(mesh);
+    if(owner===undefined)continue;
     if(!mesh.boundingSphere)mesh.computeBoundingSphere();
-    const key=[mesh.geometry.uuid,mesh.castShadow,mesh.receiveShadow,
+    const key=[owner,mesh.geometry.uuid,mesh.material.uuid,!!mesh.instanceColor,mesh.castShadow,mesh.receiveShadow,
       mesh.renderOrder,mesh.frustumCulled,mesh.layers.mask].join(':');
     const set=sets.get(key)??[];
     set.push(mesh);sets.set(key,set);
@@ -161,20 +162,33 @@ export function consolidateDetailProps(root:T.Object3D){
     if(set.length<2)continue;
     const first=set[0];
     const mesh=new T.InstancedMesh(first.geometry,first.material,set.reduce((n,b)=>n+b.count,0));
-    mesh.name=first.name;mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;
+    mesh.name=first.name;mesh.userData={...first.userData};mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;
     mesh.renderOrder=first.renderOrder;mesh.frustumCulled=first.frustumCulled;mesh.layers.mask=first.layers.mask;
     let i=0;
+    const color=new T.Color();
     for(const source of set){
       for(let j=0;j<source.count;j++){
         source.getMatrixAt(j,matrix);
         matrix.premultiply(source.matrix);
-        mesh.setMatrixAt(i++,matrix);
+        mesh.setMatrixAt(i,matrix);
+        if(source.instanceColor){source.getColorAt(j,color);mesh.setColorAt(i,color);}
+        i++;
       }
       root.remove(source);
       source.dispose();
     }
     mesh.instanceMatrix.needsUpdate=true;
-    mesh.computeBoundingSphere();
+    mesh.computeBoundingSphere();mesh.computeBoundingBox();
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     root.add(mesh);
   }
+}
+
+export function consolidateDetailProps(root:T.Object3D){
+  consolidateOpaqueInstances(root,mesh=>mesh.name.startsWith('Detail lane ')&&mesh.material===propColourMaterial?'detail':undefined);
+}
+export function consolidateHomeFurniture(root:T.Object3D){
+  const furniture=new Set(['bookcase volumes','chair stretchers','chair back slats','equipale leather thongs','curtain tie bands']);
+  consolidateOpaqueInstances(root,mesh=>furniture.has(mesh.name)&&['home','upper-home'].includes(mesh.userData.cityZone)?
+    mesh.userData.cityZone+':'+mesh.name:undefined);
 }

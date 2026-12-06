@@ -79,3 +79,51 @@ test('matching residents share immutable mesh data but not animation state or ma
  const separateMesh=different.elbows[0].children.find(o=>o.isMesh);
  assert.notEqual(separateMesh.geometry,armMesh.geometry);
 });
+
+test('packed room coordinates preserve topology, material data and culling bounds',async()=>{
+ const {packStaticPositions}=await src('pack-static-positions.ts');
+ const geo=new T.SphereGeometry(4,10,7).translate(-17,3,8);
+ const srcPositions=geo.attributes.position.clone(),indices=geo.index,normals=geo.attributes.normal,uv=geo.attributes.uv;
+ const packing=packStaticPositions(geo);
+ assert.ok(packing);
+ assert.equal(geo.attributes.position.array.byteLength,srcPositions.array.byteLength/2);
+ assert.equal(geo.index,indices);
+ assert.equal(geo.attributes.normal,normals);
+ assert.equal(geo.attributes.uv,uv);
+ const mesh=new T.Mesh(geo);
+ mesh.position.copy(packing.center);mesh.scale.setScalar(packing.scale);mesh.updateMatrixWorld(true);
+ geo.computeBoundingSphere();
+ const bounds=geo.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
+ const actual=new T.Vector3(),expected=new T.Vector3();
+ for(let i=0;i<srcPositions.count;i++){
+  actual.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(mesh.matrixWorld);
+  expected.fromBufferAttribute(srcPositions,i);
+  assert.ok(actual.distanceTo(expected)<=.0005);
+  assert.ok(actual.distanceTo(bounds.center)<=bounds.radius+1e-8);
+ }
+ assert.equal(packStaticPositions(new T.BoxGeometry(1000,1,1)),null);
+});
+
+test('room furniture batches do not mix separate rooms or drop instance colors',async()=>{
+ const {consolidateHomeFurniture}=await src('prop-instancing.ts');
+ const root=new T.Group(),geometry=new T.BoxGeometry(),material=new T.MeshStandardMaterial();
+ const create=(owner,x,color)=>{
+  const m=new T.InstancedMesh(geometry,material,1);
+  m.name='bookcase volumes';m.userData.cityZone=owner;
+  m.setMatrixAt(0,new T.Matrix4().makeTranslation(x,0,0));
+  m.setColorAt(0,new T.Color(color));root.add(m);return m;
+ };
+ create('home',1,'#ff0000');create('home',2,'#00ff00');
+ const upper=create('upper-home',3,'#0000ff');
+ consolidateHomeFurniture(root);
+ assert.equal(root.children.length,2);
+ assert.ok(root.children.includes(upper));
+ const joined=root.children.find(o=>o.userData.cityZone==='home');
+ assert.equal(joined.count,2);
+ const pos=new T.Matrix4(),color=new T.Color();
+ for(let i=0;i<2;i++){
+  joined.getMatrixAt(i,pos);joined.getColorAt(i,color);
+  assert.equal(pos.elements[12],i+1);
+  assert.equal(color.getHexString(),['ff0000','00ff00'][i]);
+ }
+});

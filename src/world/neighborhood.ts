@@ -1,4 +1,5 @@
-import {consolidateDetailProps} from './prop-instancing';
+import {packStaticPositions} from './pack-static-positions';
+import {consolidateDetailProps,consolidateHomeFurniture} from './prop-instancing';
 import * as T from 'three';
 import {stepLegs} from './character-motion';
 import {petalCarpet,pomScatter,farPomGeometry} from './flora';
@@ -627,6 +628,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
         }
       }
       const m=new T.Mesh(merged,mat);
+      if(mat instanceof T.MeshStandardMaterial&&!mat.displacementMap&&
+        mat.onBeforeCompile===T.Material.prototype.onBeforeCompile&&
+        /^(upper-home|street-north|street-south|family-avenue|crossing)(:|$)/.test(name)){
+        const packed=packStaticPositions(merged);
+        if(packed){m.position.copy(packed.center);m.scale.setScalar(packed.scale);}
+      }
       m.name=name;m.receiveShadow=true;m.castShadow=!noShadowZone.test(name)&&!noShadowMats.has(mat);
       staticRoot.add(m);if(name.startsWith('city-'))introGround.push(m);
     }
@@ -636,6 +643,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   if(batchStatic){
     staticRoot.updateMatrixWorld(true);
     consolidateDetailProps(staticRoot);
+    consolidateHomeFurniture(staticRoot);
   }
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);
@@ -658,7 +666,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       const m=o.material as T.MeshStandardMaterial,glows=Array.isArray(o.material)||!(m instanceof T.MeshStandardMaterial)||(m.emissiveIntensity>=.4&&m.emissive.getHex()!==0);
       if(o.count>0&&largest<SMALL_DETAIL_SIZE&&!glows&&!o.name.startsWith('city-'))range=SMALL_DETAIL_RANGE;
     }
-    else if(o instanceof T.Mesh){const m=o;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
+    else if(o instanceof T.Mesh){const m=o;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone().applyMatrix4(m.matrixWorld);}
     return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),nearBloom:o instanceof T.InstancedMesh&&o.name==='Slim marigold blooms'?o.geometry:null,sphere,range};
   });
   const thresholdHidden:T.Object3D[]=[],thresholdSphere=new T.Sphere();

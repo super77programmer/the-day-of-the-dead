@@ -59,3 +59,21 @@ geometry from 36,936.7 to 16,097.9 KiB, under 36,000. The full audit now
 reports 15 breaches, all Living, and still exits 1. Living draws and instances
 remain 10,369 and 87,079. Afterlife totals are unchanged. The focused
 resident, workshop, household and prop tests passed (30/30).
+
+## Pass 2: upper-home geometry and furniture draws
+
+Upper-home geometry now holds its existing limit: 583.2 → 437.8 KiB
+(450 KiB limit). Eligible static batches use a uniform position decode; the
+maximum tested displacement is bounded by 0.5 mm. Mesh bounds are still
+measured in world space. Index order, normals, UVs, collisions and custom
+material shaders are not changed by position packing.
+
+Matching named furniture within the same room shares one draw, keeping
+the original positions and each instance's colour. Home draws 108 → 98.
+School-PC model: family home 651 → 641 and arrival 912 → 902; street
+(1,178) and cemetery (1,113) unchanged. No hardware-FPS claim.
+
+Whole-scene Living: 10,369 → 10,359 draws, 87,079 instances unchanged,
+38.19 → 37.73 MiB geometry. Afterlife unchanged. The audit still exits 1
+with 14 Living breaches, no stale or unbudgeted owners. Total Living draws
+are 59 over the original limit. All existing limits remain in force.
