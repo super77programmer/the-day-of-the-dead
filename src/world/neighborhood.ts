@@ -584,7 +584,11 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       // Keep blended surfaces in their original cells so their depth ordering does not change.
       // All original transforms/materials stay intact; other districts keep their culling cells.
       const streetZone=(zone==='street-north'||zone==='street-south')&&!o.material.transparent;
-      const cell=streetZone?`street-north:spine`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
+      // The connected artisan storefronts are seen together from cemetery to
+      // crossing. Group opaque prop materials across their width, not between
+      // successive blocks down the street. Blended props keep the original cells.
+      const courtStrip=zone==='artisan-quarter'&&!o.material.transparent;
+      const cell=streetZone?`street-north:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
         spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
