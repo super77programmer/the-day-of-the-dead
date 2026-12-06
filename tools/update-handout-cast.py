@@ -14,7 +14,7 @@ cast = json.loads(subprocess.check_output([
     "import {CAST} from './src/academics/cast.mjs'; console.log(JSON.stringify(CAST))",
 ], cwd=root))
 variants = {
-    'ahmad': ['Ahmed Ramy', 'Ahmad Rami', 'Ahmed'],
+    'ahmad': ['Ahmed Ramy', 'Ahmad Ramy', 'Ahmad Rami', 'Ahmed'],
     'karimHazem': ['Kareem Hazem'],
     'karimMokhless': ['Kareem Mokhless', 'Kareem Mokhles', 'Karim Mokhles', 'Karim Mokhless'],
     'malek': ['Malek Wessam', 'Malek Wesam', 'Malek Wissam', 'Malek Wassam'],

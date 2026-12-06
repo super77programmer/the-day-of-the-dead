@@ -1,15 +1,15 @@
-// One spelling per student. The three review names follow the owner’s filming brief.
+// One spelling per student. These display spellings are locked for the school project.
 export const CAST = Object.freeze({
-  ahmad: 'Ahmad Ramy',
+  ahmad: 'Ahmed Ramy',
   karimHazem: 'Karim Hazem',
-  karimMokhless: 'Karim Mokhless',
-  malek: 'Malek Wassam',
+  karimMokhless: 'Karim Mokhles',
+  malek: 'Malek Wesam',
   omar: 'Omar Hani',
   maya: 'Maya Tamer',
-  sara: 'Sara Khadri',
+  sara: 'Sara Kadry',
 });
 const oldNames = {
-  'ahmed ramy': 'ahmad', 'ahmad rami': 'ahmad',
+  'ahmed ramy': 'ahmad', 'ahmad ramy': 'ahmad', 'ahmad rami': 'ahmad',
   'kareem hazem': 'karimHazem',
   'kareem mokhless': 'karimMokhless', 'kareem mokhles': 'karimMokhless', 'karim mokhles': 'karimMokhless',
   'malek wessam': 'malek', 'malek wesam': 'malek', 'malek wissam': 'malek',

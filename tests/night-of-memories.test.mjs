@@ -822,7 +822,7 @@ test('4:49 Film-to-Game Continuity: Six-Function Bridge math, Class 10E stations
     // Verify CapCut Shot & 7-Speaker Production Guide renders inside Studio Bar
     const capcutGuide = dom.window.document.querySelector('.nom-capcut-guide');
     assert.ok(capcutGuide, 'Studio Bar must render the CapCut Shot & 7-Speaker Production Guide');
-    assert.match(capcutGuide.textContent || '', /01 Ahmad Ramy/);
+    assert.match(capcutGuide.textContent || '', /01 Ahmed Ramy/);
     assert.match(capcutGuide.textContent || '', /group-recording-pack\.pdf/);
 
     // Verify portrait mobile camera widens vertical FOV cleanly when aspect < 1

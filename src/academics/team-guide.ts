@@ -9,7 +9,22 @@ type Saved={names:string[];slots:Record<string,number>;done:string[];lines:Recor
 const KEY='dia-team-guide-v1';
 const defaultGroup2Names=groupRoster.map((person:{name:string})=>person.name);
 const blank=(withRoster=false):Saved=>({names:Array.from({length:speakerSlots},(_,i)=>withRoster?defaultGroup2Names[i]??'':''),slots:{},done:[],lines:{},pace:'standard',current:0});
-function load():Saved{try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.names))return {...blank(),...raw,names:blank().names.map((_,i)=>canonicalCastName(String(raw.names[i]||'').slice(0,40)))};}catch{/* start fresh */}return blank(true);}
+function load():Saved{
+ try{
+  const raw=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(raw&&Array.isArray(raw.names)){
+   const names=blank().names.map((_,i)=>canonicalCastName(String(raw.names[i]||'').slice(0,40)));
+   const originalLines=raw.lines&&typeof raw.lines==='object'?raw.lines:{};
+   const lines=Object.fromEntries(Object.entries(originalLines).filter(([,v])=>typeof v==='string').map(([id,v])=>[id,refreshCastCopy(v as string)]));
+   const saved={...blank(),...raw,names,lines};
+   if(JSON.stringify(names)!==JSON.stringify(raw.names)||JSON.stringify(lines)!==JSON.stringify(originalLines)){
+    try{localStorage.setItem(KEY,JSON.stringify(saved));}catch{/* still use migrated names */}
+   }
+   return saved;
+  }
+ }catch{/* start fresh */}
+ return blank(true);
+}
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]!));
 const clock=(s:number)=>`${s<0?'−':''}${Math.floor(Math.abs(s)/60)}:${String(Math.floor(Math.abs(s))%60).padStart(2,'0')}`;
 
@@ -91,7 +106,7 @@ export function renderTeamGuide(root:HTMLElement,api:HubApi){
   else if(a==='done'){state.done=state.done.includes(s.id)?state.done.filter(x=>x!==s.id):[...state.done,s.id];save();paint();}
   else if(a==='next'){if(!state.done.includes(s.id))state.done.push(s.id);go(state.current+1,true);paint();root.scrollTop=0;}
   else if(a==='prev'){go(state.current-1,true);paint();root.scrollTop=0;}
-  else if(a==='edit'){const p=main.querySelector<HTMLElement>('[data-lines]')!;const area=document.createElement('textarea');area.className='tg-lines-edit';area.value=linesOf(s);area.rows=8;area.setAttribute('aria-label','Prepared lines');p.replaceWith(area);area.focus();area.onblur=()=>{const v=area.value.trim();if(v&&v!==s.script)state.lines[s.id]=v;else delete state.lines[s.id];save();paintMain();};}
+  else if(a==='edit'){const p=main.querySelector<HTMLElement>('[data-lines]')!;const area=document.createElement('textarea');area.className='tg-lines-edit';area.value=linesOf(s);area.rows=8;area.setAttribute('aria-label','Prepared lines');p.replaceWith(area);area.focus();area.onblur=()=>{const v=refreshCastCopy(area.value.trim());if(v&&v!==s.script)state.lines[s.id]=v;else delete state.lines[s.id];save();paintMain();};}
   else if(a==='restore'){delete state.lines[s.id];save();paintMain();}
   else if(a==='clear'){if(confirm('Clear the names, speaker choices, edits and progress saved on this device?')){state=blank();save();resetTimer();paint();}}
   else if(a==='print')window.print();
@@ -99,7 +114,7 @@ export function renderTeamGuide(root:HTMLElement,api:HubApi){
  };
  root.onchange=ev=>{const t=ev.target;if(t instanceof HTMLSelectElement&&t.dataset.tgPace!==undefined){state.pace=t.value;save();paint();}
   else if(t instanceof HTMLSelectElement&&t.dataset.tgSlot!==undefined){state.slots[guideSections[state.current].id]=Number(t.value);save();paint();}
-  else if(t instanceof HTMLInputElement&&t.dataset.tgName!==undefined){state.names[Number(t.dataset.tgName)]=t.value.slice(0,40);save();paintMain();side.querySelectorAll<HTMLElement>('.tg-steps li').forEach((li,i)=>{const small=li.querySelector('small');if(small)small.textContent=`${speaker(guideSections[i])} · ${clock(secondsFor(guideSections[i]))}`;});}};
+  else if(t instanceof HTMLInputElement&&t.dataset.tgName!==undefined){state.names[Number(t.dataset.tgName)]=canonicalCastName(t.value.slice(0,40));t.value=state.names[Number(t.dataset.tgName)];save();paintMain();side.querySelectorAll<HTMLElement>('.tg-steps li').forEach((li,i)=>{const small=li.querySelector('small');if(small)small.textContent=`${speaker(guideSections[i])} · ${clock(secondsFor(guideSections[i]))}`;});}};
  root.querySelector<HTMLElement>('#hp-title')?.focus({preventScroll:true});
  return ()=>{clearInterval(tick);rerender=null;root.onclick=null;root.onchange=null;};
 }
