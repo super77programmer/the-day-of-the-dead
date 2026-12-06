@@ -1045,3 +1045,11 @@ body[data-mode="academic-tour"] #experience[data-chapter="threshold"] #class-pla
  justify-content:center;pointer-events:none;
 }
 #class-encounter[data-cast-layout="bubble"] .class-encounter-actions button{pointer-events:auto}
+
+/* The approach is already on screen. Keep construction status below the view. */
+#loading.loading-build-ahead{
+ top:auto;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);
+ flex-direction:row;padding:10px 16px;font-size:.92rem;backdrop-filter:none;
+}
+#loading.loading-build-ahead .loading-spin{margin:0}
+#loading.loading-build-ahead .loading-detail:empty{display:none}

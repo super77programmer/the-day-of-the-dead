@@ -23,3 +23,19 @@ test('startup never reports a milestone that failed building',async()=>{
  await assert.rejects(runStartupSlices(build(),{yieldToPage:async()=>{},onProgress:x=>progress.push(x)}),/district failed/);
  assert.deepEqual(progress,['first']);
 });
+
+test('the painted opening yields before any background work and names the longest step',async()=>{
+ let time=0;
+ const events=[];
+ function* town(){
+  time+=4;events.push('street prefix');
+  yield {name:'Build far district',opening:true};
+  time+=43;events.push('far district');
+  yield {name:'Finish lights'};
+  time+=2;events.push('lights');
+ }
+ const result=await runStartupSlices(town(),{now:()=>time,initialStep:'First block',yieldToPage:async()=>{events.push('paint');},onOpening:()=>events.push('show entrance')});
+ assert.deepEqual(events,['paint','street prefix','show entrance','paint','far district','paint','lights']);
+ assert.equal(result.maxUnitMs,43);
+ assert.equal(result.maxUnitName,'Build far district');
+});

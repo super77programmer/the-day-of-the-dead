@@ -54,7 +54,11 @@ export function buildHomeRoof(parent:T.Group,p:Palette,x:number,z:number,width:n
  * 2) Spacious West Hearth Parlor & Ancestor Gallery Wing (x = -24.8..-12.7, z = -23.5..-17.0)
  * 3) South-East Music & Reading Courtyard Salon (x = -7.8..-3.85, z = -16.8..-8.9)
  */
-export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Group):{update:(time:number,motion:boolean,camera?:T.Vector3)=>void} {
+export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Group){
+  const build=buildEntranceHomeSteps(staticRoot,p,dynamicRoot);
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function* buildEntranceHomeSteps(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Group) {
   const room=new T.Group();room.name='Family home entrance and ofrenda room';staticRoot.add(room);
   const {m,solid,frontage,wall,pot,lantern}=createTownBuilder(room,p),domestic=createDomesticSurfaces(p),height=3.35;
   // Round 22 furnished this house from loose boxes; the parlour and salon now share the tour's
@@ -83,6 +87,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     {x:2.35,bottom:0,top:2.82,width:2.2,kind:'open'},
   ],'entrance home dining doorway wall');
 
+  yield {name:'Opening home: street facade'};
   // East street facade with open double doors (x = -3.85)
   const east=new T.Group();east.position.set(-3.85,0,-21.05);east.rotation.y=-Math.PI/2;room.add(east);
   wall(east,-3.25,height/2,0,2,height,.32,'entrance home street wall');
@@ -108,6 +113,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   }
   box(room,m.wood,-7.8,3.08,-20.85,.24,.22,7.6);
 
+  yield {name:'Opening home: tile and curtains'};
   // Talavera wainscot, warm sconces, window curtains & papel picado across the entrance hall
   for(const [cx,cz,w,d] of [[-8.2,-25.16,8.6,.016],[-7.35,-16.94,.6,.016],[-4.35,-16.94,.6,.016]] as const){
     box(room,domestic.talavera,cx,.96,cz,w,.22,d);
@@ -124,6 +130,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   for(const x of [-12.05,-8.65]){
     createWallSconce(room,kit,{label:'Zaguan tin farol sconce'}).position.set(x,2.25,-16.94);
   }
+  yield {name:'Opening home: foyer chandelier'};
   // Central Entrance Zaguán hanging wrought-iron chandelier (lights foyer naturally without extra PointLight)
   const foyerChandelier=new T.Group();foyerChandelier.name='Entrance zaguan chandelier';foyerChandelier.position.set(-7.6,2.78,-21.0);room.add(foyerChandelier);
   cylinder(foyerChandelier,p.iron,0,.28,0,.016,.56);cylinder(foyerChandelier,p.iron,0,0,0,.44,.04);
@@ -139,6 +146,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     box(room,p.gold,px,2.96-sag,-23.2,.52,.36,.012);
   }
 
+  yield {name:'Opening home: foyer furniture'};
   // Painted family portraits hanging in the foyer & altar hall
   buildPaintedPortrait(room,p,-7.0,2.05,-25.10,0,.62,.78,0);
   buildPaintedPortrait(room,p,-5.3,2.05,-25.10,1,.58,.74,0);
@@ -179,6 +187,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   // =========================================================================
   // 2. EXPANDED WEST VILLA PARLOR & HEARTH SALON (x = -24.8 .. -12.7, z = -23.5 .. -17.05)
   // =========================================================================
+  yield {name:'Hearth parlor: walls and windows'};
   const parlor=new T.Group();parlor.name='Villa west hearth parlor';room.add(parlor);
   const pFloor=box(parlor,domestic.terracotta,-18.75,-.065,-20.3,12.1,.13,6.6);pFloor.userData.floorHeight=0;
   const pArchThreshold=box(parlor,m.limestone,-12.7,-.024,-18.30,.46,.05,2.05);pArchThreshold.userData.floorHeight=0;
@@ -201,6 +210,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     for(const sz of [-.66,.66])box(parlor,p.cloth,-24.56,1.76,wz+sz,.06,1.62,.21);
   }
 
+  yield {name:'Hearth parlor: hearth and trim'};
   // Adobe Fireplace Hearth centered on the expanded west wall (x = -24.22, z = -20.3)
   const hearth=new T.Group();hearth.name='Mexican adobe fireplace hearth';hearth.position.set(-24.22,0,-20.3);parlor.add(hearth);
   solid(box(hearth,m.plaster,0,1.25,0,.85,2.5,2.1),'parlor fireplace chimney');
@@ -217,6 +227,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   buildPaintedPortrait(hearth,p,.45,2.08,0,4,.58,.74,Math.PI/2);
   lantern(parlor,-23.72,2.28,-22.95);lantern(parlor,-13.45,2.28,-23.02);
 
+  yield {name:'Hearth parlor: rugs and furnishings'};
   // Extended Saltillo parlor rug + oak round reading table in the expanded west wing
   box(parlor,p.rose,-18.8,.012,-20.3,6.4,.024,3.4);
   for(const dz of [-1.35,0,1.35])box(parlor,p.gold,-18.8,.026,-20.3+dz,6.1,.008,.12);
@@ -243,6 +254,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   cylinder(parlor,p.cream,-17.35,.52,-20.0,.18,.04);ball(parlor,p.bread,-17.35,.57,-20.0,.11,.06,.11);
   cylinder(parlor,p.wax,-17.20,.58,-20.30,.04,.14);ball(parlor,p.flame,-17.20,.68,-20.30,.024,.045,.024);
 
+  yield {name:'Hearth parlor: fixtures and shelves'};
   // Side end table with warm glowing amber ceramic lamp beside south end of sofa (clear of entry walk)
   const parlorSide=new T.Group();parlorSide.name='Parlor side table and warm lamp';parlorSide.position.set(-15.35,0,-21.82);parlor.add(parlorSide);
   solid(cylinder(parlorSide,m.wood,0,.32,0,.28,.64),'parlor end table');
@@ -275,6 +287,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   }
   buildPaintedPortrait(parlor,p,-18.8,1.95,-23.34,5,.58,.72,0);
   buildPaintedPortrait(parlor,p,-14.8,1.95,-23.34,2,.58,.72,0);
+  yield {name:'Hearth parlor: lamps and decorations'};
   // Central living room farol chandelier
   const parlorChandelier=new T.Group();parlorChandelier.name='Parlor wrought-iron chandelier';parlorChandelier.position.set(-16.75,2.78,-20.3);parlor.add(parlorChandelier);
   cylinder(parlorChandelier,p.iron,0,.28,0,.018,.56);cylinder(parlorChandelier,p.iron,0,0,0,.48,.04);
@@ -295,6 +308,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   // =========================================================================
   // 3. NEW SOUTH-EAST VILLA MUSIC & READING COURTYARD SALON (x = -7.8 .. -3.85, z = -16.8 .. -8.9)
   // =========================================================================
+  yield {name:'Music salon: structure'};
   const salon=new T.Group();salon.name='Villa music and reading salon';room.add(salon);
   const sFloor=box(salon,domestic.terracotta,-5.825,-.065,-12.85,3.95,.13,7.9);sFloor.userData.floorHeight=0;
   const sArchThreshold=box(salon,m.limestone,-5.85,-.024,-16.80,2.25,.05,.44);sArchThreshold.userData.floorHeight=0;
@@ -312,6 +326,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   box(salon,domestic.talavera,-7.79,.96,-12.85,.016,.22,7.4);
   box(salon,p.terra,-7.79,.84,-12.85,.024,.04,7.42);
   lantern(salon,-7.45,2.28,-12.85);
+  yield {name:'Music salon: curtains and runner'};
   // Curtains on real rods with gathered heads and a hem that swings — one factory, three windows.
   for(const wz of [-14.75,-10.95]){
     const drape=createCurtainPair(salon,kit,{span:1.82,height:1.72,color:p.cloth.color,label:'Salon window curtains'});
@@ -324,6 +339,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   box(salon,p.teal,-5.8,.012,-13.0,2.2,.024,4.2);
   for(const z of [-14.8,-11.2])box(salon,p.gold,-5.8,.026,z,2.1,.008,.10);
 
+  yield {name:'Music salon: piano and seating'};
   // Upright carved wood Piano + bench along the west wall (x = -7.32, z = -13.2)
   // The upright everyone remembered as "a black box": carved case, music desk, 88 keys instanced,
   // fallboard, pedals and its own bench, back against the west wall facing the room.
@@ -343,6 +359,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   cylinder(salonLamp,p.gold,0,.03,0,.18,.05);cylinder(salonLamp,p.gold,0,.85,0,.02,1.65);
   mesh(salonLamp,new T.CylinderGeometry(.16,.28,.34,12),p.cream,0,1.65,0);cylinder(salonLamp,p.flame,0,1.56,0,.12,.06);
 
+  yield {name:'Music salon: lighting and art'};
   // Tall corner bookshelf & potted palm + painted portraits + central chandelier
   const salonShelf=createBookcase(salon,kit,{width:1.45,label:'Salon family bookshelf',seed:23});
   salonShelf.position.set(-6.95,0,-9.55);
@@ -356,6 +373,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     cylinder(salonChandelier,p.window,lx,.08,lz,.06,.14);ball(salonChandelier,p.flame,lx,.16,lz,.032,.05,.032);
   }
 
+  yield {name:'Opening home: resident rigging'};
   // Animated young girl pianist seated squarely on the salon piano bench facing the upright keys
   let pianist:ReturnType<typeof createEverydayResident>|undefined;
   let parlorGuest:ReturnType<typeof createEverydayResident>|undefined;
@@ -393,6 +411,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     {name:'Parlor relative in conversation east',x:-18.9,z:-18.05,floor:0,yaw:Math.PI,role:'conversation',variant:25,seat:.50},
     {name:'Parlor relative reading a family book',x:-20.1,z:-22.55,floor:0,yaw:0,role:'reading',variant:26,seat:.50},
   ]):undefined;
+  yield {name:'Opening home: seating and detail'};
   // Additional seats sit at the room edges, clear of the measured through-routes.
   for(const [x,z,yaw] of [[-9.15,-24.1,0],[-20.2,-18.05,Math.PI],[-18.9,-18.05,Math.PI],[-20.1,-22.55,0]]){
     const chair=createSideChair(room,kit,{label:'household gathering chair'});chair.position.set(x,0,z);chair.rotation.y=yaw;

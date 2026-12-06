@@ -27,6 +27,7 @@ import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {buildNeighborhood,type WorldCull} from './neighborhood';
 import {runStartupSlices} from './startup-slices.mjs';
+import {sampleArrival} from '../tour2/arrival';
 import {createRallyFireworks} from './rally-fireworks';
 import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
@@ -67,7 +68,7 @@ import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 export type World=Awaited<ReturnType<typeof createWorld>>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
 const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
-export async function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void,onStartupProgress?:(label:string)=>void) {
+export async function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void,onStartupProgress?:(label:string)=>void,opening?:()=>void) {
   const buildStarted=performance.now();
   const footsteps=createFootstepAudio(),footstepFrameStart=new T.Vector3();
   const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
@@ -126,9 +127,50 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const hemi=new T.HemisphereLight(LIVING_DUSK.hemiSky,LIVING_DUSK.hemiGround,LIVING_DUSK.hemiIntensity);scene.add(hemi);
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
-  const built=await runStartupSlices(buildNeighborhood(livingRoot,{extraStaticFinishes:automaticSchool}),{onProgress:onStartupProgress});
+  let openingShown=false;
+  function paintOpening(){
+    if(!opening||!host.clientWidth||!host.clientHeight)return;
+    // Use the real gate and street meshes already built by the town factory.
+    // The rest of the world is not rendered while this establishing shot holds.
+    const w=host.clientWidth,h=host.clientHeight,shot=sampleArrival(0);
+    const gateCamera=new T.PerspectiveCamera(shot.fov,w/h,.08,70);
+    gateCamera.position.fromArray(shot.position);gateCamera.lookAt(...shot.look);
+    const approachGeo=new T.PlaneGeometry(22,32),approachMat=new T.MeshStandardMaterial({color:'#69675f',roughness:1});
+    const approach=new T.Mesh(approachGeo,approachMat);
+    approach.rotation.x=-Math.PI/2;approach.position.set(0,-.018,12);scene.add(approach);
+    const previousFog=scene.fog,shadows=renderer.shadowMap.enabled;
+    scene.fog=new T.Fog(0x1a1526,16,56);renderer.shadowMap.enabled=false;
+    try{
+      renderer.setSize(w,h,false);
+      renderer.render(scene,gateCamera);
+      copyFrameToFreeze();freeze.hidden=false;
+      openingShown=true;host.dataset.entranceReadyMs=(performance.now()-buildStarted).toFixed(0);
+      host.dataset.startupPhase='entrance';opening();
+    }finally{
+      scene.fog=previousFog;renderer.shadowMap.enabled=shadows;scene.remove(approach);approachGeo.dispose();approachMat.dispose();
+    }
+  }
+  let built;
+  try{
+    built=await runStartupSlices(buildNeighborhood(livingRoot,{extraStaticFinishes:automaticSchool}),{
+      onProgress:onStartupProgress,onOpening:paintOpening,initialStep:'Entrance gate and first-block frontages',budgetMs:6,
+    });
+  }catch(error){freeze.hidden=true;delete host.dataset.startupPhase;throw error;}
+  let namedStep=built.maxUnitName??'Town geometry';
+  let longest=built.maxUnitMs, stepStarted=performance.now();
+  const timeSetup=(name:string)=>{
+    const cost=performance.now()-stepStarted;
+    if(cost>longest){longest=cost;namedStep=name;}
+    stepStarted=performance.now();
+  };
+  const yieldSetup=async(name:string)=>{
+    timeSetup(name);
+    await new Promise<void>(resolve=>setTimeout(resolve,0));
+    stepStarted=performance.now();
+  };
   const world=built.value;createRealmThreshold(livingRoot);
-  host.dataset.townWorkMs=built.workMs.toFixed(0);host.dataset.townMaxUnitMs=built.maxUnitMs.toFixed(0);host.dataset.townYields=String(built.yields);
+  host.dataset.townWorkMs=built.workMs.toFixed(0);
+  host.dataset.townYields=String(built.yields);
   // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
   // scene fog makes everything past `far` fade out, so the sector culler can stop
   // submitting it without anything popping.
@@ -147,6 +189,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // WAVE 4 — at most four real point lights, all of them near the camera. Everything
   // else glows via emissive materials and additive sprites. The pool is created once:
   // adding or removing lights at runtime recompiles every affected shader.
+  await yieldSetup('Town threshold, sector setup and lighting policy');
   const anchorPoints=world.lightLane.reflectAnchors.map((a:any)=>({position:new T.Vector3(a.x,a.y,a.z),intensity:12,distance:14,decay:2}));
   const lightPool=createLightPool({size:lightBudget(preset),anchors:anchorPoints,range:22});
   lightPool.lights.forEach(light=>livingRoot.add(light));
@@ -187,6 +230,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   },{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
   let realmPreparation:Promise<void>|undefined;
   function prepareOtherWorld(){return realmPreparation??=(async()=>{worldOfTheDead.prepare();worldOfTheDead.setVisible(true);const warmCamera=camera.clone();warmCamera.position.fromArray(afterlifePlaces[0].position);warmCamera.lookAt(...afterlifePlaces[0].look as [number,number,number]);warmCamera.updateMatrixWorld(true);worldOfTheDead.update(0,false,1,1,0,1,warmCamera.position,0);if(renderer.compileAsync){try{await renderer.compileAsync(afterlifeScene,warmCamera);host.dataset.realmPrewarm='ready';}catch{host.dataset.realmPrewarm='unavailable';}}})().catch(error=>{realmPreparation=undefined;throw error;});}
+  await yieldSetup('Living effects and Afterlife shell');
   const walkingColliders=[...world.colliders,...world.npcColliders];
   let levels=preset==='school'?undefined:createLevelMarkers(scene);
   const studyBackdrop=document.createElement('canvas');let studyBackdropTexture:T.CanvasTexture|undefined;const normalBackground=scene.background;
@@ -237,11 +281,16 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     const checkPosition=new T.Vector3();for(let i=2150;i<=10000;i++){const pose=journeyPose(i/10000).position;checkPosition.fromArray(pose);world.prepareNavigation(checkPosition);for(const c of world.colliders)if(blockedAt(pose[0],pose[2],[c],.24,pose[1]))routeCollisions.push({progress:i/10000,name:c.name});}
     host.dataset.routeClear=String(routeCollisions.length===0);host.dataset.routeCollisions=JSON.stringify(routeCollisions);host.dataset.routeCheckMs=(performance.now()-started).toFixed(0);
   }
-  const guide=createTourGuide(scene,world.p,world.colliders);
+  await yieldSetup('Exhibit models, navigation index and lettering');
+  let guide:ReturnType<typeof createTourGuide>|undefined;
   let guideRequested=false,academicCastActive=false;
   // Academic narration and exhibit captions still follow the Guide preference.
   // The physical guide for that route is the cast, not a second foreground host.
-  const syncGuideModel=()=>guide.setEnabled(guideRequested&&!academicCastActive);
+  const syncGuideModel=()=>{
+    const enabled=guideRequested&&!academicCastActive;
+    if(enabled)guide??=createTourGuide(scene,world.p,world.colliders);
+    guide?.setEnabled(enabled);
+  };
   let scenePass:{scene:T.Scene}|undefined;let composer:EffectComposer|undefined,loadingComposer=false,bloomDisabled=false;
   // Reallocating the WebGL drawing buffer stalls the main thread; only touch it on a real change.
   async function ensureComposer(){
@@ -622,6 +671,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   };
   let lastSpatialText='',lastTextLang='',lastGuideVis='';
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;const preparationFade=mode==='guided'?preparationDepartureOpacity(progress,preparationStop.progress):1;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position,camera,preparationFade);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
+  timeSetup('Camera, resize and render pipeline setup');
+  host.dataset.townMaxUnitMs=longest.toFixed(1);
+  host.dataset.townMaxUnitName=namedStep;
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     const seen=new Set<T.Material>();
@@ -631,7 +683,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}
     }}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();
-  },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
+  },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();if(openingShown)freeze.hidden=true;host.dataset.startupPhase='town';warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
   // First-use hitches: three.js compiles a material the first time it is drawn, so the
   // cemetery's variants, the Afterlife realm, bloom and the wave-1 lanes would each hitch
   // on first visit. Queue every distinct variant after the entry view is up and warm it in
@@ -1093,7 +1145,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       livingHalos.setStrength(livingHaloStrength(nightMix)*musicBreath.value);
     }
     publishWorldNightMix(moodNightMix);
-    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&guide.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
+    if(livingRoot.visible){world.update(scoreTime??elapsed,effectiveProgress,motion&&!paused&&!studies.active,memory,camera.position,worldCull,elapsed);if(navigationFocus)world.prepareNavigation(navigationFocus);guide?.update(elapsed,motion&&!studies.active,chapterAt(effectiveProgress).id,camera.position);sky.update(scoreTime??elapsed,motion&&!studies.active,effectiveProgress,frustum,worldCull.inRoom,renderer.domElement.height,moodNightMix);if(!customCameraDriver)updateLettering();}const gVis=String(livingRoot.visible&&!!guide?.visible);if(lastGuideVis!==gVis){lastGuideVis=gVis;host.dataset.guideVisible=gVis;}
     // Clamp the camera above the scenery so it never drops below ground
     // (seen in Playroom, Lantern Street after disc inspector, pad collapse,
     // district jump). Only clamp in the living realm, never in the underworld
@@ -1226,7 +1278,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     setAfterlifeActivities(states:Record<string,Record<string,unknown>>){lanternGiven=states.terrace?.given===true;worldOfTheDead.setActivities(states);dirty=true;scheduleTick();},
     setRemembranceProgress(value:number){remembranceProgress=T.MathUtils.clamp(value,0,1);worldOfTheDead.setConnection(Math.max(remembranceProgress,memory?1:0));dirty=true;scheduleTick();},
     setMemory(value:boolean){dirty=true;memory=value;worldOfTheDead.setConnection(Math.max(remembranceProgress,value?1:0));scheduleTick();},
-    setHostSpeech(id:string,active:boolean){dirty=true;world.setHostSpeech(id,active);guide.setSpeaking(active);scheduleTick();},
+    setHostSpeech(id:string,active:boolean){dirty=true;world.setHostSpeech(id,active);guide?.setSpeaking(active);scheduleTick();},
     triggerInteraction(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){dirty=true;world.triggerInteraction(kind,underworldExplore?new T.Vector3(...MEMORIAL.camera):camera.position);if(kind==='candle'||kind==='shop')worldOfTheDead.setConnection(1);scheduleTick();},
     setGuide(value:boolean){dirty=true;guideRequested=value;syncGuideModel();scheduleTick();},
     setLevelProgress(active:boolean,states:LevelState[]){if(active)levels??=createLevelMarkers(scene);levels?.set(active,states);host.dataset.activeLevel=active?(states.find(s=>s.state==='active')?.id??'complete'):'none';dirty=true;scheduleTick();},

@@ -2155,9 +2155,13 @@ async function startWorld(){
    import('./world/runtime'),import('./tour2/director'),import('./tour2/guide'),import('./world/materials'),
   ]);
   await setLoadingStage('Building the town');
-  world=await createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);},stage=>{void setLoadingStage(stage);});
+  world=await createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);},stage=>{void setLoadingStage(stage);},
+    tourMode==='academic-tour'||qaParams.get('room')==='street'?()=>{
+      $('#world').classList.remove('world-cover');
+      $('#loading').classList.add('loading-build-ahead');
+    }:undefined);
   await setLoadingStage('Applying visit settings');
-  world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);world.setTourExhibits(document.body.dataset.mode==='academic-tour');ambient=savedVisit?ambient:!reduced.matches;
+  world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setTourExhibits(document.body.dataset.mode==='academic-tour');world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);ambient=savedVisit?ambient:!reduced.matches;
   await setLoadingStage('Preparing the first frame');
   await world.ready;
   await setLoadingStage('Connecting visit controls');
@@ -2165,7 +2169,7 @@ async function startWorld(){
   // opinion about who owns it: the world is the only writer of the camera.
   const ownedWorld=world;
   tourSession.bindCamera({ownership:()=>ownedWorld.cameraOwnership(),recordReset:(reason:string)=>ownedWorld.recordCameraReset(reason)});
-  world.onStudy(openStudy,piece=>project.piece(piece),(id,choice)=>{const t=trailTasks.find(x=>x.id===id);return t&&t.correct===choice?'correct':'wrong';});world.onActivityAnswer(choice=>project.choose(choice));project.sync();$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';experience.setAttribute('aria-busy','false');document.querySelectorAll<HTMLButtonElement>('#tour-play').forEach(b=>b.disabled=false);$('#loading').hidden=true;$('#world').classList.remove('world-cover');syncAfterlifeActivities();if(new URLSearchParams(location.search).has('qa'))(window as unknown as {__world:unknown}).__world=world;
+  world.onStudy(openStudy,piece=>project.piece(piece),(id,choice)=>{const t=trailTasks.find(x=>x.id===id);return t&&t.correct===choice?'correct':'wrong';});world.onActivityAnswer(choice=>project.choose(choice));project.sync();$<HTMLSelectElement>('#dock-quality').value=quality;$('#dock-motion').setAttribute('aria-pressed',String(ambient));$('#dock-motion').textContent=ambient?'Motion: On':'Motion: Off';experience.setAttribute('aria-busy','false');document.querySelectorAll<HTMLButtonElement>('#tour-play').forEach(b=>b.disabled=false);$('#loading').hidden=true;$('#loading').classList.remove('loading-build-ahead');$('#world').classList.remove('world-cover');syncAfterlifeActivities();if(new URLSearchParams(location.search).has('qa'))(window as unknown as {__world:unknown}).__world=world;
   // ── R35 tour2 hook wiring (integrator) ──
   const tour2Guide=createTour2Guide(world.qa.scene,createPalette());
   // The arrival film refreshes the sun's shadow map every few frames, not every frame.

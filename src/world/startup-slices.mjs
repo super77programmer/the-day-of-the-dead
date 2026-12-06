@@ -2,21 +2,27 @@
 // cooperative, not a hard cap: JS cannot preempt one slow geometry merge.
 /**
  * @template T
- * @param {Iterator<string|void,T>} iterator
- * @param {{onProgress?:(label:string)=>void,now?:()=>number,yieldToPage?:()=>Promise<void>,budgetMs?:number}} [options]
+ * @param {Iterator<string|{name:string,opening?:boolean}|void,T>} iterator
+ * @param {{onProgress?:(label:string)=>void,now?:()=>number,yieldToPage?:()=>Promise<void>,budgetMs?:number,onOpening?:()=>void,initialStep?:string}} [options]
  */
-export async function runStartupSlices(iterator,{onProgress=()=>{},now=()=>performance.now(),yieldToPage=nextPaint,budgetMs=6}={}){
+export async function runStartupSlices(iterator,{onProgress=()=>{},now=()=>performance.now(),yieldToPage=nextPaint,budgetMs=6,onOpening,initialStep}={}){
   let last,unitCount=0,sliceStart=now(),workMs=0,maxUnitMs=0,yields=0;
+  let phase=initialStep,maxName=initialStep;
   await yieldToPage();
   sliceStart=now();
   for(;;){
     const t=now(),step=iterator.next(),elapsed=now()-t;
-    workMs+=elapsed;maxUnitMs=Math.max(maxUnitMs,elapsed);
-    if(step.done)return {value:step.value,workMs,maxUnitMs,yields,unitCount};
+    workMs+=elapsed;
+    if(elapsed>maxUnitMs){maxUnitMs=elapsed;maxName=phase;}
+    if(step.done)return {value:step.value,workMs,maxUnitMs,yields,unitCount,...(maxName?{maxUnitName:maxName}:{})};
     unitCount++;
     const label=step.value;
-    if(label!==undefined&&label!==last){last=label;onProgress(label);}
-    if(step.value!==undefined||now()-sliceStart>=budgetMs){
+    if(typeof label==='string'&&label!==last){last=label;onProgress(label);}
+    if(typeof label==='object'){
+      if(label.opening)onOpening?.();
+      phase=label.name;
+    }
+    if(typeof label==='string'||(typeof label==='object'&&label.opening)||now()-sliceStart>=budgetMs){
       await yieldToPage();
       yields++;
       sliceStart=now();
