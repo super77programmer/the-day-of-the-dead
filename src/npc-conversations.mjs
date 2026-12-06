@@ -1,4 +1,5 @@
 /** Original fictional neighbors. No synthesized voice or remote AI service. */
+import {classCastById} from './class-cast.mjs';
 export const npcConversations=[
  {id:'customs',name:'Luz',role:'Keeper of the welcome lantern',greeting:'Welcome. Take your time—the city is better discovered on foot.',saludo:'Bienvenido. Tómate tu tiempo: esta ciudad se descubre mejor a pie.',topics:[
   {label:'Where should I go?',en:'The terrace is west of here. Follow its marigold promenade to the music, or explore the shops along Spirit Street. You can always return to the town below.',es:'La terraza está al oeste. Sigue su paseo de cempasúchil hacia la música, o explora las tiendas de la Calle de los Espíritus. Siempre puedes volver al pueblo de abajo.'},
@@ -31,4 +32,4 @@ export const npcConversations=[
   {label:'How are candles made?',en:'I melt wax, dip the wick, and shape each one by hand. In our story, candles guide spirits home, but in real traditions, they are part of the offering.',es:'Derrito cera, unto la mecha y doy forma a cada vela a mano. En nuestra historia, las velas guían a los espíritus a casa, pero en las tradiciones reales, son parte de la ofrenda.'},
   {label:'What do the flames mean?',en:'Each flame is a memory. They are not literal souls; they are how we keep someone close.',es:'Cada llama es un recuerdo. No son almas literales; son cómo mantenemos a alguien cerca.'}]},
 ];
-export function npcConversation(id){return npcConversations.find(npc=>npc.id===id);}
+export function npcConversation(id){return classCastById(id)??npcConversations.find(npc=>npc.id===id);}

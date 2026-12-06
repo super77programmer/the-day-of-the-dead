@@ -46,6 +46,9 @@ import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-p
 import {buildPlazaBand} from './plaza-band';
 import {buildCatrinaCourtyard} from './catrina-courtyard';
 
+import {classCastById,classCastPlacements} from '../class-cast.mjs';
+import {createClassCast} from './class-cast';
+
 export type Hotspot={id:string;position:T.Vector3;chapter:string;label:string};
 export type Collider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 /**
@@ -76,6 +79,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   const nightAtmosphere=createNightAtmosphere(dynamic);
   const hotspots:Hotspot[]=[],flags:T.Mesh[]=[];
   const addHotspot=(id:string,position:number[],chapter:string,label:string)=>hotspots.push({id,position:new T.Vector3(...position as [number,number,number]),chapter,label});
+  const schoolCast=createClassCast(dynamic,'living');
+  for(const post of classCastPlacements){
+    const actor=classCastById(post.actor)!;
+    const offset=actor.look==='controller'?1.85:1.98;
+    addHotspot(post.id,[post.position[0],post.position[1]+offset,post.position[2]],post.chapter,actor.name);
+  }
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{candle(parent,p,x,y,z,h);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
   buildCityEnvelope(staticRoot,p);
@@ -802,6 +811,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,trafficDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
+      schoolCast.update(0,false);
       lightLane.prewarm();
       hero.prewarm();
       festoons.prewarm();
@@ -824,6 +834,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
+      schoolCast.update(residentTime,motion,cull?camera:undefined);
       marketInteriors.update(camera,time,motion);
       if(motion){paperSway.value=time;ambientMotion.update(time,true);}
       catrinaCourtyard.update(time,motion?1:0,camera,cull?.frustum);

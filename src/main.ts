@@ -39,6 +39,8 @@ import {createRouteMeasure,advanceTravel,advanceManualTravel,scrollIntent,TRAVEL
 import {checkpoints} from './world/checkpoints';
 import {hostStories} from './guide-stories';
 import {groupRoster} from './academics/data.mjs';
+import {classCastAt,classCastById,classPlayer,closestAfterlifeCastMark} from './class-cast.mjs';
+import {npcConversationHTML,bindNpcConversation} from './npc-conversation-ui';
 import {renderReadingGuide,initializeReadingGuide} from './reading-guide';
 import {createGuideTour} from './guide-tour.mjs';
 import {createCityAudio} from './city-audio';
@@ -129,6 +131,7 @@ app.innerHTML=`
   <p class="entry-kicker">Class 10E · Group 2 · Integrated project</p><h1>Paths of<br>Remembrance</h1>
   <p>A town built around one story. Choose how to walk through it.</p>
  </section>
+ <p id="class-player-badge"><span>Playing as</span> ${escHtml(classPlayer.name)} · ${classPlayer.role}</p>
  <aside id="presenter-panel" hidden aria-label="Live presentation notes"></aside>
  <div id="escort-tracker" hidden role="status" aria-live="polite"><span id="escort-status-text">🏮 Lantern entering the World of the Dead</span><details class="escort-options"><summary>Opera &amp; Tour</summary><div class="escort-actions"><button id="escort-auto-tour" type="button">▶ World of the Dead Tour</button><button id="escort-follow" type="button">Follow Loved One</button><button type="button" data-uw-jump="sky-overlook">El Mirador</button><button type="button" data-uw-jump="spirit-street">Calle de los Espíritus</button><button type="button" data-uw-jump="foyer">Grand Entrance</button><button type="button" data-uw-jump="concert">Opera Parterre</button><button type="button" data-uw-jump="upper-galleries">Highest Galleries</button><button type="button" data-uw-jump="sky-crown">Sky Crown Belvedere</button><button id="escort-replay" type="button">Replay Walk</button><button id="sky-flight-start" type="button">Fly above the Opera</button><p id="sky-flight-message" hidden role="status" aria-live="polite"></p></div></details></div>
  <section id="sky-flight-controls" hidden aria-label="Flying tour controls"><span id="sky-flight-status" role="status" aria-live="polite" aria-atomic="true">Flying above the city</span><button id="sky-flight-pause" type="button" aria-pressed="false">Pause and look around</button><button id="sky-flight-end" type="button">Return to walking</button><p>Pause to look around: drag the view or use the arrow keys.</p></section>
@@ -1771,6 +1774,17 @@ function showDrawer(html:string){
 }
 const heading=(title:string,body:string)=>`<h2 id="drawer-title">${title}</h2>${body}`;
 function openDetail(id:string){
+ const castPost=classCastAt(id);
+ if(castPost){
+  const actor=classCastById(castPost.actor)!;
+  const screen=actor.id==='class-journalist'?'<button type="button" class="hub-btn is-primary" data-class-cinema>Watch the films</button>':'';
+  showDrawer(heading('Meet the class cast',npcConversationHTML(actor.id)+screen));
+  bindNpcConversation(content,actor.id);
+  content.querySelector<HTMLButtonElement>('[data-class-cinema]')?.addEventListener('click',()=>{
+   dialog.addEventListener('close',()=>openTheaterModal(()=>world?.setPaused(false)),{once:true});dialog.close();
+  });
+  return;
+ }
  if(id==='ps5-game'){openPs5Game();return;}
  if(id==='enter-other-world'){enterOtherWorld('terrace');return;}
  if(id.startsWith('night-')){void visitNightPlace(id.slice(6));return;}
@@ -2136,7 +2150,7 @@ async function startWorld(){
     },
   });
   (window as unknown as {__tour2:unknown}).__tour2=tour2Director;
-  const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');button.className='world-hotspot';button.dataset.object=h.id;button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>{openDetail(h.id);tour2Director.completeActiveObjective();};button.hidden=true;$('#hotspots').append(button);return {h,button,width:0,height:44};});
+  const hotspotButtons=world.hotspots.map(h=>{const button=document.createElement('button');const isCast=!!classCastAt(h.id);button.className=isCast?'world-hotspot class-cast-nameplate':'world-hotspot';button.dataset.object=h.id;if(isCast)button.setAttribute('aria-label','Talk with '+h.label);button.innerHTML=`<span class="hotspot-dot"></span><span>${h.label}</span>`;button.onclick=()=>{openDetail(h.id);if(!isCast)tour2Director.completeActiveObjective();};button.hidden=true;$('#hotspots').append(button);return {h,button,width:0,height:44};});
   const hotspots=$('#hotspots');
   const measureHotspots=()=>{
    const probes=hotspotButtons.map(({button})=>{
@@ -2169,7 +2183,7 @@ async function startWorld(){
         !dialog.open&&!checkpoint.open&&!cdModal.open&&!ps5Modal.open&&!ending?world!.studyNearby(true):null;
       studyUI.nearby(nearby,!nearby);
     }
-    fieldQuestions.update(null,true);const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!nightOfMemories?.isActive&&!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld);if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position,h.id);const range=world!.exploringUnderworld?(h.id==='afterlife-alebrije'?88:28):11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
+    fieldQuestions.update(null,true);const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!nightOfMemories?.isActive&&!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld||currentChapter==='threshold');if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position,h.id);const castPost=classCastAt(h.id);const castOnStage=!castPost||castPost.realm==='living'||closestAfterlifeCastMark(world!.camera.position)?.id===castPost.id;const range=castPost?(world!.exploringUnderworld?10:12):world!.exploringUnderworld?(h.id==='afterlife-alebrije'?88:28):11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&castOnStage&&(progress>.23||world!.exploringUnderworld||!!castPost)&&(!castPost||castPost.realm===(world!.exploringUnderworld?'dead':'living'))&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
   const sizeRail=()=>{railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight;rail.style.height=`${railSpan}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(nightOfMemories?.isActive||world?.studying||world?.exploringUnderworld||fieldQuestions.active||tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||academicActive||classroomLessons?.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));

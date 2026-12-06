@@ -16,6 +16,7 @@ import {operaFloorWorld,operaCourtWorld,operaWorldRect,operaWallSolids,operaCour
 import {createAfterlifeTheatre} from './afterlife-theatre';
 import {createAfterlifeDistricts} from './afterlife-districts';
 import * as T from 'three';
+import {createClassCast} from './class-cast';
 import {petalCarpet,pomScatter} from './flora';
 import {addSkull,pelvisGeo,torsoGeo,sleeveGeo,boneForearmGeo,boneHandGeo,trouserThighGeo,trouserShinGeo,shoeGeo,skirtGeo,skirtBandGeo,shawlGeo,sombreroGeo,hatBandGeo} from './anatomy';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -36,6 +37,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   // Density multipliers come from the quality preset; adaptive leaves every count unchanged.
   const localDensity={crowd:options.density?.crowd??1,particles:options.density?.particles??1,effects:options.density?.effects??1};
   const root=new T.Group();root.name='World of the Dead';root.visible=false;scene.add(root);
+  const schoolCast=createClassCast(root,'dead');
   const metropolis=new T.Group();metropolis.name='World of the Dead metropolis';root.add(metropolis);
   const rng=random(2026);
   const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,10,8),cylGeo=new T.CylinderGeometry(1,1,1,12),planeGeo=new T.PlaneGeometry(.62,.46);
@@ -957,10 +959,11 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
     get lanternGiven(){return lanternGiven;},
     setPrewarm(active:boolean){
       root.visible=true;metropolis.visible=active;burstHalo.visible=active;streetCrowd.group.visible=active;
-      afterlifeFireworks.forEach(f=>{f.pts.visible=active;});crowdLod.setPrewarm(active);
+      afterlifeFireworks.forEach(f=>{f.pts.visible=active;});schoolCast.update(0,false);crowdLod.setPrewarm(active);
     },
     update(time:number,motion:boolean,receive:number,worldReveal:number,portalPulse=0,horizonReveal=worldReveal,cameraPos?:T.Vector3,escortProgress=activeEscortProgress,frustum?:T.Frustum,residentTime=time){
       if(!root.visible)return;
+      schoolCast.update(residentTime,motion,cameraPos);
       crowdLod.update(cameraPos,lodDetail,.55);
       const npcDt=Number.isFinite(residentTime)?Math.min(.08,Math.max(0,residentTime-lastCrowdTime)):0;if(Number.isFinite(residentTime))lastCrowdTime=residentTime;
       metropolis.visible=horizonReveal>.01;
@@ -1149,6 +1152,6 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
         f.geo.attributes.position.needsUpdate=true;
       });
     },
-    dispose(){releaseCharacterLife(root);streetCrowd.dispose();elder.dispose();theatre.dispose();districts.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
+    dispose(){releaseCharacterLife(root);schoolCast.dispose();streetCrowd.dispose();elder.dispose();theatre.dispose();districts.dispose();root.removeFromParent();disposables.forEach(d=>d.dispose());},
   };
 }

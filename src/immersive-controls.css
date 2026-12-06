@@ -988,3 +988,13 @@ body:has(#data-files:not([hidden])) #build-id{display:none}
 .academic-runner-controls button[hidden]{display:none}
 .academic-runner-frame{display:block;width:100%;height:min(72dvh,690px);min-height:215px;border:0;background:#10091b}
 @media(max-width:600px){.academic-runner-frame{height:70dvh}.academic-runner-controls .hub-btn{min-height:44px}}
+
+/* The class cast is part of the scene. Its projected nameplates also open dialogue. */
+.class-cast-nameplate{background:rgba(28,18,32,.96);border-color:#d7a65d}
+.class-cast-nameplate .hotspot-dot{background:#ffd38b;border-color:#ffe5b9}
+#class-player-badge{display:none;margin:0;position:fixed;top:calc(max(18px,env(safe-area-inset-top)) + 48px);left:max(16px,env(safe-area-inset-left));z-index:6;padding:4px 9px;border-radius:8px;background:#201728;color:#ffe6bc;font-size:12px;line-height:1.45;pointer-events:none}
+#class-player-badge span{color:#e4cda7}
+body[data-mode="academic-tour"] #experience[data-chapter="threshold"] #class-player-badge{display:block}
+
+#experience:has(#afterlife-journey:not([hidden])) #hotspots:has(.class-cast-nameplate:not([hidden])){display:block}
+#experience:has(#afterlife-journey:not([hidden])) #hotspots .world-hotspot:not(.class-cast-nameplate){display:none}
