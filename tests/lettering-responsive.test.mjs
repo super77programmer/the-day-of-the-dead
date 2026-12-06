@@ -125,3 +125,14 @@ test('the 390×844 Preparation sign fits at the hold and does not clip on the de
   assert.ok(legacyClipped,'the tested route actually exercised the old clipping');
  }
 });
+test('School initially builds near signs only and prepares direct-entry captions before painting',()=>{
+ const scene=new T.Scene(),lettering=createLettering(scene,{prepareNearby:true});
+ assert.ok(sign(scene,'street'));
+ assert.equal(sign(scene,'cemetery'),undefined);
+ const camera=new T.Vector3(0,1.75,-12);
+ assert.equal(lettering.prewarmNext(camera,'cemetery'),true);
+ assert.equal(sign(scene,'cemetery').visible,false,'prepared signs stay offstage');
+ assert.equal(sign(scene,'preparation'),undefined);
+ lettering.update(0,'preparation',false,1,new T.Vector3(-20,4.5,-14));
+ assert.ok(sign(scene,'preparation'),'direct entry never has to wait for an idle build');
+});

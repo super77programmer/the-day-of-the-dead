@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTourPlayback} from '../src/tour-playback.mjs';
+import {createTourPlayback,guidedCheckpointIndex} from '../src/tour-playback.mjs';
 import {advanceTravel,advanceManualTravel} from '../src/world/travel.mjs';
 test('autotour starts on demand, settles at each destination and reaches the finish',()=>{
  const tour=createTourPlayback([0,10,20]);assert.equal(tour.update({distance:0,now:0}).hold,true);tour.start();assert.equal(tour.update({distance:0,now:1}).target,10);
@@ -40,4 +40,10 @@ test('per-stop dwell scales cleanly to 3–6s and cursor activity pauses and res
  assert.equal(tour.update({distance:20,now:10000,cursorActive:true}).hold,true);
  assert.equal(tour.update({distance:20,now:15000,cursorActive:true}).hold,true);
  assert.equal(tour.update({distance:20,now:15001,cursorActive:false}).done,true);
+});
+
+test('academic HUD keeps Overlook while the forward rail passes through earlier rooms',()=>{
+ const stops=[0,17.806,35.924,46.288,61.46,72.091,92.537,109.834,138.03,193.8];
+ assert.deepEqual([138.019,149.92,160.16,169.36,179.7,193.8].map(d=>guidedCheckpointIndex(stops,d)),[8,8,8,8,8,9]);
+ assert.equal(guidedCheckpointIndex(stops,46.288),3,'an explicit backward visit still shows its reached stop');
 });

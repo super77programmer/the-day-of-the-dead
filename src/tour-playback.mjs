@@ -1,3 +1,9 @@
+/** Progress follows reached rail stops, not the room the camera happens to pass through. */
+export function guidedCheckpointIndex(distances,distance){
+ for(let i=distances.length-1;i>0;i--)if(distance>=distances[i]-.015)return i;
+ return 0;
+}
+
 /** Automatic touring owns destinations, per-stop importance dwells (3–6s), and instant cursor yield. */
 export function createTourPlayback(stations,{dwellMs=6000,storyMs=25000,sequential=false}={}){
  let enabled=false,target=null,waitUntil=0,storyUntil=0,wasCursorActive=false;

@@ -1053,3 +1053,4 @@ body[data-mode="academic-tour"] #experience[data-chapter="threshold"] #class-pla
 }
 #loading.loading-build-ahead .loading-spin{margin:0}
 #loading.loading-build-ahead .loading-detail:empty{display:none}
+body:has(#world[data-startup-phase="entrance"]) :is(#bottom-dock-shell,.journey-footer,#touch-controls){visibility:hidden}

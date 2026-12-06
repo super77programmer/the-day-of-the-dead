@@ -27,7 +27,6 @@ import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {buildNeighborhood,type WorldCull} from './neighborhood';
 import {runStartupSlices} from './startup-slices.mjs';
-import {sampleArrival} from '../tour2/arrival';
 import {createRallyFireworks} from './rally-fireworks';
 import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
@@ -132,14 +131,16 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     if(!opening||!host.clientWidth||!host.clientHeight)return;
     // Use the real gate and street meshes already built by the town factory.
     // The rest of the world is not rendered while this establishing shot holds.
-    const w=host.clientWidth,h=host.clientHeight,shot=sampleArrival(0);
-    const gateCamera=new T.PerspectiveCamera(shot.fov,w/h,.08,70);
-    gateCamera.position.fromArray(shot.position);gateCamera.lookAt(...shot.look);
-    const approachGeo=new T.PlaneGeometry(22,32),approachMat=new T.MeshStandardMaterial({color:'#69675f',roughness:1});
+    const w=host.clientWidth,h=host.clientHeight;
+    // Only the first block exists at this point. Frame it from street level,
+    // not from a high shot that would expose the unfinished district edges.
+    const gateCamera=new T.PerspectiveCamera(w/h<.8?64:54,w/h,.08,55);
+    gateCamera.position.set(0,2.0,6.15);gateCamera.lookAt(0,2.0,-14.8);
+    const approachGeo=new T.PlaneGeometry(210,170),approachMat=new T.MeshStandardMaterial({color:'#60554c',roughness:1});
     const approach=new T.Mesh(approachGeo,approachMat);
     approach.rotation.x=-Math.PI/2;approach.position.set(0,-.018,12);scene.add(approach);
     const previousFog=scene.fog,shadows=renderer.shadowMap.enabled;
-    scene.fog=new T.Fog(0x1a1526,16,56);renderer.shadowMap.enabled=false;
+    scene.fog=new T.Fog(0x11182e,12,38);renderer.shadowMap.enabled=false;
     try{
       renderer.setSize(w,h,false);
       renderer.render(scene,gateCamera);
@@ -273,7 +274,18 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   host.dataset.fogDespawn=String(profile.fog.far);
   host.dataset.pooledLightCap=String(lightBudget(preset));
   sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
-  const lettering=createLettering(scene);
+  const lettering=createLettering(scene,{prepareNearby:preset==='school'});
+  let signWarmPending=false;
+  const warmNearbySign=()=>{
+    if(signWarmPending||typeof requestIdleCallback!=='function'||preset!=='school')return;
+    signWarmPending=true;
+    requestIdleCallback(()=>{
+      signWarmPending=false;
+      if(disposed||!warmed||document.hidden)return;
+      if(!paused&&(worldMoved||modeGlide.active))return;
+      lettering.prewarmNext(camera.position,stops.find(s=>s.progress>progress+.003)?.id);
+    });
+  };
   // The exhaustive geometry audit is a developer check, not startup work for every visitor.
   host.dataset.routeClear='not-run';
   if(new URLSearchParams(location.search).has('auditRoute')){
@@ -683,7 +695,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}
     }}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();
-  },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();if(openingShown)freeze.hidden=true;host.dataset.startupPhase='town';warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
+  },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();if(openingShown)freeze.hidden=true;host.dataset.startupPhase='town';warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();warmNearbySign();void warmFirstUseShaders();}});
   // First-use hitches: three.js compiles a material the first time it is drawn, so the
   // cemetery's variants, the Afterlife realm, bloom and the wave-1 lanes would each hitch
   // on first visit. Queue every distinct variant after the entry view is up and warm it in
@@ -1171,6 +1183,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     overlay?.frame(renderDt,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs?.length??0,preset,quality,tier:budget.tier,ratio:profile.ratio,width:renderer.domElement.width,height:renderer.domElement.height,realm:livingRoot.visible?'living':'afterlife',fpsLimit:profile.fps,shaders:shaderWarmup.done?undefined:`${shaderWarmup.pending}/${shaderWarmup.total}`,note:profile.shadows?'shadows':''});
     if(!motion||statsTime>(statsPanel?.5:2)){const fps=Math.round(statsFrames/(statsTime||1));host.dataset.renderFrames=String(renderFrames);host.dataset.fps=String(fps);host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);if(statsPanel)statsPanel.textContent=`${fps} fps (limit ${profile.fps}) · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles/1000).toFixed(0)}k triangles\n${preset} preset · ${quality} quality · tier ${budget.tier} · ×${profile.ratio.toFixed(2)} pixels · detail ${profile.detail.toFixed(2)}${profile.shadows?' · shadows':''}${profile.bloom&&composer?' · glow':''}`;statsTime=statsFrames=0;}
     onFrame?.(camera);
+    if(!worldMoved)warmNearbySign();
   }
   return {
     ready,
@@ -1251,24 +1264,26 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
         camera.quaternion.rotateTowards(before.quaternion,Math.max(0,camera.quaternion.angleTo(before.quaternion)-.27));
         camera.fov=Math.max(26,before.fov*T.MathUtils.clamp(zoom,.70,1));
       }
-      camera.updateProjectionMatrix();updateFrustum();renderFrame();copyFrameToFreeze();
+      camera.updateProjectionMatrix();updateFrustum();renderFrame();copyFrameToFreeze();freeze.hidden=false;
     },
     clearClassEncounterFrame(){
       if(!classEncounterFrame)return;
       camera.quaternion.copy(classEncounterFrame.quaternion);camera.fov=classEncounterFrame.fov;
       classEncounterFrame=undefined;camera.updateProjectionMatrix();dirty=true;
     },
-    setPaused(value:boolean){
+    setPaused(value:boolean,capture=true){
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
       paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
-      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels?.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();}renderFrame();
-      if(value){
-        cancelTick();
-        copyFrameToFreeze();
-      }
+      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();
+      levels?.update(camera);
+      // A class encounter immediately renders its own shot. Capturing both
+      // the rail and encounter here doubles synchronous GPU readbacks.
+      if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();}
+      if(!value||capture)renderFrame();
+      if(value){cancelTick();if(capture)copyFrameToFreeze();warmNearbySign();}
       else scheduleTick();
-      freeze.hidden=!value;
+      freeze.hidden=!value||!capture;
     },
     setMotion(value:boolean){dirty=true;motion=value;escortClock?.setRunning(escortRunning(),performance.now());if(!motion){
       stopSkyFlight();

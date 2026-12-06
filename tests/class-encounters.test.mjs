@@ -102,3 +102,18 @@ test('Mokhles shows an anchored progressive caption without changing screen read
   next.click();assert.equal(continued,1);assert.equal(bubble.hidden,true);
  }finally{scene.cancel();dom.window.close();}
 });
+
+test('the encounter owns its one screenshot instead of first reading back a redundant paused rail frame',()=>{
+ const runtime=readFileSync(new URL('../src/world/runtime.ts',import.meta.url),'utf8');
+ assert.match(source,/scene\.setPaused\(true,false\);\s*const opened=classEncounter\.show/);
+ assert.match(runtime,/if\(!value\|\|capture\)renderFrame\(\);/);
+ assert.match(runtime,/if\(value\)\{cancelTick\(\);if\(capture\)copyFrameToFreeze\(\);warmNearbySign\(\);\}/);
+ assert.match(runtime,/updateFrustum\(\);renderFrame\(\);copyFrameToFreeze\(\);freeze\.hidden=false/);
+});
+
+test('automatic academic narration comes from scripted cast stops rather than a duplicate legacy story card',()=>{
+ const updates=source.match(/guideTour\.update\(\{[^}]+\}\)/g)??[];
+ assert.equal(updates.length,2);
+ assert.ok(updates.every(call=>call.includes("blocked:tourMode==='academic-tour'||")));
+ assert.match(source,/\$\('#hear-host'\)\.onclick=\(\)=>showHostStory/,'the optional story is still available by choice');
+});

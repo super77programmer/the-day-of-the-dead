@@ -65,8 +65,8 @@ export function letteringSafeMargin(group:T.Object3D,view:T.PerspectiveCamera){
   }
   return margin;
 }
-export function createLettering(scene:T.Scene){
-  const entries=specs.map(spec=>{
+export function createLettering(scene:T.Scene,{prepareNearby=false}={}){
+  function build(spec:LetterSpec){
     const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;scene.add(group);
     const make=(text:string)=>{
       const geometry=new T.ExtrudeGeometry(letterShapes(text,.45),{depth:.078,curveSegments:2,bevelEnabled:true,bevelSegments:1,bevelThickness:.008,bevelSize:.006});mergeGroups(geometry);geometry.computeBoundingBox();const size=new T.Vector3();geometry.boundingBox!.getSize(size);geometry.center();
@@ -85,8 +85,14 @@ export function createLettering(scene:T.Scene){
       new T.MeshBasicMaterial({color:'#211923',transparent:true,opacity:0,depthWrite:false,toneMapped:false}),
     ):undefined;
     if(plaque){plaque.name=`Lettering contrast plate · ${spec.id}`;plaque.position.z=-(w*.025+.13);group.add(plaque);group.visible=false;}
+    if(prepareNearby)group.visible=false;
     return {spec,group,english,spanish,scale,plaque};
-  });
+  }
+  const entries=new Map<string,ReturnType<typeof build>>();
+  const prepare=(spec:LetterSpec)=>{if(!entries.has(spec.id))entries.set(spec.id,build(spec));};
+  const byDistance=(spec:LetterSpec,camera:T.Vector3)=>(spec.position[0]-camera.x)**2+(spec.position[2]-camera.z)**2;
+  const early=new Set(['street','home','welcome-home','family-door']);
+  for(const spec of specs)if(!prepareNearby||early.has(spec.id))prepare(spec);
   let active='',age=0,entryAge=0,lastCamera=new T.Vector3(Infinity,Infinity,Infinity);
   // The chapter clock (when the sign changes language) and the entry clock (when
   // it fades up) are separate: the camera moving must never restart the language
@@ -96,6 +102,14 @@ export function createLettering(scene:T.Scene){
     get age(){return age;},
     /** Seconds since the current chapter began — the language clock. */
     get entryAge(){return entryAge;},
+    /** Spend at most one idle task on an upcoming, still-hidden sign. */
+    prewarmNext(camera:T.Vector3,nextId?:string){
+      if(!prepareNearby)return false;
+      const missing=specs.filter(spec=>!entries.has(spec.id));
+      const target=missing.find(spec=>spec.id===nextId)??missing.sort((a,b)=>byDistance(a,camera)-byDistance(b,camera))[0];
+      if(!target)return false;
+      prepare(target);return true;
+    },
     update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3,view?:T.PerspectiveCamera,preparationFade=1){
       const changed=active!==chapter;
       if(changed){active=chapter;chapterStart=time;entryStart=time;}
@@ -103,7 +117,11 @@ export function createLettering(scene:T.Scene){
       age=time-chapterStart;
       entryAge=time-entryStart;
       const entry=letteringEntry(entryAge,!motion);
-      for(const e of entries){
+      if(prepareNearby)for(const spec of specs){
+        // Prepare before the frame that could reveal it, even for direct entry.
+        if(spec.id===chapter||(spec.marker&&byDistance(spec,camera)<324))prepare(spec);
+      }
+      for(const e of entries.values()){
         const dx=camera.x-e.group.position.x,dz=camera.z-e.group.position.z;
         if(e.spec.marker){
           const distSq=dx*dx+dz*dz;

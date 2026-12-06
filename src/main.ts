@@ -51,7 +51,7 @@ import {concertEmbedUrl,concertSongs,musicTracks} from './music-scores.mjs';
 import {nightPlaces} from './world/night-locations.mjs';
 import {createHostStoryUI} from './host-story-ui';
 import {documentedEventsHTML} from './documented-events';
-import {createTourPlayback} from './tour-playback.mjs';
+import {createTourPlayback,guidedCheckpointIndex} from './tour-playback.mjs';
 import {createTourSession,TOUR_PHASE} from './tour2/session.mjs';
 import {CELEBRATION,framingScale} from './tour2/choreography.mjs';
 import {touchMotion} from './explore-input.mjs';
@@ -500,6 +500,7 @@ function disableWorldEntries(message:string){mountReadingGuide();const button=$<
 function cancelDirectVisit(){if(directVisitTimer!==undefined){clearTimeout(directVisitTimer);directVisitTimer=undefined;}$('#world').style.opacity='1';document.body.classList.remove('checkpoint-transition');}
 const heldTravel=new Set<string>();
 const route=createRouteMeasure(journeyPose);
+const guidedStopDistances=stops.map(s=>route.distanceAt(s.progress));
 const stopDwellMs:Record<string,number>={
   threshold:3000,crossing:3200,plazuela:3600,'everyday-street':3600,
   street:4200,'music-salon':4600,'hearth-parlor':4800,
@@ -1150,7 +1151,7 @@ function syncCheckpointHud(){
   return;
  }
  hud.hidden=false;
- const idx=Math.max(0,stops.findIndex(s=>s.id===currentChapter));
+ const idx=tourMode==='academic-tour'&&!exploring?guidedCheckpointIndex(guidedStopDistances,travel.distance):Math.max(0,stops.findIndex(s=>s.id===currentChapter));
  if(tray)tray.style.setProperty('--dock-progress',`${Math.round(((idx+1)/stops.length)*100)}%`);
  const stop=stops[idx]??stops[0];
  label.textContent=`${idx+1}/${stops.length} · ${shortName(stop.id)}`;label.title=`${idx+1} of ${stops.length} · ${stop.name}`;
@@ -1704,7 +1705,7 @@ function advanceJourney(_time:number,deltaMS:number){
  }
  advanceMusicTour(now);if(scoreTourEnabled)return;
  const stop=stops.find(s=>s.id===currentChapter);
- guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now});
+ guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:tourMode==='academic-tour'||academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now});
  if(nightOfMemories?.isActive||world.studying||ending||readingMode||exploring||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||document.hidden){if(lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}return;}
  if(tourPlaying){
    const cursorActive=pointerIsDown||now<cursorHoldUntil||!$('#visit-tools').hidden||presenterOpen;
@@ -2229,7 +2230,7 @@ async function startWorld(){
         !dialog.open&&!checkpoint.open&&!cdModal.open&&!ps5Modal.open&&!ending?world!.studyNearby(true):null;
       studyUI.nearby(nearby,!nearby);
     }
-    fieldQuestions.update(null,true);const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!nightOfMemories?.isActive&&!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld||currentChapter==='threshold');if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position,h.id);const castPost=classCastAt(h.id);const castOnStage=!castPost||(castPost.realm==='living'?(castPost.id!=='class-guide:gate'||tourMode!=='academic-tour'||progress>=.268):castPost.id==='class-afterlife:terrace');const range=castPost?(world!.exploringUnderworld?10:12):world!.exploringUnderworld?(h.id==='afterlife-alebrije'?88:28):11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&castOnStage&&(progress>.23||world!.exploringUnderworld||!!castPost)&&(!castPost||castPost.realm===(world!.exploringUnderworld?'dead':'living'))&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
+    fieldQuestions.update(null,true);const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:tourMode==='academic-tour'||academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!nightOfMemories?.isActive&&!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld||currentChapter==='threshold');if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position,h.id);const castPost=classCastAt(h.id);const castOnStage=!castPost||(castPost.realm==='living'?(castPost.id!=='class-guide:gate'||tourMode!=='academic-tour'||progress>=.268):castPost.id==='class-afterlife:terrace');const range=castPost?(world!.exploringUnderworld?10:12):world!.exploringUnderworld?(h.id==='afterlife-alebrije'?88:28):11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&castOnStage&&(progress>.23||world!.exploringUnderworld||!!castPost)&&(!castPost||castPost.realm===(world!.exploringUnderworld?'dead':'living'))&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
   const sizeRail=()=>{railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight;rail.style.height=`${railSpan}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(nightOfMemories?.isActive||world?.studying||world?.exploringUnderworld||fieldQuestions.active||tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||academicActive||classroomLessons?.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
@@ -2361,7 +2362,7 @@ function presentClassEncounter(id:string,after:()=>void){
  const run=academicTour.runs;
  const scene=world;
  const wasPaused=scene.isPaused();
- scene.setPaused(true);
+ scene.setPaused(true,false);
  const opened=classEncounter.show(id,()=>{
   scene.setPaused(false);
   if(tourMode==='academic-tour'&&academicTour.runs===run&&world===scene)after();
