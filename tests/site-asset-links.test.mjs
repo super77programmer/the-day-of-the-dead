@@ -8,9 +8,11 @@ import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {sourceURL} from './helpers/source-loader.mjs';
+import {restoreGermanBonus} from '../tools/restore-german-bonus.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const publicDir = path.join(root, 'public');
+restoreGermanBonus(root);
 const ASSET = /\.(pdf|mp4|vtt|png|jpe?g|webp|gif|svg|ico|m4a|mp3|wav|docx|pptx|csv|html|ora)$/i;
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 

@@ -1,6 +1,8 @@
 import {defineConfig} from 'vite';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {restoreGermanBonus} from './tools/restore-german-bonus.mjs';
+restoreGermanBonus(process.cwd());
 // A verified review SHA can label a download built from its identical local tree.
 const requestedBuild=process.env.APP_BUILD_SHA;
 let buildId='unavailable';

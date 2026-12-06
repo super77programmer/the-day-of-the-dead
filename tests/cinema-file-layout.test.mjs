@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {restoreGermanBonus} from '../tools/restore-german-bonus.mjs';
 import {resolve} from 'node:path';
 import {JSDOM} from 'jsdom';
 import {sourceURL} from './helpers/source-loader.mjs';
@@ -58,4 +60,21 @@ test('Data / Files uses a shared header and grid frame and preserves both pendin
  assert.match(css,/#group-film-title,#group-film-pending\{color:#fff6e6\}/);
  assert.match(main,/id="build-id"[^>]*>\$\{buildStamp\}/);
  assert.match(main,/build\.textContent=buildStamp/);
+});
+
+test('the German comic film uses one local source in Cinema and Data / Files',()=>{
+ const [ref]=main.match(/\/project\/interviews\/german-bonus-final-[a-f0-9]+\.mp4/)??[];
+ assert.ok(ref);
+ const output=restoreGermanBonus(resolve(import.meta.dirname,'..'));
+ assert.ok(output.endsWith(ref));
+ const video=readFileSync(output);
+ assert.equal(video.length,13_431_219);
+ assert.equal(createHash('sha256').update(video).digest('hex'),'49a1c2e68a2c7370be2d721d3a1703ba9a910a5f3026be73247799ec3506d8a1');
+ assert.equal(video.toString('ascii',4,8),'ftyp');
+ assert.match(main,/video\.src=germanBonusFilm/);
+ assert.match(main,/label:'German comic bonus film',href:germanBonusFilm/);
+ const player=main.match(/<section[^>]+id="cinema-german-player"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(player?.includes('data-film-controls'));
+ assert.doesNotMatch(player??'',/<track|de\.vtt/);
+ for(const name of ['de.mp4','de.vtt'])assert.ok(readFileSync(new URL('../public/project/interviews/'+name,import.meta.url)).length);
 });

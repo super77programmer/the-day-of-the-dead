@@ -5,3 +5,6 @@ dist/
 .impeccable/
 artifacts/
 .tmp/
+
+# Reassembled byte-for-byte by the Vite configuration from media-source/interviews.
+/public/project/interviews/german-bonus-final-d8aad342.mp4

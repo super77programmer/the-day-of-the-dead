@@ -776,6 +776,7 @@ body.hub-open #wayfinder-arrival,body.reading-mode #wayfinder-arrival,#experienc
 .academic-cinema-card>strong{color:#f4b353}
 .academic-cinema-card p{margin:0;color:#d8c9b8;font-size:13px}
 .academic-cinema-player{display:grid;gap:4px;min-width:0}
+.academic-cinema-player[hidden]{display:none}
 .academic-cinema-player video,#theater-german-video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;background:#080609}
 .academic-cinema-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .academic-cinema-controls[hidden],.academic-cinema-controls [hidden]{display:none}

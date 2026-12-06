@@ -1,5 +1,5 @@
-/** The French master has open captions in its pixels. Keep controls below the frame. */
-export function bindCinemaFilm(root: HTMLElement) {
+/** These masters have open captions in their pixels. Keep controls below the frame. */
+export function bindCinemaFilm(root: HTMLElement, filmName = 'French interview') {
   const video = root.querySelector('video')!;
   const controls = root.querySelector<HTMLElement>('[data-film-controls]')!;
   const play = root.querySelector<HTMLButtonElement>('[data-film-play]')!;
@@ -28,7 +28,7 @@ export function bindCinemaFilm(root: HTMLElement) {
     if (!video.paused) { video.pause(); return; }
     status.hidden = true;
     try { await video.play(); }
-    catch { status.textContent = 'The French interview could not start. Try Play again.'; status.hidden = false; }
+    catch { status.textContent = `The ${filmName} could not start. Try Play again.`; status.hidden = false; }
   };
   seek.oninput = () => {
     if (!seek.disabled) video.currentTime = seek.valueAsNumber;
@@ -48,7 +48,7 @@ export function bindCinemaFilm(root: HTMLElement) {
     video.addEventListener(event, sync);
   document.addEventListener('fullscreenchange', sync);
   video.addEventListener('error', () => {
-    status.textContent = 'The French interview could not be loaded.';
+    status.textContent = `The ${filmName} could not be loaded.`;
     status.hidden = false;
   });
   video.controls = false;

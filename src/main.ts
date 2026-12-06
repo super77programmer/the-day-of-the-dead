@@ -6,6 +6,7 @@ import {advanceAfterlifeTour,rejoinAfterlifeTour} from './world/afterlife-layout
 import {disableWorldDestinations,restoreDrawerFocus,createWorldRetryButton} from './world-entry-ui.mjs';
 declare const __APP_BUILD__:string;
 const buildStamp='Build '+__APP_BUILD__;
+const germanBonusFilm='/project/interviews/german-bonus-final-d8aad342.mp4';
 import {bindCinemaFilm} from './cinema-film';
 import {placeHotspots,hotspotInViewingArea} from './hotspot-layout.mjs';
 import {createCrossingAudioPause} from './crossing-audio-pause.mjs';
@@ -165,7 +166,7 @@ app.innerHTML=`
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
  <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Continue to project video">✕</button>
  <div class="academic-cinema">
-  <p class="academic-cinema-intro">Watch the captioned French and German interviews, or read the German comic.</p>
+  <p class="academic-cinema-intro">Watch the French interview or the German comic bonus film.</p>
   <div class="academic-cinema-grid">
    <section class="academic-cinema-card" aria-labelledby="cinema-french-title">
     <strong id="cinema-french-title">French interview</strong>
@@ -186,9 +187,21 @@ app.innerHTML=`
     <strong id="cinema-german-title">German comic &amp; interview</strong>
     <a class="academic-cinema-comic" href="/academics/german-comic.jpg" target="_blank" rel="noopener" aria-label="Open the full-size German comic"><img data-src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic"></a>
     <p>${CAST.malek} &amp; ${CAST.karimMokhless}&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo;.</p>
-    <button type="button" class="hub-btn" id="theater-german-film">Watch the German interview</button>
+    <button type="button" class="hub-btn" id="theater-german-film">Watch the German comic bonus film</button>
    </section>
   </div>
+  <section class="academic-cinema-player academic-cinema-card" id="cinema-german-player" aria-label="German comic bonus film" hidden>
+   <strong>Eine Zitrone f&uuml;r Oma</strong>
+   <video id="theater-german-video" controls playsinline preload="none" aria-label="German comic bonus film with captions"></video>
+   <div class="academic-cinema-controls" data-film-controls hidden>
+    <button type="button" data-film-play>Play</button>
+    <input type="range" min="0" max="0" step="any" data-film-seek aria-label="Seek in the German comic bonus film" disabled>
+    <output data-film-clock>0:00 / 0:00</output>
+    <button type="button" data-film-mute>Mute</button>
+    <button type="button" data-film-fullscreen>Full screen</button>
+   </div>
+   <p data-film-status role="status" hidden></p>
+  </section>
   <div class="academic-cinema-footer">
    <button class="hub-btn" id="theater-group-film" type="button">Group film</button>
    <button type="button" class="hub-btn is-primary" id="theater-continue">Continue to project video</button>
@@ -314,14 +327,11 @@ function openTheaterModal(onContinue:()=>void = advanceAcademicTour){
   const closeBtn=m.querySelector<HTMLButtonElement>('#theater-close')!;
   const previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
   germanFilmBtn.onclick=()=>{
-    const existing=m.querySelector<HTMLVideoElement>('#theater-german-video');
-    if(existing){existing.focus();return;}
-    const video=document.createElement('video');
-    video.id='theater-german-video';
-    video.controls=true;video.playsInline=true;video.preload='none';video.poster='/project/interviews/de.jpg';
-    video.innerHTML='<source src="/project/interviews/de.mp4" type="video/mp4"><track kind="captions" srclang="de" label="Deutsch" src="/project/interviews/de.vtt">';
-    germanFilmBtn.insertAdjacentElement('afterend',video);
-    video.focus();
+    const player=m.querySelector<HTMLElement>('#cinema-german-player')!;
+    const video=player.querySelector('video')!;
+    if(!video.getAttribute('src'))video.src=germanBonusFilm;
+    player.hidden=false;
+    player.querySelector<HTMLButtonElement>('[data-film-play]')!.focus();
   };
   const finish=()=>{
     m.querySelectorAll('video').forEach(video=>video.pause());
@@ -345,6 +355,7 @@ function openTheaterModal(onContinue:()=>void = advanceAcademicTour){
   refreshCityAudio(true);
 }
 bindCinemaFilm($('#cinema-french-player'));
+bindCinemaFilm($('#cinema-german-player'),'German comic bonus film');
 $('#chooser-cinema').onclick=()=>openTheaterModal(()=>undefined);
 function openGroupVideoPlaceholder(standalone=false,afterlifeOnly=false,onClose?:()=>void){
   const m=$<HTMLDialogElement>('#academic-video-placeholder-modal')!;
@@ -2403,7 +2414,7 @@ const dfAssets:DFile[]=[
  {subject:'french',label:'French interview video',href:'/project/interviews/fr.mp4',type:'video'},
  {subject:'french',label:'French interview poster',href:'/project/interviews/fr.jpg',type:'image'},
  {subject:'german',label:'German interview script',href:'/project/german-interview.pdf',type:'pdf'},
- {subject:'german',label:'German interview video',href:'/project/interviews/de.mp4',type:'video'},
+ {subject:'german',label:'German comic bonus film',href:germanBonusFilm,type:'video'},
  {subject:'german',label:'German comic',href:'/academics/german-comic.jpg',type:'image'},
  {subject:'ict',label:'CD front cover',href:'/project/cd-front.png',type:'image'},
  {subject:'ict',label:'CD back cover',href:'/project/cd-back.png',type:'image'},
