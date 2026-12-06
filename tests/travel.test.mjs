@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRouteMeasure,advanceTravel,scrollIntent} from '../src/world/travel.mjs';
+import {createRouteMeasure,advanceTravel,advanceManualTravel,advanceSchoolRail,scrollIntent} from '../src/world/travel.mjs';
 import {journeyPose,walkingEyeHeight,blockedAt,resolveWalk} from '../src/world/journey.mjs';
 
 test('distance mapping is reversible and spreads scroll across the physical route',()=>{
@@ -43,4 +43,16 @@ test('walking can climb and descend the actual staircase without teleporting flo
 test('guided ascent and descent stay continuous when meeting either landing',()=>{
   let previous=journeyPose(.56);
   for(let i=5601;i<=7500;i++){const pose=journeyPose(i/10000);assert.ok(Math.abs(pose.position[1]-previous.position[1])<.05,`vertical discontinuity at ${i/10000}`);previous=pose;}
+});
+
+test('School rail catches up with bounded small steps without overshooting its stop',()=>{
+ const start={distance:0,velocity:0};
+ let expected=start;
+ for(let i=0;i<7;i++)expected=advanceTravel(expected,10,.05,1);
+ const slowFrame=advanceSchoolRail(start,10,.35,1);
+ assert.ok(Math.abs(slowFrame.distance-expected.distance)<1e-9);
+ assert.ok(Math.abs(slowFrame.velocity-expected.velocity)<1e-9);
+ assert.deepEqual(advanceSchoolRail(start,10,12,1),slowFrame,'a tab stall must not move through a block');
+ assert.deepEqual(advanceSchoolRail({distance:.5,velocity:2},.51,.35,1),{distance:.51,velocity:0});
+ assert.equal(advanceManualTravel(start,10,.35,1,true).distance,advanceManualTravel(start,10,.05,1,true).distance);
 });

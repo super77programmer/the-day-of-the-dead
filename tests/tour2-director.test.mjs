@@ -144,3 +144,23 @@ test('the built-in HUD surfaces stops, objectives and completion (DOM)',async()=
     dom.window.close();
   }
 });
+
+test('School keeps the opening on schedule even when frames arrive several seconds apart',()=>{
+  const events=[],school=createTour2Director({camera:fakeCamera(),arriveInWallTime:true,onEvent:e=>events.push(e)});
+  const standard=createTour2Director({camera:fakeCamera()});
+  school.start({afterFilm:'hold'});standard.start({afterFilm:'hold'});
+  for(const t of [0,3,7,10,16,23,25]){school.update(t);standard.update(t);}
+  assert.equal(school.state,'idle');
+  assert.equal(standard.state,'arrival','the existing good-device camera clock is not changed');
+  assert.equal(events.filter(e=>e.type==='arrival-end').length,1);
+  school.dispose();standard.dispose();
+});
+
+test('returning from a hidden tab does not skip the School opening',()=>{
+  const director=createTour2Director({camera:fakeCamera(),arriveInWallTime:true});
+  director.start({afterFilm:'hold'});director.update(0);director.update(4);
+  director.resetFrameClock();director.update(100);
+  assert.equal(director.state,'arrival');
+  assert.ok(Math.abs(director.arrivalRemaining()-(ARRIVAL_DURATION-4))<1e-7);
+  director.dispose();
+});

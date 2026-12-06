@@ -44,6 +44,19 @@ export function advanceTravel(state,target,deltaSeconds,speed=1,response=1){
   return {distance,velocity};
 }
 
+/** A slow guided School frame can consume several small physics steps without
+ * letting a long stall cross an entire block. Manual control keeps its guard. */
+export function advanceSchoolRail(state,target,elapsedSeconds,speed=1){
+ let remaining=clamp(Number.isFinite(elapsedSeconds)?elapsedSeconds:0,0,.35);
+ let next=state;
+ while(remaining>1e-6){
+  const step=Math.min(.05,remaining);
+  next=advanceTravel(next,target,step,speed);
+  remaining-=step;
+ }
+ return next;
+}
+
 /** Manual intent has no lifetime after release, regardless of an old target. */
 export function advanceManualTravel(state,target,deltaSeconds,speed=1,active=false){
  return active?advanceTravel(state,target,deltaSeconds,speed,12):{distance:state.distance,velocity:0};

@@ -35,7 +35,7 @@ import {offerings,regions,activities} from './content';
 import {readMemory,saveMemory,clearMemory} from './memories.mjs';
 import {chapterAt,journeyPose,stops,adjacentStop} from './world/journey.mjs';
 import {afterlifeStops,afterlifePose,afterlifeChapterAt} from './world/afterlife-layout.mjs';
-import {createRouteMeasure,advanceTravel,advanceManualTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
+import {createRouteMeasure,advanceTravel,advanceSchoolRail,advanceManualTravel,scrollIntent,TRAVEL} from './world/travel.mjs';
 import {checkpoints} from './world/checkpoints';
 import {hostStories} from './guide-stories';
 import {groupRoster} from './academics/data.mjs';
@@ -1644,11 +1644,11 @@ function placeAt(value:number){
  const td=travel.distance.toFixed(2);if(lastTravelDist!==td){lastTravelDist=td;$('#world').dataset.travelDistance=td;}if(lastTravelSpd!=='0.00'){lastTravelSpd='0.00';$('#world').dataset.travelSpeed='0.00';}
 }
 let lastCursorHold='',lastTravelDist='',lastTravelSpd='';
-let lastTourScrollAt=0;
+let lastTourScrollAt=0,lastRailTickAt=0;
 function advanceJourney(_time:number,deltaMS:number){
+ const now=performance.now(),wallDelta=(lastRailTickAt?now-lastRailTickAt:0)/1000;lastRailTickAt=now;
  if(!world||classEncounter.active)return;
  if(academicActive){advanceAcademicTravel(deltaMS);return;}
- const now=performance.now();
  if(afterlifeAutoTour){
   if(!world.exploringUnderworld||world.studying||ending||readingMode||dialog.open||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden){
    if(lastCursorHold!=='false'){lastCursorHold='false';experience.dataset.cursorHold='false';}
@@ -1722,7 +1722,10 @@ function advanceJourney(_time:number,deltaMS:number){
    desiredDistance=Math.min(desiredDistance,gateDistance);
   }
  }
- const previous=travel.distance;travel=(heldTravel.size||manualUntil?advanceManualTravel(travel,desiredDistance,deltaMS/1000,tourSpeed,true):advanceTravel(travel,desiredDistance,deltaMS/1000,tourSpeed));
+ const previous=travel.distance;
+ if(heldTravel.size||manualUntil)travel=advanceManualTravel(travel,desiredDistance,deltaMS/1000,tourSpeed,true);
+ else if(tourPlaying&&tourMode==='academic-tour'&&$('#world').dataset.qualityPreset==='school')travel=advanceSchoolRail(travel,desiredDistance,wallDelta,tourSpeed);
+ else travel=advanceTravel(travel,desiredDistance,deltaMS/1000,tourSpeed);
  if(Math.abs(travel.distance-previous)>.000001){if(hostUI.open)cancelHostStory();progress=route.progressAt(travel.distance);if(progress>.04)autoStartEntrySoundtrack();if(tourPlaying||heldTravel.size){if(now-lastTourScrollAt>=150){lastTourScrollAt=now;scrollWindowTo(scrollForDistance(travel.distance));}timeline?.progress(travel.distance/route.length,true);narrative.distance=travel.distance;}world.setProgress(progress);syncChapter();scheduleCheckpoint();const td=travel.distance.toFixed(2),ts=Math.abs(travel.velocity).toFixed(2);if(lastTravelDist!==td){lastTravelDist=td;$('#world').dataset.travelDistance=td;}if(lastTravelSpd!==ts){lastTravelSpd=ts;$('#world').dataset.travelSpeed=ts;}}
  if(arrival&&Math.abs(travel.distance-desiredDistance)<.002&&Math.abs(travel.velocity)<.02){const complete=arrival;arrival=undefined;complete();}
 }
@@ -2162,6 +2165,7 @@ async function startWorld(){
   const filmShadows=createShadowPacer(world.qa.renderer);
   tour2Director=createTour2Director({
     camera:world.camera,
+    arriveInWallTime:$('#world').dataset.qualityPreset==='school',
     host:$('#tour2-hud')!,
     guide:tour2Guide,
     onEvent:event=>{
@@ -2236,7 +2240,7 @@ reduced.addEventListener('change',e=>{
  ambient=!e.matches&&(savedVisit?.settings.motion??true);world?.setMotion(ambient);
  if(e.matches&&academicActive&&academicTarget!==undefined)beginAcademicStation(true);
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTouch();musicLibrary.stopExternal();stopFilmMusic();if(!scoreTourEnabled)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
+document.addEventListener('visibilitychange',()=>{lastRailTickAt=0;tour2Director?.resetFrameClock();if(document.hidden){clearTouch();musicLibrary.stopExternal();stopFilmMusic();if(!scoreTourEnabled)pauseTour();heldTravel.clear();manualUntil=0;stopTravel();cancelHostStory();}refreshCityAudio();});
 window.addEventListener('pagehide',e=>{musicLibrary.stopExternal();readingMotion.leave();stopFilmMusic();stopConcertMusic();cancelHostStory();if(e.persisted)return;nightOfMemories?.dispose();inputObserver?.kill();gsap.ticker.remove(advanceJourney);timeline?.scrollTrigger?.kill();timeline?.kill();world?.dispose();cityAudio.dispose();});
 
 const entryParams=new URLSearchParams(location.search),requestedStudio=entryParams.get('studio'),requestedMode=entryParams.get('mode');

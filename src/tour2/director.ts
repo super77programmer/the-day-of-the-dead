@@ -48,6 +48,8 @@ export type Tour2DirectorOptions={
   guide?:Tour2Guide;
   /** Optional colliders; only used to refine guide placement. */
   colliders?:{minX:number;maxX:number;minZ:number;maxZ:number;minY?:number;maxY?:number}[];
+  /** On School devices a slow draw must not extend the opening film indefinitely. */
+  arriveInWallTime?:boolean;
   /** Observability for the host (analytics, QA dataset attributes). */
   onEvent?:(event:Tour2Event)=>void;
   /** Called when the visitor chooses "Exit the tour" on the thank-you card. */
@@ -91,7 +93,7 @@ const distance2=(a:{x:number;y:number;z:number},b:{x:number;y:number;z:number})=
 };
 
 export function createTour2Director(options:Tour2DirectorOptions){
-  const {camera,guide,colliders,onEvent,onExit}=options;
+  const {camera,guide,colliders,onEvent,onExit,arriveInWallTime}=options;
   const stops=tour2Stops();
   const hud=options.host?buildTour2Hud(options.host,action=>handleAction(action)):undefined;
   const emit=(event:Tour2Event)=>onEvent?.(event);
@@ -116,10 +118,10 @@ export function createTour2Director(options:Tour2DirectorOptions){
   let guideShown=false;
   let guideRevealed=false;
 
-  const delta=(now:number)=>{
+  const delta=(now:number,limit=.25)=>{
     if(!Number.isFinite(now))return 1/60;
     if(Number.isNaN(lastNow))return 0; // first frame positions but does not advance
-    return Math.max(0,Math.min(.25,now-lastNow));
+    return Math.max(0,Math.min(limit,now-lastNow));
   };
 
   const applyArrivalPose=()=>{
@@ -372,11 +374,15 @@ export function createTour2Director(options:Tour2DirectorOptions){
     },
     /** Jump straight into the tour (skips or resumes the film). */
     skip(index=0){skipToTour(index);},
+    /** A hidden tab is not time spent watching the opening. */
+    resetFrameClock(){lastNow=Number.NaN;},
     /** Per-frame tick. During the arrival this drives the camera; during the tour it
      *  only observes. `now` is the host's clock in seconds (performance.now()/1000). */
     update(now:number,cameraPosition?:T.Vector3){
       if(disposed)return;
-      const dt=delta(now);lastNow=now;
+      // The slow-device setting only changes the clock of the authored film;
+      // movement, pauses, objectives and stop dwell still use their old limits.
+      const dt=delta(now,arriveInWallTime&&state==='arrival'?Infinity:.25);lastNow=now;
       if(state==='arrival'){
         clock+=dt;
         const sample=applyArrivalPose();

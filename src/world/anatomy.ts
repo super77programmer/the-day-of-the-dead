@@ -139,9 +139,17 @@ function belongsTo(node:T.Object3D,root:T.Object3D){for(let p:T.Object3D|null=no
 export function releaseCharacterLife(root:T.Object3D){let removed=0;for(let i=lives.length-1;i>=0;i--)if(belongsTo(lives[i].node,root)){lives.splice(i,1);removed++;}return removed;}
 export function updateCharacterLife(time:number,motion=true,activeRoot?:T.Object3D){
   if(!motion)return 0;let updated=0;
+  heads:
   for(let i=lives.length-1;i>=0;i--){
     const {node,seed,blink}=lives[i];if(!node.parent){lives.splice(i,1);continue;}
-    if(activeRoot&&!belongsTo(node,activeRoot))continue;let visible=true;for(let p:T.Object3D|null=node;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;updated++;
+    let inRealm=!activeRoot;
+    // Keep going above activeRoot: a visible realm can itself have a hidden parent.
+    for(let ancestor:T.Object3D|null=node;ancestor;ancestor=ancestor.parent){
+      if(!ancestor.visible)continue heads;
+      if(ancestor===activeRoot)inRealm=true;
+    }
+    if(!inRealm)continue;
+    updated++;
     // Blinks come every few seconds at each person's own pace, with an occasional double blink.
     if(blink){const beat=(time*(.21+(seed%1)*.09)+seed*.37)%1;blink.visible=beat<.028||(beat>.06&&beat<.08&&seed%3<1);}
     const glance=Math.sin(time*.23+seed*3.1)+.6*Math.sin(time*.61+seed*1.7);
