@@ -1,5 +1,5 @@
 import {combineResidentDraws} from './resident-draw-batches';
-import {packStaticPositions} from './pack-static-positions';
+import {packStaticPositions,packSmallIndex} from './pack-static-positions';
 import {consolidateDetailProps,consolidateHomeFurniture} from './prop-instancing';
 import * as T from 'three';
 import {stepLegs} from './character-motion';
@@ -570,7 +570,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       const courtStrip=(zone==='artisan-quarter'||zone==='family-avenue')&&!o.material.transparent;
       const reusable=zone==='family-avenue'&&o.userData.reuseAvenueSkull;
       if(reusable)o.userData.reuseDenseStatic=true;
-      const cell=reusable?`family-avenue:calavera-court`:streetZone?`${zone}:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
+      const cell=zone==='crossing'&&!o.material.transparent?'crossing:bridge':reusable?`family-avenue:calavera-court`:streetZone?`${zone}:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
         spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
@@ -590,15 +590,26 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       geometry.setAttribute('uv',packed);
     }
   }
+  const reusableSources=new Map<T.BufferGeometry,number>();
+  for(const {key,geometry,meshes} of repeated.values())
+    if(key.startsWith('crossing:')&&meshes.every(m=>m.userData.reuseDenseStatic))
+      reusableSources.set(geometry,(reusableSources.get(geometry)??0)+1);
+  const packedTemplates=new Map<T.BufferGeometry,{geometry:T.BufferGeometry;decode:T.Matrix4|null}>();
   for(const {key,material,geometry,meshes} of repeated.values()){
-    if(meshes.length>=12||(batchStatic&&meshes.length>=2&&meshes.every(m=>m.userData.reuseDenseStatic))){
-      // Shared architectural templates retain their full topology. Quantize
-      // in template space, then decode in each existing world transform.
-      const reuse=meshes.every(m=>m.userData.reuseDenseStatic);
-      const instanceGeometry=reuse?mergeVertices(geometry,1e-7):geometry;
-      const packing=reuse?packStaticPositions(instanceGeometry):null;
-      const decode=packing?new T.Matrix4().makeScale(packing.scale,packing.scale,packing.scale).setPosition(packing.center):null;
-      if(reuse)packStaticSurfaceAttributes(instanceGeometry);
+    const reuse=batchStatic&&meshes.every(m=>m.userData.reuseDenseStatic);
+    if(meshes.length>=12||(reuse&&(meshes.length>=2||(reusableSources.get(geometry)??0)>1))){
+      // Shared architectural templates retain their topology. Quantize once
+      // in template space, independent of colour, instance count or material.
+      let template=packedTemplates.get(geometry);
+      if(reuse&&!template){
+        const instanceGeometry=mergeVertices(geometry,1e-7),packing=packStaticPositions(instanceGeometry);
+        const decode=packing?new T.Matrix4().makeScale(packing.scale,packing.scale,packing.scale).setPosition(packing.center):null;
+        packStaticSurfaceAttributes(instanceGeometry);
+        template={geometry:instanceGeometry,decode};
+        packedTemplates.set(geometry,template);
+      }
+      const instanceGeometry=reuse&&template?template.geometry:geometry;
+      const decode=reuse&&template?template.decode:null;
       const batch=new T.InstancedMesh(instanceGeometry,material,meshes.length);
       batch.name=key.slice(0,-material.uuid.length);
       let maxWorldDim=0;
@@ -639,12 +650,13 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
         // These surfaces are baked in world coordinates. Keep positions and triangle order,
         // and pack surface normals and UVs without introducing extra material batches.
         packStaticSurfaceAttributes(merged);
+        if(name.startsWith('crossing:'))packSmallIndex(merged);
       }
       const m=new T.Mesh(merged,mat);
       if(mat instanceof T.MeshStandardMaterial&&!mat.displacementMap&&
         mat.onBeforeCompile===T.Material.prototype.onBeforeCompile&&
         /^(upper-home|street-north|street-south|family-avenue|crossing)(:|$)/.test(name)){
-        const packed=packStaticPositions(merged);
+        const packed=packStaticPositions(merged,name.startsWith('crossing:')?.00075:.0005);
         if(packed){m.position.copy(packed.center);m.scale.setScalar(packed.scale);}
       }
       m.name=name;m.receiveShadow=true;m.castShadow=!noShadowZone.test(name)&&!noShadowMats.has(mat);

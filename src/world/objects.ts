@@ -99,9 +99,10 @@ export function arch(parent:T.Object3D,p:Palette,x:number,y:number,z:number,widt
   line(g,p.cream,curve.getPoints(22).map(v=>new T.Vector3(v.x,v.y,0)),.14);return g;
 }
 type CalaveraRole='cream'|'gold'|'pink'|'paperTeal'|'orange'|'yellow'|'white'|'wood';
-const calaveraTemplateCache=new Map<boolean,{role:CalaveraRole;geo:T.BufferGeometry}[]>();
-function calaveraTemplate(miniature:boolean){
-  let cached=calaveraTemplateCache.get(miniature);
+const calaveraTemplateCache=new Map<string,{role:CalaveraRole;geo:T.BufferGeometry;placement?:T.Matrix4}[]>();
+function calaveraTemplate(miniature:boolean,repeatMotifs=false){
+  const variant=miniature?(repeatMotifs?'repeat-miniature':'miniature'):'large';
+  let cached=calaveraTemplateCache.get(variant);
   if(cached)return cached;
   const slots=new Map<T.Material,CalaveraRole>();
   const dummy=Object.fromEntries((['cream','gold','pink','paperTeal','orange','yellow','white','wood'] as const).map(k=>{
@@ -119,41 +120,74 @@ function calaveraTemplate(miniature:boolean){
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);pos.setZ(i,z+.22*Math.max(0,1-x*x/.98-y*y/3));}
   geo.deleteAttribute('normal');geo=mergeVertices(geo);geo.computeVertexNormals();mesh(g,geo,dummy.cream,0,0,0);
   // Raised piped icing, scalloped sockets, jewel-like floral decorations.
+  // The small crossing ornament uses the same petals, but shares one template
+  // per individual flower instead of expanding every crown/cheek flower.
+  const reusable=new Set<T.Object3D>();
+  let sharedPetals:T.BufferGeometry|undefined,sharedSocket:T.BufferGeometry|undefined;
+  const ornamentFlower=(x:number,y:number,z:number,r:number,material:T.Material)=>{
+    if(!repeatMotifs){flower(g,dummy,x,y,z,r,material,!miniature);return;}
+    if(!sharedPetals){
+      const pieces:T.BufferGeometry[]=[];
+      for(let l=0;l<2;l++)for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4+l*.35;
+        pieces.push(cloneGeometry(petalGeo).scale(.44,.27,.3).rotateZ(angle)
+          .translate(Math.cos(angle)*.48,Math.sin(angle)*.48,l*.13));
+      }
+      sharedPetals=mergeGeometries(pieces,false)!;
+      pieces.forEach(piece=>piece.dispose());
+    }
+    reusable.add(mesh(g,sharedPetals,material,x,y,z,r));
+    mesh(g,floralGeo,dummy.yellow,x,y,z+r*.2,r*.27,r*.27,r*.2);
+  };
   const ringSteps=miniature?24:48;
   for(const x of [-.58,.58]) {
     const pts=Array.from({length:ringSteps+1},(_,i)=>{const a=i/ringSteps*Math.PI*2;return new T.Vector3(x+Math.cos(a)*.48,.48+Math.sin(a)*.55,.42);});
-    line(g,dummy.gold,pts,.025);
+    if(repeatMotifs){
+      if(!sharedSocket){
+        const local=pts.map(pt=>pt.clone().sub(new T.Vector3(x,0,0)));
+        sharedSocket=new T.TubeGeometry(new T.CatmullRomCurve3(local),Math.max(8,local.length*4),.025,5,false);
+      }
+      reusable.add(mesh(g,sharedSocket,dummy.gold,x,0,0));
+    }else line(g,dummy.gold,pts,.025);
     for(let i=0;i<18;i++){const a=i/18*Math.PI*2;ball(g,i%2?dummy.pink:dummy.paperTeal,x+Math.cos(a)*.46,.48+Math.sin(a)*.53,.45,.045,.065,.04);}
     line(g,dummy.pink,[new T.Vector3(x-.32,1.12,.38),new T.Vector3(x,1.3,.38),new T.Vector3(x+.32,1.12,.38)],.038);
   }
-  flower(g,dummy,0,1.19,.4,.25,dummy.pink,!miniature);flower(g,dummy,0,.78,.45,.12,dummy.paperTeal,!miniature);
+  ornamentFlower(0,1.19,.4,.25,dummy.pink);ornamentFlower(0,.78,.45,.12,dummy.paperTeal);
   for(const side of [-1,1]) {
-    flower(g,dummy,side*.9,-.25,.4,.2,dummy.pink,!miniature);
+    ornamentFlower(side*.9,-.25,.4,.2,dummy.pink);
     line(g,dummy.paperTeal,[new T.Vector3(side*.85,-.5,.4),new T.Vector3(side*.5,-.65,.4),new T.Vector3(side*.3,-.48,.45)],.025);
     for(let i=0;i<5;i++)ball(g,dummy.gold,side*(.85+i*.035),.95-i*.22,.39,.025);
   }
   for(let i=0;i<9;i++){const x=(i-4)*.126;const tooth=box(g,dummy.white,x,-.96+Math.abs(i-4)*.014,.48,.11,.28,.13);tooth.rotation.z=(i-4)*.025;}
   line(g,dummy.wood,[new T.Vector3(-.57,-.88,.5),new T.Vector3(0,-.93,.57),new T.Vector3(.57,-.88,.5)],.014);
-  for(let i=0;i<9;i++){const a=Math.PI*.06+i/8*Math.PI*.88;flower(g,dummy,Math.cos(a)*1.02,1.27+Math.sin(a)*.48,.2,.27,i%3===0?dummy.pink:dummy.orange,!miniature);}
+  for(let i=0;i<9;i++){const a=Math.PI*.06+i/8*Math.PI*.88;ornamentFlower(Math.cos(a)*1.02,1.27+Math.sin(a)*.48,.2,.27,i%3===0?dummy.pink:dummy.orange);}
   for(const child of g.children.slice(1))child.position.z+=.23;
-  batchRigid(g);
+  batchRigid(g,reusable);
   cached=[];
   for(const child of g.children){
     if(child instanceof T.Mesh&&!Array.isArray(child.material)){
       const role=slots.get(child.material);
-      if(role){child.updateMatrix();const baked=cloneGeometry(child.geometry).applyMatrix4(child.matrix);cached.push({role,geo:baked});}
+      if(role){
+        child.updateMatrix();
+        if(reusable.has(child))cached.push({role,geo:child.geometry,placement:child.matrix.clone()});
+        else cached.push({role,geo:cloneGeometry(child.geometry).applyMatrix4(child.matrix)});
+      }
     }
   }
   for(const mat of slots.keys())mat.dispose();
-  calaveraTemplateCache.set(miniature,cached);
+  calaveraTemplateCache.set(variant,cached);
   return cached;
 }
-export function calavera(p:Palette,miniature=false) {
+export function calavera(p:Palette,miniature=false,repeatMotifs=false) {
   const g=new T.Group();g.name='CalaveraThreshold';
-  for(const {role,geo} of calaveraTemplate(miniature)){
+  for(const {role,geo,placement} of calaveraTemplate(miniature,miniature&&repeatMotifs)){
     const m=new T.Mesh(geo,p[role]);m.castShadow=!miniature;
     // Avoid shadow-map acne on the close-up bevel while preserving its cast shadow.
     m.receiveShadow=miniature;g.add(m);
+    if(placement){
+      placement.decompose(m.position,m.quaternion,m.scale);
+      m.userData.reuseDenseStatic=true;
+    }
   }
   const eye=new T.Object3D();eye.name='EyePortalAnchor';eye.position.set(.58,.48,.35);g.add(eye);
   return g;

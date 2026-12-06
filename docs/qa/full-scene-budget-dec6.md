@@ -112,3 +112,18 @@ Living total: 10,012 to 10,006 draws; 87,079 to 87,146 instances; 39.93
 to 39.44 MiB geometry. Afterlife remains unchanged. Nine full-scene
 breaches remain. Crossing (214.5 KiB versus 120; 28 draws versus 25)
 is the remaining geometry limit. No ceiling or audit rule changed.
+
+### Crossing geometry
+
+The same miniature uses repeated flower and socket geometry, with its
+original material slots, scale, vertex transforms and triangle count.
+The existing opaque crossing cells are combined into one short corridor
+batch; transparent surfaces are unchanged. Suitable tiny index buffers
+now use one byte per index rather than two, retaining every index. The
+crossing-side sculpture stays charged to Crossing, as before.
+
+Crossing geometry: 214.5 to 118.4 KiB (limit 120). Draws: 27 of 25,
+still open. Street north and Family Avenue geometry continue to pass:
+741.5 of 830 KiB and 361.7 of 380 KiB respectively. Living total:
+10,005 draws, 87,173 instances, 39.35 MiB geometry. Afterlife is unchanged.
+Eight breaches remain; the full audit still exits 1.

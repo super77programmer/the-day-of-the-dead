@@ -295,7 +295,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   for(const x of [-2.35,2.35]){
     solid(box(catrinaGate,p.terra,x,1.45,0,.42,2.9,.48),'calavera town gate pier');
     box(catrinaGate,p.cream,x,2.95,0,.62,.18,.68);
-    const skull=calavera(p,true);shareAvenueSkull(skull);skull.position.set(x,2.92,.28);skull.scale.setScalar(.3);catrinaGate.add(skull);
+    const skull=calavera(p,true,x<0);
+    if(x<0)skull.traverse(o=>{if(o instanceof T.Mesh)o.userData.cityZone='crossing';});
+    else shareAvenueSkull(skull);
+    skull.position.set(x,2.92,.28);skull.scale.setScalar(.3);catrinaGate.add(skull);
   }
   const townGateArch=arch(catrinaGate,p,0,0,0,4.7,3.65);townGateArch.position.z=.03;
   box(catrinaGate,p.purple,0,3.42,0,4.7,.18,.36);

@@ -193,3 +193,48 @@ test('articulated near clothing follows the original crowd distance switch',asyn
  assert.equal(near.visible,true);assert.equal(far.visible,false);
  crowd.dispose();
 });
+
+test('reused miniature motifs keep the same labelled materials, triangles and silhouette',async()=>{
+ const {calavera}=await src('objects.ts');
+ const palette=new Proxy({},{get(target,key){return target[key]??=new T.MeshStandardMaterial();}});
+ const standard=calavera(palette,true),reused=calavera(palette,true,true);
+ const topics=model=>{
+  model.position.set(26.95,2.92,-28.22);model.scale.setScalar(.3);
+  model.updateMatrixWorld(true);
+  const materialTriangles=new Map(),extents=new Map();
+  const v=new T.Vector3();
+  model.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   const material=mesh.material.uuid,position=mesh.geometry.attributes.position;
+   materialTriangles.set(material,(materialTriangles.get(material)??0)+(mesh.geometry.index?.count??position.count)/3);
+   const b=extents.get(material)??new T.Box3();
+   for(let i=0;i<position.count;i++)b.expandByPoint(v.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld));
+   extents.set(material,b);
+  });
+  return {materialTriangles,extents};
+ };
+ const base=topics(standard),repeat=topics(reused);
+ assert.deepEqual(repeat.materialTriangles,base.materialTriangles);
+ for(const [material,b] of repeat.extents){
+  const a=base.extents.get(material);
+  assert.ok(a.min.distanceTo(b.min)<1e-6);
+  assert.ok(a.max.distanceTo(b.max)<1e-6);
+ }
+});
+
+test('byte indices preserve every original triangle index, including 255',async()=>{
+ const {packSmallIndex}=await src('pack-static-positions.ts');
+ const mesh=new T.BufferGeometry();
+ mesh.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(256*3),3));
+ mesh.setIndex([0,127,255,254,2,1]);
+ const before=Array.from(mesh.index.array);
+ packSmallIndex(mesh);
+ assert.ok(mesh.index.array instanceof Uint8Array);
+ assert.deepEqual(Array.from(mesh.index.array),before);
+ const large=new T.BufferGeometry();
+ large.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(257*3),3));
+ large.setIndex([0,1,256]);
+ packSmallIndex(large);
+ assert.ok(large.index.array instanceof Uint16Array);
+ assert.equal(large.index.getX(2),256);
+});
