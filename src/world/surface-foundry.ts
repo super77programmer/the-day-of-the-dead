@@ -180,12 +180,18 @@ function bake(plate:Plate){
  * palette where a tint is wanted, so a consumer can recolour one chair without touching the map.
  */
 export function createFoundrySurfaces(p:Palette):FoundrySurfaces {
+  const build=buildFoundrySurfaceSteps(p);
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+
+export function* buildFoundrySurfaceSteps(p:Palette):Generator<{name:string},FoundrySurfaces,void> {
   const cached=cache.get(p);if(cached)return cached;
   const dom=typeof document!=='undefined'&&!!document.createElement('canvas').getContext('2d');
   const owned:T.Material[]=[],maps=new Map<FoundryKey,{colour:T.Texture;normal:T.Texture;rough:T.Texture}>();
   const surfaces={} as Record<FoundryKey,T.MeshStandardMaterial>&{tint:FoundrySurfaces['tint'];owned:T.Material[];mapSize:number};
   const tintCache=new Map<string,T.MeshStandardMaterial>();
   for(const key of Object.keys(plates) as FoundryKey[]){
+    yield {name:'Household texture: '+key};
     const plate=plates[key];
     const material=new T.MeshStandardMaterial({color:plate.base,roughness:plate.roughness,metalness:plate.metalness??0,name:`Foundry ${key}`});
     if(dom){

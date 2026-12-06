@@ -39,3 +39,18 @@ test('the painted opening yields before any background work and names the longes
  assert.equal(result.maxUnitMs,43);
  assert.equal(result.maxUnitName,'Build far district');
 });
+
+test('fast task yields preserve responsiveness without waiting for a whole frame on every batch',async()=>{
+ let ms=0;
+ const reasons=[];
+ function* chunks(){
+  ms+=7;yield;
+  ms+=7;yield;
+  ms+=32;yield;
+  ms+=1;yield 'Visible milestone';
+  ms+=1;yield {name:'Entrance shown',opening:true};
+  ms+=1;yield;
+ }
+ await runStartupSlices(chunks(),{now:()=>ms,yieldToPage:async reason=>{reasons.push(reason);}});
+ assert.deepEqual(reasons,['paint','budget','budget','paint','paint','paint']);
+});

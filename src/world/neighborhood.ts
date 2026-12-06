@@ -20,6 +20,7 @@ import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
 import {buildCityOfRemembranceSteps,clearSeanceApron} from './city-of-remembrance';
 import {buildRemembranceGarden} from './remembrance-garden';
+import {buildRemembranceTextureSteps} from './remembrance-skin';
 import {buildArtisanQuarter} from './artisan-quarter';
 import {buildMemorialMarket} from './memorial-market';
 import {createMarketInteriorLoader,marketInteriorAt} from '../interiors/market/index';
@@ -355,10 +356,11 @@ export function* buildNeighborhood(scene:T.Object3D,options:NeighborhoodOptions=
   };
   poseLivingParade(0);
   yield 'Procession built';
+  const remembranceTextures=yield* buildRemembranceTextureSteps();
   yield {name:'Remembrance garden geometry'};
   // The walled remembrance garden and its candle tables live in their own module so the
   // room can be audited, instanced and remastered without rebuilding the whole town.
-  const garden=buildRemembranceGarden(staticRoot,dynamic,p,addCandle);
+  const garden=buildRemembranceGarden(staticRoot,dynamic,p,addCandle,remembranceTextures);
   const memoryGroup=garden.memoryGroup,memoryFlame=garden.memoryFlame;
   const memoryLight=new T.PointLight('#ffbc63',MEMORY_LIGHT_BASE,5,2);memoryLight.name='Remembrance table light';memoryLight.position.set(56,1.8,-5);scene.add(memoryLight);
   addHotspot('remember',[56,1.6,-5],'garden','Light a remembrance candle');
@@ -421,7 +423,7 @@ export function* buildNeighborhood(scene:T.Object3D,options:NeighborhoodOptions=
   const quarter=buildLanternQuarter(staticRoot,quarterDyn,p);
   yield;
   yield {name:'Cemetery and family avenue geometry'};
-  const city=yield* buildCityOfRemembranceSteps(staticRoot,cityDyn,p);
+  const city=yield* buildCityOfRemembranceSteps(staticRoot,cityDyn,p,remembranceTextures);
   yield;
   yield {name:'Artisan Quarter geometry'};
   const artisans=buildArtisanQuarter(staticRoot,artisansDyn,p,city.resident);

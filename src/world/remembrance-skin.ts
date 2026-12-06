@@ -231,24 +231,48 @@ export type RemembranceSkin={
 };
 
 /**
- * One shared skin for the three rooms. `dispose` is deliberately absent: the maps live
- * as long as the world does, and the world is built once per page.
+ * Both regions use the same seeded canvas maps. Yield between maps and share only
+ * textures inside one living realm. Keep separate region materials and disposal.
  */
-export function createRemembranceSkin():RemembranceSkin {
+export function* buildRemembranceTextureSteps(){
+  yield {name:'Remembrance texture: tileFloor'};
   const tileFloorMap=TILE('#c2743f','#7d4a2c','#2a4a72',1);
+  yield {name:'Remembrance texture: tileWall'};
   const tileWallMap=TILE('#d9a75c','#8a6034','#8f3b56',2);
+  yield {name:'Remembrance texture: plaster'};
   const plasterMap=PLASTER('#d9c2a0',11);
+  yield {name:'Remembrance texture: plasterWarm'};
   const plasterWarmMap=PLASTER('#e2c188',12);
+  yield {name:'Remembrance texture: marble'};
   const marbleMap=MARBLE('#cdc6ba','70,62,58',51);
+  yield {name:'Remembrance texture: paleMarble'};
   const paleMarbleMap=MARBLE('#e2dbcd','92,80,74',52);
+  yield {name:'Remembrance texture: paving'};
   const pavingMap=PAVING('#a9967c',61);
+  yield {name:'Remembrance texture: limestone'};
   const limestoneMap=STONE('#b8ac9c',21);
+  yield {name:'Remembrance texture: pale'};
   const paleMap=STONE('#d6caba',22);
+  yield {name:'Remembrance texture: timber'};
   const timberMap=TIMBER('#6b4130',31);
+  yield {name:'Remembrance texture: darkTimber'};
   const darkTimberMap=TIMBER('#412a22',32);
+  yield {name:'Remembrance texture: cloth'};
   const clothMap=CLOTH('#8e2d52',41);
+  yield {name:'Remembrance texture: tealCloth'};
   const tealClothMap=CLOTH('#1f5f74',42);
+  yield {name:'Remembrance texture: alpha'};
   const alpha=shadowAlpha();
+  return {tileFloorMap, tileWallMap, plasterMap, plasterWarmMap, marbleMap, paleMarbleMap, pavingMap, limestoneMap, paleMap, timberMap, darkTimberMap, clothMap, tealClothMap, alpha};
+}
+
+export type RemembranceTextures=ReturnType<typeof buildRemembranceTextureSteps> extends Generator<unknown,infer Textures>?Textures:never;
+function createRemembranceTextures():RemembranceTextures{
+  const build=buildRemembranceTextureSteps();
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function createRemembranceSkin(textures:RemembranceTextures=createRemembranceTextures()):RemembranceSkin {
+  const {tileFloorMap, tileWallMap, plasterMap, plasterWarmMap, marbleMap, paleMarbleMap, pavingMap, limestoneMap, paleMap, timberMap, darkTimberMap, clothMap, tealClothMap, alpha}=textures;
 
   const standard=(color:T.ColorRepresentation,map:T.Texture,roughness=.9,extra:T.MeshStandardMaterialParameters={})=>
     new T.MeshStandardMaterial({color,map,roughness,...extra});

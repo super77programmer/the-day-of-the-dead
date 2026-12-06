@@ -56,3 +56,12 @@ test('School rail catches up with bounded small steps without overshooting its s
  assert.deepEqual(advanceSchoolRail({distance:.5,velocity:2},.51,.35,1),{distance:.51,velocity:0});
  assert.equal(advanceManualTravel(start,10,.35,1,true).distance,advanceManualTravel(start,10,.05,1,true).distance);
 });
+
+test('the low-frame-rate Afterlife rail preserves its tighter response and cannot pass an arrival',()=>{
+  const start={distance:387.43,velocity:0},target=475.76;
+  const desktop=advanceTravel(start,target,0.05,2.61,4);
+  const slow=advanceSchoolRail(start,target,0.3,2.61,4);
+  assert.ok(slow.distance>desktop.distance,'School catches up on slow, active frames');
+  assert.deepEqual(advanceSchoolRail(start,target,0.3,2.61,4),Array.from({length:6}).reduce(s=>advanceTravel(s,target,0.05,2.61,4),start));
+  assert.deepEqual(advanceSchoolRail({distance:475.75,velocity:2},target,0.35,2.61,4),{distance:target,velocity:0});
+});

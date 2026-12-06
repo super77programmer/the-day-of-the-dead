@@ -1683,11 +1683,16 @@ function advanceJourney(_time:number,deltaMS:number){
    }else{afterlifeTravel.velocity=0;afterlifeDesiredDistance=afterlifeTravel.distance;}
   }else{
    afterlifeDesiredDistance=step.target!;
-   afterlifeTravel=advanceTravel(afterlifeTravel,afterlifeDesiredDistance,deltaMS/1000,Math.min(3.5,tourSpeed*1.45),4);
+   const speed=Math.min(3.5,tourSpeed*1.45);
+   afterlifeTravel=tourMode==='academic-tour'&&$('#world').dataset.qualityPreset==='school'
+     ?advanceSchoolRail(afterlifeTravel,afterlifeDesiredDistance,wallDelta,speed,4)
+     :advanceTravel(afterlifeTravel,afterlifeDesiredDistance,deltaMS/1000,speed,4);
    if(Math.abs(afterlifeTravel.velocity)>.01&&hostUI.open)cancelHostStory();
    afterlifeAutoProgress=afterlifeRoute.progressAt(afterlifeTravel.distance);
    world.setAfterlifePose(afterlifeAutoProgress);
   }
+  const railDistance=afterlifeTravel.distance.toFixed(2);
+  if($('#world').dataset.afterlifeTravelDistance!==railDistance)$('#world').dataset.afterlifeTravelDistance=railDistance;
   const ch=afterlifeChapterAt(afterlifeAutoProgress);
   const chapter=(ch.checkpointId??ch.id) as UnderworldDest;
   if(chapter!==underworldDest){

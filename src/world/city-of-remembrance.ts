@@ -8,7 +8,7 @@ import {sombreroGeo,hatBandGeo} from './anatomy';
 import type {Palette} from './materials';
 import {paperTexture} from './materials';
 import {arch,ball,box,calavera,candle,cylinder,ensureIndexed,line,mesh,sign,cloneGeometry} from './objects';
-import {createRemembranceSkin} from './remembrance-skin';
+import {createRemembranceSkin,type RemembranceTextures} from './remembrance-skin';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {buildLivingHomes} from './living-homes';
 import {buildRemembranceHosts} from './remembrance-hosts';
@@ -76,10 +76,10 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const build=buildCityOfRemembranceSteps(staticRoot,dynamic,p);
   for(;;){const step=build.next();if(step.done)return step.value;}
 }
-export function* buildCityOfRemembranceSteps(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
+export function* buildCityOfRemembranceSteps(staticRoot:T.Group,dynamic:T.Group,p:Palette,textures?:RemembranceTextures) {
   const district=new T.Group();district.name='City of Remembrance';staticRoot.add(district);
   // One surface set for the cemetery's stone, marble, paving and contact shadows.
-  const skin=createRemembranceSkin();
+  const skin=createRemembranceSkin(textures);
   const street=new T.Group();street.name='Family avenue architecture';district.add(street);
   const cemetery=new T.Group();cemetery.name='Decorated cemetery';district.add(cemetery);
   addLivingMoodEffects(district);

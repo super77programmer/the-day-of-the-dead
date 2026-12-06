@@ -7,6 +7,7 @@ import {createTownMaterials} from './town-materials';
 import {buildPaintedPortrait} from './portraits';
 import {createEverydayResident} from './everyday-resident';
 import {createHouseholdLife} from './household-life';
+import {buildFoundrySurfaceSteps} from './surface-foundry';
 import {createWallSconce,createFurnitureKit,createSettee,createEquipale,createArmchair,createSideChair,createSideboard,createBookcase,createPedestalTable,createUprightPiano,createGuitarOnStand,createCurtainPair} from './furniture';
 import {createFarolLantern,createMarigoldGarland,hangPapelPicadoRow,preparePicadoTemplates} from './decor-props';
 import {InstancedProps} from './prop-instancing';
@@ -63,6 +64,8 @@ export function* buildEntranceHomeSteps(staticRoot:T.Group,p:Palette,dynamicRoot
   const {m,solid,frontage,wall,pot,lantern}=createTownBuilder(room,p),domestic=createDomesticSurfaces(p),height=3.35;
   // Round 22 furnished this house from loose boxes; the parlour and salon now share the tour's
   // furniture factories, so a seat, a case and a piano are the same object everywhere they appear.
+  yield* buildFoundrySurfaceSteps(p);
+  yield {name:'Entrance-room floor, walls and joinery'};
   const kit=createFurnitureKit(p);
   const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 

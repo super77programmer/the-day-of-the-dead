@@ -3,7 +3,7 @@ import {arch,ball,box,candle,chair,flower,mesh,person} from './objects';
 import {MEMORIAL} from './memorial-location.mjs';
 import type {Palette} from './materials';
 import {random} from './materials';
-import {createRemembranceSkin,type RemembranceSkin} from './remembrance-skin';
+import {createRemembranceSkin,type RemembranceSkin,type RemembranceTextures} from './remembrance-skin';
 
 /**
  * The remembrance ground - the candle table at the end of the cemetery walk - which is
@@ -23,8 +23,8 @@ import {createRemembranceSkin,type RemembranceSkin} from './remembrance-skin';
  * tiled courtyard floor, the tiled wall with candle niches, the arch, the two candelabra
  * and the marigold beds - not from walling the player in.
  */
-export function buildRemembranceGarden(staticRoot:T.Object3D,dynamic:T.Object3D,p:Palette,addCandle:(parent:T.Object3D,x:number,y:number,z:number,h:number)=>unknown){
-  const skin=createRemembranceSkin();
+export function buildRemembranceGarden(staticRoot:T.Object3D,dynamic:T.Object3D,p:Palette,addCandle:(parent:T.Object3D,x:number,y:number,z:number,h:number)=>unknown,textures?:RemembranceTextures){
+  const skin=createRemembranceSkin(textures);
   const room=staticRoot;
   const rng=random(5124);
   const CX=56,CZ=-5;
