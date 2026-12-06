@@ -49,7 +49,7 @@ import {createPerfOverlay,perfRequested} from '../perf-overlay.mjs';
 import {createDrawGuard} from '../draw-budget.mjs';
 import {createShaderWarmup,warmInBackground} from './shader-warmup.mjs';
 import {bakeSectors} from './sector-bake.mjs';
-import {collectSectors,createSectorCuller,bloomResolution,createTextureBudget} from './sector-cull.mjs';
+import {collectSectors,createSectorCuller,isFrozenSector,bloomResolution,createTextureBudget} from './sector-cull.mjs';
 import {createPixelMonitor} from '../pixel-monitor.mjs';
 import {createLightPool,lightBudget} from './light-pool.mjs';
 import {renderProfile,createFrameBudget,resolvePreset,drawCeiling} from '../render-policy.mjs';
@@ -149,8 +149,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     lightPool.update(camera.position,{despawn:profile.fog.far,dt});
     host.dataset.pooledLights=String(lightPool.active);
   }
-  // WAVE 4 — sector culling with the preset's fog distance and draw ceiling.
-  const sectorCuller=createSectorCuller(collectSectors(livingRoot),{despawn:profile.fog.far,ceiling:profile.maxDraws});
+  // The default and high-quality routes must never drop visible geometry.
+  // Only explicit constrained presets need a temporary static-sector budget.
+  const sectorCuller=profile.maxDraws===undefined?undefined:createSectorCuller(collectSectors(livingRoot).filter(s=>isFrozenSector(s.object)),{despawn:profile.fog.far,ceiling:profile.maxDraws});
   world.lightLane.setQuality(profile.detail,preset);
   const rallyFireworks=createRallyFireworks(scene);
   // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
@@ -469,10 +470,17 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       lightingReady:(inAfterlife?[afterHemi,afterSun]:[hemi,sun]).every(light=>light.parent===activeScene&&light.intensity>0),
       lights:host.dataset.pooledLights,frameTimeMs};
   }
-  const renderFrame=()=>{const started=performance.now();const result=renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);
+  const renderFrame=()=>{const started=performance.now();try{const result=renderWithFrameCounters(renderer.info,()=>{const frame=realmFrame(underworldExplore,lanternFinale,lantern?.state.seconds),activeScene=frame.afterlife?afterlifeScene:scene;livingRoot.visible=!frame.afterlife;host.dataset.realm=frame.afterlife?'afterlife':'living';host.dataset.afterlifeBuilt=String(worldOfTheDead.loaded);
     // The petal veil rides on the realm veil, never replaces its timing.
     realmVeil.style.opacity=String(Math.max(frame.veil,petalVeil));
-    if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);
+    if(petalStorm.active&&petalStorm.root.parent!==activeScene)activeScene.add(petalStorm.root);if(lantern&&lantern.group.parent!==activeScene)activeScene.add(lantern.group);if(scenePass)scenePass.scene=activeScene;
+    // After world.update: temporarily mask static draws without taking ownership
+    // of chapter, transition, interaction, or authored mesh visibility.
+    if(sectorCuller&&!frame.afterlife&&!studies.active&&scene.fog instanceof T.Fog){
+      sectorCuller.configure({despawn:scene.fog.far,ceiling:profile.maxDraws,fogNear:scene.fog.near,fogMatchesBackground:scene.background instanceof T.Color&&scene.background.equals(scene.fog.color),protectShadows:profile.shadows});
+      sectorCuller.apply(camera);
+    }
+    if(!studies.active&&profile.bloom&&composer&&host.clientWidth>700)composer.render();else renderer.render(activeScene,camera);
     const now=performance.now(),dt=lastRenderTime?(now-lastRenderTime)/1000:0;lastRenderTime=now;
     diagnostics.sample(dt);
   });
@@ -482,7 +490,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       capture(readQaFrame(host.dataset.realm==='afterlife'?afterlifeScene:scene,performance.now()-started));
     }
     return result;
-  };
+  }finally{sectorCuller?.restore();}};
   const previousOnLoad=T.DefaultLoadingManager.onLoad;
   T.DefaultLoadingManager.onLoad=()=>{previousOnLoad?.();dirty=true;scheduleTick();};
   let surfaceState:{width:number;height:number;ratio:number}|undefined;
@@ -1033,9 +1041,6 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
         host.dataset.pixelRatio=profile.ratio.toFixed(3);host.dataset.pixelMonitor=String(Math.round(pixel.ratio*1000)/1000);
       }
     }
-    // WAVE 4 — despawn past the fog and hold the preset's draw ceiling. Runs before the
-    // render so the counters the overlay reads are the ones actually submitted.
-    if(livingRoot.visible)sectorCuller.apply(camera);
     updateFrustum();
     livingRoot.visible=!underworldExplore&&!(lanternFinale&&lantern&&lantern.state.seconds>=9.5);
     // Lane 15 recovery: tick only active realms/rooms. Inactive realms receive

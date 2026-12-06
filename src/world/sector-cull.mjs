@@ -34,8 +34,9 @@ export function collectSectors(root){
   const isDraw=object instanceof T.Mesh||object instanceof T.Points||object instanceof T.Line;
   if(isDraw&&object.visible!==false){
    if(!object.geometry)return;
-   if(!object.geometry.boundingSphere)object.geometry.computeBoundingSphere();
-   const local=object.geometry.boundingSphere;
+   if(object instanceof T.InstancedMesh){if(!object.boundingSphere)object.computeBoundingSphere();}
+   else if(!object.geometry.boundingSphere)object.geometry.computeBoundingSphere();
+   const local=object instanceof T.InstancedMesh?object.boundingSphere:object.geometry.boundingSphere;
    if(!local)return;
    // World-space sphere: the batches own baked transforms, so scale is in the matrix.
    _sphere.copy(local).applyMatrix4(object.matrixWorld);
@@ -50,63 +51,112 @@ export function collectSectors(root){
 }
 
 /**
- * Build the per-frame culler.
- *
- * `despawn` is the distance at which fog is fully opaque; `ceiling` is the
- * maximum number of sectors allowed to draw (undefined = no hard cap). Both come
- * from `renderProfile` (`fog.far`, `maxDraws`).
- * @param {Array<object>} sectors from `collectSectors`
- * @param {{despawn?:number,ceiling?:number,fade?:number}} [options]
+ * Frozen neighborhood batches have both matrix flags disabled. The extra
+ * School/Laptop bake also produces fixed, world-space replacement meshes.
+ * Moving crowd proxies also disable matrixAutoUpdate, but are NOT fixed.
+ */
+export function isFrozenSector(object){
+ return object instanceof T.Mesh&&object.children.length===0&&
+  (!object.matrixWorldAutoUpdate||
+   (!object.matrixAutoUpdate&&!Array.isArray(object.material)&&
+    /^Sector bake(?: \(mapped\))?$/.test(object.material?.name??'')));
+}
+
+const optionalBackdrop=/^city-(?:distant-blocks|far-skyline)(?::| baked |$)/;
+function isUnlitBackdrop(object){
+ const materials=Array.isArray(object.material)?object.material:[object.material];
+ return materials.every(m=>!m?.emissive||m.emissive.getHex()===0||m.emissiveIntensity===0);
+}
+function usesOpaqueFog(object){
+ const materials=Array.isArray(object.material)?object.material:[object.material];
+ return materials.every(m=>m&&m.fog===true&&!m.transparent&&m.opacity===1&&m.visible!==false&&
+  m.onBeforeCompile===T.Material.prototype.onBeforeCompile);
+}
+
+/**
+ * View mode temporarily masks only already-visible frozen batches. The renderer
+ * releases the mask immediately after drawing. Route visibility always wins.
+ * Point mode remains available for the standalone geometric budget tests.
+ * @param {Array<object>} sectors
+ * @param {{despawn?:number,ceiling?:number}} [options]
  */
 export function createSectorCuller(sectors,options={}){
- // Destructured in the body: a defaulted destructured signature narrows the type
- // to `{}` for TS callers and drops `ceiling`.
- const {despawn=96,ceiling,fade=8}=options;
+ const {despawn=96,ceiling}=options;
  let drawn=sectors.length,hidden=0,capped=0,lastDespawn=despawn,lastCeiling=ceiling;
- const order=[];
- const apply=(camera)=>{
-  if(!camera)return {drawn:sectors.length,hidden:0,capped:0};
-  const limit=lastCeiling;
-  order.length=0;
-  let visible=0;
+ let fogNear=0,fogMatchesBackground=false,protectShadows=false;
+ const order=[],masked=[],sphere=new T.Sphere(),frustum=new T.Frustum(),viewProjection=new T.Matrix4();
+ const mask=object=>{if(object.visible){object.visible=false;masked.push(object);}};
+ const restore=()=>{for(const object of masked)object.visible=true;masked.length=0;};
+ const authoredVisible=object=>{for(let p=object;p;p=p.parent)if(!p.visible)return false;return true;};
+ const result=()=>({drawn,hidden,capped,sectors:sectors.length,overBudget:lastCeiling===undefined?0:Math.max(0,drawn-lastCeiling)});
+ const applyView=camera=>{
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const view=camera.matrixWorldInverse.elements;
+  const backdropDepth=fogNear+Math.max(0,lastDespawn-fogNear)*.94;
   for(const sector of sectors){
-   const dx=sector.x-camera.x,dy=sector.y-camera.y,dz=sector.z-camera.z;
-   // Distance to the near edge of the sector, not its centre: a large sector
-   // centred far away can still be in front of us.
-   const near=Math.sqrt(dx*dx+dy*dy+dz*dz)-sector.r;
-   // Fade band: begin dropping a sector once it is entirely past the fog's
-   // opaque distance, never sooner, so the despawn is invisible.
-   if(near>lastDespawn){
-    sector.object.visible=false;hidden++;continue;
+   const object=sector.object;
+   if(!authoredVisible(object)||!camera.layers.test(object.layers)||(sector.instanced&&object.count<=0))continue;
+   sphere.center.set(sector.x,sector.y,sector.z);sphere.radius=sector.r;
+   const depth=-(view[2]*sector.x+view[6]*sector.y+view[10]*sector.z+view[14]);
+   if(object.frustumCulled&&!frustum.intersectsSphere(sphere))continue;
+   const nearDepth=depth-sector.r;
+   const shadow=protectShadows&&object.castShadow;
+   const fogged=!shadow&&usesOpaqueFog(object);
+   // Three's fog mixes by view-space depth, not radial camera distance.
+   // An opaque fog-colored object still silhouettes against a different sky.
+   if(fogged&&fogMatchesBackground&&nearDepth>=lastDespawn){mask(object);hidden++;continue;}
+   drawn++;
+   // Safety wins over the School/Laptop target. Only distant city dressing
+   // already almost enveloped in mist is eligible to be trimmed for its cap.
+   if(lastCeiling!==undefined&&fogged&&nearDepth>=backdropDepth&&optionalBackdrop.test(sector.name)&&isUnlitBackdrop(object)){
+    order.push({sector,distance:nearDepth});
    }
-   sector.object.visible=true;visible++;
-   if(limit!==undefined)order.push({sector,distance:near});
   }
-  capped=0;
-  if(limit!==undefined&&order.length>limit){
-   // Keep the nearest `limit` sectors; drop the rest, farthest first. `order`
-   // holds every sector that survived the despawn test, so this is an exact cap.
+  if(lastCeiling!==undefined&&drawn>lastCeiling){
+   order.sort((a,b)=>b.distance-a.distance);
+   const count=Math.min(drawn-lastCeiling,order.length);
+   for(let i=0;i<count;i++){mask(order[i].sector.object);capped++;}
+   drawn-=capped;
+  }
+  return result();
+ };
+ const apply=camera=>{
+  restore();order.length=0;drawn=hidden=capped=0;
+  if(!camera)return result();
+  if(camera.isCamera)return applyView(camera);
+  if(![camera.x,camera.y,camera.z].every(Number.isFinite))return result();
+  for(const sector of sectors){
+   if(!authoredVisible(sector.object))continue;
+   const near=Math.hypot(sector.x-camera.x,sector.y-camera.y,sector.z-camera.z)-sector.r;
+   if(near>lastDespawn){mask(sector.object);hidden++;continue;}
+   drawn++;
+   if(lastCeiling!==undefined)order.push({sector,distance:near});
+  }
+  if(lastCeiling!==undefined&&order.length>lastCeiling){
    order.sort((a,b)=>a.distance-b.distance);
-   // `sector` is the census record, not the Object3D: hiding the record would do nothing.
-   for(let i=limit;i<order.length;i++){order[i].sector.object.visible=false;capped++;}
-   visible=limit;
+   for(let i=lastCeiling;i<order.length;i++){mask(order[i].sector.object);capped++;}
+   drawn=lastCeiling;
   }
-  drawn=visible;
-  return {drawn,hidden,capped,sectors:sectors.length};
+  return result();
  };
  return {
-  /** Update the despawn distance / ceiling when the adaptive tier changes. */
-  configure({despawn:nextDespawn,ceiling:nextCeiling}={}){
+  /**
+   * Use the active scene's actual fog and protect any still-enabled shadows.
+   * @param {{despawn?:number,ceiling?:number,fogNear?:number,fogMatchesBackground?:boolean,protectShadows?:boolean}} [options]
+   */
+  configure({despawn:nextDespawn,ceiling:nextCeiling,fogNear:nextFogNear=0,fogMatchesBackground:matches=false,protectShadows:shadows=false}={}){
    if(Number.isFinite(nextDespawn))lastDespawn=nextDespawn;
-   if(nextCeiling!==lastCeiling)lastCeiling=nextCeiling;
+   if(Number.isFinite(nextFogNear))fogNear=nextFogNear;
+   lastCeiling=nextCeiling;fogMatchesBackground=matches;protectShadows=shadows;
   },
   apply,
+  restore,
   get drawn(){return drawn;},
   get hidden(){return hidden;},
   get capped(){return capped;},
   get total(){return sectors.length;},
-  /** Restore every sector (used on dispose and by tests). */
-  showAll(){for(const sector of sectors)sector.object.visible=true;hidden=capped=0;drawn=sectors.length;},
+  showAll(){restore();hidden=capped=0;drawn=sectors.length;},
  };
 }
 
