@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as T from 'three';
+import {sourceURL} from './helpers/source-loader.mjs';
+
+const src=async name=>import(await sourceURL(new URL('../src/world/'+name,import.meta.url).pathname));
+const {createBlossomCorolla}=await src('flora.ts');
+const {InstancedProps,propTemplate,propPiece,consolidateDetailProps}=await src('prop-instancing.ts');
+
+test('a single corolla retains all four petals, their authored normals and UVs',()=>{
+ const petal=new T.SphereGeometry(1,4,2),corolla=createBlossomCorolla(petal);
+ const source=petal.attributes.position,normal=petal.attributes.normal,uv=petal.attributes.uv;
+ assert.equal(corolla.index.count,petal.index.count*4);
+ const r=.13,x=50,y=.4,z=-20,actual=new T.Vector3(),expect=new T.Vector3();
+ const originalNormals=new T.Matrix3().setFromMatrix4(new T.Matrix4().makeScale(1/.64,1/.48,1/.64));
+ for(let slot=0;slot<4;slot++){
+  const a=slot*Math.PI*.5;
+  for(let i=0;i<source.count;i++){
+   const j=slot*source.count+i;
+   actual.fromBufferAttribute(corolla.attributes.position,j).multiplyScalar(r).add(new T.Vector3(x,y+.02,z));
+   expect.fromBufferAttribute(source,i).multiply(new T.Vector3(r*.64,r*.48,r*.64))
+     .add(new T.Vector3(x+Math.cos(a)*r*.4,y+.02,z+Math.sin(a)*r*.4));
+   assert.ok(actual.distanceTo(expect)<1e-6);
+   actual.fromBufferAttribute(corolla.attributes.normal,j);
+   expect.fromBufferAttribute(normal,i).applyMatrix3(originalNormals).normalize();
+   assert.ok(actual.distanceTo(expect)<1e-6);
+   assert.equal(corolla.attributes.uv.getX(j),uv.getX(i));
+   assert.equal(corolla.attributes.uv.getY(j),uv.getY(i));
+  }
+  for(let i=0;i<petal.index.count;i++)assert.equal(corolla.index.getX(slot*petal.index.count+i),petal.index.getX(i)+slot*source.count);
+ }
+});
+
+test('prop consolidation keeps every instance, shared material and baked transform',()=>{
+ const root=new T.Group(),type='budget-fixture-petal',color=new T.Color('#4ce7ab');
+ propTemplate(type,()=>[propPiece(new T.BoxGeometry(),color,0,0,0)]);
+ const a=new InstancedProps(root).addWorld(type,{x:-20,y:2,z:5,s:.2,ry:.51}).flush()[0];
+ const b=new InstancedProps(root).addWorld(type,{x:-22,y:.5,z:5,s:1.2}).flush()[0];
+ b.rotation.y=-.3;b.position.set(1,2,3);root.updateMatrixWorld(true);
+ const read=(mesh,i)=>{const m=new T.Matrix4();mesh.getMatrixAt(i,m);return m.premultiply(mesh.matrix);};
+ const expected=[read(a,0),read(b,0)], material=a.material,geometry=a.geometry;
+ consolidateDetailProps(root);
+ assert.equal(root.children.length,1);
+ const mesh=root.children[0];
+ assert.equal(mesh.count,2);
+ assert.equal(mesh.material,material);
+ assert.equal(mesh.geometry,geometry);
+ assert.equal(mesh.castShadow,false);
+ assert.equal(mesh.receiveShadow,true);
+ for(let i=0;i<2;i++)assert.ok(read(mesh,i).elements.every((v,j)=>Math.abs(v-expected[i].elements[j])<1e-6));
+ const c=mesh.geometry.attributes.color;
+ for(let i=0;i<c.count;i++){
+  assert.ok(Math.abs(c.getX(i)-color.r)<1/65535);
+  assert.ok(Math.abs(c.getY(i)-color.g)<1/65535);
+  assert.ok(Math.abs(c.getZ(i)-color.b)<1/65535);
+ }
+});

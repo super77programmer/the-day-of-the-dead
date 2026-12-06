@@ -1,3 +1,4 @@
+import {consolidateDetailProps} from './prop-instancing';
 import * as T from 'three';
 import {stepLegs} from './character-motion';
 import {petalCarpet,pomScatter,farPomGeometry} from './flora';
@@ -557,7 +558,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       // A 32 m cemetery grid split material batches and increased visible draws
       // at the cemetery and inside the tomb, so keep the measured 40 m grid.
       // The narrow first street is normally seen lengthwise. Share its material batches
-      // across the centreline and north/south seam instead of submitting each cell twice.
+      // across the centreline of each district; keep the north and south owners separate.
       // Keep blended surfaces in their original cells so their depth ordering does not change.
       // All original transforms/materials stay intact; other districts keep their culling cells.
       const streetZone=(zone==='street-north'||zone==='street-south')&&!o.material.transparent;
@@ -565,7 +566,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       // crossing. Group opaque prop materials across their width, not between
       // successive blocks down the street. Blended props keep the original cells.
       const courtStrip=zone==='artisan-quarter'&&!o.material.transparent;
-      const cell=streetZone?`street-north:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
+      const cell=streetZone?`${zone}:spine`:courtStrip?`${zone}:strip:${Math.floor(z/32)}`:zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
         spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
       const entry:{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}=repeated.get(geometryKey)??{key,material:o.material,geometry:o.geometry,meshes:[]};entry.meshes.push(o);repeated.set(geometryKey,entry);
@@ -606,11 +607,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     let merged=mergeGeometries(geos,false);
     if(merged){
       const name=key.slice(0,-mat.uuid.length);
-      if(name==='home'||name==='upper-home'||name==='stair-hall'){
+      const compact=/^(home|upper-home|stair-hall|street-north|street-south|artisan-quarter|family-avenue|crossing|north-neighborhood)(:|$)/.test(name);
+      if(compact){
         const welded=mergeVertices(merged,1e-7);
         merged.dispose();
         merged=welded;
-        // The room is baked in world coordinates. Keep its positions and index exact,
+        // These surfaces are baked in world coordinates. Keep positions and triangle order,
         // and pack surface normals and UVs without introducing extra material batches.
         const normal=merged.getAttribute('normal'),uv=merged.getAttribute('uv');
         if(normal){
@@ -631,6 +633,10 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     geos.forEach(g=>g.dispose());
   }
   instances.forEach(o=>{staticRoot.add(o);if(o.name.startsWith('city-'))introGround.push(o);});
+  if(batchStatic){
+    staticRoot.updateMatrixWorld(true);
+    consolidateDetailProps(staticRoot);
+  }
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);
   staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});

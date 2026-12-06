@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {cloneGeometry,ensureIndexed} from './objects';
 
 /**
@@ -59,7 +59,22 @@ export function propTemplate(key:string,build:()=>T.BufferGeometry[]){
     const merged=mergeGeometries(parts,false);
     parts.forEach(part=>part.dispose());
     if(!merged)throw new Error(`prop template ${key} did not merge`);
-    geometry=merged;templates.set(key,geometry);
+    geometry=mergeVertices(merged,1e-7);
+    merged.dispose();
+    // A template is shared by every placement. Pack only non-transformed
+    // attributes; positions and index topology retain full precision.
+    const normal=geometry.getAttribute('normal'),color=geometry.getAttribute('color');
+    if(normal?.itemSize===3){
+      const packed=new T.Int16BufferAttribute(new Int16Array(normal.count*3),3,true);
+      for(let i=0;i<normal.count;i++)packed.setXYZ(i,normal.getX(i),normal.getY(i),normal.getZ(i));
+      geometry.setAttribute('normal',packed);
+    }
+    if(color?.itemSize===3&&color.array.every(v=>v>=0&&v<=1)){
+      const packed=new T.Uint16BufferAttribute(new Uint16Array(color.count*3),3,true);
+      for(let i=0;i<color.count;i++)packed.setXYZ(i,color.getX(i),color.getY(i),color.getZ(i));
+      geometry.setAttribute('color',packed);
+    }
+    templates.set(key,geometry);
   }
   return geometry;
 }
@@ -125,5 +140,41 @@ export class InstancedProps{
     }
     this.batches.clear();
     return batches;
+  }
+}
+
+/** Consolidate baked, opaque props with the same geometry and material. Keep
+ * different render state separate and carry across every authored placement. */
+export function consolidateDetailProps(root:T.Object3D){
+  const sets=new Map<string,T.InstancedMesh[]>(),matrix=new T.Matrix4();
+  for(const mesh of root.children){
+    if(!(mesh instanceof T.InstancedMesh)||!mesh.name.startsWith('Detail lane ')||
+      mesh.material!==propColourMaterial||mesh.instanceColor||mesh.morphTexture||
+      !mesh.visible||!mesh.count)continue;
+    if(!mesh.boundingSphere)mesh.computeBoundingSphere();
+    const key=[mesh.geometry.uuid,mesh.castShadow,mesh.receiveShadow,
+      mesh.renderOrder,mesh.frustumCulled,mesh.layers.mask].join(':');
+    const set=sets.get(key)??[];
+    set.push(mesh);sets.set(key,set);
+  }
+  for(const set of sets.values()){
+    if(set.length<2)continue;
+    const first=set[0];
+    const mesh=new T.InstancedMesh(first.geometry,first.material,set.reduce((n,b)=>n+b.count,0));
+    mesh.name=first.name;mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;
+    mesh.renderOrder=first.renderOrder;mesh.frustumCulled=first.frustumCulled;mesh.layers.mask=first.layers.mask;
+    let i=0;
+    for(const source of set){
+      for(let j=0;j<source.count;j++){
+        source.getMatrixAt(j,matrix);
+        matrix.premultiply(source.matrix);
+        mesh.setMatrixAt(i++,matrix);
+      }
+      root.remove(source);
+      source.dispose();
+    }
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.computeBoundingSphere();
+    root.add(mesh);
   }
 }

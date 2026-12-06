@@ -379,24 +379,24 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   box(grandPlaza,p.stone,-38.8,.5,0,.24,1,16);
   // Plaza Canopy Papel Picado Banners & Floating Marigold Petals
   const afterCanopy=new T.Group();afterCanopy.name='Afterlife plaza papel picado';grandPlaza.add(afterCanopy);
-  const flagRows=paperMats.map(()=>[] as {x:number;y:number;z:number;phase:number}[]);
+  const flags:{x:number;y:number;z:number;phase:number;slot:number}[]=[];
   for(let r=0;r<4;r++)for(let k=-5;k<=5;k++){
-    flagRows[(Math.abs(k)+r)%4].push({x:k*1.5,y:5.05-(1-Math.abs(k)/6)*.35,z:12.2+r*1.0,phase:r*.8+k*.4});
+    flags.push({x:k*1.5,y:5.05-(1-Math.abs(k)/6)*.35,z:12.2+r,phase:r*.8+k*.4,slot:(Math.abs(k)+r)%4});
   }
-  const flagPose=new T.Object3D();
-  const flagBatches=flagRows.map((flags,i)=>{
-    const batch=own(new T.InstancedMesh(flagGeo,paperMats[i],flags.length));
-    batch.name=`Afterlife plaza flags · colour ${i+1}`;
-    batch.instanceMatrix.setUsage(T.DynamicDrawUsage);afterCanopy.add(batch);
-    return {batch,flags};
-  });
-  const poseAfterFlags=(time:number)=>{for(const {batch,flags} of flagBatches){
-    flags.forEach((f,i)=>{flagPose.position.set(f.x,f.y,f.z);flagPose.rotation.set(0,0,Math.sin(time*1.5+f.phase)*.13);flagPose.updateMatrix();batch.setMatrixAt(i,flagPose.matrix);});
-    batch.instanceMatrix.needsUpdate=true;
-  }};
+  const flagPose=new T.Object3D(),canopyMaterial=own(paperMats[0].clone());
+  canopyMaterial.color.set(0xffffff);
+  const canopyBatch=own(new T.InstancedMesh(flagGeo,canopyMaterial,flags.length));
+  canopyBatch.name='Afterlife plaza flags';
+  canopyBatch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  flags.forEach((f,i)=>canopyBatch.setColorAt(i,paperMats[f.slot].color));
+  afterCanopy.add(canopyBatch);
+  const poseAfterFlags=(time:number)=>{
+    flags.forEach((f,i)=>{flagPose.position.set(f.x,f.y,f.z);flagPose.rotation.set(0,0,Math.sin(time*1.5+f.phase)*.13);flagPose.updateMatrix();canopyBatch.setMatrixAt(i,flagPose.matrix);});
+    canopyBatch.instanceMatrix.needsUpdate=true;
+  };
   poseAfterFlags(0);
-  // Leave room for the full animated swing when culling the shared batches.
-  for(const {batch} of flagBatches){batch.computeBoundingSphere();if(batch.boundingSphere)batch.boundingSphere.radius+=.2;}
+  canopyBatch.computeBoundingSphere();
+  if(canopyBatch.boundingSphere)canopyBatch.boundingSphere.radius+=.2;
   const plazaPetalCount=96,plazaPetalPos=new Float32Array(plazaPetalCount*3);
   const plazaPetalSeeds=Array.from({length:plazaPetalCount},(_,i)=>({a:i*2.399,r:1.5+rng()*9.2,y:.6+rng()*5.2,sp:.4+rng()*.5}));
   const fillPlazaPetals=(t:number)=>{
@@ -626,12 +626,25 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
   // Animated Cascadas de Cempasúchil (Marigold Waterfalls) flanking the horizon beyond the 10x opera palace
   const waterfallCount=140,waterfallPos=new Float32Array(waterfallCount*3); // school-PC particle cap
   const wfAnchors=[[-32,-285,118,42],[148,-285,118,42],[-58,-325,132,48],[174,-325,132,48]];
-  const wfRipples:{mesh:T.Mesh;phase:number}[]=[];
-  for(const [idx,[wx,wz,wTop,wHeight]] of wfAnchors.entries()){
+  const wfRipples=own(new T.InstancedMesh(own(new T.TorusGeometry(4.4,.18,6,28)),cityGlowMat,wfAnchors.length));
+  const ripplePose=new T.Object3D();ripplePose.rotation.x=Math.PI/2;
+  wfRipples.name='Afterlife waterfall ripple rings';
+  wfRipples.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const poseRipples=(time?:number)=>{
+    wfAnchors.forEach(([wx,wz,wTop,wHeight],i)=>{
+      ripplePose.position.set(wx,wTop-wHeight+.35,wz+5);
+      ripplePose.scale.setScalar(time===undefined?1:.75+((time*.55+i*1.1)%1)*.85);
+      ripplePose.updateMatrix();wfRipples.setMatrixAt(i,ripplePose.matrix);
+    });
+    wfRipples.instanceMatrix.needsUpdate=true;
+  };
+  poseRipples();
+  wfRipples.computeBoundingSphere();
+  if(wfRipples.boundingSphere)wfRipples.boundingSphere.radius+=2.8;
+  metropolis.add(wfRipples);
+  for(const [wx,wz,wTop,wHeight] of wfAnchors){
     box(metropolis,obsidianMat,wx,wTop-wHeight-2,wz+5,14,3.2,10);
     mesh(metropolis,cylGeo,petalGlowMat,wx,wTop-wHeight-.2,wz+5,5.8,.4,4.2);
-    const ripple=mesh(metropolis,own(new T.TorusGeometry(4.4,.18,6,28)),cityGlowMat,wx,wTop-wHeight+.35,wz+5);
-    ripple.rotation.x=Math.PI/2;wfRipples.push({mesh:ripple,phase:idx*1.1});
   }
   const fillWaterfalls=(t:number)=>{
     for(let i=0;i<waterfallCount;i++){
@@ -740,7 +753,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
     ...plazaCalaveras.map(c=>c.c.g),...afterlifeCitizens.map(c=>c.c.g),
     ...afterlifeParade.map(a=>a.g),giantAlebrije,...escortAlebrijes.map(e=>e.sculpt.group),
     ...skyTrolleys.map(s=>s.car),cascadeGondola,ventHalo,ventVortex,
-    ...pathRings,...wfRipples.map(r=>r.mesh),
+    ...pathRings,
     terrace,grandPlaza,portalGate,crossingTrim,districts.dynamicGroup,
   ]);
   const skyCrownNode=theatre.group.getObjectByName('Opera Sky Crown Belvedere');
@@ -1040,7 +1053,7 @@ export function createWorldOfTheDead(scene:T.Scene,p:Palette,options:{density?:{
       if(!metropolis.visible)return;
       if(!frustum||frustum.intersectsSphere(wfSphere)){
         waterfalls.visible=true;fillWaterfalls(time);wfGeo.attributes.position.needsUpdate=true;
-        wfRipples.forEach(rp=>{rp.mesh.scale.setScalar(.75+((time*.55+rp.phase)%1)*.85);});
+        poseRipples(time);
       }else waterfalls.visible=false;
       const pPulse=time*2.5;
       pianist.torso.rotation.z=Math.sin(time*1.6)*.02;pianist.head.rotation.x=.15+Math.sin(time*2)*.025;

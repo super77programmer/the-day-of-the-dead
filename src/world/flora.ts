@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {random} from './materials';
 
 /** A cempasúchil bloom: a ruffled pom rather than a daisy. One small shared geometry. */
@@ -33,4 +34,17 @@ export function pomScatter(parent:T.Object3D,materials:T.Material[],points:[numb
     mine.forEach((point,i)=>{at.fromArray(point);euler.set((rng()-.5)*.5,rng()*6.283,(rng()-.5)*.5);quat.setFromEuler(euler);const s=radius*(.75+rng()*.5);size.set(s,s,s);matrix.compose(at,quat,size);mesh.setMatrixAt(i,matrix);});
     mesh.count=mine.length;mesh.castShadow=false;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();parent.add(mesh);return mesh;
   });
+}
+
+/** Four original petals with one transform. The blossom's yellow eye still
+ * uses its original position, scale and material in the caller. */
+export function createBlossomCorolla(petal:T.BufferGeometry){
+  const parts=Array.from({length:4},(_,i)=>{
+    const angle=i*Math.PI*.5;
+    return new T.BufferGeometry().copy(petal).scale(.64,.48,.64).translate(Math.cos(angle)*.4,0,Math.sin(angle)*.4);
+  });
+  const geometry=mergeGeometries(parts,false);
+  parts.forEach(part=>part.dispose());
+  if(!geometry)throw new Error('Could not bake the blossom petal template');
+  return geometry;
 }

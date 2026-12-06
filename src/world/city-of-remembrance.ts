@@ -1,4 +1,5 @@
 import {softDot} from './glow';
+import {createBlossomCorolla} from './flora';
 import {stepLegs,kneeFlex,elbowSwing} from './character-motion';
 import {createResidentAttention} from './npc-behavior.mjs';
 import * as T from 'three';
@@ -87,11 +88,9 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   let courtyardWaterMap:T.DataTexture|undefined;
   const courtyardSteamSprites:T.Sprite[]=[];
 
+  const corolla=createBlossomCorolla(flowerGeo);
   function blossom(parent:T.Object3D,x:number,y:number,z:number,r=.13,material:T.Material=p.orange) {
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI*.5;
-      mesh(parent,flowerGeo,material,x+Math.cos(a)*r*.4,y+.02,z+Math.sin(a)*r*.4,r*.64,r*.48,r*.64);
-    }
+    mesh(parent,corolla,material,x,y+.02,z,r);
     mesh(parent,flowerGeo,p.yellow,x,y+r*.14,z,r*.45,r*.43,r*.45);
   }
   function flowers(parent:T.Object3D,x:number,y:number,z:number,w:number,d=.3) {

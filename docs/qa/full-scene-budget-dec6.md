@@ -1,0 +1,51 @@
+# Full-scene budget recovery, December 6
+
+This is a checkpoint, not a passing release gate. No budget ceiling, audit
+filter, visibility rule in the census, or school-PC target was relaxed.
+
+`npm run audit:budget` at `46d7ce5`: exit 1, 22 breaches and one stale
+owner (`street-south`). At this checkpoint: exit 1, 16 breaches, no stale
+or unbudgeted owners. Those are the full-scene figures, not an FPS test.
+
+| Realm | Draws before → after | Instances before → after | Geometry before → after | Textures / texture memory / point lights |
+|---|---:|---:|---:|---|
+| Living | 10,446 → 10,369 | 91,081 → 87,079 | 63.47 → 60.40 MiB | 122 / 158.79 MiB / 8, unchanged |
+| Afterlife | 1,860 → 1,828 | 33,976 → 33,986 | 46.21 → 46.43 MiB | 37 / 51.03 MiB / 1, unchanged |
+
+Afterlife clears every row (actors: 1,731 → 1,699 draws, limit 1,700).
+The town total now holds its 90,000-instance ceiling; it is 69 draws above
+10,300. Cemetery holds its 8,500-instance ceiling (8,954 → 5,622), the Detail
+lane holds its 60-draw and 800-KiB ceilings (98 → 48, 1,167.7 → 696.6 KiB),
+and the artisan geometry row now holds (2,726 → 1,650.5 KiB).
+
+The street districts were not reassigned to an exempt owner: the actual
+north and south batches are separated again and each is counted against
+its existing row. World props keep their recorded instance matrices.
+Cemetery corollas combine four original petals into a repeated template.
+The Afterlife combines matching opaque splash/ripple batches and canopy
+tints without changing the animation curves, and batches only inside the
+rigid purchase prop, not across the shopper's wrist.
+
+The 1366×768 school-PC sample also stayed within the existing limits.
+Restoring street ownership and consolidating town props trades some
+view-specific draw headroom for a lower whole-scene cost. Samples:
+arrival 885 → 912, street 1,164 → 1,178, family home 634 → 651,
+cemetery 1,133 → 1,113, Afterlife arrival 478 → 467.
+Street triangles 1,506,049 → 1,555,471; budget 1,750,000.
+
+Remaining breaches (all Living):
+- Artisan-quarter: instances 6,655 > 6,600.
+- Home: draws 108 > 78; instances 3,415 > 3,400.
+- Upper home: draws 80 > 70; geometry 583.2 > 450 KiB.
+- Street north: geometry 1,119.9 > 830 KiB.
+- Street south: instances 793 > 780.
+- Family avenue: draws 62 > 55; geometry 716.7 > 380 KiB.
+- Crossing: draws 28 > 25; geometry 280.6 > 120 KiB.
+- Actors: draws 7,623 > 7,400; instances 11,020 > 9,600; geometry
+  36,936.7 > 36,000 KiB.
+- Particles: instances 1,264 > 1,000.
+- Total: draws 10,369 > 10,300.
+
+No evidence that any remaining row is aspirational. Do not promote or use
+the town totals as proof of laptop FPS. Mobile captions were not changed
+during this audit pass.

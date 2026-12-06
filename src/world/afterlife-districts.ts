@@ -304,12 +304,28 @@ export function createAfterlifeDistricts(
  flowMap.magFilter=flowMap.minFilter=T.LinearFilter;flowMap.repeat.y=2;flowMap.needsUpdate=true;
  const flowMaterial=own(new T.MeshBasicMaterial({map:flowMap,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
  const flowGeometry=own(new T.PlaneGeometry(1.4,8.6));
+ const splashGeo=own(new T.SphereGeometry(1,14,10)),splashPose=new T.Object3D();
+ const splashes=new T.InstancedMesh(splashGeo,emberGlow,6);
+ splashes.name='Afterlife close-up waterfall splash lights';
+ splashes.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const poseSplashes=(time:number,motion:number)=>{
+  for(let i=0;i<splashes.count;i++){
+   const pulse=1+Math.sin(time*3.2+i*1.1)*.16*motion;
+   splashPose.position.set(16.5,UNDERWORLD_Y-.87,-154+i*2.6);
+   splashPose.scale.set(.8*pulse,.1*(1+.2*Math.cos(time*3.2+i)*motion),.72*pulse);
+   splashPose.updateMatrix();
+   splashes.setMatrixAt(i,splashPose.matrix);
+  }
+  splashes.instanceMatrix.needsUpdate=true;
+ };
+ poseSplashes(0,0);
+ splashes.computeBoundingSphere();
+ if(splashes.boundingSphere)splashes.boundingSphere.radius+=.2;
+ fallsGroup.add(splashes);
  for(let i=0;i<6;i++){
   const fz=-154.0+i*2.6;
   const stream=mesh(fallsGroup,flowGeometry,flowMaterial,16.45,UNDERWORLD_Y+3.15,fz,1,1,1);
   stream.rotation.y=Math.PI/2;
-  const splash=ball(fallsGroup,emberGlow,16.5,UNDERWORLD_Y-0.87,fz,.8,.10,.72);
-  splash.userData.splashIdx=i;
  }
  for(let k=0;k<12;k++){
   flower(cliff,p,15.5+(k%2)*0.8,UNDERWORLD_Y+0.3,-154.5+k*1.5,0.28,k%3===0?p.pink:p.orange);
@@ -767,6 +783,8 @@ const customers=shops.map((shop,index)=>{
  const item=new T.Group();
  item.position.set(0,-.25,.065);
  shopItems[shop.id](item);
+ // Treat the purchase as one rigid prop without touching the animated wrist.
+ mergeSubtree(item,undefined,own);
  item.visible=false;npc.elbows[1].add(item);
  return {npc,item,phase:index*.6,wait:.45+index*.6,leg:0,route:[door,counter,door,outside]};
 });
@@ -803,13 +821,7 @@ function updateCustomers(time:number,motion:number){
   updateCustomers(time,motion);
   if(motion>0){fillMiradorMotes(time);miradorMoteGeo.attributes.position.needsUpdate=true;scopePivot.rotation.y=Math.sin(time*0.35)*0.18*motion;}
   if(motion>0)flowMap.offset.y=(time*.48)%1;
-  for(const ch of fallsGroup.children){
-   if(typeof ch.userData.splashIdx==='number'){
-    const s=ch.userData.splashIdx;
-    const pulse=1+Math.sin(time*3.2+s*1.1)*0.16*motion;
-    ch.scale.set(.8*pulse,.1*(1+.2*Math.cos(time*3.2+s)*motion),.72*pulse);
-   }
-  }
+  poseSplashes(time,motion);
   for(const r of residents){
    const baseY=r.homeY??FLOOR_TOP;
    let wx=r.homeX,wz=r.homeZ,yaw=r.baseYaw;
@@ -901,6 +913,6 @@ function updateCustomers(time:number,motion:number){
   landmarks,
   lane16Exterior,
   update,
-  dispose(){},
+  dispose(){splashes.dispose();},
  };
 }
