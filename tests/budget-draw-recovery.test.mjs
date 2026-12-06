@@ -55,3 +55,27 @@ test('prop consolidation keeps every instance, shared material and baked transfo
   assert.ok(Math.abs(c.getZ(i)-color.b)<1/65535);
  }
 });
+
+test('matching residents share immutable mesh data but not animation state or materials',async()=>{
+ const {createEverydayResident}=await src('everyday-resident.ts');
+ const makePalette=()=>new Proxy({}, {get(target,name){return target[name]??=(new T.MeshStandardMaterial());}});
+ const palette=makePalette();
+ const a=createEverydayResident(palette,palette.blue,0),b=createEverydayResident(palette,palette.pink,0);
+ const meshList=root=>{const data=[];root.traverse(o=>{if(o instanceof T.Mesh)data.push(o);});return data;};
+ const original=meshList(a.group),other=meshList(b.group);
+ // Clothing tints may introduce different material combinations, but the
+ // matching forearm geometry is immutable and can be shared safely.
+ const armMesh=a.elbows[0].children.find(o=>o.isMesh),otherMesh=b.elbows[0].children.find(o=>o.isMesh);
+ assert.equal(armMesh.geometry,otherMesh.geometry);
+ assert.notEqual(armMesh,otherMesh);
+ assert.ok(original.some(o=>o.material===palette.blue));
+ assert.ok(other.some(o=>o.material===palette.pink));
+ const before=otherMesh.getWorldPosition(new T.Vector3());
+ a.elbows[0].rotation.x+=.45;
+ a.group.position.set(7,0,1);
+ assert.deepEqual(otherMesh.getWorldPosition(new T.Vector3()).toArray(),before.toArray());
+ const second=makePalette();
+ const different=createEverydayResident(second,second.pink,0);
+ const separateMesh=different.elbows[0].children.find(o=>o.isMesh);
+ assert.notEqual(separateMesh.geometry,armMesh.geometry);
+});

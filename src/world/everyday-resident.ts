@@ -8,18 +8,31 @@ export type EverydayResident={group:T.Group;head:T.Group;torso:T.Group;arms:T.Gr
 const roundGeometry=new T.SphereGeometry(1,10,7),limbGeometry=new T.CylinderGeometry(1,1,1,8);
 const skinCache=new WeakMap<Palette,T.MeshStandardMaterial[]>();
 
+// Identical immutable bone shapes share their GPU buffers across residents.
+const rigidByPalette=new WeakMap<Palette,Map<string,T.BufferGeometry>>();
+function bakeRigidBone(list:T.Mesh[],rigidGeometry:Map<string,T.BufferGeometry>){
+  list.forEach(object=>object.updateMatrix());
+  const key=list.map(object=>[object.geometry.uuid,...object.matrix.elements].join(':')).join('|');
+  const hit=rigidGeometry.get(key);
+  if(hit)return hit;
+  const parts=list.map(object=>cloneGeometry(object.geometry).applyMatrix4(object.matrix));
+  const geometry=mergeGeometries(parts,false);
+  parts.forEach(part=>part.dispose());
+  // The palette owns one build's cache, so separate worlds can dispose safely.
+  if(geometry)rigidGeometry.set(key,geometry);
+  return geometry;
+}
+
 /** Merge only within a rigid bone, retaining shoulder/elbow/hip/knee articulation. */
-function batchBone(group:T.Group) {
-  for(const child of [...group.children])if(child instanceof T.Group)batchBone(child);
+function batchBone(group:T.Group,rigidGeometry:Map<string,T.BufferGeometry>) {
+  for(const child of [...group.children])if(child instanceof T.Group)batchBone(child,rigidGeometry);
   const batches=new Map<T.Material,T.Mesh[]>();
   for(const child of group.children)if(child instanceof T.Mesh&&!Array.isArray(child.material)){
     const list=batches.get(child.material)??[];list.push(child);batches.set(child.material,list);
   }
   for(const [material,list] of batches)if(list.length>1){
-    const geometries=list.map(object=>{object.updateMatrix();return cloneGeometry(object.geometry).applyMatrix4(object.matrix);});
-    const geometry=mergeGeometries(geometries,false);
+    const geometry=bakeRigidBone(list,rigidGeometry);
     if(geometry){list.forEach(object=>group.remove(object));group.add(new T.Mesh(geometry,material));}
-    geometries.forEach(geometry=>geometry.dispose());
   }
 }
 
@@ -54,6 +67,8 @@ export function createEverydayResident(p:Palette,color:T.Material,variant=0,opti
     mesh(knee,skirted?shinGeo:trouserShinGeo,skirted?skin:lower,0,0,0);
     mesh(knee,shoeGeo,p.wood,0,-.425,0);legs.push(leg);knees.push(knee);
   }
-  batchBone(group);group.traverse(object=>{if(object instanceof T.Mesh){object.castShadow=false;object.receiveShadow=true;}});
+  const rigidGeometry=rigidByPalette.get(p)??new Map<string,T.BufferGeometry>();
+  rigidByPalette.set(p,rigidGeometry);
+  batchBone(group,rigidGeometry);group.traverse(object=>{if(object instanceof T.Mesh){object.castShadow=false;object.receiveShadow=true;}});
   return {group,head,torso,arms,elbows,legs,knees};
 }

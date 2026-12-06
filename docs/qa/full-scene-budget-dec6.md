@@ -49,3 +49,13 @@ Remaining breaches (all Living):
 No evidence that any remaining row is aspirational. Do not promote or use
 the town totals as proof of laptop FPS. Mobile captions were not changed
 during this audit pass.
+
+## Follow-up: shared resident geometry
+
+Matching immutable, already-baked body parts now share one mesh buffer per
+palette. Character transforms, clothing materials and draw counts are
+unchanged. Living geometry memory went from 60.40 to 38.19 MiB; actor
+geometry from 36,936.7 to 16,097.9 KiB, under 36,000. The full audit now
+reports 15 breaches, all Living, and still exits 1. Living draws and instances
+remain 10,369 and 87,079. Afterlife totals are unchanged. The focused
+resident, workshop, household and prop tests passed (30/30).
