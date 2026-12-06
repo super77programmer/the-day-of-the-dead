@@ -109,7 +109,7 @@ export function createLettering(scene:T.Scene){
           const distSq=dx*dx+dz*dz;
           if(distSq>=324){e.group.visible=false;continue;}
           const opacity=T.MathUtils.smoothstep(Math.sqrt(distSq),3.5,6);
-          e.group.visible=safety>.001;
+          e.group.visible=opacity>.001;
           if(!e.group.visible)continue;
           const dot=Math.sin(e.spec.rotation)*dx+Math.cos(e.spec.rotation)*dz;
           e.group.rotation.y=dot<0?e.spec.rotation+Math.PI:e.spec.rotation;
