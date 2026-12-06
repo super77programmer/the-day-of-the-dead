@@ -82,3 +82,46 @@ test('Plazuela title stays above the arcade shop signs and contrast is local',()
  lettering.update(2,'street',false,camera.aspect,camera.position);
  assert.equal(group.visible,false,'contrast is never a screen darkener outside its stop');
 });
+
+test('the 390×844 Preparation sign fits at the hold and does not clip on the departure swing',async()=>{
+ const {preparationDepartureOpacity}=await import('../src/world/lettering-frame.mjs');
+ const {letteringCopy}=await import('../src/world/lettering-copy.mjs');
+ const stop=stops.find(s=>s.id==='preparation'),next=stops.find(s=>s.id==='avenue');
+ assert.equal(stops.indexOf(stop)+1,18);
+ assert.equal(letteringCopy('preparation').english,'Room for memories.');
+ for(const [width,height] of [[390,844],[331,717]]){
+  const scene=new T.Scene(),lettering=createLettering(scene),group=sign(scene,'preparation');
+  const camera=new T.PerspectiveCamera(58,width/height,.08,950);
+  const portraitPose=p=>{
+   const {position,target,fov}=journeyPose(p);
+   const f=Math.max(...stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id)).map(s=>
+    T.MathUtils.smoothstep(p,s.progress-.0025,s.progress-.0006)*(1-T.MathUtils.smoothstep(p,s.progress+.0006,s.progress+.0025))));
+   camera.position.fromArray(position);camera.position.x+=.6*f;
+   camera.lookAt(new T.Vector3().fromArray(target));camera.fov=T.MathUtils.lerp(fov+7,78,f);
+   camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  };
+  portraitPose(stop.progress);
+  lettering.update(0,'preparation',false,camera.aspect,camera.position,camera,1);
+  const front=group.children[0],plate=group.getObjectByName('Lettering contrast plate · preparation');
+  assert.ok(group.visible&&front.visible&&plate.material.opacity>.99);
+  const caption=projection(new T.Box3().setFromObject(group),camera);
+  assert.ok(caption.left>-.88&&caption.right<.88);
+  const glyph=projection(new T.Box3().setFromObject(front),camera);
+  assert.ok((glyph.right-glyph.left)*width/2<width-24,'the complete line fits, not just the plaque');
+  let legacyClipped=false;
+  for(let i=0;i<121;i++){
+   const progress=stop.start+(next.start-stop.start)*i/121;
+   portraitPose(progress);
+   lettering.update(2,'preparation',false,camera.aspect,camera.position);
+   const unsafe=projection(new T.Box3().setFromObject(group),camera);
+   legacyClipped||=unsafe.left< -1||unsafe.right>1;
+   lettering.update(2,'preparation',false,camera.aspect,camera.position,camera,preparationDepartureOpacity(progress,stop.progress));
+   if(group.visible){
+    const r=projection(new T.Box3().setFromObject(group),camera);
+    assert.ok(r.left>-.94&&r.right<.94&&r.top<.94&&r.bottom>-.94,'no partially visible text at '+progress);
+   }
+   if(progress>=stop.progress+.00065)assert.equal(group.visible,false,'do not bring the title back during the turn');
+  }
+  assert.ok(legacyClipped,'the tested route actually exercised the old clipping');
+ }
+});

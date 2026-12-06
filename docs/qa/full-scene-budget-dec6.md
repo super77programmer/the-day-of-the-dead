@@ -166,3 +166,20 @@ model is under its limits (street: 1,156 / 1,200 draws). A software GLES 3
 fixture compiled the finish hooks and rendered two indexed materials with
 the expected pixel values. This is not a full hardware-browser visual or
 FPS test. None of these results deploy or sign off the release.
+
+## Stop 18: 390 × 844 portrait pass
+
+The stationary sign was already inside the portrait camera at the
+Preparation hold; the clip happened as the camera turned out of the
+room while it still labelled the stop Preparation. The mobile-only fix
+fades the entire sign before any glyph reaches the screen edge. On a
+guided departure the sign stays hidden even if the camera swings across
+it again. The desktop sign, bilingual text and world position stay put.
+
+The CPU projection check on the exact remapped route reproduced the old
+clipping at 390 × 844, and samples 121 positions across Preparation after
+the fix. A 331 × 717 canvas was also tested. At the 390 × 844 hold the
+one-line English caption reads “Room for memories.” and the plaque is
+within roughly x=100–290 px. Both language variants still pass the
+existing safe-margin test. 36 lettering/camera tests, typecheck and build
+passed. This was a route and geometry test, not a real-phone walkthrough.

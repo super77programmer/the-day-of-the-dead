@@ -51,6 +51,20 @@ const specs:LetterSpec[]=[
   {id:'market-way',...LETTERING_COPY['market-way'],position:[14.1,3.8,-51.5],rotation:-Math.PI/2,width:3,marker:true},
   {id:'gatherings',...LETTERING_COPY['gatherings'],position:[-5.6,3.1,-44.4],rotation:.35,width:2,marker:true},
 ];
+const bounds=new T.Box3(),letterPoint=new T.Vector3();
+/** Margin to the screen edge, in NDC, for the complete bilingual sign. */
+export function letteringSafeMargin(group:T.Object3D,view:T.PerspectiveCamera){
+  view.updateMatrixWorld();
+  bounds.setFromObject(group);
+  let margin=1;
+  for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+    letterPoint.set(x,y,z).applyMatrix4(view.matrixWorldInverse);
+    if(letterPoint.z>=-view.near)return -1;
+    letterPoint.applyMatrix4(view.projectionMatrix);
+    margin=Math.min(margin,1-Math.abs(letterPoint.x),1-Math.abs(letterPoint.y));
+  }
+  return margin;
+}
 export function createLettering(scene:T.Scene){
   const entries=specs.map(spec=>{
     const group=new T.Group();group.name=`SpatialLettering-${spec.id}`;group.position.fromArray(spec.position);group.rotation.y=spec.rotation;scene.add(group);
@@ -82,7 +96,7 @@ export function createLettering(scene:T.Scene){
     get age(){return age;},
     /** Seconds since the current chapter began — the language clock. */
     get entryAge(){return entryAge;},
-    update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3){
+    update(time:number,chapter:string,motion:boolean,aspect:number,camera:T.Vector3,view?:T.PerspectiveCamera,preparationFade=1){
       const changed=active!==chapter;
       if(changed){active=chapter;chapterStart=time;entryStart=time;}
       lastCamera.copy(camera);
@@ -95,7 +109,7 @@ export function createLettering(scene:T.Scene){
           const distSq=dx*dx+dz*dz;
           if(distSq>=324){e.group.visible=false;continue;}
           const opacity=T.MathUtils.smoothstep(Math.sqrt(distSq),3.5,6);
-          e.group.visible=opacity>.001;
+          e.group.visible=safety>.001;
           if(!e.group.visible)continue;
           const dot=Math.sin(e.spec.rotation)*dx+Math.cos(e.spec.rotation)*dz;
           e.group.rotation.y=dot<0?e.spec.rotation+Math.PI:e.spec.rotation;
@@ -110,11 +124,20 @@ export function createLettering(scene:T.Scene){
         e.group.visible=true;
         // A responsive, fixed world anchor; only its physical size adapts to a narrow view.
         e.group.scale.setScalar(e.scale*(aspect<.8?(e.spec.portraitScale??(e.spec.id==='family'?.5:.6)):1));
-        if(e.plaque)e.plaque.material.opacity=entry;
-        e.english.materials.forEach(m=>m.opacity=frame.english*entry);e.spanish.materials.forEach(m=>m.opacity=frame.spanish*entry);
-        e.english.mesh.visible=frame.english*entry>.001;e.spanish.mesh.visible=frame.spanish*entry>.001;
         e.english.mesh.position.z=frame.offset;e.spanish.mesh.position.z=-frame.offset;
         e.english.mesh.rotation.y=frame.offset*.7;e.spanish.mesh.rotation.y=-frame.offset*.7;
+        // On a phone the departure swing can sweep the first letter outside
+        // the frame before the next stop is selected. Fade the whole sign
+        // before that happens instead of clipping a word. The art stays put.
+        const safety=e.spec.id==='preparation'&&aspect<.8&&view?
+          preparationFade*T.MathUtils.smoothstep(letteringSafeMargin(e.group,view),.06,.15):1;
+        const opacity=entry*safety;
+        e.group.visible=safety>.001;
+        if(e.plaque)e.plaque.material.opacity=opacity;
+        e.english.materials.forEach(m=>m.opacity=frame.english*opacity);
+        e.spanish.materials.forEach(m=>m.opacity=frame.spanish*opacity);
+        e.english.mesh.visible=frame.english*opacity>.001;
+        e.spanish.mesh.visible=frame.spanish*opacity>.001;
       }
     },
   };

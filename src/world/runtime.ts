@@ -30,6 +30,7 @@ import {createRallyFireworks} from './rally-fireworks';
 import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
 import {createLettering} from './lettering';
+import {preparationDepartureOpacity} from './lettering-frame.mjs';
 import {createNightSky} from './night-sky';
 import {createFlameHalos} from './glow';
 import {createMusicBreath} from './hero-lighting';
@@ -269,6 +270,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   function recoverRender(){if(!renderFailed)return;renderFailed=false;renderErrorStreak=0;dirty=true;scheduleTick();host.dataset.renderError='false';}
   const renderedPosition=new T.Vector3(NaN,NaN,NaN),renderedRotation=new T.Quaternion();
   const mobilePlayroomTarget=new T.Vector3(-21,4.1,-12.35);
+  const preparationStop=stops.find(s=>s.id==='preparation')!;
   const mobileHomeStops=stops.filter(s=>['workshop','kitchen','preparation'].includes(s.id));
   // Camera lane: the rig only ever adds a bounded offset at render time, so
   // walking, collisions and the authored rail poses never read it back.
@@ -595,7 +597,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     },
   };
   let lastSpatialText='',lastTextLang='',lastGuideVis='';
-  const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
+  const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;const preparationFade=mode==='guided'?preparationDepartureOpacity(progress,preparationStop.progress):1;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position,camera,preparationFade);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
     scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});

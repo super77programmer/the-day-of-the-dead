@@ -32,3 +32,11 @@ export function letteringEntry(seconds,reduced=false){
   const t=Math.max(0,Math.min(1,(Number.isFinite(seconds)?seconds:0)/LETTERING_ENTRY_SECONDS));
   return t*t*(3-2*t);
 }
+
+/** Fade Preparation as the guided phone camera starts turning away. */
+export function preparationDepartureOpacity(progress,stopProgress){
+  // Keep the entire hold readable. Do not bring the plaque back while the
+  // camera swings across it again on the way to the next stop.
+  const t=Math.max(0,Math.min(1,(progress-stopProgress-.0003)/.00035));
+  return 1-t*t*(3-2*t);
+}
