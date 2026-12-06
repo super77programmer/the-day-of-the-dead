@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {compactCrowdPart,proxyTriangles,CROWD_PROXY_TARGET_TRIANGLES} from './crowd-proxy-geometry';
 
 /**
  * Distance level-of-detail for articulated figures and small props.
@@ -49,7 +50,8 @@ function measure(o:T.Object3D,infos:Map<T.Object3D,Info>):Info{
 
 function bake(root:T.Object3D,parts:T.Mesh[]){
   const inverse=new T.Matrix4().copy(root.matrixWorld).invert();
-  const buckets={lit:{parts:[] as {mesh:T.Mesh;color:T.Color}[],vertices:0,indices:0},glow:{parts:[] as {mesh:T.Mesh;color:T.Color}[],vertices:0,indices:0}};
+  const budgetRatio=Math.min(1,CROWD_PROXY_TARGET_TRIANGLES/Math.max(1,parts.reduce((n,mesh)=>n+proxyTriangles(mesh.geometry),0)));
+  const buckets={lit:{parts:[] as {mesh:T.Mesh;geometry:T.BufferGeometry;color:T.Color}[],vertices:0,indices:0},glow:{parts:[] as {mesh:T.Mesh;geometry:T.BufferGeometry;color:T.Color}[],vertices:0,indices:0}};
   for(const mesh of parts){
     const g=mesh.geometry;scratchBox.copy(g.boundingBox!).applyMatrix4(mesh.matrixWorld).getSize(scratchSize);
     if(Math.max(scratchSize.x,scratchSize.y,scratchSize.z)<MIN_PART_SIZE)continue;
@@ -57,8 +59,10 @@ function bake(root:T.Object3D,parts:T.Mesh[]){
     // Painted eyes, lips and teeth are a few pixels at this range and would bake as white: leave them out.
     if(material.name==='Character fine detail')continue;
     const bucket=glow?buckets.glow:buckets.lit;
-    bucket.parts.push({mesh,color:(glow??material.color).clone()});
-    bucket.vertices+=g.attributes.position.count;bucket.indices+=g.index?g.index.count:g.attributes.position.count;
+    // Emissive silhouettes, fine props and all near meshes keep their original geometry.
+    const geometry=glow?g:compactCrowdPart(g,Math.max(16,Math.round(proxyTriangles(g)*budgetRatio)));
+    bucket.parts.push({mesh,geometry,color:(glow??material.color).clone()});
+    bucket.vertices+=geometry.attributes.position.count;bucket.indices+=geometry.index?geometry.index.count:geometry.attributes.position.count;
   }
   const out:T.Mesh[]=[];
   for(const [kind,bucket] of Object.entries(buckets)){
@@ -66,8 +70,8 @@ function bake(root:T.Object3D,parts:T.Mesh[]){
     const position=new Float32Array(bucket.vertices*3),normal=new Float32Array(bucket.vertices*3),color=new Float32Array(bucket.vertices*3);
     const index=bucket.vertices>65535?new Uint32Array(bucket.indices):new Uint16Array(bucket.indices);
     let vo=0,io=0;
-    for(const {mesh,color:c} of bucket.parts){
-      const g=mesh.geometry,pos=g.attributes.position,nor=g.attributes.normal;
+    for(const {mesh,geometry:g,color:c} of bucket.parts){
+      const pos=g.attributes.position,nor=g.attributes.normal;
       scratchMatrix.multiplyMatrices(inverse,mesh.matrixWorld);scratchNormal.getNormalMatrix(scratchMatrix);
       for(let i=0;i<pos.count;i++){
         v.fromBufferAttribute(pos,i).applyMatrix4(scratchMatrix);position[(vo+i)*3]=v.x;position[(vo+i)*3+1]=v.y;position[(vo+i)*3+2]=v.z;
@@ -127,12 +131,13 @@ export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>bool
     count:entries.length,parts,
     /** Shows both representations so every shader variant is compiled before the first visit. */
     setPrewarm(active:boolean){for(const e of entries){if(e.far)apply(e,false);for(const p of e.proxies)p.visible=active;}resync=true;},
-    /** `scale` stretches the switch distance for higher quality settings and shrinks it for constrained devices. */
+    /** Constrained profiles may switch earlier; the authored close-detail range is the cap. */
     // Nearness must not hide people: visitors should be able to approach them.
     update(camera:T.Vector3|undefined,scale=1,_near=0){
       const force=resync;resync=false;
       if(!camera){for(const e of entries)if(e.far||force)apply(e,false);return;}
-      const out=(CROWD_LOD_DISTANCE*scale)**2,back=((CROWD_LOD_DISTANCE-CROWD_LOD_HYSTERESIS)*scale)**2;
+      const rangeScale=T.MathUtils.clamp(Number.isFinite(scale)?scale:1,.1,1);
+      const out=(CROWD_LOD_DISTANCE*rangeScale)**2,back=((CROWD_LOD_DISTANCE-CROWD_LOD_HYSTERESIS)*rangeScale)**2;
       for(const e of entries){
         const m=e.root.matrixWorld.elements,dx=m[12]-camera.x,dy=m[13]-camera.y,dz=m[14]-camera.z,d=dx*dx+dy*dy+dz*dz;
         const far=e.far?d>back:d>out;

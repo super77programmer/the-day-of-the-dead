@@ -99,3 +99,30 @@ test('approaching a figure never makes its articulated parts disappear',async()=
  for(const x of [4,2.4,1,.1,0,1,3]){camera.x=x;lod.update(camera,1,2.5);assert.equal(f.torso.visible,true,`figure stays visible at ${x}m`);}
  assert.equal(f.prop.visible,false,'originally hidden alternate stays hidden');lod.dispose();
 });
+
+test('High does not extend the crowd switch distance, and the authored close mesh is intact',async()=>{
+  const {createCrowdLod}=await load('src/world/crowd-lod.ts');
+  const town=new T.Group(),actor=figure();town.add(actor.person);
+  const authored=actor.torso.children[0].geometry;
+  actor.person.position.x=34;town.updateMatrixWorld(true);
+  const lod=createCrowdLod(town);
+  lod.update(new T.Vector3(),1.8);
+  assert.equal(actor.torso.visible,false);
+  actor.person.position.x=10;town.updateMatrixWorld(true);
+  lod.update(new T.Vector3(),1.8);
+  assert.equal(actor.torso.visible,true);
+  assert.equal(actor.torso.children[0].geometry,authored);
+});
+
+test('only the distant proxy compacts geometry, with finite normals and cached output',async()=>{
+  const {compactCrowdPart,proxyTriangles}=await load('src/world/crowd-proxy-geometry.ts');
+  const source=new T.SphereGeometry(1,36,24),initial=source.index.count;
+  const simplified=compactCrowdPart(source,120);
+  assert.notEqual(simplified,source);
+  assert.equal(source.index.count,initial);
+  assert.ok(proxyTriangles(simplified)<proxyTriangles(source)*.3);
+  assert.equal(compactCrowdPart(source,120),simplified);
+  assert.ok(simplified.attributes.normal.array.every(Number.isFinite));
+  simplified.computeBoundingBox();
+  assert.ok(simplified.boundingBox.getSize(new T.Vector3()).toArray().every(value=>value>1.6));
+});

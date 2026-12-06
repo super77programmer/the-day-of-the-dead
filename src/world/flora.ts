@@ -12,6 +12,8 @@ export const pomGeo=(()=>{
 })();
 // Eight triangles per petal: thousands lie on the ground, so each one has to be nearly free.
 const petalGeo=(()=>{const g=new T.OctahedronGeometry(1,0);g.scale(1,.2,.62);return g;})();
+// Use the existing eight faces, widened back into a bloom instead of a flat petal.
+export const farPomGeometry=petalGeo.clone().scale(1,3.1,1.6);
 const matrix=new T.Matrix4(),quat=new T.Quaternion(),euler=new T.Euler(),at=new T.Vector3(),size=new T.Vector3();
 
 /** Loose petals lying where `place` puts them. One instanced draw, no shadows. */

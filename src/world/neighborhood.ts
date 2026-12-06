@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {stepLegs} from './character-motion';
-import {petalCarpet,pomScatter} from './flora';
+import {petalCarpet,pomScatter,farPomGeometry} from './flora';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {hiddenByThreshold} from './threshold-occlusion.mjs';
 import {createPalette,random,paperTexture,labelTexture} from './materials';
@@ -577,8 +577,8 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     if(o instanceof T.InstancedMesh){instances.push(o);return;}
     if(o instanceof T.Mesh && !Array.isArray(o.material)){
       const x=o.matrixWorld.elements[12],y=o.matrixWorld.elements[13],z=o.matrixWorld.elements[14],zone=o.userData.cityZone??(x>48.5&&z<=-37.5?'artisan-quarter':x>27&&z>-34?(x>43?'cemetery':z>-17?'north-neighborhood':'family-avenue'):x>49?'skyline':x>27?'lantern-quarter':x>14?'crossing':x<-13.2&&z>-17?(y>3.1?'upper-home':'stair-hall'):x<-7.8&&z>-16.7?'family':x<-8&&z>-33&&z<-23.5?'celebration':x<-4&&z<-17&&z>-26?'home':z<-49?'garden':z<-33?'plaza':z<-17?'street-south':'street-north');
-      // Center the cemetery cells on the grounds so the tomb apron and east wall
-      // do not split otherwise identical batches across grid boundaries.
+      // A 32 m cemetery grid split material batches and increased visible draws
+      // at the cemetery and inside the tomb, so keep the measured 40 m grid.
       const cell=zone==='cemetery'?`${zone}:${Math.floor((x-41)/40)}:${Math.floor((z+37)/40)}`:
         spatialZones.has(zone)?`${zone}:${Math.floor(x/32)}:${Math.floor(z/32)}`:zone;
       const key=cell+o.material.uuid,geometryKey=key+o.geometry.uuid;
@@ -649,6 +649,9 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
   staticRoot.updateMatrixWorld(true);
   staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
   const SMALL_DETAIL_SIZE=.5,SMALL_DETAIL_RANGE=90;
+  // Freeze offscreen entrance actors, but preserve doorway or window framing. The generous
+  // envelope includes all adjoining entrances and is intentionally conservative.
+  const foyerVisibilityBox=new T.Box3(new T.Vector3(-25.2,-.4,-25.7),new T.Vector3(-3.2,6.8,-8.4));
   const staticEntries=staticRoot.children.map(o=>{
     // A group can only survive on the root when the merge pass was skipped for the
     // remaster audit; it is culled as one unit from the bounds of its whole rig.
@@ -664,7 +667,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       if(o.count>0&&largest<SMALL_DETAIL_SIZE&&!glows&&!o.name.startsWith('city-'))range=SMALL_DETAIL_RANGE;
     }
     else if(o instanceof T.Mesh){const m=o;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();sphere=(m.geometry.boundingSphere??new T.Sphere()).clone();}
-    return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),sphere,range};
+    return {o,isCity:o.name.startsWith('city-'),isFar:/skyline|far-city|city-boundary/i.test(o.name),nearBloom:o instanceof T.InstancedMesh&&o.name==='Slim marigold blooms'?o.geometry:null,sphere,range};
   });
   const thresholdHidden:T.Object3D[]=[],thresholdSphere=new T.Sphere();
   const deferBehindThreshold=(camera:T.Vector3)=>{
@@ -780,10 +783,18 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       catrinaCourtyard.update(time,motion?1:0,camera,cull?.frustum);
       // An unculled update (pause, study backdrop, audits) shows every figure in full, like the rest of the town.
       const detail=cull?.detail??1;
-      // The high preset keeps figures articulated further out; particle work follows its own multiplier.
+      // Density and particle profiles remain separate from the capped crowd switch range.
       crowdLod.update(cull?camera:undefined,detail*(cull?.crowd??1),cull?.near??0);
       const inClosedRoom=!!cull&&cull.far<40;
+      const canSeeFoyer=!cull||foyerVisibilityBox.containsPoint(camera)||cull.frustum.intersectsBox(foyerVisibilityBox);
       for(const e of staticEntries){
+        if(e.nearBloom&&e.o instanceof T.InstancedMesh){
+          // One batch and the original matrices/bounds; use the cheaper shape only
+          // when even the closest edge of the whole batch is beyond the LOD range.
+          const distance=camera.distanceTo(e.sphere.center)-e.sphere.radius;
+          const far=!!cull&&distance>(e.o.geometry===farPomGeometry?23:27);
+          e.o.geometry=far?farPomGeometry:e.nearBloom;
+        }
         if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
         const baseVis=!e.isCity||progress>=.157;
         e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull,e.range*detail)));
@@ -970,7 +981,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
       courtLight.decay=courtPrevK+(courtLight.decay-courtPrevK)*practicalGlide;
       // Distance limits CPU posing only; residents stay present through windows,
       // doorways and between storeys, with individual meshes frustum-culled.
-      if(entranceDyn.visible=!cull||canSee(entranceSphere,camera,cull,38))entrance.update(residentTime,motion,camera);
+      if(entranceDyn.visible=canSeeFoyer&&(!cull||canSee(entranceSphere,camera,cull,38)))entrance.update(residentTime,motion,camera);
       if(upperDynamic.visible=!cull||canSee(upperSphere,camera,cull,38))upperHome.update(residentTime,motion,camera);
       if(familyDynamic.visible=!cull||canSee(familySphere,camera,cull,38))family.update(residentTime,motion);
       homeInteriorLoader.update(camera,residentTime,motion);

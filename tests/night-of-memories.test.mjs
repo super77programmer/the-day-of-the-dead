@@ -102,7 +102,7 @@ test('EventBus supports subscribe, once, unsubscribe, and clean disposal', () =>
 test('Structured dataset covers 10 chapters, 19 NPCs (including 6 Class 10E hosts), 6 offerings, 4 memories, 16 locations, and 12 film studio shots', () => {
   assert.equal(ADVENTURE_CHAPTERS.length, 10);
   assert.equal(ADVENTURE_NPCS.length, 19);
-  assert.equal(PROTAGONIST_PROFILE.name, 'Ahmed');
+  assert.equal(PROTAGONIST_PROFILE.name, 'Ahmad');
   assert.ok(FILM_GAME_CONTINUITY_SCENES.length >= 16);
   for (const hostId of ['mokhles', 'maya', 'omar', 'hazem', 'sara', 'malek']) {
     assert.ok(ADVENTURE_NPCS.some(n => n.id === hostId), `Missing film host NPC: ${hostId}`);

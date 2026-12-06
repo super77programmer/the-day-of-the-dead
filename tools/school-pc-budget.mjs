@@ -67,6 +67,11 @@ function countScene(root){
   return {lights,points,pointSystems,instanced,instancedInstances,meshes,sprites};
 }
 const livingCounts=countScene(livingScene),deadCounts=countScene(afterlifeScene);
+const proxyGroups=new Map();
+for(const root of [livingScene,afterlifeScene])root.traverse(o=>{
+  if(o instanceof T.Mesh&&o.userData.crowdProxy)proxyGroups.set(o.parent,(proxyGroups.get(o.parent)??0)+triangleCount(o.geometry));
+});
+const proxyCounts=[...proxyGroups.values()];
 // The runtime adds the light-lane practical pool (hard cap 4 at detail 1) to the
 // living realm; the standalone builder above only attaches the glow group.
 const lightLanePool=4;
@@ -125,11 +130,12 @@ const camera=new T.PerspectiveCamera(58,width/height,.08,950);
 const frustum=new T.Frustum(),matrix=new T.Matrix4();
 const results=[];
 for(const[name,position,look,inDead]of views){
+  camera.position.fromArray(position);
   const direction=new T.Vector3(...look).sub(camera.position).normalize();
-  camera.position.fromArray(position);camera.lookAt(...look);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  camera.far=inDead?950:interiorViewDistance(position,direction.toArray(),camera.aspect,camera.fov);
+  camera.lookAt(...look);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const activeScene=inDead?afterlifeScene:livingScene;
-  camera.far=inDead?950:interiorViewDistance(position,direction.toArray(),camera.aspect,camera.fov);
   dead.setVisible(inDead);
   if(!inDead)living.update(12,progressByName[name],true,true,camera.position,{frustum,far:camera.far,inRoom:camera.far<40,detail:profile.detail,crowd:profile.density.crowd,particles:profile.density.particles});
   else dead.update(12,true,1,1,0,1,camera.position,1,frustum);
@@ -161,8 +167,9 @@ for(const[name,b]of Object.entries(BUDGETS)){
 }
 
 console.log(`\nSchool PC model: ${SCHOOL.label} · ${width}×${height}@DPR${SCHOOL.dpr} · ${physicalPixels.toFixed(0)} physical pixels/frame`);
-console.log(`Render profile: detail ${profile.detail} · ratio ${profile.ratio} · pixel cap ${Math.round(profile.pixels)} · shadows ${profile.shadows} · ${profile.fps} fps · preset ${profile.preset}`);
+console.log(`Render profile: detail ${profile.detail} · ratio ${profile.ratio} · shadows ${profile.shadows} · ${profile.fps} fps · preset ${profile.preset}`);
 console.log(`Scene-wide: ${lights} lights · ${points} Points particles in ${pointSystems} systems · ${livingCounts.instanced+deadCounts.instanced} InstancedMesh draws (${livingCounts.instancedInstances+deadCounts.instancedInstances} instances) · ${textureMemoryMiB.toFixed(2)} MiB authored texture memory (${tex.count} canvas sites, ${tex.dynamic} runtime-sized)`);
+if(proxyCounts.length)console.log(`Far crowd proxies: ${proxyCounts.length} figures · mean ${Math.round(proxyCounts.reduce((a,b)=>a+b,0)/proxyCounts.length)} · max ${Math.max(...proxyCounts)} triangles · ${proxyCounts.filter(n=>n>1500).length} above 1500`);
 console.log(`\nPer view at ${width}×${height}, detail ${profile.detail}:`);
 for(const r of results){
   const bDraw=BUDGETS['Draw calls per view (visible submissions)'].limit;
