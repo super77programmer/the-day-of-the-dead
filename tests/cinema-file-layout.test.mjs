@@ -73,6 +73,8 @@ test('the German comic film uses one local source in Cinema and Data / Files',()
  assert.equal(video.toString('ascii',4,8),'ftyp');
  assert.match(main,/video\.src=germanBonusFilm/);
  assert.match(main,/label:'German comic bonus film',href:germanBonusFilm/);
+ assert.match(main,/<strong id="cinema-german-title">German comic and bonus film<\/strong>/);
+ assert.match(main,/The cinema has our French interview and the German comic bonus film\./);
  const player=main.match(/<section[^>]+id="cinema-german-player"[\s\S]*?<\/section>/)?.[0];
  assert.ok(player?.includes('data-film-controls'));
  assert.doesNotMatch(player??'',/<track|de\.vtt/);

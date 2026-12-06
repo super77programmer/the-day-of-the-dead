@@ -196,7 +196,7 @@ app.innerHTML=`
     <p>Journalist&ndash;tourist interview, captioned in French.</p>
    </section>
    <section class="academic-cinema-card" aria-labelledby="cinema-german-title">
-    <strong id="cinema-german-title">German comic &amp; interview</strong>
+    <strong id="cinema-german-title">German comic and bonus film</strong>
     <a class="academic-cinema-comic" href="/academics/german-comic.jpg" target="_blank" rel="noopener" aria-label="Open the full-size German comic"><img data-src="/academics/german-comic.jpg" alt="Eine Zitrone f&uuml;r Oma German comic"></a>
     <p>${CAST.malek} &amp; ${CAST.karimMokhless}&rsquo; 8-panel comic &ldquo;Eine Zitrone f&uuml;r Oma&rdquo;.</p>
     <button type="button" class="hub-btn" id="theater-german-film">Watch the German comic bonus film</button>
@@ -1586,7 +1586,7 @@ function scheduleCheckpoint(){
 const guidedChapterLines:Record<string,[string,string]>={
  playroom:[groupRoster[3].name,'This is DDE 6. Insert our disc, then try driving the six pieces of the bridge.'],
  'west-study':[groupRoster[5].name,'I’m putting together the frames and paper decorations you’ll see around town.'],
- celebration:[groupRoster[6].name,'The cinema has our French and German interviews and the German comic.'],
+ celebration:[groupRoster[6].name,'The cinema has our French interview and the German comic bonus film.'],
  tomb:[groupRoster[4].name,'That ivory guitar belonged to the band’s guitarist. Look for it again on the other side of the bridge.'],
  graves:[groupRoster[4].name,'Tap a bone on the skeleton. Next we’ll look at the science behind bones and preservation.'],
 };
