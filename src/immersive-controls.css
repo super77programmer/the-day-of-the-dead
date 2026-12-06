@@ -998,3 +998,19 @@ body[data-mode="academic-tour"] #experience[data-chapter="threshold"] #class-pla
 
 #experience:has(#afterlife-journey:not([hidden])) #hotspots:has(.class-cast-nameplate:not([hidden])){display:block}
 #experience:has(#afterlife-journey:not([hidden])) #hotspots .world-hotspot:not(.class-cast-nameplate){display:none}
+
+/* The cast speaks over the actual scene, not in a replacement subject page. */
+#class-encounter{box-sizing:border-box;position:fixed;inset:auto 0 max(14px,env(safe-area-inset-bottom));margin:0 auto;width:min(640px,calc(100% - 24px));max-height:min(42dvh,440px);height:auto;overflow:auto;padding:clamp(12px,2vw,22px);border:1px solid #92704f;border-radius:15px;background:#151020;color:#fff2df;color-scheme:dark}
+#class-encounter[open]{animation:ui-rise .20s ease-out}
+#class-encounter::backdrop{background:linear-gradient(transparent 50%,rgba(13,9,22,.30));backdrop-filter:none;-webkit-backdrop-filter:none}
+#class-encounter p{margin:0;overflow-wrap:anywhere}
+#class-encounter h2{margin:4px 0 7px;font-size:clamp(1.12rem,2.7vw,1.65rem);line-height:1.16;color:#fff2df}
+.class-encounter-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.86rem;color:#ffd38b}
+[data-cast-translation]{font-size:.88rem;color:#ead9c4;margin-top:4px!important}
+.class-encounter-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.class-encounter-actions button{min-height:44px}
+#class-encounter [data-cast-next]{background:#ffd382;color:#261715;border-color:#ffd382}
+.class-encounter-actions [hidden]{display:none}
+#class-encounter button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+.class-encounter-open :is(.chapter-caption,#hotspots,.journey-footer,#bottom-dock-shell,#touch-controls){visibility:hidden}
+@media(prefers-reduced-motion:reduce){#class-encounter[open]{animation:none}}

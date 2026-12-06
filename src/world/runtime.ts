@@ -722,6 +722,15 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // the entry flow in main.ts never has to know this exists.
   const wantsFlyOver=new URLSearchParams(location.search).has('flyover');
   if(statsPanel){statsPanel.className='world-stats';statsPanel.setAttribute('aria-hidden','true');statsPanel.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483000;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#ffe9b8;background:rgba(10,8,20,.78);padding:5px 10px;border-radius:6px;white-space:pre;pointer-events:none';document.body.append(statsPanel);}
+  let classEncounterFrame:{quaternion:T.Quaternion;fov:number}|undefined;
+  function copyFrameToFreeze(){
+    const {width,height}=renderer.domElement;
+    if(freeze.width!==width)freeze.width=width;
+    if(freeze.height!==height)freeze.height=height;
+    const context=freeze.getContext('2d');
+    context?.clearRect(0,0,width,height);
+    context?.drawImage(renderer.domElement,0,0);
+  }
   function tick(now:number) {
     request=0;if(disposed||paused||!visible)return;scheduleTick();
     if(!frameGate.due(now,profile.fps))return;
@@ -1118,7 +1127,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     setStudyMode(value:boolean){studies.setEnabled(value);escortClock?.setRunning(escortRunning(),performance.now());dirty=true;scheduleTick();},
     insertPlayroomDisc(animate:boolean){world.insertPlayroomDisc(animate);dirty=true;scheduleTick();},
     resetPlayroomDisc(){world.resetPlayroomDisc();dirty=true;scheduleTick();},
-    setTourExhibits(value:boolean){studies.setTourExhibits(value);dirty=true;scheduleTick();},
+    setTourExhibits(value:boolean){studies.setTourExhibits(value);world.setCityEntrance(value);dirty=true;scheduleTick();},
     studyState:studies.state,
     studyChallenge(value:StudyChallenge|null){studies.setChallenge(value);dirty=true;scheduleTick();},
     setProjectProgress(next:string,done:string[]){studies.setProject(next,done);dirty=true;scheduleTick();},
@@ -1156,6 +1165,25 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       else delete host.dataset.modeGlide;
       scheduleTick();
     },
+    // Wait on the real scene from a stationary camera. No travel or forced
+    // far-plane expansion; only framing is different during the conversation.
+    frameClassEncounter(focus:[number,number,number],zoom=1){
+      if(!warmed||!paused||studies.active)return;
+      if(!classEncounterFrame)classEncounterFrame={quaternion:camera.quaternion.clone(),fov:camera.fov};
+      const before=classEncounterFrame;
+      camera.quaternion.copy(before.quaternion);camera.fov=before.fov;
+      if(motion){
+        camera.lookAt(focus[0],focus[1],focus[2]);
+        camera.quaternion.rotateTowards(before.quaternion,Math.max(0,camera.quaternion.angleTo(before.quaternion)-.27));
+        camera.fov=Math.max(26,before.fov*T.MathUtils.clamp(zoom,.70,1));
+      }
+      camera.updateProjectionMatrix();updateFrustum();renderFrame();copyFrameToFreeze();
+    },
+    clearClassEncounterFrame(){
+      if(!classEncounterFrame)return;
+      camera.quaternion.copy(classEncounterFrame.quaternion);camera.fov=classEncounterFrame.fov;
+      classEncounterFrame=undefined;camera.updateProjectionMatrix();dirty=true;
+    },
     setPaused(value:boolean){
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
@@ -1163,12 +1191,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();}renderFrame();
       if(value){
         cancelTick();
-        const {width,height}=renderer.domElement;
-        if(freeze.width!==width)freeze.width=width;
-        if(freeze.height!==height)freeze.height=height;
-        const context=freeze.getContext('2d');
-        context?.clearRect(0,0,width,height);
-        context?.drawImage(renderer.domElement,0,0);
+        copyFrameToFreeze();
       }
       else scheduleTick();
       freeze.hidden=!value;

@@ -34,7 +34,7 @@ export const classCast=[
 
 // Coordinates are world metres, with the character's shoes at the local floor.
 export const classCastPlacements=[
- {id:'class-guide:gate',actor:'class-guide',realm:'living',chapter:'threshold',position:[.98,0,1.6],yaw:-.10},
+ {id:'class-guide:gate',actor:'class-guide',realm:'living',chapter:'street',position:[-.73,0,-13.65],yaw:.15},
  {id:'class-guide:ict',actor:'class-guide',realm:'living',chapter:'playroom',position:[-20.98,3.30,-12.94],yaw:.55},
  {id:'class-decorator:home',actor:'class-decorator',realm:'living',chapter:'home',position:[-9.70,0,-21.60],yaw:1.30},
  {id:'class-decorator:family',actor:'class-decorator',realm:'living',chapter:'avenue',position:[37.15,0,-23.20],yaw:2.98},
@@ -60,4 +60,15 @@ export function closestAfterlifeCastMark(camera){
   if(squared<distance){distance=squared;nearest=post;}
  }
  return nearest;
+}
+
+/** The guide approaches from the side of the street, never from the camera's path. */
+export function classGuideApproach(progress,motion=true){
+ const end=classCastAt('class-guide:gate');
+ const u=motion?Math.min(1,Math.max(0,(progress-.206)/.062)):1;
+ if(u===1)return {position:end.position,yaw:end.yaw,stride:0};
+ const ease=u*u*(3-2*u);
+ const phase=u*Math.PI*6,envelope=Math.sin(u*Math.PI);
+ return {position:[-2.35+(end.position[0]+2.35)*ease,.024*Math.abs(Math.sin(phase))*envelope,-14.53+(end.position[2]+14.53)*ease],
+  yaw:.73+(end.yaw-.73)*ease,stride:Math.sin(phase)*envelope*.14};
 }

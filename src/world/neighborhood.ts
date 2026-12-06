@@ -372,6 +372,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     line(staticRoot,p.iron,[new T.Vector3(-4,4.8,z),new T.Vector3(0,3.8,z),new T.Vector3(4,4.8,z)],.012);
     for(let i=0;i<15;i++){const x=-3.8+i*.54;ball(staticRoot,p.flame,x,3.8+x*x*.06,z,.045,.075,.045);}
   }
+  let cityEntrance=false;
   const skull=calavera(p);skull.position.set(0,2.3,0);dynamic.add(skull);
   // An opaque threshold around the sockets reveals the actual destination through each eye.
   const maskShape=new T.Shape();maskShape.moveTo(-50,-30);maskShape.lineTo(50,-30);maskShape.lineTo(50,30);maskShape.lineTo(-50,30);maskShape.closePath();
@@ -805,10 +806,15 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
     setBreath(value:number){breathValue=Number.isFinite(value)?Math.max(.5,Math.min(1.3,value)):1;},
     ofrendaStatus(position:T.Vector3){return city.ofrendaStatus(position);},
     lightOfrenda(position:T.Vector3){return city.lightOfrenda(position);},
+    setCityEntrance(value:boolean){
+      cityEntrance=value;
+      if(value){skull.visible=false;thresholdMask.visible=false;}
+    },
     setPrewarm(active:boolean){
       staticRoot.visible=true;dynamic.visible=true;
       staticEntries.forEach(e=>{e.o.visible=e.o instanceof T.InstancedMesh?e.o.count>0:true;});
-      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,trafficDyn,host.group,doors.group,drift,skyLanterns,thresholdMask,memoryFlame].forEach(g=>{g.visible=true;});
+      [streetNeighborsDyn,eveningNeighborsDyn,plazuelaDyn,processionDyn,quarterDyn,cityDyn,artisansDyn,eveningDyn,entranceDyn,familyDynamic,partyDynamic,upperDynamic,plazaDyn,trafficDyn,host.group,doors.group,drift,skyLanterns,memoryFlame].forEach(g=>{g.visible=true;});
+      thresholdMask.visible=!cityEntrance;skull.visible=!cityEntrance;
       flameBatches.forEach(fb=>{fb.im.visible=true;});flagBatches.forEach(fb=>{fb.batch.visible=true;});
       haloSprites.forEach(h=>{h.sp.visible=true;});nightAtmosphere.setVisible(active);crowdLod.setPrewarm(active);
       schoolCast.update(0,false);
@@ -834,7 +840,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
         return;
       }
       staticRoot.visible=true;dynamic.visible=true;
-      schoolCast.update(residentTime,motion,cull?camera:undefined);
+      schoolCast.update(residentTime,motion,cull?camera:undefined,cityEntrance?progress:undefined);
       marketInteriors.update(camera,time,motion);
       if(motion){paperSway.value=time;ambientMotion.update(time,true);}
       catrinaCourtyard.update(time,motion?1:0,camera,cull?.frustum);
@@ -852,13 +858,13 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean}={})
           const far=!!cull&&distance>(e.o.geometry===farPomGeometry?23:27);
           e.o.geometry=far?farPomGeometry:e.nearBloom;
         }
-        if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||progress>=.157);continue;}
-        const baseVis=!e.isCity||progress>=.157;
+        if(e.o instanceof T.InstancedMesh&&e.o.count===0){e.o.visible=!cull&&(!e.isCity||cityEntrance||progress>=.157);continue;}
+        const baseVis=!e.isCity||cityEntrance||progress>=.157;
         e.o.visible=baseVis&&(!cull||((!inClosedRoom||!e.isFar)&&canSee(e.sphere,camera,cull,e.range*detail)));
       }
       for(const h of haloSprites)h.sp.visible=!cull||canSee(h.sphere,camera,cull,72);
-      const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=progress<.157;
-      skull.visible=progress<.24;
+      const approach=T.MathUtils.smoothstep(progress,.08,.205);maskMat.opacity=1-T.MathUtils.smoothstep(progress,.12,.157);thresholdMask.visible=!cityEntrance&&progress<.157;
+      skull.visible=!cityEntrance&&progress<.24;
       // Lane 09 — persistent lighting state: the practicals stay resident and all
       // state (threshold approach, memory moments) rides on intensity. Never flip
       // a light's `visible` inside the realm: it recompiles every lit material and

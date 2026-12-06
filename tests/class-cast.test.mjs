@@ -15,7 +15,7 @@ test('Ahmed is the player and the other six credited students have distinct, tex
  assert.equal(classPlayer.name,CAST.ahmad);
  assert.deepEqual(new Set([classPlayer.name,...classCast.map(a=>a.name)]),new Set(Object.values(CAST)));
  assert.equal(new Set(classCast.map(n=>n.look)).size,6);
- assert.deepEqual(classCastPlacements.filter(p=>p.realm==='living').map(p=>p.chapter),['threshold','playroom','home','avenue','playroom','workshop','cemetery','celebration']);
+ assert.deepEqual(classCastPlacements.filter(p=>p.realm==='living').map(p=>p.chapter),['street','playroom','home','avenue','playroom','workshop','cemetery','celebration']);
  for(const actor of classCast){
   assert.equal(npcConversation(actor.id),actor);
   assert.ok(actor.greeting.length>0&&actor.topics.length>0);

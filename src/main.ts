@@ -41,6 +41,8 @@ import {hostStories} from './guide-stories';
 import {groupRoster} from './academics/data.mjs';
 import {classCastAt,classCastById,classPlayer,closestAfterlifeCastMark} from './class-cast.mjs';
 import {npcConversationHTML,bindNpcConversation} from './npc-conversation-ui';
+import {createClassEncounter} from './class-encounter-ui';
+import {classEncounters} from './class-encounters.mjs';
 import {renderReadingGuide,initializeReadingGuide} from './reading-guide';
 import {createGuideTour} from './guide-tour.mjs';
 import {createCityAudio} from './city-audio';
@@ -166,6 +168,13 @@ app.innerHTML=`
 <dialog id="checkpoint" aria-labelledby="checkpoint-title"><button id="checkpoint-close" class="round-button" aria-label="Close this story">${icon('close')}</button><div id="checkpoint-content"></div></dialog>
 <dialog id="ps5-modal" aria-label="PS5 Sunset Drive 3D Racing Mini-Game"><div id="ps5-mount"></div></dialog>
 <dialog id="cd-inspect-modal" aria-label="Game disc cover and case"><div id="cd-inspect-mount"></div></dialog>
+<dialog id="class-encounter" aria-labelledby="class-encounter-title">
+ <div class="class-encounter-top"><p data-cast-speaker></p><span data-cast-step aria-label="Lines in this scene"></span></div>
+ <h2 id="class-encounter-title" data-cast-title></h2>
+ <div aria-live="polite"><p data-cast-caption></p><p data-cast-translation hidden></p></div>
+ <div class="class-encounter-actions"><button type="button" class="hub-btn is-primary" data-cast-next>Continue tour</button><button type="button" class="hub-btn" data-cast-skip>Skip scene</button><button type="button" class="hub-btn" data-cast-voice hidden>Replay voice</button></div>
+ <audio preload="none"></audio>
+</dialog>
 <dialog id="academic-theater-modal" aria-label="Academic Tour theater — films">
  <button type="button" class="drawer-close round-button" id="theater-close" aria-label="Continue to project video">✕</button>
  <div class="academic-cinema">
@@ -224,6 +233,12 @@ app.innerHTML=`
 </dialog>
 <div id="lantern-message" hidden role="status" aria-live="polite" aria-atomic="true"></div><p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>`;
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!;
+const classEncounter=createClassEncounter($<HTMLDialogElement>('#class-encounter'),{
+ shot:(position,zoom)=>world?.frameClassEncounter(position,zoom),
+ restore:()=>world?.clearClassEncounterFrame(),
+ canPlayVoice:()=>!storedMusicMuted(),
+ changed:()=>{experience.classList.toggle('class-encounter-open',classEncounter.active);refreshCityAudio(true);},
+});
 const dialog=$<HTMLDialogElement>('#drawer'),content=$('#drawer-content'),experience=$('#experience'),rail=$('#journey-rail'),reading=$('#reading');
 const ps5Modal=$<HTMLDialogElement>('#ps5-modal'),ps5Mount=$('#ps5-mount');
 const cdModal=$<HTMLDialogElement>('#cd-inspect-modal'),cdMount=$('#cd-inspect-mount');
@@ -1174,7 +1189,13 @@ function enterOtherWorld(focus:UnderworldDest='terrace',preservePose=false,_keep
  $('#hear-host').hidden=false;$('#hear-host').textContent='Read about this place';
  if(presenterOpen){presenterTopicId='';renderPresenterPanel();}
  if(!preservePose)persistVisitCheckpoint(focus,'afterlife');
- if(arrivedFromCrossing&&typeof startAfterlifeAutoTour==='function')startAfterlifeAutoTour(true);
+ if(arrivedFromCrossing&&typeof startAfterlifeAutoTour==='function'){
+  if(tourMode==='academic-tour'&&academicTour.stage==='video'){
+   world.setAfterlifePose(0);
+   if(presentClassEncounter('arrival-terrace',()=>startAfterlifeAutoTour(true)))return;
+  }
+  startAfterlifeAutoTour(true);
+ }
  else announce(`World of the Dead: ${underworldLabels[focus]}. Walk with WASD or arrows and drag to look.`);
 }
 function syncConcertUI(){
@@ -1364,7 +1385,7 @@ const musicLibrary=createMusicLibrary({content,show:showDrawer,play:id=>{manualT
 $('#sound-library').onclick=()=>musicLibrary.open();
 function updateSoundButtons(){for(const id of ['music-button','sound-toggle']){const button=document.querySelector<HTMLButtonElement>('#'+id);if(button){button.setAttribute('aria-pressed',String(sound));if(id==='sound-toggle'){button.lastElementChild!.textContent=sound?'On':'Off';button.setAttribute('aria-label',`Original music: ${sound?'On':'Off'}`);}}}}
 let lastCityAudioAt=0;
-function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:!$('#mode-chooser').hidden||tourMode==='data-files'||$('#academic-theater-modal').hasAttribute('open')||$('#academic-video-placeholder-modal').hasAttribute('open')||(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:hostUI.open||!!classroomLessons?.open,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
+function refreshCityAudio(force=false){const now=performance.now();if(!force&&now-lastCityAudioAt<(sound?120:400))return;lastCityAudioAt=now;const listening=(dialog.open&&!!content.querySelector('#music-library'))||(readingMode&&readingMusicConsent);if(listening){audioPosition[0]=-19.5;audioPosition[1]=1.75;audioPosition[2]=-31.2;}else if(world){const p=world.camera.position;audioPosition[0]=p.x;audioPosition[1]=p.y;audioPosition[2]=p.z;}else{const p=journeyPose(progress).position;audioPosition[0]=p[0];audioPosition[1]=p[1];audioPosition[2]=p[2];}if(sound&&!manualTrackSelected&&concertIndex===null&&!listening)cityAudio.selectTrack(recommendedTrackForWorld());cityAudio.update({position:audioPosition,paused:!$('#mode-chooser').hidden||tourMode==='data-files'||$('#academic-theater-modal').hasAttribute('open')||$('#academic-video-placeholder-modal').hasAttribute('open')||(readingMode&&!readingMusicConsent)||(dialog.open&&!content.querySelector('#music-library'))||checkpoint.open||ps5Modal.open||cdModal.open||document.hidden,ducked:hostUI.open||!!classroomLessons?.open||classEncounter.active,quiet:!listening&&!world?.exploringUnderworld&&(ending||['cemetery','tomb','tombs','graves','garden'].includes(currentChapter))});}
 const hostUI=createHostStoryUI({mount:experience,prepare:()=>{stopTravel();checkpointDelay?.kill();seenCheckpoints.add(currentChapter);},closed:()=>{document.body.classList.remove('host-story-open');hotspotLayoutAt=0;restoreDrawerFocus($('#hear-host').hidden?$('#menu-button'):$('#hear-host'),document);}});
 function cancelHostStory(){hostUI.cancel();document.body.classList.remove('host-story-open');hotspotLayoutAt=0;}
 function showHostStory(id:string){if(scoreTourEnabled)pauseTour();if(checkpoint.open)checkpoint.close();hostUI.show(id);document.body.classList.add('host-story-open');hotspotLayoutAt=0;}
@@ -1563,7 +1584,6 @@ function scheduleCheckpoint(){
  // Automatic blocking checkpoint popups disabled so guided/manual travel flows uninterrupted.
 }
 const guidedChapterLines:Record<string,[string,string]>={
- threshold:[groupRoster[1].name,'Welcome. Let’s look at the brochure before we walk into town.'],
  playroom:[groupRoster[3].name,'This is DDE 6. Insert our disc, then try driving the six pieces of the bridge.'],
  'west-study':[groupRoster[5].name,'I’m putting together the frames and paper decorations you’ll see around town.'],
  celebration:[groupRoster[6].name,'The cinema has our French and German interviews and the German comic.'],
@@ -1626,7 +1646,7 @@ function placeAt(value:number){
 let lastCursorHold='',lastTravelDist='',lastTravelSpd='';
 let lastTourScrollAt=0;
 function advanceJourney(_time:number,deltaMS:number){
- if(!world)return;
+ if(!world||classEncounter.active)return;
  if(academicActive){advanceAcademicTravel(deltaMS);return;}
  const now=performance.now();
  if(afterlifeAutoTour){
@@ -1964,7 +1984,7 @@ function beginCrossing(){
  if(!reduced.matches){gsap.fromTo($('#world'),{opacity:0},{opacity:1,duration:.65,ease:'power2.out',onComplete:depart});}else depart();
 }
 $('#finish-journey').onclick=finishJourney;$('#skip-finale').onclick=skipCrossing;$('#farewell-underworld').onclick=()=>{enterOtherWorld('terrace');};$('#exit-underworld').onclick=returnToLivingWorld;$('#farewell-replay').onclick=()=>{guideTour.reset();persistVisitCheckpoint('threshold','living');jumpTo('threshold',true,()=>$('#tour-play').focus({preventScroll:true}),true);};$('#farewell-garden').onclick=()=>jumpTo('garden',true,undefined,true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nightOfMemories?.isActive&&!dialog.open&&!ps5Modal.open&&!cdModal.open&&!classroomLessons?.open&&performance.now()-ps5ClosingAt>120){if(academicActive){leaveClassroom();return;}if(world?.studying)closeStudy();else if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();restoreDrawerFocus($('#dock-more'),document);}else if(crossingActive())cancelCrossing();else if(afterlifeAutoTour){stopAfterlifeAutoTour();restoreDrawerFocus($('#tour-play'),document);}else if(world?.exploringUnderworld)returnToLivingWorld();else if(exploring)setExplore(false);else if(hostUI.open){cancelHostStory();restoreDrawerFocus($('#hear-host').hidden?$('#menu-button'):$('#hear-host'),document);}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!classEncounter.active&&!nightOfMemories?.isActive&&!dialog.open&&!ps5Modal.open&&!cdModal.open&&!classroomLessons?.open&&performance.now()-ps5ClosingAt>120){if(academicActive){leaveClassroom();return;}if(world?.studying)closeStudy();else if(world?.skyFlightActive){world.stopSkyFlight();syncSkyFlight();restoreDrawerFocus($('#dock-more'),document);}else if(crossingActive())cancelCrossing();else if(afterlifeAutoTour){stopAfterlifeAutoTour();restoreDrawerFocus($('#tour-play'),document);}else if(world?.exploringUnderworld)returnToLivingWorld();else if(exploring)setExplore(false);else if(hostUI.open){cancelHostStory();restoreDrawerFocus($('#hear-host').hidden?$('#menu-button'):$('#hear-host'),document);}}});
 content.addEventListener('click',e=>{
  const b=(e.target as HTMLElement).closest<HTMLElement>('button');if(!b)return;
  if(b.dataset.jump){dialog.close();void readyForVisit().then(ready=>{if(ready)jumpTo(b.dataset.jump!,true,undefined,true);});}
@@ -2194,7 +2214,7 @@ async function startWorld(){
         !dialog.open&&!checkpoint.open&&!cdModal.open&&!ps5Modal.open&&!ending?world!.studyNearby(true):null;
       studyUI.nearby(nearby,!nearby);
     }
-    fieldQuestions.update(null,true);const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!nightOfMemories?.isActive&&!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld||currentChapter==='threshold');if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position,h.id);const castPost=classCastAt(h.id);const castOnStage=!castPost||castPost.realm==='living'||closestAfterlifeCastMark(world!.camera.position)?.id===castPost.id;const range=castPost?(world!.exploringUnderworld?10:12):world!.exploringUnderworld?(h.id==='afterlife-alebrije'?88:28):11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&castOnStage&&(progress>.23||world!.exploringUnderworld||!!castPost)&&(!castPost||castPost.realm===(world!.exploringUnderworld?'dead':'living'))&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
+    fieldQuestions.update(null,true);const stop=stops.find(s=>s.id===currentChapter);guideTour.update({id:currentChapter,stationDistance:stop?Math.abs(route.distanceAt(stop.progress)-travel.distance):Infinity,speed:travel.velocity,blocked:academicActive||!!classroomLessons?.open||!!nightOfMemories?.isActive||!!world!.studying||readingMode||dialog.open||checkpoint.open||exploring||ending||hostUI.open||cdModal.open||ps5Modal.open||document.hidden,now:performance.now()});const releasing=world!.isReleasing;if(lastLanternPlaying!==releasing){lastLanternPlaying=releasing;experience.classList.toggle('lantern-playing',releasing);}const showHotspots=!nightOfMemories?.isActive&&!world!.skyFlightActive&&!world!.followingEscort&&directVisitTimer===undefined&&!world!.studying&&!readingMode&&!dialog.open&&!releasing&&(progress>.23||world!.exploringUnderworld||currentChapter==='threshold');if(showHotspots){refreshHotspotLayout();const projected=hotspotButtons.map(({h,button,width,height})=>{const pt=world!.project(h.position,h.id);const castPost=classCastAt(h.id);const castOnStage=!castPost||(castPost.realm==='living'?(castPost.id!=='class-guide:gate'||tourMode!=='academic-tour'||progress>=.268):closestAfterlifeCastMark(world!.camera.position)?.id===castPost.id);const range=castPost?(world!.exploringUnderworld?10:12):world!.exploringUnderworld?(h.id==='afterlife-alebrije'?88:28):11;const chapterMatch=h.chapter==='underworld'?world!.exploringUnderworld:(h.chapter==='any'||currentChapter===h.chapter||exploring||world!.exploringUnderworld);const homeFocused=!homeOfferingExtras.has(h.id)||world!.exploringUnderworld||(exploring&&pt.distance<2.6)||document.activeElement===button;return {...pt,width,height,focused:document.activeElement===button,eligible:homeFocused&&castOnStage&&(progress>.23||world!.exploringUnderworld||!!castPost)&&(!castPost||castPost.realm===(world!.exploringUnderworld?'dead':'living'))&&pt.visible&&pt.distance<range&&chapterMatch&&hotspotInViewingArea(h.id,world!.exploringUnderworld,world!.camera.position.x)};});const stageBounds=world!.theatreViewBounds();const placed=placeHotspots(projected,{width:$('#world').clientWidth,height:$('#world').clientHeight},[...hotspotPanels,...stageBounds],8,stageBounds.length>0||(!world!.exploringUnderworld&&currentChapter==='home'));hotspotButtons.forEach(({button},i)=>{const pt=placed.get(i),shown=!!pt;if(button.hidden===shown)button.hidden=!shown;if(pt){const x=`${pt.x}px`,y=`${pt.y}px`;if(button.style.left!==x)button.style.left=x;if(button.style.top!==y)button.style.top=y;}});}else{for(const {button} of hotspotButtons)if(!button.hidden)button.hidden=true;}});
   const sizeRail=()=>{railSpan=Math.max(32000,route.length*TRAVEL.pixelsPerMeter)+innerHeight;rail.style.height=`${railSpan}px`;};sizeRail();
   timeline=gsap.timeline({scrollTrigger:{trigger:rail,start:'top top',end:'bottom bottom',scrub:true},onUpdate:()=>{if(nightOfMemories?.isActive||world?.studying||world?.exploringUnderworld||fieldQuestions.active||tourPlaying||heldTravel.size||manualUntil||ending||exploring||readingMode||dialog.open||checkpoint.open||cdModal.open||ps5Modal.open||academicActive||classroomLessons?.open||performance.now()<programmaticScrollUntil)return;desiredDistance=Math.max(0,Math.min(route.length,Math.max(travel.distance-1,Math.min(travel.distance+1,narrative.distance))));manualUntil=performance.now()+110;}});
   timeline.fromTo(narrative,{distance:0},{distance:route.length,duration:1,ease:'none',immediateRender:true},0);stops.forEach(s=>timeline!.addLabel(s.id,route.distanceAt(s.progress)/route.length));
@@ -2240,6 +2260,7 @@ const dataFilesEl=$('#data-files');
 const worldEl=$('#world')!;
 const experienceEl=$('#experience')!;
 function setTourMode(m:ModeId|null){
+ if(m!==tourMode&&classEncounter.active){classEncounter.cancel();world?.setPaused(false);}
  if(m!=='academic-tour'&&m!=='data-files'&&tourMode==='academic-tour'){
   pendingAcademicEntry=undefined;guidedStudyDone=undefined;academicPlayback.pause();delete experience.dataset.academicArrival;academicTour.exit();
  }
@@ -2300,6 +2321,7 @@ function startAcademicTour(){if(academicActive)leaveClassroom(false);setTourMode
 function startDataFilesMode(){dataFilesReturnMode=tourMode;dataFilesFromWorld=tourMode==='academic-tour'||tourMode==='free-roam';setTourMode('data-files');showDataFilesShell();}
 function chooseTourMode(m:ModeId){if(m==='academic-tour')startAcademicTour();else if(m==='free-roam'){setTourMode('free-roam');showWorldShell();void startFreeRoam();}else startDataFilesMode();}
 function continueAcademicTown(){
+ if(classEncounter.active)return true;
  if(tourMode!=='academic-tour'||!world||world.exploringUnderworld||readingMode||ending)return false;
  if(academicPlayroomPending()&&currentChapter==='playroom'){openCdModal($('#playroom-cd-chip'));return true;}
  if(pendingAcademicEntry||guidedStudyDone||classroomLessons?.open||cdModal.open||ps5Modal.open||$<HTMLDialogElement>('#academic-theater-modal').open)return true;
@@ -2319,8 +2341,24 @@ function finishGuidedPlayroom(){
  if(academicTour.stage!=='rally')return;
  if(academicTour.advance().next==='theater'){guidedStopsSeen.add('playroom');resumeGuidedAcademic();}
 }
-function presentGuidedStop(id:string){
+function presentClassEncounter(id:string,after:()=>void){
+ if(!world||!Object.hasOwn(classEncounters,id)||classEncounter.active)return false;
+ const run=academicTour.runs;
+ const scene=world;
+ const wasPaused=scene.isPaused();
+ scene.setPaused(true);
+ const opened=classEncounter.show(id,()=>{
+  scene.setPaused(false);
+  if(tourMode==='academic-tour'&&academicTour.runs===run&&world===scene)after();
+ });
+ if(!opened&&!wasPaused)scene.setPaused(false);
+ return opened;
+}
+function presentGuidedStop(id:string,afterCast=false){
  if(!world||guidedStopsSeen.has(id))return false;
+ if(!afterCast&&Object.hasOwn(classEncounters,id)&&presentClassEncounter(id,()=>{
+  if(!presentGuidedStop(id,true))resumeGuidedAcademic();
+ })){pauseTour(false);return true;}
  experience.dataset.academicArrival=id;
  if(id==='playroom'&&academicPlayroomPending()){
   openCdModal($('#playroom-cd-chip'));
@@ -2336,8 +2374,8 @@ function presentGuidedStop(id:string){
   world.triggerInteraction('candle');
   cityAudio.playInteractionChime('candle');
  }
- if(id!=='threshold'&&id!=='graves'&&id!=='garden')return false;
- const stationId={threshold:'culture',graves:'anatomy',garden:'reflection'}[id]!;
+ if(id!=='street'&&id!=='graves'&&id!=='garden')return false;
+ const stationId={street:'culture',graves:'anatomy',garden:'reflection'}[id]!;
  const station=classroomRoute.find(item=>item.id===stationId)!;
  pauseTour(false);
  const run=academicTour.runs;
@@ -2356,7 +2394,7 @@ function presentGuidedStop(id:string){
  const next=id==='graves'
   ?()=>void openLesson(classroomRoute.find(item=>item.id==='chemistry')!)
   :resume;
- if(id==='threshold'||id==='graves'){
+ if(id==='street'||id==='graves'){
   announce(station.speaker+' presents '+station.title+'. Use the exhibit controls and choose Continue tour when ready.');
   openLegacyStudy(stationId,false);
   if(world.studying){guidedStudyDone=next;$('#study-close').textContent='Continue tour';studyUI.sync();return true;}
@@ -2365,7 +2403,7 @@ function presentGuidedStop(id:string){
  return true;
 }
 async function beginAcademicTour(){
- pendingAcademicEntry=undefined;guidedStudyDone=undefined;guidedStopsSeen.clear();delete experience.dataset.academicArrival;
+ pendingAcademicEntry=undefined;guidedStudyDone=undefined;classEncounter.reset();guidedStopsSeen.clear();delete experience.dataset.academicArrival;
  academicBridgeDone=false;academicTour.begin();academicPlayback.reset(1);
  const run=academicTour.runs;
  pauseTour(false);
@@ -2377,7 +2415,7 @@ async function beginAcademicTour(){
  if(ending)exitEnding();else if(world?.exploringUnderworld)exitUnderworldExplore(false);
  world?.resetPlayroomDisc();
  placeAt(0);
- const begin=()=>{if(tourMode==='academic-tour'&&academicTour.runs===run)presentGuidedStop('threshold');};
+ const begin=()=>{if(tourMode==='academic-tour'&&academicTour.runs===run&&!presentGuidedStop('threshold'))resumeGuidedAcademic();};
  if(reduced.matches)begin();
  else{pendingAcademicEntry=begin;tour2Director.start({afterFilm:'hold'});}
 }

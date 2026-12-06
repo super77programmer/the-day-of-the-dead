@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {classCast, classCastPlacements, closestAfterlifeCastMark} from '../class-cast.mjs';
+import {classCast, classCastPlacements, closestAfterlifeCastMark, classGuideApproach} from '../class-cast.mjs';
 import {addHead, releaseCharacterLife, torsoGeo, neckGeo, pelvisGeo, sleeveGeo, forearmGeo, handGeo, trouserThighGeo, trouserShinGeo, shoeGeo, skirtGeo, shawlGeo, cuffSleeveGeo} from './anatomy';
 import {ball,box,cylinder,mesh} from './objects';
 
@@ -46,7 +46,7 @@ function dressRig(look:Look){
  let prop:T.Group|undefined;
  for(const side of [-1,1]){
   const hip=new T.Group(),knee=new T.Group(),foot=new T.Group();
-  hip.position.set(side*.097,.84,0);knee.position.y=-.41;foot.position.y=-.40;root.add(hip);hip.add(knee);knee.add(foot);
+  hip.userData.castLeg=side;hip.position.set(side*.097,.84,0);knee.position.y=-.41;foot.position.y=-.40;root.add(hip);hip.add(knee);knee.add(foot);
   mesh(hip,trouserThighGeo,pants,0,0,0);mesh(knee,trouserShinGeo,pants,0,0,0);mesh(foot,shoeGeo,dark,0,-.015,0);
   const arm=new T.Group(),elbow=new T.Group();
   arm.position.set(side*.23,1.28,0);elbow.position.y=-.27;torso.add(arm);arm.add(elbow);
@@ -112,7 +112,14 @@ function bake(look:Look){
   const color=(o.material as T.MeshStandardMaterial).color??new T.Color(0xffffff),old=original.getAttribute('color');
   const values=new Float32Array(pos.count*3);
   for(let i=0;i<pos.count;i++){values[i*3]=color.r*(old?old.getX(i):1);values[i*3+1]=color.g*(old?old.getY(i):1);values[i*3+2]=color.b*(old?old.getZ(i):1);}
-  g.setAttribute('color',new T.BufferAttribute(values,3));g.applyMatrix4(o.matrixWorld);parts.push(g);
+  g.setAttribute('color',new T.BufferAttribute(values,3));g.applyMatrix4(o.matrixWorld);
+  if(look==='brochure'){
+   let sign=0;for(let p:T.Object3D|null=o;p;p=p.parent){if(p.userData.castLeg){sign=p.userData.castLeg;break;}}
+   const positions=g.getAttribute('position'),weights=new Float32Array(positions.count);
+   for(let i=0;i<positions.count;i++)weights[i]=sign*Math.max(0,1-positions.getY(i)/.86);
+   g.setAttribute('castStep',new T.BufferAttribute(weights,1));
+  }
+  parts.push(g);
   if(original.userData.castTemporary)original.dispose();
  });
  const geometry=mergeGeometries(parts);
@@ -126,29 +133,40 @@ export function createClassCast(parent:T.Object3D,realm:'living'|'dead'){
  const owned:T.BufferGeometry[]=[],group=new T.Group(),dummy=new T.Object3D(),point=new T.Vector3();
  const entries:{mesh:T.InstancedMesh;placements:typeof classCastPlacements;angle:number}[]=[];
  group.name='Class 10E group 2 cast';parent.add(group);
+ const guideStride={value:0},walkingFinish=realm==='living'?finish.clone():null;
+ if(walkingFinish)walkingFinish.onBeforeCompile=shader=>{
+  shader.uniforms.classGuideStride=guideStride;
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>','#include <common>\nattribute float castStep; uniform float classGuideStride;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.z += castStep * classGuideStride;');
+ };
  for(const actor of classCast){
   const placements=classCastPlacements.filter(s=>s.realm===realm&&s.actor===actor.id);if(!placements.length)continue;
-  const geometry=bake(actor.look),model=new T.InstancedMesh(geometry,finish,placements.length);
+  const geometry=bake(actor.look),model=new T.InstancedMesh(geometry,actor.id==='class-guide'&&walkingFinish?walkingFinish:finish,placements.length);
   model.name=actor.name;
   model.userData.role=actor.role;
   model.userData.classCast=actor.id;model.frustumCulled=false;
   entries.push({mesh:model,placements,angle:actor.look==='microphone'?0:.012});
   group.add(model);owned.push(geometry);
  }
- function update(time:number,motion:boolean,camera?:T.Vector3){
+ function update(time:number,motion:boolean,camera?:T.Vector3,progress?:number){
+  const guide=typeof progress==='number'?classGuideApproach(progress,motion):null;
+  guideStride.value=guide?.stride??0;
   for(const entry of entries){
    let cursor=0;
    const post=camera&&realm==='dead'?closestAfterlifeCastMark(camera):undefined;
    for(const placement of entry.placements){
     if(post&&placement!==post)continue;
-    point.fromArray(placement.position);
-    if(camera&&camera.distanceToSquared(point)>20**2)continue;
-    dummy.position.copy(point);dummy.rotation.set(0,placement.yaw,motion?Math.sin(time*1.9+placement.position[0])*entry.angle:0);
+    const arriving=placement.id==='class-guide:gate'&&guide?guide:null;
+    point.fromArray(arriving?.position??placement.position);
+    const range=arriving?42:20;
+    if(camera&&camera.distanceToSquared(point)>range**2)continue;
+    dummy.position.copy(point);dummy.rotation.set(0,arriving?.yaw??placement.yaw,motion?Math.sin(time*1.9+placement.position[0])*entry.angle:0);
     dummy.updateMatrix();entry.mesh.setMatrixAt(cursor++,dummy.matrix);
    }
    entry.mesh.count=cursor;entry.mesh.visible=cursor>0;entry.mesh.instanceMatrix.needsUpdate=cursor>0;
   }
  }
  update(0,false);
- return {group,update,dispose(){owned.forEach(g=>g.dispose());group.removeFromParent();}};
+ return {group,update,dispose(){owned.forEach(g=>g.dispose());walkingFinish?.dispose();group.removeFromParent();}};
 }
