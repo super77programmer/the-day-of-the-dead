@@ -57,3 +57,32 @@ test('a pause resumes the actual Courtyard score at its saved offset, not its op
  assert.match(engine,/transport!==transportRevision/);
  assert.match(engine,/start=resumedScoreOrigin\(ctx.currentTime,pausedOffset\)/);
 });
+
+test('direct tour entry unlocks the original soundtrack on a trusted interaction, not on mute or playback controls',()=>{
+ class FakeKey {
+  constructor(details={}){Object.assign(this,{isTrusted:true,key:'w'},details);}
+ }
+ class FakeElement {
+  constructor(audio){this.audio=audio;}
+  closest(){return this.audio;}
+ }
+ for(const [label,args,event,expected] of [
+  ['trusted keyboard after direct entry',{},new FakeKey(),1],
+  ['legacy browser without userActivation',{navigator:{}},{isTrusted:true},1],
+  ['browser not activated',{navigator:{userActivation:{isActive:false}}},new FakeKey(),0],
+  ['scripted gesture',{},new FakeKey({isTrusted:false}),0],
+  ['explicit mute',{storedMusicMuted:()=>true},new FakeKey(),0],
+  ['unrelated scene',{tourMode:'free-roam'},new FakeKey(),0],
+  ['explicit controls',{},new FakeKey({target:new FakeElement(true)}),0],
+  ['already playing',{sound:true},new FakeKey(),0],
+  ['external soundtrack',{concertIndex:0},new FakeKey(),0],
+  ['escape',{},new FakeKey({key:'Escape'}),0],
+ ]){
+  let plays=0;
+  const context=run(['recoverGuidedMusic'],{navigator:{userActivation:{isActive:true}},sound:false,storedMusicMuted:()=>false,concertIndex:null,$:()=>({hidden:true}),tourMode:'academic-tour',academicStarting:false,academicActive:false,KeyboardEvent:FakeKey,Element:FakeElement,startGuidedMusic(){plays++;},...args});
+  context.recoverGuidedMusic(event);
+  assert.equal(plays,expected,label);
+ }
+ assert.match(source,/document\.addEventListener\('click',recoverGuidedMusic\)/);
+ assert.match(source,/document\.addEventListener\('keydown',recoverGuidedMusic\)/);
+});

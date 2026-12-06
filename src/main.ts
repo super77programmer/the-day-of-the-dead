@@ -1339,6 +1339,17 @@ function startGuidedMusic(){
  if(!sound)toggleSound();
  else refreshCityAudio(true);
 }
+// URL entry has no browser gesture. A normal tour launch starts the score
+// immediately; a deep link unlocks it on the first ordinary interaction.
+function recoverGuidedMusic(event:Event){
+ if(!event.isTrusted||navigator.userActivation?.isActive===false||sound||storedMusicMuted()||concertIndex!==null||!$('#film-player').hidden)return;
+ if(!(tourMode==='academic-tour'||academicStarting||academicActive))return;
+ if(event instanceof KeyboardEvent&&(event.repeat||event.key==='Escape'||event.altKey||event.ctrlKey||event.metaKey))return;
+ if(event.target instanceof Element&&event.target.closest('#music-button,#dock-track,#sound-toggle,#sound-library,#concert-music,#film-music,#concert-player,#music-library,[data-local-track],[data-audio-muted],[data-audio-channel]'))return;
+ startGuidedMusic();
+}
+document.addEventListener('click',recoverGuidedMusic);
+document.addEventListener('keydown',recoverGuidedMusic);
 let manualTrackSelected=false;
 function recommendedTrackForWorld(){
  // World of the Dead music: warm marigold lantern feel — Ofrenda de Luz (guitarrón, marimba, warm strings, light percussion), 66 BPM, calm
