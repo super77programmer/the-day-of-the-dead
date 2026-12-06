@@ -2145,7 +2145,7 @@ async function startWorld(){
    import('./world/runtime'),import('./tour2/director'),import('./tour2/guide'),import('./world/materials'),
   ]);
   await setLoadingStage('Building the town');
-  world=createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);});
+  world=await createWorld($('#world'),worldError,message=>{quality='balanced';const select=document.querySelector<HTMLSelectElement>('#quality');if(select)select.value='balanced';const status=document.querySelector<HTMLElement>('#quality-status');if(status){status.textContent=message;status.hidden=false;}announce(message);},message=>{$('#render-error-msg').textContent=message;$('#render-error').hidden=false;world?.setPaused(true);},stage=>{void setLoadingStage(stage);});
   await setLoadingStage('Applying visit settings');
   world.setQuality(quality);world.setMemory(!!memory);world.setRemembranceProgress(afterlifeStory.completed.length/afterlifeStopOrder.length);world.setMotion(savedVisit?ambient:!reduced.matches);world.setGuide(guideTour.enabled);world.setStudyMode(studyGameMode);world.setTourExhibits(document.body.dataset.mode==='academic-tour');ambient=savedVisit?ambient:!reduced.matches;
   await setLoadingStage('Preparing the first frame');

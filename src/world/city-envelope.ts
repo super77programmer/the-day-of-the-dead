@@ -9,6 +9,10 @@ import {buildEveningArchitecture} from './evening-world';
 
 /** Continuous street blocks and a landform horizon around the detailed visitor route. */
 export function buildCityEnvelope(parent:T.Group,p:Palette){
+ const build=buildCityEnvelopeSteps(parent,p);
+ for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function* buildCityEnvelopeSteps(parent:T.Group,p:Palette){
  const root=new T.Group();root.name='Connected town fabric';parent.add(root);
  const m=createTownMaterials(p),t=createTownBuilder(root,p);
  const soil=new T.MeshStandardMaterial({color:'#67695a',roughness:1});
@@ -89,26 +93,28 @@ export function buildCityEnvelope(parent:T.Group,p:Palette){
   });
  }
  // Back lots close gaps behind the old facades and east-side family homes.
- for(const z of [-5,-16,-28])house(19.4,z,7.2,6.8,Math.PI/2,true,'city-backlots');
- for(const z of [-8,-22])house(12.3,z,5.1,3.2,Math.PI/2,false,'city-backlots');
+ for(const z of [-5,-16,-28]){house(19.4,z,7.2,6.8,Math.PI/2,true,'city-backlots');yield;}
+ for(const z of [-8,-22]){house(12.3,z,5.1,3.2,Math.PI/2,false,'city-backlots');yield;}
  // House fronts share side walls along a connected network of footpaths and roads.
   street(0,7.5,5.8,19,false,-.005);
-  street(-39,-53.8,48,3.8);for(let i=0;i<7;i++)house(-59+i*6.15,-57.5,6.10,5.8,0,i%3!==1);
- street(-56.6,-30,3.5,49,false);for(let i=0;i<6;i++)house(-59.8,-46+i*6.15,6.10,6,Math.PI/2,i%3!==1);
- street(-72,-29,3.8,59,false);for(let i=0;i<8;i++)house(-75.3,-51+i*6.15,6.10,6,Math.PI/2,i%3!==2);
- street(-36,3.5,78,4);for(let i=0;i<8;i++)house(-62+i*6.15,6.8,6.10,5.7,Math.PI,i%4!==1);
+  street(-39,-53.8,48,3.8);for(let i=0;i<7;i++){house(-59+i*6.15,-57.5,6.10,5.8,0,i%3!==1);yield;}
+ street(-56.6,-30,3.5,49,false);for(let i=0;i<6;i++){house(-59.8,-46+i*6.15,6.10,6,Math.PI/2,i%3!==1);yield;}
+ street(-72,-29,3.8,59,false);for(let i=0;i<8;i++){house(-75.3,-51+i*6.15,6.10,6,Math.PI/2,i%3!==2);yield;}
+ street(-36,3.5,78,4);for(let i=0;i<8;i++){house(-62+i*6.15,6.8,6.10,5.7,Math.PI,i%4!==1);yield;}
  // Continue the first street behind the entrance; retain its clear central approach.
-  for(const side of [-1,1])for(let i=0;i<2;i++)house(side*6.3,10+i*6.15,6.10,5.8,side<0?Math.PI/2:-Math.PI/2,i%3!==1);
- street(39,3.5,72,4);for(let i=0;i<8;i++)house(16+i*6.15,9.3,6.10,5.8,Math.PI,i%3!==2);
+  for(const side of [-1,1])for(let i=0;i<2;i++){house(side*6.3,10+i*6.15,6.10,5.8,side<0?Math.PI/2:-Math.PI/2,i%3!==1);yield;}
+ street(39,3.5,72,4);for(let i=0;i<8;i++){house(16+i*6.15,9.3,6.10,5.8,Math.PI,i%3!==2);yield;}
  // Quiet street beyond the cemetery, with a planted edge rather than exposed empty land.
- street(73,-16,4.2,47,false);for(let i=0;i<6;i++)house(77,-33+i*6.15,6.10,6,-Math.PI/2,i%3!==1);
- street(11,-70,62,4);for(let i=0;i<6;i++)house(5+i*6.15,-73.4,6.10,5.8,0,i%4!==2);
- for(let i=0;i<3;i++)house(-13.5+i*6.2,-60.7,6.10,5.8,0,i%3!==1);
+ street(73,-16,4.2,47,false);for(let i=0;i<6;i++){house(77,-33+i*6.15,6.10,6,-Math.PI/2,i%3!==1);yield;}
+ street(11,-70,62,4);for(let i=0;i<6;i++){house(5+i*6.15,-73.4,6.10,5.8,0,i%4!==2);yield;}
+ for(let i=0;i<3;i++){house(-13.5+i*6.2,-60.7,6.10,5.8,0,i%3!==1);yield;}
  // Secondary rows complete blocks and leave planted courts between their rear walls.
- street(-16,-82,69,3.6);for(const z of [-86,-99])for(let i=0;i<10;i++)house(-43+i*6.3,z,6.2,5.8,0,i%3!==0,'city-distant-blocks');
- for(const z of [23,36])for(let i=0;i<13;i++)house(-40+i*6.3,z,6.2,6,Math.PI,i%3!==1,'city-distant-blocks');
- for(let i=2;i<7;i++)house(93,-48+i*7.2,7.1,6,-Math.PI/2,i%3!==2,'city-distant-blocks');
+ street(-16,-82,69,3.6);for(const z of [-86,-99])for(let i=0;i<10;i++){house(-43+i*6.3,z,6.2,5.8,0,i%3!==0,'city-distant-blocks');yield;}
+ for(const z of [23,36])for(let i=0;i<13;i++){house(-40+i*6.3,z,6.2,6,Math.PI,i%3!==1,'city-distant-blocks');yield;}
+ for(let i=2;i<7;i++){house(93,-48+i*7.2,7.1,6,-Math.PI/2,i%3!==2,'city-distant-blocks');yield;}
+ yield;
  buildEveningArchitecture(root,p);
+ yield;
  const leafGeometry=new T.IcosahedronGeometry(1,1);
  for(const [x,z] of [[-53.9,-12],[-69,-7],[-52,0],[-38,0],[-26,-.5],[8,.8],[28,.8],[49,.8],[66,-2],[68,-14],[68,-30],[16,-66],[5,-63],[-18,-62],[-83,-34]]){
   const g=new T.Group();root.add(g);g.name='Town edge planted court';cylinder(g,p.terra,x,.10,z,.55,.48);cylinder(g,m.wood,x,1.7,z,.15,3.4);

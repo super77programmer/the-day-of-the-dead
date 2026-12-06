@@ -25,7 +25,8 @@ import {prepareFirstView} from '../startup-readiness.mjs';
 import {escortFollowPose,afterlifePose,afterlifeTourPose,afterlifeChapterAt,afterlifeSpiritPose,afterlifeSpiritChapterAt,operaSeatReveal,operaSeatRevealDuration} from './afterlife-layout.mjs';
 import * as T from 'three';
 import type {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {createNeighborhood,type WorldCull} from './neighborhood';
+import {buildNeighborhood,type WorldCull} from './neighborhood';
+import {runStartupSlices} from './startup-slices.mjs';
 import {createRallyFireworks} from './rally-fireworks';
 import {resolveWalk,journeyPose,blockedAt,chapterAt,stops} from './journey.mjs';
 import {createLantern} from './lantern';
@@ -63,10 +64,10 @@ import {publishWorldNightMix} from './audio-cycle.mjs';
 import {setLivingMoodEffects} from './living-mood-effects';
 import {createFootstepAudio,footstepSurfaceAt} from '../audio-cues.ts';
 
-export type World=ReturnType<typeof createWorld>;
+export type World=Awaited<ReturnType<typeof createWorld>>;
 /** Bounds for scripted shots; they only guard against a typo in a camera path or a URL. */
 const CINEMATIC_CAMERA_LIMITS={fovMin:18,fovMax:96,restoreProgress:.27};
-export function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void) {
+export async function createWorld(host:HTMLElement,onError:(message:string)=>void,onQualityFallback?:(message:string)=>void,onRenderError?:(message:string)=>void,onStartupProgress?:(label:string)=>void) {
   const buildStarted=performance.now();
   const footsteps=createFootstepAudio(),footstepFrameStart=new T.Vector3();
   const streetFogColor=new T.Color('#1c1b4a'),finalFogColor=new T.Color('#130f28');
@@ -112,7 +113,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   });
   lifecycle.register('flame halos',{update:()=>updateHalos(elapsed,motion&&!paused)});
   lifecycle.register('night sky',{
-    update:()=>{if(livingRoot.visible||!worldOfTheDead.loaded)return;afterSky.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);},
+    update:()=>{if(livingRoot.visible||!worldOfTheDead.loaded)return;afterSky?.update(elapsed,motion&&!paused,1,frustum,worldCull.inRoom,renderer.domElement.height);},
   });
   const diagnostics=createRenderDiagnostics({read:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs})});
   lifecycle.setActive('living realm',true);
@@ -125,7 +126,9 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const hemi=new T.HemisphereLight(LIVING_DUSK.hemiSky,LIVING_DUSK.hemiGround,LIVING_DUSK.hemiIntensity);scene.add(hemi);
   const sun=new T.DirectionalLight(LIVING_DUSK.sun,LIVING_DUSK.sunIntensity);sun.position.set(-18,26,-2);sun.target.position.set(0,0,-28);sun.castShadow=true;sun.shadow.mapSize.set(profile.shadowSize,profile.shadowSize);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=37;sun.shadow.camera.bottom=-37;sun.shadow.camera.far=90;sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;scene.add(sun,sun.target);
   const livingRoot=new T.Group();livingRoot.name='Living World realm';scene.add(livingRoot);
-  const world=createNeighborhood(livingRoot,{extraStaticFinishes:automaticSchool});createRealmThreshold(livingRoot);
+  const built=await runStartupSlices(buildNeighborhood(livingRoot,{extraStaticFinishes:automaticSchool}),{onProgress:onStartupProgress});
+  const world=built.value;createRealmThreshold(livingRoot);
+  host.dataset.townWorkMs=built.workMs.toFixed(0);host.dataset.townMaxUnitMs=built.maxUnitMs.toFixed(0);host.dataset.townYields=String(built.yields);
   // WAVE 4 — the fog is the despawn plane. `profile.fog` comes from the preset; the
   // scene fog makes everything past `far` fade out, so the sector culler can stop
   // submitting it without anything popping.
@@ -156,7 +159,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // Only explicit constrained presets need a temporary static-sector budget.
   const sectorCuller=profile.maxDraws===undefined?undefined:createSectorCuller(collectSectors(livingRoot).filter(s=>isFrozenSector(s.object)),{despawn:profile.fog.far,ceiling:profile.maxDraws});
   world.lightLane.setQuality(profile.detail,preset);
-  const rallyFireworks=createRallyFireworks(scene);
+  let rallyFireworks=preset==='school'?undefined:createRallyFireworks(scene);
   // Halo budget follows the preset: more emissive lanterns survive the cut on the high run.
   const livingHalos=createFlameHalos(livingRoot,world.p.flame,{max:Math.round(2600*profile.density.effects)});livingRoot.add(livingHalos.points);let afterHalos:ReturnType<typeof createFlameHalos>|undefined;
   const musicBreath=createMusicBreath();
@@ -174,12 +177,18 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   // The World of the Dead shares the same starlit indigo sky and rising lanterns, lifted to its height.
   const farVista=createFarVista(livingRoot);
   const skyline=createSkylineLayer(livingRoot);
-  const afterSky=createNightSky(afterlifeScene,{offset:[46,62,-76],fireworks:false,moon:false});
-  const worldOfTheDead=createDeferredRealm(()=>createWorldOfTheDead(afterlifeScene,world.p,{density:profile.density}),{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
+  const makeAfterSky=()=>createNightSky(afterlifeScene,{offset:[46,62,-76],fireworks:false,moon:false});
+  // A School visitor doesn't need the separate Afterlife sky until crossing.
+  // Build it in the same readiness fence as the realm so it never pops in.
+  let afterSky=preset==='school'?undefined:makeAfterSky();
+  const worldOfTheDead=createDeferredRealm(()=>{
+    afterSky??=makeAfterSky();
+    return createWorldOfTheDead(afterlifeScene,world.p,{density:profile.density});
+  },{places:afterlifePlaces,expandedPlaces:afterlifePlaces,cityPlaces:afterlifePlaces}) as ReturnType<typeof createWorldOfTheDead>&{prepare:()=>unknown;loaded:boolean};
   let realmPreparation:Promise<void>|undefined;
   function prepareOtherWorld(){return realmPreparation??=(async()=>{worldOfTheDead.prepare();worldOfTheDead.setVisible(true);const warmCamera=camera.clone();warmCamera.position.fromArray(afterlifePlaces[0].position);warmCamera.lookAt(...afterlifePlaces[0].look as [number,number,number]);warmCamera.updateMatrixWorld(true);worldOfTheDead.update(0,false,1,1,0,1,warmCamera.position,0);if(renderer.compileAsync){try{await renderer.compileAsync(afterlifeScene,warmCamera);host.dataset.realmPrewarm='ready';}catch{host.dataset.realmPrewarm='unavailable';}}})().catch(error=>{realmPreparation=undefined;throw error;});}
   const walkingColliders=[...world.colliders,...world.npcColliders];
-  const levels=createLevelMarkers(scene);
+  let levels=preset==='school'?undefined:createLevelMarkers(scene);
   const studyBackdrop=document.createElement('canvas');let studyBackdropTexture:T.CanvasTexture|undefined;const normalBackground=scene.background;
   function clearStudyBackdrop(){camera.layers.set(0);scene.background=normalBackground;studyBackdropTexture?.dispose();studyBackdropTexture=undefined;studyBackdrop.width=studyBackdrop.height=0;}
   let studyReturnPose:{position:number[];quaternion:number[];fov:number}|undefined;
@@ -611,7 +620,12 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   const updateLettering=()=>{const place=chapterAt(progress).id,chapter=underworldExplore||(lanternFinale&&lantern&&lantern.state.seconds>15.5)?'underworld':lanternFinale&&lantern&&lantern.state.seconds>9?'farewell':place==='threshold'&&progress>.135?'street':place;const preparationFade=mode==='guided'?preparationDepartureOpacity(progress,preparationStop.progress):1;lettering.update(elapsed,chapter,motion,camera.aspect,camera.position,camera,preparationFade);if(lastSpatialText!==chapter){lastSpatialText=chapter;host.dataset.spatialText=chapter;}const lang=!motion||lettering.age<=12?'en':lettering.age>=14?'es':'transition';if(lastTextLang!==lang){lastTextLang=lang;host.dataset.textLanguage=lang;}};
   const ready=prepareFirstView({textures:waitForTownTextures(),refresh:()=>{dirty=true;scheduleTick();},prepare:()=>{
     const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
-    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}}});
+    const seen=new Set<T.Material>();
+    scene.traverse(o=>{if(o instanceof T.Mesh){for(const mat of Array.isArray(o.material)?o.material:[o.material]){
+      if(seen.has(mat))continue;
+      seen.add(mat);
+      for(const val of Object.values(mat)){if(val instanceof T.Texture&&val.anisotropy<maxAniso){val.anisotropy=maxAniso;if(val.image)val.needsUpdate=true;}}
+    }}});
     updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();
   },compile:()=>graphicsBackend==='software'?Promise.resolve():renderer.compileAsync(scene,camera),reveal:()=>{renderFrame();warmed=true;host.dataset.readyMs=(performance.now()-buildStarted).toFixed(0);flyOverArmed=wantsFlyOver;scheduleTick();void warmFirstUseShaders();}});
   // First-use hitches: three.js compiles a material the first time it is drawn, so the
@@ -624,7 +638,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
   async function warmFirstUseShaders(){
    if(disposed)return;
    // On CPU rendering, compiling the rest of the world competes with the arrival.
-   if(graphicsBackend==='software'){host.dataset.shaderWarm='deferred';return;}
+   if(graphicsBackend==='software'||preset==='school'){host.dataset.shaderWarm='deferred';return;}
    try{
     shaderWarmup.add(scene);shaderWarmup.add(afterlifeScene);
     host.dataset.shaderWarmQueue=String(shaderWarmup.total);
@@ -742,7 +756,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     footstepFrameStart.copy(camera.position);
 
     if(motion)elapsed+=dt;
-    rallyFireworks.update(elapsed,motion&&!paused&&!studies.active);
+    rallyFireworks?.update(elapsed,motion&&!paused&&!studies.active);
     smoothMusicEnergy=motion?T.MathUtils.lerp(smoothMusicEnergy,musicEnergy,.16):0;worldOfTheDead.setMusicEnergy(smoothMusicEnergy);
     // Hero glow breathing: one shared beat follower drives pools, shafts, lane sprites and flame halos.
     world.setBreath(musicBreath.update(elapsed,smoothMusicEnergy));
@@ -940,7 +954,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     // still baked from the previous frame.
     if(cinematicWeight>0)clearCinematic();
     if(studies.update(camera,dt))dirty=true;
-    if(levels.update(camera))dirty=true;
+    if(levels?.update(camera))dirty=true;
     camera.getWorldDirection(forward);
     const effectiveProgress=customCameraDriver&&!cinematicProgress?Math.max(progress,.55):progress;
     const viewNear=(studies.active||(!customCameraDriver&&progress<=.21&&mode==='guided'&&!lanternFinale&&!underworldExplore))?.045:.08;
@@ -1111,7 +1125,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     pauseSkyFlight(value:boolean){if(!skyFlight)return;skyFlight.paused=value;skyFlight.clock.setRunning(flightRunning(),performance.now());host.dataset.skyFlight=value?'paused':'playing';clearInput();dirty=true;scheduleTick();},
     stopSkyFlight(){stopSkyFlight();},
     setMusicEnergy(value:number){musicEnergy=Number.isFinite(value)?T.MathUtils.clamp(value,0,1):0;},
-    triggerRallyFireworks(){rallyFireworks.trigger(elapsed);dirty=true;scheduleTick();},
+    triggerRallyFireworks(){(rallyFireworks??=createRallyFireworks(scene)).trigger(elapsed);dirty=true;scheduleTick();},
     setScoreTime(seconds:number){scoreTime=Math.max(0,seconds);dirty=true;},
     releaseScore(keepClock=false){scoreControlled=false;if(!keepClock)scoreTime=null;lantern?.timeline.pause();},
     startScoreCrossing(name:string){this.startFinale(name,()=>{});scoreControlled=true;lantern?.timeline.pause();},
@@ -1191,7 +1205,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
       host.dataset.paused=String(value);
       if(value===paused&&(!value||!freeze.hidden))return;
       paused=value;if(!value)resize();skyFlight?.clock.setRunning(flightRunning(),performance.now());escortClock?.setRunning(escortRunning(),performance.now());crossingClock?.setRunning(visible&&!paused&&motion&&!scoreControlled,performance.now());dirty=true;releaseControls();lantern?.timeline.paused(lanternFinale||value||!motion||scoreControlled);
-      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();}renderFrame();
+      if(studies.active)studies.applyCamera(camera);else if(mode==='guided'&&!lanternFinale&&!underworldExplore)applyPose();levels?.update(camera);if(!underworldExplore){updateFrustum();world.update(scoreTime??elapsed,progress,false,memory,camera.position,worldCull);syncLivingPracticalLights();updateLettering();}renderFrame();
       if(value){
         cancelTick();
         copyFrameToFreeze();
@@ -1210,8 +1224,8 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     setHostSpeech(id:string,active:boolean){dirty=true;world.setHostSpeech(id,active);guide.setSpeaking(active);scheduleTick();},
     triggerInteraction(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){dirty=true;world.triggerInteraction(kind,underworldExplore?new T.Vector3(...MEMORIAL.camera):camera.position);if(kind==='candle'||kind==='shop')worldOfTheDead.setConnection(1);scheduleTick();},
     setGuide(value:boolean){dirty=true;guide.setEnabled(value);scheduleTick();},
-    setLevelProgress(active:boolean,states:LevelState[]){levels.set(active,states);host.dataset.activeLevel=active?(states.find(s=>s.state==='active')?.id??'complete'):'none';dirty=true;scheduleTick();},
-    levelCue(){return levels.cue(camera);},
+    setLevelProgress(active:boolean,states:LevelState[]){if(active)levels??=createLevelMarkers(scene);levels?.set(active,states);host.dataset.activeLevel=active?(states.find(s=>s.state==='active')?.id??'complete'):'none';dirty=true;scheduleTick();},
+    levelCue(){return levels?.cue(camera)??null;},
     releaseLantern(name:string,crossToUnderworld=false){if(cinematicWeight>0)clearCinematic();pendingArrival=false;modeGlide.cancel();stopVistaFlyOver();stopVistaOrbit();
       stopSkyFlight(false);stopEscortWalk();if(!motion)return;
       if(crossToUnderworld){this.startFinale(name,()=>{this.exploreUnderworld(true,'concert');});return;}
@@ -1473,7 +1487,7 @@ const shaderDiagnosticsResult=configureShaderDiagnostics(renderer,graphicsBacken
     recoverRender(){recoverRender();},
     get renderFailed(){return renderFailed;},
     dispose(){
-      disposed=true;footsteps.dispose();releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels.dispose();lantern?.dispose();sky.dispose();afterSky.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
+      disposed=true;footsteps.dispose();releaseCharacterLife(scene);releaseCharacterLife(afterlifeScene);cancelTick();rallyFireworks?.dispose();T.DefaultLoadingManager.onLoad=previousOnLoad;clearStudyBackdrop();studies.dispose();levels?.dispose();lantern?.dispose();sky.dispose();afterSky?.dispose();farVista.dispose();skyline.dispose();petalStorm.dispose();observer.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',releaseControls);document.removeEventListener('visibilitychange',visibility);
       renderer.domElement.removeEventListener('pointerdown',pointerdown);renderer.domElement.removeEventListener('pointermove',pointermove);renderer.domElement.removeEventListener('pointerup',pointerup);renderer.domElement.removeEventListener('pointercancel',pointerup);renderer.domElement.removeEventListener('lostpointercapture',pointerup);renderer.domElement.removeEventListener('wheel',exploreWheel);renderer.domElement.removeEventListener('webglcontextlost',lost);
       const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>(),skeletons=new Set<T.Skeleton>();for(const ownedScene of [scene,afterlifeScene])ownedScene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.SkinnedMesh)skeletons.add(o.skeleton);if(o instanceof T.Mesh){geos.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);Object.values(mat).forEach(v=>{if(v instanceof T.Texture)textures.add(v);});}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());skeletons.forEach(s=>s.dispose());worldOfTheDead.dispose();composer?.dispose();renderer.dispose();renderer.domElement.remove();freeze.remove();realmVeil.remove();statsPanel?.remove();overlay?.dispose();cancelWarmup?.();shaderWarmup.reset();lightPool.dispose();
     },

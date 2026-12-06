@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runStartupSlices} from '../src/world/startup-slices.mjs';
+
+test('startup work yields at milestones and at the time budget without reordering work',async()=>{
+ let ms=0;
+ const log=[], payload={town:'complete'};
+ function* build(){
+  log.push('frontage');ms+=3;yield 'First block built';
+  log.push('one');ms+=4;yield;
+  log.push('two');ms+=3;yield;
+  log.push('three');ms+=1;yield 'Town built';
+  return payload;
+ }
+ const out=await runStartupSlices(build(),{now:()=>ms,yieldToPage:async()=>{log.push('paint');},onProgress:label=>log.push(label)});
+ assert.deepEqual(log,['paint','frontage','First block built','paint','one','two','paint','three','Town built','paint']);
+ assert.deepEqual(out,{value:payload,workMs:11,maxUnitMs:4,yields:3,unitCount:4});
+});
+
+test('startup never reports a milestone that failed building',async()=>{
+ const progress=[];
+ function* build(){yield 'first';throw new Error('district failed');}
+ await assert.rejects(runStartupSlices(build(),{yieldToPage:async()=>{},onProgress:x=>progress.push(x)}),/district failed/);
+ assert.deepEqual(progress,['first']);
+});

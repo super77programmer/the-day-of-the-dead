@@ -72,7 +72,11 @@ export function clearSeanceApron(root:T.Object3D){
 }
 
 /** Original neighborhood and fictional cemetery, connected at the market's north lane. */
-export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
+export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Palette){
+  const build=buildCityOfRemembranceSteps(staticRoot,dynamic,p);
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function* buildCityOfRemembranceSteps(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const district=new T.Group();district.name='City of Remembrance';staticRoot.add(district);
   // One surface set for the cemetery's stone, marble, paving and contact shadows.
   const skin=createRemembranceSkin();
@@ -221,6 +225,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   // doubled the avenue surface and competed with the market paving below it.
   box(street,p.terra,27.28,.052,-20.15,.16,.025,34.4);
   box(street,p.terra,35.5,.058,-3.12,16.5,.025,.18);
+  yield;
   // Inset bands, irregular cobbles and radial tiles give the open avenues a human scale.
   for(const xx of [32.1,40.9])box(street,p.cream,xx,.052,-20.8,.13,.02,25);
   for(let row=0;row<24;row++)for(let col=0;col<2;col++){
@@ -323,6 +328,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   foodCart(30.9,-25.4,'pan dulce');foodCart(37.4,-25.4,'tamales');
 
+  yield;
   // Houses fill the perimeter; nothing is placed over the older market's north homes.
   house(29.35,-6.9,4.5,8.2,2.05,p.blue,Math.PI/2,3);
   house(34.6,-6.1,4.7,5.8,2.9,p.ochre,Math.PI,4);
@@ -441,6 +447,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     }
   }
 
+  yield;
   // Low cemetery boundary: left gate leaves 4.9m open; east fence parts neatly around the guitarist's mausoleum.
   function fence(x:number,z:number,length:number,angle:number) {
     const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;cemetery.add(g);
@@ -639,6 +646,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   ];
   graveSites.forEach(([x,z],i)=>grave(x,z,i));
 
+  yield;
   // Tour stop 22 frames the seance apron with the camera at z = -28.6 looking north to
   // the stone at z = -31.5. A detached block of the artisan quarter stands in that line of
   // sight - 55% of the frame, 29 m away - which is what made the view read as a wall of
@@ -713,6 +721,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     skin.under(tomb4SideAltars,SX+1.62,.03,-29.6,.8,.8,.45);
   }
 
+  yield;
   // Living keepers: the cemetery is visited, not just furnished. One tends the grave bed
   // at Tomb 4 with a broom and a lantern, one crouches among the middle rows, and two
   // walk the path carrying flowers - the view then has faces, hands and lantern light in
@@ -788,6 +797,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   const spade=new T.Group();spade.position.set(-.78,.08,.35);spade.rotation.set(-.28,0,-.22);burialVigil.add(spade);
   cylinder(spade,p.woodLight,0,.62,0,.022,1.12);box(spade,p.iron,0,.08,0,.18,.22,.025);box(spade,p.woodLight,0,1.18,0,.13,.04,.04);
 
+  yield;
   // Historic perimeter stone family vaults & candle niches along the north cemetery wall.
   for(const vx of [48.6,59.4]){
     const vault=new T.Group();vault.position.set(vx,0,-34.15);cemetery.add(vault);vault.name='Perimeter family stone vault';
@@ -855,6 +865,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     canopy.instanceMatrix.needsUpdate=true;canopy.computeBoundingSphere();
   }
 
+  yield;
   // Overhead cemetery papel picado and warm lanterns along the main promenade (keeping x=55 sky clear for lettering).
   const cemAlpha=paperTexture(),cemPaper=[p.orange,p.pink,p.paperTeal,p.purple];
   const cemPaperMats=cemPaper.map(m=>new T.MeshStandardMaterial({color:m.color,alphaMap:cemAlpha,alphaTest:.5,side:T.DoubleSide,roughness:.85}));
@@ -886,6 +897,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   }
   for(const [x,z] of [[45.6,-18],[45.6,-24.1],[52.1,-24.1],[61.4,-23.1],[61.4,-18.9],[57.3,-9.1],[62.7,-8.8]])pot(cemetery,x,z,.26);
 
+  yield;
   // Enterable Guitarist's Mausoleum ("Panteón del Cantor"), Coco-inspired grave home at x=62.4..68.9, z=-23.8..-18.2.
   const mausoleum=new T.Group();mausoleum.position.set(62.4,0,-21);cemetery.add(mausoleum);mausoleum.name='Enterable Guitarist Mausoleum';
   // Flush marble/limestone floor joining seamlessly at x=62.4 with a dark cross inlay and marigold petal runner.
@@ -1024,6 +1036,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     alebrijeWings.push(wing);
   }
 
+  yield;
   // Friendly Xoloitzcuintli companion resting alertly beside the cemetery gate (inspired by Dante).
   const xolo=new T.Group();xolo.position.set(45.3,.06,-19.2);xolo.rotation.y=-2.2;dynamic.add(xolo);xolo.name='Xoloitzcuintli cemetery companion';
   mesh(xolo,roundGeo,p.dark,0,.38,0,.14,.14,.30);
@@ -1062,6 +1075,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   table.name='Fictional family remembrance table';
   lantern(pavilion,0,2.72,0,.25);
 
+  yield;
   // The connected ground-level town now continues beyond the cemetery.
   // Articulated residents use a compact original everyday silhouette, not dancer costumes.
   const skins=[0xb77954,0xd3a079,0x955e45,0xc08b63].map(color=>new T.MeshStandardMaterial({color,roughness:.85}));
@@ -1095,6 +1109,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     rigidBatch(group);group.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
     return {group,torso,head,arms,elbows,legs,knees};
   }
+  yield;
   const livingHomes=buildLivingHomes(district,dynamic,p,resident);
   // Detail lane: the family avenue's elevations get their own ornament - balconies above
   // the porch bands, banners beside the doors, window altars with tiny ofrendas on the
@@ -1115,6 +1130,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
     if(object.name==='Avenue flower stall')avenueProps.addOn(object,GOOD.fruitCrate,{x:0,y:1.24,z:.02,s:1});
   });
   avenueProps.flush();
+  yield;
   const storyHosts=buildRemembranceHosts(dynamic,p,resident);
   const clusterData=[
     {name:'Family square residents',center:vec(35,1,-16),radius:25},
@@ -1179,6 +1195,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   addPerson(3,60.05,-7.55,0,p.teal,17,'seated');
   addPerson(3,57.9,-7.1,.6,p.ochre,18);
   addPerson(3,58.6,-8.9,-.8,p.pink,19,'idle',true);
+  yield;
   // Padded wooden cemetery prayer bench (reclinatorio) supporting the two kneeling mourners cleanly
   const prayerBench=new T.Group();prayerBench.name='Cemetery vigil prayer bench';prayerBench.position.set(50.2,0,-10.52);cemetery.add(prayerBench);
   solid(box(prayerBench,p.wood,0,.15,0,1.72,.08,.44),'cemetery prayer bench platform');

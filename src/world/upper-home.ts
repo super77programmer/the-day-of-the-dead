@@ -12,7 +12,11 @@ import {buildPaintedPortrait} from './portraits';
 import {createFurnitureKit,createBed,createNightstand,createArmoire,createWovenRug,createStandingMirror,createSideChair} from './furniture';
 
 /** A completely remade upper storey: gallery stair hall, plush media playroom (DDE 6), carved colonial bedroom, and shared study lounge. */
-export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
+export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette){
+  const build=buildUpperHomeSteps(staticRoot,dynamic,p);
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function* buildUpperHomeSteps(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const kit=createFurnitureKit(p);
   const hall=new T.Group(),playroom=new T.Group(),ground=new T.Group(),living=new T.Group(),bedroom=new T.Group(),lounge=new T.Group();
   hall.name='Home stair hall';playroom.name='Upstairs playroom';ground.name='Ground-floor kitchen and sitting room';living.name='Children playing upstairs';
@@ -198,6 +202,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const x of [-22.72,-17.99])box(playroom,p.cream,x,6.23,-12.225,.19,.12,8.3);
 
   // =========================================================================
+  yield;
   // 1. REMADE UPPER STAIR HALL, GALLERY LANDING & CORRIDOR
   // =========================================================================
   dado(hall,-17.69,-13.6,5.8,true);
@@ -224,6 +229,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(let i=0;i<5;i++)box(hall,i%2?p.teal:p.terra,-14.3,.009,-15.95+i*.3,.22,.018,.22);
 
   // =========================================================================
+  yield;
   // 2. 100% REMADE UPSTAIRS PLAYROOM & MEDIA LOUNGE (KEEPING DDE 6 KIDS)
   // =========================================================================
   // Talavera dado band & draped window curtains on North, West & South playroom windows
@@ -309,6 +315,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   console.traverse(o=>{o.userData.playroomAction='ps5';});
   cylinder(media,p.iron,-.36,.96,0,.02,.32);box(media,p.dark,-.36,1.12,0,.18,.04,.06);
 
+  yield;
   // Interactive 3D CD Jewel Case & Optical Disc (Front + Back GIMP artwork) on the Playroom media cabinet
   // Identical-resolution lossless textures; the original PNGs remain the downloadable print artwork.
   const cdStand=new T.Group();cdStand.name='Playroom 3D Game CD Case & Disc';cdStand.position.set(-.10,.80,.14);media.add(cdStand);
@@ -403,6 +410,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   };
   drawGame(0);
 
+  yield;
   // Built-in South Playroom Library, Toy Shelf & Child Art Gallery
   const shelf=new T.Group();shelf.name='Playroom books and toys';playroom.add(shelf);
   solid(shelf,'playroom bookshelf');
@@ -451,6 +459,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   const light=new T.PointLight('#ffd6a4',18,16,1.45);light.name='Upstairs warm light';light.castShadow=true;light.position.set(-20.2,5.65,-12.35);living.add(light);
 
   // =========================================================================
+  yield;
   // 3. 100% REMADE UPSTAIRS MASTER BEDROOM (x = -13.08 .. -7.9, z = -16.55 .. -12.5)
   // =========================================================================
   dado(bedroom,-10.5,-16.43,5.05,false);
@@ -525,6 +534,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   bedroomChair.position.set(-11.82,upper,-13.72);bedroomChair.rotation.y=.697;
 
   // =========================================================================
+  yield;
   // 4. 100% REMADE UPSTAIRS SHARED STUDY & READING LOUNGE (x = -13.08 .. -7.92, z = -12.5 .. -7.92)
   // Sightline (-13.65, 5.05, -12.1) -> (-10.2, 4.5, -11.4) stays 100% solid-free!
   // =========================================================================
@@ -583,6 +593,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   for(const dz of [-.92,.92])box(lounge,p.gold,-10.5,upper+.024,-10.1+dz,2.24,.006,.05);
 
   // =========================================================================
+  yield;
   // 5. GROUND STOREY: L-SHAPED KITCHEN + SITTING ROOM (BELOW PLAYROOM)
   // =========================================================================
   solid(box(ground,m.wood,-22.43,.43,-14.55,.67,.86,3.23),'lower kitchen west base cabinets');
@@ -646,6 +657,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   chandelier(ground,'Ground kitchen wrought-iron lamp',-20.4,2.82,-12.2,3,.34,.22);
 
   // =========================================================================
+  yield;
   // 6. SEATED CHILDREN PLAYING DDE 6 & MOURNING DAUGHTER AT MOTHER PORTRAIT
   // =========================================================================
   const shirt1=new T.MeshStandardMaterial({color:'#7d9f97',roughness:1});
@@ -678,6 +690,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     return {actor,controller,grips};
   });
 
+  yield;
   // A family member works at the craft table in the room beyond the playroom.
   const crafter=createEverydayResident(p,p.paperTeal,5,{skirt:false});
   crafter.group.name='Family member working at the study craft table';crafter.group.userData.householdGreetingRole='conversation';crafter.group.userData.floorHeight=upper;
@@ -735,6 +748,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   };
   poseChildren(0);
 
+  yield;
   // Friends share cards in the lounge while two relatives prepare at a vanity in the adjacent west wing.
   const household=createHouseholdLife(living,p,[
     {name:'Upstairs friend holding playing cards west',x:-10.95,z:-8.75,floor:upper,yaw:Math.PI,role:'cards',variant:31,seat:.59},

@@ -1,4 +1,4 @@
-import {combineStaticFinishes} from './static-finish-batches';
+import {combineStaticFinishSteps} from './static-finish-batches';
 import {combineResidentDraws} from './resident-draw-batches';
 import {packStaticPositions,packSmallIndex} from './pack-static-positions';
 import {consolidateDetailProps,consolidateHomeFurniture} from './prop-instancing';
@@ -14,16 +14,16 @@ import {buildFamilyHome} from './family-home';
 import {buildEntranceHome} from './entrance-home';
 import {buildCelebration} from './celebration';
 import {createAmbientMotion} from './ambient-motion';
-import {buildUpperHome} from './upper-home';
+import {buildUpperHomeSteps} from './upper-home';
 import {buildHomeDoor} from './home-door';
 import {buildWelcomeProcession} from './procession';
 import {buildLanternQuarter} from './lantern-quarter';
-import {buildCityOfRemembrance,clearSeanceApron} from './city-of-remembrance';
+import {buildCityOfRemembranceSteps,clearSeanceApron} from './city-of-remembrance';
 import {buildRemembranceGarden} from './remembrance-garden';
 import {buildArtisanQuarter} from './artisan-quarter';
 import {buildMemorialMarket} from './memorial-market';
 import {createMarketInteriorLoader,marketInteriorAt} from '../interiors/market/index';
-import {buildCityEnvelope} from './city-envelope';
+import {buildCityEnvelopeSteps} from './city-envelope';
 import {MEMORIAL} from './memorial-location.mjs';
 import {createDomesticSurfaces} from './domestic-surfaces';
 import {buildPlazuela} from './plazuela';
@@ -40,7 +40,7 @@ import {createHeroLighting} from './hero-lighting';
 import {createStreetFestoons} from './street-festoons';
 import {createStreetLife} from './street-life';
 import {createHomeInteriorLoader} from '../interiors/home/index';
-import {createCrowdLod} from './crowd-lod';
+import {buildCrowdLod} from './crowd-lod';
 import {createTraffic} from '../vehicles/traffic';
 import {livingParadePose,plazaStage,plazaAudience,plazaDancers} from './living-plaza.mjs';
 import {buildPlazaBand} from './plaza-band';
@@ -62,7 +62,13 @@ export type WorldCull={frustum:T.Frustum;far:number;inRoom?:boolean;detail?:numb
  * no longer knows which prop it came from. The remaster audit builds with
  * `batch:false` so it can judge individual graves, walls and mourners.
  */
-export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extraStaticFinishes?:boolean}={}) {
+type NeighborhoodOptions={batch?:boolean;extraStaticFinishes?:boolean};
+/** The synchronous entry is used by census tools and the cinematic editor. */
+export function createNeighborhood(scene:T.Object3D,options:NeighborhoodOptions={}){
+  const build=buildNeighborhood(scene,options);
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function* buildNeighborhood(scene:T.Object3D,options:NeighborhoodOptions={}) {
   const batchStatic=options.batch!==false;
   const p=createPalette(),rng=random(319),staticRoot=new T.Group(),dynamic=new T.Group();scene.add(staticRoot,dynamic);
   const homeInteriorLoader=createHomeInteriorLoader(staticRoot);
@@ -87,7 +93,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   }
   const addCandle=(parent:T.Object3D,x:number,y:number,z:number,h=.4)=>{candle(parent,p,x,y,z,h);};
   const solid=(m:T.Mesh,name:string)=>{m.userData.solid=name;return m;};
-  buildCityEnvelope(staticRoot,p);
+  const envelope=new T.Group();staticRoot.add(envelope);
   // Two shared practical lights support the cathedral, evening homes, cemetery altars and guitarist's mausoleum.
   // Lane 09 — named for the lighting audit; these are persistent: presence never changes, only position and level.
   const chancelLight=new T.PointLight('#ffb96b',44,18,2);chancelLight.name='Shared practical A';chancelLight.position.set(-46,3.2,29);scene.add(chancelLight);
@@ -116,6 +122,12 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   chair(staticRoot,p,-2.7,-11,Math.PI/2);chair(staticRoot,p,2.7,-28,-Math.PI/2);
   for(const z of [-6,-13,-17,-27,-31])for(const side of [-1,1])bouquet(staticRoot,p,side*3.25,.16,z,.44);
   const entrance=buildEntranceHome(staticRoot,p,entranceDyn);
+  yield 'Entrance and first street built';
+  yield* buildCityEnvelopeSteps(envelope,p);
+  const cityEnvelope=envelope.children[0];
+  staticRoot.remove(envelope);staticRoot.add(cityEnvelope);
+  staticRoot.children.unshift(staticRoot.children.pop()!);
+  yield 'Street and town blocks built';
   // Ofrenda: textiles, tiers, cempasúchil arch, copal censer, offerings and an illustrative framed artwork.
   const altar=new T.Group();altar.position.set(-11.7,0,-21);altar.rotation.y=Math.PI/2;staticRoot.add(altar);
   for(let i=0;i<3;i++){
@@ -148,6 +160,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   addHotspot('portrait',[-11.05,2.25,-21],'home','The portrait');addHotspot('bread',[-11.23,.92,-20.65],'home','Pan de muerto');
   addHotspot('water',[-11.28,.98,-21.65],'home','Water');addHotspot('flowers',[-11.2,1.3,-22.4],'home','Cempasúchil');addHotspot('candles',[-11.15,1.55,-20],'home','Candlelight');addHotspot('skull',[-11.3,1.6,-22],'home','Calaveritas');
   const altarLight=new T.PointLight('#ffb75c',16,10,1.8);altarLight.name='Family altar light';altarLight.position.set(-10.3,2.4,-21);scene.add(altarLight);
+  yield 'Family home built';
   // Plaza: a bandstand, ribbons, a flower arch and community noticeboard.
   for(const z of [-36,-44]){building(-1,z,colors[z===-36?1:0],5.3,7,z===-36?12.8:9.5);building(1,z,colors[z===-36?2:1],5.8,7,9.5);}
   for(const [i,x] of [-8,-2,4].entries()){const backdrop=building(1,-53,colors[(i+1)%5],5.8+i*.35,5.9);backdrop.position.set(x,0,-53);backdrop.rotation.y=0;}
@@ -267,6 +280,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     return {dancer,x,z};
   });
   const host=person(p,p.cream);host.group.position.set(-5,0,-18.5);host.group.rotation.y=.65;dynamic.add(host.group);
+  yield 'Concert plaza built';
   // Living Town Plaza Parade: marigold parade float, two towering mojiganga stilt puppets, and drum/banner marchers circling the outer plaza!
   const livingParade:{group:T.Group;kind:'float'|'mojiganga'|'marcher';actor?:ReturnType<typeof person>;limbs?:T.Group[]}[]=[];
   const paradeFloat=new T.Group();paradeFloat.name='Living town marigold parade float';plazaDyn.add(paradeFloat);
@@ -331,6 +345,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     });
   };
   poseLivingParade(0);
+  yield 'Procession built';
   // The walled remembrance garden and its candle tables live in their own module so the
   // room can be audited, instanced and remastered without rebuilding the whole town.
   const garden=buildRemembranceGarden(staticRoot,dynamic,p,addCandle);
@@ -380,16 +395,25 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   const maskMat=new T.MeshBasicMaterial({color:'#100f1b',transparent:true,depthWrite:false});const thresholdMask=mesh(dynamic,new T.ShapeGeometry(maskShape,40),maskMat,0,0,-.65);
   const key=new T.PointLight('#ffe0ae',24,11,2);key.name='Threshold key light';key.position.set(-2,4,3);scene.add(key);
   const rim=new T.PointLight('#d25b88',12,7,2);rim.name='Threshold rim light';rim.position.set(2,3,-1);scene.add(rim);
+  yield 'Street decorations built';
   const familyDynamic=new T.Group(),partyDynamic=new T.Group(),upperDynamic=new T.Group();dynamic.add(familyDynamic,partyDynamic,upperDynamic);
   const family=buildFamilyHome(staticRoot,familyDynamic,p),party=buildCelebration(staticRoot,partyDynamic,p);
+  yield;
   const plazuela=buildPlazuela(staticRoot,plazuelaDyn,p);
+  yield;
   const procession=buildWelcomeProcession(processionDyn,p);
+  yield;
   const quarter=buildLanternQuarter(staticRoot,quarterDyn,p);
-  const city=buildCityOfRemembrance(staticRoot,cityDyn,p);
+  yield;
+  const city=yield* buildCityOfRemembranceSteps(staticRoot,cityDyn,p);
+  yield;
   const artisans=buildArtisanQuarter(staticRoot,artisansDyn,p,city.resident);
+  yield;
   const memorialMarket=buildMemorialMarket(staticRoot,marketDyn,p,city.resident);
+  yield;
   const catrinaRoot=new T.Group();catrinaRoot.position.set(80.8,0,-78);staticRoot.add(catrinaRoot);
   const catrinaCourtyard=buildCatrinaCourtyard(catrinaRoot,p,resource=>resource,{stone:town.limestone,wood:town.wood},dynamic);
+  yield;
   const eveningResidents=buildEveningResidents(eveningDyn,p,city.resident);
   addHotspot('artisan-courtyard',[53.5,1.8,-49.5],'artisan-courtyard','Barrio de los Artesanos');
   addHotspot('pottery-studio',[60.4,1.6,-41.3],'artisan-courtyard','Taller de Alfarería y Velas');
@@ -410,13 +434,15 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   city.hostAnchors.forEach(h=>addHotspot('host-'+h.id,h.position.toArray(),h.id,'Hear the host'));
   arch(staticRoot,p,-8.6,0,-32.4,3.2,3.7);
   for(let i=0;i<13;i++){const a=i/12*Math.PI;flower(staticRoot,p,-8.6+Math.cos(a)*1.6,2.85+Math.sin(a)*.86,-32.55,.16);}
-  const upperHome=buildUpperHome(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
+  yield 'Districts and cemetery built';
+  const upperHome=yield* buildUpperHomeSteps(staticRoot,upperDynamic,p),doors=buildHomeDoor(dynamic,p);
   const familyCenter=new T.Vector3(-10.5,1.5,-12),partyCenter=new T.Vector3(-16,1.5,-28);
   // Keep the point-light count stable while distant household animation sleeps.
   const familyLights:T.PointLight[]=[];for(const group of [familyDynamic,upperDynamic])group.traverse(o=>{if(o instanceof T.PointLight)familyLights.push(o);});familyLights.forEach(light=>scene.add(light));
   // The fixed architecture owns the cached sun shadows. Moving details stay lit
   // without redrawing every building into a shadow map on every frame.
   dynamic.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false;});
+  yield 'Playroom and upper home built';
   // Merge static primitives by shared material: detail without thousands of draw calls.
   staticRoot.updateMatrixWorld(true);
   // The household floors own their parcels. The former unbroken street slab
@@ -449,6 +475,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   // Street pedestrians yield the court to performers and the local audience.
   const npcGeometry=[...colliders,...city.personalSpaces,plazaPerformanceSpace];
   streetNeighbors.setObstacles(npcGeometry);eveningNeighbors.setObstacles(npcGeometry);
+  yield;
   const pedestrianAgents=[...streetNeighbors.agents,...eveningNeighbors.agents];
   const pedestrianSpaces=pedestrianAgents.map(a=>({minX:a.x-a.radius,maxX:a.x+a.radius,minZ:a.z-a.radius,maxZ:a.z+a.radius,minY:.035,maxY:a.height+.035,name:'moving resident '+a.id}));
   const householdNeighbors:{id:string;x:number;z:number;floor:number;height:number;eyeY:number;role:string}[]=[];
@@ -481,6 +508,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     }
   });
   const flamePos=new T.Vector3(),flameScl=new T.Vector3(),flameQuat=new T.Quaternion(),flameMat4=new T.Matrix4(),flameSwirl=new T.Quaternion(),flameEuler=new T.Euler();
+  yield;
   const flameBatches=[...flameGroups.values()].map(({geo,entries},idx)=>{
     const im=new T.InstancedMesh(geo,p.flame,entries.length);
     im.name=`Town flickering candle and lantern flames ${idx+1}`;
@@ -512,6 +540,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     const r=Math.min(maxDist,cull.far)+sphere.radius;
     return sphere.center.distanceToSquared(camera)<=r*r&&cull.frustum.intersectsSphere(sphere);
   };
+  yield 'Navigation and street lighting prepared';
   // LIGHT LANE: dense instanced emissive glow (windowsill veladoras, doorway farolitos,
   // path luminarias, lit ofrendas) plus a capped pool of camera-near practical lights.
   // Anchors are scanned before static batching merges the facades away.
@@ -556,6 +585,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     }
   };
   poseFlames(0);
+  yield 'Street effects prepared';
   const batches=new Map<string,{material:T.Material;geos:T.BufferGeometry[];shadow?:boolean}>(),instances:T.InstancedMesh[]=[];
   const repeated=new Map<string,{key:string;material:T.Material;geometry:T.BufferGeometry;meshes:T.Mesh[]}>();
   const tm=createTownMaterials(p);
@@ -607,6 +637,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
       reusableSources.set(geometry,(reusableSources.get(geometry)??0)+1);
   const packedTemplates=new Map<T.BufferGeometry,{geometry:T.BufferGeometry;decode:T.Matrix4|null}>();
   for(const {key,material,geometry,meshes} of repeated.values()){
+    yield;
     const reuse=batchStatic&&meshes.every(m=>m.userData.reuseDenseStatic);
     if(meshes.length>=12||(reuse&&(meshes.length>=2||(reusableSources.get(geometry)??0)>1))){
       // Shared architectural templates retain their topology. Quantize once
@@ -648,9 +679,11 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     clearSeanceApron(scene);
     repeated.clear();
   }
-  if(batchStatic){combineStaticFinishes(batches,(name,mat)=>!noShadowZone.test(name)&&!noShadowMats.has(mat),options.extraStaticFinishes);staticRoot.clear();}
+  if(batchStatic){yield* combineStaticFinishSteps(batches,(name,mat)=>!noShadowZone.test(name)&&!noShadowMats.has(mat),options.extraStaticFinishes);staticRoot.clear();}
+  yield 'Static surfaces grouped';
   const introGround:T.Mesh[]=[];
   if(batchStatic)for(const [key,{material:mat,geos,shadow}] of batches){
+    yield;
     let merged=mergeGeometries(geos,false);
     if(merged){
       const name=key.slice(0,-mat.uuid.length);
@@ -701,6 +734,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
     }
     if(southern)bakeStaticPetalTail(southern,16);
   }
+  yield 'Static geometry packed';
   // These zone batches own baked transforms. Doors, flames and actors live in dynamic.
   staticRoot.updateMatrixWorld(true);
   staticRoot.children.forEach(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});
@@ -708,6 +742,7 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   // Freeze offscreen entrance actors, but preserve doorway or window framing. The generous
   // envelope includes all adjoining entrances and is intentionally conservative.
   const foyerVisibilityBox=new T.Box3(new T.Vector3(-25.2,-.4,-25.7),new T.Vector3(-3.2,6.8,-8.4));
+  yield;
   const staticEntries=staticRoot.children.map(o=>{
     // A group can only survive on the root when the merge pass was skipped for the
     // remaster audit; it is culled as one unit from the bounds of its whole rig.
@@ -795,7 +830,8 @@ export function createNeighborhood(scene:T.Object3D,options:{batch?:boolean;extr
   copalWisps.name='Cemetery copal incense wisps';copalWisps.frustumCulled=false;dynamic.add(copalWisps);
   const ambientMotion=createAmbientMotion(dynamic);
   // Built last, once every resident and prop is in place: distant figures draw as one baked mesh each.
-  const crowdLod=createCrowdLod(dynamic,undefined,combineResidentDraws);
+  yield 'Visibility bounds prepared';
+  const crowdLod=yield* buildCrowdLod(dynamic,undefined,combineResidentDraws);
   let interactionBoost=0,interactionPos=new T.Vector3();
   // Lane 09 — shared practical glide state: the pair converges on its new post
   // instead of teleporting the instant a region box is entered, so illumination

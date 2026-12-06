@@ -95,13 +95,18 @@ function bake(root:T.Object3D,parts:T.Mesh[]){
   return out;
 }
 
-export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>boolean=()=>false,foldNear?:(root:T.Object3D)=>(()=>void)|undefined){
+type FoldNear=(root:T.Object3D)=>(()=>void)|undefined;
+export function createCrowdLod(container:T.Object3D,exclude?:(o:T.Object3D)=>boolean,foldNear?:FoldNear){
+  const build=buildCrowdLod(container,exclude,foldNear);
+  for(;;){const step=build.next();if(step.done)return step.value;}
+}
+export function* buildCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>boolean=()=>false,foldNear?:FoldNear){
   container.updateMatrixWorld(true);
   const infos=new Map<T.Object3D,Info>(),entries:Entry[]=[];
   measure(container,infos);
   let parts=0;
   const cleanups:(()=>void)[]=[];
-  const visit=(o:T.Object3D)=>{
+  function* visit(o:T.Object3D):Generator<void>{
     if(o instanceof T.Mesh||exclude(o))return;
     const info=infos.get(o)!;
     if(info.meshes<MIN_PARTS)return;
@@ -119,11 +124,12 @@ export function createCrowdLod(container:T.Object3D,exclude:(o:T.Object3D)=>bool
       const own=[...o.children];
       o.add(...proxies);
       entries.push({root:o,parts:own,shown:own.map(c=>c.visible),proxies,far:false,near:false});parts+=info.meshes;
+      yield;
       return;
     }
-    for(const child of [...o.children])visit(child);
-  };
-  visit(container);
+    for(const child of [...o.children])yield* visit(child);
+  }
+  yield* visit(container);
   let resync=false;
   const apply=(e:Entry,far:boolean)=>{
     if(far&&!e.far)for(let i=0;i<e.parts.length;i++)e.shown[i]=e.parts[i].visible;

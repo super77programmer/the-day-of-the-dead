@@ -56,6 +56,12 @@ export function staticFinishMaterial(materials:T.MeshStandardMaterial[],finishEn
 /** Join opaque static surfaces that use identical textures and render state.
  * Per-face finish slots preserve their original colour, roughness and glow. */
 export function combineStaticFinishes(
+  batches:Map<string,Batch>,casts:(name:string,material:T.Material)=>boolean,extraTownFinishes=false,
+){
+  const steps=combineStaticFinishSteps(batches,casts,extraTownFinishes);
+  while(!steps.next().done){/* synchronous tooling */}
+}
+export function* combineStaticFinishSteps(
   batches:Map<string,Batch>,casts:(name:string,material:T.Material)=>boolean,
   extraTownFinishes=false,
 ){
@@ -79,6 +85,7 @@ export function combineStaticFinishes(
     const first=group[0],geos:T.BufferGeometry[]=[],ends:number[]=[];
     let offset=0;
     for(const entry of group){
+      yield;
       const merged=mergeGeometries(entry.geos,false);
       if(!merged)break;
       const welded=mergeVertices(merged,1e-7);
