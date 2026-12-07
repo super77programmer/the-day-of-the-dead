@@ -2,8 +2,8 @@
   "terrace": {
     "title": "A welcome beyond the bridge",
     "spanishTitle": "Una bienvenida tras el puente",
-    "en": "Your remembered loved one waits beside the lantern. This imagined city celebrates connection; its glowing bridge belongs to our fictional story.",
-    "es": "Tu ser querido espera junto al farol. Esta ciudad imaginaria celebra los vínculos; su puente luminoso forma parte de nuestra historia.",
+    "en": "Imagined story setting. This city and reunion are original fiction, not a shared Mexican afterlife belief. The lantern draws your eye to one remembered companion; their stylized clothing does not portray a named region.",
+    "es": "Escenario imaginario. Esta ciudad y el reencuentro son ficción original, no una creencia común sobre el más allá en México. El farol te acerca a una persona recordada; su ropa estilizada no representa una región concreta.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   },
@@ -18,8 +18,8 @@
   "concert": {
     "title": "Songs we carry",
     "spanishTitle": "Canciones que recordamos",
-    "en": "A singer and musicians gather the plaza around a familiar melody. Listen, watch the dancers, and discover a question beside the stage.",
-    "es": "La cantante y los músicos reúnen a la plaza con una melodía familiar. Escucha, observa el baile y descubre una pregunta junto al escenario.",
+    "en": "The opera house is our metaphor for songs shared across generations, not a documented ritual site. Sit with your companion and notice the guitar, piano and singers: familiar music gives this imagined gathering its meaning.",
+    "es": "El teatro es una metáfora de las canciones que comparten las generaciones, no un lugar ritual documentado. Siéntate con tu acompañante y observa la guitarra, el piano y las voces: la música da sentido a esta reunión imaginaria.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   },
@@ -28,6 +28,14 @@
     "spanishTitle": "Un río de pétalos",
     "en": "Glowing petals fall beneath the skyline. These impossible waterfalls and the giant colorful creature are fantasy, inspired by a world built from memory.",
     "es": "Pétalos luminosos caen bajo la ciudad. Estas cascadas imposibles y la criatura de colores son fantasía, inspirada en un mundo de recuerdos.",
+    "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
+    "fictional": true
+  },
+  "lantern-court": {
+    "title": "A table by the lights",
+    "spanishTitle": "Una mesa junto a los faroles",
+    "en": "Follow the alley from Spirit Street into a courtyard where bakers serve pan de muerto and hot chocolate. In our imagined city this is a place to stop and share a story. In living communities, families prepare different foods for their ofrendas.",
+    "es": "Sigue el callejón hasta un patio donde sirven pan de muerto y chocolate caliente. En nuestra ciudad imaginaria, este es un lugar para compartir historias. En las comunidades de los vivos, cada familia elige qué alimentos poner en la ofrenda.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   },
@@ -82,8 +90,8 @@
   "foyer": {
     "title": "Royal Marble Foyer",
     "spanishTitle": "Vestíbulo Real de Mármol",
-    "en": "Beneath gilded Corinthian colonnades and coffered arches, guests step out of Calle de los Espíritus into Teatro de los Recuerdos, where ushers welcome every family story.",
-    "es": "Bajo columnatas doradas y arcos artesonados, los visitantes cruzan de la Calle de los Espíritus al Teatro de los Recuerdos, donde cada historia familiar tiene un lugar.",
+    "en": "The handmade textures, warm lamps and red carpet carry familiar materials from the living town into our fictional theatre. The architecture sets the scene for a musical memory; it does not represent a shared belief about the afterlife.",
+    "es": "Las texturas artesanales, las lámparas cálidas y la alfombra roja llevan materiales familiares del pueblo a nuestro teatro ficticio. La arquitectura prepara un recuerdo musical; no representa una creencia común sobre el más allá.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   },
@@ -98,16 +106,16 @@
   "upper-galleries": {
     "title": "Highest Clerestory Sky Gallery",
     "spanishTitle": "Galería Alta del Claristorio",
-    "en": "Ascending six sweeping Imperial staircases past four horseshoe balcony tiers brings you 38 meters above the parterre, beside the 16-meter crystal chandelier and painted celestial dome.",
-    "es": "Subiendo por seis escalinatas imperiales a través de cuatro pisos de palcos llegas a 38 metros sobre la platea, junto al gran candelabro de cristal y la bóveda celeste.",
+    "en": "Look back at the people gathered below: one performance holds many private memories. These monumental galleries are original stage design. Think of a song you might share with someone, rather than treating the height as a measure of remembrance.",
+    "es": "Observa a las personas reunidas abajo: una actuación reúne muchos recuerdos privados. Estas galerías monumentales son un diseño original. Piensa en una canción que compartirías con alguien; la altura no mide el valor del recuerdo.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   },
   "sky-crown": {
     "title": "Grand Opera Sky Crown Belvedere",
     "spanishTitle": "Mirador de la Corona del Teatro",
-    "en": "Above the clerestory skylight, the rooftop belvedere opens 40.5 meters in the sky—framing the soaring Gran Alebrije Guardián, Cascadas de Cempasúchil, fireworks, and the entire remembered city.",
-    "es": "Sobre el tragaluz del claristorio, el mirador de la azotea se abre a 40.5 metros de altura frente al Gran Alebrije Guardián, las cascadas de cempasúchil y toda la ciudad luminosa.",
+    "en": "The rooftop opens one final view across the invented city. The flying creature and petal falls are fantasy. Choose a person, story or small act of care to carry back to the living town, where the journey finds its purpose.",
+    "es": "La azotea ofrece una última vista de la ciudad inventada. La criatura voladora y las cascadas de pétalos son fantasía. Elige una persona, una historia o un gesto de cuidado para llevar de vuelta al pueblo de los vivos.",
     "source": "https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054",
     "fictional": true
   }

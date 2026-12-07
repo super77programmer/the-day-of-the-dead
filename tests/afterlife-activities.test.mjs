@@ -26,12 +26,12 @@ test('Grand Opera Afterlife keeps only terrace and concert activities with nothi
 });
 
 test('Grand Opera activity results persist, repair damaged state, and survive backup merges',()=>{
- const storage=memory(),model=createAfterlifeJourney(storage);
+ const storage=memory(),model=createAfterlifeJourney(storage,{rememberDedication:()=>true});
  assert.equal(model.act('concert','beat').ok,false,'concert waits until terrace handoff');
  assert.equal(model.act('terrace','give:Abuela Rosa').done,true);
  assert.equal(model.act('concert','beat').done,true);
  assert.ok(model.finished);
- const again=createAfterlifeJourney(storage);
+ const again=createAfterlifeJourney(storage,{restoreDedication:true});
  assert.ok(again.finished);
  assert.equal(again.activities.terrace.name,'Abuela Rosa');
  assert.equal(again.activity('concert').done,true);

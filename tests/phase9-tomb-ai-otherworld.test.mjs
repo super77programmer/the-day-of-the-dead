@@ -105,7 +105,7 @@ test('dual-mode game plaques default disabled for normal exploration while World
   const runtimeTs=await readFile(path.join(root,'src/world/runtime.ts'),'utf8');
   const learningObjTs=await readFile(path.join(root,'src/world/learning-objects.ts'),'utf8');
 
-  assert.ok(mainTs.includes('let memory=readMemory(storage),sound=false,readingMusicConsent=false,studyGameMode=false;'),'study/game mode stays off by default at threshold');
+  assert.match(mainTs,/\bstudyGameMode\s*=\s*false;/,'study/game mode stays off by default at threshold');
   assert.ok(mainTs.includes('enter-guided')&&mainTs.includes('enter-world-game')&&mainTs.includes('skip-intro'),'main.ts exposes all three exploration modes');
   assert.ok(mainTs.includes('createProjectController')&&mainTs.includes('createWorldStudyUI'),'main.ts restores the 9-game project controller for game mode');
   assert.ok(learningObjTs.includes('let active=\'\',enabled=false'),'learning plaques default hidden when not in study/game mode');

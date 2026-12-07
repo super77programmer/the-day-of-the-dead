@@ -10,13 +10,13 @@ export function npcTouchesSolid(x,z,radius,height,obstacle,y=.035){
  return dx*dx+dz*dz<radius*radius-1e-8;
 }
 /** Segment / box intersection at eye height prevents greetings through walls. */
-export function npcSightBlocked(from,to,o){
+export function npcSightBlocked(from,to,o,edge=.02){
  let near=0,far=1;
  for(const [key,min,max] of [['x',o.minX,o.maxX],['y',o.minY,o.maxY],['z',o.minZ,o.maxZ]]){
   const delta=to[key]-from[key];if(Math.abs(delta)<1e-8){if(from[key]<min||from[key]>max)return false;continue;}
   let a=(min-from[key])/delta,b=(max-from[key])/delta;if(a>b)[a,b]=[b,a];near=Math.max(near,a);far=Math.min(far,b);if(near>far)return false;
  }
- return near<.98&&far>.02;
+ return near<1-edge&&far>edge;
 }
 /** Authored footpaths plus actual body sweeps: residents never improvise shortcuts through scenery. */
 export function createNpcCrowd(walkers){

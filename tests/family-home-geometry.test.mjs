@@ -173,3 +173,62 @@ test('both controllers, dinner spoons and folded paper stay in the actual hands 
     }
   }
 });
+
+test('foyer decoration is cut paper held by cords above the visitor route',()=>{
+  const flags=meshes.filter(o=>o.name==='Foyer cut-paper flag');
+  const cords=meshes.filter(o=>o.name==='Foyer papel picado support cord');
+  assert.equal(flags.length,22);assert.equal(cords.length,2);
+  for(const flag of flags){
+    assert.equal(flag.geometry.attributes.position.count,4,'paper is a thin sheet');
+    assert.ok(flag.material.map&&flag.material.alphaTest>0,'cutouts reveal the room behind the paper');
+    const top=flag.getWorldPosition(new T.Vector3());
+    const ray=new T.Raycaster(top.clone().add(new T.Vector3(0,0,.06)),new T.Vector3(0,0,-1),0,.12);
+    assert.ok(ray.intersectObjects(cords,false).length,'the paper upper edge meets its support cord');
+    assert.ok(new T.Box3().setFromObject(flag).min.y>2.5,'paper keeps the walking view open');
+  }
+});
+
+test('large home floors retain the authored floor texture density',()=>{
+  let checked=0;
+  for(const floor of meshes.filter(o=>o.userData.domesticFloorUV)){
+    const uv=floor.geometry.attributes.uv,n=floor.geometry.attributes.normal,map=floor.material.map;
+    const top=[];for(let i=0;i<n.count;i++)if(n.getY(i)>.9)top.push([uv.getX(i),uv.getY(i)]);
+    const span=axis=>Math.max(...top.map(v=>v[axis]))-Math.min(...top.map(v=>v[axis]));
+    assert.ok(Math.abs(span(0)*map.repeat.x/floor.scale.x-1/1.6)<1e-6);
+    assert.ok(Math.abs(span(1)*map.repeat.y/floor.scale.z-1/1.6)<1e-6);
+    checked++;
+  }
+  assert.ok(checked>=3,'entrance, parlor and salon floors are all corrected');
+});
+
+test('the bedroom stop frames the woman and real photograph together at desktop and phone widths',async()=>{
+  await access(path.join(root,'public/assets/abuelita-portrait.jpg'));
+  upper.update(1.2,true);dynamic.updateMatrixWorld(true);
+  const woman=dynamic.getObjectByName('Woman crying at mother portrait');
+  const tear=woman.getObjectByName('Glistening tear');
+  const photoFrame=fixed.getObjectByName('Framed portrait of mother');
+  const photo=photoFrame.children.find(o=>o.geometry?.type==='PlaneGeometry');
+  assert.ok(photo?.material?.map);
+  const pose=journeyPose(.674);
+  const screenPoints=[
+    tear.getWorldPosition(new T.Vector3()),
+    ...[[0,0],[0,-.12],[-.14,.13],[.14,.13]].map(([x,y])=>photo.localToWorld(new T.Vector3(x,y,0))),
+  ];
+  const photoCenter=photo.getWorldPosition(new T.Vector3());
+  const wick=photoFrame.parent.children.find(o=>o.isMesh&&Math.abs(o.position.x+.24)<1e-6&&o.scale.y===.088);
+  assert.ok(wick);
+  assert.ok(upper.portraitLightAnchor.distanceTo(wick.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,wick.scale.y*1.03,0)))<1e-6);
+  for(const aspect of [1366/768,390/844]){
+    const camera=new T.PerspectiveCamera(pose.fov+(aspect<.8?7:0),aspect,.08,20);
+    camera.position.fromArray(pose.position);camera.lookAt(new T.Vector3().fromArray(pose.target));camera.updateMatrixWorld();
+    for(const p of screenPoints){
+      const ndc=p.clone().project(camera);
+      assert.ok(Math.abs(ndc.x)<.92&&Math.abs(ndc.y)<.85,`both subjects belong inside the frame at ${aspect}: ${ndc.toArray()}`);
+      const d=p.clone().sub(camera.position);
+      const hits=new T.Raycaster(camera.position,d.clone().normalize(),.08,d.length()-.018).intersectObjects(meshes,false);
+      assert.equal(hits.length,0,JSON.stringify({p:p.toArray(),hits:hits.map(h=>[h.object.name,h.object.parent.name,h.point.toArray()])}));
+    }
+    const normal=new T.Vector3(0,0,1).transformDirection(photo.matrixWorld);
+    assert.ok(normal.dot(camera.position.clone().sub(photoCenter).normalize())>.45,'the photograph faces the visitor, it is not a back view');
+  }
+});

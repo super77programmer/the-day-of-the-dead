@@ -1,3 +1,3 @@
 # Group narration
 
-The group provides all spoken narration. There is no automatic recorded narration or device speech in the current application. Guide cards are bilingual written references. The script drafts in this folder and `src/narration-scripts.json` remain available for the group to adapt and record. French/German films remain captioned silent animations with student microphone recording available in Project tasks.
+The group provides any student narration submitted for school. The French and German Task Sheet 3 interviews on the site are completed captioned animations with AI-generated voices; those voices do not count as student speaking. Guide cards remain written references. The group should record its own members for Steps 8 and 9 and submit those clips through the assigned Classroom activities.

@@ -3,12 +3,47 @@ import {createSoundSession,cityMusicMix} from './city-audio-model.mjs';
 type Mix={position:number[];paused?:boolean;ducked?:boolean;quiet?:boolean};
 type Assets={notes:{midi:number;buffer:AudioBuffer}[]};
 import {buildMusicScore,musicTracks} from './music-scores.mjs';
+import {scenicMelodyAt,SCENIC_BEAT_SECONDS} from './world/scenic-opera.mjs';
 type Event={time:number;duration:number;note:number;kind:'violin'|'guitar'|'strings'|'bell'|'choir'|'horn';level:number};
 
 export function createCityAudio(options:{onState?:(state:string)=>void}={}){
  let context:AudioContext|undefined,suspendTimer:ReturnType<typeof setTimeout>|undefined,enableRevision=0,disposed=false;
  let volume=.8,lastState:Mix={position:[0,1.75,0]},selected='courtyard',changeTrack:(()=>void)|undefined;
  const plucks=new Map<number,AudioBuffer>();
+ const scenicNotes=new Set<AudioScheduledSourceNode>();
+ let lastScenicBeat='';
+ function silenceScenicCue(){
+  lastScenicBeat='';
+  scenicNotes.forEach(source=>{try{source.stop();}catch{}});
+  scenicNotes.clear();
+ }
+ function playScenicCue(arrangement:'house'|'opera',beat:number){
+  if(disposed)return;
+  const key=arrangement+':'+beat;
+  if(key===lastScenicBeat)return;
+  lastScenicBeat=key;
+  const notes=scenicMelodyAt(beat,arrangement);
+  let ctx:AudioContext;try{ctx=getContext();}catch{return;}
+  const start=()=>{
+   if(disposed||lastScenicBeat!==key||ctx.state!=='running')return;
+   for(const {midi,voice} of notes){
+    const now=ctx.currentTime+.006,gain=ctx.createGain();
+    let source:AudioScheduledSourceNode;
+    if(voice==='guitar'){const string=ctx.createBufferSource();string.buffer=pluck(midi);source=string;}
+    else{const tone=ctx.createOscillator();tone.type=voice==='song'?'sine':'triangle';tone.frequency.value=440*2**((midi-69)/12);source=tone;}
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.linearRampToValueAtTime(Math.max(.0001,volume*(voice==='song'?.115:.08)),now+(voice==='song'?.07:.014));
+    gain.gain.exponentialRampToValueAtTime(.0001,now+SCENIC_BEAT_SECONDS*.94);
+    source.connect(gain).connect(ctx.destination);
+    scenicNotes.add(source);
+    source.onended=()=>{scenicNotes.delete(source);source.disconnect();gain.disconnect();};
+    source.start(now);source.stop(now+SCENIC_BEAT_SECONDS);
+   }
+  };
+  if(ctx.state==='running')start();
+  else void ctx.resume().then(start).catch(()=>{});
+ }
+
  const getContext=()=>context??=new AudioContext();
  function pluck(note:number){
   if(plucks.has(note))return plucks.get(note)!;const ctx=getContext(),frequency=440*2**((note-69)/12),length=Math.max(2,Math.round(ctx.sampleRate/frequency));
@@ -68,7 +103,7 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
   const ctx=getContext(),specs=[['a4',69],['c5',72],['e5',76]] as const;
   const notes=await Promise.all(specs.map(async([name,midi])=>{const response=await fetch('/audio/instruments/violin-'+name+'.wav');if(!response.ok)throw new Error('Instrument unavailable');return {midi,buffer:await ctx.decodeAudioData(await response.arrayBuffer())};}));return {notes};
  },start:(assets:Assets)=>engine(assets)});
- return {setVolume(value:number){volume=Math.max(0,Math.min(1,value));session.update(lastState);},get volume(){return volume;},selectTrack(id:string){if(!musicTracks.some(t=>t.id===id)||id===selected)return;selected=id;changeTrack?.();},get selected(){return selected;},async enable(){if(disposed)return false;const token=++enableRevision;try{if(suspendTimer)clearTimeout(suspendTimer);await getContext().resume();if(disposed||token!==enableRevision)return false;return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
+ return {playScenicCue,silenceScenicCue,setVolume(value:number){volume=Math.max(0,Math.min(1,value));session.update(lastState);},get volume(){return volume;},selectTrack(id:string){if(!musicTracks.some(t=>t.id===id)||id===selected)return;selected=id;changeTrack?.();},get selected(){return selected;},async enable(){if(disposed)return false;const token=++enableRevision;try{if(suspendTimer)clearTimeout(suspendTimer);await getContext().resume();if(disposed||token!==enableRevision)return false;return await session.enable();}catch{if(token===enableRevision&&!disposed)options.onState?.('unavailable');return false;}},
   setEnabled(value:boolean){if(value)return this.enable();enableRevision++;return session.setEnabled(false);},
   playInteractionChime(kind:'candle'|'hearth'|'wheel'|'music'|'shop'){
    if(disposed)return;
@@ -85,5 +120,5 @@ export function createCityAudio(options:{onState?:(state:string)=>void}={}){
     }).catch(()=>{});
    }catch{}
   },
-  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;enableRevision++;session.dispose();if(suspendTimer)clearTimeout(suspendTimer);void context?.close();plucks.clear();}};
+  update(state:Mix){lastState=state;session.update(state);},dispose(){disposed=true;silenceScenicCue();enableRevision++;session.dispose();if(suspendTimer)clearTimeout(suspendTimer);void context?.close();plucks.clear();}};
 }

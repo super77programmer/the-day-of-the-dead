@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { journeyPose, chapterAt, boundWalk, resolveWalk, stops } from '../src/world/journey.mjs';
 
-test('the entrance travels through the eye before arriving at walking height', () => {
-  const eye = journeyPose(.16);
-  assert.ok(Math.abs(eye.position[0] - .58) < .05);
-  assert.ok(eye.position[2] < 1 && eye.position[2] > -.5);
+test('the entrance walks through the centre of the town gate', () => {
+  const opening = journeyPose(.16);
+  assert.ok(Math.abs(opening.position[0]) < .05);
+  assert.ok(opening.position[2] < 1 && opening.position[2] > -.5);
   const street = journeyPose(stops[1].progress);
   assert.ok(street.position[2] < -5);
   assert.ok(street.position[1] >= 1.6 && street.position[1] <= 2);
@@ -61,8 +61,8 @@ test('the guided camera leaves the home through the center of the doorway',()=>{
   }
   assert.ok(crossings>0);
 });
-test('the full eye passage stays centered until the camera clears the skull',()=>{
-  for(const progress of [.16,.17,.18,.185]){const [x,y]=journeyPose(progress).position;assert.ok(Math.abs(x-.58)<.03);assert.ok(Math.abs(y-2.78)<.08);}
+test('the camera stays at walking height through the arch',()=>{
+  for(const progress of [.16,.17,.18,.185]){const [x,y]=journeyPose(progress).position;assert.ok(Math.abs(x)<.1);assert.ok(Math.abs(y-1.75)<.07);}
 });
 test('the expanded journey includes a family meal and celebration courtyard',()=>{
   assert.ok(stops.some(s=>s.id==='family'));
@@ -78,4 +78,15 @@ test('camera turns remain smooth without interpolating targets through the lens'
     if(previous)assert.ok(Math.acos(Math.min(1,unit.reduce((sum,v,j)=>sum+v*previous[j],0)))<.08,`abrupt turn at ${i/30000}`);
     previous=unit;
   }
+});
+
+test('walking uses the actual stair floor for each wall slide',()=>{
+ const x=-16.2,z=-12,eye=1.75+(z+14.2)/5.4*3.3;
+ // This block is above the visitor at the starting tread and intersects their
+ // head only after the uphill step. A horizontal step should remain possible.
+ const solid={minX:x+.249,maxX:x+.4,minZ:z-.1,maxZ:z+.16,minY:eye+.16,maxY:eye+.5};
+ const next=resolveWalk([x+.035,eye,z+.04],[x,eye,z],[solid]);
+ assert.ok(next[0]>x+.03,'walk sideways under overhead trim at the initial stair height');
+ assert.equal(next[2],z,'the uphill step must stop at the underside of the trim');
+ assert.ok(Math.abs(next[1]-eye)<.001,'blocked uphill movement does not change the eye height');
 });

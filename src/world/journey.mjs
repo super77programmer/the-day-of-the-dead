@@ -1,6 +1,8 @@
 import {groundRooms} from './walkable-area.mjs';
 import {MEMORIAL} from './memorial-location.mjs';
 import {HOME_LAYOUT} from './home-layout.mjs';
+import {editionFloor} from './world-editions.mjs';
+import {townGate} from './town-gate.mjs';
 const quarterProgress=p=>p<=.9?p:.9+(p-.9)*(.025/.072);
 export const stops = [
   {id:'threshold',name:'The threshold',progress:0,start:0},
@@ -29,16 +31,16 @@ export const stops = [
   {id:'garden',name:'A final light',progress:1,start:.9991},
 ];
 const frames = [
-  [0,[0,2.65,7.9],[0,2.35,0],43],
-  [.09,[.38,2.78,3.6],[.58,2.78,-2],48],
-  [.16,[.58,2.78,.35],[.58,2.78,-5],62],
-  [.188,[.58,2.78,-1.4],[.58,2.78,-8],60],
-  [.215,[.5,1.85,-3.5],[0,2.25,-16],57],
+  [0,[0,1.78,12.4],[0,2.7,.2],51],
+  [townGate.approach,[0,1.78,6.2],[0,2.95,.2],61],
+  [.16,[0,1.77,.55],[0,2.05,-4.8],58],
+  [.188,[.05,1.76,-1.40],[.05,2.04,-8],57],
+  [townGate.exit,[.5,1.85,-3.5],[0,2.25,-16],57],
   [.27,[0,1.75,-9.5],[0,2.35,-23],56],
   [.335,[.1,1.75,-18],[-5,2,-21],56],
   [.378,[-3.6,1.75,-21],[-9.2,1.85,-21],57],
   [.42,[-7.1,1.75,-21],[-11.7,1.8,-21],58],
-  [.43,[-5.85,1.75,-18.3],[-6.4,1.45,-13.2],58],
+  [.43,[-6.6,1.75,-18.3],[-6.4,1.45,-13.2],58],
   [.442,[-4.65,1.75,-13.0],[-7.25,1.25,-13.2],58],
   [.454,[-5.85,1.75,-18.3],[-10.5,1.75,-18.3],57],
   [.464,[-10.6,1.75,-18.3],[-18,1.65,-20.1],57],
@@ -62,7 +64,9 @@ const frames = [
   [.659,[-21.2,5.05,-9.65],[-18.25,4.7,-8.4],56],
   [.660,[-18.25,5.05,-8.4],[-15,4.7,-9],56],
   [.662,[-14.05,5.05,-8.4],[-10.2,4.5,-11.4],56],
-  [.674,[-13.65,5.05,-14.7],[-9.6,3.95,-14.85],58],
+  [.670,[-13.65,5.05,-14.7],[-11.35,4.34,-13.24],60],
+  [.674,[-11.08,5.05,-14.7],[-11.40,4.30,-13.17],64],
+  [.678,[-13.65,5.05,-14.7],[-11.35,4.34,-13.24],60],
   [.686,[-14.05,5.05,-8.4],[-16.2,4.4,-10.5],56],
   [.699,[-16.2,5.05,-8.4],[-16.2,2.3,-14.2],56],
   [.715,[-16.2,3.4,-11.5],[-16.2,1.75,-14.6],56],
@@ -121,7 +125,9 @@ frames.push(
   [.9277,[54.8,1.75,-58.5],[49.5,2.0,-60.8],60],
   [.9278,[53.5,1.75,-64.5],[53.5,2.4,-74.0],61],
   [.9279,[54.8,1.75,-58.5],[55.1,2.0,-52.0],59],
-  [.9280,[55.1,1.75,-54.2],[53.8,2.1,-45.5],59],
+  [.9280,[55.1,1.75,-54.2],[53.05,2.1,-52.8],59],
+  [.928015,[53.05,1.75,-53.25],[54.4,2.1,-47.5],59],
+  [.928035,[53.05,1.75,-48.15],[53.8,2.1,-45.6],59],
   [.92805,[53.8,1.75,-45.6],[49.0,2.1,-44.2],59],
   [.9281,[49.0,1.75,-44.2],[49.0,2.2,-39.8],59],
   [.9282,[49.0,1.75,-39.8],[38.5,2.0,-39.8],59],
@@ -142,7 +148,7 @@ frames.push(
   [.967,[31,1.75,-21.4],[31,2,-13.9],58],
   [.970,[31,1.75,-13.9],[27,1.7,-13.9],58],
   [.973,[28.8,1.75,-13.9],[24.2,1.4,-13.9],58],
-  [.976,[HOME_LAYOUT.stopX,1.75,-13.9],[21.7,1.4,-13.9],59],
+  [.976,[HOME_LAYOUT.stopX,1.75,-13.9],[22.08,1.35,-14.75],56],
   [.979,[28.8,1.75,-13.9],[31,1.8,-13.9],58],
   [.9805,[31,1.75,-13.9],[33,2,-20],58],
   [.982,[33,1.75,-20],[36.5,2,-26.5],58],
@@ -273,12 +279,17 @@ export function walkingEyeHeight(x,z,previousEye=1.75){
   }
   return 1.75;
 }
-function walkRoomsForEye(prevEye){
-  return [...(prevEye>4.7?[...upperRooms,...workshopUpperRooms]:groundRooms),stairs,...workshopStairs];
+function walkRoomsForEye(prevEye,surfaces){
+  return [...(prevEye>4.7?[...upperRooms,...workshopUpperRooms]:groundRooms),stairs,...workshopStairs,
+    ...surfaces.map(({x0,x1,z0,z1})=>[x0,x1,z0,z1])];
 }
-function stepBoundWalk(x,z,prevX,prevZ,prevEye){
-  const rooms=walkRoomsForEye(prevEye);
-  if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,walkingEyeHeight(x,z,prevEye),z];
+function editionEye(x,z,prevEye,surfaces){
+  const base=editionFloor(x,z,surfaces);
+  return base===null?walkingEyeHeight(x,z,prevEye):1.75+base;
+}
+function stepBoundWalk(x,z,prevX,prevZ,prevEye,surfaces){
+  const rooms=walkRoomsForEye(prevEye,surfaces);
+  if(rooms.some(r=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])) return [x,editionEye(x,z,prevEye,surfaces),z];
   const inside=rooms.filter(r=>prevX>=r[0]&&prevX<=r[1]&&prevZ>=r[2]&&prevZ<=r[3]);
   const candidates=inside.length?inside:rooms.filter(r=>prevX>=r[0]-.2&&prevX<=r[1]+.2&&prevZ>=r[2]-.2&&prevZ<=r[3]+.2);
   const pool=candidates.length?candidates:[rooms[0]];
@@ -287,36 +298,40 @@ function stepBoundWalk(x,z,prevX,prevZ,prevEye){
     const cx=clamp(x,r[0],r[1]),cz=clamp(z,r[2],r[3]),d2=(cx-x)*(cx-x)+(cz-z)*(cz-z);
     if(d2<bestD2){bestD2=d2;bestX=cx;bestZ=cz;}
   }
-  return [bestX,walkingEyeHeight(bestX,bestZ,prevEye),bestZ];
+  return [bestX,editionEye(bestX,bestZ,prevEye,surfaces),bestZ];
 }
-export function boundWalk(proposed,previous) {
+export function boundWalk(proposed,previous,surfaces=[]) {
   const x=proposed[0],z=proposed[2];
-  const rooms=walkRoomsForEye(previous[1]);
+  const rooms=walkRoomsForEye(previous[1],surfaces);
   if(rooms.some(r=>previous[0]>=r[0]&&previous[0]<=r[1]&&previous[2]>=r[2]&&previous[2]<=r[3]&&x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3])){
-    return [x,walkingEyeHeight(x,z,previous[1]),z];
+    return [x,editionEye(x,z,previous[1],surfaces),z];
   }
   const dist=Math.hypot(x-previous[0],z-previous[2]);
-  if(dist<=.35)return stepBoundWalk(x,z,previous[0],previous[2],previous[1]);
+  if(dist<=.35)return stepBoundWalk(x,z,previous[0],previous[2],previous[1],surfaces);
   const steps=Math.ceil(dist/.35);
   let cur=[previous[0],previous[1],previous[2]];
   for(let i=1;i<=steps;i++){
     const t=i/steps;
-    const next=stepBoundWalk(previous[0]+(x-previous[0])*t,previous[2]+(z-previous[2])*t,cur[0],cur[2],cur[1]);
+    const next=stepBoundWalk(previous[0]+(x-previous[0])*t,previous[2]+(z-previous[2])*t,cur[0],cur[2],cur[1],surfaces);
     if(Math.hypot(next[0]-cur[0],next[2]-cur[2])<1e-6&&i<steps)return next;
     cur=next;
   }
   return cur;
 }
 export function blockedAt(x,z,colliders,radius=.24,eye=1.75){return colliders.some(c=>(c.minY??-Infinity)<eye+.15&&(c.maxY??Infinity)>eye-1.55&&x>c.minX-radius&&x<c.maxX+radius&&z>c.minZ-radius&&z<c.maxZ+radius);}
-export function resolveWalk(proposed,previous,colliders) {
-  const goal=boundWalk(proposed,previous),steps=Math.max(1,Math.ceil(Math.hypot(goal[0]-previous[0],goal[2]-previous[2])/.08));
+export function resolveWalk(proposed,previous,colliders,surfaces=[]) {
+  const goal=boundWalk(proposed,previous,surfaces),steps=Math.max(1,Math.ceil(Math.hypot(goal[0]-previous[0],goal[2]-previous[2])/.08));
   let x=previous[0],z=previous[2],eye=previous[1];const dx=(goal[0]-x)/steps,dz=(goal[2]-z)/steps;
+  const tryStep=(nextX,nextZ)=>{
+    const step=boundWalk([nextX,eye,nextZ],[x,eye,z],surfaces);
+    if(Math.abs(step[1]-eye)>.28||blockedAt(step[0],step[2],colliders,.24,step[1]))return false;
+    [x,eye,z]=step;
+    return true;
+  };
   for(let i=0;i<steps;i++){
-    const step=boundWalk([x+dx,eye,z+dz],[x,eye,z]);
-    if(Math.abs(step[1]-eye)>.28)continue;
-    if(!blockedAt(step[0],z,colliders,.24,step[1]))x=step[0];
-    if(!blockedAt(x,step[2],colliders,.24,step[1]))z=step[2];
-    eye=walkingEyeHeight(x,z,eye);
+    if(tryStep(x+dx,z+dz))continue;
+    if(dx)tryStep(x+dx,z);
+    if(dz)tryStep(x,z+dz);
   }
   return [x,eye,z];
 }

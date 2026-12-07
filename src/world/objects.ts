@@ -15,6 +15,9 @@ const flameGeo=(()=>{
   }
   g.computeVertexNormals();return g;
 })();
+// Candle flames scale around the wick, rather than around their centre.
+const candleFlameGeo=cloneGeometry(flameGeo).translate(0,.88,0);
+export const isWickAnchoredFlame=(geometry:T.BufferGeometry)=>geometry===candleFlameGeo;
 const seqIndexCache=new Map<number,T.BufferAttribute>();
 /** Copies a geometry without re-running its generator: `SphereGeometry.clone()` first builds a default 32×16 sphere, then discards it. */
 export function cloneGeometry(geo:T.BufferGeometry){return new T.BufferGeometry().copy(geo);}
@@ -66,7 +69,7 @@ export function candle(parent:T.Object3D,p:Palette,x:number,y:number,z:number,h=
   cylinder(parent,p.gold,x,y+.038,z,.105,.032);
   cylinder(parent,p.wax,x,y+h/2+.045,z,.072,h);
   cylinder(parent,p.cream,x,y+h+.04,z,.078,.024);
-  const flame=mesh(parent,flameGeo,p.flame,x,y+h+.125,z,.038,.088,.038);return flame;
+  return mesh(parent,candleFlameGeo,p.flame,x,y+h+.052,z,.038,.088,.038);
 }
 export function sign(parent:T.Object3D,text:string,x:number,y:number,z:number,w=2,h=.7,rotation=0) {
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=rotation;parent.add(g);
@@ -143,7 +146,9 @@ function calaveraTemplate(miniature:boolean){
 export function calavera(p:Palette,miniature=false) {
   const g=new T.Group();g.name='CalaveraThreshold';
   for(const {role,geo} of calaveraTemplate(miniature)){
-    const m=new T.Mesh(geo,p[role]);m.castShadow=!miniature;m.receiveShadow=true;g.add(m);
+    const m=new T.Mesh(geo,p[role]);m.castShadow=!miniature;
+    // Avoid shadow-map acne on the close-up bevel while preserving its cast shadow.
+    m.receiveShadow=miniature;g.add(m);
   }
   const eye=new T.Object3D();eye.name='EyePortalAnchor';eye.position.set(.58,.48,.35);g.add(eye);
   return g;

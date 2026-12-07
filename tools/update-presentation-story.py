@@ -1,39 +1,56 @@
 #!/usr/bin/env python3
-"""Update the two existing presentation exports to match the current story."""
+"""Bring the presentation and group recording PDFs into line with the latest brief."""
 from pathlib import Path
 import fitz
-from pptx import Presentation
 
-root=Path(__file__).resolve().parents[1]/'public/project'
-title='A photograph remembered'
-lines=[
- "Lucía leaves Abuela Rosa’s ofrenda frame empty.",
- 'Conflict: she fears choosing the wrong photograph.',
- 'Climax: Abuela’s bicycle story reveals the right picture.',
- 'Resolution: Lucía fills the frame and shares the story.',
-]
-language='French and German films are prepared; students record their voices.'
-ppt=Presentation(root/'presentation.pptx')
-for slide_index,old,new in [(3,'A family photograph',title),(3,'Elena carries a photograph',lines),(10,'Prepared: research drafts',None)]:
- shape=next(s for s in ppt.slides[slide_index].shapes if s.has_text_frame and s.text.startswith(old))
- if isinstance(new,list):
-  for para,value in zip(shape.text_frame.paragraphs,new): para.runs[0].text=value
- elif new is not None: shape.text_frame.paragraphs[0].runs[0].text=new
- else:
-  para=next(p for p in shape.text_frame.paragraphs if p.text=='Foreign-language tasks deferred by request.')
-  para.runs[0].text=language
-ppt.save(root/'presentation.pptx')
-doc=fitz.open(root/'presentation.pdf');background=(17/255,26/255,47/255);body=(1,245/255,223/255);gold=(1,188/255,85/255)
-page=doc[3];assert 'Elena carries a photograph' in page.get_text()
-page.add_redact_annot(fitz.Rect(44,62,700,91),fill=background,cross_out=False)
-page.add_redact_annot(fitz.Rect(44,134,900,254),fill=background,cross_out=False)
-page.apply_redactions(images=0,graphics=0)
-page.insert_font(fontname='StoryBold',fontfile='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
-page.insert_font(fontname='StoryBody',fontfile='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
-page.insert_text((45,83),title,fontname='StoryBold',fontsize=26,color=gold)
-for y,line in zip((151,183,215,247),lines):page.insert_text((45,y),line,fontname='StoryBody',fontsize=21,color=body)
-page=doc[10];assert 'Foreign-language tasks deferred by request.' in page.get_text()
-page.add_redact_annot(fitz.Rect(44,230,900,254),fill=background,cross_out=False);page.apply_redactions(images=0,graphics=0)
-page.insert_font(fontname='StoryBody',fontfile='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
-page.insert_text((45,247),language,fontname='StoryBody',fontsize=21,color=body)
-tmp=root/'presentation.updated.pdf';doc.save(tmp,garbage=4,deflate=True);doc.close();tmp.replace(root/'presentation.pdf')
+ROOT = Path(__file__).resolve().parents[1] / 'public' / 'project'
+FONT = Path('C:/Windows/Fonts/arial.ttf')
+NAVY = (17/255, 26/255, 47/255)
+AQUA = (1, 245/255, 223/255)
+
+
+def save(doc, target):
+    temp = target.with_suffix('.updated.pdf')
+    doc.save(temp, garbage=4, deflate=True)
+    doc.close()
+    temp.replace(target)
+
+
+def update_presentation():
+    target = ROOT / 'presentation.pdf'
+    doc = fitz.open(target)
+    page = doc[10]
+    text = page.get_text()
+    if 'Check the Step 4 dialogue, audio and captions.' not in text:
+        page.add_redact_annot(fitz.Rect(43, 161, 905, 224), fill=NAVY, cross_out=False)
+        page.apply_redactions(images=0, graphics=0)
+        page.insert_font(fontname='CurrentBody', fontfile=str(FONT))
+        page.insert_text((45, 184), 'Still needed: complete language videos, mobile-app evidence,', fontname='CurrentBody', fontsize=17, color=AQUA)
+        page.insert_text((45, 207), 'group recording, role assignments, print checks and hand-in.', fontname='CurrentBody', fontsize=17, color=AQUA)
+        page.add_redact_annot(fitz.Rect(43, 225, 905, 260), fill=NAVY, cross_out=False)
+        page.apply_redactions(images=0, graphics=0)
+        page.insert_text((45, 247), 'Check the Step 4 dialogue, audio and captions.', fontname='CurrentBody', fontsize=15.6, color=AQUA)
+    save(doc, target)
+
+
+def update_recording_pack():
+    target = ROOT / 'group-recording-pack.pdf'
+    doc = fitz.open(target)
+    page = doc[3]
+    old = next((block for block in page.get_text('blocks') if 'Check the two Task Sheet 3' in block[4].replace('ﬁ', 'fi')), None)
+    if old:
+        rect = fitz.Rect(old[0]-2, old[1]-1, old[2]+2, old[3]+2)
+        page.add_redact_annot(rect, fill=(1, 1, 1), cross_out=False)
+        page.apply_redactions(images=0, graphics=0)
+        page.insert_font(fontname='PackText', fontfile=str(FONT))
+        replacement = ('Check both Step 4 animated interviews. Verify the complete French and German dialogue, audible sound, '
+                       'and matching captions from start to end.')
+        result = page.insert_textbox(rect, replacement, fontname='PackText', fontsize=8.3, lineheight=1.23, color=(.13, .13, .16))
+        if result < 0:
+            raise RuntimeError('The updated Step 4 interview note does not fit its handout area.')
+    save(doc, target)
+
+
+update_presentation()
+update_recording_pack()
+print('Updated the presentation and group recording pack for the current language-video requirements.')

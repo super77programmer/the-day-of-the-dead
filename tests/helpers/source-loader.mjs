@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 const urls=new Map();
 export async function sourceURL(file){
+ if(/^\/[A-Za-z]:[\\/]/.test(file))file=file.slice(1);
  if(urls.has(file))return urls.get(file);
  let code=file.endsWith('.json')?'export default '+await readFile(file,'utf8'):ts.transpileModule(await readFile(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
  code=code.replace(/^import\s+['"][^'"]+\.css['"];?$/gm,'');

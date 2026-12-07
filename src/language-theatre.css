@@ -1,0 +1,18 @@
+.language-film-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 14px}
+.language-film-choices button{min-height:48px;border:1px solid #94734d;border-radius:999px;background:#fff;color:#2b2031;font:600 16px 'Source Sans 3',sans-serif;cursor:pointer}
+.language-film-choices button[aria-pressed=true]{background:#352238;color:#fff3dc;border-color:#d5a34a;box-shadow:0 0 0 2px #d5a34a44}
+.language-film-choices button:focus-visible{outline:3px solid #b16b29;outline-offset:3px}
+.language-film-frame{padding:12px;border:1px solid #a77e47;border-radius:16px;background:#171426;color:#fff2da}
+#language-film-title{margin:0 0 10px;font:600 18px 'Fraunces',Georgia,serif;color:#ffe0a4}
+.language-theatre-video{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#05060b;object-fit:contain}
+.language-theatre-video[hidden]{display:none!important}
+#language-film-status{margin:10px 2px 2px;color:#eadcc7;font-size:15px;line-height:1.5}
+.language-film-frame video::-webkit-media-controls-panel{background:linear-gradient(transparent,#171426)}
+@media(max-width:560px){.language-film-frame{padding:9px}.language-film-choices{gap:8px}.language-film-choices button{min-height:46px}}
+.language-film-choices { grid-template-columns: repeat(auto-fit,minmax(min(120px,100%),1fr)); }
+.language-film-choices button { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 8px; border-radius: 12px; }
+.language-film-choices span { font-size: .84em; }
+#group-film-picker { padding: 14px 2px; }
+#group-film-picker label, #group-film-file { display: block; max-width: 100%; }
+#group-film-file { margin: 8px 0; color: inherit; font: inherit; }
+#group-film-picker p { margin: 5px 0; color: #eadcc7; }

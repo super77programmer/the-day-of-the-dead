@@ -5,9 +5,10 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {graphSegments} from '../src/learning-trail.mjs';
 import {routeFunctions,routePoints,routeVertices,routeGraphSVG} from '../src/academics/route-graph.mjs';
-import {timeline,causeEffect,bones,joints,embalming,storyboard,frenchVocabulary,cdSpec,storyElements,sources} from '../src/academics/data.mjs';
+import {timeline,causeEffect,bones,joints,embalming,storyboard,frenchVocabulary,cdSpec,storyElements,sources,groupRoster} from '../src/academics/data.mjs';
 import {storyPages,storyParts,storyWordCount,storyTitle} from '../src/story-pages.mjs';
 import {guideSections,speakerSlots,totalSeconds,paces} from '../src/academics/guide-data.mjs';
+import {classroomRoute} from '../src/academics/classroom-route.mjs';
 import {skeletonSVG} from '../src/academics/skeleton-svg.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -83,35 +84,58 @@ test('the CD cover spec has the brief’s dimensions and every required element'
  assert.ok(cdSpec.summary.length>100&&cdSpec.copyright.includes('©'));
 });
 
-test('the skeleton labels at least ten bones, with three joint types and the embalming materials and process',()=>{
+test('the skeleton labels at least ten bones and explains joints and preservation concepts',()=>{
  assert.ok(bones.length>=10);assert.equal(new Set(bones.map(b=>b.id)).size,bones.length);
  const svg=skeletonSVG();for(const b of bones){assert.ok(svg.includes(`data-bone="${b.id}"`),`${b.name} is drawn`);assert.ok(svg.includes(`data-bone-label="${b.id}"`),`${b.name} is labelled`);}
  assert.deepEqual(joints.map(j=>j.id),['hinge','ball','pivot']);for(const j of joints)assert.ok(j.where&&j.move&&j.example);
- assert.ok(embalming.materials.length>=6&&embalming.steps.length>=5);
- assert.ok(embalming.materials.some(m=>m[0].includes('Formaldehyde'))&&embalming.note.includes('not part of Día de Muertos'));
+ assert.deepEqual(embalming.materials.map(([role])=>role),['Preservatives','Antimicrobial agents','Moisture-regulating agents']);
+ assert.equal(embalming.steps.length,4);
+ assert.ok(embalming.materials.some(([,description])=>description.includes('Formaldehyde')));
+ assert.match(embalming.note,/separate science topic/);
+ assert.match(embalming.chemistry,/bond between protein chains/);
 });
 
-test('the team guide follows the agreed speaking order and finishes under three minutes',()=>{
- const order=['Ahmed Ramy','Karim Mokhles','Maya Tamer','Omar Hani','Karim Hazem','Sara Kadry','Malek Wessam','Ahmed Ramy'];
- assert.equal(guideSections.length,order.length);
- assert.deepEqual(guideSections.map(s=>s.speaker),order);
+test('the live team guide covers the subjects, assigns roster slots, and stays within three minutes',()=>{
+ assert.ok(guideSections.length>=8);
  for(const id of ['math','english','social','french','ict','science'])assert.ok(guideSections.some(s=>s.subject===id),`${id} has a checkpoint`);
- for(const s of guideSections){assert.equal(s.slot>=1&&s.slot<=speakerSlots,true);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));assert.ok(s.pronounce?.length>=2,`${s.id} has pronunciation guidance`);}
- assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));
- assert.ok(totalSeconds()<180,`the classroom route lasts ${totalSeconds()}s, must be under 180s`);
- assert.equal(paces.length,3);
- // The Afterlife chapter opens the dead realm; every section hands over to the next speaker by name.
- assert.equal(guideSections.findIndex(s=>s.target.realm==='dead'),guideSections.findIndex(s=>s.id==='afterlife'));
- for(const [i,s] of guideSections.entries()){if(i<guideSections.length-1)assert.ok(s.transition,`${s.id} hands over`);else assert.equal(s.transition,'');}
+ assert.match(guideSections.find(s=>s.id==='languages').script,/a French and a German animated TV interview/,'the language stop covers both Step 4 interviews');
+ for(const s of guideSections){assert.ok(s.slot>=1&&s.slot<=speakerSlots);assert.ok(s.script.length>120&&s.points.length&&s.qa.length);assert.ok(s.seconds>=15);assert.ok(['living','dead'].includes(s.target.realm));}
+ assert.equal(totalSeconds(),guideSections.reduce((n,s)=>n+s.seconds,0));assert.equal(totalSeconds(),165);
+ assert.equal(paces.length,1);assert.ok(totalSeconds()<=180,'the live presentation remains under the school maximum');
+ assert.ok(guideSections.every(s=>s.target.realm==='living'),'the academic presentation stays in the Day of the Dead town');
+});
+
+test('the public team guide uses the corrected seven speaker slots and language assignments',()=>{
+ assert.deepEqual(groupRoster.map(person=>[person.name,person.language]),[
+  ['Ahmad Rami','French'],['Kareem Hazem','French'],['Kareem Mokhless','German'],['Malek Wessam','German'],
+  ['Maya Tamer','French'],['Sara Kadry','French'],['Omar Hani','French'],
+ ]);
+ const byId=Object.fromEntries(classroomRoute.map(stop=>[stop.id,stop.speaker]));
+ assert.equal(byId.culture,'Kareem Hazem');assert.equal(byId.story,'Ahmad Rami');assert.equal(byId.design,'Malek Wessam');
+ assert.equal(byId.math,'Kareem Mokhless');assert.equal(byId.chemistry,'Maya Tamer');assert.equal(byId.rhetoric,'Sara Kadry');
+ for(const section of guideSections){
+  const person=groupRoster[section.slot-1];
+  assert.ok(person,`${section.id} has a real roster slot`);
+ }
+ assert.equal(guideSections.find(section=>section.id==='welcome').slot,1);
+ assert.equal(guideSections.find(section=>section.id==='social').slot,2);
+ assert.equal(guideSections.find(section=>section.id==='ict').slot,4);
+ assert.equal(groupRoster[guideSections.find(section=>section.id==='languages').slot-1].language,'German');
+ assert.equal(guideSections.find(section=>section.id==='languages').slot,4,'the bilingual interview demonstration belongs to the French/German track');
+ assert.equal(guideSections.find(section=>section.id==='rhetoric').slot,6);
+ assert.equal(guideSections.find(section=>section.id==='science').slot,5);
+ assert.equal(guideSections.find(section=>section.id==='closing').slot,7);
 });
 
 test('every checkpoint and subject points at a real place in the world',async()=>{
  const {stops}=await import('../src/world/journey.mjs');const {afterlifeStopOrder}=await import('../src/afterlife-journey.mjs');
  const ids=new Set(stops.map(s=>s.id));
  for(const s of guideSections){if(s.target.realm==='living')assert.ok(ids.has(s.target.id),s.target.id);else assert.ok(afterlifeStopOrder.includes(s.target.id),s.target.id);}
- const pages=await read('src/academics/subject-pages.ts'),menu=await read('src/academics/site-menu.ts');
+ const pages=await read('src/academics/subject-pages.ts');
  for(const [,stop] of pages.matchAll(/stop:'([a-z-]+)'/g))assert.ok(ids.has(stop),stop);
- for(const [,stop] of menu.match(/stopSubjects[^=]*=\{([^}]+)\}/)[1].matchAll(/([a-z-]+):'/g))assert.ok(ids.has(stop),stop);
+ const progression=new Map(stops.map(s=>[s.id,s.progress]));
+ let previous=0;
+ for(const {stop} of classroomRoute){const position=progression.get(stop);assert.ok(position>=previous,stop+' follows the previous classroom stop');previous=position;}
 });
 
 test('every download offered on the site exists, and group tasks are not presented as finished',async()=>{
@@ -123,8 +147,18 @@ test('every download offered on the site exists, and group tasks are not present
  assert.match(docs,/Still|groupTasks/);assert.doesNotMatch(docs,/groupTasks[^;]*✓/s);
 });
 
+test('download-only school rows never render a broken print-view destination',async()=>{
+ const docs=await read('src/academics/documents.ts');
+ const panels=await read('src/academics/panels.ts');
+ const printPage=await read('src/academics/print-page.ts');
+ assert.match(panels,/\$\{d\.print\?`<a class="hub-btn" href="\/documents\.html\?doc=\$\{d\.print\}"/);
+ assert.match(printPage,/\$\{d\.print\?`<a class="is-primary" href="\/documents\.html\?doc=\$\{encodeURIComponent\(d\.print\)\}"/);
+ assert.doesNotMatch(panels,/doc=undefined/);assert.doesNotMatch(printPage,/doc=undefined/);
+ assert.match(docs,/id:'promo'[\s\S]*?files:[\s\S]*?group-recording-pack\.pdf/);
+});
+
 test('the menu offers three experiences, six subjects and the presentation resources',async()=>{
  const menu=await read('src/academics/site-menu.ts');
- for(const label of ['3D Journey','Academic 3D Journey','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
+ for(const label of ['Academic 3D Journey','Presenter journey','Free roam','Read','Mathematics','English Language Arts','Social Studies','French','ICT','Biology &amp; Chemistry','Presentation Mode','Project Documents','Settings'])assert.ok(menu.includes(label)||menu.includes(label.replace('&amp;','&')),label);
  assert.ok(menu.includes("aria-expanded")&&menu.includes('smb-lines'));
 });

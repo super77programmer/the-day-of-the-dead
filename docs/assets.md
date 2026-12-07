@@ -9,13 +9,9 @@
 
 Create a single wide editorial art triptych for an educational Día de Muertos website. Three equally sized vertical panels side by side, exact hard straight vertical divisions at one-third and two-thirds, no borders or text. LEFT panel: close-up orange cempasúchil marigolds and luminous tall beeswax candles on deep plum altar cloth. CENTER panel: beautifully decorated ivory sugar skull with pink and orange floral icing, surrounded by marigolds, respectful traditional Mexican artisan still life. RIGHT panel: traditional round pan de muerto with bone-shaped bread decoration on a ceramic plate, papel picado softly out of focus. Sophisticated warm candlelit photographic still lifes, rich dark aubergine shadows, golden highlights, tactile materials, elevated museum editorial photography. No people, no words, no watermarks. Each subject fits comfortably within its own vertical third with breathing room. Overall wide landscape format.
 
-## Supplied Catrina illustration
+## Framed ofrenda artwork
 
-- File: `public/assets/catrina-reference.jpg`.
-- Source: `public/images/catrina.jpg` inside the user's `3d-day-of-the-dead.zip`.
-- Used as framed illustrative art in the open home. It is not described as a documentary photograph or a real family member.
-- The supplied archive does not identify the original creator or license. The repository is private; the existing Site audience is public.
-- Its origin is embedded in the JPEG comment. The triptych's exact generation prompt is embedded in the PNG.
+The frame uses the project's existing English storybook plate `public/academics/story-bicycle-home.jpg`. It depicts a fictional family memory. The earlier archive illustration has no documented license and has been removed from distributed assets.
 
 ## Dimensional world and sound
 
@@ -23,7 +19,7 @@ Architecture, skull, paper patterns, flowers, ofrenda, dancers, garden, and lant
 
 Most surface textures and sign lettering are generated locally using Canvas; the town plaster and paving materials added below use CC0 photographic maps. Fonts are self-hosted Fontsource Fraunces and Source Sans 3. Optional music is an original violin-and-guitar waltz using the CC0 instrument samples documented below; it is not presented as traditional Mexican repertoire.
 
-The named sky lantern is an imagined interaction for this website. It is not claimed to be an established Día de Muertos ritual. Dedications stay in local browser storage.
+The named sky lantern is an imagined interaction for this website. It is not claimed to be an established Día de Muertos ritual. Dedications stay in the current visit by default. Choosing Remember saves the name in this browser profile.
 
 ## Dimensional typography
 
@@ -77,3 +73,7 @@ The bedroom, shared study, full upper floor, town fence/gates, expanded ridge ge
 ## Ordered external soundtrack
 
 The user-selected YouTube order is now **Quiéreme mucho (Love Me a Lot)** by Mariachi Reyna de Los Ángeles (`S2eXKEOw1BU`), followed by **La Bruja** performed by Rosy Arango (`OnFEO6_OrYc`). Artist and title metadata were checked against the original YouTube pages. They remain official external embeds; the recordings are not copied into this repository. The Living World sequence emphasizes family and mariachi gathering; the second song accompanies the portal flight, remembered city and Afterlife concert.
+
+## Illustrated opening
+
+The dusk streetscape in `public/assets/arrival-key-art.webp` and its mobile crop were generated for this project. The image depicts an imagined Michoacan-inspired town and is the cover illustration for Paths of Remembrance.

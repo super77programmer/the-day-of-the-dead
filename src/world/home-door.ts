@@ -24,12 +24,16 @@ export function buildHomeDoor(parent:T.Group,p:Palette){
     .to(hinges[1].hinge.rotation,{y:Math.PI*.48,duration:1.8,ease:'power2.inOut'},.1)
     .to(hinges[1].inner.rotation,{y:-Math.PI*.94,duration:1.8,ease:'power2.inOut'},.1);
   const bounds=hinges.map(()=>({name:'home door',minX:0,maxX:0,minZ:0,maxZ:0,minY:0,maxY:3.06})),box3=new T.Box3();
-  let lastOpen=-1;
+  const syncBounds=()=>{
+    group.updateWorldMatrix(true,true);
+    hinges.forEach(({hinge},i)=>{box3.setFromObject(hinge);Object.assign(bounds[i],{minX:box3.min.x,maxX:box3.max.x,minZ:box3.min.z,maxZ:box3.max.z});});
+  };
+  syncBounds();
+  let lastOpen=0;
   return {group,bounds,update(camera:T.Vector3){
     const distance=Math.hypot(camera.x+3.85,(camera.z+21)*.45),openness=1-T.MathUtils.smoothstep(distance,2,6.7);
     if(Math.abs(openness-lastOpen)<1e-4)return;
     lastOpen=openness;
-    timeline.progress(openness);group.updateMatrixWorld(true);
-    hinges.forEach(({hinge},i)=>{box3.setFromObject(hinge);Object.assign(bounds[i],{minX:box3.min.x,maxX:box3.max.x,minZ:box3.min.z,maxZ:box3.max.z});});
+    timeline.progress(openness);syncBounds();
   }};
 }

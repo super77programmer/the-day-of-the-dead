@@ -32,7 +32,44 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
   for(const x of [-45.15,-33.0])box(root,m.limestone,x,.031,-41.15,.12,.012,3.7);
   // Curbs stop with the frontage; there is no step across either tour connector at x=-30.5 or -23.2.
   solid(box(root,m.limestone,-39.05,.105,-43.16,12.35,.17,.22),'everyday street frontage curb');
-  solid(box(root,m.limestone,-37.125,.105,-49.0,20.95,.17,.20),'everyday street southern curb');
+  for(const [left,right] of [[-47.6,-38],[-34,-26.65]]){
+    solid(box(root,m.limestone,(left+right)/2,.105,-49,right-left,.17,.20),'everyday street southern curb');
+  }
+  const foodCourt=new T.Group();foodCourt.name='Pan y Atole · Neighborhood supper court';root.add(foodCourt);
+  box(foodCourt,m.paving,-37.5,-.092,-53.3,20,.23,6.8).userData.floorHeight=0;
+  for(const [x,z] of [[-43.4,-54.6],[-31.4,-54.6]]){
+    for(const corner of [-1,1]){
+      solid(box(foodCourt,m.wood,x+corner*1.57,1.35,z-1.0,.13,2.7,.13),'supper stall timber post');
+      solid(box(foodCourt,m.wood,x+corner*1.57,1.32,z+1.0,.13,2.64,.13),'supper stall timber post');
+    }
+    box(foodCourt,m.wood,x,2.61,z-1.0,3.35,.13,.16);
+    box(foodCourt,m.wood,x,2.58,z+1.0,3.35,.13,.16);
+    for(let slat=0;slat<9;slat++)box(foodCourt,m.wood,x+(slat-4)*.40,2.61,z,.10,.12,2.15);
+    const roof=box(foodCourt,x<-38?p.rose:p.paperTeal,x,2.71,z,3.53,.09,2.28);roof.rotation.x=.025;
+    solid(box(foodCourt,m.wood,x,.52,z+.70,2.95,1.04,.46),'supper stall serving counter');
+    box(foodCourt,m.limestone,x,1.06,z+.7,3.01,.10,.55);
+    box(foodCourt,m.iron,x,2.43,z+1,.028,.28,.028);
+    box(foodCourt,m.window,x,2.23,z+1,.17,.26,.17);
+    box(foodCourt,m.iron,x,2.07,z+1,.23,.05,.23);
+    sign(foodCourt,x<-38?'PAN DULCE':'ATOLE CALIENTE',x,2.31,z+1.17,2.18,.36);
+  }
+  for(let i=0;i<5;i++){
+    ball(foodCourt,p.bread,-44.40+i*.45,1.20,-53.91,.16,.11,.13);
+    cylinder(foodCourt,p.bread,-32.36+i*.44,1.23,-53.91,.10,.23);
+  }
+  cylinder(foodCourt,p.iron,-30.23,1.34,-53.98,.27,.47);
+  ball(foodCourt,p.gold,-30.23,1.59,-53.98,.1,.05,.1);
+  for(const [x,z] of [[-46.15,-51.4],[-29.05,-51.4],[-46.15,-55.75],[-28.65,-55.75]]){
+    solid(box(foodCourt,m.limestone,x,.23,z,1.28,.46,.82),'supper court planters');
+    for(let i=0;i<3;i++)bloom(foodCourt,x+(i-1)*.36,.49,z,.18,p.orange);
+  }
+  for(const x of [-40.55,-34.65]){
+    solid(box(foodCourt,m.wood,x,.28,-55.25,1.45,.55,.54),'supper court bench');
+    box(foodCourt,m.wood,x,.57,-55.25,1.52,.08,.58);
+  }
+  sign(foodCourt,'PATIO DEL PAN Y ATOLE',-36,2.76,-49.0,3.34,.47);
+  for(const x of [-38,-34])solid(box(foodCourt,m.wood,x,1.46,-49,.16,2.92,.18),'supper court entry post');
+  box(foodCourt,m.wood,-36,2.84,-49,4.16,.16,.20);
   for(const [x,z] of [[-44.6,-43.45],[-35.1,-43.45],[-26.4,-48.55]]){
     box(root,m.iron,x,.029,z,.68,.012,.25);for(let i=0;i<7;i++)box(root,m.limestone,x-.28+i*.09,.039,z,.025,.006,.21);
   }
@@ -251,6 +288,17 @@ export function buildPlazuela(staticRoot:T.Group,dynamic:T.Group,p:Palette){
     if(role==='child'){rig.group.scale.setScalar(.68);rig.group.position.y=-.0038;height=1.22;half=.19;}
     const collider={minX:x-half,maxX:x+half,minZ:z-half,maxZ:z+half,minY:Math.max(.02,y),maxY:(role==='grandparent'?0:y)+height,name:'community '+role};colliders.push(collider);
     const person:Neighbor={rig,role,phase:variant*1.7,originY:rig.group.position.y,collider};people.push(person);return person;
+  }
+  for(const [x,z,yaw,color,variant,role] of [
+    [-43.35,-54.52,0,p.cream,141,'baker'],[-31.42,-54.46,0,p.ochre,142,'baker'],
+    [-42.72,-52.83,Math.PI,p.purple,143,'customer'],[-32.01,-52.80,Math.PI,p.teal,144,'customer'],
+  ] as const){
+    const server=neighbor(x,z,yaw,color,variant,role,.022);
+    const tray=new T.Group();
+    box(tray,m.wood,0,0,0,.35,.032,.26);
+    if(x<-38)bread(tray,0,.015,0,.10);
+    else cylinder(tray,p.terra,0,.071,0,.066,.115);
+    server.rig.group.add(tray);server.prop=tray;
   }
   const baker=neighbor(-50.25,bakeryZ,Math.PI/2,p.cream,61,'baker');
   const customer=neighbor(-48.85,bakeryZ,-Math.PI/2,p.rose,62,'customer');

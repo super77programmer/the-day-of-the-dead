@@ -187,6 +187,20 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
     }
   }
 
+  // An actual photograph feeds out of the printer, so the worker's motion has
+  // a visible result. One reused portrait material and one two-triangle sheet.
+  const emergingPrint=new T.Mesh(new T.PlaneGeometry(.32,.36),printMaterials[0]);
+  emergingPrint.name='Fresh portrait emerging from printer';
+  emergingPrint.rotation.x=-Math.PI/2;emergingPrint.castShadow=false;living.add(emergingPrint);
+  box(printBench,p.dark,75.0,1.005,-54.07,.46,.045,.025).name='Photograph printer output slot';
+  function feedPhotograph(time:number){
+    const phase=((time%8)+8)%8/8;
+    const length=.02+.34*T.MathUtils.smoothstep(phase,.08,.66);
+    emergingPrint.scale.y=length/.36;
+    emergingPrint.position.set(75,1.027,-54.055+length/2);
+  }
+  feedPhotograph(0);
+
   // ---------------------------------------------------------------------------
   // SOUTH-WEST (x 73.4..79.4, z -47.6..-40.4): the cashier and the queue.
   // ---------------------------------------------------------------------------
@@ -435,16 +449,17 @@ export function buildMemorialMarket(staticRoot:T.Group,dynamic:T.Group,p:Palette
   return {
     visitorSpaces,
     placePracticalLights(camera:T.Vector3,print:T.PointLight,prep:T.PointLight){
-      if(camera.x<72.5||camera.x>89||camera.z<-71||camera.z>-40||camera.y>height)return false;
+      if(camera.x<69||camera.x>90||camera.z<-72||camera.z>-39||camera.y>height+1)return false;
       print.position.copy(printerLight);
-      print.color.set('#ffc477');print.intensity=44;print.distance=15;
+      print.color.set('#ffc477');print.intensity=53;print.distance=24;print.decay=1.55;
       prep.position.copy(preparationLight);
-      prep.color.set('#ffdcaa');prep.intensity=41;prep.distance=15;
+      prep.color.set('#ffdcaa');prep.intensity=52;prep.distance=25;prep.decay=1.55;
       return true;
     },
     update(time:number,motion:boolean,camera:T.Vector3){
       if(!motion||camera.distanceToSquared(center)>82*82)return;
       swayPennants(time);
+      feedPhotograph(time);
       for(const a of actors){
         const t=time*2.0+a.phase;
         if(a.role==='child'){

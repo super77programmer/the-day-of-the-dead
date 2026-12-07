@@ -1,12 +1,26 @@
+import {journeyPose} from '../src/world/journey.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import * as T from 'three';import {sourceURL} from './helpers/source-loader.mjs';
 const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:v=>({width:String(v).length*12})},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 globalThis.document={createElement:()=>({width:512,height:512,getContext:()=>ctx}),createElementNS:()=>({addEventListener(){},removeEventListener(){},set src(v){}})};T.TextureLoader.prototype.load=function(){return new T.Texture();};
 const {createNeighborhood}=await import(await sourceURL(new URL('../src/world/neighborhood.ts',import.meta.url).pathname));
-test('opening deferral restores every object on repeated street visits and preserves collision geometry',()=>{
- const scene=new T.Scene(),world=createNeighborhood(scene),camera=new T.Vector3(0,1.75,-9.5),flags=()=>{const a=[];scene.traverse(o=>{if(o.isMesh)a.push([o.id,o.visible]);});return a;};
- world.update(12,.27,true,true,camera);const before=flags(),colliders=JSON.stringify(world.colliders);
- for(let i=0;i<3;i++){world.update(12,0,true,true,new T.Vector3(0,2.65,7.9));assert.ok(flags().filter(x=>!x[1]).length>before.filter(x=>!x[1]).length+450);world.update(12,.27,true,true,camera);assert.deepEqual(flags(),before);assert.equal(JSON.stringify(world.colliders),colliders);}
- world.update(12,0,false,true,new T.Vector3(0,2.65,7.9));world.update(12,.27,false,true,camera);assert.deepEqual(flags(),before);
+test('gate culling restores the same street view on repeated visits and preserves collision geometry',()=>{
+ const scene=new T.Scene(),world=createNeighborhood(scene);
+ const flags=()=>scene.children[0].children.map(node=>[node.id,node.visible]);
+ const update=(progress,motion)=>{
+  const pose=journeyPose(progress),camera=new T.PerspectiveCamera(pose.fov,1280/800,.08,110);
+  camera.position.fromArray(pose.position);camera.lookAt(...pose.target);camera.updateMatrixWorld();
+  const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  const frustum=new T.Frustum().setFromProjectionMatrix(matrix);
+  world.update(12,progress,motion,true,camera.position,{frustum,far:110});
+ };
+ assert.ok(world.colliders.filter(c=>c.name==='home door').every(c=>c.maxX< -3));
+ for(const motion of [true,false]){
+  update(.27,motion);const before=flags(),colliders=JSON.stringify(world.colliders);
+  for(let i=0;i<3;i++){
+   update(.09,motion);assert.ok(scene.children[0].children.some(child=>!child.visible));
+   update(.27,motion);assert.deepEqual(flags(),before);assert.equal(JSON.stringify(world.colliders),colliders);
+  }
+ }
 });
 
 test('baked static zone transforms remain fixed while the dynamic world continues to animate',()=>{

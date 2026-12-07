@@ -67,3 +67,21 @@ export function createDomesticSurfaces(p:Palette):DomesticSurfaces {
   },6,1);
   return surfaces;
 }
+
+/** Give marked box floors a consistent 40 cm tile size while retaining shared
+ * materials. The authored texture contains four tiles across a 1.6 m repeat.
+ * Scaling UVs instead of making one material per room preserves static batching. */
+export function fitDomesticFloorUV(root:T.Object3D){
+  root.traverse(object=>{
+    if(!(object instanceof T.Mesh)||object.userData.floorHeight===undefined||Array.isArray(object.material))return;
+    const material=object.material as T.MeshStandardMaterial,map=material.map;
+    if(!map||!object.geometry.attributes.uv||object.userData.domesticFloorUV)return;
+    const geometry=object.geometry.clone(),uv=geometry.attributes.uv,normal=geometry.attributes.normal;
+    if(!normal)return;
+    const width=Math.abs(object.scale.x),depth=Math.abs(object.scale.z);
+    const repeatX=map.repeat.x||1,repeatY=map.repeat.y||1;
+    for(let i=0;i<uv.count;i++)if(Math.abs(normal.getY(i))>.9)
+      uv.setXY(i,uv.getX(i)*width/(1.6*repeatX),uv.getY(i)*depth/(1.6*repeatY));
+    uv.needsUpdate=true;object.geometry=geometry;object.userData.domesticFloorUV=true;
+  });
+}

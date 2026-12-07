@@ -1,3 +1,4 @@
+import {afterlifeFraming} from './afterlife-framing.mjs';
 import {afterlifeActivities,normaliseActivities,activityDone} from './afterlife-activities.mjs';
 export const afterlifeJourneyKey='dia-afterlife-journey-v2';
 
@@ -8,7 +9,7 @@ export const afterlifeChapters=[
   title:'The lantern finds its way',
   person:'Your remembered companion',
   action:'Light a welcome',
-  text:'Your lantern rises into the World of the Dead and finds someone you remember waiting on the Arrival Terrace. Hand them the lantern, then walk together down the marigold promenade and into the Teatro de los Recuerdos.',
+  text:afterlifeFraming.short+' Your lantern finds the remembered companion you imagined. Hand them the light, then walk together toward the theatre. '+afterlifeFraming.clothing,
   reflection:'Think of a person, kindness, or shared moment you carry with you.',
   reply:'Your companion: This light was meant for me. Walk with me into the Grand Opera Auditorium—the musicians are ready.',
  },
@@ -17,7 +18,7 @@ export const afterlifeChapters=[
   title:'An evening at the Teatro de los Recuerdos',
   person:'Inside the Grand Opera Auditorium',
   action:'Enjoy the performance',
-  text:'Your companion has carried your named lantern through the Royal Marble Foyer and down the central aisle to your reserved velvet seats. Around you, tiered balconies, the crystal chandelier, the pipe organ, and the stage come alive with La Bruja, fireworks, and soaring alebrijes. Stay for the concert, launch the Grand Opera & Theme World Tour, or return home whenever you wish.',
+  text:afterlifeFraming.theatre+' Your companion has carried the named lantern to your reserved seats. The guitar, piano and singers recall the music and people of the living town. Watch together, explore the city, or return home whenever you wish.',
   reflection:'You carry remembrance home with you—nothing else is asked of you here.',
   reply:'A melody becomes personal through the life attached to it. Our story concludes here in the Grand Opera, with remembrance carried back to the living.',
  },
@@ -34,11 +35,24 @@ export function normaliseAfterlifeJourney(raw){
  };
 }
 
-export function createAfterlifeJourney(storage){
- let state;
- try{state=normaliseAfterlifeJourney(JSON.parse(storage?.getItem(afterlifeJourneyKey)||'null'));}
- catch{state=normaliseAfterlifeJourney(null);}
- const save=()=>{try{storage?.setItem(afterlifeJourneyKey,JSON.stringify(state));}catch{}};
+/** @param {Storage | undefined | null} storage
+ * @param {{rememberDedication?: () => boolean, restoreDedication?: boolean}} [options] */
+export function createAfterlifeJourney(storage,{rememberDedication=()=>false,restoreDedication=false}={}){
+ let state,legacy=false;
+ try{
+  let raw=storage?.getItem(afterlifeJourneyKey);
+  if(raw===null||raw===undefined){raw=storage?.getItem('dia-afterlife-journey-v1');legacy=!!raw;}
+  state=normaliseAfterlifeJourney(JSON.parse(raw||'null'));
+ }catch{state=normaliseAfterlifeJourney(null);}
+ // Preserve old valid progress when the longer journey becomes the two-stop
+ // opera story. A previous dedication is restored separately by explicit choice.
+ if(legacy)try{storage?.setItem(afterlifeJourneyKey,JSON.stringify(state));storage?.removeItem('dia-afterlife-journey-v1');}catch{}
+ if(!restoreDedication)state.activities.terrace.name='';
+ const save=()=>{
+  const persisted=structuredClone(state);
+  if(!rememberDedication())persisted.activities.terrace.name='';
+  try{storage?.setItem(afterlifeJourneyKey,JSON.stringify(persisted));}catch{}
+ };
  const unlocked=id=>{const index=afterlifeChapters.findIndex(c=>c.id===id);return index>=0&&!afterlifeChapters.slice(0,index).some(c=>!state.completed.includes(c.id));};
  return {
   get completed(){return [...state.completed];},

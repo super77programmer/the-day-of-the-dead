@@ -1,0 +1,19 @@
+# Findings
+- The rehearsal's /build.json identifies the live source as 2bbe7ee5e5b5f7411f5b06ba6ad29c0dde8226d7.
+- The rehearsal URL currently has Public access; don't deploy through the normal public release path under the current private-only scope.
+- 2bbe7ee follows the 4afb96f in-tour academic evidence change, then updates academic completion wording.
+- git log --oneline f066a576..2bbe7ee and git diff --stat f066a576..2bbe7ee compare the exact requested builds.
+- Entry markup and soundtrack label: src/main.ts; responsive hierarchy: src/entry-journey.css. The original control IDs keep their action handlers.
+- Opening dress: src/world/town-gateway.ts; scene/camera scoping in src/world/runtime.ts. Keep paper instanced or batched, and don't add shadow-casting lights for pools.
+- Run npm run check, npm run build and the focused town-gate, world-entry-ui, immersive-polish, scenic-soundtrack, v79-town-rivals and ps5-race-math tests. These do not replace a browser lap.
+- Cloud Chrome's renderer returned GL_RENDERER=Disabled on baseline Scenic launch, before the first 3D frame.
+- Update: owner approved deploying to the same rehearsal URL at its existing access level; do not deploy the public presentation sites or Vercel.
+- Cycle 1 verified by the user on f154da12c932, including the original six-checkpoint browser lap and finish card. Review camera still showed a flat navy horizon, deferred.
+- Do not carry the earlier ZIP's tuned car specs or three-gate approach into rehearsal. Keep the existing route, engine iteration and all six gates in src/world/v79-town-race.ts byte-for-byte.
+- src/world/arena-presentation.ts owns race-only stand and sign batches and derives the map from the exact original route. No physics/colliders or shadow lights. The car selection changes only the visual model. The countdown is applied only at initial start, not after questions.
+- The original disc PNG was served byte-for-byte; the amendment offers a smaller transparent WebP with PNG fallback. The black circle's precise browser-side cause is unverified.
+- The old world-atlas static assertion for openStudy('story',1) also fails on f154da12c932; story content is outside this cycle.
+- On c44aee6d6308, both /media/soundtrack/*.m4a assets were signed-out HTTP 200. The entry speaker used synthesized city audio (no recorded media request); the Scenic click mounted and played the original recording in browser. MP3 equivalents of the same recordings are the first-choice source with AAC fallback.
+- Read-only pause diagnostic: `tourStatus()` in the browser console. Compare two samples while paused: scenePaused, scenicPaused, camera, distanceMeters, stopIndex and soundtrack.seconds. Do not count it verified solely by looking at the button label.
+- `?dde=journal` opens the existing Invitation brochure drawer without initializing 3D.
+- The old shared world welcome mesh was deleted in c44aee6d6308; do not bring back SpatialLettering-street. The gate HTML title is dismissed before the race mounts.

@@ -1,7 +1,8 @@
 import * as T from 'three';
 import type {Palette} from './materials';
+import {paperTexture} from './materials';
 import {ball,box,candle,cylinder,flower,line,mesh} from './objects';
-import {createDomesticSurfaces} from './domestic-surfaces';
+import {createDomesticSurfaces,fitDomesticFloorUV} from './domestic-surfaces';
 import {createTownBuilder} from './town-houses';
 import {createTownMaterials} from './town-materials';
 import {buildPaintedPortrait} from './portraits';
@@ -125,10 +126,23 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
     cylinder(foyerChandelier,p.window,lx,.10,lz,.07,.16);
     ball(foyerChandelier,p.flame,lx,.19,lz,.035,.06,.035);
   }
-  for(let i=0;i<11;i++){
-    const px=-12.0+i*.78,sag=Math.sin(i/10*Math.PI)*.14;
-    box(room,[p.pink,p.paperTeal,p.orange,p.ochre,p.purple][i%5],px,2.96-sag,-18.8,.52,.36,.012);
-    box(room,p.gold,px,2.96-sag,-23.2,.52,.36,.012);
+  // Cut-paper decoration hangs from actual cords rather than reading as solid
+  // gold bars across the foyer. Shared geometry/materials batch by paper color.
+  const foyerPaper=paperTexture();foyerPaper.colorSpace=T.SRGBColorSpace;
+  const foyerPaperMaterials=[p.pink,p.paperTeal,p.ochre].map(source=>new T.MeshStandardMaterial({
+    color:source.color,map:foyerPaper,alphaTest:.45,side:T.DoubleSide,roughness:.96,
+  }));
+  const foyerPaperGeometry=new T.PlaneGeometry(.52,.36).translate(0,-.18,0);
+  for(const [row,z] of [-18.8,-23.2].entries()){
+    const cord=new T.CatmullRomCurve3([v(-12.55,3.12,z),v(-8.28,2.99,z),v(-4.01,3.12,z)]);
+    const wire=line(room,m.iron,[cord.getPoint(0),cord.getPoint(.5),cord.getPoint(1)],.009);
+    wire.name='Foyer papel picado support cord';
+    for(const x of [-12.55,-4.01])box(room,m.iron,x,3.12,z,.30,.05,.09).name='Foyer bunting wall anchor';
+    for(let i=0;i<11;i++){
+      const at=cord.getPoint((i+.5)/11);
+      const flag=mesh(room,foyerPaperGeometry,foyerPaperMaterials[(i+row)%3],at.x,at.y,at.z);
+      flag.name='Foyer cut-paper flag';
+    }
   }
 
   // Painted family portraits hanging in the foyer & altar hall
@@ -413,6 +427,7 @@ export function buildEntranceHome(staticRoot:T.Group,p:Palette,dynamicRoot?:T.Gr
   }
   const salonCenter=new T.Vector3(-12,1.5,-16.5);
   room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='home';});
+  fitDomesticFloorUV(room);
   const pianistAttention=createResidentAttention([-6.7,0,-13.2],-Math.PI/2,7),parlorAttention=createResidentAttention([-15.55,0,-20.3],-Math.PI/2,4);let lastGreetingTime=0;
   return {
     update(time:number,motion:boolean,camera?:T.Vector3){

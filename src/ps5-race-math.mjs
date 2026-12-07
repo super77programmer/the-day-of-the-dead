@@ -14,6 +14,23 @@ export function measureBridge(distance) {
   return { x, height: piece.at(x), piece };
 }
 
+/** The graph inspector and the car keep separate positions. Only movement can
+ * earn completion, so jumping to the last point with the ruler is harmless. */
+export function createBridgeRun(start=0) {
+ let driven=measureBridge(start).x;
+ const drive=metres=>{
+  if(Number.isFinite(metres))driven=measureBridge(driven+metres).x;
+  return driven;
+ };
+ return {
+  get distance(){return driven;},
+  get complete(){return driven===raceRoad.tileLength;},
+  drive,
+  tick(elapsed){return drive(Math.min(.05,Math.max(0,elapsed))*2.4);},
+  reset(distance=0){driven=measureBridge(distance).x;},
+ };
+}
+
 export const jumpSamples = Array.from({ length: 5 }, (_, i) => {
   const seconds = raceJump.duration * i / 4;
   return { seconds, height: raceJumpHeight(seconds) };

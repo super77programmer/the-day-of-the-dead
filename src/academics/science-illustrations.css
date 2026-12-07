@@ -1,0 +1,18 @@
+.science-diagram { display: block; width: 100%; font: 600 12px/1 'Source Sans 3', sans-serif; }
+.science-diagram path, .science-diagram ellipse { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.joint-bone { stroke: #735544; stroke-width: 9; }
+.joint-ghost { stroke: #96745d; stroke-width: 4; stroke-dasharray: 4 7; }
+.joint-arc { stroke: #146a6c; stroke-width: 3; }
+.joint-point { fill: #db9a51; stroke: #735544; stroke-width: 2; }
+.joint-socket { stroke: #735544; stroke-width: 6; }
+.muscle-biceps { stroke: #942e4d; }
+.muscle-triceps { stroke: #146a6c; }
+.protein { stroke: #735544; stroke-width: 4; }
+.protein-link { stroke: #146a6c; stroke-width: 4; }
+.preservation-tile rect:first-child { fill: #f7ecd8; stroke: #dcc5a7; stroke-width: 2; }
+.preservation-tile text { fill: #302536; font: 500 15px/1.25 'Source Sans 3', sans-serif; }
+.preservation-tile .preservation-title { fill: #146a6c; font-weight: 700; font-size: 16px; }
+.preservation-icon { fill: #f2dfbd; stroke: #146a6c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.preservation-icon path, .preservation-icon rect, .preservation-icon circle { vector-effect: non-scaling-stroke; }
+.preservation-materials { max-width: 800px; }
+.preservation-steps { max-width: 1000px; }

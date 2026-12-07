@@ -20,7 +20,7 @@ const require=createRequire(resolve(process.env.PW||root+'/node_modules','x.js')
 const {chromium}=require('playwright-core');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox','--font-render-hinting=none']});
 const ready=async(page,url)=>{await page.goto(url,{waitUntil:'networkidle'});await page.waitForFunction(()=>document.documentElement.dataset.ready==='1'&&[...document.images].every(i=>i.complete&&i.naturalWidth>0));await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(300);};
-const pdfs={story:'story.pdf',brochure:'brochure.pdf',math:'math.pdf',french:'french-interview.pdf',cd:'cd-proof.pdf',poster:'science-poster.pdf',guide:'team-guide.pdf'};
+const pdfs={story:'story.pdf',brochure:'brochure.pdf',math:'math.pdf',french:'french-interview.pdf',german:'german-interview.pdf',cd:'cd-proof.pdf',poster:'science-poster.pdf',guide:'team-guide.pdf'};
 {const page=await browser.newPage({viewport:{width:1300,height:900}});
  for(const [doc,file] of Object.entries(pdfs)){await ready(page,`${base}/documents.html?doc=${doc}`);await page.pdf({path:resolve(out,file),preferCSSPageSize:true,printBackground:true});console.log('pdf',file);}
  await ready(page,`${base}/documents.html?doc=math`);const box=await page.locator('.p-graph svg').boundingBox();
@@ -42,3 +42,4 @@ for(const [doc,[w,h]] of Object.entries(sizes)){
  console.log('png + ora',doc,layers.length,'layers');await page.close();
 }
 await browser.close();
+execFileSync('python',[resolve(root,'tools/finish-science-poster.py')],{cwd:root,stdio:'inherit'});

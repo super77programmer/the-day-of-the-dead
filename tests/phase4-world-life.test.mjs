@@ -87,8 +87,10 @@ test('Phase 4 neighborhood builds new concerts, dance upgrades, burial mound, va
   }
 
   // Verify guided route clearances against all colliders including new stages, burial mound & vaults.
-  for (let i = 12; i <= 240; i++) {
-    const p = journeyPose(i / 240).position;
+  const routePosition = new THREE.Vector3();
+  for (let i = 0; i <= 10000; i++) {
+    const p = journeyPose(i / 10000).position;
+    world.prepareNavigation(routePosition.fromArray(p));
     assert.equal(blockedAt(p[0], p[2], world.colliders, 0.24, p[1]), false, `route step ${i} (${p[0].toFixed(2)},${p[2].toFixed(2)}) clear of solids`);
   }
 

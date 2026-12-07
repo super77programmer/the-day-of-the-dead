@@ -16,10 +16,29 @@ test('application background handler retains the native media instance, selected
  for(const index of [0,1]){
   const t=setup(),library=createLocalMediaLibrary(undefined),player=createConcertPlayer({mount:document.querySelector('#player'),library,clock(){},track(){},status(){},ended(){}});let hidden=false;
   Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
-  const noop=()=>{};new Function('document','clearTouch','musicLibrary','stopFilmMusic','stopConcertMusic','pauseTour','heldTravel','stopTravel','cancelHostStory','refreshCityAudio',`let scoreTourEnabled=true,manualUntil=0;${handler}`)(document,noop,{stopExternal:noop},noop,()=>player.stop(),()=>player.pause(),new Set(),noop,noop,noop);
+  const noop=()=>{};let cueStops=0;
+  new Function('document','cityAudio','clearTouch','musicLibrary','stopFilmMusic','stopConcertMusic','pauseTour','heldTravel','stopTravel','cancelHostStory','refreshCityAudio',`let scoreTourEnabled=true,manualUntil=0,tourPlaying=true,afterlifeAutoTour=false,districtTour=null,townEntry=null;${handler}`)(document,{silenceScenicCue(){cueStops++;}},noop,{stopExternal:noop},noop,()=>player.stop(),()=>player.pause(),new Set(),noop,noop,noop);
   player.play(index);await flush();const audio=document.querySelector('audio');t.ready(audio);await flush();player.seek(47.25);
-  hidden=true;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));assert.equal(player.mounted,true);assert.equal(player.clock.state,2);
+  hidden=true;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));assert.equal(cueStops,1);assert.equal(player.mounted,true);assert.equal(player.clock.state,2);
   hidden=false;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));await flush();assert.equal(player.clock.index,index);assert.equal(player.clock.time,47.25);assert.equal(player.clock.state,1);assert.equal(document.querySelector('audio'),audio);
   player.pause();hidden=true;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));hidden=false;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));await flush();assert.equal(player.clock.state,2);player.dispose();t.dom.window.close();
  }
+});
+
+test('explicit pause during startup, late media events, and a pending tab return never restart the soundtrack',async()=>{
+ const t=setup(),library=createLocalMediaLibrary(undefined),player=createConcertPlayer({mount:document.querySelector('#player'),library,clock(){},track(){},status(){},ended(){}});
+ let hidden=false;
+ Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
+ player.play(0);assert.equal(player.clock.state,3);
+ player.pause();assert.equal(player.clock.state,2);
+ await flush();const audio=document.querySelector('audio');t.ready(audio);await flush();
+ assert.equal(audio.paused,true);
+ audio.dispatchEvent(new t.dom.window.Event('waiting'));audio.dispatchEvent(new t.dom.window.Event('playing'));
+ assert.equal(player.clock.state,2);
+ player.resume();await flush();assert.equal(player.clock.state,1);
+ hidden=true;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));
+ player.pause();
+ hidden=false;document.dispatchEvent(new t.dom.window.Event('visibilitychange'));await flush();
+ assert.equal(audio.paused,true);assert.equal(player.clock.state,2);
+ player.dispose();t.dom.window.close();
 });

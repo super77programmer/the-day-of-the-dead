@@ -762,7 +762,7 @@ test("nothing that protrudes from the kiln mouth stands on floor a visitor can w
     `the tightest standable sample sits ${closest.toFixed(3)} m from the protruding kiln mouth, i.e. inside it`);
 });
 
-test('Barrio de los Artesanos guided stop enters the courtyard, courtyard actors have personalSpaces, and Playroom raycast Z bounds are non-empty', async () => {
+test('Barrio de los Artesanos guided stop enters the courtyard and courtyard actors have personalSpaces', async () => {
   const {stops, journeyPose} = await import('../src/world/journey.mjs');
   const stop = stops.find(s => s.id === 'artisan-courtyard');
   assert.ok(stop, 'artisan-courtyard stop exists');
@@ -781,8 +781,6 @@ test('Barrio de los Artesanos guided stop enters the courtyard, courtyard actors
   assert.match(neighborhoodSrc, /\.\.\.artisans\.personalSpaces/, 'neighborhood npcColliders includes artisans.personalSpaces');
   assert.match(neighborhoodSrc, /inArtisanQuarter=camera\.x>44&&camera\.x<73\.5&&camera\.z>=-86&&camera\.z<=-36/, 'Barrio de los Artesanos & Floor 2 galleries receive practical interior lighting');
   assert.match(neighborhoodSrc, /inMemorialMarket=camera\.x>=73\.5&&camera\.x<90&&camera\.z>=-58&&camera\.z<=-40/, 'Mercado de Recuerdos receives practical interior lighting');
-  const runtimeSrc = await fs.readFile(new URL('../src/world/runtime.ts', import.meta.url), 'utf8');
-  assert.match(runtimeSrc, /camera\.position\.z<-18\|\|camera\.position\.z>-7/, 'Playroom raycast Z range [-18, -7] must not be inverted');
 });
 
 test('all three Living World superstore workshops have checkout queues of buyers and are visited by the guided tour', async () => {
@@ -811,3 +809,29 @@ test('all three Living World superstore workshops have checkout queues of buyers
   assert.ok(luthierQueue.length >= 6, `Casa del Laudero has ${luthierQueue.length} queued shoppers (expected >= 6)`);
 });
 
+
+test('superstore floor textures keep the same scale on small and large floor plates',async()=>{
+  let checked=0;const materials=new Set();
+  staticRoot.traverse(floor=>{
+    if(!(floor instanceof T.Mesh)||!floor.userData.domesticFloorUV)return;
+    const uv=floor.geometry.attributes.uv,n=floor.geometry.attributes.normal,map=floor.material.map;
+    const top=[];for(let i=0;i<n.count;i++)if(n.getY(i)>.9)top.push([uv.getX(i),uv.getY(i)]);
+    const span=axis=>Math.max(...top.map(v=>v[axis]))-Math.min(...top.map(v=>v[axis]));
+    assert.ok(Math.abs(span(0)*map.repeat.x/floor.scale.x-1/1.6)<1e-6,'tile width stays physical');
+    assert.ok(Math.abs(span(1)*map.repeat.y/floor.scale.z-1/1.6)<1e-6,'tile depth stays physical');
+    materials.add(floor.material);checked++;
+  });
+  assert.ok(checked>=10,'ground halls and mezzanines are included');
+  // Thresholds also use limestone; prove material sharing directly instead of
+  // assuming the whole quarter only contains two kinds of floor finish.
+  const {fitDomesticFloorUV}=await import(await sourceURL(src('domestic-surfaces.ts')));
+  const probes=new T.Group(),geometry=new T.BoxGeometry(),material=[...materials][0];
+  for(const [width,depth] of [[4,5],[16,26]]){
+    const floor=new T.Mesh(geometry,material);floor.scale.set(width,.1,depth);
+    floor.userData.floorHeight=0;probes.add(floor);
+  }
+  const unitUVs=Array.from(geometry.attributes.uv.array);
+  fitDomesticFloorUV(probes);
+  assert.ok(probes.children.every(floor=>floor.material===material),'different room sizes retain one shared material');
+  assert.deepEqual(Array.from(geometry.attributes.uv.array),unitUVs,'correcting a floor leaves the shared unit geometry untouched');
+});

@@ -47,14 +47,14 @@ test('concert finish action is available immediately and returns home cleanly wi
 });
 
 test('a new dedication is editable and requires an explicit lantern handoff without losing concert progress',()=>{
- const storage=memory(),model=createAfterlifeJourney(storage);
+ const storage=memory(),model=createAfterlifeJourney(storage,{rememberDedication:()=>true});
  model.act('terrace','give:Old name');model.complete('concert');
  model.beginLantern('New name');
  assert.equal(model.activity('terrace').text.value,'New name');
  assert.equal(model.activity('terrace').done,false);
  assert.ok(!model.completed.includes('terrace'));
  assert.ok(model.completed.includes('concert'));
- const restored=createAfterlifeJourney(storage);
+ const restored=createAfterlifeJourney(storage,{restoreDedication:true,rememberDedication:()=>true});
  assert.equal(restored.activity('terrace').text.value,'New name');
  const dom=new JSDOM('<main></main><button id="tour-play">Tour</button>');globalThis.document=dom.window.document;
  const ui=createAfterlifeJourneyUI({mount:document.querySelector('main'),model:restored,visit:()=>{},near:()=>true,changed:()=>{},returnHome:()=>{}});
@@ -93,4 +93,20 @@ test('explicit theatre arrival keeps repeat and completed journeys at the concer
   const oldVisits=visited.length;assert.equal(ui.startAt('missing-place'),false);assert.equal(ui.stop,'concert');assert.equal(visited.length,oldVisits);
   dom.window.close();
  }
+});
+
+
+test('legacy fifteen-stop progress migrates to the opera story without automatically restoring its dedication',()=>{
+ const storage=memory();storage.setItem('dia-afterlife-journey-v1',JSON.stringify({version:1,completed:['terrace','concert','bakery'],activities:{terrace:{given:true,name:'Private past name'},concert:{beats:8},bakery:{baked:true}}}));
+ const model=createAfterlifeJourney(storage);
+ assert.deepEqual(model.completed,['terrace','concert']);assert.equal(model.activities.terrace.name,'');
+ assert.equal(model.activities.terrace.given,true);assert.equal(model.activities.concert.beats,1);
+ assert.equal(storage.getItem('dia-afterlife-journey-v1'),null);assert.ok(storage.getItem(afterlifeJourneyKey));
+});
+
+test('Afterlife handoff keeps progress but persists names only with explicit browser consent',()=>{
+ const storage=memory(),model=createAfterlifeJourney(storage);
+ model.act('terrace','give:Only this page');assert.equal(model.activities.terrace.name,'Only this page');
+ assert.equal(JSON.parse(storage.getItem(afterlifeJourneyKey)).activities.terrace.name,'');
+ const restored=createAfterlifeJourney(storage);assert.deepEqual(restored.completed,['terrace']);assert.equal(restored.activities.terrace.name,'');
 });

@@ -1,0 +1,54 @@
+.v79-race-active #app > :not(#world):not(.v79-race){display:none!important}
+.v79-race-active .world-freeze,.v79-race-active .realm-veil{visibility:hidden}
+.v79-race::backdrop{background:transparent;backdrop-filter:none}
+.v79-race{position:fixed;margin:0;border:0;padding:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;background:transparent;overflow:hidden;z-index:2147483000;inset:0;color:#fff1d4;font:600 clamp(.8rem,2.8vmin,1rem)/1.45 system-ui,sans-serif;pointer-events:auto;touch-action:none;isolation:isolate}
+.v79-race [hidden]{display:none!important}
+.v79-race-hud{position:absolute;display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .65rem;left:max(.6rem,env(safe-area-inset-left));right:max(.6rem,env(safe-area-inset-right));top:max(.6rem,env(safe-area-inset-top));background:#221735f2;border:1px solid #ae744f;border-radius:.65rem;padding:.4rem .6rem}
+.v79-race-hud label{display:flex;align-items:center;gap:.26rem}
+.v79-race-hud meter{width:3.5rem}
+.v79-race-hud [data-exit]{margin-inline-start:auto}
+.v79-race-card{pointer-events:auto;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#211831f8;border:1px solid #e3ab66;color:#fff1d4;border-radius:.9rem;padding:1.1rem;width:min(28rem,calc(100% - 1.5rem));max-height:calc(100% - 6.5rem);overflow:auto;box-sizing:border-box;box-shadow:0 .5rem 2rem #140d20b3}
+.v79-race-card h2,.v79-race-card p{margin:0 0 .65rem}.v79-race-card button{margin:0 .45rem .35rem 0}
+.v79-race button{pointer-events:auto;touch-action:none;color:#fff1d4;background:#432742;border:1px solid #e3ab66;border-radius:.5rem;padding:.3rem .65rem;min-height:2.4rem;font:inherit}
+.v79-race button:focus-visible{outline:2px solid #fff1d4;outline-offset:2px}
+.v79-race-controls{position:absolute;left:max(.65rem,env(safe-area-inset-left));right:max(.65rem,env(safe-area-inset-right));bottom:calc(3.45rem + env(safe-area-inset-bottom,0px));display:flex;gap:.45rem}
+.v79-race-controls button{min-width:3.2rem;min-height:3rem;user-select:none}
+.v79-race-controls [data-control="boost"]{margin-inline-start:auto}
+.v79-race-bridge-label{position:absolute;top:3.85rem;left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:calc(100% - 1.5rem);box-sizing:border-box;background:#291a37ee;border-radius:.5rem;border:1px solid #ad7956;padding:.32rem .65rem;text-align:center;pointer-events:none}
+.v79-race-formula{color:#ffd28d}
+@media(max-width:330px){.v79-race-bridge-label{top:5.6rem}}
+
+.v79-race-keyboard{display:none;position:absolute;left:.65rem;bottom:3.45rem;margin:0;padding:.36rem .65rem;border-radius:.5rem;background:#291a37ee;border:1px solid #ad7956}
+@media(hover:hover) and (pointer:fine){.v79-race-controls{display:none}.v79-race-keyboard{display:block}}
+
+.v79-race .v79-race-card[aria-label="Race complete"] > h2{color:inherit}
+/* Position adds a HUD chip; clear a second HUD row on narrow screens. */
+@media(max-width:430px){.v79-race-bridge-label{top:6.35rem}}
+/* Keep the paused cars in view while the player reads the gate. */
+.v79-race-card.v79-race-question{top:auto;bottom:max(.8rem,env(safe-area-inset-bottom));transform:translateX(-50%);max-height:42%}
+.v79-race .v79-race-card > h2{color:var(--heading-on-dark);font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.13}
+.arena-kicker{font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:#e7ad70}
+.arena-car-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;border:0;margin:0 0 .75rem;padding:0;min-width:0}
+.arena-car-picker legend{margin-bottom:.4rem;color:var(--heading-on-dark)}
+.arena-car-picker legend small{color:#edc9a2;font-size:.72rem;margin-inline-start:.35rem}
+.arena-car-picker label{position:relative;min-width:0;cursor:pointer}
+.arena-car-picker input{position:absolute;opacity:0;width:1px;height:1px}
+.arena-car-option{display:grid;justify-items:center;align-content:center;min-height:4.15rem;text-align:center;background:#191426;border:1px solid #ab7956;border-radius:.55rem;padding:.35rem .22rem;color:#f5ddbb;font-size:.73rem;line-height:1.2}
+.arena-car-option svg{width:min(100%,3.55rem);fill:#0f1020;margin-bottom:.25rem}
+.arena-car-picker input:checked + span{border-color:#ffd38e;background:#4b3046;color:#fff3d8}
+.arena-car-picker input:focus-visible + span{outline:2px solid #fff1d4;outline-offset:2px}
+.arena-controls-hint{font-size:.82rem;color:#ead8c7}
+.v79-race-card [data-start]{background:#ffd18b;color:#221731;font-weight:750}
+.arena-minimap{position:absolute;right:max(.65rem,env(safe-area-inset-right));bottom:.85rem;width:clamp(4.8rem,19vw,7rem);pointer-events:none;background:#20172de9;border:1px solid #ad7956;border-radius:.6rem;padding:.35rem .25rem .1rem;text-align:center;line-height:1}
+.arena-minimap>span{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:#f7d9a8}
+.arena-minimap svg{display:block;width:100%;height:auto}
+.arena-map-road,.arena-map-trace{fill:none;stroke:#63484d;stroke-width:6;stroke-linejoin:round}
+.arena-map-trace{stroke:#eec791;stroke-width:1.15}
+.arena-map-check{fill:#e2a766;stroke:#2a2034;stroke-width:.75}
+.arena-map-check.is-complete{fill:#90d9bc}
+.arena-minimap [data-map-car]{fill:#fff;stroke:#221832;stroke-width:1.25}
+.arena-countdown{position:absolute;inset:40% 0 auto;text-align:center;color:#fff2d3;font:700 clamp(4rem,17vw,9rem)/1 Fraunces,Georgia,serif;text-shadow:0 4px 24px #160e25,0 2px 0 #6e3c51;pointer-events:none}
+.arena-countdown::before,.arena-countdown::after{content:'';display:inline-block;width:clamp(1rem,6vw,3rem);height:clamp(1rem,6vw,3rem);margin:0 .12em .18em;background:conic-gradient(#f7d8a3 25%,#2d203a 0 50%,#f7d8a3 0 75%,#2d203a 0) 0 0 / .7rem .7rem;border:1px solid #f7d8a3;transform:rotate(-9deg)}
+.arena-countdown::after{transform:rotate(9deg)}
+@media (hover:none), (pointer:coarse){.arena-minimap{bottom:max(.25rem,env(safe-area-inset-bottom));right:auto;left:50%;transform:translateX(-50%);width:4.25rem}.arena-minimap>span{font-size:.58rem}.arena-minimap svg{max-height:2.05rem}}
+.v79-race:has(.v79-race-card:not([hidden])) .arena-minimap{visibility:hidden}

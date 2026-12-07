@@ -1,0 +1,130 @@
+#playroom-tv-game[hidden] { display: none !important; }
+#experience[data-tv-game="true"] #touch-controls { display: none !important; }
+#experience[data-tv-game="true"] #bottom-dock-shell { visibility: hidden; pointer-events: none; }
+#playroom-tv-game {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(680px, calc(100vw - 28px));
+  max-height: min(54dvh, 430px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  transform: translateX(-50%);
+  border: 1px solid #e8c97b88;
+  border-radius: 16px;
+  background: #171523ed;
+  color: #fff0d7;
+  box-shadow: 0 18px 56px #05040c99;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font: 14px/1.4 'Source Sans 3', sans-serif;
+  pointer-events: auto;
+}
+.playroom-tv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 9px; border-bottom: 1px solid #fff1d522; }
+.playroom-tv-head p { margin: 0 0 2px; color: #edc17e; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.playroom-tv-head h2 { margin: 0; color: #fff4df; font: 500 clamp(18px, 3vw, 24px)/1.15 Fraunces, Georgia, serif; }
+.playroom-tv-head button,
+.playroom-tv-actions button {
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid #e7ca8577;
+  border-radius: 8px;
+  background: #2b2434;
+  color: #fff1d9;
+  font: 600 13px/1.2 'Source Sans 3', sans-serif;
+  cursor: pointer;
+}
+.playroom-tv-head button:hover,
+.playroom-tv-actions button:hover { border-color: #f7d991; background: #3a2d3c; }
+.playroom-tv-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 9px 14px; padding-top: 10px; }
+.playroom-tv-graph-wrap { grid-row: span 2; min-width: 0; align-self: center; }
+#playroom-tv-graph .route-graph { display: block; width: 100%; height: auto; max-height: 190px; }
+#playroom-tv-graph .rg-bg { fill: #211d31; }
+#playroom-tv-graph .rg-grid, #playroom-tv-graph .rg-axis { stroke: #97849b; }
+#playroom-tv-graph .rg-tick, #playroom-tv-graph .rg-point, #playroom-tv-graph .rg-label { fill: #fff0d8; font: 600 15px 'Source Sans 3', sans-serif; }
+#playroom-tv-graph .rg-dot, #playroom-tv-graph .rg-vertex { fill: #fff0d8; }
+#playroom-tv-graph-marker { fill: #ffdd72; stroke: #2b173a; stroke-width: 3; }
+#playroom-tv-boot-status { margin: 4px 0 0; min-height: 1.3em; color: #dac8ae; font-size: 12px; }
+.playroom-tv-readout { display: grid; gap: 2px; min-width: 0; align-content: center; }
+.playroom-tv-readout span { color: #d8c6a8; font-size: 12px; }
+.playroom-tv-readout strong { color: #ffda91; font-size: clamp(13px, 2.2vw, 16px); overflow-wrap: anywhere; }
+#playroom-tv-checkpoints { margin: 3px 0; color: #d9c7aa; font-size: 11.5px; }
+#playroom-tv-collect { min-height: 44px; max-width: 100%; padding: 8px 11px; border: 1px solid #e7ca8577; border-radius: 8px; background: #40354a; color: #fff1d9; font: 600 12px/1.2 'Source Sans 3', sans-serif; cursor: pointer; }
+#playroom-tv-collect:hover { border-color: #f7d991; background: #51435b; }
+#playroom-tv-collect:focus-visible { outline: 2px solid #ffe19e; outline-offset: 3px; }
+.playroom-tv-drive { min-width: 0; }
+.playroom-tv-drive label { display: flex; justify-content: space-between; gap: 8px; color: #f5e5cc; font-size: 12px; }
+.playroom-tv-drive output { color: #ffda91; font-variant-numeric: tabular-nums; font-weight: 700; }
+#playroom-tv-distance { display: block; width: 100%; min-height: 32px; margin: 3px 0 4px; accent-color: #e8b967; touch-action: pan-x; }
+.playroom-tv-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.playroom-tv-actions #playroom-tv-play { background: #e9ba6c; color: #24182b; font-weight: 700; }
+.playroom-tv-actions #playroom-tv-restart { margin-left: auto; }
+#playroom-tv-checkpoints { margin: 4px 0 0; color: #d9c7aa; font-size: 11.5px; }
+#playroom-tv-game button:focus-visible, #playroom-tv-distance:focus-visible { outline: 2px solid #ffe19e; outline-offset: 3px; }
+
+#cd-inspect-modal { position: fixed; inset: 0; margin: auto; width: min(860px, calc(100vw - 24px)); max-width: none; height: fit-content; max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border: 1px solid #d8c8a6; border-radius: 14px; background: #f7f2e8; color: #211b25; }
+.cd-modal-shell { gap: 10px; padding: 16px; }
+.cd-modal-head { align-items: flex-start; }
+.cd-modal-head h2 { font-size: clamp(20px, 4vw, 27px); }
+.cd-kicker { margin: 0 0 4px; color: #9b512b; font: 700 11px 'Source Sans 3', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.cd-disc-activity { display: grid; grid-template-columns: minmax(160px, .75fr) minmax(220px, 1.25fr); align-items: center; gap: 12px; }
+.cd-art-preview { min-width: 0; margin: 0; text-align: center; }
+.cd-art-preview img { display: block; width: min(100%, 240px); aspect-ratio: 1; margin: auto; object-fit: contain; border-radius: 50%; background: #090e20; }
+.cd-art-preview figcaption { margin-top: 5px; color: #61594e; font-size: 11px; }
+.cd-insertion-demo { position: relative; display: grid; min-height: 190px; align-items: center; justify-items: center; overflow: hidden; border: 1px solid #ded2bd; border-radius: 10px; background: radial-gradient(ellipse at 70% 25%, #fff9ec, #eee4d4 72%); }
+.cd-demo-console { position: relative; display: grid; align-content: center; justify-items: center; width: min(65%, 205px); height: 120px; border: 7px solid #efeee9; border-radius: 32px 32px 18px 18px; background: linear-gradient(90deg,#24242a,#fafafa 20%,#fff 80%,#29282d); box-shadow: 0 12px 20px #261d1b39; color: #413c40; font-size: 11px; }
+.cd-demo-console i { display: block; width: 56%; height: 5px; margin-top: 10px; border-radius: 4px; background: #211c27; box-shadow: 0 0 0 2px #bab7b0; }
+.cd-demo-console b { position: absolute; right: 15px; bottom: 12px; width: 5px; height: 5px; border-radius: 50%; background: #8bc7d1; box-shadow: 0 0 9px #70d7eb; }
+#cd-disc-animation { position: absolute; z-index: 2; top: 15%; left: 12%; width: clamp(72px, 17vw, 132px); aspect-ratio: 1; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 5px 5px #23152f55); transition: transform .55s cubic-bezier(.2,.72,.2,1), opacity .22s ease .34s; }
+.cd-insertion-demo.is-picked #cd-disc-animation { transform: translate(48%, 40%) rotate(12deg) scale(.9); }
+.cd-insertion-demo.is-inserting #cd-disc-animation { transform: translate(126%, 65%) rotate(0) scale(.48); opacity: .18; }
+#cd-disc-status { position: absolute; left: 10px; right: 10px; bottom: 4px; margin: 0; color: #51483e; font-size: 12px; text-align: center; }
+.cd-modal-actions { display: grid; gap: 8px; justify-content: stretch; }
+.cd-resource-links, .cd-step-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.cd-skip-note { margin: 0; color: #5f5549; font-size: 11.5px; }
+.cd-modal-shell .hub-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 9px 12px; font-size: 12.5px; text-decoration: none; }
+.cd-modal-shell [hidden] { display: none !important; }
+
+@media (max-width: 560px) {
+  #playroom-tv-game { bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); max-height: min(56dvh, 460px); padding: 12px; border-radius: 13px; }
+  .playroom-tv-body { grid-template-columns: 1fr; gap: 5px; }
+  .playroom-tv-graph-wrap { grid-row: auto; }
+  #playroom-tv-graph .route-graph { max-height: 118px; }
+  #playroom-tv-boot-status { display: none; }
+  .playroom-tv-readout { grid-template-columns: 1fr; }
+  .playroom-tv-readout span { font-size: 11px; }
+  .playroom-tv-actions button { flex: 1 1 auto; padding-inline: 9px; }
+  .playroom-tv-actions #playroom-tv-restart { margin-left: 0; }
+  .playroom-tv-head { align-items: center; }
+  .playroom-tv-head button { flex: 0 0 auto; padding-inline: 10px; }
+  .cd-disc-activity { grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
+  .cd-art-preview img { width: 108px; }
+  .cd-insertion-demo { min-height: 160px; }
+  .cd-demo-console { width: 72%; height: 105px; }
+  .cd-modal-shell { padding: 12px; }
+  .cd-modal-head { align-items: center; }
+  .cd-modal-head .hub-btn { min-height: 42px; padding: 7px; }
+  .cd-resource-links .hub-btn { flex: 1 1 42%; }
+  .cd-step-actions .hub-btn { flex: 1 1 100%; }
+}
+
+@media (max-height: 560px) and (min-width: 561px) {
+  #playroom-tv-game { max-height: calc(100dvh - 20px); }
+  #playroom-tv-graph .route-graph { max-height: 145px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cd-disc-animation { transition: none; }
+}
+
+/* Keep the disc action above the phone dock instead of under its checkpoint button. */
+@media (max-width: 700px) {
+  #playroom-cd-chip { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+
+/* Reserve the artwork's footprint without painting a black placeholder circle. */
+#cd-inspect-modal .cd-art-preview #cd-preview-image{height:auto;background:transparent}
+#cd-inspect-modal .cd-art-preview img[hidden]{display:none}
+#cd-preview-fallback:not([hidden]){display:block;margin-block:1rem}

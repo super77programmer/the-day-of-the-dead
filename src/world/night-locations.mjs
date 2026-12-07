@@ -1,6 +1,8 @@
 /** Original, walkable evening interiors. Coordinates share the town's metre grid. */
 export const nightPlaces=[
+ {id:'project-cinema',title:'Cinema de la Memoria',description:'Watch the French and German interviews or open a group film from this device.',position:[52.5,1.75,-8.4],look:[46.2,2.14,-8.4]},
  {id:'memorial-market',title:'Mercado de Recuerdos',description:'Visit the remembrance store: browse photographs, watch the printing bench, join the cashier queue and see an ofrenda being prepared. These are imagined scenes of family preparation.',position:[74.5,1.75,-49],look:[81,1.75,-49]},
+ {id:'supper-court',title:'Patio del Pan y Atole',description:'Follow the open passage from Plazuela into the supper court. Bakers serve sweet bread and warm atole beneath two timber canopies.',position:[-36,1.75,-51.7],look:[-40,2.0,-54.4]},
  {id:'cathedral',title:'Cathedral of the Lanterns',description:'Walk beneath stone ribs and stained glass. Families keep a candlelit vigil beside the open nave.',position:[-46,1.75,21.4],look:[-46,3.1,29.5]},
  {id:'offerings',title:'The room of memories',description:'An original family offering room: photographs, water, bread, fruit and marigolds, with living relatives keeping company.',position:[-46,1.75,28.1],look:[-46,2,30.2]},
  {id:'candle-home',title:'The candle maker’s home',description:'Step through the open doorway into a home prepared for an evening of remembrance.',position:[-55.2,1.75,11],look:[-59,1.7,11]},

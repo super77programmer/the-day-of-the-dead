@@ -8,6 +8,8 @@ import {createEverydayResident} from './everyday-resident';
 import {createHouseholdLife} from './household-life';
 import {labelHouseholdContacts,reachHouseholdHand} from './family-home';
 import {buildPaintedPortrait} from './portraits';
+import {graphSegments} from '../learning-trail.mjs';
+import {routeFunctions} from '../academics/route-graph.mjs';
 
 /** A completely remade upper storey: gallery stair hall, plush media playroom (DDE 6), carved colonial bedroom, and shared study lounge. */
 export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
@@ -317,9 +319,33 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   cdBack.rotation.y=Math.PI;
   const cdDisc=new T.Group();cdDisc.position.set(.13,.13,.04);cdDisc.rotation.x=.22;cdStand.add(cdDisc);
   const discRing=mesh(cdDisc,new T.RingGeometry(.032,.115,32),new T.MeshStandardMaterial({color:'#e8f4ff',metalness:.85,roughness:.18,side:T.DoubleSide}),0,0,0);
-  const discLabel=mesh(cdDisc,new T.RingGeometry(.032,.072,32),new T.MeshBasicMaterial({map:cdFrontTex,side:T.DoubleSide}),0,0,.002);
+  const discMaterial=new T.MeshBasicMaterial({map:cdFrontTex,side:T.DoubleSide,transparent:true});
+  const discLabel=mesh(cdDisc,new T.RingGeometry(.032,.072,32),discMaterial,0,0,.002);
   discRing.name='3D Optical Game Disc';discLabel.name='3D Optical Game Disc Artwork';
+  let gameDiscArtworkRequested=false;
+  function loadGameDiscArtwork(){
+    if(gameDiscArtworkRequested)return;gameDiscArtworkRequested=true;
+    // The finished 1417px artwork is fetched only when this room is reached. Its
+    // private manager keeps it out of the first-world texture readiness gate.
+    new T.TextureLoader(new T.LoadingManager()).load('/project/game-disc.png',texture=>{texture.colorSpace=T.SRGBColorSpace;discMaterial.map=texture;discMaterial.needsUpdate=true;});
+  }
   cdStand.traverse(o=>{o.userData.playroomAction='cd';});
+  type DiscState='resting'|'picked'|'inserting'|'inserted';let discState:DiscState='resting';
+  const discStart=new T.Vector3(),discSlot=new T.Vector3(.763,.91,.16);let discInsertStarted=0;
+  function setDiscState(state:DiscState){
+    if(state!=='resting')loadGameDiscArtwork();
+    media.updateMatrixWorld(true);cdStand.updateMatrixWorld(true);
+    if(state==='resting'){
+      cdDisc.removeFromParent();cdStand.add(cdDisc);cdDisc.position.set(.13,.13,.04);cdDisc.rotation.set(.22,0,0);cdDisc.visible=true;
+    }else if(state==='picked'){
+      if(cdDisc.parent!==media)media.attach(cdDisc);
+      cdDisc.position.set(.24,1.36,.19);cdDisc.rotation.set(0,0,0);cdDisc.visible=true;
+    }else if(state==='inserting'){
+      if(cdDisc.parent!==media)media.attach(cdDisc);
+      discStart.copy(cdDisc.position);discInsertStarted=performance.now();cdDisc.visible=true;
+    }else cdDisc.visible=false;
+    discState=state;
+  }
 
   // Original stylized driving demo on the household television
   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=216;
@@ -333,10 +359,68 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   ball(television,p.paperTeal,1.2,-.749,.087,.016,.009,.006);
   box(television,p.iron,0,-.96,-.035,.1,.4,.13);
   box(television,p.iron,0,-1.14,.02,.86,.045,.38);
-  let lastTVTick=0;
+  let lastTVTick=0,tvGameMode:'idle'|'boot'|'game'|'paused'='idle',tvDistance=0,tvCollectedKey='';
+  const tvCollectedLights=new Set<number>();
+  let bridgeBackdrop:HTMLCanvasElement|undefined;
+  const px=(x:number)=>38+x/24*308,py=(y:number)=>168-y*20;
+  function lanternBridgeBackdrop(){
+    if(bridgeBackdrop)return bridgeBackdrop;
+    bridgeBackdrop=document.createElement('canvas');bridgeBackdrop.width=384;bridgeBackdrop.height=216;
+    const c=bridgeBackdrop.getContext('2d');
+    if(!c)return bridgeBackdrop;
+    const sky=c.createLinearGradient(0,0,0,145);sky.addColorStop(0,'#161536');sky.addColorStop(.60,'#744767');sky.addColorStop(1,'#efae61');
+    c.fillStyle=sky;c.fillRect(0,0,384,216);
+    c.fillStyle='#ffe397';c.beginPath();c.arc(282,72,22,0,Math.PI*2);c.fill();
+    c.fillStyle='#4d3858';c.beginPath();c.moveTo(0,123);
+    for(const [x,y] of [[50,76],[97,112],[143,82],[196,108],[247,93],[308,120],[357,91],[384,117]])c.lineTo(x,y);
+    c.lineTo(384,216);c.lineTo(0,216);c.fill();
+    for(const [x,w,h] of [[5,25,31],[35,30,43],[70,27,27],[108,26,38],[145,25,30],[184,28,37],[229,22,46],[258,34,28],[315,22,40],[350,31,48]]){
+      c.fillStyle='#2f233e';c.fillRect(x,151-h,w,h);
+      c.fillStyle='#6a3849';c.beginPath();c.moveTo(x-2,151-h);c.lineTo(x+w/2,143-h);c.lineTo(x+w+2,151-h);c.fill();
+      c.fillStyle='#ffc46f';for(const k of [.25,.65])c.fillRect(x+k*w,157-h,3,5);
+    }
+    const river=c.createLinearGradient(0,145,0,216);river.addColorStop(0,'#31465d');river.addColorStop(1,'#16192e');
+    c.fillStyle=river;c.fillRect(0,145,384,71);
+    c.strokeStyle='#54405c';c.lineWidth=2;
+    for(let i=0;i<22;i++){const x=9+(i*73)%363,y=157+(i*11)%56;c.beginPath();c.moveTo(x,y);c.lineTo(x+7+i%6,y);c.stroke();}
+    // The viaduct has piers under its route. Keep the traced road on the six original equations.
+    const at=(x:number)=>(graphSegments.find(s=>x<=s.hi)??graphSegments.at(-1)!).at(x);
+    for(const x of [1,5,9,13,17,21,23.6]){
+      const y=py(at(x));c.fillStyle='#4f3549';c.fillRect(px(x)-4,y,8,180-y);
+      c.fillStyle='#bf865f';c.fillRect(px(x)-3,y,2,180-y);
+    }
+    c.beginPath();
+    graphSegments.forEach((segment,index)=>{for(let i=0;i<=28;i++){
+      const x=segment.lo+(segment.hi-segment.lo)*i/28,y=segment.at(x);
+      if(index===0&&i===0)c.moveTo(px(x),py(y));else c.lineTo(px(x),py(y));
+    }});
+    c.strokeStyle='#663d54';c.lineWidth=12;c.lineCap='round';c.lineJoin='round';c.stroke();
+    c.strokeStyle='#ffd98b';c.lineWidth=3;c.stroke();
+    c.fillStyle='#ffcf6f';c.beginPath();c.arc(px(24),py(2)-15,4.2,0,Math.PI*2);c.fill();
+    return bridgeBackdrop;
+  }
   const drawGame=(tick:number)=>{
     if(!context)return;
     const c=context,t=tick/10;
+    if(tvGameMode!=='idle'){
+      c.clearRect(0,0,384,216);
+      if(tvGameMode==='boot'){
+        c.fillStyle='#080b18';c.fillRect(0,0,384,216);c.fillStyle='#f6f0e5';c.font='bold 24px sans-serif';c.textAlign='center';c.fillText('DDE 6',192,97);c.fillStyle='#edbd70';c.font='13px sans-serif';c.fillText('LANTERN DELIVERY · LOADING',192,124);c.textAlign='left';
+      }else{
+        c.drawImage(lanternBridgeBackdrop(),0,0);
+        for(const mark of [6,14,22]){const seg=graphSegments.find(s=>mark>=s.lo&&mark<=s.hi)!;const x=px(mark),y=py(seg.at(mark));c.fillStyle=tvCollectedLights.has(mark)?'#fff3bc':'#e8c365';c.beginPath();c.arc(x,y-12,4,0,Math.PI*2);c.fill();c.strokeStyle='#fff3bc';c.lineWidth=1.2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x,y-1);c.stroke();}
+        const measure=(()=>{const x=Math.max(0,Math.min(24,tvDistance));const segment=graphSegments.find(s=>x<=s.hi)??graphSegments[graphSegments.length-1];return {x,y:segment.at(x)};})();
+        const carX=px(measure.x),carY=py(measure.y)-7;c.fillStyle='#f8ce74';c.beginPath();c.moveTo(carX-10,carY+5);c.lineTo(carX-6,carY-3);c.lineTo(carX+6,carY-3);c.lineTo(carX+10,carY+5);c.closePath();c.fill();c.fillStyle='#291c37';c.fillRect(carX-6,carY-1,12,3);
+        c.fillStyle='#111426dd';c.fillRect(8,8,226,27);c.fillStyle='#fff3dc';c.font='bold 13px sans-serif';c.fillText('DDE 6  ·  LANTERN DELIVERY',15,26);
+        c.fillStyle='#111426dc';c.fillRect(278,8,98,27);c.fillStyle='#ffe5ac';c.font='bold 12px sans-serif';c.fillText(`x = ${measure.x.toFixed(1)} m`,287,26);
+        const active=graphSegments.find(segment=>measure.x<=segment.hi)??graphSegments[graphSegments.length-1];
+        const functionData=routeFunctions[active.id-1];
+        c.fillStyle='#111426ed';c.fillRect(8,178,368,30);c.fillStyle='#fff3dc';c.font='11px sans-serif';
+        c.fillText(`f${functionData.id} · ${functionData.equation} · ${functionData.domain}`,14,198,350);
+        if(tvGameMode==='paused'){c.fillStyle='#111426dd';c.fillRect(8,36,75,18);c.fillStyle='#fff4df';c.font='bold 10px sans-serif';c.fillText(measure.x===24?'AT GARDEN':'PAUSED',15,48);}
+      }
+      gameTexture.needsUpdate=true;return;
+    }
     const sky=c.createLinearGradient?.(0,0,0,152);
     if(sky&&typeof sky.addColorStop==='function'){
       sky.addColorStop(0,'#1e0e38');sky.addColorStop(.48,'#ad3772');sky.addColorStop(1,'#ff9b4e');
@@ -495,15 +579,18 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
   solid(box(motherAltar,m.wood,0,.70,0,.78,.045,.44),'bedroom portrait table top');
   box(motherAltar,p.cloth,0,.726,0,.62,.010,.40);
   for(const x of [-.24,0,.24])flower(motherAltar,p,x,.70,.23,.042,p.orange);
-  const frame=new T.Group();frame.name='Framed portrait of mother';frame.position.set(.02,.726,-.03);frame.rotation.x=-.14;motherAltar.add(frame);
+  box(motherAltar,m.wood,.02,.779,-.045,.48,.106,.20);
+  const frame=new T.Group();frame.name='Framed portrait of mother';frame.position.set(.02,.832,-.03);frame.rotation.x=-.14;motherAltar.add(frame);
   const portraitTexture=new T.TextureLoader().load('/assets/abuelita-portrait.jpg');portraitTexture.colorSpace=T.SRGBColorSpace;
   box(frame,m.wood,0,.28,-.018,.44,.56,.024);
   for(const x of [-.20,.20])box(frame,p.gold,x,.28,.006,.036,.56,.026);
   for(const y of [.018,.542])box(frame,p.gold,0,y,.006,.436,.036,.026);
   mesh(frame,new T.PlaneGeometry(.36,.48),new T.MeshBasicMaterial({map:portraitTexture}),0,.28,.006);
   box(frame,m.wood,0,.18,-.085,.06,.34,.025).rotation.x=.38;
-  candle(motherAltar,p,-.24,.726,.09,.24);
-  candle(motherAltar,p,.25,.726,.07,.20);
+  const portraitCandle=candle(motherAltar,p,-.24,.726,.09,.15);
+  const portraitLightAnchor=portraitCandle.getWorldPosition(new T.Vector3());
+  portraitLightAnchor.y+=portraitCandle.scale.y*1.03;
+  candle(motherAltar,p,.25,.726,.07,.14);
   cylinder(motherAltar,p.terra,-.22,.795,-.05,.052,.14);
   for(const [fx,fy,fz] of [[-.22,.89,-.05],[-.26,.87,-.02],[-.18,.87,-.07]])flower(motherAltar,p,fx,fy,fz,.055,p.orange);
   cylinder(motherAltar,p.cream,.24,.742,-.06,.055,.022);
@@ -715,7 +802,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
     });
     const sob=Math.sin(time*2.5),dab=Math.sin(time*2.5+.5)*.5+.5;
     woman.torso.rotation.x=.14+sob*.022;
-    woman.head.rotation.set(.23+Math.sin(time*2.5+.35)*.028,Math.sin(time*1.05)*.04,Math.sin(time*.8)*.02);
+    woman.head.rotation.set(.23+Math.sin(time*2.5+.35)*.028,Math.sin(time*1.05)*.04+.18,Math.sin(time*.8)*.02);
     cheekTarget.set(.055,1.455+dab*.018,.168);
     reachHouseholdHand(woman,0,chestTarget);
     reachHouseholdHand(woman,1,cheekTarget);
@@ -747,7 +834,16 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
 
   const upstairsCenter=new T.Vector3(-16.5,4.8,-12.5);
   return {
+    portraitLightAnchor,
+    setDiscState,
+    setTVGameState(mode:'idle'|'boot'|'game'|'paused',distance=0,collected:number[]=[]){tvGameMode=mode;tvDistance=Math.max(0,Math.min(24,distance));const key=collected.join(',');if(key!==tvCollectedKey){tvCollectedKey=key;tvCollectedLights.clear();for(const mark of collected)tvCollectedLights.add(mark);}drawGame(Math.floor(performance.now()/100));},
     update(time:number,motion:boolean,camera?:T.Vector3) {
+      if(discState==='inserting'){
+        const amount=T.MathUtils.clamp((performance.now()-discInsertStarted)/560,0,1),ease=1-(1-amount)**3;
+        cdDisc.position.lerpVectors(discStart,discSlot,ease);
+        if(amount>=1){discState='inserted';cdDisc.visible=false;}
+      }
+      if(camera&&camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)loadGameDiscArtwork();
       if(!motion||!Number.isFinite(time)||(camera&&camera.distanceToSquared(upstairsCenter)>42*42))return;
       const t=Math.max(0,time%36000);
       cdDisc.rotation.z=t*.65;
@@ -769,7 +865,7 @@ export function buildUpperHome(staticRoot:T.Group,dynamic:T.Group,p:Palette) {
       studyPartner.elbows[0].rotation.x=-.82+Math.sin(t*2.0)*.12;
       studyPartner.arms[1].rotation.x=-.76+Math.sin(t*2.3)*.14;
       studyPartner.elbows[1].rotation.x=-.74-Math.cos(t*2.3)*.14;
-      if(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7)){
+      if(tvGameMode==='idle'&&(!camera||(camera.y>2.4&&camera.x<-13.2&&camera.x>-24&&camera.z>-18&&camera.z<-7))){
         const tick=Math.floor(t*10);if(tick!==lastTVTick){lastTVTick=tick;drawGame(tick);}
       }
     },

@@ -58,7 +58,9 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  }
 
  const introActions=mount.querySelector<HTMLElement>('.intro-actions');
- if(introActions)tray.append(introActions);
+ // Keep first-run visit choices beside the title. They are not dock controls and
+ // remain visible while the dock is deliberately hidden on the entry screen.
+ void introActions;
  tray.append(jumpBar,dockRow);
 
  for(const id of ['interact-chip','altar-objects']){
@@ -101,7 +103,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
  recording.append(recRow);
 
  panel.append(heading,navStrip,description,actions,navigation,sound,tools,recording,get('escort-tracker'));
- shell.append(panel,tray,peek);
+ shell.append(get('touch-controls'),panel,tray,peek);
  mount.append(shell);
 
  let open=false,expanded=true;
@@ -112,6 +114,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   shell.classList.toggle('is-expanded',shown);
   shell.classList.toggle('is-collapsed',!shown);
   toggle.setAttribute('aria-expanded',String(shown));
+  syncPeekLabel();
  }
  toggle.onclick=()=>{setExpanded(!expanded);};
 
@@ -120,7 +123,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   const cp=opt('cp-label')?.textContent?.trim();
   const chapter=mount.getAttribute('data-chapter');
   const touring=mount.getAttribute('data-touring')==='true';
-  const nextText=(chapter==='threshold'&&!touring)?'Día de Muertos · Controls':(cp||'Controls');
+  const nextText=expanded||open?'Controls':(chapter==='threshold'&&!touring)?'Día de Muertos · Controls':(cp||'Controls');
   if(label.textContent!==nextText)label.textContent=nextText;
  };
  syncPeekLabel();
@@ -134,6 +137,7 @@ export function createVisitControls(mount:HTMLElement,opened:()=>void=()=>{}){
   const shown=expanded||value;
   shell.classList.toggle('is-expanded',shown);
   shell.classList.toggle('is-collapsed',!shown);
+  syncPeekLabel();
   if(value){
    opened();
    description.textContent=get('chapter-description').textContent;

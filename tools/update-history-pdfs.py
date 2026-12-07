@@ -8,13 +8,14 @@ from pathlib import Path
 import fitz
 
 ROOT = Path(__file__).resolve().parents[1] / 'public' / 'project'
+FONT_DIR = Path('C:/Windows/Fonts')
 INK = (34 / 255, 23 / 255, 28 / 255)
 CREAM = (250 / 255, 241 / 255, 219 / 255)
 
 
 def install_font(doc, page, xref, name):
-    family = 'DejaVuSerif.ttf' if name == 'HistorySerif' else 'DejaVuSans-Oblique.ttf' if name == 'HistoryItalic' else 'DejaVuSans.ttf'
-    page.insert_font(fontname=name, fontfile='/usr/share/fonts/truetype/dejavu/' + family)
+    family = 'georgia.ttf' if name == 'HistorySerif' else 'ariali.ttf' if name == 'HistoryItalic' else 'arial.ttf'
+    page.insert_font(fontname=name, fontfile=str(FONT_DIR / family))
 
 
 def redact(page, rect, color):
@@ -54,7 +55,7 @@ text(p, (317.64, 252), 'public festival. Schools, museums and libraries across t
 p = brochure[0]
 install_font(brochure, p, 5, 'HistorySources')
 label = 'KQED, Galería de la Raza and the 1972 altar'
-font = fitz.Font(fontfile='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
+font = fitz.Font(fontfile=str(FONT_DIR / 'arial.ttf'))
 text(p, (420.96 - font.text_length(label, fontsize=6.4) / 2, 425.25), label,
      'HistorySources', 6.4, (205 / 255, 191 / 255, 174 / 255))
 save(brochure, 'brochure.pdf')

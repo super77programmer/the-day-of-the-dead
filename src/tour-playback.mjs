@@ -17,3 +17,15 @@ export function createTourPlayback(stations,{dwellMs=6000,storyMs=25000}={}){
   }
  };
 }
+
+/** Pointer holds and media buffering do not cancel the visitor's running tour. */
+export function tourCanBePaused({scoreTourEnabled=false,tourPlaying=false,cursorPausedTour=false,userPausedTour=false,clockState=2}={}){
+ return scoreTourEnabled
+  ? !userPausedTour&&(tourPlaying||cursorPausedTour||clockState===1||clockState===3)
+  : tourPlaying;
+}
+
+/** The transport can cancel queued playback or a temporary pointer hold. */
+export function soundtrackCanPause({playbackIntent='play',clockState=2,cursorPausedTour=false}={}){
+ return playbackIntent!=='pause'&&(clockState===1||clockState===3||cursorPausedTour);
+}

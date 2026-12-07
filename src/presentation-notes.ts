@@ -136,11 +136,11 @@ export const presentationTopics:PresentationStop[]=[
     topic:'6 · Presenter 6',
     heading:'Regional Traditions, Cemeteries & Multilingual Reach',
     leadQuestion:'Why do regional Mexican celebrations vary—and how do we practice respectful engagement?',
-    spokenScript:'“Across Mexico, traditions differ richly—from midnight boat-candle vigils on Janitzio Island in Lake Pátzcuaro, Michoacán, to monumental marigold arches in Oaxaca and quiet neighborhood cemetery vigils in Mixquic. Our project pairs English, Spanish, and multilingual French, German, and Arabic speaking prompts so teammates introduce our story respectfully while reminding guests that real family altars and graves require permission.”',
+    spokenScript:'“Across Mexico, traditions differ richly—from midnight boat-candle vigils on Janitzio Island in Lake Pátzcuaro, Michoacán, to monumental marigold arches in Oaxaca and quiet neighborhood cemetery vigils in Mixquic. Our project pairs English, Spanish, and multilingual French and German speaking prompts so teammates introduce our story respectfully while reminding guests that real family altars and graves require permission.”',
     talkingPoints:[
       'Regional Diversity: Pátzcuaro (candlelit lake & wooden frames), Oaxaca (sand tapetes & carved radishes/alebrijes), Mexico City / Mixquic (alleyway vigils & modern parades).',
       'Cemetery Architecture: Panteón del Cantor honors musical memory with ivory guitar inlays and tiers, beside graveside earthen vigil mats (petates) and Tomb 4 altars.',
-      'Multilingual Inclusion: Teammates prepare short English, Arabic, French, and German introductions connecting global visitors respectfully with Mexican heritage.',
+      'Multilingual Inclusion: Teammates prepare short English, French, and German introductions connecting global visitors respectfully with Mexican heritage.',
     ],
     qaPrompt:[
       {

@@ -7,7 +7,7 @@ import {createPortraitTexture} from './portraits';
 
 /** The everyday rig belongs to the city so these neighbors share its silhouette. */
 export type EverydayResident={group:T.Group;torso:T.Group;head:T.Group;arms:T.Group[];elbows:T.Group[];legs:T.Group[];knees:T.Group[]};
-type Activity='paper'|'flowers'|'bread'|'portrait'|'garland'|'carry';
+type Activity='paper'|'flowers'|'bread'|'portrait'|'garland'|'carry'|'guitar';
 type Actor={rig:EverydayResident;activity:Activity;phase:number;armX:number[];elbowX:number[];torsoX:number;cluster:number};
 type PreparerCollider={minX:number;maxX:number;minZ:number;maxZ:number;minY:number;maxY:number;name:string};
 
@@ -256,8 +256,8 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
   function actor(cluster:number,x:number,z:number,angle:number,color:T.Material,variant:number,activity:Activity,y=.04) {
     const rig=makeResident(color,variant);rig.group.position.set(x,y,z);rig.group.rotation.y=angle;clusters[cluster].group.add(rig.group);
     rig.group.name=`Neighbor preparing ${activity}`;
-    const armX=activity==='garland'?[-2,-1.83]:activity==='carry'?[-.82,-.76]:[-.9,-.76];
-    const elbowX=activity==='garland'?[-.35,-.46]:activity==='portrait'?[-1.02,-.95]:[-.61,-.7];
+    const armX=activity==='guitar'?[-.90,-.92]:activity==='garland'?[-2,-1.83]:activity==='carry'?[-.82,-.76]:[-.9,-.76];
+    const elbowX=activity==='guitar'?[-.8,-.86]:activity==='garland'?[-.35,-.46]:activity==='portrait'?[-1.02,-.95]:[-.61,-.7];
     rig.arms.forEach((arm,i)=>{arm.rotation.x=armX[i];arm.rotation.z=(i?1:-1)*.13;});
     rig.elbows.forEach((elbow,i)=>elbow.rotation.x=elbowX[i]);
     rig.torso.rotation.x=activity==='bread'||activity==='paper'?.09:0;
@@ -274,6 +274,15 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
       box(scissors,p.gold,0,-.26,.09,.015,.015,.12);
     }else if(activity==='bread'){
       const rollingPin=cylinder(rig.elbows[0],p.woodLight,0,-.275,.035,.025,.34);rollingPin.rotation.z=Math.PI/2;
+    }else if(activity==='guitar'){
+      const guitar=new T.Group();guitar.name='Guitar in the second home';
+      guitar.position.set(-.01,-.46,.325);guitar.rotation.z=-.75;rig.torso.add(guitar);
+      mesh(guitar,sphere,domestic.timber,0,-.072,0,.165,.185,.045);
+      mesh(guitar,sphere,domestic.timber,0,.085,0,.133,.14,.04);
+      mesh(guitar,sphere,p.dark,0,.056,.042,.04,.047,.008);
+      box(guitar,p.wood,0,.275,.019,.065,.31,.043);
+      box(guitar,p.woodLight,0,.44,.028,.083,.10,.051);
+      for(let i=0;i<4;i++)box(guitar,p.gold,(i-1.5)*.006,.18,.05,.003,.43,.004);
     }else if(activity==='portrait'){
       solid(box(rig.elbows[0],p.wood,0,-.25,.05,.28,.35,.035),'portrait being prepared');
       box(rig.elbows[0],new T.MeshStandardMaterial({map:createPortraitTexture(3),roughness:.76}),0,-.25,.075,.22,.29,.015);
@@ -413,7 +422,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
     for(let i=0;i<4;i++)box(portraits,[p.cream,p.blue,p.rose,p.teal][i],24.07+i*.12,yy+.015,1.68,.075,.24,.045);
   }
   bookcase.name='Everyday family books';
-  actor(2,22.08,-14.75,Math.PI,p.ochre,24,'portrait');
+  actor(2,22.08,-14.75,Math.PI/2,p.ochre,24,'guitar');
   actor(2,21.28,-12.95,-Math.PI/2,p.pink,25,'flowers');
   [paper,kitchen,portraits].forEach((room,index)=>room.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone=['living-home-paper','living-home-kitchen','living-home-portrait'][index];}));
 
@@ -479,7 +488,7 @@ export function buildLivingHomes(staticRoot:T.Group,dynamic:T.Group,p:Palette,ma
       rig.torso.rotation.x=torsoX+work*.14;rig.torso.rotation.z=Math.sin(t*.55)*.012;
       for(let i=0;i<2;i++){
         rig.arms[i].rotation.x=armX[i]+Math.sin(t+i*.8)*(activity==='garland'?.055:.08);
-        rig.elbows[i].rotation.x=elbowX[i]+Math.sin(t+i*.9)*(activity==='bread'?.14:.09);
+        rig.elbows[i].rotation.x=elbowX[i]+(activity==='guitar'&&i===1?Math.sin(time*10)*.15:Math.sin(t+i*.9)*(activity==='bread'?.14:.09));
       }
     }
   }};

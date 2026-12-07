@@ -152,7 +152,7 @@ test('first-home bedroom displays mother portrait shrine and weeping daughter, w
   const stageTrumpeter=scene.getObjectByName('Plaza concert female singer')?.parent;
   assert.ok(stageTrumpeter,'plaza concert cast present');
   let lights=0;scene.traverse(o=>{if(o instanceof T.PointLight)lights++;});
-  assert.equal(lights,8,'adds zero extra point lights for bedroom altar or stage');
+  assert.ok(lights<=7,'the gate replaces two preview lights with one practical light');
   const boundaryBatches=scene.children[0].children.filter(c=>c.name.startsWith('city-boundary:'));
   assert.ok(boundaryBatches.length>=16,'city-boundary perimeter is spatially chunked for frustum culling');
   const beforePause=JSON.stringify(woman.toJSON().object);

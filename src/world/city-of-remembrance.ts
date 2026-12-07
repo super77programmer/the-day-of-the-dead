@@ -681,6 +681,49 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
   table.name='Fictional family remembrance table';
   lantern(pavilion,0,2.72,0,.25);
 
+  // A small, clearly modern school-project screen sits at the cemetery edge,
+  // facing away from the graves. The same cinema plays the interviews and a local group film.
+  const languageTheatre=new T.Group();languageTheatre.name='French and German language film nook';languageTheatre.position.set(46.2,0,-8.4);dynamic.add(languageTheatre);
+  const screenRig=new T.Group();screenRig.name='Bilingual film screen';screenRig.position.set(0,2.14,0);screenRig.rotation.y=Math.PI/2;languageTheatre.add(screenRig);
+  const slate=document.createElement('canvas');slate.width=1024;slate.height=576;
+  const slateContext=slate.getContext('2d')!;
+  const slateGradient=slateContext.createLinearGradient(0,0,1024,576);slateGradient.addColorStop(0,'#18142a');slateGradient.addColorStop(.56,'#2a1b32');slateGradient.addColorStop(1,'#111827');
+  slateContext.fillStyle=slateGradient;slateContext.fillRect(0,0,1024,576);
+  slateContext.strokeStyle='#d5a34a';slateContext.lineWidth=10;slateContext.strokeRect(22,22,980,532);
+  slateContext.textAlign='center';slateContext.fillStyle='#e7bd72';slateContext.font='600 34px "Source Sans 3",sans-serif';slateContext.fillText('CINEMA DE LA MEMORIA',512,190);
+  slateContext.fillStyle='#fff1d8';slateContext.font='600 58px "Fraunces",Georgia,serif';slateContext.fillText('FRANÇAIS  ·  DEUTSCH',512,292);
+  slateContext.fillStyle='#d8c9b5';slateContext.font='32px "Source Sans 3",sans-serif';slateContext.fillText('Interviews and group film',512,372);
+  slateContext.fillStyle='#d5a34a';slateContext.font='26px "Source Sans 3",sans-serif';slateContext.fillText('A school-project screening nook',512,450);
+  const slateTexture=new T.CanvasTexture(slate);slateTexture.colorSpace=T.SRGBColorSpace;slateTexture.generateMipmaps=false;slateTexture.minFilter=T.LinearFilter;
+  const screenMaterial=new T.MeshBasicMaterial({map:slateTexture,toneMapped:false});
+  box(screenRig,p.wood,0,0,-.10,3.55,2.1,.22);
+  box(screenRig,p.gold,0,0,.025,3.34,1.91,.035);
+  const screenFace=new T.Mesh(new T.PlaneGeometry(3.20,1.78),screenMaterial);screenFace.name='Live French and German film surface';screenFace.position.set(0,0,.055);screenRig.add(screenFace);
+  for(const side of [-1,1]){
+    box(screenRig,p.wood,side*1.55,-1.30,-.02,.16,2.62,.22);
+    box(screenRig,p.gold,side*1.55,-1.30,.105,.045,2.48,.035);
+    box(screenRig,p.terra,side*.86,-1.93,-.02,1.24,.13,.58);
+  }
+  for(const z of [-1.57,1.57]){
+    box(languageTheatre,p.wood,-.19,1.65,z,.46,3.14,.22);
+    box(languageTheatre,p.gold,.055,3.02,z,.14,.07,.22);
+    box(languageTheatre,p.window,.10,2.79,z,.13,.36,.14);
+  }
+  box(languageTheatre,p.wood,-.21,3.29,0,.51,.18,3.39);
+  const filmBench=bench(languageTheatre,3.25,-.20,-Math.PI/2,2.25);filmBench.name='Cemetery film-viewing bench';
+  const filmLabel=sign(screenRig,'CINEMA DE LA MEMORIA · FRANÇAIS · DEUTSCH',0,1.18,.08,2.85,.40);filmLabel.name='Bilingual film-screen title';
+  let activeFilmTexture:T.VideoTexture|undefined;
+  const setLanguageScreenVideo=(video:HTMLVideoElement|null)=>{
+    activeFilmTexture?.dispose();activeFilmTexture=undefined;
+    screenMaterial.map=slateTexture;
+    if(video){
+      activeFilmTexture=new T.VideoTexture(video);activeFilmTexture.colorSpace=T.SRGBColorSpace;
+      activeFilmTexture.minFilter=T.LinearFilter;activeFilmTexture.magFilter=T.LinearFilter;activeFilmTexture.generateMipmaps=false;
+      screenMaterial.map=activeFilmTexture;
+    }
+    screenMaterial.needsUpdate=true;
+  };
+
   // The connected ground-level town now continues beyond the cemetery.
   // Articulated residents use a compact original everyday silhouette, not dancer costumes.
   const skins=[0xb77954,0xd3a079,0x955e45,0xc08b63].map(color=>new T.MeshStandardMaterial({color,roughness:.85}));
@@ -815,7 +858,7 @@ export function buildCityOfRemembrance(staticRoot:T.Group,dynamic:T.Group,p:Pale
 
   cemetery.traverse(object=>{if(object instanceof T.Mesh)object.userData.cityZone='cemetery';});
   let lastCityTime=0;
-  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders],personalSpaces:people.map(({actor,x,z},i)=>({minX:x-.38,maxX:x+.38,minZ:z-.38,maxZ:z+.38,minY:actor.group.position.y,maxY:actor.group.position.y+1.8,name:`resident personal space ${i}`})),hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
+  return {resident,colliders:[...livingHomes.colliders,...storyHosts.colliders,{minX:46.0,maxX:46.42,minZ:-10.2,maxZ:-6.6,minY:0,maxY:4.55,name:'cemetery bilingual film screen'},{minX:48.3,maxX:50.6,minZ:-9.28,maxZ:-7.72,minY:0,maxY:1.45,name:'cemetery film-viewing bench'}],personalSpaces:people.map(({actor,x,z},i)=>({minX:x-.38,maxX:x+.38,minZ:z-.38,maxZ:z+.38,minY:actor.group.position.y,maxY:actor.group.position.y+1.8,name:`resident personal space ${i}`})),hostAnchors:storyHosts.anchors,setHostSpeech:storyHosts.setSpeech,setLanguageScreenVideo,dispose(){setLanguageScreenVideo(null);slateTexture.dispose();screenMaterial.dispose();screenFace.geometry.dispose();},update(time:number,motion:boolean,camera:T.Vector3,cull?:{frustum:T.Frustum}) {
     const lookingDownFromAfterworld=camera.y>55;
     for(let idx=0;idx<clusters.length;idx++){
       const c=clusters[idx];

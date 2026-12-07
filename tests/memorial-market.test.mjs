@@ -591,7 +591,9 @@ test('photo wires and the printing lamp reach real ceiling supports', () => {
 
 test('market work lights reuse the two existing slots and the walker clears the main aisles', () => {
   const print=new T.PointLight(),prep=new T.PointLight();
-  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(48,1.75,-49),print,prep),false);
+  assert.equal(fittings.placePracticalLights(new T.Vector3(70,1.75,-49),print,prep),true,'the lamps are on before passing the doorway');
+  assert.ok(print.distance>20&&prep.distance>20,'both fixtures reach across the hall');
   assert.equal(fittings.placePracticalLights(new T.Vector3(80,1.75,-50),print,prep),true);
   assert.deepEqual(print.position.toArray(),[75.6,2.04,-54.4]);
   assert.deepEqual(prep.position.toArray(),[86.9,2.43,-44.2]);
@@ -602,4 +604,23 @@ test('market work lights reuse the two existing slots and the walker clears the 
     for(let x=73;x<87.5;x+=.25)assert.equal(blockedAt(x,-49,all),false,'west entry aisle');
     for(let z=-49;z>-58.6;z-=.25)assert.equal(blockedAt(80.5,z,all),false,'north-south aisle');
   }
+});
+
+test('printing visibly feeds a portrait while staying on the bench and honoring motion off',()=>{
+  const sheet=dynamic.getObjectByName('Fresh portrait emerging from printer');
+  assert.ok(sheet?.material.map,'the emerging sheet contains a portrait');
+  const bench=colliders.find(c=>c.name==='photograph printing bench');
+  let smallest=Infinity,largest=0;
+  for(let time=0;time<16;time+=.2){
+    fittings.update(time,true,new T.Vector3(75,1.75,-53));dynamic.updateMatrixWorld(true);
+    const b=new T.Box3().setFromObject(sheet),length=b.max.z-b.min.z;
+    smallest=Math.min(smallest,length);largest=Math.max(largest,length);
+    assert.ok(b.min.x>bench.minX&&b.max.x<bench.maxX);
+    assert.ok(b.min.z>bench.minZ&&b.max.z<bench.maxZ+.06,'print stays on its output bench');
+    assert.ok(b.min.y>bench.maxY,'print stays above the tabletop');
+  }
+  assert.ok(largest-smallest>.30,'paper actually feeds rather than remaining a static card');
+  const held=sheet.matrixWorld.clone();
+  fittings.update(100,false,new T.Vector3(75,1.75,-53));dynamic.updateMatrixWorld(true);
+  assert.deepEqual(sheet.matrixWorld.elements,held.elements,'motion off freezes paper feed');
 });

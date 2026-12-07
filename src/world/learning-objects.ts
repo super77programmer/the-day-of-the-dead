@@ -4,7 +4,7 @@ import {trailTasks,graphSegments} from '../learning-trail.mjs';
 import {exhibitLocations,courseSample,advanceCourse,completedCoursePieces} from './exhibit-model.mjs';
 
 export type StudyChallenge={title:string;question:string;choices:string[];visual:string;progress:string};
-type Callbacks={activityAnswer:(choice:number)=>void;request:(id:string)=>void;change:()=>void;piece:(piece:number)=>void;answer:(id:string,choice:number)=>string};
+type Callbacks={activityAnswer:(choice:number)=>void;request:(id:string)=>void;visibleTarget?:(point:T.Vector3)=>boolean;change:()=>void;piece:(piece:number)=>void;answer:(id:string,choice:number)=>string};
 export type StudyState={id:string;page:number;pages:number;title:string;text:string;visual:string;walking:boolean;x:number;piece:number;complete:boolean;quiz:boolean;feedback:string;level?:string;bone:number;challenge:StudyChallenge|null};
 const W=1024,H=1280;
 const STORY_PLATES=[
@@ -15,7 +15,7 @@ const STORY_PLATES=[
  {until:99,url:'/academics/story-bicycle-home.jpg',caption:'The photograph of the bent bicycle fills the wooden frame.'},
 ];
 const STORY_FOLIO_CAPTIONS=[
- 'The story room · Where the short story and 3D world meet',
+ 'English · The group film',
  'Characters · Lucía, Abuela Rosa, Elena, Marisol, Inés & Mateo',
  'Setting · Living town at dusk, marigold bridge & city of lanterns',
  'Conflict & Climax · Fear of getting the memory wrong',
@@ -70,7 +70,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  function box(parent:T.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:T.Material){const mesh=new T.Mesh(boxGeometry,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;}
  function ball(parent:T.Object3D,x:number,y:number,z:number,r:number,mat:T.Material){const mesh=new T.Mesh(sphereGeometry,mat);mesh.position.set(x,y,z);mesh.scale.setScalar(r);parent.add(mesh);return mesh;}
  function textTexture(text:string){const c=document.createElement('canvas');c.width=256;c.height=320;const ctx=c.getContext('2d')!;ctx.fillStyle='#2a1d30';ctx.fillRect(0,0,256,320);ctx.fillStyle='#efb85c';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('DISCOVER THE TOWN',128,40);ctx.font='25px serif';wrap(ctx,text,128,92,218,32,5,true);ctx.fillStyle='#f5e6cc';ctx.font='15px sans-serif';ctx.fillText('Inspect  ·  ◇',128,285);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);return t;}
- function townBookTexture(){const c=document.createElement('canvas');c.width=320;c.height=240;const ctx=c.getContext('2d')!;ctx.fillStyle='#f3e4c3';ctx.fillRect(0,0,320,240);ctx.fillStyle='rgba(70,40,25,0.16)';ctx.fillRect(154,0,12,240);ctx.strokeStyle='#9a3626';ctx.lineWidth=3;ctx.strokeRect(10,10,136,220);ctx.strokeRect(174,10,136,220);ctx.fillStyle='#a62324';ctx.font='bold 46px serif';ctx.fillText('O',186,74);ctx.fillStyle='#3b2420';ctx.font='13px serif';ctx.fillText('The Lantern',24,48);ctx.fillText('on the',24,68);ctx.fillText('Marigold',24,88);ctx.fillText('Bridge',24,108);ctx.fillStyle='#cf8a2e';ctx.fillRect(24,126,108,74);ctx.fillStyle='#2d1c1b';for(let i=0;i<7;i++)ctx.fillRect(i<3?228:186,44+i*22,i<3?68:110,6);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);return t;}
+ function townBookTexture(){const c=document.createElement('canvas');c.width=320;c.height=240;const ctx=c.getContext('2d')!;ctx.fillStyle='#f3e4c3';ctx.fillRect(0,0,320,240);ctx.fillStyle='rgba(70,40,25,0.16)';ctx.fillRect(154,0,12,240);ctx.strokeStyle='#9a3626';ctx.lineWidth=3;ctx.strokeRect(10,10,136,220);ctx.strokeRect(174,10,136,220);ctx.fillStyle='#a62324';ctx.font='bold 46px serif';ctx.fillText('O',186,74);ctx.fillStyle='#3b2420';ctx.font='13px serif';ctx.fillText('The Group Film',24,48);ctx.fillText('on the',24,68);ctx.fillText('Marigold',24,88);ctx.fillText('Bridge',24,108);ctx.fillStyle='#cf8a2e';ctx.fillRect(24,126,108,74);ctx.fillStyle='#2d1c1b';for(let i=0;i<7;i++)ctx.fillRect(i<3?228:186,44+i*22,i<3?68:110,6);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;textures.push(t);return t;}
  const plaqueGeometry=new T.PlaneGeometry(.7,.875);geometries.push(plaqueGeometry);
  const townBookGeometry=new T.PlaneGeometry(.62,.46);geometries.push(townBookGeometry);
  const missionRingGeometry=new T.TorusGeometry(.30,.018,4,24);geometries.push(missionRingGeometry);
@@ -98,7 +98,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
    face=new T.Mesh(plaqueGeometry,m);face.position.y=1.5;face.userData.exhibit=ex.id;group.add(face);
    box(group,0,1.5,-.035,.76,.935,.06,wood);box(group,0,.56,-.04,0.075,1.02,0.075,wood);box(group,0,.08,-.04,.38,.06,.26,stoneMid);box(group,0,.025,-.04,.52,.07,.36,stoneDark);
   }
-  const missionRing=new T.Mesh(missionRingGeometry,gold);missionRing.rotation.x=Math.PI/2;missionRing.position.y=.03;missionRing.visible=false;group.add(missionRing);group.name=ex.name;group.visible=false;return {ex,group,face,missionRing,position:new T.Vector3(...loc.position)};
+  const missionRing=new T.Mesh(missionRingGeometry,gold);missionRing.rotation.x=Math.PI/2;missionRing.position.y=.03;missionRing.visible=false;group.add(missionRing);group.name=ex.name;group.visible=ex.id==='story';return {ex,group,face,missionRing,position:new T.Vector3(...loc.position)};
  });
  const detail=new T.Group();detail.name='Inspected learning object';detail.visible=false;scene.add(detail);
  const pageCanvas=document.createElement('canvas');pageCanvas.width=W;pageCanvas.height=H;const ctx=pageCanvas.getContext('2d')!;
@@ -145,7 +145,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const leftTexture=new T.CanvasTexture(leftCanvas);leftTexture.colorSpace=T.SRGBColorSpace;leftTexture.generateMipmaps=true;leftTexture.minFilter=T.LinearMipmapLinearFilter;leftTexture.anisotropy=8;
  const rightTexture=new T.CanvasTexture(rightCanvas);rightTexture.colorSpace=T.SRGBColorSpace;rightTexture.generateMipmaps=true;rightTexture.minFilter=T.LinearMipmapLinearFilter;rightTexture.anisotropy=8;
  const coverCanvas=document.createElement('canvas');coverCanvas.width=512;coverCanvas.height=640;
- {const cctx=coverCanvas.getContext('2d')!;cctx.fillStyle='#46161e';cctx.fillRect(0,0,512,640);cctx.strokeStyle='#dca642';cctx.lineWidth=10;cctx.strokeRect(24,24,464,592);cctx.lineWidth=3;cctx.strokeRect(42,42,428,556);cctx.fillStyle='#f4d488';cctx.font='600 20px sans-serif';cctx.textAlign='center';cctx.fillText('ENGLISH · SHORT STORY',256,120);cctx.font='italic 600 44px Georgia,serif';cctx.fillText('The Lantern',256,260);cctx.fillText('on the',256,318);cctx.fillText('Marigold Bridge',256,376);cctx.strokeStyle='#dca642';cctx.beginPath();cctx.arc(256,480,44,0,Math.PI*2);cctx.stroke();cctx.fillStyle='#dca642';cctx.font='30px serif';cctx.fillText('✦',256,491);}
+ {const cctx=coverCanvas.getContext('2d')!;cctx.fillStyle='#46161e';cctx.fillRect(0,0,512,640);cctx.strokeStyle='#dca642';cctx.lineWidth=10;cctx.strokeRect(24,24,464,592);cctx.lineWidth=3;cctx.strokeRect(42,42,428,556);cctx.fillStyle='#f4d488';cctx.font='600 20px sans-serif';cctx.textAlign='center';cctx.fillText('ENGLISH · GROUP FILM',256,120);cctx.font='italic 600 44px Georgia,serif';cctx.fillText('The Group Film',256,260);cctx.fillText('on the',256,318);cctx.fillText('Marigold Bridge',256,376);cctx.strokeStyle='#dca642';cctx.beginPath();cctx.arc(256,480,44,0,Math.PI*2);cctx.stroke();cctx.fillStyle='#dca642';cctx.font='30px serif';cctx.fillText('✦',256,491);}
  const coverTexture=new T.CanvasTexture(coverCanvas);coverTexture.colorSpace=T.SRGBColorSpace;
  textures.push(leftTexture,rightTexture,coverTexture);
  const leftMat=new T.MeshBasicMaterial({map:leftTexture,depthTest:true,toneMapped:false});
@@ -182,6 +182,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  let bookOpen=1,turnProgress=1,turnDir=1;
  const covers=new Map<string,HTMLImageElement>();let disposed=false;
  const isReducedMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let animateBook=true;
  function loadPlate(url:string){
   let image=covers.get(url);
   if(!image&&typeof Image!=='undefined'){
@@ -218,7 +219,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
   drawParchment(lctx,true);
   lctx.textAlign='center';
   lctx.fillStyle='#8c2e23';lctx.font='600 24px "Source Sans 3",sans-serif';
-  lctx.fillText('THE LANTERN ON THE MARIGOLD BRIDGE',W/2,124);
+  lctx.fillText('THE GROUP FILM',W/2,124);
   lctx.strokeStyle='#cf9b3c';lctx.lineWidth=2;lctx.beginPath();lctx.moveTo(190,148);lctx.lineTo(W-190,148);lctx.stroke();
   const plate=storyPlateFor(page);
   const img=loadPlate(plate.url);
@@ -387,13 +388,12 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  const temporaryTextures:T.Texture[]=[],temporaryMaterials:T.Material[]=[];
  function releaseTemporary(){temporaryTextures.splice(0).forEach(t=>t.dispose());temporaryMaterials.splice(0).forEach(m=>m.dispose());}
  function highlightBone(){boneMeshes.forEach((mesh,i)=>mesh.material=i===selectedBone?gold:boneMaterial);}
- function open(id:string){
+ function open(id:string,motion=true,firstPage=0){
   const ex=exhibitById(id),loc=exhibitLocations.find(l=>l.id===id);if(!ex||!loc)return false;
-  enabled=true;active=id;page=0;challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
+  active=id;page=Math.min(ex.pages.length-1,Math.max(0,firstPage));challenge=null;quiz=false;feedback='';walking=false;keyWalk=0;x=0;completed=0;lastPiece=-1;
   detail.position.fromArray(loc.position);detail.rotation.y=loc.yaw;detail.visible=true;
   if(id==='story'){
-   for(const plate of STORY_PLATES)loadPlate(plate.url);
-   bookOpen=isReducedMotion()?1:0;turnProgress=1;
+   animateBook=motion&&!isReducedMotion();bookOpen=animateBook?0:1;turnProgress=1;
    leftCoverGroup.rotation.y=(1-bookOpen)*2.75;
    leftCoverGroup.position.z=Math.sin((1-bookOpen)*Math.PI*0.5)*0.14;
    turnLeafPivot.visible=false;
@@ -405,19 +405,19 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  function close(){
   wood.depthTest=true;challenge=null;active='';walking=false;keyWalk=0;bookOpen=1;turnProgress=1;turnLeafPivot.visible=false;
   detail.visible=false;bookDetail.visible=false;face.visible=true;detailBoardBack.visible=true;detailBoardFoot.visible=true;detailBoardStem.visible=true;
-  clearProps();releaseTemporary();boards.forEach(b=>b.group.visible=enabled);changed();
+  clearProps();releaseTemporary();boards.forEach(b=>b.group.visible=enabled||b.ex.id==='story');changed();
  }
  function pageBy(delta:number){
   const ex=exhibitById(active);if(!ex)return;
   const prevPage=page;const nextPage=Math.max(0,Math.min(ex.pages.length-1,page+delta));
   quiz=false;feedback='';page=nextPage;
-  if(active==='story'&&nextPage!==prevPage&&!isReducedMotion()){turnDir=nextPage>prevPage?1:-1;turnProgress=0;turnLeafPivot.visible=true;}
+  if(active==='story'&&nextPage!==prevPage&&animateBook){turnDir=nextPage>prevPage?1:-1;turnProgress=0;turnLeafPivot.visible=true;}
   releaseTemporary();buildProps();draw();changed();
  }
  function setQuiz(value=true){if(!active)return;quiz=value;walking=false;keyWalk=0;feedback='';releaseTemporary();buildProps();draw();changed();}
  function answer(choice:number){if(challenge){events.activityAnswer(choice);return 'activity';}const ex=exhibitById(active);if(!ex?.level||!quiz)return;const task=trailTasks.find(t=>t.id===ex.level)!;const result=events.answer(ex.level,choice);feedback=result==='correct'?`Discovery kept. ${task.explanation}`:result==='trace'?'Walk all six pieces of the 3D course first.':result==='locked'?'Complete the earlier levels first. Your current level is shown in the journey notebook.':result==='inactive'?'Begin the six levels from Journey to save discoveries.':'Look again, then try another answer. '+task.explanation;draw();changed();return result;}
  const pointerDown=(e:PointerEvent)=>{pointer={x:e.clientX,y:e.clientY};};
- const pointerUp=(e:PointerEvent)=>{if(Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>9)return;const rect=canvas.getBoundingClientRect();mouse.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);if(!lastCamera)return;raycaster.layers.set(active?1:0);raycaster.setFromCamera(mouse,lastCamera);if(active){const hitTargets=active==='story'?[...props.children,leftPageMesh,rightPageMesh]:props.children;const hit=raycaster.intersectObjects(hitTargets,true)[0];if(hit?.object.userData.bookNav!==undefined){pageBy(hit.object.userData.bookNav);return;}if(hit?.object.userData.bone!==undefined){selectedBone=hit.object.userData.bone;highlightBone();draw();changed();}if(hit?.object.userData.answer!==undefined)answer(hit.object.userData.answer);}else {const hit=raycaster.intersectObjects(boards.filter(b=>b.group.visible).map(b=>b.face))[0];if(hit&&hit.distance<8)events.request(hit.object.userData.exhibit);}};
+ const pointerUp=(e:PointerEvent)=>{if(Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>9)return;const rect=canvas.getBoundingClientRect();mouse.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);if(!lastCamera)return;raycaster.layers.set(active?1:0);raycaster.setFromCamera(mouse,lastCamera);if(active){const hitTargets=active==='story'?[...props.children,leftPageMesh,rightPageMesh]:props.children;const hit=raycaster.intersectObjects(hitTargets,true)[0];if(hit?.object.userData.bookNav!==undefined){pageBy(hit.object.userData.bookNav);return;}if(hit?.object.userData.bone!==undefined){selectedBone=hit.object.userData.bone;highlightBone();draw();changed();}if(hit?.object.userData.answer!==undefined)answer(hit.object.userData.answer);}else {const hit=raycaster.intersectObjects(boards.filter(b=>b.group.visible).map(b=>b.face))[0];if(hit&&hit.distance<8&&(events.visibleTarget?.(hit.point)??true))events.request(hit.object.userData.exhibit);}};
  canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointerup',pointerUp);
  const keydown=(e:KeyboardEvent)=>{if(!active||(typeof document!=='undefined'&&(document.querySelector('dialog[open]')||document.hidden))||e.ctrlKey||e.metaKey||e.altKey||(typeof HTMLInputElement!=='undefined'&&e.target instanceof HTMLInputElement)||(typeof HTMLTextAreaElement!=='undefined'&&e.target instanceof HTMLTextAreaElement)||(typeof HTMLSelectElement!=='undefined'&&e.target instanceof HTMLSelectElement))return;if(quiz&&/^[123]$/.test(e.key)){e.preventDefault();answer(Number(e.key)-1);return;}if(active==='story'&&!quiz){if(e.key==='ArrowRight'){e.preventDefault();pageBy(1);return;}if(e.key==='ArrowLeft'){e.preventDefault();pageBy(-1);return;}}if(exhibitById(active)?.id==='math'&&!quiz&&['w','W','ArrowRight','ArrowUp'].includes(e.key)){e.preventDefault();keyWalk=1;}if(['a','A','ArrowLeft'].includes(e.key)&&active==='math'&&!quiz){e.preventDefault();keyWalk=-1;}};
  const keyup=(e:KeyboardEvent)=>{if(['w','W','a','A','ArrowRight','ArrowUp','ArrowLeft'].includes(e.key))keyWalk=0;};const blur=()=>{keyWalk=0;walking=false;};
@@ -453,7 +453,7 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
  }
 
  return {
-  setEnabled(value:boolean){enabled=value;if(!enabled&&active)close();boards.forEach(b=>b.group.visible=enabled&&!active);changed();},
+  setEnabled(value:boolean){enabled=value;if(!enabled&&active)close();boards.forEach(b=>b.group.visible=!active&&(enabled||b.ex.id==='story'));changed();},
   get enabled(){return enabled;},
   setProject(next:string,done:string[]){boards.forEach(b=>{b.missionRing.visible=enabled&&(b.ex.id===next||done.includes(b.ex.id));b.missionRing.material=done.includes(b.ex.id)?teal:gold;});changed();},open,close,pageBy,setQuiz,answer,state,setChallenge(value:StudyChallenge|null){challenge=value;quiz=!!value?.choices.length;walking=false;keyWalk=0;feedback='';releaseTemporary();buildProps();draw();changed();},get active(){return !!active;},get id(){return active;},
   applyCamera(camera:T.PerspectiveCamera){
@@ -485,10 +485,19 @@ export function createLearningObjects(scene:T.Scene,host:HTMLElement,canvas:HTML
     if(active==='math'&&!quiz&&(walking||keyWalk)){const old=x;x=advanceCourse(x,dt,keyWalk||1);const s=courseSample(x);courier.position.fromArray(s.position);courier.rotation.y=keyWalk<0?Math.PI:0;courier.children[2].rotation.x=Math.sin(x*9)*.3;courier.children[3].rotation.x=-Math.sin(x*9)*.3;courier.updateMatrixWorld();const done=completedCoursePieces(x);if(done>completed){for(let i=completed+1;i<=done;i++)events.piece(i);completed=done;}if(x!==old&&(s.index!==lastPiece||x===24)){lastPiece=s.index;draw();}if(x===24){walking=false;keyWalk=0;}if(x!==old){changed();changedFrame=true;}}
     return changedFrame;
    }
-   for(const board of boards){const vis=enabled;if(board.group.visible!==vis){board.group.visible=vis;changedFrame=true;}}
+   for(const board of boards){const vis=enabled||board.ex.id==='story';if(board.group.visible!==vis){board.group.visible=vis;changedFrame=true;}}
    return changedFrame;
   },
-  nearby(camera:T.Camera){if(!enabled||active)return null;let best:{id:string;name:string;subject:string}|null=null,bestDist=3.8;for(const board of boards){const d=camera.position.distanceTo(board.position);if(d<bestDist){bestDist=d;best={id:board.ex.id,name:board.ex.name,subject:board.ex.subject};}}return best;},
+  nearby(camera:T.Camera,optional=false){
+   if((!enabled&&!optional)||active)return null;
+   let best:{id:string;name:string;subject:string}|null=null,bestDist=2.8;
+   for(const board of boards){
+    if(Math.abs(camera.position.y-(board.position.y+1.75))>1.05)continue;
+    const d=Math.hypot(camera.position.x-board.position.x,camera.position.z-board.position.z);
+    if(d<bestDist&&(!events.visibleTarget||events.visibleTarget(board.face.getWorldPosition(target)))){bestDist=d;best={id:board.ex.id,name:board.ex.name,subject:board.ex.subject};}
+   }
+   return best;
+  },
   pauseWalk(){if(walking||keyWalk){walking=false;keyWalk=0;changed();}},
   toggleWalk(){if(active==='math'&&!quiz){walking=!walking;changed();}},restartCourse(){x=0;completed=0;walking=false;keyWalk=0;courier.position.fromArray(courseSample(0).position);draw();changed();},
   selectBone(){selectedBone=(selectedBone+1)%boneFacts.length;highlightBone();draw();changed();},moveJoint(){jointBent=!jointBent;buildProps();draw();changed();},

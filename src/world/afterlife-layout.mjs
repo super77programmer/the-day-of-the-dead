@@ -1,3 +1,4 @@
+import {processionPosition,processionLook,skyCrownPosition,skyCrownLook,skyCrownFov,skyCrownFinale,skyCrownFinaleFov,cascadesPosition,cascadesLook,clerestoryPosition,clerestoryLook} from './afterlife-concert.mjs';
 import {underworldEscortFrame,underworldRecipientWalk,UNDERWORLD_EYE_Y,UNDERWORLD_Y} from './celebration-motion.mjs';
 import {concertPosition,concertLook} from './afterlife-concert.mjs';
 import {operaLocalFloorAt,operaParterreFloorAt} from './opera-layout.mjs';
@@ -118,14 +119,14 @@ const operaAscentFrames=[
  [[60.4,121.55,-160.2],[60.4,121.5,-164.4],58],
  // 5th Highest Clerestory Sky Gallery (y = 37.8 m)
  [[60.4,121.55,-164.4],[58.0,108.0,-226.0],62],
- [[58.0,121.55,-164.4],[58.0,104.0,-226.0],62], // stop: upper-galleries
+ [clerestoryPosition,clerestoryLook,58], // stop: upper-galleries
  // Flight 6 (37.8 -> 40.5 m) -> Sky Crown Belvedere (z = -170..-154)
  [[58.0,121.55,-162.5],[58.0,124.2,-155.5],58],
  [[58.0,122.90,-159.0],[58.0,124.4,-154.5],58],
  [[58.0,124.25,-155.0],[53.0,124.4,-155.0],58],
- [[53.0,124.25,-155.0],[53.0,124.5,-166.5],58],
- [[53.0,124.25,-166.5],[58.0,124.5,-210.0],62],
- [[58.0,124.25,-166.5],[58.0,124.5,-215.0],62], // stop: sky-crown
+ [[53.0,124.25,-155.0],[46.5,124.4,-155.5],58],
+ [[47.5,124.25,-155.5],skyCrownLook,66],
+ [skyCrownPosition,skyCrownLook,skyCrownFov], // stop: sky-crown
 ];
 
 const walkRawFrames=[
@@ -172,10 +173,10 @@ const walkRawFrames=[
  // 31..33: foyer -> court
  [[50.0,83.75,-119.4],[42.0,84.2,-119.4],58],
  [[44.0,83.75,-119.4],[31.5,84.5,-124.0],58],
- [[31.5,83.75,-126.0],[52.0,92.0,-196.0],60], // stop 33: court
+ [processionPosition,processionLook,60], // stop 33: court
  // 34..35: court -> waterfalls
  [[27.0,83.75,-133.5],[26.5,84.5,-146.5],58],
- [[26.5,83.805,-146.5],[12.0,86.5,-154.0],60], // stop 35: waterfalls
+ [cascadesPosition,cascadesLook,68], // stop 35: waterfalls
  // 36..42: waterfalls -> foyer -> central aisle -> concert
  [[27.0,83.75,-133.5],[31.5,84.0,-124.0],58],
  [[32.0,83.75,-121.0],[44.0,84.2,-119.4],58],
@@ -232,8 +233,8 @@ const spiritRawFrames=[
  [[58.0,86.4,-118.5],[58.0,84.8,-132.0],59], // 2: over Grand Plaza parade
  [[46.0,86.2,-124.0],[34.0,84.6,-126.0],58], // 3
  // 4..6: Procession Court, Close-up Cascadas de Cempasúchil, & El Mirador
- [[34.5,86.2,-131.0],[31.5,84.2,-124.5],58], // 4: court
- [[26.5,85.8,-145.5],[12.0,85.5,-151.0],60], // 5: waterfalls
+ [[34.5,86.2,-131.0],[37.7,84.1,-125.0],58], // 4: court
+ [[27.0,85.8,-145.8],cascadesLook,68], // 5: waterfalls
  [[32.0,86.4,-120.0],[39.0,84.5,-104.0],58], // 6
  [[39.5,86.2,-101.5],[39.5,83.2,-93.5],58],  // 7: sky-overlook (El Mirador)
  // 8..16: Calle de los Espíritus, Plaza crowds & all 6 Recreated Big 2-Storey Workshops!
@@ -287,13 +288,20 @@ const spiritCompiled=compileCameraPath(spiritRawFrames,[
  {id:'metropolis-skyline',name:'Metropolis Skyline & Horizon Waterfalls',frameIndex:22,dwellMs:2000,checkpointId:'sky-crown'},
  {id:'foyer',name:'Teatro de los Recuerdos · Entrance',frameIndex:29,dwellMs:900,checkpointId:'foyer'},
  {id:'concert',name:'Teatro de los Recuerdos · Performers',frameIndex:33,dwellMs:3000,checkpointId:'concert'},
- {id:'sky-crown',name:'Opera Roof Vent · Panoramic World Reveal',frameIndex:39,dwellMs:2200,checkpointId:'sky-crown'},
+ {id:'sky-crown',name:'Sky Crown · Opera from outside',frameIndex:39,dwellMs:6500,checkpointId:'sky-crown'},
 ]);
 
 export const afterlifeSpiritStops=spiritCompiled.stops;
+// The seated scenic story leaves the sightseeing flight at the foot of the opera.
+export const scenicEscortReturn=spiritCompiled.frames[27][0];
 
 export function afterlifeSpiritPose(progress){
  return samplePath(spiritCompiled,progress,false);
+}
+
+// Keep the route's distance measurement continuous; this last viewpoint is a cut, not another flight leg.
+export function afterlifeSpiritCameraPose(progress,aspect=1.6){
+ return progress>=1-1e-7?{...skyCrownFinale,fov:skyCrownFinaleFov(aspect)}:afterlifeSpiritPose(progress);
 }
 
 export function afterlifeSpiritChapterAt(progress){

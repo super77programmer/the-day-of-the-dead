@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { graphSegments } from '../src/learning-trail.mjs';
-import { jumpSamples, measureBridge, raceJump, raceJumpHeight } from '../src/ps5-race-math.mjs';
+import { createBridgeRun, jumpSamples, measureBridge, raceJump, raceJumpHeight } from '../src/ps5-race-math.mjs';
 
 test('the race jump measures the actual launch, apex, and landing at the correct times', () => {
   assert.equal(raceJumpHeight(0), 0);
@@ -27,7 +27,7 @@ test('the car follows the course formulas and every road join has a single heigh
   }
 });
 
-test('Teacher Mode runs the 3D bridge at the selected measurement and returns to the game', async () => {
+test('Teacher Mode measures the bridge, and the academic route requires a full DDE 6 drive', async () => {
   const { JSDOM } = await import('jsdom');
   const { sourceURL } = await import('./helpers/source-loader.mjs');
   const { fileURLToPath } = await import('node:url');
@@ -66,6 +66,32 @@ test('Teacher Mode runs the 3D bridge at the selected measurement and returns to
     assert.equal(container.querySelector('.ps5-teacher-pane').hidden, true);
     assert.equal(container.querySelector('.ps5-stage > canvas').tagName, 'CANVAS');
     session.dispose();
+    frames.length=0;
+    let completed=0;
+    const academic=mountPs5RacingGame(container,undefined,{startMath:true,completeAcademic:()=>completed++});
+    assert.equal(container.querySelector('.ps5-teacher-pane').hidden,false);
+    const end=container.querySelector('#ps5-continue-academic');
+    const slider=container.querySelector('#ps5-t-slider');
+    slider.value='24';
+    slider.dispatchEvent(new window.Event('input'));
+    assert.ok(end.hidden,'moving the measurement slider does not complete the academic activity');
+    container.querySelector('#ps5-trace').click();
+    assert.equal(slider.value,'0');
+    let now=performance.now();
+    for(let i=0;i<46;i++) frames.shift()(now+=100);
+    assert.ok(end.hidden);
+    container.querySelector('#ps5-trace').click();
+    const paused=slider.value;
+    frames.shift()(now+=100);
+    assert.equal(slider.value,paused);
+    container.querySelector('#ps5-trace').click();
+    for(let i=0;i<74;i++) frames.shift()(now+=100);
+    assert.equal(slider.value,'24');
+    assert.equal(end.hidden,false);
+    assert.equal(document.activeElement,end);
+    end.click();
+    assert.equal(completed,1);
+    academic.dispose();
   } finally {
     window.close();
     for (const key of ['window', 'document', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame']) {
@@ -73,4 +99,52 @@ test('Teacher Mode runs the 3D bridge at the selected measurement and returns to
       else delete globalThis[key];
     }
   }
+});
+
+test('the Playroom disc boots the same six-function bridge on its TV without removing direct DDE access',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const main=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
+ const home=await readFile(new URL('../src/world/upper-home.ts',import.meta.url),'utf8');
+ const styles=await readFile(new URL('../src/playroom-tv.css',import.meta.url),'utf8');
+ for(const id of ['playroom-tv-game','playroom-tv-graph','playroom-tv-distance','playroom-tv-back','playroom-tv-play','playroom-tv-forward','playroom-tv-restart','playroom-tv-return','playroom-tv-collect','cd-pick-disc','cd-insert-disc'])assert.ok(main.includes(`id="${id}"`)||main.includes(`#${id}`),id);
+ assert.match(main,/href="\/project\/PS5_Disc_The_Day_of_the_Dead\.xcf" download/);
+ assert.match(main,/\/project\/game-disc\.png/);
+ assert.match(main,/setPlayroomTVGameState\(mode,tvDistance,\[\.\.\.tvMemoryLights\]\)/);
+ assert.match(main,/routeGraphSVG\(\{label:'DDE 6 official six-function route/);
+ assert.match(main,/measureBridge\(tvDistance\)/);
+ assert.match(main,/world\?\.setPlayroomDiscState\('inserting'\)/);
+ assert.match(main,/id="cd-insert-disc" hidden/,'the insert control appears only after the disc has been picked up');
+ assert.match(main,/insert\.hidden=false/,'picking the artwork reveals the alignment action');
+ assert.match(main,/syncPlayroomTV\(tvDistance,'paused'\)/,'after the boot screen, the visitor receives an interactive ready-to-drive state');
+ assert.match(main,/function launchAcademicGame\(\)[\s\S]*?tvRun.reset\(academicDdeDistance\);tvDistance=tvRun.distance;tvGameStarted=true;academicDdeRun=true;\s*openCdModal\(/,'the required Academic Maths stop starts at the physical disc and in-room TV');
+ assert.match(main,/DDE 6 restarted at the bridge start\. Your collected memory lights remain saved/,'restart resets the scored route without losing optional finds');
+ assert.match(main,/if\(academicDdeRun\)[\s\S]*?if\(tvRun.complete\)\{finishAcademicStation\('math'\)/,'finishing the official route resumes the required tour; early return preserves the current distance');
+ assert.match(main,/function collectPlayroomMemoryLight\(\)[\s\S]*?Optional memory light collected[\s\S]*?official DDE 6 route is unchanged/,'memory lights are optional collectibles outside the graded function path');
+ assert.doesNotMatch(main,/for\(const checkpoint of \[6,14,22\]\)if\(tvDistance>=checkpoint\)tvMemoryLights\.add/,'passing a checkpoint does not auto-award its memory light');
+ assert.match(main,/function contextAction\([^)]*\):RoomAction\|null\{\s*if\(!playroomTvPanel\.hidden\|\|/,'the in-room game hides the unrelated world interaction chip while driving');
+ assert.match(main,/e\.key==='ArrowLeft'\|\|e\.key==='ArrowRight'/,'the in-TV route can be stepped by keyboard');
+ assert.match(home,/TextureLoader\(new T\.LoadingManager\(\)\)\.load\('\/project\/game-disc\.png'/,'high-resolution disc art loads after reaching the home');
+ assert.match(home,/graphSegments/);assert.match(home,/routeFunctions\[active\.id-1\]/);
+ assert.match(home,/tvCollectedLights\.has\(mark\)/,'the same TV indicates which optional lights were collected');
+ assert.doesNotMatch(home,/PS5_Disc_The_Day_of_the_Dead\.xcf/,'the editable XCF stays out of tour assets');
+ assert.match(main,/else if\(b\.id==='menu-ps5-game'\)\{openPs5Game\(\);\}/,'the existing direct math activity remains available');
+ assert.match(styles,/min-height: 44px/,'buttons preserve touch-sized controls');
+ assert.match(styles,/max-height: min\(56dvh, 460px\)/,'the phone game card leaves enough room for its graph and controls');
+ assert.match(styles,/#playroom-cd-chip \{ bottom: calc\(150px/,'the phone disc action sits above the dock hit area');
+ assert.match(styles,/#experience\[data-tv-game="true"\] #bottom-dock-shell \{ visibility: hidden; pointer-events: none; \}/,'the in-room TV controls temporarily own the touch area');
+ assert.match(styles,/prefers-reduced-motion: reduce/);
+});
+
+test('inspecting the graph endpoint cannot award a lantern delivery',()=>{
+ const run=createBridgeRun();
+ assert.deepEqual([measureBridge(24).x,measureBridge(24).height],[24,2]);
+ assert.equal(run.distance,0);
+ assert.equal(run.complete,false);
+ assert.equal(run.tick(5),.12,'a delayed frame cannot teleport the car');
+ const seen=new Set();
+ for(let i=0;i<=1000&&!run.complete;i++)seen.add(measureBridge(run.tick(1/60)).piece.id);
+ assert.deepEqual([...seen],[1,2,3,4,5,6]);
+ assert.equal(run.complete,true);
+ run.reset();
+ assert.equal(run.complete,false);
 });

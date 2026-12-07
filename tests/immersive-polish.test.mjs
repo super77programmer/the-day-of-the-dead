@@ -9,10 +9,18 @@ test('quiet visit controls keep primary actions accessible and move world travel
  globalThis.matchMedia=()=>({matches:true});win.matchMedia=globalThis.matchMedia;
  globalThis.requestAnimationFrame=fn=>setTimeout(fn,0);globalThis.cancelAnimationFrame=clearTimeout;
  const ids=['escort-tracker','checkpoint-hud','tour-play','explore','other-world-button','place-name','chapter-action','hear-host','previous','next','music-button','dock-track','sound-library','present-button','dock-motion','dock-quality','concert-music','film-music','chapter-description'];
- document.querySelector('main').innerHTML=ids.map(id=>`<button id="${id}">${id}</button>`).join('')+'<label><select id="tour-speed"></select></label>';
+ const {readFile}=await import('node:fs/promises');
+ const mainSource=await readFile(new URL('../src/main.ts',import.meta.url),'utf8');
+ const entry=mainSource.match(/<section id="entry-stage"[\s\S]+?<\/section>/)?.[0];
+ assert.ok(entry,'the app renders an illustrated opening');
+ document.querySelector('main').innerHTML=entry+ids.map(id=>`<button id="${id}">${id}</button>`).join('')+'<label><select id="tour-speed"></select></label>';
  const {createVisitControls}=await import(await sourceURL(new URL('../src/visit-controls.ts',import.meta.url).pathname)),controls=createVisitControls(document.querySelector('main'));
  assert.ok(document.querySelector('#bottom-dock-shell #dock-peek'));
  assert.ok(document.querySelector('#bottom-dock-shell #dock-expand-tray #visit-dock'));
+ assert.ok(document.querySelector('main #entry-stage .intro-actions'),'launch choices remain in the intro flow');
+ assert.equal(document.querySelector('#bottom-dock-shell .intro-actions'),null,'the intro launch choices are not moved into the bottom dock');
+ assert.deepEqual([...document.querySelectorAll('.intro-more-actions button')].map(button=>button.id),['enter-world-game','enter-presentation','intro-other-world','intro-theatre']);
+ assert.deepEqual([...document.querySelectorAll('.intro-launch-group button')].map(button=>button.id),['enter-guided','skip-intro','entry-reading']);
  assert.equal(document.querySelector('#bottom-dock-shell').classList.contains('is-expanded'),true,'bottom dock and Tour button start visible by default');
  document.body.dispatchEvent(new win.MouseEvent('pointerdown',{bubbles:true}));
  assert.equal(document.querySelector('#bottom-dock-shell').classList.contains('is-expanded'),true,'clicking outside does not hide the bottom Tour bar');
@@ -27,6 +35,10 @@ test('quiet visit controls keep primary actions accessible and move world travel
  document.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
  assert.equal(document.querySelector('#visit-tools').hidden,true);
  assert.equal(document.activeElement.id,'dock-more');
+ assert.match(mainSource,/if\(introMore\.open\)\{introMore\.open=false;\$\('#intro-more-summary'\)\.focus\(\{preventScroll:true\}\);return;\}/,'Escape closes and restores intro-disclosure focus');
+ const entryCss=await readFile(new URL('../src/entry-journey.css',import.meta.url),'utf8');
+ for(const width of ['700px','540px'])assert.ok(entryCss.includes(width));
+ assert.match(entryCss,/#entry-stage :is\(button, summary\):focus-visible/);
  controls.close();dom.window.close();
 });
 

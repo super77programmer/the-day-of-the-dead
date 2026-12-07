@@ -1,0 +1,28 @@
+#drawer:has([data-atlas]) { max-width: min(620px,100vw); }
+.world-atlas { margin-block: .75rem 1.3rem; padding: 14px; background: #241b2e; color: #fff1dc; border-radius: 14px; }
+.world-atlas [hidden] { display: none !important; }
+.atlas-kicker { color: #e5c192; font-weight: 600; margin: 0 0 .55rem; }
+.atlas-realms { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; }
+.atlas-realms button { min-width: 0; min-height: 88px; border: 1px solid #f0bc7553; border-radius: 12px; color: #fff1dc; background: linear-gradient(0deg,#23172afc,#23172a88),url('/academics/story-town-lantern.jpg') center / cover; text-align: left; padding: 10px; }
+.atlas-realms button[data-atlas-realm=dead] { background-image: linear-gradient(0deg,#23172afa,#23172a85),url('/academics/story-marigold-bridge.jpg'); }
+.atlas-realms button[data-atlas-realm=interiors] { background-image: linear-gradient(0deg,#23172afa,#23172a85),url('/academics/story-empty-frame.jpg'); }
+.atlas-realms button[aria-pressed=true] { border-color: #ffcf91; box-shadow: inset 0 0 0 1px #ffcf91; }
+.atlas-realms small,.atlas-destinations small { display: block; line-height: 1.2; font-size: .86rem; color: #eed0ae; margin-top: 4px; }
+.atlas-search { display: grid; gap: 5px; margin-block: 1rem .8rem; font-weight: 600; }
+.atlas-search input { width: 100%; box-sizing: border-box; border: 1px solid #eed0ae70; min-height: 44px; border-radius: 9px; padding: 8px 12px; color: #fff1dc; background: #221a2b; font: inherit; }
+.atlas-search input::placeholder { color: #c6b4c1; }
+.atlas-destinations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.atlas-destinations button { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; text-align: left; border: 1px solid #ffe5bd32; border-radius: 9px; color: #fff1dc; background: #fff3e40b; }
+.atlas-destinations button:not(:disabled):hover,.atlas-destinations [aria-current=step] { background: #f2ba6928; border-color: #f2ba697a; }
+.atlas-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+.atlas-actions button { min-height: 44px; }
+.world-atlas :focus-visible { outline: 2px solid #ffd18a; outline-offset: 2px; }
+@media(max-width:450px) {
+  .atlas-realms button { padding: 8px; font-size: .95rem; }
+  .atlas-realms small { display:none; }
+  .atlas-realms button { min-height: 64px; }
+  .atlas-destinations { grid-template-columns: 1fr; }
+}
+:root{--heading-on-dark:#fff1dc}
+/* Only headings on the dark atlas surface; light drawer panels keep their ink. */
+.world-atlas :is(h2,h3,h4){color:var(--heading-on-dark)}

@@ -13,65 +13,36 @@ export interface CrowdWalkerSpec {
   color: string;
 }
 
-function addColoredPart(parts: T.BufferGeometry[], rawGeo: T.BufferGeometry, r: number, g: number, b: number) {
-  const nonIdx = rawGeo.toNonIndexed();
-  rawGeo.dispose();
-  const count = nonIdx.attributes.position.count;
-  const cols = new Float32Array(count * 3);
-  const nrm = nonIdx.attributes.normal;
-  for (let i = 0; i < count; i++) {
-    // Subtle vertical/normal shading so cylindrical garments & faces read with soft 3D form
-    const ny = nrm ? nrm.getY(i) : 0;
-    const shade = 0.92 + ny * 0.08;
-    cols[i * 3] = Math.min(1, r * shade);
-    cols[i * 3 + 1] = Math.min(1, g * shade);
-    cols[i * 3 + 2] = Math.min(1, b * shade);
-  }
-  nonIdx.setAttribute('color', new T.BufferAttribute(cols, 3));
-  parts.push(nonIdx);
-}
-
-function buildGarmentGeometry(): T.BufferGeometry {
+function buildPersonSilhouetteGeometry(): T.BufferGeometry {
   const parts: T.BufferGeometry[] = [];
-  // Flared folklorico skirt / tunic base (slightly deeper tone of instanceColor)
-  addColoredPart(parts, new T.CylinderGeometry(0.14, 0.24, 0.56, 10).translate(0, 0.54, 0), 0.72, 0.70, 0.74);
-  // Sculpted upper bodice
-  addColoredPart(parts, new T.CylinderGeometry(0.155, 0.135, 0.36, 10).scale(1, 1, 0.78).translate(0, 0.99, 0), 0.94, 0.94, 0.94);
-  // Draped Fiesta Rebozo / Serape shawl over shoulders (full vibrant instanceColor)
-  addColoredPart(parts, new T.CylinderGeometry(0.125, 0.225, 0.30, 10).scale(1.04, 1, 0.84).translate(0, 1.13, 0), 1.0, 1.0, 1.0);
-  // Softly angled sleeves
-  addColoredPart(parts, new T.CylinderGeometry(0.052, 0.044, 0.24, 7).rotateZ(0.22).translate(-0.19, 1.08, 0), 0.92, 0.92, 0.92);
-  addColoredPart(parts, new T.CylinderGeometry(0.052, 0.044, 0.24, 7).rotateZ(-0.22).translate(0.19, 1.08, 0), 0.92, 0.92, 0.92);
-
-  const merged = mergeGeometries(parts, false);
-  parts.forEach(p => p.dispose());
-  return merged!;
-}
-
-function buildFeaturesGeometry(isSpiritRealm: boolean): T.BufferGeometry {
-  const parts: T.BufferGeometry[] = [];
-  const [sr, sg, sb] = isSpiritRealm ? [0.95, 0.92, 0.86] : [0.73, 0.49, 0.35];
-  // Boots & lower legs (never tinted by shawl color!)
-  addColoredPart(parts, new T.CylinderGeometry(0.052, 0.046, 0.34, 7).translate(-0.078, 0.19, 0), 0.20, 0.17, 0.22);
-  addColoredPart(parts, new T.CylinderGeometry(0.052, 0.046, 0.34, 7).translate(0.078, 0.19, 0), 0.20, 0.17, 0.22);
-  addColoredPart(parts, new T.SphereGeometry(0.062, 7, 5).scale(0.95, 0.58, 1.45).translate(-0.078, 0.035, 0.03), 0.16, 0.13, 0.15);
-  addColoredPart(parts, new T.SphereGeometry(0.062, 7, 5).scale(0.95, 0.58, 1.45).translate(0.078, 0.035, 0.03), 0.16, 0.13, 0.15);
-  // Forearms & hands
-  addColoredPart(parts, new T.CylinderGeometry(0.040, 0.034, 0.22, 6).rotateZ(0.14).translate(-0.23, 0.88, 0.03), sr, sg, sb);
-  addColoredPart(parts, new T.CylinderGeometry(0.040, 0.034, 0.22, 6).rotateZ(-0.14).translate(0.23, 0.88, 0.03), sr, sg, sb);
-  // Golden embroidered waist sash
-  addColoredPart(parts, new T.CylinderGeometry(0.148, 0.154, 0.055, 10).scale(1, 1, 0.82).translate(0, 0.82, 0), 0.94, 0.72, 0.25);
-  // Neck & sculpted organic oval head
-  addColoredPart(parts, new T.CylinderGeometry(0.048, 0.054, 0.10, 7).translate(0, 1.30, 0), sr, sg, sb);
-  addColoredPart(parts, new T.SphereGeometry(0.112, 10, 8).scale(0.94, 1.06, 0.96).translate(0, 1.43, 0.01), sr, sg, sb);
-  // Expressive eyes (+Z forward along Math.atan2(dx, dz))
-  addColoredPart(parts, new T.SphereGeometry(0.018, 5, 4).translate(-0.038, 1.445, 0.108), 0.12, 0.10, 0.14);
-  addColoredPart(parts, new T.SphereGeometry(0.018, 5, 4).translate(0.038, 1.445, 0.108), 0.12, 0.10, 0.14);
-  // Dark sculpted hair cap + braided chignon bun + warm cempasúchil marigold hair crown!
-  addColoredPart(parts, new T.SphereGeometry(0.118, 9, 7).scale(0.97, 0.88, 1.02).translate(0, 1.465, -0.015), 0.15, 0.12, 0.16);
-  addColoredPart(parts, new T.SphereGeometry(0.062, 7, 6).translate(0, 1.44, -0.115), 0.14, 0.11, 0.15);
-  addColoredPart(parts, new T.SphereGeometry(0.036, 6, 5).translate(-0.075, 1.535, 0.02), 0.96, 0.58, 0.12);
-  addColoredPart(parts, new T.SphereGeometry(0.032, 6, 5).translate(0.075, 1.535, 0.02), 0.98, 0.76, 0.18);
+  const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, shade: number) => {
+    const g = new T.BoxGeometry(w, h, d);
+    g.translate(x, y, z);
+    const nonIdx = g.toNonIndexed();
+    g.dispose();
+    const count = nonIdx.attributes.position.count;
+    const cols = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      cols[i * 3] = shade;
+      cols[i * 3 + 1] = shade * 0.96;
+      cols[i * 3 + 2] = shade * 0.92;
+    }
+    nonIdx.setAttribute('color', new T.BufferAttribute(cols, 3));
+    parts.push(nonIdx);
+  };
+  // Legs + trousers/skirt base (darker shade so instanceColor tints jacket/shirt naturally)
+  addBox(0.14, 0.72, 0.16, -0.09, 0.36, 0, 0.36);
+  addBox(0.14, 0.72, 0.16, 0.09, 0.36, 0, 0.36);
+  // Torso / serape coat (full instanceColor tint)
+  addBox(0.38, 0.58, 0.22, 0, 1.01, 0, 1.0);
+  // Arms
+  addBox(0.11, 0.50, 0.12, -0.25, 0.99, 0, 0.88);
+  addBox(0.11, 0.50, 0.12, 0.25, 0.99, 0, 0.88);
+  // Head (warm skin / skull neutral)
+  addBox(0.22, 0.24, 0.22, 0, 1.44, 0, 0.95);
+  // Hat brim + crown silhouette
+  addBox(0.42, 0.04, 0.42, 0, 1.56, 0, 0.55);
+  addBox(0.24, 0.12, 0.24, 0, 1.62, 0, 0.55);
 
   const merged = mergeGeometries(parts, false);
   parts.forEach(p => p.dispose());
@@ -85,20 +56,13 @@ export function buildInstancedStreetCrowd(
   sphereCenter: [number, number, number],
   sphereRadius: number,
 ) {
-  const isSpirit = (specs[0]?.y ?? 0) > 40;
-  const bodyGeo = buildGarmentGeometry();
+  const bodyGeo = buildPersonSilhouetteGeometry();
   const bodyMat = new T.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.80,
-    metalness: 0.04,
+    roughness: 0.82,
+    metalness: 0.05,
   });
-  const featGeo = buildFeaturesGeometry(isSpirit);
-  const featMat = new T.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.78,
-    metalness: 0.03,
-  });
-  const lanternGeo = new T.CylinderGeometry(0.048, 0.058, 0.15, 7);
+  const lanternGeo = new T.BoxGeometry(0.11, 0.16, 0.11);
   const lanternMat = new T.MeshBasicMaterial({ color: '#ffcb6b', toneMapped: false });
 
   const bodies = new T.InstancedMesh(bodyGeo, bodyMat, specs.length);
@@ -108,16 +72,6 @@ export function buildInstancedStreetCrowd(
   bodies.frustumCulled = true;
   bodies.boundingSphere = new T.Sphere(new T.Vector3(...sphereCenter), sphereRadius);
   bodies.instanceMatrix.setUsage(T.DynamicDrawUsage);
-
-  // Child InstancedMesh shares the exact instanceMatrix buffer (zero extra matrix work, natural skin/hair/gold colors!)
-  const features = new T.InstancedMesh(featGeo, featMat, specs.length);
-  features.name = `${name} features`;
-  features.castShadow = false;
-  features.receiveShadow = false;
-  features.frustumCulled = true;
-  features.boundingSphere = bodies.boundingSphere.clone();
-  features.instanceMatrix = bodies.instanceMatrix;
-  bodies.add(features);
 
   const lanterns = new T.InstancedMesh(lanternGeo, lanternMat, specs.length);
   lanterns.name = `${name} lanterns`;

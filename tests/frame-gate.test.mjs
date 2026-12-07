@@ -6,3 +6,18 @@ test('frame cadence keeps the newest sample after long gaps without a catch-up b
 test('automatic desktop avoids bloom and caps physical pixel/shadow work; manual glow stays available',()=>{const auto=renderProfile({width:1920,height:1080,dpr:2}),glow=renderProfile({width:1920,height:1080,dpr:2,quality:'high'});assert.ok(1920*1080*auto.ratio**2<=1200001);assert.equal(auto.shadowSize,1024);assert.equal(auto.bloom,false);assert.equal(auto.fps,60);assert.equal(glow.bloom,true);assert.equal(glow.shadowSize,2048);});
 
 test('automatic budget responds to sustained 40 FPS on a 60 FPS target without degrading a healthy 30 FPS cap',()=>{const desktop=createFrameBudget(),limited=createFrameBudget();for(let i=0;i<600;i++){desktop.sample(1/40,{fps:60});limited.sample(1/30,{fps:30});}assert.ok(desktop.tier>0);assert.equal(limited.tier,0);});
+
+test('small vsync jitter does not discard a 60 Hz frame',()=>{
+ const gate=createFrameGate(),jitter=[0,-.8,.35,-.63,.5,-.25];
+ const frames=Array.from({length:600},(_,i)=>200+i*1000/60+jitter[i%jitter.length]);
+ assert.equal(frames.filter(now=>gate.due(now,60)).length,600);
+});
+
+test('Automatic responds to repeated dropped frames even when the average is fast',()=>{
+ const adaptive=createFrameBudget();
+ for(let i=0;i<600;i++)adaptive.sample(i%6===0?.033:.016);
+ assert.ok(adaptive.tier>0);
+ const isolated=createFrameBudget();
+ for(let i=0;i<600;i++)isolated.sample(i%100===0?.033:.016);
+ assert.equal(isolated.tier,0);
+});

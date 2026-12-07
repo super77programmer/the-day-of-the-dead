@@ -3,8 +3,8 @@
     "title": "Reportage : le Jour des morts",
     "language": "Français",
     "locale": "fr-FR",
-    "reporter": "Journaliste",
-    "tourist": "Touriste",
+    "reporter": "Camille · Journaliste",
+    "tourist": "Alex · Touriste",
     "voices": {
       "reporter": "b11a7dbb250f483eadad9fb253e7d313",
       "tourist": "341b4807e5e6455fa88f34bda5d6eeea"
@@ -12,48 +12,48 @@
     "turns": [
       {
         "role": "reporter",
-        "text": "Vous venez au Mexique pour le Jour des morts. Qu’espérez-vous découvrir ?",
-        "translation": "You are visiting Mexico for the Day of the Dead. What do you hope to discover?"
+        "text": "Bonjour et bienvenue, je suis Camille, journaliste pour notre émission.",
+        "translation": "Hello and welcome. I am Camille, a journalist on this programme."
       },
       {
         "role": "tourist",
-        "text": "Je voudrais comprendre comment les familles honorent leurs proches et découvrir les traditions avec respect.",
-        "translation": "I would like to understand how families honour their loved ones and discover the traditions respectfully."
+        "text": "Bonjour, je m’appelle Alex et je viens de Montréal.",
+        "translation": "Hello, my name is Alex and I am from Montréal."
       },
       {
         "role": "reporter",
-        "text": "Que voyez-vous sur les offrandes ?",
-        "translation": "What do you see on the ofrendas?"
+        "text": "Pourquoi êtes-vous venu au Mexique pour le Jour des morts ?",
+        "translation": "Why did you come to Mexico for the Day of the Dead?"
       },
       {
         "role": "tourist",
-        "text": "Je vois des portraits, des bougies, des soucis et parfois les plats préférés des défunts. Les coutumes varient selon les familles.",
-        "translation": "I see portraits, candles, marigolds and sometimes the favourite foods of those who have died. Customs vary among families."
+        "text": "Je voulais découvrir comment les familles se souviennent de leurs proches.",
+        "translation": "I wanted to discover how families remember their loved ones."
       },
       {
         "role": "reporter",
-        "text": "Que signifient ces moments pour vous ?",
-        "translation": "What do these moments mean to you?"
+        "text": "Qu’est-ce qui vous frappe le plus ici ?",
+        "translation": "What strikes you most here?"
       },
       {
         "role": "tourist",
-        "text": "Je découvre une fête de mémoire et de partage. Je demande la permission avant de photographier une personne ou une tombe.",
-        "translation": "I am discovering a celebration of memory and sharing. I ask permission before photographing a person or a grave."
+        "text": "Je vois des portraits, des bougies et des roses d’Inde, et j’entends de la musique sur la place. L’ambiance est à la fois joyeuse et recueillie.",
+        "translation": "I see photographs, candles and marigolds, and I hear music in the square. The atmosphere is both joyful and reflective."
       },
       {
         "role": "reporter",
-        "text": "Quel conseil donneriez-vous aux visiteurs ?",
-        "translation": "What advice would you give visitors?"
+        "text": "Merci pour votre témoignage, Alex.",
+        "translation": "Thank you for sharing your experience, Alex."
       },
       {
         "role": "tourist",
-        "text": "Écoutez les habitants, respectez les offrandes et ne confondez pas cette tradition avec Halloween.",
-        "translation": "Listen to local people, respect the offerings and do not confuse this tradition with Halloween."
+        "text": "Merci de m’avoir reçu. Au revoir et à bientôt !",
+        "translation": "Thank you for having me. Goodbye, and see you soon!"
       }
     ],
     "questions": [
       {
-        "question": "Que signifie « des soucis » dans ce reportage ?",
+        "question": "Que signifie « roses d’Inde » dans ce reportage ?",
         "choices": [
           "Marigolds",
           "Worries only",
@@ -62,11 +62,11 @@
         "correct": 0
       },
       {
-        "question": "Que faut-il faire avant de photographier une personne ?",
+        "question": "D’où vient le touriste ?",
         "choices": [
-          "Prendre la photo sans demander",
-          "Demander la permission",
-          "Déplacer les offrandes"
+          "Mexico",
+          "Montréal",
+          "Paris"
         ],
         "correct": 1
       },
@@ -109,7 +109,7 @@
       },
       {
         "role": "tourist",
-        "text": "Ich sehe Fotos, Kerzen, Ringelblumen und manchmal Lieblingsspeisen der Verstorbenen. Die Bräuche unterscheiden sich je nach Familie und Region.",
+        "text": "Ich sehe Fotos, Kerzen, orangefarbene Studentenblumen und manchmal Lieblingsspeisen der Verstorbenen. Die Bräuche unterscheiden sich je nach Familie und Region.",
         "translation": "I see photos, candles, marigolds and sometimes the favourite foods of those who have died. Customs differ by family and region."
       },
       {
@@ -135,7 +135,7 @@
     ],
     "questions": [
       {
-        "question": "Was bedeutet « Ringelblumen »?",
+        "question": "Was bedeutet « orangefarbene Studentenblumen »?",
         "choices": [
           "Marigolds",
           "Gravestones",

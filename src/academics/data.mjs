@@ -1,3 +1,4 @@
+import {visitorName,mokhlesName,malekName} from '../visit-cast.mjs';
 /**
  * Verified academic material for the six subjects. Everything in Read mode, the
  * in-world exhibits, the printable documents and the team guide is drawn from here,
@@ -5,6 +6,7 @@
  */
 export const sources={
  unesco:{label:'UNESCO, Indigenous festivity dedicated to the dead (inscribed 2008, proclaimed 2003)',url:'https://ich.unesco.org/en/RL/indigenous-festivity-dedicated-to-the-dead-00054'},
+ inpi:{label:'Mexico National Institute of Indigenous Peoples, meanings of ofrenda elements',url:'https://www.gob.mx/inpi/articulos/conoces-el-significado-de-los-elementos-de-una-ofrenda-de-dia-de-muertos'},
  shg:{label:'Self Help Graphics & Art, Día de los Muertos history',url:'https://www.selfhelpgraphics.com/dia-de-los-muertos'},
  galeria:{label:'KQED, Galería de la Raza and San Francisco’s 1972 altar',url:'https://www.kqed.org/arts/13833740/rene-yanez-revered-chicano-artist-and-gallery-founder-dies'},
  sacramento:{label:'ABC10 (2023), Sacramento’s first Día de los Muertos celebration, 1975',url:'https://www.abc10.com/article/news/local/sacramento-dia-de-los-muertos-celebration/103-05c26475-97ba-4a1e-aa2d-6cd56eed137d'},
@@ -12,16 +14,26 @@ export const sources={
  latimes:{label:'Los Angeles Times (2026), Hollywood Forever Día de los Muertos',url:'https://www.latimes.com/delos/story/2026-10-29/dia-de-muertos-hollywood-forever-why-los-angeles-celebrates'},
  usps:{label:'USPS Postal Bulletin 22579 (2021), Day of the Dead stamps',url:'https://about.usps.com/postal-bulletin/2021/pb22579/html/info_007.htm'},
  openstax:{label:'OpenStax, Anatomy and Physiology 2e, chapters 6–9',url:'https://openstax.org/details/books/anatomy-and-physiology-2e'},
+ boneCounts:{label:'Cleveland Clinic, how many bones are in the human body?',url:'https://health.clevelandclinic.org/how-many-bones-are-in-the-human-body'},
  niosh:{label:'CDC / NIOSH, Formaldehyde',url:'https://www.cdc.gov/niosh/topics/formaldehyde/'},
+ epaIncense:{label:'US EPA, candles and incense as indoor air pollution sources',url:'https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1009BZL.TXT'},
  gimp:{label:'GIMP 3.0 user manual',url:'https://docs.gimp.org/3.0/en/'},
+ censusMexican:{label:'US Census Bureau, 2024 ACS B03001 (Mexican-origin population)',url:'https://data.census.gov/table/ACSDT1Y2024.B03001?g=010XX00US'},
+ censusMexican5year:{label:'US Census Bureau, 2024 ACS 5-year B03001 detailed table',url:'https://data.census.gov/table/ACSDT5Y2024.B03001?g=010XX00US'},
+ marigoldAg:{label:'University of Florida IFAS, marigolds for nematode management',url:'https://edis.ifas.ufl.edu/publication/NG045'},
+ marigold:{label:'Primary research on marigold-derived α-terthienyl and nematode control',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6504006/'},
+ incense:{label:'Primary research on particulate emissions from incense combustion',url:'https://pubmed.ncbi.nlm.nih.gov/20409193/'},
+ desmos:{label:'Desmos Graphing Calculator',url:'https://www.desmos.com/calculator'},
 };
 
 /* ───────── Social Studies ───────── */
+export const culturalRoots=[
+ {period:'Before 1519',place:'Mesoamerica',title:'Indigenous roots',text:'Nahua (Aztec), Maya, Purépecha and other peoples honoured the dead with offerings of food, flowers and incense.',source:'unesco'},
+ {period:'1500s–1700s',place:'New Spain',title:'Two calendars meet',text:'Catholic All Saints and All Souls observances blended with Indigenous remembrance over time.',source:'unesco'},
+];
+/** Public US history timeline used in the brochure; cultural roots are explained separately. */
 export const timeline=[
- {year:'Before 1519',place:'Mesoamerica',title:'Indigenous roots',text:'Nahua (Aztec), Maya, Purépecha and other peoples honour the dead with offerings of food, flowers and incense. Death is seen as part of a cycle, not an ending.',source:'unesco'},
- {year:'1500s–1700s',place:'New Spain',title:'Two calendars meet',text:'Spanish priests bring the Catholic feasts of All Saints (1 November) and All Souls (2 November). Indigenous remembrance moves onto these dates and the two traditions blend.',source:'unesco'},
- {year:'1848',place:'US Southwest',title:'A border moves',text:'After the Treaty of Guadalupe Hidalgo, lands including California, New Mexico and Arizona become part of the United States. Mexican families living there keep cleaning graves and praying on All Souls’ Day, mostly in private.',source:''},
- {year:'1972',place:'Los Angeles and San Francisco',title:'Early public arts events',text:'During the Chicano Movement, Self Help Graphics & Art in East Los Angeles and Galería de la Raza in San Francisco help bring remembrance into public community art. Altars, exhibitions and later processions expand their reach.',source:'shg'},
+ {year:'1972',place:'Los Angeles and San Francisco',title:'Documented early public arts events',text:'During the Chicano Movement, Self Help Graphics & Art in East Los Angeles and Galería de la Raza in San Francisco helped bring remembrance into public community art. These sources document early events, not the first-ever US observance.',source:'shg'},
  {year:'1975',place:'Sacramento',title:'The idea spreads',text:'Community groups in Sacramento organise a first procession from a high school to St Mary’s Cemetery, following the Los Angeles and San Francisco examples.',source:'sacramento'},
  {year:'1984',place:'Austin, Texas',title:'Viva la Vida begins',text:'The newly founded Mexic-Arte Museum starts its Viva la Vida festival, which grows into the longest-running Día de los Muertos festival in Austin, with a parade and community altars.',source:'mexicarte'},
  {year:'About 2000',place:'Los Angeles',title:'A festival for tens of thousands',text:'Hollywood Forever Cemetery begins its annual celebration, which grows into a major public festival. Schools, museums and libraries across the country start building community altars.',source:'latimes'},
@@ -62,7 +74,7 @@ export const traditions=[
 export const brochurePanels={
  title:'Día de Muertos',subtitle:'Paths of Remembrance · You are warmly invited',
  invite:'Follow the marigold path. Share a story. Celebrate the people we carry in our hearts. Una invitación a recordar · An invitation to remember.',
- ticket:{event:'Celebration · December 8th & 9th',date:'December 8th & 9th (traditionally 1–2 Nov)',place:'Class 10E Group 2 · Visit online anytime',admit:'Bring one memory. Leave with a story.',number:'Class 10E · Group 2'},
+ ticket:{event:'Día de Muertos · November 1st & 2nd',date:'Traditionally observed on November 1–2',place:'Class 10E Group 2 · Visit online anytime',admit:'Bring one memory. Leave with a story.',number:'Class 10E · Group 2'},
  what:'Día de Muertos is a Mexican celebration held on 1 and 2 November. Families welcome back the people they have lost with food, music, flowers and stories. It is joyful, not frightening, and it is not Halloween.',
  respect:['Ask before you photograph people, graves or private altars.','Leave offerings untouched.','Listen to the families who keep these traditions.','Remember that customs vary between regions and households.'],
 };
@@ -89,13 +101,13 @@ export const literaryDevices=[
 ];
 
 export const groupRoster=[
- {name:'Malek Wessam',language:'German',role:'Journalist (Malek) · Comic & German Track'},
- {name:'Kareem Mokhless',language:'German',role:'Tourist (Karim) · Comic & German Track'},
- {name:'Ahmad Rami',language:'French',role:'French Track · Group 2'},
- {name:'Kareem Hazem',language:'French',role:'French Track · Group 2'},
- {name:'Omar Hani',language:'French',role:'French Track · Group 2'},
+ {name:visitorName,language:'French',role:'French Track · Group 2'},
+ {name:'Karim Hazem',language:'French',role:'French Track · Group 2'},
+ {name:mokhlesName,language:'German',role:'German Track · Tourist in the comic'},
+ {name:malekName,language:'German',role:'German Track · Journalist in the comic'},
  {name:'Maya Tamer',language:'French',role:'French Track · Group 2'},
- {name:'Sara Kadry',language:'French',role:'French Track · Group 2'},
+ {name:'Sara Kadry',language:'French',role:'French Track'},
+ {name:'Omar Hani',language:'French',role:'French Track · Group 2'},
 ];
 
 export const mathEverydayQuadratics=[
@@ -143,7 +155,7 @@ export const socialTask1States=[
  ['What is Día de los Muertos?','A joyful Mexican celebration of remembrance honouring loved ones who have died with food, candles, marigolds, music, and stories.'],
  ['Which culture celebrates it?','Rooted in Indigenous Mesoamerican cultures (Nahua/Aztec, Maya, Purépecha) blended with Spanish Catholic observances, celebrated across Mexico and Mexican-heritage communities worldwide.'],
  ['When and how is it celebrated?','Mainly on 1 November (Día de los Angelitos, for children) and 2 November (for adults), through home ofrendas, cempasúchil paths, pan de muerto, copal incense, and candlelit cemetery vigils.'],
- ['US states with the highest Mexican communities','According to US Census & Pew Research data, California and Texas have the largest Mexican-origin populations, followed by Arizona, Illinois, and Colorado.'],
+ ['US states with the largest Mexican-origin populations','The 2024 American Community Survey reports Mexican origin separately from the wider Hispanic or Latino category. California and Texas have the largest counts, followed by Arizona, Illinois, and Colorado. Compare state counts in the linked Census B03001 table; the rank is by population count, not percentage of each state.'],
 ];
 
 export const ictTask1=[
@@ -184,7 +196,7 @@ export const frenchTask1=[
  ['Que penses-tu de cette fête ?','Je trouve cette fête très touchante et respectueuse, parce qu’elle garde la mémoire des grands-parents vivante à travers les histoires et la musique.','I find this celebration deeply moving and respectful because it keeps grandparents’ memories alive through stories and music.'],
 ];
 export const frenchIndividualPrompts=[
- {members:'Ahmad Rami, Kareem Hazem, Omar Hani, Maya Tamer & Sara Kadry (French Track · Step 9)',
+ {members:'Ahmed Ramy, Karim Hazem, Omar Hani, Maya Tamer & Sara Kadry (French Track · Step 8)',
   script:'Bonjour ! Le Día de los Muertos est une fête mexicaine célébrée les 1er et 2 novembre pour se souvenir des proches disparus. Les familles préparent des offrandes avec des photos, des bougies, des fleurs de souci orange, du pan de muerto et des têtes de mort en sucre. Ce que je préfère dans cette fête, c’est qu’elle célèbre la vie, la famille et le partage plutôt que la peur.',
   translation:'Hello! Día de los Muertos is a Mexican holiday celebrated on 1 and 2 November to remember loved ones who have passed away. Families prepare offerings with photos, candles, orange marigolds, pan de muerto, and sugar skull decorations. What I like most about this celebration is that it celebrates life, family, and sharing rather than fear.'},
 ];
@@ -218,10 +230,17 @@ export const germanGrammar=[
  ['Possessivartikel & Genitiv-s','<i>„Für deine Oma?“</i> — <i>„Nein, für Diegos Oma.“</i> Adding <i>-s</i> to a name shows possession without an apostrophe in German.'],
 ];
 
+export const frenchComic={
+ title:'Reportage au Mexique : Le Jour des morts',
+ image:'/academics/french-comic.jpg',
+ alt:'Eight-panel French comic in which Camille interviews Alex at the Day of the Dead festival',
+ credit:'Class 10E · Group 2 French Track',
+};
+
 export const germanComic={
  title:'Eine Zitrone für Oma',
- subtitle:'Comic Book & Journalistischer Bericht (Task Sheet 3 · Step 5)',
- authors:'Malek Wessam (Journalist) & Kareem Mokhless (Tourist) · Group 2 German Track',
+ subtitle:'German comic companion · Group 2 language resource',
+ authors:'Malek Wesam (Journalist) & Karim Mokhles (Tourist) · Group 2 German Track',
  image:'/academics/german-comic.jpg',
  panels:[
   {panel:1,lines:[
@@ -266,21 +285,21 @@ export const germanComic={
   ['Wie findest du diesen Feiertag? Beschreibe deine Meinung!','Ich finde den Tag der Toten wunderschön, weil er nicht traurig oder gruselig wie Halloween ist, sondern das Leben, die Musik und die Liebe zur Familie feiert.','I find the Day of the Dead wonderful because it is not sad or scary like Halloween; instead it celebrates life, music, and family love.'],
  ],
  individualPrompts:[
-  {student:'Malek Wessam',role:'Journalist · Step 9 Individual German Video',
-   de:'Hallo, ich bin Malek Wessam. Der Tag der Toten – Día de los Muertos – ist ein fröhliches mexikanisches Fest am ersten und zweiten November. Familien bauen bunte Altäre mit Fotos, Kerzen, Ringelblumen, Pan de Muerto und Zuckerschädeln, um an geliebte Menschen zu erinnern. Mir gefällt besonders, dass man mit Liedern, Essen und schönen Geschichten gemeinsam feiert.',
-   en:'Hello, I am Malek Wessam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colourful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
-  {student:'Kareem Mokhless',role:'Tourist · Step 9 Individual German Video',
-   de:'Hallo, ich bin Kareem Mokhless. Am Tag der Toten erinnern mexikanische Familien liebevoll an verstorbene Angehörige. Wichtige Traditionen sind die geschmückten Ofrendas, orangefarbene Ringelblumen, Kerzen und bunte Zuckerschädel sowie Lieblingsspeisen wie Tee mit Zitrone oder Pan de Muerto. Am besten gefällt mir, wie das Fest Erinnerung, Respekt und Lebensfreude verbindet.',
-   en:'Hello, I am Kareem Mokhless. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colourful sugar skulls, and favourite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
+  {student:'Malek Wesam',role:'Journalist · Step 8 Individual German Video',
+   de:'Hallo, ich bin Malek Wesam. Der Tag der Toten – Día de los Muertos – ist ein fröhliches mexikanisches Fest am ersten und zweiten November. Familien bauen bunte Altäre mit Fotos, Kerzen, Ringelblumen, Pan de Muerto und Zuckerschädeln, um an geliebte Menschen zu erinnern. Mir gefällt besonders, dass man mit Liedern, Essen und schönen Geschichten gemeinsam feiert.',
+   en:'Hello, I am Malek Wesam. The Day of the Dead — Día de los Muertos — is a joyful Mexican festival on 1 and 2 November. Families build colourful altars with photos, candles, marigolds, pan de muerto, and sugar skulls to remember loved ones. I especially like that people celebrate together with songs, food, and warm stories.'},
+  {student:'Karim Mokhles',role:'Tourist · Step 8 Individual German Video',
+   de:'Hallo, ich bin Karim Mokhles. Am Tag der Toten erinnern mexikanische Familien liebevoll an verstorbene Angehörige. Wichtige Traditionen sind die geschmückten Ofrendas, orangefarbene Ringelblumen, Kerzen und bunte Zuckerschädel sowie Lieblingsspeisen wie Tee mit Zitrone oder Pan de Muerto. Am besten gefällt mir, wie das Fest Erinnerung, Respekt und Lebensfreude verbindet.',
+   en:'Hello, I am Karim Mokhles. On the Day of the Dead, Mexican families lovingly remember relatives who have passed away. Important traditions include decorated ofrendas, orange marigolds, candles, colourful sugar skulls, and favourite foods such as tea with lemon or pan de muerto. What I like best is how the holiday unites remembrance, respect, and joy in life.'},
  ],
 };
 export const storyboard=[
- {image:'storyboard-1.jpg',shot:'Wide shot, slow push in',turns:[0],action:'The plaza at dusk. The journalist faces the camera, then turns towards the tourist. Title card: « Reportage : le Jour des morts ».',sound:'Plaza guitar, quiet crowd.'},
- {image:'storyboard-2.jpg',shot:'Medium two-shot',turns:[1],action:'The tourist answers warmly with open hands. Papel picado moves overhead.',sound:'Music dips under the voices.'},
- {image:'storyboard-3.jpg',shot:'Close-up cutaway',turns:[2,3],action:'The camera moves across an ofrenda as the tourist names what he sees: portraits, candles, marigolds, favourite dishes. He points but does not touch.',sound:'Candle crackle, soft guitar.'},
- {image:'storyboard-4.jpg',shot:'Over the shoulder',turns:[4,5],action:'The journalist asks what the moment means. The tourist puts a hand on his chest: memory and sharing.',sound:'Music swells slightly.'},
- {image:'storyboard-5.jpg',shot:'Medium shot, cutaway',turns:[5],action:'Illustration of his answer: he lowers the camera and asks a woman beside a grave for permission. She nods.',sound:'Night ambience, distant singing.'},
- {image:'street.jpg',shot:'Wide shot, pull back',turns:[6,7],action:'Final advice to visitors. Both wave; the camera rises over the plaza and the band. End card with the group’s names.',sound:'Band plays out, fade.'},
+ {image:'storyboard-1.jpg',shot:'Wide interview frame',turns:[0],action:'Camille introduces the television report in a Mexican plaza at dusk.',sound:'Camille’s French voice.'},
+ {image:'storyboard-2.jpg',shot:'Closer view of the guest',turns:[1],action:'Alex introduces himself and says he comes from Montréal.',sound:'Alex’s French voice.'},
+ {image:'storyboard-3.jpg',shot:'Town lane',turns:[2,3],action:'Cut away to the plaza as Alex explains that he wants to learn how families remember loved ones.',sound:'The speakers alternate.'},
+ {image:'storyboard-4.jpg',shot:'Close-up of the ofrenda',turns:[4,5],action:'Photographs, candles and marigolds illustrate Alex’s impressions.',sound:'A clear French voice over the quiet plaza.'},
+ {image:'storyboard-5.jpg',shot:'The guitarist on the square',turns:[5],action:'The guitar cutaway follows his description of the sound and atmosphere.',sound:'Alex finishes describing the atmosphere.'},
+ {image:'storyboard-6.jpg',shot:'Interview and candlelit sign-off',turns:[6,7],action:'Both speakers return to the frame, thank each other and sign off as the plaza lights come into view.',sound:'Camille and Alex say goodbye.'},
 ];
 
 /* ───────── ICT ───────── */
@@ -359,28 +378,19 @@ export const boneChemistry=[
  ['Why skeletons last','Soft tissue decays quickly, but the mineral in bone breaks down very slowly. That is why the skeleton became the lasting image of a person, and why calaveras are the symbol of the celebration.'],
 ];
 export const embalming={
- note:'Embalming is not part of Día de Muertos. Families remember the dead with offerings; they do not preserve bodies. We study it because our science brief asks how chemistry slows decay.',
- why:'After death, cells stop receiving oxygen. Enzymes inside the cells and bacteria from the gut begin to break proteins down. Embalming slows this by killing the bacteria and by changing the proteins so they can no longer be digested.',
+ note:'Professional preservation is a separate science topic. Día de Muertos centres on remembering loved ones through family and community traditions.',
+ why:'Enzymes and microorganisms contribute to decomposition. Some professional treatments slow those changes temporarily.',
  materials:[
-  ['Formaldehyde (methanal, HCHO)','The main preservative, used as formalin (about 37% in water). It joins neighbouring protein molecules together and hardens tissue.'],
-  ['Glutaraldehyde','A second preservative that also links proteins and disinfects.'],
-  ['Methanol','Keeps the formaldehyde from clumping together (polymerising) in the bottle.'],
-  ['Phenol','A strong disinfectant used in fluid for the body cavities.'],
-  ['Glycerol and sorbitol (humectants)','Hold water in the tissue so the skin does not dry out and wrinkle.'],
-  ['Sodium borate (borax) buffer','Keeps the pH slightly alkaline so the formaldehyde works evenly.'],
-  ['Surfactants','Detergent-like chemicals that help the fluid spread through small blood vessels.'],
-  ['Dyes such as eosin','Give the skin a natural pink colour.'],
-  ['Water','The solvent that carries everything else.'],
+  ['Preservatives','Formaldehyde is a hazardous example. Some preservatives form bonds between proteins, changing tissue structure.'],
+  ['Antimicrobial agents','Limit microbial growth. Different formulations serve different purposes.'],
+  ['Moisture-regulating agents','Help control changes in tissue moisture.'],
  ],
  steps:[
-  ['Wash and disinfect','The body is washed with a germ-killing soap and the limbs are gently massaged to relax stiff muscles.'],
-  ['Set the features','The eyes and mouth are closed and the body is placed in a natural position.'],
-  ['Arterial embalming','Fluid is pumped into a large artery, usually the carotid in the neck. It travels through the blood vessels while blood drains out through a nearby vein.'],
-  ['Cavity treatment','A hollow needle called a trocar removes fluids and gases from the chest and abdomen, and stronger cavity fluid is added.'],
-  ['Surface treatment','Any area the fluid did not reach is treated with gel or a small injection.'],
-  ['Close and prepare','The openings are closed, the body is washed again, dressed, and cosmetics are applied.'],
+  ['Assessment and planning','Trained professionals assess what care is appropriate.'],
+  ['Preparation','Professionals prepare the space and plan how to protect people from hazards.'],
+  ['Specialist preservation','A regulated professional treatment may temporarily slow decomposition.'],
+  ['Final care and review','Professionals check the result and arrange respectful care.'],
  ],
- chemistry:'Formaldehyde reacts with the amino groups (–NH₂) on proteins and builds short –CH₂– bridges between them. This cross-linking locks the proteins into a firm network. Bacterial enzymes cannot fit onto the changed proteins, so decay slows down.',
- safety:'Formaldehyde is toxic and can cause cancer. Embalmers wear gloves, masks and gowns and work with strong ventilation. Nothing in our project uses real chemicals.',
- ancient:'Ancient Egyptian embalmers used a different idea: they removed the organs and packed the body in natron, a natural salt of sodium carbonate and sodium bicarbonate, for about 40 days. Natron pulls water out of the tissue, and bacteria cannot grow without water.',
+ chemistry:'A cross-link is a bond between protein chains. The resulting network is less flexible and can resist breakdown for a time.',
+ safety:'This classroom model uses drawings only. Formaldehyde exposure is hazardous. Professional work is governed by safety standards.',
 };
